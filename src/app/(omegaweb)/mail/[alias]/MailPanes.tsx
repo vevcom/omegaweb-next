@@ -1,0 +1,128 @@
+'use client'
+import { aliasHref, aliasLocalPart } from '@/app/(omegaweb)/mail/aliasPath'
+import TextInput from '@/UI/TextInput'
+import { useDebounce } from '@/hooks/useDebounce'
+import { readInboxMailsAction } from '@/services/mail/inbox/actions'
+import Link from 'next/link'
+import { useSelectedLayoutSegment } from 'next/navigation'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faPaperclip } from '@fortawesome/free-solid-svg-icons'
+import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { InboxAlias, InboxMailSummary } from '@/services/mail/inbox/types'
+
+type PropTypes = {
+    alias: InboxAlias
+    mails: InboxMailSummary[]
+    /** The reading pane: the open mail, or a placeholder when none is. */
+    children: ReactNode
+}
+
+const timeFormat = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' })
+const dateFormat = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' })
+const dayFormat = new Intl.DateTimeFormat('nb-NO', { dateStyle: 'short', timeZone: 'Europe/Oslo' })
+
+function displayReceivedAt(date: Date) {
+    const isToday = dayFormat.format(date) === dayFormat.format(new Date())
+    return isToday ? timeFormat.format(date) : dateFormat.format(date)
+}
+
+/**
+ * The mail list and the reading pane next to it. On mobile only one of them shows at a time:
+ * the list, or the mail once one is open.
+ */
+export default function MailPanes({ alias, mails, children }: PropTypes) {
+    const openMailId = useSelectedLayoutSegment()
+    const [search, setSearch] = useState('')
+    const [searchResult, setSearchResult] = useState<{ search: string, mails: InboxMailSummary[] } | null>(null)
+    // Only the answer to the latest query is kept, so a slow earlier search can't overwrite it.
+    const latestSearch = useRef('')
+
+    const searchMails = useDebounce((query: string) => {
+        const trimmed = query.trim()
+        latestSearch.current = trimmed
+        setSearch(trimmed)
+        if (!trimmed) return
+        void readInboxMailsAction({ params: { address: alias.address, search: trimmed } }).then(result => {
+            if (result.success && latestSearch.current === trimmed) setSearchResult({ search: trimmed, mails: result.data })
+        })
+    }, 300)
+
+    // null while a search is on its way.
+    let shownMails: InboxMailSummary[] | null = mails
+    if (search) shownMails = searchResult?.search === search ? searchResult.mails : null
+
+    return <div className="
+        flex gap-2 h-full
+        max-mobile:h-auto
+    ">
+        <section
+            className={`
+                flex-[0_0_360px] min-w-0 overflow-y-auto bg-surface-base rounded-round text-text
+                max-mobile:basis-auto max-mobile:w-full
+                ${openMailId ? 'max-mobile:hidden' : ''}
+            `}
+        >
+            <header className="flex flex-col p-4 border-b border-surface-hover">
+                <h2 className="m-0 text-xl text-ink-strong">{aliasLocalPart(alias.address)}</h2>
+                <span className="text-s text-text-muted">{alias.address}</span>
+            </header>
+            <div className="pt-2 px-4">
+                <TextInput name="search" label="Søk i e-post" onChange={event => searchMails(event.target.value)} />
+            </div>
+            {shownMails === null && <p className="p-4 text-text-muted">Søker…</p>}
+            {shownMails?.length === 0 && <p className="p-4 text-text-muted">{search ? 'Ingen treff' : 'Ingen e-poster'}</p>}
+            <ul className="flex flex-col gap-1 m-0 p-2 list-none">
+                {shownMails?.map(mail => (
+                    <li key={mail.id}>
+                        <Link
+                            href={aliasHref(alias.address, mail.id)}
+                            className={`
+                                flex flex-col gap-0.5 py-3 px-4 rounded-inner border-l-[3px] text-text no-underline
+                                transition-colors duration-300
+                                hover:bg-surface-hover
+                                ${String(mail.id) === openMailId ? 'bg-surface-hover' : ''}
+                                ${mail.read ? 'border-transparent' : 'border-accent-blue'}
+                            `}
+                        >
+                            <div className="flex items-baseline justify-between gap-2 min-w-0">
+                                <span className={`
+                                    truncate
+                                    ${mail.read ? '' : 'font-bold'}
+                                `}>{mail.fromName}</span>
+                                <time
+                                    dateTime={mail.receivedAt.toISOString()}
+                                    suppressHydrationWarning
+                                    className="shrink-0 text-s text-text-muted"
+                                >
+                                    {displayReceivedAt(mail.receivedAt)}
+                                </time>
+                            </div>
+                            <div
+                                className="
+                                    flex items-baseline justify-between gap-2 min-w-0
+                                    [&>svg]:shrink-0 [&>svg]:text-s [&>svg]:text-text-muted
+                                "
+                            >
+                                <span className={`
+                                    truncate
+                                    ${mail.read ? '' : 'font-bold'}
+                                `}>{mail.subject}</span>
+                                {mail.hasAttachments && <FontAwesomeIcon icon={faPaperclip} />}
+                            </div>
+                            <span className="truncate text-s text-text-muted">{mail.preview}</span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </section>
+        <section
+            className={`
+                grow min-w-0 overflow-y-auto bg-surface-base rounded-round
+                ${openMailId ? '' : 'max-mobile:hidden'}
+            `}
+        >
+            {children}
+        </section>
+    </div>
+}

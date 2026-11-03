@@ -28,6 +28,7 @@ import { seedCompanies } from './standardContent/seedCompanies'
 import { seedInterestGroups } from './standardContent/seedInterestGroups'
 import { seedDevBulshit } from './development/seedDevBulshit'
 import { seedDevArticleCategories } from './development/seedDevArticleCategories'
+import { seedDevInboundMail } from './development/seedDevInboundMail'
 import { createTimedStep } from './timedStep'
 
 /**
@@ -76,6 +77,7 @@ export default async function seed({ devData, logging = true }: { devData: boole
         await step('Seeding development events', () => seedDevEvents())
         await step('Seeding development applications and periods', () => seedDevApplicationsAndPeriods())
         await step('Seeding development bulshit', () => seedDevBulshit())
+        await step('Seeding development inbound mail', () => seedDevInboundMail())
     })
 
     finish()

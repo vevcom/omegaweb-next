@@ -1,0 +1,19 @@
+import { serverPage } from '@/app/ServerPage'
+
+const { page, generateMetadata } = serverPage({
+    // Access is decided by the layout, which every request to /mail passes through.
+    operation: () => undefined,
+    metadata: () => ({ title: 'E-post' }),
+    render: () => (
+        <div
+            className="
+                flex items-center justify-center h-full min-h-[200px] bg-surface-base rounded-round text-text-muted text-l
+            "
+        >
+            <p>Velg en innboks</p>
+        </div>
+    ),
+})
+
+export default page
+export { generateMetadata }

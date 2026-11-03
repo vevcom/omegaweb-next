@@ -1,0 +1,63 @@
+// A mail delivered to an alias, stored so the people the alias forwards to can read it on the
+// site. A mail sent to several aliases is stored once per alias, so each inbox owns its copy.
+model InboundMail {
+  id          Int       @id @default(autoincrement())
+  createdAt   DateTime  @default(now())
+  mailAliasId Int
+  mailAlias   MailAlias @relation(fields: [mailAliasId], references: [id], onDelete: Cascade)
+
+  // The Message-ID header, for threading replies with In-Reply-To.
+  messageId   String?
+  fromName    String   @default("")
+  fromAddress String
+  // The Reply-To header, where replies go instead of fromAddress when set.
+  replyTo     String?
+  to          String[]
+  cc          String[]
+  subject     String   @default("")
+  textBody    String   @default("")
+  // Untrusted HTML from the sender. Only ever rendered in a sandboxed iframe.
+  htmlBody    String?
+  receivedAt  DateTime @default(now())
+
+  attachments InboundMailAttachment[]
+  reads       InboundMailRead[]
+  replies     InboundMailReply[]
+
+  @@index([mailAliasId, receivedAt])
+}
+
+// The file itself lives in the store volume at fsLocation.
+model InboundMailAttachment {
+  id            Int         @id @default(autoincrement())
+  inboundMailId Int
+  inboundMail   InboundMail @relation(fields: [inboundMailId], references: [id], onDelete: Cascade)
+  filename      String
+  contentType   String
+  size          Int
+  fsLocation    String      @unique
+}
+
+// Read state is per user: one recipient opening a mail doesn't mark it read for the others.
+model InboundMailRead {
+  inboundMailId Int
+  inboundMail   InboundMail @relation(fields: [inboundMailId], references: [id], onDelete: Cascade)
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt        DateTime    @default(now())
+
+  @@id([inboundMailId, userId])
+}
+
+// A reply sent from the alias inbox, kept so everyone on the alias can see the mail was answered.
+model InboundMailReply {
+  id            Int         @id @default(autoincrement())
+  inboundMailId Int
+  inboundMail   InboundMail @relation(fields: [inboundMailId], references: [id], onDelete: Cascade)
+  // Who wrote it. Kept when the user is deleted, so the reply isn't lost with them.
+  userId        Int?
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  to            String
+  textBody      String
+  sentAt        DateTime    @default(now())
+}

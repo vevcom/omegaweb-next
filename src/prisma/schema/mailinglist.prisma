@@ -7,6 +7,7 @@ model MailAlias {
 
   mailingLists        MailAliasMailingList[]
   notificationChannel NotificationChannel[]
+  inboundMails        InboundMail[]
 }
 
 model MailAliasMailingList {

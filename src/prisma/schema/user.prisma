@@ -74,6 +74,11 @@ model User {
   // Omega quotes posted by the user.
   omegaQuote OmegaQuote[]
 
+  // Alias inbox mails the user has opened.
+  inboundMailReads InboundMailRead[]
+  // Replies the user has sent from alias inboxes.
+  inboundMailReplies InboundMailReply[]
+
   // Which ledger account (i.e. internal bank account) and
   // stripe customer this user is associated with. Every user has exactly one ledger account.
   ledgerAccountId Int             @unique
