@@ -6,7 +6,7 @@ import { readInboxMailsAction } from '@/services/mail/inbox/actions'
 import Link from 'next/link'
 import { useSelectedLayoutSegment } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faPaperclip } from '@fortawesome/free-solid-svg-icons'
+import { faPaperclip, faReply } from '@fortawesome/free-solid-svg-icons'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { InboxAlias, InboxMailSummary } from '@/services/mail/inbox/types'
@@ -108,6 +108,7 @@ export default function MailPanes({ alias, mails, children }: PropTypes) {
                                     truncate
                                     ${mail.read ? '' : 'font-bold'}
                                 `}>{mail.subject}</span>
+                                {mail.replied && <FontAwesomeIcon icon={faReply} title="Besvart" />}
                                 {mail.hasAttachments && <FontAwesomeIcon icon={faPaperclip} />}
                             </div>
                             <span className="truncate text-s text-text-muted">{mail.preview}</span>

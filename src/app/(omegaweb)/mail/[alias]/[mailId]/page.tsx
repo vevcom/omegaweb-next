@@ -24,7 +24,7 @@ const { page, generateMetadata } = serverPage({
         const mail = await mailInboxOperations.readMail({ params: { address, mailId } })
         return { address, mail }
     },
-    metadata: ({ mail }) => ({ title: mail.subject }),
+    metadata: () => ({ title: 'Mail' }),
     render: ({ data: { address, mail } }) => (
         <article className="flex flex-col gap-4 min-h-full p-4 text-text">
             <header className="flex flex-col gap-2 pb-4 border-b border-surface-hover">

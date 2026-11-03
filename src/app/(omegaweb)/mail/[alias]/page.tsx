@@ -5,7 +5,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ alias: string }>) =>
         mailInboxOperations.readAlias({ params: { address: decodeURIComponent(params.alias) } }),
-    metadata: alias => ({ title: alias.address }),
+    metadata: () => ({ title: 'Mail' }),
     render: () => (
         <div
             className="

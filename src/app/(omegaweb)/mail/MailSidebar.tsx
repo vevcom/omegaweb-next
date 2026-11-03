@@ -18,12 +18,12 @@ export default function MailSidebar({ aliases }: PropTypes) {
     const [filter, setFilter] = useState('')
     const shownAliases = aliases.filter(alias => alias.address.toLowerCase().includes(filter.trim().toLowerCase()))
 
-    return <aside className="flex flex-col gap-2 p-2 text-text">
+    return <aside className="flex flex-col gap-1 p-2 text-text">
         <h3
             className="
-                flex items-center gap-2 m-0 p-4 rounded-inner bg-surface-raised text-l font-bold text-ink-strong
-                [&_svg]:text-[0.8em]
-                max-mobile:hidden
+                flex items-center gap-2 mb-1 mx-0 py-2 px-3 border-b border-surface-hover text-l font-bold text-ink-strong
+                [&_svg]:text-[0.8em] [&_svg]:text-inherit
+                [&_path]:text-inherit
             "
         >
             <FontAwesomeIcon icon={faInbox} />
@@ -35,7 +35,7 @@ export default function MailSidebar({ aliases }: PropTypes) {
         )}
         {aliases.length > 0 && shownAliases.length === 0 && <p className="m-0 py-2 px-4 text-text-muted">Ingen treff</p>}
         <nav className="
-            flex flex-col gap-2
+            flex flex-col
             max-mobile:flex-row max-mobile:overflow-x-auto
         ">
             {shownAliases.map(alias => (
@@ -43,11 +43,11 @@ export default function MailSidebar({ aliases }: PropTypes) {
                     key={alias.id}
                     href={aliasHref(alias.address)}
                     className={`
-                        flex items-center justify-between gap-2 py-3 px-4 ml-6 rounded-inner text-text no-underline
-                        transition-colors duration-300
-                        hover:bg-surface-hover
-                        max-mobile:shrink-0 max-mobile:ml-0
-                        ${alias.address === currentAddress ? 'bg-surface-hover font-medium' : 'bg-surface-raised'}
+                        flex items-center justify-between gap-2 py-3 px-4 no-underline transition-colors duration-300
+                        rounded-inner
+                        hover:bg-surface-hover hover:text-accent-blue
+                        max-mobile:shrink-0
+                        ${alias.address === currentAddress ? 'text-accent-blue' : 'text-text'}
                     `}
                     title={alias.address}
                 >

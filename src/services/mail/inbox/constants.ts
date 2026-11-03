@@ -44,7 +44,7 @@ export function inboxMailSummarySelection(userId: number) {
         textBody: true,
         receivedAt: true,
         reads: { where: { userId }, select: { userId: true } },
-        _count: { select: { attachments: true } },
+        _count: { select: { attachments: true, replies: true } },
     } as const satisfies Prisma.InboundMailSelect
 }
 

@@ -3,7 +3,7 @@ import { serverPage } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     // Access is decided by the layout, which every request to /mail passes through.
     operation: () => undefined,
-    metadata: () => ({ title: 'E-post' }),
+    metadata: () => ({ title: 'Mail' }),
     render: () => (
         <div
             className="

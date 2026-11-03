@@ -49,6 +49,7 @@ function toSummary({ textBody, reads, _count, ...mail }: InboxMailSummaryRow): I
         preview: textBody.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH),
         read: reads.length > 0,
         hasAttachments: _count.attachments > 0,
+        replied: _count.replies > 0,
     }
 }
 

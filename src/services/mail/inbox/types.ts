@@ -13,6 +13,8 @@ export type InboxMailSummary = {
     receivedAt: Date
     read: boolean
     hasAttachments: boolean
+    /** Someone on the alias has replied to it from the inbox. */
+    replied: boolean
 }
 
 export type InboxMail = InboxMailSummary & {
