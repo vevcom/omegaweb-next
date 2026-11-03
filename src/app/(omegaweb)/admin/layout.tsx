@@ -1,4 +1,4 @@
-import SlideSidebar from './SlideSidebar'
+import AdminPanes from './AdminPanes'
 import { visibleAdminNav } from '@/app/(omegaweb)/admin/adminNavDef'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { serverLayout } from '@/app/ServerPage'
@@ -11,25 +11,11 @@ export default serverLayout({
         links: group.links.map(({ title, path }) => ({ title, path })),
     })),
     render: ({ data: navigation, children }) => (
-        <div className="
-            max-w-full flex flex-row relative p-0
-            max-mobile:h-[calc(100dvh-60px)]
-        ">
+        <>
             <PageTitleSetter title={'Administrasjon'} />
-            <div className="
-                bg-surface-base rounded-round self-start sticky
-                max-mobile:static
-            ">
-                <SlideSidebar navigation={navigation} />
-            </div>
-            <div
-                className="
-                    bg-surface-base grow min-w-0 ml-2 p-2 rounded-round overflow-y-auto h-[calc(100dvh-56px-26px)]
-                    max-mobile:m-0 max-mobile:h-[calc(100dvh-120px)]
-                "
-            >
-                { children }
-            </div>
-        </div>
+            <AdminPanes navigation={navigation}>
+                {children}
+            </AdminPanes>
+        </>
     ),
 })

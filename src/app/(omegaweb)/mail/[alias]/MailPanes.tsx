@@ -1,13 +1,14 @@
 'use client'
 import { aliasHref, aliasLocalPart } from '@/app/(omegaweb)/mail/aliasPath'
 import TextInput from '@/UI/TextInput'
+import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { useDebounce } from '@/hooks/useDebounce'
 import { readInboxMailsAction } from '@/services/mail/inbox/actions'
 import Link from 'next/link'
-import { useSelectedLayoutSegment } from 'next/navigation'
+import { useRouter, useSelectedLayoutSegment } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faPaperclip, faReply } from '@fortawesome/free-solid-svg-icons'
-import { useRef, useState } from 'react'
+import { faArrowLeft, faPaperclip, faReply } from '@fortawesome/free-solid-svg-icons'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { InboxAlias, InboxMailSummary } from '@/services/mail/inbox/types'
 
@@ -33,10 +34,16 @@ function displayReceivedAt(date: Date) {
  */
 export default function MailPanes({ alias, mails, children }: PropTypes) {
     const openMailId = useSelectedLayoutSegment()
+    const router = useRouter()
     const [search, setSearch] = useState('')
     const [searchResult, setSearchResult] = useState<{ search: string, mails: InboxMailSummary[] } | null>(null)
     // Only the answer to the latest query is kept, so a slow earlier search can't overwrite it.
     const latestSearch = useRef('')
+
+    // Opening a mail marks it read, but the layouts holding the list and the sidebar keep their data on navigation.
+    useEffect(() => {
+        if (openMailId) router.refresh()
+    }, [openMailId, router])
 
     const searchMails = useDebounce((query: string) => {
         const trimmed = query.trim()
@@ -52,78 +59,91 @@ export default function MailPanes({ alias, mails, children }: PropTypes) {
     let shownMails: InboxMailSummary[] | null = mails
     if (search) shownMails = searchResult?.search === search ? searchResult.mails : null
 
-    return <div className="
-        flex gap-2 h-full
-        max-mobile:h-auto
-    ">
-        <section
+    return <div className="flex gap-2 h-full">
+        <ScrollArea
             className={`
-                flex-[0_0_360px] min-w-0 overflow-y-auto bg-surface-base rounded-round text-text
+                flex-[0_0_360px] min-w-0 bg-surface-base rounded-round
                 max-mobile:basis-auto max-mobile:w-full
                 ${openMailId ? 'max-mobile:hidden' : ''}
             `}
         >
-            <header className="flex flex-col p-4 border-b border-surface-hover">
-                <h2 className="m-0 text-xl text-ink-strong">{aliasLocalPart(alias.address)}</h2>
-                <span className="text-s text-text-muted">{alias.address}</span>
-            </header>
-            <div className="pt-2 px-4">
-                <TextInput name="search" label="Søk i e-post" onChange={event => searchMails(event.target.value)} />
-            </div>
-            {shownMails === null && <p className="p-4 text-text-muted">Søker…</p>}
-            {shownMails?.length === 0 && <p className="p-4 text-text-muted">{search ? 'Ingen treff' : 'Ingen e-poster'}</p>}
-            <ul className="flex flex-col gap-1 m-0 p-2 list-none">
-                {shownMails?.map(mail => (
-                    <li key={mail.id}>
-                        <Link
-                            href={aliasHref(alias.address, mail.id)}
-                            className={`
-                                flex flex-col gap-0.5 py-3 px-4 rounded-inner border-l-[3px] text-text no-underline
-                                transition-colors duration-300
-                                hover:bg-surface-hover
-                                ${String(mail.id) === openMailId ? 'bg-surface-hover' : ''}
-                                ${mail.read ? 'border-transparent' : 'border-accent-blue'}
-                            `}
-                        >
-                            <div className="flex items-baseline justify-between gap-2 min-w-0">
-                                <span className={`
-                                    truncate
-                                    ${mail.read ? '' : 'font-bold'}
-                                `}>{mail.fromName}</span>
-                                <time
-                                    dateTime={mail.receivedAt.toISOString()}
-                                    suppressHydrationWarning
-                                    className="shrink-0 text-s text-text-muted"
-                                >
-                                    {displayReceivedAt(mail.receivedAt)}
-                                </time>
-                            </div>
-                            <div
-                                className="
-                                    flex items-baseline justify-between gap-2 min-w-0
-                                    [&>svg]:shrink-0 [&>svg]:text-s [&>svg]:text-text-muted
-                                "
+            <section className="text-text">
+                <header className="flex flex-col p-4 border-b border-surface-hover">
+                    <Link
+                        href="/mail"
+                        className="
+                            hidden self-start gap-2 mb-2 py-2 px-4 rounded-inner bg-surface-raised text-text no-underline
+                            transition-colors duration-300
+                            hover:bg-surface-hover
+                            max-mobile:inline-flex max-mobile:items-center
+                        "
+                    >
+                        <FontAwesomeIcon icon={faArrowLeft} /> Tilbake
+                    </Link>
+                    <h2 className="m-0 text-xl text-ink-strong">{aliasLocalPart(alias.address)}</h2>
+                    <span className="text-s text-text-muted">{alias.address}</span>
+                </header>
+                <div className="pt-2 px-4">
+                    <TextInput name="search" label="Søk i e-post" onChange={event => searchMails(event.target.value)} />
+                </div>
+                {shownMails === null && <p className="p-4 text-text-muted">Søker…</p>}
+                {shownMails?.length === 0 && (
+                    <p className="p-4 text-text-muted">{search ? 'Ingen treff' : 'Ingen e-poster'}</p>
+                )}
+                <ul className="flex flex-col gap-1 m-0 p-2 list-none">
+                    {shownMails?.map(mail => {
+                        const read = mail.read || String(mail.id) === openMailId
+                        return <li key={mail.id}>
+                            <Link
+                                href={aliasHref(alias.address, mail.id)}
+                                className={`
+                                    flex flex-col gap-0.5 py-3 px-4 rounded-inner border-l-[3px] text-text no-underline
+                                    transition-colors duration-300
+                                    hover:bg-surface-hover
+                                    ${String(mail.id) === openMailId ? 'bg-surface-hover' : ''}
+                                    ${read ? 'border-transparent' : 'border-accent-blue'}
+                                `}
                             >
-                                <span className={`
-                                    truncate
-                                    ${mail.read ? '' : 'font-bold'}
-                                `}>{mail.subject}</span>
-                                {mail.replied && <FontAwesomeIcon icon={faReply} title="Besvart" />}
-                                {mail.hasAttachments && <FontAwesomeIcon icon={faPaperclip} />}
-                            </div>
-                            <span className="truncate text-s text-text-muted">{mail.preview}</span>
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </section>
-        <section
+                                <div className="flex items-baseline justify-between gap-2 min-w-0">
+                                    <span className={`
+                                        truncate
+                                        ${read ? '' : 'font-bold'}
+                                    `}>{mail.fromName}</span>
+                                    <time
+                                        dateTime={mail.receivedAt.toISOString()}
+                                        suppressHydrationWarning
+                                        className="shrink-0 text-s text-text-muted"
+                                    >
+                                        {displayReceivedAt(mail.receivedAt)}
+                                    </time>
+                                </div>
+                                <div
+                                    className="
+                                        flex items-baseline justify-between gap-2 min-w-0
+                                        [&>svg]:shrink-0 [&>svg]:text-s [&>svg]:text-text-muted
+                                    "
+                                >
+                                    <span className={`
+                                        truncate
+                                        ${read ? '' : 'font-bold'}
+                                    `}>{mail.subject}</span>
+                                    {mail.replied && <FontAwesomeIcon icon={faReply} title="Besvart" />}
+                                    {mail.hasAttachments && <FontAwesomeIcon icon={faPaperclip} />}
+                                </div>
+                                <span className="truncate text-s text-text-muted">{mail.preview}</span>
+                            </Link>
+                        </li>
+                    })}
+                </ul>
+            </section>
+        </ScrollArea>
+        <ScrollArea
             className={`
-                grow min-w-0 overflow-y-auto bg-surface-base rounded-round
+                grow min-w-0 bg-surface-base rounded-round
                 ${openMailId ? '' : 'max-mobile:hidden'}
             `}
         >
             {children}
-        </section>
+        </ScrollArea>
     </div>
 }

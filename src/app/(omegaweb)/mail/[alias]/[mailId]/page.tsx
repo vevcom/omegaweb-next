@@ -31,7 +31,9 @@ const { page, generateMetadata } = serverPage({
                 <Link
                     href={aliasHref(address)}
                     className="
-                        hidden self-start gap-2 text-text no-underline
+                        hidden self-start gap-2 py-2 px-4 rounded-inner bg-surface-raised text-text no-underline
+                        transition-colors duration-300
+                        hover:bg-surface-hover
                         max-mobile:inline-flex max-mobile:items-center
                     "
                 >

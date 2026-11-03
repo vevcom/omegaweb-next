@@ -42,10 +42,7 @@ export default function NavBar({ isLoggedIn, profileImage, navItems }: PropTypes
 
                 <PageTitleSetter title="" />
                 <li
-                    className="
-                        min-w-0 ml-2 flex items-center
-                        max-mobile:[body:has([data-slide-sidebar-toggle])_&]:pr-[calc(44px+2*var(--gap))]
-                    "
+                    className="min-w-0 ml-2 flex items-center"
                     data-nav-title
                 >
                     <NavBarTitle />

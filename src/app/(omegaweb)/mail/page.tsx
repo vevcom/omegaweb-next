@@ -6,6 +6,7 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Mail' }),
     render: () => (
         <div
+            data-inbox-picker
             className="
                 flex items-center justify-center h-full min-h-[200px] bg-surface-base rounded-round text-text-muted text-l
             "

@@ -6,20 +6,13 @@ export default serverLayout({
     operation: () => mailInboxOperations.readAliases({}),
     render: ({ data: aliases, children }) => (
         <div className="
-            flex gap-2 max-w-full p-0
-            max-mobile:flex-col
+            flex gap-2 h-full max-w-full p-0
+            max-mobile:flex-col max-mobile:gap-0
         ">
-            <div
-                className="
-                    shrink-0 w-[250px] h-[calc(100dvh-56px-26px)] overflow-y-auto bg-surface-base rounded-round
-                    max-mobile:w-auto max-mobile:h-auto
-                "
-            >
-                <MailSidebar aliases={aliases} />
-            </div>
+            <MailSidebar aliases={aliases} />
             <div className="
-                grow min-w-0 h-[calc(100dvh-56px-26px)]
-                max-mobile:h-auto
+                grow min-w-0 min-h-0
+                max-mobile:has-[[data-inbox-picker]]:hidden
             ">
                 {children}
             </div>
