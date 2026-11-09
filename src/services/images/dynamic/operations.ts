@@ -64,20 +64,15 @@ const readCollection = defineOperation({
 
 const readCollectionPage = defineOperation({
     paramsSchema: dynamicImageSchemas.params.readCollectionPage,
-    authorizer: () => dynamicImageAuth.readCollectionPage,
+    authorizer: ({ params }) => dynamicImageAuth.readCollectionPage.data({
+        onlyAdministrated: params.paging.details.showOnlyCollectionsSessionAdministrates,
+    }),
     operation: async ({ prisma, params }, prismaWhereFilter) => {
         const collections = await prisma.imageCollection.findMany({
             ...cursorPagingSelection(params.paging.page),
             where: {
                 ...ownershipCheckWhereCondition(),
-                // The filter is undefined only when the session bypasses visibility with IMAGE_ADMIN,
-                // which also means it administrates every collection - hence no admin filter either.
-                ...(prismaWhereFilter ? {
-                    visibilityRegular: prismaWhereFilter,
-                    ...(params.paging.details.showOnlyCollectionsSessionAdministrates ? {
-                        visibilityAdmin: prismaWhereFilter
-                    } : {})
-                } : {})
+                ...prismaWhereFilter,
             },
             include: expandedImageCollectionIncluder,
             orderBy: [
@@ -100,15 +95,15 @@ export const dynamicImageOperations = {
     createCollection: defineOperation({
         dataSchema: dynamicImageSchemas.data.createCollection,
         authorizer: () => dynamicImageAuth.createCollection,
-        opensTransaction: true,
-        operation: async ({ prisma, data }) => prisma.$transaction(async tx => {
-            const visibilityRegular = await visibilityOperations.create.internalCall({ prisma: tx })
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, data }) => {
+            const visibilityRegular = await visibilityOperations.create.internalCall({ prisma })
             const visibilityAdmin = await visibilityOperations.createWithRequirements.internalCall({
-                prisma: tx,
+                prisma,
                 data: { requirements: data.visibilityAdminRequirements },
             })
 
-            return await tx.imageCollection.create({
+            return await prisma.imageCollection.create({
                 data: {
                     name: data.collectionName,
                     description: data.collectionDescription,
@@ -124,7 +119,7 @@ export const dynamicImageOperations = {
                     }
                 }
             })
-        })
+        }
     }),
 
     destroyCollection: imageOperations.destroyCollection.implement({

@@ -4,11 +4,12 @@ import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
-        authorizeAdminPage('interest-groups', session)
+        await authorizeAdminPage('interest-groups', session)
         const [interestGroups, expandedGroups, currentOrder] = await Promise.all([
             interestGroupOperations.readMany({}),
             interestGroupOperations.readExpanded({}),
@@ -26,7 +27,7 @@ const { page, generateMetadata } = serverPage({
                 order: expanded.order,
                 members: expanded.members,
                 pensioned: interestGroup.group.pensioned,
-                href: `/interest-groups/${interestGroup.id}`,
+                href: appHref(`/interest-groups/${interestGroup.id}`),
             }] : []
         })
 

@@ -8,14 +8,15 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import PopUp from '@/components/PopUp/PopUp'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
-        authorizeAdminPage('manual-groups', session)
+        await authorizeAdminPage('manual-groups', session)
         const [manualGroups, expandedGroups, currentOrder] = await Promise.all([
             manualGroupOperations.readMany({}),
             manualGroupOperations.readExpanded({}),
@@ -43,7 +44,7 @@ const { page, generateMetadata } = serverPage({
                     </AddHeaderItemPopUp>
                 )}
             >
-                <p className="text-text-muted max-w-[70ch]">
+                <p className="text-base-content/80 max-w-[70ch]">
                     Øvrige grupper som ikke passer inn i de andre gruppetypene. De migreres én og én: når
                     Omega inkrementeres blir de stående i forrige orden til noen velger hvilke medlemmer
                     som skal videre.
@@ -78,9 +79,9 @@ const { page, generateMetadata } = serverPage({
                                         </td>
                                     )}
                                     <th>
-                                        <Link href={`/admin/manual-groups/${manualGroup.id}`}>
+                                        <SiteLink href={appHref(`/admin/manual-groups/${manualGroup.id}`)}>
                                             {manualGroup.name}
-                                        </Link>
+                                        </SiteLink>
                                     </th>
                                     <td>{manualGroup.shortName}</td>
                                     <td>{orderOfGroup(manualGroup.groupId)}</td>

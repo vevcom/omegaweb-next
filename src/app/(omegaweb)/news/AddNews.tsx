@@ -6,20 +6,18 @@ import TextInput from '@/components/UI/TextInput'
 import VisibilityMatrixEditor from '@/components/Visibility/VisibilityMatrixEditor/VisibilityMatrixEditor'
 import { EditModeContext } from '@/contexts/EditMode'
 import { formatVevenUri } from '@/lib/urlEncoding'
-import { useRouter } from 'next/navigation'
-import { useContext, useState } from 'react'
-import type { VisibilityRequirement } from '@/services/visibility/types'
+import useSiteRouter from '@/hooks/useSiteRouter'
+import { appHref } from '@/lib/sites/href'
+import { useContext } from 'react'
 import type { ExpandedNewsArticle } from '@/services/news/types'
 
 export default function AddNews() {
-    const { push } = useRouter()
+    const { push } = useSiteRouter()
     const editModeCtx = useContext(EditModeContext)
-    const [adminRequirements, setAdminRequirements] = useState<VisibilityRequirement[]>([])
-    const [regularRequirements, setRegularRequirements] = useState<VisibilityRequirement[]>([])
 
     const handleCreate = (data?: ExpandedNewsArticle) => {
         editModeCtx?.setEditMode(true)
-        push(`/news/${data ? formatVevenUri(data.articleName, data.id) : ''}`)
+        push(appHref(`/news/${data ? formatVevenUri(data.articleName, data.id) : ''}`))
     }
 
     return (
@@ -37,25 +35,9 @@ export default function AddNews() {
                   */}
                 <div className="flex flex-col gap-[0.5rem]">
                     <h3>Hvem kan administrere nyheten?</h3>
-                    <VisibilityMatrixEditor
-                        requirements={adminRequirements}
-                        onChange={setAdminRequirements}
-                    />
-                    <input
-                        type="hidden"
-                        name="visibilityAdminRequirements"
-                        value={JSON.stringify(adminRequirements)}
-                    />
+                    <VisibilityMatrixEditor name="visibilityAdminRequirements" />
                     <h3>Hvem kan lese nyheten? (tomt betyr alle)</h3>
-                    <VisibilityMatrixEditor
-                        requirements={regularRequirements}
-                        onChange={setRegularRequirements}
-                    />
-                    <input
-                        type="hidden"
-                        name="visibilityRegularRequirements"
-                        value={JSON.stringify(regularRequirements)}
-                    />
+                    <VisibilityMatrixEditor name="visibilityRegularRequirements" />
                 </div>
             </Form>
         </div>

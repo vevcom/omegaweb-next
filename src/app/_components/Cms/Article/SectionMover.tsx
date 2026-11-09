@@ -1,9 +1,9 @@
 'use client'
 import useEditMode from '@/hooks/useEditMode'
+import useSiteRouter from '@/hooks/useSiteRouter'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
 import { useCallback } from 'react'
-import { useRouter } from 'next/navigation'
 import type { ConfiguredAction } from '@/services/actionTypes'
 import type { ReorderArticleSectionsAction } from '@/cms/articles/types'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
@@ -16,7 +16,7 @@ type PropTypes = {
     capabilities: CapabilitiesJsObject<'canEdit'>
 }
 
-const moveButtonClassName = 'btn rounded-full p-[1em] w-[2em] h-[2em] flex items-center justify-center'
+const moveButtonClassName = 'btn-primary rounded-full p-[1em] w-[2em] h-[2em] flex items-center justify-center'
 
 export default function SectionMover({
     className,
@@ -26,7 +26,7 @@ export default function SectionMover({
     capabilities,
 }: PropTypes) {
     const editable = useEditMode({ authResult: capabilities.canEdit })
-    const { refresh } = useRouter()
+    const { refresh } = useSiteRouter()
 
     const handleMove = useCallback(async (direction: 'UP' | 'DOWN') => {
         await reorderArticleSectionsAction({ data: { direction } })

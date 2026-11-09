@@ -1,6 +1,7 @@
 import CmsLinkEditor from './CmsLinkEditor'
 import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { hrefOf } from '@/lib/sites/href'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
 import type { UpdateCmsLinkAction } from '@/cms/links/types'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
@@ -8,7 +9,7 @@ import type { Capabilities } from '@/auth/authorizer/capabilities'
 export type PropTypes = {
     cmsLink: CmsLinkT
     className?: string
-    color?: 'primary' | 'secondary'
+    color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
     disabled?: boolean
     updateCmsLinkAction: UpdateCmsLinkAction
@@ -16,11 +17,16 @@ export type PropTypes = {
 }
 
 const colorClassNames = {
-    primary: 'btn m-0',
+    primary: 'btn-primary m-0',
     secondary: `
-        secondary-btn m-0
-        hover:bg-surface-hover hover:text-text
+        btn-neutral m-0
+        hover:bg-neutral/90 hover:text-neutral-content
     `,
+    neutral:
+        `
+            btn-neutral m-0
+            hover:bg-neutral/90 hover:text-neutral-content
+        `,
 } as const
 
 export default function CmsLink({
@@ -49,11 +55,11 @@ export default function CmsLink({
                     ? <span aria-disabled className={`
                         ${buttonClass}
                         opacity-50 cursor-default
-                        hover:bg-surface-hover
+                        hover:bg-neutral/90
                     `}>
                         {cmsLink.text}
                     </span>
-                    : <Link href={cmsLink.url} className={buttonClass}>{cmsLink.text}</Link>
+                    : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
             }
             <CmsLinkEditor
                 capabilities={capabilitiesToJsObject(capabilities)}

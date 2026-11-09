@@ -35,12 +35,13 @@ import { configureAction } from '@/services/configureAction'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { serverPage } from '@/app/ServerPage'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs, ServerPageSession } from '@/app/ServerPage'
 
 const periodDateItemClassName = `
-    bg-surface-raised rounded-inner p-3 flex items-center gap-[0.5em] text-text
-    [&>b]:text-accent-blue [&>b]:font-medium [&>b]:whitespace-nowrap
+    bg-base-200 rounded-inner p-3 flex items-center gap-[0.5em] text-base-content
+    [&>b]:text-primary [&>b]:font-medium [&>b]:whitespace-nowrap
 `
 
 export type PropTypes = {
@@ -153,7 +154,7 @@ const { page, generateMetadata } = serverPage({
                                             {part.priority === null ? 'Søk nå!' : 'Endre søknad'}
                                         </span>
                                     }
-                                    showButtonClass="btn m-0!"
+                                    showButtonClass="btn-primary m-0!"
                                 >
                                     <h1>Søknad til {part.committee.name}</h1>
                                     {
@@ -209,16 +210,16 @@ const { page, generateMetadata } = serverPage({
                                         )
                                     }
                                 </PopUp>
-                            ) : <Link href="/login" className="btn m-0!">
+                            ) : <SiteLink href={appHref('/login')} className="btn-primary m-0!">
                             Logg inn for å søke
-                            </Link>
+                            </SiteLink>
                         }
-                        <Link
-                            href={`/committees/${part.committee.shortName}`}
-                            className="secondary-btn m-0!"
+                        <SiteLink
+                            href={appHref(`/committees/${part.committee.shortName}`)}
+                            className="btn-neutral m-0!"
                         >
                         Les mer
-                        </Link>
+                        </SiteLink>
                         <CmsLink
                             className="
                                 min-w-0! h-auto!
@@ -303,7 +304,7 @@ const { page, generateMetadata } = serverPage({
                                     submitText="Slett søknadsperiode"
                                     closePopUpOnSuccess={`period-${period.name}-settings`}
                                     refreshOnSuccess
-                                    navigateOnSuccess={'/applications'}
+                                    navigateOnSuccess={appHref('/applications')}
                                 />
                             </>
                         )}
@@ -341,9 +342,9 @@ const { page, generateMetadata } = serverPage({
                                         text-m
                                         [&_a]:text-inherit [&_a]:no-underline
                                     ">
-                                        <Link href={`/applications/${period.name}/countdown`}>
+                                        <SiteLink href={appHref(`/applications/${period.name}/countdown`)}>
                                             <CountDown referenceDate={period.endDate} />
-                                        </Link>
+                                        </SiteLink>
                                     </div>
                                 </div>
                             )

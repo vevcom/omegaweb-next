@@ -15,6 +15,7 @@ import { promoAuth } from '@/services/promo/auth'
 import { serverPage } from '@/app/ServerPage'
 import { configureAction } from '@/services/configureAction'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -34,7 +35,7 @@ const { page, generateMetadata } = serverPage({
                 <PopUp
                     popUpKey="EditPromoImage"
                     showButtonContent="Endre bilde"
-                    showButtonClass="secondary-btn block py-[0.25em]! px-[0.5em]! text-s! whitespace-nowrap"
+                    showButtonClass="btn-neutral block py-[0.25em]! px-[0.5em]! text-s! whitespace-nowrap"
                 >
                     <ImageUploader
                         title="Endre bilde for promo"
@@ -67,7 +68,7 @@ const { page, generateMetadata } = serverPage({
                 title="Slett promo"
                 submitText="Slett promo"
                 action={configureAction(destroyPromoAction, { params: { promoId: promo.id } })}
-                navigateOnSuccess="/admin/promo"
+                navigateOnSuccess={appHref('/admin/promo')}
                 submitColor="red"
                 confirmation={{
                     confirm: true,

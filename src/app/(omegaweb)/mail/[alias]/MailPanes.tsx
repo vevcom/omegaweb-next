@@ -4,8 +4,10 @@ import TextInput from '@/UI/TextInput'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { useDebounce } from '@/hooks/useDebounce'
 import { readInboxMailsAction } from '@/services/mail/inbox/actions'
-import Link from 'next/link'
-import { useRouter, useSelectedLayoutSegment } from 'next/navigation'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import useSiteRouter from '@/hooks/useSiteRouter'
+import { appHref } from '@/lib/sites/href'
+import { useSelectedLayoutSegment } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faPaperclip, faReply } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useRef, useState } from 'react'
@@ -34,7 +36,7 @@ function displayReceivedAt(date: Date) {
  */
 export default function MailPanes({ alias, mails, children }: PropTypes) {
     const openMailId = useSelectedLayoutSegment()
-    const router = useRouter()
+    const router = useSiteRouter()
     const [search, setSearch] = useState('')
     const [searchResult, setSearchResult] = useState<{ search: string, mails: InboxMailSummary[] } | null>(null)
     // Only the answer to the latest query is kept, so a slow earlier search can't overwrite it.
@@ -62,46 +64,46 @@ export default function MailPanes({ alias, mails, children }: PropTypes) {
     return <div className="flex gap-2 h-full">
         <ScrollArea
             className={`
-                flex-[0_0_360px] min-w-0 bg-surface-base rounded-round
+                flex-[0_0_360px] min-w-0 bg-base-100 rounded-round
                 max-mobile:basis-auto max-mobile:w-full
                 ${openMailId ? 'max-mobile:hidden' : ''}
             `}
         >
-            <section className="text-text">
-                <header className="flex flex-col p-4 border-b border-surface-hover">
-                    <Link
-                        href="/mail"
+            <section className="text-base-content">
+                <header className="flex flex-col p-4 border-b border-base-300">
+                    <SiteLink
+                        href={appHref('/mail')}
                         className="
-                            hidden self-start gap-2 mb-2 py-2 px-4 rounded-inner bg-surface-raised text-text no-underline
-                            transition-colors duration-300
-                            hover:bg-surface-hover
+                            hidden self-start gap-2 mb-2 py-2 px-4 rounded-inner bg-base-200 text-base-content
+                            no-underline transition-colors duration-300
+                            hover:bg-base-300
                             max-mobile:inline-flex max-mobile:items-center
                         "
                     >
                         <FontAwesomeIcon icon={faArrowLeft} /> Tilbake
-                    </Link>
-                    <h2 className="m-0 text-xl text-ink-strong">{aliasLocalPart(alias.address)}</h2>
-                    <span className="text-s text-text-muted">{alias.address}</span>
+                    </SiteLink>
+                    <h2 className="m-0 text-xl text-base-content">{aliasLocalPart(alias.address)}</h2>
+                    <span className="text-s text-base-content/80">{alias.address}</span>
                 </header>
                 <div className="pt-2 px-4">
                     <TextInput name="search" label="Søk i e-post" onChange={event => searchMails(event.target.value)} />
                 </div>
-                {shownMails === null && <p className="p-4 text-text-muted">Søker…</p>}
+                {shownMails === null && <p className="p-4 text-base-content/80">Søker…</p>}
                 {shownMails?.length === 0 && (
-                    <p className="p-4 text-text-muted">{search ? 'Ingen treff' : 'Ingen e-poster'}</p>
+                    <p className="p-4 text-base-content/80">{search ? 'Ingen treff' : 'Ingen e-poster'}</p>
                 )}
                 <ul className="flex flex-col gap-1 m-0 p-2 list-none">
                     {shownMails?.map(mail => {
                         const read = mail.read || String(mail.id) === openMailId
                         return <li key={mail.id}>
-                            <Link
+                            <SiteLink
                                 href={aliasHref(alias.address, mail.id)}
                                 className={`
-                                    flex flex-col gap-0.5 py-3 px-4 rounded-inner border-l-[3px] text-text no-underline
-                                    transition-colors duration-300
-                                    hover:bg-surface-hover
-                                    ${String(mail.id) === openMailId ? 'bg-surface-hover' : ''}
-                                    ${read ? 'border-transparent' : 'border-accent-blue'}
+                                    flex flex-col gap-0.5 py-3 px-4 rounded-inner border-l-[3px] text-base-content
+                                    no-underline transition-colors duration-300
+                                    hover:bg-base-300
+                                    ${String(mail.id) === openMailId ? 'bg-base-300' : ''}
+                                    ${read ? 'border-transparent' : 'border-primary'}
                                 `}
                             >
                                 <div className="flex items-baseline justify-between gap-2 min-w-0">
@@ -112,7 +114,7 @@ export default function MailPanes({ alias, mails, children }: PropTypes) {
                                     <time
                                         dateTime={mail.receivedAt.toISOString()}
                                         suppressHydrationWarning
-                                        className="shrink-0 text-s text-text-muted"
+                                        className="shrink-0 text-s text-base-content/80"
                                     >
                                         {displayReceivedAt(mail.receivedAt)}
                                     </time>
@@ -120,7 +122,7 @@ export default function MailPanes({ alias, mails, children }: PropTypes) {
                                 <div
                                     className="
                                         flex items-baseline justify-between gap-2 min-w-0
-                                        [&>svg]:shrink-0 [&>svg]:text-s [&>svg]:text-text-muted
+                                        [&>svg]:shrink-0 [&>svg]:text-s [&>svg]:text-base-content/80
                                     "
                                 >
                                     <span className={`
@@ -130,8 +132,8 @@ export default function MailPanes({ alias, mails, children }: PropTypes) {
                                     {mail.replied && <FontAwesomeIcon icon={faReply} title="Besvart" />}
                                     {mail.hasAttachments && <FontAwesomeIcon icon={faPaperclip} />}
                                 </div>
-                                <span className="truncate text-s text-text-muted">{mail.preview}</span>
-                            </Link>
+                                <span className="truncate text-s text-base-content/80">{mail.preview}</span>
+                            </SiteLink>
                         </li>
                     })}
                 </ul>
@@ -139,7 +141,7 @@ export default function MailPanes({ alias, mails, children }: PropTypes) {
         </ScrollArea>
         <ScrollArea
             className={`
-                grow min-w-0 bg-surface-base rounded-round
+                grow min-w-0 bg-base-100 rounded-round
                 ${openMailId ? '' : 'max-mobile:hidden'}
             `}
         >

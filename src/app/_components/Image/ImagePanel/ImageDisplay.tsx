@@ -5,10 +5,11 @@ import Image from '@/components/Image/Image'
 import useKeyPress from '@/hooks/useKeyPress'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { imageSourceForResolution } from '@/lib/images/imageSource'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { hrefOf } from '@/lib/sites/href'
 import { faChevronRight, faChevronLeft, faX } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useState } from 'react'
-import Link from 'next/link'
 import type { ImageResolution } from '@/lib/images/resolutionForWidth'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -40,9 +41,9 @@ type PropTypes = {
 }
 
 const navButtonClassName = `
-    size-10 grid place-items-center rounded-full border-none cursor-pointer bg-surface-raised text-text
+    size-10 grid place-items-center rounded-full border-none cursor-pointer bg-base-200 text-base-content
     transition-[background-color] duration-300
-    hover:bg-surface-hover
+    hover:bg-base-300
     [&>svg]:w-[45%]! [&>svg]:h-[45%]!
 `
 
@@ -80,7 +81,7 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
             z-5 fixed top-0 left-0 w-screen h-dvh grid place-items-center bg-[rgba(0,0,0,0.55)] backdrop-blur-[2px]
         ">
             <div
-                className="relative w-[95vw] h-[95dvh] flex flex-col gap-4 p-4 rounded-round bg-surface-base"
+                className="relative w-[95vw] h-[95dvh] flex flex-col gap-4 p-4 rounded-round bg-base-100"
                 ref={panelRef}
             >
                 <div className="shrink-0 flex items-start justify-between gap-4">
@@ -89,9 +90,9 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
                             {image.name}
                         </h2>
                         <dl className="
-                            mt-2 flex flex-wrap gap-x-4 gap-y-0 text-s text-text-muted
+                            mt-2 flex flex-wrap gap-x-4 gap-y-0 text-s text-base-content/80
                             [&>div]:flex [&>div]:gap-[0.4em] [&>div]:min-w-0
-                            [&_dt]:text-ink-hover
+                            [&_dt]:text-base-content/80
                             [&_dd]:overflow-hidden [&_dd]:text-ellipsis [&_dd]:whitespace-nowrap
                         ">
                             <div>
@@ -110,13 +111,13 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
                                 <dt>Lisens:</dt>
                                 <dd>{
                                     image.licenseLink ?
-                                        <Link
-                                            href={image.licenseLink}
+                                        <SiteLink
+                                            href={hrefOf(image.licenseLink)}
                                             target="_blank"
                                             referrerPolicy="no-referrer"
                                         >
                                             {image.licenseName}
-                                        </Link>
+                                        </SiteLink>
                                         : 'ingen'
                                 }</dd>
                             </div>

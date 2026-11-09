@@ -8,7 +8,8 @@ import { updateProductCmsImageAction } from '@/services/shop/product/actions'
 import { configureAction } from '@/services/configureAction'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage } from '@/app/ServerPage'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** One product of the catalogue: what it is, and the shops that sell it. */
@@ -24,7 +25,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: product, capabilities }) => (
         <PageWrapper>
             <div className="mb-6 flex flex-wrap items-start gap-6">
-                <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-surface-hover">
+                <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-base-300">
                     <CmsImage
                         cmsImage={product.image}
                         updateCmsImageAction={configureAction(
@@ -42,7 +43,7 @@ const { page, generateMetadata } = serverPage({
                     />
                 </div>
                 <div className="min-w-[260px] flex-1">
-                    {product.description && <p className="mt-0 text-m text-text-muted">{product.description}</p>}
+                    {product.description && <p className="mt-0 text-m text-base-content/80">{product.description}</p>}
                     {capabilities.canUpdateProduct.authorized && <ProductForm product={product} />}
                 </div>
             </div>
@@ -57,7 +58,7 @@ const { page, generateMetadata } = serverPage({
                 </thead>
                 <tbody>
                     {product.ShopProduct.map(shopProduct => <tr key={shopProduct.shopId}>
-                        <td><Link href={`/shop/${shopProduct.shopId}`}>{shopProduct.shop.name}</Link></td>
+                        <td><SiteLink href={appHref(`/shop/${shopProduct.shopId}`)}>{shopProduct.shop.name}</SiteLink></td>
                         <td>{shopProduct.active ? 'AKTIV' : 'INAKTIV'}</td>
                         <td>{displayAmount(shopProduct.price, false)}</td>
                     </tr>)}

@@ -15,12 +15,13 @@ import ImageUploader from '@/components/Image/ImageUploader'
 import PopUp from '@/components/PopUp/PopUp'
 import { configureAction } from '@/services/configureAction'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { appHref } from '@/lib/sites/href'
 import type { FlairRow } from './FlairTable'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
-        authorizeAdminPage('flairs', session)
+        await authorizeAdminPage('flairs', session)
         return flairOperations.readAll({})
     },
     capabilities: () => ({
@@ -38,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                     popUpKey={`EditFlairImage${flair.id}`}
                     showButtonContent="Endre bilde"
                     showButtonClass="
-                        secondary-btn block mt-[0.5em]! py-[0.25em]! px-[0.5em]! text-s! whitespace-nowrap
+                        btn-neutral block mt-[0.5em]! py-[0.25em]! px-[0.5em]! text-s! whitespace-nowrap
                         max-mobile:whitespace-normal
                     "
                 >
@@ -56,7 +57,7 @@ const { page, generateMetadata } = serverPage({
             </>,
             name: flair.name,
             colorStyle: { backgroundColor: `rgb(${flair.colorR}, ${flair.colorG}, ${flair.colorB})` },
-            editHref: `/admin/flairs/${flair.id}`,
+            editHref: appHref(`/admin/flairs/${flair.id}`),
         }))
 
         return (

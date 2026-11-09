@@ -1,6 +1,7 @@
 'use client'
 import SelectedCompany from './SelectedCompany'
 import CompanyChooser from './CompanyChooser'
+import { jobAdLinks } from '@/pageKits/jobAds/links'
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import Textarea from '@/components/UI/Textarea'
@@ -14,13 +15,13 @@ import useEditMode from '@/hooks/useEditMode'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { jobAdAuth } from '@/services/careers/jobAds/auth'
 import { configureAction } from '@/services/configureAction'
-import { formatVevenUri } from '@/lib/urlEncoding'
 import { useContext, type ReactNode } from 'react'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
+import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 type PropTypes = {
     jobAd: ExpandedJobAd
-    basePath: string
+    config: JobAdPagesConfig
     children?: ReactNode
 }
 
@@ -34,9 +35,10 @@ const columnClassName = `
     flex flex-col gap-2 min-h-0 min-w-0
     mobile:max-h-[calc(80vh-6*var(--gap))]
 `
-const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-text-muted shrink-0'
+const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-base-content/80 shrink-0'
 
-export default function EditJobAd({ jobAd, basePath, children }: PropTypes) {
+export default function EditJobAd({ jobAd, config, children }: PropTypes) {
+    const links = jobAdLinks(config)
     const canEdit = useEditMode({
         authorizer: jobAdAuth.update
     })
@@ -52,7 +54,7 @@ export default function EditJobAd({ jobAd, basePath, children }: PropTypes) {
     return (
         <div
             className="
-                shrink-0 max-h-[80vh] grid gap-6 p-6 my-4 mx-[min(4rem,4vw)] rounded-round bg-surface-raised text-text
+                shrink-0 max-h-[80vh] grid gap-6 p-6 my-4 mx-[min(4rem,4vw)] rounded-round bg-base-200 text-base-content
                 mobile:grid-cols-[minmax(240px,320px)_1fr] mobile:items-start
                 max-mobile:grid-cols-1 max-mobile:mx-2 max-mobile:max-h-none
             "
@@ -65,9 +67,7 @@ export default function EditJobAd({ jobAd, basePath, children }: PropTypes) {
                 ">
                     <Form
                         action={updateAction}
-                        navigateOnSuccess={(data) =>
-                            `${basePath}/${data ? formatVevenUri(data.articleName, data.id) : ''}`
-                        }
+                        navigateOnSuccess={data => (data ? links.jobAd(data) : links.list())}
                         submitText="Oppdater"
                     >
                         <Textarea
@@ -97,20 +97,20 @@ export default function EditJobAd({ jobAd, basePath, children }: PropTypes) {
                             label="Aktiv"
                             name="active"
                             defaultChecked={jobAd.active}
-                            color="primary"
+                            color="secondary"
                         />
                         <Slider
                             label="Løpende"
                             name="rollingDueDate"
                             defaultChecked={jobAd.rollingDueDate}
-                            color="primary"
+                            color="secondary"
                         />
                     </Form>
                     {canDestroy && (
-                        <div className="mt-4 pt-4 border-t border-surface-hover">
+                        <div className="mt-4 pt-4 border-t border-base-300">
                             <Form
                                 action={configureAction(destroyJobAdAction, { params: { id: jobAd.id } })}
-                                navigateOnSuccess={basePath}
+                                navigateOnSuccess={links.list()}
                                 submitText="Slett annonse"
                                 confirmation={{
                                     confirm: true,

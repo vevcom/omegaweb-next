@@ -1,11 +1,11 @@
 import { inferGroupNameIfValid } from '@/lib/groups/inferGroupName'
 import { displayDate } from '@/lib/dates/displayDate'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import type { LockerWithReservation } from '@/services/lockers/types'
 
 export const lockerRowClassName = `
-    flex items-center gap-2 bg-surface-raised py-3 px-4 text-inherit no-underline transition-[background-color]
-    duration-300
+    flex items-center gap-2 bg-base-200 py-3 px-4 text-inherit no-underline transition-[background-color] duration-300
     [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap
 `
 
@@ -33,12 +33,12 @@ export default function LockerRow({ locker }: PropTypes) {
     const endDateText = reservation ? endDateOf(reservation.endDate) : ''
 
     return (
-        <Link
-            href={`/lockers/${locker.id}`}
+        <SiteLink
+            href={appHref(`/lockers/${locker.id}`)}
             className={`
                 ${lockerRowClassName}
-                even:bg-[color-mix(in_srgb,var(--surface-raised),white_3%)]
-                hover:bg-surface-hover hover:no-underline
+                even:bg-[color-mix(in_srgb,var(--color-base-200),white_3%)]
+                hover:bg-base-300 hover:no-underline
             `}
             role="row"
         >
@@ -46,13 +46,13 @@ export default function LockerRow({ locker }: PropTypes) {
             <span className={lockerColumnClassName.location} role="cell">{locker.building} {locker.floor}. etasje</span>
             <span className={`
                 ${lockerColumnClassName.user}
-                ${reservation ? '' : 'text-text-muted'}
+                ${reservation ? '' : 'text-base-content/80'}
             `} role="cell">
                 {reservation ? `${reservation.user.firstname} ${reservation.user.lastname}` : 'Ledig'}
             </span>
             <span className={lockerColumnClassName.group} role="cell">{groupName}</span>
             <span className={lockerColumnClassName.end} role="cell">{endDateText}</span>
-        </Link>
+        </SiteLink>
     )
 }
 

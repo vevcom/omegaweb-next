@@ -7,10 +7,7 @@ import { implementUpdateArticleOperations } from '@/cms/articles/implement'
 import { articleOperations } from '@/cms/articles/operations'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { visibilityOperations } from '@/services/visibility/operations'
-import {
-    assertAdminLevelIsSubOfRegularLevel,
-    implementDoubleLevelVisibilityOperations
-} from '@/services/visibility/implement'
+import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /** The cover of a category is the cover image of its newest article. */
@@ -62,42 +59,35 @@ export const articleCategoryOperations = {
     create: defineOperation({
         authorizer: () => articleCategoryAuth.create,
         dataSchema: articleCategorySchemas.data.create,
-        opensTransaction: true,
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            assertAdminLevelIsSubOfRegularLevel({
-                regularLevel: { requirements: data.visibilityRegularRequirements },
-                adminLevel: { requirements: data.visibilityAdminRequirements },
+            const visibilityRegular = await visibilityOperations.createWithRequirements.internalCall({
+                prisma,
+                data: { requirements: data.visibilityRegularRequirements },
+            })
+            const visibilityAdmin = await visibilityOperations.createWithRequirements.internalCall({
+                prisma,
+                data: { requirements: data.visibilityAdminRequirements },
             })
 
-            return prisma.$transaction(async tx => {
-                const visibilityRegular = await visibilityOperations.createWithRequirements.internalCall({
-                    prisma: tx,
-                    data: { requirements: data.visibilityRegularRequirements },
-                })
-                const visibilityAdmin = await visibilityOperations.createWithRequirements.internalCall({
-                    prisma: tx,
-                    data: { requirements: data.visibilityAdminRequirements },
-                })
-
-                return await tx.articleCategory.create({
-                    data: {
-                        name: data.name,
-                        description: data.description,
-                        visibilityRegular: {
-                            connect: {
-                                id: visibilityRegular.id
-                            }
-                        },
-                        visibilityAdmin: {
-                            connect: {
-                                id: visibilityAdmin.id
-                            }
-                        },
+            return await prisma.articleCategory.create({
+                data: {
+                    name: data.name,
+                    description: data.description,
+                    visibilityRegular: {
+                        connect: {
+                            id: visibilityRegular.id
+                        }
                     },
-                    include: {
-                        articles: true
+                    visibilityAdmin: {
+                        connect: {
+                            id: visibilityAdmin.id
+                        }
                     },
-                })
+                },
+                include: {
+                    articles: true
+                },
             })
         }
     }),
@@ -105,29 +95,29 @@ export const articleCategoryOperations = {
     destroy: defineOperation({
         authorizer: () => articleCategoryAuth.destroy,
         paramsSchema: articleCategorySchemas.params.destroy,
-        opensTransaction: true,
-        operation: async ({ prisma, params }) => prisma.$transaction(async tx => {
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, params }) => {
             // The articles cascade with the category, but their cover images would stay behind:
             // the relation is on the article. Destroying each article takes its cover with it.
-            const articles = await tx.article.findMany({
+            const articles = await prisma.article.findMany({
                 where: { articleCategoryId: params.id },
                 select: { id: true },
             })
             await Promise.all(articles.map(article =>
-                articleOperations.destroy.internalCall({ params: { articleId: article.id }, prisma: tx })
+                articleOperations.destroy.internalCall({ params: { articleId: article.id }, prisma })
             ))
 
-            const category = await tx.articleCategory.delete({ where: { id: params.id } })
+            const category = await prisma.articleCategory.delete({ where: { id: params.id } })
             await visibilityOperations.destroy.internalCall({
-                prisma: tx,
+                prisma,
                 params: { visibilityId: category.visibilityAdminId },
             })
             await visibilityOperations.destroy.internalCall({
-                prisma: tx,
+                prisma,
                 params: { visibilityId: category.visibilityRegularId },
             })
             return category
-        }),
+        },
     }),
 
     update: defineOperation({
@@ -153,29 +143,28 @@ export const articleCategoryOperations = {
             visibility: await visibility.readDoubleLevelMatrixInternal({ params, prisma })
         }),
         paramsSchema: articleCategorySchemas.params.addArticleToCategory,
-        opensTransaction: true,
-        operation: ({ prisma, params }) =>
-            prisma.$transaction(async (tx) => {
-                const article = await articleOperations.create.internalCall({
-                    data: {},
-                    prisma: tx,
-                    dataSchemaImplementationFields: { maxNameLength: 30 },
-                    operationImplementationFields: { special: null }
-                })
-                await tx.articleCategory.update({
-                    where: {
-                        id: params.id
-                    },
-                    data: {
-                        articles: {
-                            connect: {
-                                id: article.id
-                            }
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, params }) => {
+            const article = await articleOperations.create.internalCall({
+                data: {},
+                prisma,
+                dataSchemaImplementationFields: { maxNameLength: 30 },
+                operationImplementationFields: { special: null }
+            })
+            await prisma.articleCategory.update({
+                where: {
+                    id: params.id
+                },
+                data: {
+                    articles: {
+                        connect: {
+                            id: article.id
                         }
                     }
-                })
-                return article
+                }
             })
+            return article
+        }
     }),
 
     removeArticleFromCategory: articleOperations.destroy.implement({
@@ -225,8 +214,7 @@ export const articleCategoryOperations = {
         authorizer: () => articleCategoryAuth.readAll,
         operation: async ({ prisma }, prismaWhereFilter) => {
             const categories = await prisma.articleCategory.findMany({
-                // No filter means the session bypasses the regular level with ARTICLE_CATEGORY_ADMIN.
-                where: prismaWhereFilter ? { visibilityRegular: prismaWhereFilter } : undefined,
+                where: prismaWhereFilter,
                 include: {
                     articles: {
                         take: 1,

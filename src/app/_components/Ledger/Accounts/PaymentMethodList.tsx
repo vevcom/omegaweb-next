@@ -3,9 +3,9 @@
 import { deleteSavedPaymentMethodAction } from '@/services/stripeCustomers/actions'
 import { stripeCustomerAuth } from '@/services/stripeCustomers/auth'
 import useAuthorizer from '@/hooks/useAuthorizer'
+import useSiteRouter from '@/hooks/useSiteRouter'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useRouter } from 'next/navigation'
 import type { FilteredPaymentMethod } from '@/services/stripeCustomers/types'
 
 type Params = {
@@ -14,7 +14,7 @@ type Params = {
 }
 
 export default function PaymentMethodList({ userId, paymentMethods }: Params) {
-    const router = useRouter()
+    const router = useSiteRouter()
     const canDeletePaymentMethod = useAuthorizer({
         authorizer: stripeCustomerAuth.deleteSavedPaymentMethod.data({ userId }),
     }).authorized
@@ -41,13 +41,13 @@ export default function PaymentMethodList({ userId, paymentMethods }: Params) {
         <ul className="list-none">
             {paymentMethods.length > 0 ? paymentMethods.map((method) => (
                 <li key={method.id} className="
-                    flex items-center justify-between gap-4 rounded-round border-2 border-solid border-surface-subtle my-2
-                    p-4 text-l
+                    flex items-center justify-between gap-4 rounded-round border-2 border-solid border-base-300 my-2 p-4
+                    text-l
                 ">
                     {displayPaymentMethod(method)}
                     {canDeletePaymentMethod &&
                         <button onClick={() => removePaymentMethod(method.id)} className="
-                            text-l text-text-muted justify-self-end size-[20px] bg-white border-none rounded-full
+                            text-l text-base-content/80 justify-self-end size-[20px] bg-white border-none rounded-full
                             cursor-pointer transition-[background] duration-500 flex justify-center items-center
                             hover:bg-[color-mix(in_srgb,white,black_10%)]
                         ">

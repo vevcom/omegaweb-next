@@ -1,25 +1,26 @@
+import { jobAdLinks } from '@/pageKits/jobAds/links'
 import Image from '@/components/Image/Image'
 import SponsorBadge from '@/components/Company/SponsorBadge'
-import { formatVevenUri } from '@/lib/urlEncoding'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { jobAdType } from '@/services/careers/jobAds/constants'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
 import type { SimpleJobAd } from '@/services/careers/jobAds/types'
+import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 type PropTypes = {
     jobAd: SimpleJobAd
-    /** The job ads page the row links under, which differs between Omega's site and the career site. */
-    basePath: string
+    /** The job ad pages the row links into, which differ between Omega's site and the career site. */
+    config: JobAdPagesConfig
 }
 
 const months = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des']
 
-export default function JobAd({ jobAd, basePath }: PropTypes) {
+export default function JobAd({ jobAd, config }: PropTypes) {
     const deadline = jobAd.applicationDeadline ? osloDateTime(jobAd.applicationDeadline) : null
 
     return (
-        <Link
-            href={`${basePath}/${formatVevenUri(jobAd.articleName, jobAd.id)}`}
+        <SiteLink
+            href={jobAdLinks(config).jobAd(jobAd)}
             className="list-row"
         >
             <div className="list-row-thumb">
@@ -38,7 +39,7 @@ export default function JobAd({ jobAd, basePath }: PropTypes) {
                     <b>{deadline.day}</b>
                     <span>{months[deadline.month - 1]}</span>
                 </> : (
-                    <span className="text-s text-text-muted normal-case text-center">Løpende</span>
+                    <span className="text-s text-base-content/80 normal-case text-center">Løpende</span>
                 )}
             </div>
 
@@ -57,9 +58,9 @@ export default function JobAd({ jobAd, basePath }: PropTypes) {
             <div className="list-row-meta">
                 {jobAd.location && <span>{jobAd.location}</span>}
                 {!jobAd.active && (
-                    <span className="bg-accent-red text-text-inv px-2 rounded-inner font-medium">Inaktiv</span>
+                    <span className="bg-error text-error-content px-2 rounded-inner font-medium">Inaktiv</span>
                 )}
             </div>
-        </Link>
+        </SiteLink>
     )
 }

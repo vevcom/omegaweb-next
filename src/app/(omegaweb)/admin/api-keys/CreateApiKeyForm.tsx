@@ -3,17 +3,17 @@ import Form from '@/components/Form/Form'
 import { createApiKeyAction } from '@/services/apiKeys/actions'
 import TextInput from '@/components/UI/TextInput'
 import { PopUpContext } from '@/contexts/PopUp'
+import useSiteRouter from '@/hooks/useSiteRouter'
 import { useContext, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCopy } from '@fortawesome/free-solid-svg-icons'
-import { useRouter } from 'next/navigation'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Color = 'red' | 'green' | null
 
 const copySuccessColorClass = {
-    red: 'text-accent-red',
-    green: 'text-accent-green',
+    red: 'text-error',
+    green: 'text-success',
 }
 
 type PropTypes = {
@@ -32,7 +32,7 @@ export default function CreateApiKeyForm({ popUpKey }: PropTypes) {
         message: string | null
     }>({ color: null, message: null })
     const popUpContext = useContext(PopUpContext)
-    const { refresh } = useRouter()
+    const { refresh } = useSiteRouter()
 
     const setCopySuccess = (message: string | null, color: Color) => {
         setCopySuccess_({
@@ -80,7 +80,7 @@ export default function CreateApiKeyForm({ popUpKey }: PropTypes) {
                         <button
                             className="
                                 bg-transparent border-none
-                                [&_svg]:text-text-muted [&_svg]:w-[1.5em]! [&_svg]:h-[1.5em]!
+                                [&_svg]:text-base-content/80 [&_svg]:w-[1.5em]! [&_svg]:h-[1.5em]!
                             "
                             onClick={copyAPIKeyToClipboard}
                         >

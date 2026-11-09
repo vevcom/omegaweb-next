@@ -5,11 +5,12 @@ import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
-        authorizeAdminPage('omega-membership-groups', session)
+        await authorizeAdminPage('omega-membership-groups', session)
         const [membershipGroups, expandedGroups, currentOrder] = await Promise.all([
             omegaMembershipGroupOperations.readMany({}),
             omegaMembershipGroupOperations.readExpanded({}),
@@ -28,13 +29,13 @@ const { page, generateMetadata } = serverPage({
                 name: OmegaMembershipLevelConfig[membershipGroup.omegaMembershipLevel].name,
                 order: expanded.order,
                 members: expanded.members,
-                href: '/admin/admission',
+                href: appHref('/admin/admission'),
             }] : []
         })
 
         return (
             <PageWrapper>
-                <p className="text-text-muted max-w-[70ch] mb-4">
+                <p className="text-base-content/80 max-w-[70ch] mb-4">
                     Hvilken medlemsgruppe en bruker tilhører styres kun gjennom opptakssystemet. Gruppene
                     følger ordenen til Omega automatisk, og kan verken opprettes eller slettes.
                 </p>

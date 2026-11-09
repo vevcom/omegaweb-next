@@ -7,18 +7,15 @@ import {
     simpleNewsArticleRelationsIncluder
 } from './constants'
 import { newsAuth } from './auth'
+import { newNewsArticleNotificationChannel } from './newNewsArticleNotificationChannel'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import { articleOperations } from '@/cms/articles/operations'
-import { notificationOperations } from '@/services/notifications/operations'
 import { visibilityOperations } from '@/services/visibility/operations'
-import {
-    assertAdminLevelIsSubOfRegularLevel,
-    implementDoubleLevelVisibilityOperations
-} from '@/services/visibility/implement'
+import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementUpdateArticleOperations } from '@/cms/articles/implement'
-import { formatVevenUri } from '@/lib/urlEncoding'
-import type { VisibilityFilter } from '@/auth/visibility/visibilityFilter'
+import { implementSearchOperation } from '@/services/search/implement'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 const visibility = implementDoubleLevelVisibilityOperations({
@@ -51,43 +48,36 @@ export const newsOperations = {
     create: defineOperation({
         authorizer: () => newsAuth.create,
         dataSchema: newsSchemas.data.create,
-        opensTransaction: true,
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const { name, description, endDateTime } = data
 
             const backupEndDateTime = new Date(Date.now() + defaultNewsArticleOldCutoff * 24 * 60 * 60 * 1000)
 
-            assertAdminLevelIsSubOfRegularLevel({
-                regularLevel: { requirements: data.visibilityRegularRequirements },
-                adminLevel: { requirements: data.visibilityAdminRequirements },
+            const article = await articleOperations.create.internalCall({
+                prisma,
+                data: { name },
+                dataSchemaImplementationFields: { maxNameLength: 30 },
+                operationImplementationFields: { special: null }
+            })
+            const visibilityRegular = await visibilityOperations.createWithRequirements.internalCall({
+                prisma,
+                data: { requirements: data.visibilityRegularRequirements },
+            })
+            const visibilityAdmin = await visibilityOperations.createWithRequirements.internalCall({
+                prisma,
+                data: { requirements: data.visibilityAdminRequirements },
             })
 
-            return prisma.$transaction(async tx => {
-                const article = await articleOperations.create.internalCall({
-                    prisma: tx,
-                    data: { name },
-                    dataSchemaImplementationFields: { maxNameLength: 30 },
-                    operationImplementationFields: { special: null }
-                })
-                const visibilityRegular = await visibilityOperations.createWithRequirements.internalCall({
-                    prisma: tx,
-                    data: { requirements: data.visibilityRegularRequirements },
-                })
-                const visibilityAdmin = await visibilityOperations.createWithRequirements.internalCall({
-                    prisma: tx,
-                    data: { requirements: data.visibilityAdminRequirements },
-                })
-
-                return tx.newsArticle.create({
-                    data: {
-                        description,
-                        endDateTime: endDateTime ?? backupEndDateTime,
-                        article: { connect: { id: article.id } },
-                        visibilityRegular: { connect: { id: visibilityRegular.id } },
-                        visibilityAdmin: { connect: { id: visibilityAdmin.id } },
-                    },
-                    include: newsArticleRelationsIncluder,
-                })
+            return prisma.newsArticle.create({
+                data: {
+                    description,
+                    endDateTime: endDateTime ?? backupEndDateTime,
+                    article: { connect: { id: article.id } },
+                    visibilityRegular: { connect: { id: visibilityRegular.id } },
+                    visibilityAdmin: { connect: { id: visibilityAdmin.id } },
+                },
+                include: newsArticleRelationsIncluder,
             })
         }
     }),
@@ -97,33 +87,31 @@ export const newsOperations = {
                 visibility: await visibility.readDoubleLevelMatrixInternal({ params, prisma })
             }),
         paramsSchema: newsSchemas.params.destroy,
-        opensTransaction: true,
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            await prisma.$transaction(async tx => {
-                // The news row goes first: it restricts the deletion of its article and visibilities.
-                const news = await tx.newsArticle.delete({ where: { id: params.id } })
-                await visibilityOperations.destroy.internalCall({
-                    prisma: tx,
-                    params: { visibilityId: news.visibilityAdminId },
-                })
-                await visibilityOperations.destroy.internalCall({
-                    prisma: tx,
-                    params: { visibilityId: news.visibilityRegularId },
-                })
-                await articleOperations.destroy.internalCall({
-                    prisma: tx,
-                    params: { articleId: news.articleId },
-                })
+            // The news row goes first: it restricts the deletion of its article and visibilities.
+            const news = await prisma.newsArticle.delete({ where: { id: params.id } })
+            await visibilityOperations.destroy.internalCall({
+                prisma,
+                params: { visibilityId: news.visibilityAdminId },
+            })
+            await visibilityOperations.destroy.internalCall({
+                prisma,
+                params: { visibilityId: news.visibilityRegularId },
+            })
+            await articleOperations.destroy.internalCall({
+                prisma,
+                params: { articleId: news.articleId },
             })
         }
     }),
     readCurrent: defineOperation({
         authorizer: () => newsAuth.readCurrent,
-        operation: async ({ prisma }, visibilityWhereFilter) => {
+        operation: async ({ prisma }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {
                     endDateTime: { gte: new Date() },
-                    ...visibleNewsFilter(visibilityWhereFilter),
+                    ...prismaWhereFilter,
                 },
                 orderBy: newsArticleOrdering,
                 include: simpleNewsArticleRelationsIncluder,
@@ -134,11 +122,11 @@ export const newsOperations = {
     readOldPage: defineOperation({
         paramsSchema: newsSchemas.params.readOldPage,
         authorizer: () => newsAuth.readOldPage,
-        operation: async ({ prisma, params }, visibilityWhereFilter) => {
+        operation: async ({ prisma, params }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {
                     endDateTime: { lt: new Date() },
-                    ...visibleNewsFilter(visibilityWhereFilter),
+                    ...prismaWhereFilter,
                 },
                 ...cursorPagingSelection(params.paging.page),
                 orderBy: newsArticleOrdering,
@@ -146,6 +134,28 @@ export const newsOperations = {
             })
             return news.map(withCoverImage)
         }
+    }),
+    search: implementSearchOperation({
+        authorizer: () => newsAuth.search,
+        find: async ({ prisma, query, take, prismaWhereFilter }) => {
+            const news = await prisma.newsArticle.findMany({
+                take,
+                where: {
+                    article: { name: { contains: query, mode: 'insensitive' } },
+                    ...prismaWhereFilter,
+                },
+                orderBy: newsArticleOrdering,
+                include: simpleNewsArticleRelationsIncluder,
+            })
+            return news.map(withCoverImage)
+        },
+        toSearchResult: news => ({
+            key: `news-${news.id}`,
+            href: omegaLinks.news({ articleName: news.article.name, id: news.id }),
+            label: news.article.name,
+            sublabel: news.published ? undefined : 'Utkast',
+            image: news.coverImage,
+        }),
     }),
     read: defineOperation({
         paramsSchema: newsSchemas.params.read,
@@ -209,14 +219,11 @@ export const newsOperations = {
             })
 
             if (data.published && !previous.published) {
-                await notificationOperations.createSpecial.internalCall({
-                    params: {
-                        special: 'NEW_NEWS_ARTICLE',
-                    },
+                await newNewsArticleNotificationChannel.internalOperations.createNotification.internalCall({
                     data: {
                         title: `Ny nyhetsartikkel: ${news.article.name}`,
                         message: `${news.description ? `${news.description}\n` : ''}Les hele saken på Omegaveven.`,
-                        url: `/news/${formatVevenUri(news.articleName, news.id)}`,
+                        url: omegaLinks.news(news),
                         audience: { visibilityId: news.visibilityRegularId },
                     },
                 })
@@ -243,23 +250,6 @@ export const newsOperations = {
         }
     })
 } as const
-
-/**
- * The same rule as the read authorizer, as a filter over a list of news articles: published ones
- * at the regular level, drafts at the admin level.
- *
- * The visibility filter is undefined only when the session bypasses visibility with NEWS_ADMIN,
- * which administrates every article - hence no filtering at all in that case.
- */
-function visibleNewsFilter(visibilityWhereFilter: VisibilityFilter | undefined): Prisma.NewsArticleWhereInput {
-    if (!visibilityWhereFilter) return {}
-    return {
-        OR: [
-            { published: true, visibilityRegular: visibilityWhereFilter },
-            { published: false, visibilityAdmin: visibilityWhereFilter },
-        ]
-    }
-}
 
 /** Lifts the cover image out of the article, the shape the news lists and cards are built on. */
 function withCoverImage<News extends Prisma.NewsArticleGetPayload<{ include: typeof simpleNewsArticleRelationsIncluder }>>(

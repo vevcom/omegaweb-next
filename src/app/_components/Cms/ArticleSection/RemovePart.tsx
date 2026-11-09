@@ -2,7 +2,7 @@
 import Form from '@/components/Form/Form'
 import useEditMode from '@/hooks/useEditMode'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
-import { useRouter } from 'next/navigation'
+import useSiteRouter from '@/hooks/useSiteRouter'
 import { useState } from 'react'
 import { faX } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -17,7 +17,7 @@ type PropTypes = {
 }
 
 export default function RemovePart({ part, removePartFromArticleSectionAction, capabilities }: PropTypes) {
-    const { refresh } = useRouter()
+    const { refresh } = useSiteRouter()
     const editable = useEditMode({ authResult: capabilities.canEdit })
     const [confirmOpen, setConfirmOpen] = useState(false)
     const confirmRef = useClickOutsideRef(() => setConfirmOpen(false))
@@ -40,7 +40,7 @@ export default function RemovePart({ part, removePartFromArticleSectionAction, c
                     <div
                         className="
                             shadow-[0_0_10px_0_var(--boxShadow)] absolute top-full left-1/2 -translate-x-1/2 w-[200px]
-                            bg-surface-raised round grid place-items-center
+                            bg-base-200 round grid place-items-center
                             [&_form]:w-auto [&_form]:h-auto
                         "
                     >

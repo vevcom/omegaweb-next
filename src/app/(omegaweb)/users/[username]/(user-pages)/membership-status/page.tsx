@@ -8,23 +8,13 @@ import { admissionAuth } from '@/services/admission/auth'
 import { admissionOperations } from '@/services/admission/operations'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
-import { OMEGA_MEMBERSHIP_LEVEL_RANKING } from '@/services/groups/constants'
+import { OMEGA_MEMBERSHIP_LEVEL_RANKING, OmegaMembershipLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
 import { configureAction } from '@/services/configureAction'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import Form from '@/components/Form/Form'
 import NumberInput from '@/components/UI/NumberInput'
 import type { PageOperationArgs } from '@/app/ServerPage'
-import type { OmegaMembershipLevel } from '@/prisma-generated-pn-types'
-
-/**
- * What each step of the ladder is called on this page. Sysken is left out: what a member is called
- * depends on who they are, so it is resolved against the user's sex below.
- */
-const stepNames = {
-    DEN_GEMENE_HOB: 'Den gemene hob',
-    SOELLE: 'Soelle',
-} as const satisfies Partial<Record<OmegaMembershipLevel, string>>
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
@@ -57,7 +47,7 @@ const { page, generateMetadata } = serverPage({
         const showTrialRegistration = capabilities.canRegisterTrial.authorized && currentLevel === 'SOELLE'
 
         return (
-            <div className="bg-surface-base rounded-round p-(--card-padding)">
+            <div className="bg-base-100 rounded-round p-(--card-padding)">
                 <h2>Medlemsstatus</h2>
 
                 {/* Highest standing first, so the ladder is read from the top down. */}
@@ -67,19 +57,19 @@ const { page, generateMetadata } = serverPage({
                             <div className={`
                                 flex items-center justify-between gap-2 p-(--card-padding) border-2 rounded-round
                                 ${level === currentLevel
-                            ? 'border-accent-blue bg-surface-hover text-ink-strong font-bold'
-                            : 'border-transparent bg-surface-raised text-text-muted'}
+                            ? 'border-primary bg-base-300 text-base-content font-bold'
+                            : 'border-transparent bg-base-200 text-base-content/80'}
                             `}
                             >
                                 <span>
                                     {level === 'SYSKEN'
                                         ? sexConfig[profile.user.sex ?? 'OTHER'].title
-                                        : stepNames[level]}
+                                        : OmegaMembershipLevelConfig[level].name}
                                 </span>
                                 {level === currentLevel
-                                    ? <span className="
-                                        text-[0.8rem] font-normal uppercase tracking-[0.05em] text-accent-blue
-                                    ">Du er her</span>
+                                    ? <span className="text-[0.8rem] font-normal uppercase tracking-[0.05em] text-primary">
+                                        Du er her
+                                    </span>
                                     : capabilities.canChangeLevel.authorized && (
                                         <Form
                                             className="m-0! p-0! text-[0.8rem]!"
@@ -111,8 +101,8 @@ const { page, generateMetadata } = serverPage({
                                                 p-[calc(2*var(--rounding))] text-center border-2 rounded-round
                                                 max-mobile:basis-full
                                                 ${sittedTrials.has(admission)
-                                            ? 'border-solid border-accent-green text-ink-strong'
-                                            : 'border-dashed border-[#adb5bd] text-text-muted'}
+                                            ? 'border-solid border-success text-base-content'
+                                            : 'border-dashed border-[#adb5bd] text-base-content/80'}
                                             `}
                                         >
                                             <span>{admissionDisplayNames[admission]}</span>
@@ -138,7 +128,7 @@ const { page, generateMetadata } = serverPage({
                 </ol>
 
                 <section className="
-                    mt-(--card-padding) pt-(--card-padding) border-t border-surface-hover
+                    mt-(--card-padding) pt-(--card-padding) border-t border-base-300
                     [&_h3]:mt-0 [&_h3]:mx-0 [&_h3]:mb-2
                 ">
                     <h3>Orden</h3>

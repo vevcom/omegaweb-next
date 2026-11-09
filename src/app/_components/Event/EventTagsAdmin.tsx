@@ -1,5 +1,5 @@
 import EventTag from './EventTag'
-import { eventListHref } from './Pages/eventPages'
+import { eventLinks } from '@/pageKits/events/links'
 import Form from '@/components/Form/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import TextInput from '@/UI/TextInput'
@@ -7,16 +7,19 @@ import Textarea from '@/UI/Textarea'
 import ColorInput from '@/UI/ColorInput'
 import { destroyEventTagAction, updateEventTagAction, createEventTagAction } from '@/services/events/tags/actions'
 import { configureAction } from '@/services/configureAction'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { EventPagesConfig } from '@/pageKits/events/config'
 
 type PropTypes = {
     eventTags: EventTagT[]
     capabilities: Capabilities<'canCreateTags' | 'canUpdateTags' | 'canDestroyTags'>
     selectedTags: EventTagT[]
-    /** The list the tags filter: the events page or its archive. */
-    basePath: string
+    config: EventPagesConfig
+    /** Whether the tags filter the archive rather than the coming events. */
+    archive: boolean
+    search?: string
 }
 
 /**
@@ -29,13 +32,17 @@ export default function EventTagsAdmin({
     eventTags,
     selectedTags,
     capabilities,
-    basePath
+    config,
+    archive,
+    search,
 }: PropTypes) {
-    const removeFromUrl = (tag: string) => eventListHref(
-        basePath,
-        selectedTags.filter(tagItem => tagItem.name !== tag).map(tagItem => tagItem.name)
+    const links = eventLinks(config)
+    const listHref = archive ? links.archive : links.list
+    const removeFromUrl = (tag: string) => listHref(
+        selectedTags.filter(tagItem => tagItem.name !== tag).map(tagItem => tagItem.name),
+        search,
     )
-    const addToUrl = (tag: string) => eventListHref(basePath, [...selectedTags.map(tagItem => tagItem.name), tag])
+    const addToUrl = (tag: string) => listHref([...selectedTags.map(tagItem => tagItem.name), tag], search)
     return (
         <div className="max-h-[80svh]">
             <h1>Tagger</h1>
@@ -64,13 +71,13 @@ export default function EventTagsAdmin({
                 {
                     eventTags.map((tag, index) => (
                         <li key={index} >
-                            <Link
+                            <SiteLink
                                 className={
                                     selectedTags.map(tagItem => tagItem.name).includes(tag.name) ? `
                                         relative
-                                        hover:after:content-['✖'] hover:after:text-[length:4em] hover:after:text-text
-                                        hover:after:absolute hover:after:left-1/2 hover:after:top-1/2
-                                        hover:after:-translate-x-1/2 hover:after:-translate-y-1/2
+                                        hover:after:content-['✖'] hover:after:text-[length:4em]
+                                        hover:after:text-base-content hover:after:absolute hover:after:left-1/2
+                                        hover:after:top-1/2 hover:after:-translate-x-1/2 hover:after:-translate-y-1/2
                                     ` : ''
                                 }
                                 href={
@@ -79,12 +86,12 @@ export default function EventTagsAdmin({
                                 }
                             >
                                 <EventTag eventTag={tag} />
-                            </Link>
+                            </SiteLink>
                             {
                                 capabilities.canUpdateTags.authorized || capabilities.canDestroyTags.authorized ? (
                                     <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
                                         {capabilities.canUpdateTags.authorized && <span
-                                            className="border-b-3 border-surface-subtle"
+                                            className="border-b-3 border-base-300"
                                         >
                                             <Form
                                                 refreshOnSuccess

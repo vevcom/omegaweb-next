@@ -1,6 +1,7 @@
 import Image from '@/components/Image/Image'
 import { formatVevenUri } from '@/lib/urlEncoding'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
 export type PropTypesPreview = {
@@ -20,10 +21,10 @@ const coverImgClassName = `
 `
 
 const ombulCoverClassName = `
-    flex flex-col items-center relative text-text no-underline
+    flex flex-col items-center relative text-base-content no-underline
     [&>*]:text-center [&>*]:w-full
     [&>p]:font-light
-    [&>h2]:after:content-[''] [&>h2]:after:block [&>h2]:after:w-full [&>h2]:after:h-[2px] [&>h2]:after:bg-surface-subtle
+    [&>h2]:after:content-[''] [&>h2]:after:block [&>h2]:after:w-full [&>h2]:after:h-[2px] [&>h2]:after:bg-base-300
     [&>h2]:after:mb-2
     max-mobile:[&>h2]:text-xl
 `
@@ -52,7 +53,7 @@ export default function OmbulCover(props: PropTypes) {
         coverImage instanceof File && coverImage.size ? (
             <img src={URL.createObjectURL(coverImage)} />
         ) : (
-            <div className="border-[3px] border-surface-subtle aspect-[5/7] grid place-items-center">
+            <div className="border-[3px] border-base-300 aspect-[5/7] grid place-items-center">
                 Forsidebilde ikke valgt
             </div>
         )
@@ -79,15 +80,15 @@ export default function OmbulCover(props: PropTypes) {
     </>
 
     return props.ombul ? (
-        <Link
+        <SiteLink
             className={`
                 ${ombulCoverClassName}
                 hover:[&_img]:scale-110
             `}
-            href={`/ombul/${props.ombul.year}/${formatVevenUri(props.ombul.name, props.ombul.id)}`}
+            href={appHref(`/ombul/${props.ombul.year}/${formatVevenUri(props.ombul.name, props.ombul.id)}`)}
         >
             { content }
-        </Link>
+        </SiteLink>
     ) : (
         <div className={ombulCoverClassName}>
             { content }

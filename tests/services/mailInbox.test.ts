@@ -8,6 +8,8 @@ import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { UserFiltered } from '@/services/users/types'
 
+const ownedByNoOne = { create: { requirements: { create: [{}] } } }
+
 const LIST_ADDRESS = 'test-list-inbox@omega.ntnu.no'
 const GROUP_ADDRESS = 'test-group-inbox@omega.ntnu.no'
 
@@ -56,8 +58,10 @@ beforeAll(async () => {
     await prisma.mailAlias.create({
         data: {
             address: LIST_ADDRESS,
+            ownerVisibility: ownedByNoOne,
             mailingLists: { create: { mailingList: { create: {
                 name: 'test-list-inbox',
+                ownerVisibility: ownedByNoOne,
                 users: { create: { userId: onList.id } },
             } } } },
             inboundMails: { create: { fromAddress: 'sender@example.com', subject: 'Leie av Lophtet' } },
@@ -66,8 +70,10 @@ beforeAll(async () => {
     await prisma.mailAlias.create({
         data: {
             address: GROUP_ADDRESS,
+            ownerVisibility: ownedByNoOne,
             mailingLists: { create: { mailingList: { create: {
                 name: 'test-group-inbox',
+                ownerVisibility: ownedByNoOne,
                 groups: { create: { groupId } },
             } } } },
         },

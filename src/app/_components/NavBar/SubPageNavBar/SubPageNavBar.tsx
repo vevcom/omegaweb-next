@@ -1,14 +1,15 @@
 'use client'
+import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { usePathname } from 'next/navigation'
-import Link from 'next/link'
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import type { ReactNode } from 'react'
+import type { AppHref } from '@/lib/sites/href'
 
 type SubPageNavBarProps = {
     children?: ReactNode,
     icon?: IconProp,
-    href: string
+    href: AppHref
 }
 
 export function SubPageNavBarItem({ children, icon, href }:SubPageNavBarProps) {
@@ -22,14 +23,14 @@ export function SubPageNavBarItem({ children, icon, href }:SubPageNavBarProps) {
             last:mb-0
             [&>a]:no-underline
         ">
-            <Link href={href}>
+            <SiteLink href={href}>
                 <div className={`
                     inline-flex items-center justify-center h-[calc(64px-2*var(--gap))] px-2 border-0
                     max-mobile:px-1
-                    bg-transparent text-text
+                    bg-transparent text-base-content
                     [&_*]:transition-colors [&_*]:duration-200 [&_*]:ease-[ease]
-                    hover:[&_*]:text-accent-blue
-                    ${page === thisPage ? '[&_*]:text-accent-blue' : ''}
+                    hover:[&_*]:text-primary
+                    ${page === thisPage ? '[&_*]:text-primary' : ''}
                 `}>
                     {icon && <FontAwesomeIcon icon={icon} className="w-[24px]! h-[24px]!" />}
                     <p className="
@@ -37,7 +38,7 @@ export function SubPageNavBarItem({ children, icon, href }:SubPageNavBarProps) {
                         max-mobile:hidden
                     ">{children}</p>
                 </div>
-            </Link>
+            </SiteLink>
         </div>
     )
 }
@@ -46,7 +47,7 @@ export function SubPageNavBar({ children }: {children: ReactNode}) {
     return (<>
         <div className="
             grid grid-flow-col auto-cols-max col-span-full justify-center gap-1 w-full mx-auto p-2 h-[64px] sticky
-            bottom-0 z-2 rounded-round bg-surface-base overflow-x-auto
+            bottom-0 z-2 rounded-round bg-base-100 overflow-x-auto
         ">
             {children}
         </div>

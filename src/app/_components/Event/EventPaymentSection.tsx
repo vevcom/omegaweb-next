@@ -7,41 +7,37 @@ import { displayAmount } from '@/lib/currency/convert'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck, faCircleExclamation } from '@fortawesome/free-solid-svg-icons'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
-import type { EventExpanded } from '@/services/events/types'
-import type { EventRegistrationWithWaitingList } from '@/services/events/registration/types'
+import type { EventVariantSummary } from '@/services/events/types'
+import type { EventRegistrationOfUser } from '@/services/events/registration/types'
 
-type OwnRegistration = EventRegistrationWithWaitingList & { ledgerTransactions: { id: number }[] }
-
-/** Where the visitor stands with paying for the event. Only a registration holding a place is paid for. */
-function paymentStatus(registration: OwnRegistration | null) {
+/** Where the visitor stands with paying for the variant. Only a registration holding a place is paid for. */
+function paymentStatus(registration: EventRegistrationOfUser | null) {
     if (!registration) return 'NOT_REGISTERED'
-    if (registration.onWaitingList) return 'WAITING_LIST'
+    if (registration.state === 'WAITING_LIST') return 'WAITING_LIST'
     if (registration.ledgerTransactions.length > 0 || registration.manuallyPaid) return 'PAID'
     return 'UNPAID'
 }
 
-/**
- * The payment section of the sidebar of a paid event: the price, the payment period and whether the
- * visitor has paid, with the way to pay while the period is open.
- */
 export default function EventPaymentSection({
-    event,
+    eventId,
+    variant,
     registration,
     userId,
     availableBalance,
     customerSessionClientSecret,
     capabilities,
 }: {
-    event: EventExpanded,
-    /** The visitor's registration, with whether a payment is in effect for it. */
-    registration: OwnRegistration | null,
+    eventId: number,
+    variant: EventVariantSummary,
+    /** The visitor's registration in the variant, with whether a payment is in effect for it. */
+    registration: EventRegistrationOfUser | null,
     userId: number | null,
     availableBalance?: number,
     customerSessionClientSecret?: string,
     capabilities: Capabilities<'canPay'>,
 }) {
-    const { price, paymentStart, paymentEnd } = event
-    if (!event.takesPayment || price === null || !paymentStart || !paymentEnd) return null
+    const { price, paymentStart, paymentEnd } = variant
+    if (!variant.takesPayment || price === null || !paymentStart || !paymentEnd) return null
 
     const now = new Date()
     const paymentOpen = paymentStart <= now && now <= paymentEnd
@@ -54,7 +50,7 @@ export default function EventPaymentSection({
 
         {status === 'PAID' && (
             <p className="
-                m-0 flex items-center gap-2 text-l font-bold text-accent-green
+                m-0 flex items-center gap-2 text-l font-bold text-success
                 [&>svg]:size-5
             ">
                 <FontAwesomeIcon icon={faCircleCheck} />
@@ -63,7 +59,7 @@ export default function EventPaymentSection({
         )}
         {status === 'UNPAID' && <>
             <p className="
-                m-0 flex items-center gap-2 text-l font-bold text-accent-orange
+                m-0 flex items-center gap-2 text-l font-bold text-warning
                 [&>svg]:size-5
             ">
                 <FontAwesomeIcon icon={faCircleExclamation} />
@@ -71,7 +67,8 @@ export default function EventPaymentSection({
             </p>
             {paymentOpen && userId !== null && capabilities.canPay.authorized && (
                 <EventPaymentModal
-                    eventId={event.id}
+                    eventId={eventId}
+                    variantId={variant.id}
                     userId={userId}
                     price={price}
                     availableBalance={availableBalance}
@@ -80,17 +77,17 @@ export default function EventPaymentSection({
                 />
             )}
             {paymentStart > now && (
-                <p className="m-0 text-text-muted">Betaling åpner om <CountDown referenceDate={paymentStart} /></p>
+                <p className="m-0 text-base-content/80">Betaling åpner om <CountDown referenceDate={paymentStart} /></p>
             )}
             {paymentEnd < now && (
-                <p className="m-0 text-text-muted">Betalingsperioden er over. Ta kontakt med arrangørene.</p>
+                <p className="m-0 text-base-content/80">Betalingsperioden er over. Ta kontakt med arrangørene.</p>
             )}
         </>}
         {status === 'WAITING_LIST' && (
-            <p className="m-0 text-text-muted">Du står på ventelisten og betaler når du får plass.</p>
+            <p className="m-0 text-base-content/80">Du står på ventelisten og betaler når du får plass.</p>
         )}
         {status === 'NOT_REGISTERED' && (
-            <p className="m-0 text-text-muted">Betales etter påmelding.</p>
+            <p className="m-0 text-base-content/80">Betales etter påmelding.</p>
         )}
     </EventSidebarSection>
 }

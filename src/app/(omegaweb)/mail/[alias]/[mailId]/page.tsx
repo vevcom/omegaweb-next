@@ -4,7 +4,7 @@ import { mailInboxOperations } from '@/services/mail/inbox/operations'
 import { aliasHref } from '@/app/(omegaweb)/mail/aliasPath'
 import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
 import { notFound } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faPaperclip } from '@fortawesome/free-solid-svg-icons'
@@ -26,29 +26,29 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: () => ({ title: 'Mail' }),
     render: ({ data: { address, mail } }) => (
-        <article className="flex flex-col gap-4 min-h-full p-4 text-text">
-            <header className="flex flex-col gap-2 pb-4 border-b border-surface-hover">
-                <Link
+        <article className="flex flex-col gap-4 min-h-full p-4 text-base-content">
+            <header className="flex flex-col gap-2 pb-4 border-b border-base-300">
+                <SiteLink
                     href={aliasHref(address)}
                     className="
-                        hidden self-start gap-2 py-2 px-4 rounded-inner bg-surface-raised text-text no-underline
+                        hidden self-start gap-2 py-2 px-4 rounded-inner bg-base-200 text-base-content no-underline
                         transition-colors duration-300
-                        hover:bg-surface-hover
+                        hover:bg-base-300
                         max-mobile:inline-flex max-mobile:items-center
                     "
                 >
                     <FontAwesomeIcon icon={faArrowLeft} /> Tilbake
-                </Link>
-                <h2 className="m-0 text-xl text-ink-strong wrap-anywhere">{mail.subject}</h2>
+                </SiteLink>
+                <h2 className="m-0 text-xl text-base-content wrap-anywhere">{mail.subject}</h2>
                 <div className="flex flex-wrap justify-between gap-2 wrap-anywhere">
                     <div>
                         <strong>{mail.fromName}</strong> &lt;{mail.fromAddress}&gt;
-                        <div className="text-s text-text-muted">
+                        <div className="text-s text-base-content/80">
                             Til: {mail.to.join(', ')}
                             {mail.cc.length > 0 && <> · Kopi: {mail.cc.join(', ')}</>}
                         </div>
                     </div>
-                    <span className="text-s text-text-muted"><Date date={mail.receivedAt} /></span>
+                    <span className="text-s text-base-content/80"><Date date={mail.receivedAt} /></span>
                 </div>
             </header>
 
@@ -59,11 +59,11 @@ const { page, generateMetadata } = serverPage({
                     {mail.attachments.map(attachment => (
                         <span
                             key={attachment.id}
-                            className="inline-flex items-center gap-2 py-2 px-4 rounded-inner bg-surface-raised"
+                            className="inline-flex items-center gap-2 py-2 px-4 rounded-inner bg-base-200"
                         >
                             <FontAwesomeIcon icon={faPaperclip} />
                             {attachment.filename}
-                            <small className="text-text-muted">{displaySize(attachment.size)}</small>
+                            <small className="text-base-content/80">{displaySize(attachment.size)}</small>
                         </span>
                     ))}
                 </footer>
@@ -73,15 +73,14 @@ const { page, generateMetadata } = serverPage({
                 <section
                     key={reply.id}
                     className="
-                        flex flex-col gap-2 p-4 rounded-inner bg-surface-raised text-text border-l-[3px]
-                        border-accent-green
+                        flex flex-col gap-2 p-4 rounded-inner bg-base-200 text-base-content border-l-[3px] border-success
                     "
                 >
                     <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
                         <span>
                             Svar fra <strong>{reply.authorName ?? 'Slettet bruker'}</strong> til {reply.to}
                         </span>
-                        <span className="text-s text-text-muted"><Date date={reply.sentAt} /></span>
+                        <span className="text-s text-base-content/80"><Date date={reply.sentAt} /></span>
                     </div>
                     <div className="whitespace-pre-wrap wrap-anywhere leading-normal">{reply.textBody}</div>
                 </section>

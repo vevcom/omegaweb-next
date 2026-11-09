@@ -1,6 +1,6 @@
 import CareersHeroShape from '@/app/(careers)/career/(frontpage)/CareersHeroShape'
-import UpcomingCompanyPresentations from '@/app/(careers)/career/(frontpage)/UpcomingCompanyPresentations'
-import { CAREER_PATH, companyPresentationPages } from '@/app/(careers)/_lib/careersSite'
+import CareerFrontpageHighlights from '@/app/(careers)/career/(frontpage)/CareerFrontpageHighlights'
+import { careerLinks } from '@/app/(careers)/links'
 import {
     badgeClassName,
     bandClassName,
@@ -23,8 +23,9 @@ import {
     updateCareersFrontpageSpecialCmsParagraphContentAction,
 } from '@/services/careers/frontpage/actions'
 import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
-import { serverPage } from '@/app/ServerPage'
-import Link from 'next/link'
+import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
+import { serverPage, withFallback } from '@/app/ServerPage'
+import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import type {
@@ -64,7 +65,7 @@ const programmeLinkClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
-    operation: () => ({}),
+    operation: () => withFallback(careerFrontpageHighlightOperations.readCurrent({}), []),
     capabilities: () => ({
         canEditSpecialCmsParagraph: careersFrontpageAuth.updateSpecialCmsParagraphContent,
         canEditSpecialCmsImage: careersFrontpageAuth.updateSpecialCmsImage,
@@ -73,7 +74,7 @@ const { page, generateMetadata } = serverPage({
     // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
     // and the frontpage is the site's own name.
     metadata: () => ({ title: { absolute: 'Contactor NTNU' } }),
-    render: ({ capabilities }) => {
+    render: ({ data: highlights, capabilities }) => {
         const paragraphActions = {
             capabilities: { canEdit: capabilities.canEditSpecialCmsParagraph },
             readSpecialCmsParagraphAction: readCareersFrontpageSpecialCmsParagraphAction,
@@ -108,7 +109,7 @@ const { page, generateMetadata } = serverPage({
                                 Der <span className="text-careers-accent">bedrifter</span> &amp;{' '}
                                 {'teknologi­studenter'} møtes
                             </h1>
-                            <p className="max-w-[36rem] mt-6 text-l leading-[1.6] text-text-muted">
+                            <p className="max-w-[36rem] mt-6 text-l leading-[1.6] text-base-content/80">
                                 Broen mellom studenter og næringslivet
                             </p>
                             <div className="flex flex-wrap gap-4 mt-10">
@@ -125,7 +126,7 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 </section>
 
-                <UpcomingCompanyPresentations eventsHref={companyPresentationPages.basePath} />
+                <CareerFrontpageHighlights highlights={highlights} />
 
                 <section id="studieprogrammene" className={`
                     ${bandClassName}
@@ -204,18 +205,18 @@ const { page, generateMetadata } = serverPage({
                                 special="CAREER_ABOUT"
                                 className={`
                                     ${paragraphClassName}
-                                    [&_:is(p,li)]:text-l [&_:is(p,li)]:text-text-muted
+                                    [&_:is(p,li)]:text-l [&_:is(p,li)]:text-base-content/80
                                 `}
                                 {...paragraphActions}
                             />
-                            <Link href={`${CAREER_PATH}/about`} className={`
+                            <SiteLink href={careerLinks.about()} className={`
                                 ${buttonClassName}
                                 mt-8 bg-careers-navy text-white
                                 hover:bg-careers-navy-dark
                             `}>
                                 Møt teamet
                                 <FontAwesomeIcon icon={faArrowRight} />
-                            </Link>
+                            </SiteLink>
                         </div>
                         <div className={`
                             [--image-width:100%] overflow-hidden rounded-[calc(var(--rounding)/2)] aspect-[4/3]

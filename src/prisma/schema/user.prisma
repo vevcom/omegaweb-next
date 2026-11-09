@@ -14,10 +14,13 @@ enum RelationshipStatus {
 enum Theme {
   STANDARD
   LIGHT
+  LUXURY
   SOLARIZED
   STJERNE_INNBYGGER
   HOT_DOG_STAND
   OW_BASIC
+  VALENTINE
+  VALENTINE_DARK
 }
 
 model User {
@@ -110,6 +113,9 @@ model User {
   // Which dots (a.k.a. "prikker") the user has received and given.
   dots        Dot[] @relation(name: "dot_user")
   dotsAccused Dot[] @relation(name: "dot_accuser")
+
+  // Which groups in the revues the user has been a member of.
+  revueGroupMemberships RevueGroupMember[]
 
   // Which cabin bookings the user has made.
   cabinBooking Booking[] @relation()

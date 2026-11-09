@@ -14,14 +14,20 @@ import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { orderOptions } from '@/lib/groups/groupOptions'
 import { UsersSelectionContext } from '@/contexts/UsersSelection'
 import { UserSelectionContext } from '@/contexts/UserSelection'
+import { QueryParams } from '@/lib/queryParams/queryParams'
+import { UserListFiltersContext } from '@/contexts/UserListFilters'
+import { FiltersToggleButton } from '@/components/User/UserList/UserListFiltersToggle'
+import useSiteRouter from '@/hooks/useSiteRouter'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import { useContext, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons'
 import type { UserPagingReturn } from '@/services/users/types'
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup, ExpandedGroupsOfAllTypes } from '@/services/groups/types'
+import type { AppHref } from '@/lib/sites/href'
 
 type GroupSelectionType = Exclude<GroupType, 'INTEREST_GROUP' | 'MANUAL_GROUP'>
 
@@ -39,7 +45,12 @@ type PropTypes = {
     /**
      * Where a row leads when `linksToUser` is set. Defaults to the user's profile.
      */
-    userHref?: (user: UserPagingReturn) => string,
+    userHref?: (user: UserPagingReturn) => AppHref,
+    /**
+     * Takes the name to filter on from the `search` query param instead of its own input, for a
+     * page whose PageWrapper header has the search.
+     */
+    nameFromSearchParam?: boolean,
 }
 
 function getGroupType(groups: ExpandedGroupsOfAllTypes | null, type: GroupType) {
@@ -77,7 +88,7 @@ function getOrdereOptions(group: ExpandedGroup): { value: number | 'NULL', label
 
 const sortableClassName = `
     p-0! select-none whitespace-nowrap
-    hover:text-accent-blue
+    hover:underline
 `
 const sortButtonClassName = `
     w-full h-auto block py-3 px-4 [font:inherit] text-inherit [text-align:inherit] border-none bg-transparent
@@ -106,12 +117,17 @@ export default function UserList({
         OMEGA_MEMBERSHIP_GROUP: false
     },
     linksToUser,
-    userHref = user => `/users/${user.username}`,
+    userHref = user => omegaLinks.user(user),
+    nameFromSearchParam = false,
 }: PropTypes) {
     const userPaging = useContext(UserPagingContext)
     const usersSelection = useContext(UsersSelectionContext)
     const userSelection = useContext(UserSelectionContext)
-    const router = useRouter()
+    const router = useSiteRouter()
+    const searchParamName = useSearchParams().get(QueryParams.search.name) ?? ''
+    const filtersContext = useContext(UserListFiltersContext)
+    const [localFiltersOpen, setLocalFiltersOpen] = useState(false)
+    const filtersOpen = filtersContext?.open ?? localFiltersOpen
 
     const groupSelected = !!userPaging?.details.selectedGroup
     const partition = userPaging?.details.partition ?? 'activeOmegaStudents'
@@ -157,6 +173,18 @@ export default function UserList({
         })
     }, [groupSelection])
 
+    useEffect(() => {
+        if (!nameFromSearchParam || !userPaging || userPaging.details.partOfName === searchParamName) return
+        userPaging.setDetails({ ...userPaging.details, partOfName: searchParamName })
+    }, [searchParamName, nameFromSearchParam, userPaging])
+
+    const activeFilterCount = Object.values(groupSelection).filter(({ group }) => group).length +
+        (partition === 'unarchived' ? 1 : 0)
+    const setActiveFilterCount = filtersContext?.setActiveCount
+    useEffect(() => {
+        setActiveFilterCount?.(activeFilterCount)
+    }, [setActiveFilterCount, activeFilterCount])
+
     if (!userPaging) throw new Error('Fant ikke UserPagingContext')
 
     const currentSort = userPaging.details.sort
@@ -184,11 +212,13 @@ export default function UserList({
     }
 
     const sortIcon = (field: SortField) => {
-        if (currentSort?.field !== field) return <FontAwesomeIcon icon={faSort} className="ml-1 text-[0.85em]" />
+        if (currentSort?.field !== field) {
+            return <FontAwesomeIcon icon={faSort} className="ml-1 text-primary-content text-[0.85em]" />
+        }
         return (
             <FontAwesomeIcon
                 icon={currentSort.direction === 'asc' ? faSortUp : faSortDown}
-                className="ml-1 text-[0.85em]"
+                className="text-primary-content ml-1 text-[0.85em]"
             />
         )
     }
@@ -231,7 +261,7 @@ export default function UserList({
         `}>
             <div className="w-full flex flex-row flex-wrap items-end mb-2 gap-4">
                 {
-                    !disableFilters.name && (
+                    !disableFilters.name && !nameFromSearchParam && (
                         <TextInput
                             name="partOfName"
                             label="Navn"
@@ -240,96 +270,108 @@ export default function UserList({
                         />
                     )
                 }
-                {
-                    !disableFilters.COMMITTEE && (
-                        <div className="flex flex-col gap-2 min-w-[150px]">
-                            <SearchableDropdown
-                                name="komite"
-                                label="Komité"
-                                onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
-                                options={getGroupOptions(groups, 'COMMITTEE')}
-                            />
-                            {
-                                groupSelection.COMMITTEE.group && <Dropdown
-                                    name="orden"
-                                    label="Orden"
-                                    onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
-                                    options={getOrdereOptions(groupSelection.COMMITTEE.group)}
+                {!filtersContext && (
+                    <FiltersToggleButton
+                        open={filtersOpen}
+                        onToggle={() => setLocalFiltersOpen(previous => !previous)}
+                        activeCount={activeFilterCount}
+                    />
+                )}
+                <div className={`
+                    contents
+                    ${filtersOpen ? '' : 'max-mobile:hidden'}
+                `}>
+                    {
+                        !disableFilters.COMMITTEE && (
+                            <div className="flex flex-col gap-2 min-w-[150px]">
+                                <SearchableDropdown
+                                    name="komite"
+                                    label="Komité"
+                                    onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
+                                    options={getGroupOptions(groups, 'COMMITTEE')}
                                 />
-                            }
-                        </div>
-                    )
-                }
-                {
-                    !disableFilters.CLASS && (
-                        <div className="flex flex-col gap-2 min-w-[150px]">
-                            <Dropdown
-                                name="klasse"
-                                label="Klasse"
-                                onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
-                                options={getGroupOptions(groups, 'CLASS')}
-                            />
-                            {
-                                groupSelection.CLASS.group && <Dropdown
-                                    name="orden"
-                                    label="Orden"
-                                    onChange={order => handleGroupOrderSelect(order, 'CLASS')}
-                                    options={getOrdereOptions(groupSelection.CLASS.group)}
+                                {
+                                    groupSelection.COMMITTEE.group && <Dropdown
+                                        name="orden"
+                                        label="Orden"
+                                        onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
+                                        options={getOrdereOptions(groupSelection.COMMITTEE.group)}
+                                    />
+                                }
+                            </div>
+                        )
+                    }
+                    {
+                        !disableFilters.CLASS && (
+                            <div className="flex flex-col gap-2 min-w-[150px]">
+                                <Dropdown
+                                    name="klasse"
+                                    label="Klasse"
+                                    onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
+                                    options={getGroupOptions(groups, 'CLASS')}
                                 />
-                            }
-                        </div>
-                    )
-                }
-                {
-                    !disableFilters.STUDY_PROGRAMME && (
-                        <div className="flex flex-col gap-2 min-w-[150px]">
-                            <Dropdown
-                                name="studie"
-                                label="Studieprogram"
-                                onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
-                                options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
-                            />
-                            {
-                                groupSelection.STUDY_PROGRAMME.group && <Dropdown
-                                    name="orden"
-                                    label="Orden"
-                                    onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
-                                    options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
+                                {
+                                    groupSelection.CLASS.group && <Dropdown
+                                        name="orden"
+                                        label="Orden"
+                                        onChange={order => handleGroupOrderSelect(order, 'CLASS')}
+                                        options={getOrdereOptions(groupSelection.CLASS.group)}
+                                    />
+                                }
+                            </div>
+                        )
+                    }
+                    {
+                        !disableFilters.STUDY_PROGRAMME && (
+                            <div className="flex flex-col gap-2 min-w-[150px]">
+                                <Dropdown
+                                    name="studie"
+                                    label="Studieprogram"
+                                    onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
+                                    options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
                                 />
-                            }
-                        </div>
-                    )
-                }
-                {
-                    !disableFilters.OMEGA_MEMBERSHIP_GROUP && (
-                        <div className="flex flex-col gap-2 min-w-[150px]">
-                            <Dropdown
-                                name="medlemskap"
-                                label="Medlemskap"
-                                onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
-                                options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
-                            />
-                            {
-                                groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
-                                    name="orden"
-                                    label="Orden"
-                                    onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
-                                    options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
+                                {
+                                    groupSelection.STUDY_PROGRAMME.group && <Dropdown
+                                        name="orden"
+                                        label="Orden"
+                                        onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
+                                        options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
+                                    />
+                                }
+                            </div>
+                        )
+                    }
+                    {
+                        !disableFilters.OMEGA_MEMBERSHIP_GROUP && (
+                            <div className="flex flex-col gap-2 min-w-[150px]">
+                                <Dropdown
+                                    name="medlemskap"
+                                    label="Medlemskap"
+                                    onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
+                                    options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
                                 />
-                            }
-                        </div>
-                    )
-                }
-                {
-                    canWiden && (
-                        <Checkbox
-                            name="widen"
-                            label="Vis også uteksaminerte og ikke opptatte"
-                            checked={partition === 'unarchived'}
-                            onChange={handleWiden}
-                        />
-                    )
-                }
+                                {
+                                    groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
+                                        name="orden"
+                                        label="Orden"
+                                        onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
+                                        options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
+                                    />
+                                }
+                            </div>
+                        )
+                    }
+                    {
+                        canWiden && (
+                            <Checkbox
+                                name="widen"
+                                label="Vis også uteksaminerte og ikke opptatte"
+                                checked={partition === 'unarchived'}
+                                onChange={handleWiden}
+                            />
+                        )
+                    }
+                </div>
             </div>
             <div className="flex-auto overflow-y-auto">
                 <table className="
@@ -347,18 +389,24 @@ export default function UserList({
                                     Navn {sortIcon('name')}
                                 </button>
                             </th>
-                            <th className={sortableClassName} aria-sort={ariaSort('username')}>
+                            <th
+                                className={`
+                                    ${sortableClassName}
+                                    max-mobile:hidden
+                                `}
+                                aria-sort={ariaSort('username')}
+                            >
                                 <button type="button" className={sortButtonClassName} onClick={() => handleSort('username')}>
                                     Brukernavn {sortIcon('username')}
                                 </button>
                             </th>
-                            <th>Studie</th>
-                            <th>Klasse</th>
+                            <th className="max-mobile:hidden">Studie</th>
+                            <th className="max-mobile:hidden">Klasse</th>
                             {
                                 groupSelected && (
                                     <>
-                                        <th>Tittel</th>
-                                        <th>Administrator</th>
+                                        <th className="max-mobile:hidden">Tittel</th>
+                                        <th className="max-mobile:hidden">Administrator</th>
                                     </>
                                 )
                             }
@@ -379,7 +427,7 @@ export default function UserList({
                                 { usersSelection &&
                                     <td>
                                         <button
-                                            className={usersSelection.includes(user) ? 'bg-accent-blue!' : ''}
+                                            className={usersSelection.includes(user) ? 'bg-primary!' : ''}
                                             aria-label={`Velg ${user.firstname} ${user.lastname}`}
                                             aria-pressed={usersSelection.includes(user)}
                                             onClick={(event) => {
@@ -393,7 +441,7 @@ export default function UserList({
                                 { userSelection &&
                                     <td>
                                         <button
-                                            className={userSelection.user?.id === user.id ? 'bg-accent-blue!' : ''}
+                                            className={userSelection.user?.id === user.id ? 'bg-primary!' : ''}
                                             aria-label={`Velg ${user.firstname} ${user.lastname}`}
                                             aria-pressed={userSelection.user?.id === user.id}
                                             onClick={(event) => {

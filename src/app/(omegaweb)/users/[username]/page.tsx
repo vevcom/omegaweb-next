@@ -13,10 +13,13 @@ import { serverPage } from '@/app/ServerPage'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
 import UserSettingsNav from '@/app/(omegaweb)/users/[username]/UserSettingsNav'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { siteRedirect } from '@/app/domainContextOfRequest'
+import { appHref } from '@/lib/sites/href'
+import { omegaLinks } from '@/app/(omegaweb)/links'
+import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSignOut } from '@fortawesome/free-solid-svg-icons'
-import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import React from 'react'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -28,15 +31,14 @@ export type PropTypes = {
 
 const groupSectionClassName = `
     mt-[1em]
-    [&_h2]:text-[1.1em] [&_h2]:text-ink-strong
+    [&_h2]:text-[1.1em] [&_h2]:text-base-content
 `
-const labelClassName = 'w-[10em] inline-block font-medium text-accent-blue'
+const labelClassName = 'w-[10em] inline-block font-medium text-primary'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
         if (params.username === 'me') {
-            if (!session.user) redirect('/login')
-            redirect(`/users/${session.user.username}`) //This throws.
+            await siteRedirect(session.user ? omegaLinks.user(session.user) : omegaAuthLinks.login())
         }
 
         const profile = await userOperations.readProfile({ params: { username: params.username } })
@@ -96,7 +98,7 @@ const { page, generateMetadata } = serverPage({
             <div className="h-full">
                 <div className="grid grid-rows-[1fr_auto] gap-2 h-full">
                     <div className="
-                        relative h-full min-h-0 bg-surface-base rounded-round
+                        relative h-full min-h-0 bg-base-100 rounded-round
                         before:content-[''] before:absolute before:inset-[calc(0.25rem*1.5)]
                         before:rounded-[calc(var(--rounding)-0.375rem)] before:border-4
                         before:border-[color:var(--flairColor,transparent)] before:pointer-events-none
@@ -126,7 +128,7 @@ const { page, generateMetadata } = serverPage({
                                         width={40}
                                     /></h1>
                                 </div>
-                                <p className="text-text font-secondary font-light italic">
+                                <p className="text-base-content font-secondary font-light italic">
                                     { memberhipTitle() }
                                 </p>
 
@@ -136,20 +138,19 @@ const { page, generateMetadata } = serverPage({
                                             className="mt-[0.5em]"
                                             key={`${membership.committee.shortName}-${membership.order}`}
                                         >
-                                            <Link href={`/committees/${membership.committee.shortName}`}>
+                                            <SiteLink href={appHref(`/committees/${membership.committee.shortName}`)}>
                                                 <p className="
-                                                    rounded-[0.3em] p-[0.5em] bg-accent-blue text-surface-base
-                                                    inline-block
+                                                    rounded-[0.3em] p-[0.5em] bg-primary text-primary-content inline-block
                                                 ">
                                                     {membership.title} i {membership.committee.name}
                                                 </p>
-                                            </Link>
+                                            </SiteLink>
                                         </div>
                                     )}
                                 </div>
 
                                 <hr className="
-                                    border-none h-px my-[0.5em] mr-[4em] ml-0 bg-surface-subtle
+                                    border-none h-px my-[0.5em] mr-[4em] ml-0 bg-base-300
                                     max-mobile:w-4/5 max-mobile:mx-auto
                                 " />
 
@@ -157,19 +158,19 @@ const { page, generateMetadata } = serverPage({
                                     <section className={groupSectionClassName}>
                                         <h2>Komitémedlemskap:</h2>
                                         {committeeMembershipsByOrder.map(membership =>
-                                            <Link
+                                            <SiteLink
                                                 key={`${membership.committee.shortName}-${membership.order}`}
-                                                href={`/committees/${membership.committee.shortName}`}
+                                                href={appHref(`/committees/${membership.committee.shortName}`)}
                                                 className="no-underline group"
                                             >
                                                 <p className="
-                                                    text-accent-blue
+                                                    text-primary
                                                     group-hover:underline
                                                 ">
                                                     {membership.title} uudaf {membership.order}´dis orden i{' '}
                                                     {membership.committee.name}
                                                 </p>
-                                            </Link>
+                                            </SiteLink>
                                         )}
                                     </section>
                                 )}
@@ -178,19 +179,19 @@ const { page, generateMetadata } = serverPage({
                                     <section className={groupSectionClassName}>
                                         <h2>Aktive interessegruppemedlemskap:</h2>
                                         {activeInterestGroups.map(membership =>
-                                            <Link
+                                            <SiteLink
                                                 key={`${membership.interestGroup.id}-${membership.order}`}
-                                                href={`/interest-groups/${membership.interestGroup.id}`}
+                                                href={appHref(`/interest-groups/${membership.interestGroup.id}`)}
                                                 className="no-underline group"
                                             >
                                                 <p className="
-                                                    text-accent-blue
+                                                    text-primary
                                                     group-hover:underline
                                                 ">
                                                     {membership.title} uudaf {membership.order}´dis orden i{' '}
                                                     {membership.interestGroup.name}
                                                 </p>
-                                            </Link>
+                                            </SiteLink>
                                         )}
                                     </section>
                                 )}
@@ -199,7 +200,7 @@ const { page, generateMetadata } = serverPage({
                                     <section className={groupSectionClassName}>
                                         <h2>Studier:</h2>
                                         {activeStudyProgrammes.map(({ studyProgramme }) =>
-                                            <p key={studyProgramme.id} className="text-text">
+                                            <p key={studyProgramme.id} className="text-base-content">
                                                 {studyProgramme.name} {`(${studyProgramme.code})`}
                                             </p>
                                         )}
@@ -209,12 +210,12 @@ const { page, generateMetadata } = serverPage({
                             <div className="flex flex-col items-center">
                                 <div className="flex flex-col items-center gap-2">
                                     {isOwnProfile && (
-                                        <Link href="/logout">
+                                        <SiteLink href={appHref('/logout')}>
                                             <Button color="secondary" className="flex! items-center! gap-[0.5em]!">
                                                 <FontAwesomeIcon icon={faSignOut} />
                                                 <p className="w-[8em]">Logg ut</p>
                                             </Button>
-                                        </Link>
+                                        </SiteLink>
                                     )}
                                     <UserSettingsNav username={profile.user.username} userId={profile.user.id} />
                                 </div>
@@ -223,7 +224,7 @@ const { page, generateMetadata } = serverPage({
                             <div
                                 className="
                                     max-mobile:my-[1em] max-mobile:mx-[2em]
-                                    [&_p]:font-light! [&_p]:mb-[0.5em]! [&_p]:text-text!
+                                    [&_p]:font-light! [&_p]:mb-[0.5em]! [&_p]:text-base-content!
                                 "
                             >
 
@@ -231,8 +232,7 @@ const { page, generateMetadata } = serverPage({
                                 {/* An empty bio is only worth showing to someone who can write it, in edit mode. */}
                                 {(profile.user.bioParagraph.contentHtml !== '' || capabilities.canUpdateBio.authorized) &&
                                     <div className="
-                                        mb-[2em] p-[1em] border-l-[3px] border-accent-blue text-ink-hover
-                                        bg-surface-raised
+                                        mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200
                                     ">
                                         <h2>Bio:</h2>
                                         <CmsParagraph

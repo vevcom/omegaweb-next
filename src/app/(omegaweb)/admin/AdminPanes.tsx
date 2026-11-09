@@ -1,16 +1,17 @@
 'use client'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import { Fragment } from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
-import type { AdminNavGroup, AdminNavLink } from '@/app/(omegaweb)/admin/adminNavDef'
+import type { NavGroupLinks } from '@/lib/navDef/groupedNavDef'
 
 type PropTypes = {
-    /** The groups of `adminNavDef` the session may open, as `visibleAdminNav` leaves them. */
-    navigation: (Omit<AdminNavGroup, 'links'> & { links: Pick<AdminNavLink, 'title' | 'path'>[] })[]
+    /** The groups of `adminNavDef` the session may open. */
+    navigation: NavGroupLinks[]
     children: ReactNode
 }
 
@@ -30,12 +31,12 @@ export default function AdminPanes({ navigation, children }: PropTypes) {
     ">
         <ScrollArea
             className={`
-                shrink-0 min-w-[250px] bg-surface-base rounded-round
+                shrink-0 min-w-[250px] bg-base-100 rounded-round
                 max-mobile:min-w-0 max-mobile:grow
                 ${onMenu ? '' : 'max-mobile:hidden'}
             `}
         >
-            <aside className="flex flex-col gap-1 p-2 text-text">
+            <aside className="flex flex-col gap-1 p-2 text-base-content">
                 {
                     navigation.map(group => (
                         <Fragment key={group.header.title}>
@@ -43,27 +44,26 @@ export default function AdminPanes({ navigation, children }: PropTypes) {
                                 className="
                                     flex items-center gap-2 mt-4 mb-1 mx-0
                                     first:mt-0
-                                    py-2 px-3 border-b border-surface-hover text-l font-bold text-ink-strong
+                                    py-2 px-3 border-b border-base-300 text-l font-bold text-base-content
                                     [&_svg]:text-[0.8em] [&_svg]:text-inherit
-                                    [&_path]:text-inherit
                                 "
                             >
-                                <FontAwesomeIcon icon={group.header.icon} />
+                                <FontAwesomeIcon icon={group.header.icon} className="text-base-content" />
                                 {group.header.title}
                             </h3>
                             {
                                 group.links.map(link => (
-                                    <Link
-                                        key={link.title}
-                                        href={`/admin/${link.path}`}
+                                    <SiteLink
+                                        key={link.key}
+                                        href={link.href}
                                         className={`
                                             no-underline py-3 px-4 ml-6 transition-colors duration-300
-                                            hover:text-accent-blue
-                                            ${link.path === currentPath ? 'text-accent-blue' : 'text-text'}
+                                            hover:text-primary
+                                            ${link.key === currentPath ? 'text-primary' : 'text-base-content'}
                                         `}
                                     >
-                                        {link.title}
-                                    </Link>
+                                        {link.name}
+                                    </SiteLink>
                                 ))
                             }
                         </Fragment>
@@ -73,22 +73,22 @@ export default function AdminPanes({ navigation, children }: PropTypes) {
         </ScrollArea>
         <ScrollArea
             className={`
-                grow min-w-0 bg-surface-base rounded-round
+                grow min-w-0 bg-base-100 rounded-round
                 ${onMenu ? 'max-mobile:hidden' : ''}
             `}
             scrollerClassName="p-2"
         >
-            <Link
-                href="/admin"
+            <SiteLink
+                href={appHref('/admin')}
                 className="
-                    hidden gap-2 mb-2 py-2 px-4 rounded-inner bg-surface-raised text-text no-underline transition-colors
+                    hidden gap-2 mb-2 py-2 px-4 rounded-inner bg-base-200 text-base-content no-underline transition-colors
                     duration-300
-                    hover:bg-surface-hover
+                    hover:bg-base-300
                     max-mobile:inline-flex max-mobile:items-center
                 "
             >
                 <FontAwesomeIcon icon={faArrowLeft} /> Tilbake
-            </Link>
+            </SiteLink>
             {children}
         </ScrollArea>
     </div>

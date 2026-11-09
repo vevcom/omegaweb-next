@@ -8,7 +8,8 @@ const { page, generateMetadata } = serverPage({
         <div
             data-inbox-picker
             className="
-                flex items-center justify-center h-full min-h-[200px] bg-surface-base rounded-round text-text-muted text-l
+                flex items-center justify-center h-full min-h-[200px] bg-base-100 rounded-round text-base-content/80
+                text-l
             "
         >
             <p>Velg en innboks</p>

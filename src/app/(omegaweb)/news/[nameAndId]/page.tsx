@@ -15,6 +15,7 @@ import {
 } from '@/services/news/actions'
 import { newsOperations } from '@/services/news/operations'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
+import DraftBanner from '@/components/UI/DraftBanner'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { configureAction } from '@/services/configureAction'
 import { newsAuth } from '@/services/news/auth'
@@ -47,10 +48,13 @@ const { page, generateMetadata } = serverPage({
         const { news, doubleLevelVisibility } = data
 
         return (
-            <div className="flex flex-col">
+            <div className="flex flex-col gap-2">
+                {!news.published && <DraftBanner>
+                    Nyheten er ikke publisert. Bare de som administrerer den ser den. Publiser den nederst på siden.
+                </DraftBanner>}
                 <Article
                     capabilities={capabilities}
-                    articleClassName="bg-surface-base grow"
+                    articleClassName="bg-base-100 grow"
                     article={news.article}
                     actions={{
                         updateArticleAction: configureAction(
@@ -97,11 +101,11 @@ const { page, generateMetadata } = serverPage({
                         }
                     }}
                 />
-                <div className="bg-surface-base rounded-b-round border-t border-t-surface-hover">
+                <div className="bg-base-100 rounded-b-round border-t border-t-base-300">
                     <SlideInOnView>
                         <EditNews news={news} doubleLevelVisibility={doubleLevelVisibility}>
                             <div className="
-                                bg-surface-base rounded-b-round overflow-y-auto flex flex-col p-4 min-h-[80px]
+                                bg-base-100 rounded-b-round overflow-y-auto flex flex-col p-4 min-h-[80px]
                                 [&>div>*]:flex-[0_0_min(75%,300px)]
                             ">
                                 <h1>Flere nyheter</h1>

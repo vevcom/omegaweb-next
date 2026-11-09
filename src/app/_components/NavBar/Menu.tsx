@@ -3,14 +3,14 @@ import styles from './Menu.module.scss'
 import useKeyPress from '@/hooks/useKeyPress'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import useOnNavigation from '@/hooks/useOnNavigation'
-import { useGlobalSearch } from '@/contexts/GlobalSearch'
+import { useOmegaGlobalSearch } from '@/app/(omegaweb)/GlobalSearch'
 import { useNavMenu } from '@/contexts/NavMenu'
 import useActiveNavHref from '@/hooks/useActiveNavHref'
+import SiteLink from '@/components/SiteLink/SiteLink'
 import React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
-import Link from 'next/link'
-import type { NavLink } from './navDef'
+import type { NavLink } from '@/lib/navDef/navDef'
 
 type PropTypes = {
     openBtnVariant: 'mobile' | 'desktop',
@@ -23,23 +23,22 @@ const entryClassName = `
     max-mobile:w-full
 `
 const entryLinkClassName = `
-    w-60 flex items-center p-4 border-none rounded-round bg-surface-base text-text text-l font-bold cursor-pointer
+    w-60 flex items-center p-4 border-none rounded-round bg-base-100 text-base-content text-l font-bold cursor-pointer
     [font-family:inherit] no-underline
-    hover:text-accent-blue
-    [&_svg]:mr-2 [&_svg]:text-text
-    hover:[&_svg]:text-accent-blue
-    [&_path]:text-inherit
-    aria-[current=page]:text-accent-blue
-    aria-[current=page]:[&_svg]:text-accent-blue
+    hover:text-primary
+    [&_svg]:mr-2 [&_svg]:text-base-content
+    hover:[&_svg]:text-primary
+    aria-[current=page]:text-primary
+    aria-[current=page]:[&_svg]:text-primary
     max-mobile:[font-size:x-large] max-mobile:w-full
 `
 const burgerLineClassName = `
-    absolute left-0 w-full h-[2px] rounded-[2px] bg-text transition-[rotate,opacity,top] duration-300 ease-[ease]
+    absolute left-0 w-full h-[2px] rounded-[2px] bg-base-content transition-[rotate,opacity,top] duration-300 ease-[ease]
 `
 
 export default function Menu({ items, openBtnVariant }: PropTypes) {
     const { isOpen, setIsOpen } = useNavMenu()
-    const globalSearch = useGlobalSearch()
+    const globalSearch = useOmegaGlobalSearch()
     const activeHref = useActiveNavHref(items.map(item => item.href))
     function closeMenu(ref: React.RefObject<HTMLDivElement | null>) {
         ref?.current?.classList.add(styles.closeMenu)
@@ -83,14 +82,14 @@ export default function Menu({ items, openBtnVariant }: PropTypes) {
                                 </div>
                                 {items.map((item) => (
                                     <div key={item.name} className={entryClassName}>
-                                        <Link
+                                        <SiteLink
                                             href={item.href}
                                             className={entryLinkClassName}
                                             aria-current={item.href === activeHref ? 'page' : undefined}
                                         >
                                             <FontAwesomeIcon icon={item.icon}/>
                                             {item.name}
-                                        </Link>
+                                        </SiteLink>
                                     </div>
                                 ))}
                             </div>
@@ -126,10 +125,10 @@ export default function Menu({ items, openBtnVariant }: PropTypes) {
                     </div>
                 }
                 {openBtnVariant === 'desktop' && !isOpen &&
-                    <p className="font-medium text-text">Mer</p>
+                    <p className="font-medium text-base-content">Mer</p>
                 }
                 {openBtnVariant === 'desktop' && isOpen &&
-                    <p className="font-medium text-text">Mindre</p>
+                    <p className="font-medium text-base-content">Mindre</p>
                 }
             </button>
         </>

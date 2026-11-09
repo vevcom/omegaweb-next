@@ -6,51 +6,50 @@ export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'na
     name: string,
     label: string,
     type?: 'text' | 'password',
-    color?: 'primary' | 'secondary' | 'red' | 'black' | 'white',
-    background?: 'base' | 'raised',
+    color?: 'base' | 'primary' | 'secondary' | 'error',
+    background?: 'base100' | 'base200',
+    /** 40px tall instead of 56px, to sit in a row of header pills. */
+    compact?: boolean,
 }
 
 const colorClassNames = {
-    black: { field: `
-        text-ink-strong
-        focus:border-accent-blue
-    `, label: 'peer-focus:text-accent-blue' },
+    base: { field: `
+        text-base-content
+        focus:border-base-content
+    `, label: 'peer-focus:text-base-content' },
     primary: { field: `
-        text-accent-blue
-        focus:border-accent-blue
-    `, label: 'peer-focus:text-accent-blue' },
+        text-primary
+        focus:border-primary
+    `, label: 'peer-focus:text-primary' },
     secondary: { field: `
-        text-surface-base
-        focus:border-surface-base
-    `, label: 'peer-focus:text-surface-base' },
-    red: { field: `
-        text-accent-red
-        focus:border-accent-red
-    `, label: 'peer-focus:text-accent-red' },
-    white: { field: `
-        text-white
-        focus:border-accent-blue
-    `, label: 'peer-focus:text-accent-blue' },
+        text-secondary
+        focus:border-secondary
+    `, label: 'peer-focus:text-secondary' },
+    error: { field: `
+        text-error
+        focus:border-error
+    `, label: 'peer-focus:text-error' },
 } as const
 
 const backgroundClassNames = {
-    base: `
-        bg-surface-raised
-        hover:bg-surface-hover
-        focus:bg-surface-hover
+    base100: `
+        bg-base-100
+        hover:bg-base-200
+        focus:bg-base-200
     `,
-    raised: `
-        bg-surface-hover
-        hover:bg-[color-mix(in_srgb,var(--surface-hover),white_10%)]
-        focus:bg-[color-mix(in_srgb,var(--surface-hover),white_10%)]
+    base200: `
+        bg-base-200
+        hover:bg-base-300
+        focus:bg-base-300
     `,
 } as const
 
 export default function TextInput({
     label = 'default',
     type = 'text',
-    color = 'black',
-    background = 'base',
+    color = 'base',
+    background = 'base200',
+    compact = false,
     className,
     id,
     ...props
@@ -69,19 +68,26 @@ export default function TextInput({
                 type={type}
                 className={`
                     peer w-full border-2 border-transparent rounded-inner outline-0 text-m
-                    leading-[calc(var(--text-m)*1.25)] pt-6 px-4 pb-2 transition-[border-color,background-color]
-                    duration-300 z-1
+                    leading-[calc(var(--text-m)*1.25)] px-4 transition-[border-color,background-color] duration-300 z-1
                     placeholder:opacity-0
+                    ${compact ? 'pt-3.5 pb-0.5' : 'pt-6 pb-2'}
                     ${colorClassNames[color].field}
                     ${backgroundClassNames[background]}
                 `}
                 placeholder={label}
             />
             <label htmlFor={inputId} className={`
-                absolute left-4 top-2 block text-[length:calc(var(--text-s)*0.85)] text-text-muted transition-all
-                duration-300 pointer-events-none z-2
-                peer-placeholder-shown:top-6 peer-placeholder-shown:text-m peer-placeholder-shown:cursor-text
-                peer-focus:top-2 peer-focus:text-[length:calc(var(--text-s)*0.85)]
+                absolute left-4 block text-base-content/80 transition-all duration-300 pointer-events-none z-2
+                peer-placeholder-shown:text-m peer-placeholder-shown:cursor-text
+                ${compact ? `
+                    top-0.5 text-[length:calc(var(--text-s)*0.7)]
+                    peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2
+                    peer-focus:top-0.5 peer-focus:translate-y-0 peer-focus:text-[length:calc(var(--text-s)*0.7)]
+                ` : `
+                    top-2 text-[length:calc(var(--text-s)*0.85)]
+                    peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2
+                    peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[length:calc(var(--text-s)*0.85)]
+                `}
                 ${colorClassNames[color].label}
             `}>{label}</label>
         </div>

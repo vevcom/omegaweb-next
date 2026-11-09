@@ -4,16 +4,16 @@ import './CustomEditorClasses.scss'
 import Form from '@/components/Form/Form'
 import { configureAction } from '@/services/configureAction'
 import { sanitizeHtml } from '@/lib/html/sanitizeHtml'
+import useSiteRouter from '@/hooks/useSiteRouter'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
 import type { UpdateCmsParagraphAction } from '@/cms/paragraphs/types'
 import type { Options as EditorOptions } from 'easymde'
 
 const editorClassName = `
-    w-full text-s rounded-[4px] border border-accent-blue mt-2 bg-surface-raised overflow-y-scroll
-    focus:outline-none focus:shadow-[0_0_0_2px_var(--accent-blue)]
+    w-full text-s rounded-[4px] border border-primary mt-2 bg-base-200 overflow-y-scroll
+    focus:outline-none focus:shadow-[0_0_0_2px_var(--color-primary)]
 `
 
 // Needed because SimpleMDE is not SSR compatible as it access navigator object
@@ -53,7 +53,7 @@ type PropTypes = {
  * mode; a page whose whole purpose is editing can render it directly.
  */
 export default function CmsParagraphEditorForm({ cmsParagraph, className, updateCmsParagraphAction }: PropTypes) {
-    const { refresh } = useRouter()
+    const { refresh } = useSiteRouter()
     const [content, setContent] = useState(cmsParagraph.contentMd)
 
     const handleContentChange = (value: string) => {

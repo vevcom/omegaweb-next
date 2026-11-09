@@ -1,11 +1,13 @@
 import AddNotificationChannel from './AddNotificationChannel'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { notificationChannelOperations } from '@/services/notifications/channel/operations'
-import { notificationChannelAuth } from '@/services/notifications/channel/auth'
+import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
+import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
+import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import Link from 'next/link'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -46,11 +48,15 @@ function orderByHierarchy(channels: ExpandedNotificationChannel[]): ChannelRow[]
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
-        authorizeAdminPage('notification-channels', session)
-        return notificationChannelOperations.readMany({})
+        await authorizeAdminPage('notification-channels', session)
+        const [special, manual] = await Promise.all([
+            specialNotificationChannelOperations.readMany({}),
+            manualNotificationChannelOperations.readMany({}),
+        ])
+        return [...special, ...manual]
     },
     capabilities: () => ({
-        canCreateChannel: notificationChannelAuth.create,
+        canCreateChannel: manualNotificationChannelAuth.create,
     }),
     metadata: () => ({ title: 'Varslingskanaler' }),
     render: ({ data: channels, capabilities }) => {
@@ -73,9 +79,9 @@ const { page, generateMetadata } = serverPage({
                     </thead>
                     <tbody>
                         {rows.map(({ channel, depth }) => (
-                            <Link
+                            <SiteLink
                                 key={channel.id}
-                                href={`/admin/notification-channels/${channel.id}`}
+                                href={appHref(`/admin/notification-channels/${channel.id}`)}
                                 className="contents no-underline text-inherit"
                             >
                                 <tr>
@@ -87,7 +93,7 @@ const { page, generateMetadata } = serverPage({
                                             {depth > 0 ? <span
                                                 className="
                                                     inline-block size-[0.6em] mr-[0.6em] border-l-2 border-b-2
-                                                    border-text-muted
+                                                    border-base-content/80
                                                 "
                                                 aria-hidden="true"
                                             /> : null}
@@ -97,8 +103,8 @@ const { page, generateMetadata } = serverPage({
                                             ? <span
                                                 className="
                                                     ml-[0.6em] py-[0.1em] px-[0.6em] rounded-full
-                                                    bg-[color-mix(in_srgb,var(--accent-blue),transparent_80%)]
-                                                    text-accent-blue text-s font-medium uppercase tracking-[0.03em]
+                                                    bg-[color-mix(in_srgb,var(--color-primary),transparent_80%)]
+                                                    text-primary text-s font-medium uppercase tracking-[0.03em]
                                                     whitespace-nowrap
                                                 "
                                             >
@@ -106,9 +112,9 @@ const { page, generateMetadata } = serverPage({
                                             </span>
                                             : null}
                                     </td>
-                                    <td className="text-text-muted">{channel.description || '—'}</td>
+                                    <td className="text-base-content/80">{channel.description || '—'}</td>
                                 </tr>
-                            </Link>
+                            </SiteLink>
                         ))}
                     </tbody>
                 </table>

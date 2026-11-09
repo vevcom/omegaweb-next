@@ -12,6 +12,7 @@ import Date from '@/app/_components/Date/Date'
 import Checkbox from '@/app/_components/UI/Checkbox'
 import { configureAction } from '@/services/configureAction'
 import { serverPage } from '@/app/ServerPage'
+import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -33,7 +34,7 @@ const { page, generateMetadata } = serverPage({
                     <p>Sist oppdatert: <Date date={apiKey.updatedAt} /></p>
                 </div>
 
-                <div className="mt-[1em] pt-[1em] border-t-[.3em] border-surface-subtle">
+                <div className="mt-[1em] pt-[1em] border-t-[.3em] border-base-300">
                     <h2>Endre nøkkelen</h2>
                     {capabilities.canUpdateApiKey.authorized &&
                     <UpdateApiKeyForm id={apiKey.id}>
@@ -65,7 +66,7 @@ const { page, generateMetadata } = serverPage({
                             confirm: true,
                         }}
                         submitColor="red"
-                        navigateOnSuccess="/admin/api-keys"
+                        navigateOnSuccess={appHref('/admin/api-keys')}
                     />
                     }
                 </div>

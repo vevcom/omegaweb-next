@@ -5,9 +5,10 @@ import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import { userAuth } from '@/services/users/auth'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronRight, faScroll } from '@fortawesome/free-solid-svg-icons'
-import Link from 'next/link'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -20,34 +21,34 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper>
             <div className="flex flex-col gap-4">
                 <section className="[&_h2]:m-0">
-                    <h2>Registrer opptaksprøve</h2>
-                    <p className="mx-0 my-2 text-text-muted">
+                    <h2 className="text-base-content">Registrer opptaksprøve</h2>
+                    <p className="mx-0 my-2 text-base-content/80">
                         Velg prøven som skal registreres, og les av Omega-ID eller søk opp soellen.
                     </p>
                     <div className="flex flex-row flex-wrap gap-2">
                         {allAdmissions.map(admission => (
-                            <Link
+                            <SiteLink
                                 key={admission}
-                                href={`/admin/admission/${admission}`}
+                                href={appHref(`/admin/admission/${admission}`)}
                                 className="
                                     flex items-center gap-2 flex-[1_1_14rem]
                                     max-mobile:basis-full
-                                    p-(--card-padding) rounded-round bg-surface-raised text-text
+                                    p-(--card-padding) rounded-round bg-base-200 text-base-content
                                     transition-[background-color] duration-300
-                                    hover:bg-surface-hover hover:text-ink-strong
+                                    hover:bg-base-300 hover:text-base-content
                                 "
                             >
-                                <FontAwesomeIcon icon={faScroll} className="text-accent-blue text-xl" />
+                                <FontAwesomeIcon icon={faScroll} className="text-base-content text-xl" />
                                 <span className="flex-1 font-light">{admissionDisplayNames[admission]}</span>
-                                <FontAwesomeIcon icon={faChevronRight} className="text-text-muted" />
-                            </Link>
+                                <FontAwesomeIcon icon={faChevronRight} className="text-base-content/80" />
+                            </SiteLink>
                         ))}
                     </div>
                 </section>
 
                 <section className="[&_h2]:m-0">
-                    <h2>Medlemsstatus</h2>
-                    <p className="mx-0 my-2 text-text-muted">
+                    <h2 className="text-base-content">Medlemsstatus</h2>
+                    <p className="mx-0 my-2 text-base-content/80">
                         Søk opp en bruker for å se hvilke prøver de har tatt, og for å endre medlemskapet deres.
                     </p>
                     {capabilities.canSearchUsers.authorized ? (
@@ -59,7 +60,7 @@ const { page, generateMetadata } = serverPage({
                             <MembershipStatusUserSearch />
                         </UserPagingProvider>
                     ) : (
-                        <p className="mx-0 my-2 text-text-muted">
+                        <p className="mx-0 my-2 text-base-content/80">
                             Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp brukere her.
                         </p>
                     )}

@@ -50,7 +50,7 @@ Create a migration after schema changes. It writes `src/prisma/migrations/<times
 npm run docker:migrate:dev -- --name <name>
 ```
 
-A PR must contain at most one migration per feature or fix it introduces, as long as that work has never reached prod. Iterating on a schema locally before a PR is normal and produces several migrations; squash them into one before opening or updating the PR, by deleting the extra migration folders, resetting the dev database, and regenerating a single migration from the final schema. Once a migration has shipped to prod, it is final and must never be edited, deleted, or squashed; a later change goes in a new migration.
+A PR must contain at most one migration per feature or fix it introduces, as long as that work has never reached prod. The one exception is what Postgres refuses to do in a single transaction, such as using an enum value in the migration that adds it; the second migration then says so in a comment at its top. Iterating on a schema locally before a PR is normal and produces several migrations; squash them into one before opening or updating the PR, by deleting the extra migration folders, resetting the dev database, and regenerating a single migration from the final schema. Once a migration has shipped to prod, it is final and must never be edited, deleted, or squashed; a later change goes in a new migration.
 
 Regenerate Prisma client after schema changes:
 ```bash
@@ -77,7 +77,7 @@ The codebase uses a ServiceOperation pattern for all business logic. Services li
 - **ServiceOperation**: core abstraction defined in `src/services/serviceOperation.ts`. All business logic is wrapped in ServiceOperations.
 - **Server Actions**: client-callable functions created by wrapping ServiceOperations with `makeAction()` from `src/services/serverAction.ts`.
 - **Authorization**: every ServiceOperation has an authorizer built with the `Require` chain from `src/auth/authorizer/Require.ts`. See [Authorizers](#authorizers).
-- **Transaction Management**: the `opensTransaction` flag signals that a ServiceOperation will open its own database transaction. Transactions cannot be nested, so this lets the type system and runtime validation prevent calling such operations from within an existing transaction.
+- **Transaction Management**: the `transaction` flag says how a ServiceOperation relates to database transactions. `'OPENS'` means it opens its own: transactions cannot be nested, so the type system and runtime validation prevent calling such an operation from within an existing transaction. `'RUNS_IN'` runs it in the caller's transaction when there is one, and in one of its own otherwise, for an operation of several writes that belong together. `'NONE'`, the default, runs on whatever client it is given.
 
 **Pattern example:**
 ```typescript
