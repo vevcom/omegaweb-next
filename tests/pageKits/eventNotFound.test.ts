@@ -1,0 +1,62 @@
+import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
+import { eventOperations } from '@/services/events/operations'
+import { userOperations } from '@/services/users/operations'
+import { omegaEventPages } from '@/app/(omegaweb)/events/config'
+import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
+import { testSession } from 'tests/utils'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { SearchParams } from '@/app/ServerPage'
+
+// There is no request to read the domain from. The pages are imported after the mock, since an import at the
+// top is run before it.
+jest.mock('../../src/app/domainContextOfRequest', () => ({ redirectToServingDomain: () => undefined }))
+const loading = Promise.all([
+    import('@/pageKits/events/pages/EventPage'),
+    import('@/pageKits/events/pages/EventAttendancePage'),
+])
+
+const NAME = 'Bare et arrangement'
+const NOT_FOUND = 'NEXT_HTTP_ERROR_FALLBACK;404'
+
+let props: { params: Promise<{ nameAndId: string }>, searchParams: Promise<SearchParams> }
+
+beforeAll(async () => {
+    const user = await userOperations.create.internalCall({
+        data: {
+            email: 'eventnotfound@omega.ntnu.no',
+            firstname: 'Test',
+            lastname: 'Testesen',
+            username: 'eventnotfound',
+            emailVerified: new Date().toISOString(),
+        },
+    })
+    jest.spyOn(RenderCacheServerSession, 'fromNextAuth').mockResolvedValue(testSession({
+        user: { ...user, acceptedTerms: new Date() },
+        permissions: ['EVENT_ADMIN'],
+    }))
+
+    const event = await eventOperations.create.internalCall({
+        params: {},
+        data: { kind: 'ORDINARY', name: NAME, visibilityAdminRequirements: [{ conditions: [] }] },
+    })
+    props = { params: Promise.resolve({ nameAndId: `x-${event.id}` }), searchParams: Promise.resolve({}) }
+})
+
+describe('an event under pages that do not show its kind', () => {
+    test('is not found', async () => {
+        const [{ eventPage }] = await loading
+        const titleUnder = (config: EventPagesConfig) => eventPage(config).generateMetadata(props)
+
+        await expect(titleUnder(omegaEventPages)).resolves.toEqual({ title: NAME })
+        await expect(titleUnder(companyPresentationPages)).rejects.toThrow(NOT_FOUND)
+    })
+
+    test('has no attendance page', async () => {
+        const [, { eventAttendancePage }] = await loading
+        const titleUnder = (config: EventPagesConfig) => eventAttendancePage(config).generateMetadata(props)
+
+        await expect(titleUnder(omegaEventPages)).resolves.toEqual({ title: `Oppmøte for ${NAME}` })
+        await expect(titleUnder(companyPresentationPages)).rejects.toThrow(NOT_FOUND)
+    })
+})

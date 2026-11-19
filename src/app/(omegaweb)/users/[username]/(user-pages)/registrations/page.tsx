@@ -12,7 +12,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
         const { profile } = await getProfileForUserPage(params, 'registrations', session)
         const registrations = await eventRegistrationServerCapabilities.readUpcomingOfUser({
-            params: { userId: profile.user.id },
+            params: { userId: profile.user.id, kinds: omegaEventPages.kindsToShow },
         })
         return { profile, registrations }
     },

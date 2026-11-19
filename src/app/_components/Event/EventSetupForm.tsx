@@ -44,8 +44,6 @@ export type PropTypes = {
  */
 export default function EventSetupForm(props: PropTypes) {
     const { event, access, adminVisibilityKnown, config, eventTags } = props
-    const lockedTag = config.lockedTag
-    const isLocked = (tag: EventTag) => lockedTag !== null && tag.special === lockedTag
 
     return <Form.Form
         submitter={Submitter.bind(EventSetupSubmitter, { params: { id: event.id }, authorizerData: access })}
@@ -63,7 +61,7 @@ export default function EventSetupForm(props: PropTypes) {
             hostedByCommitteeId: event.hostedByCommitteeId,
             locationMap: readLocationMap(event.locationMap),
             tagIds: eventTags
-                .filter(tag => isLocked(tag) || event.tags.some(other => other.id === tag.id))
+                .filter(tag => event.tags.some(other => other.id === tag.id))
                 .map(tag => tag.id),
             notifyAboutChange: false,
             waitingList: event.waitingList,

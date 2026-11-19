@@ -15,9 +15,8 @@ export const CreateEventSubmitter = Submitter.fromCapability(
         capability: eventCapabilities.create,
         navigateOnSuccess: (saved, config: EventPagesConfig, event) => eventLinks(config).event(event),
     },
-    ({ Field }) => ({ committees, lockedTag }: {
+    ({ Field }) => ({ committees }: {
         committees: Pick<Committee, 'id' | 'name'>[] | null,
-        lockedTag: boolean,
     }) => <>
         <Field kind="string" name="name" label="Navn" />
         {committees && <Field
@@ -30,6 +29,5 @@ export const CreateEventSubmitter = Submitter.fromCapability(
             ]}
         />}
         <Field kind="hidden" name="kind" label="Type" />
-        {lockedTag && <Field kind="hidden" name="tagIds" label="Tagger" />}
     </>,
 )

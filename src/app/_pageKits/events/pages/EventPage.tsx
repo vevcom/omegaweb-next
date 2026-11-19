@@ -44,7 +44,6 @@ import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
-import { notFound } from 'next/navigation'
 import { faCalendar, faLocationDot, faLock, faPeopleGroup, faQrcode } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -62,11 +61,10 @@ export function eventPage(config: EventPagesConfig) {
         operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
             const event = await eventServerCapabilities.read({
                 params: {
-                    id: decodeVevenUriHandleError(params.nameAndId)
+                    id: decodeVevenUriHandleError(params.nameAndId),
+                    kinds: config.kindsToShow,
                 }
             })
-
-            if (config.lockedTag && !event.tags.some(tag => tag.special === config.lockedTag)) notFound()
 
             const tags = await eventTagServerCapabilities.readAll({})
 
@@ -246,15 +244,15 @@ export function eventPage(config: EventPagesConfig) {
                                 list-none flex flex-wrap gap-x-[1em] gap-y-0
                                 [&_a]:no-underline
                             ">
-                                {/* Under a locked tag the list takes no other tag filter, so the tags are not links. */}
+                                {/* Where the list takes no tag filter, the tags are not links. */}
                                 {event.tags.map(tag => (
                                     <li key={tag.id}>
-                                        {config.lockedTag ? (
-                                            <EventTag eventTag={tag} />
-                                        ) : (
+                                        {config.tagFilter ? (
                                             <SiteLink href={links.list([tag.name])}>
                                                 <EventTag eventTag={tag} />
                                             </SiteLink>
+                                        ) : (
+                                            <EventTag eventTag={tag} />
                                         )}
                                     </li>
                                 ))}

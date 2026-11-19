@@ -23,11 +23,8 @@ export function eventAttendancePage(config: EventPagesConfig) {
             if (!session.user) notFound()
 
             const event = await eventServerCapabilities.read({
-                params: { id: decodeVevenUriHandleError(params.nameAndId) },
+                params: { id: decodeVevenUriHandleError(params.nameAndId), kinds: config.kindsToShow },
             })
-
-            // The pages are fixed to the events carrying the locked tag; one without it is not found under them.
-            if (config.lockedTag && !event.tags.some(tag => tag.special === config.lockedTag)) notFound()
 
             const counts = await eventRegistrationServerCapabilities.readAttendanceCounts({
                 params: { eventId: event.id },

@@ -3,26 +3,23 @@ import { CreateEventSubmitter } from './EventSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { Committee, EventTag } from '@/prisma-generated-pn-types'
+import type { Committee } from '@/prisma-generated-pn-types'
 
 /**
  * Creates a draft from nothing but a name. The rest is filled in on the event's page, and is
  * checked when it is published. The creator's own committee is offered as the host, which then
  * administrates the draft. Without one the draft is the creator's alone until it gets one.
  */
-export default function CreateEventForm({ config, creatorId, eventTags, committees, defaultHostCommitteeId }: {
-    /** The event pages to navigate into once created. Under a locked tag the event must carry it. */
+export default function CreateEventForm({ config, creatorId, committees, defaultHostCommitteeId }: {
+    /** The event pages to navigate into once created, which say the kind the event is created as. */
     config: EventPagesConfig,
     /** The user creating it, or null for a session with no user. */
     creatorId: number | null,
-    eventTags: EventTag[],
     /** The committees to choose the host from, or null when they could not be read (they take COMMITTEE_USE). */
     committees: Committee[] | null,
     /** The creator's own committee among them, if any. */
     defaultHostCommitteeId: number | null,
 }) {
-    const lockedTag = eventTags.find(tag => config.lockedTag !== null && tag.special === config.lockedTag)
-
     return <Form.Form
         submitter={Submitter.bind(CreateEventSubmitter, {
             params: { createdById: creatorId ?? undefined },
@@ -36,8 +33,7 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
         defaultValues={{
             kind: config.defaultKind,
             hostedByCommitteeId: defaultHostCommitteeId,
-            ...(lockedTag ? { tagIds: [lockedTag.id] } : {}),
         }}
-        props={{ committees, lockedTag: lockedTag !== undefined }}
+        props={{ committees }}
     />
 }

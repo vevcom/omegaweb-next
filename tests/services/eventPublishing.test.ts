@@ -170,7 +170,7 @@ describe('a draft with no host', () => {
     test('stays on its creator\'s list of events', async () => {
         const { event, session } = await createByUser('draftlister')
 
-        const listed = await eventOperations.readManyCurrent({ params: { tags: null }, session })
+        const listed = await eventOperations.readManyCurrent({ params: { tags: null, kinds: ['ORDINARY'] }, session })
 
         expect(listed.map(current => current.id)).toContain(event.id)
     })
@@ -195,7 +195,7 @@ describe('a draft with no host', () => {
         await setPublished(event.id, false)
         await expect(eventOperations.saveSetup({ params: { id: event.id }, data: { name: 'Tilbake' }, session }))
             .rejects.toThrow(Smorekopp)
-        const listed = await eventOperations.readManyCurrent({ params: { tags: null }, session })
+        const listed = await eventOperations.readManyCurrent({ params: { tags: null, kinds: ['ORDINARY'] }, session })
         expect(listed.map(current => current.id)).not.toContain(event.id)
     })
 })

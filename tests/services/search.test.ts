@@ -25,6 +25,7 @@ import { testSession, activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Session } from '@/auth/session/Session'
 import type { MembershipFiltered } from '@/services/groups/types'
+import type { EventKind } from '@/prisma-generated-pn-types'
 
 const COMPANY_NAME = 'Søketest Bedrift AS'
 const OTHER_COMPANY_NAME = 'Søketest Konsern AS'
@@ -167,9 +168,38 @@ describe('global search', () => {
         await createEvent('Søketest Sommerfest')
 
         const events = await eventOperations.readManyCurrent.internalCall({
-            params: { tags: null, name: 'søketest jule' },
+            params: { tags: null, kinds: ['ORDINARY'], name: 'søketest jule' },
         })
         expect(events.map(event => event.name)).toEqual(['Søketest Julebord'])
+    })
+
+    test('the archived events can be narrowed to kinds', async () => {
+        const group = await prisma.group.findFirstOrThrow()
+        const DAY = 24 * 60 * 60 * 1000
+        const createEvent = (name: string, kind: EventKind) => eventOperations.create.internalCall({
+            params: {},
+            data: {
+                kind,
+                name,
+                eventStart: new Date(Date.now() - 2 * DAY),
+                eventEnd: new Date(Date.now() - DAY),
+                visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
+            },
+        })
+        await createEvent('Arkivtypetest Bedpres', 'COMPANY_PRESENTATION')
+        await createEvent('Arkivtypetest Fest', 'ORDINARY')
+
+        const namesOf = async (kinds: EventKind[]) => (await eventOperations.readManyArchivedPage.internalCall({
+            params: {
+                paging: {
+                    page: { page: 0, pageSize: 12, cursor: null },
+                    details: { tags: null, kinds, name: 'arkivtypetest' },
+                },
+            },
+        })).map(event => event.name).sort()
+        expect(await namesOf(['COMPANY_PRESENTATION'])).toEqual(['Arkivtypetest Bedpres'])
+        expect(await namesOf(['ORDINARY'])).toEqual(['Arkivtypetest Fest'])
+        expect(await namesOf(['ORDINARY', 'COMPANY_PRESENTATION'])).toEqual(['Arkivtypetest Bedpres', 'Arkivtypetest Fest'])
     })
 
     test('a single category the session may not search gives no sections', async () => {
@@ -232,12 +262,11 @@ describe('global search', () => {
 
     test('the career site finds only the company presentations, linking to its own pages', async () => {
         const group = await prisma.group.findFirstOrThrow()
-        const tag = await prisma.eventTag.findUniqueOrThrow({ where: { special: 'COMPANY_PRESENTATION' } })
         const HOUR = 60 * 60 * 1000
-        const createEvent = (name: string, tagIds: number[]) => eventOperations.create.internalCall({
+        const createEvent = (name: string, kind: EventKind) => eventOperations.create.internalCall({
             params: {},
             data: {
-                kind: 'ORDINARY',
+                kind,
                 name,
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -245,12 +274,11 @@ describe('global search', () => {
                 canBeViewedBy: 'ALL',
                 takesRegistration: false,
                 waitingList: false,
-                tagIds,
                 visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
             },
         })
-        const presentation = await createEvent('Søketest Bedpres', [tag.id])
-        await createEvent('Søketest Fest', [])
+        const presentation = await createEvent('Søketest Bedpres', 'COMPANY_PRESENTATION')
+        await createEvent('Søketest Fest', 'ORDINARY')
 
         const params = { query: 'søketest', category: 'events' as const }
         const session = sessionOf(['EVENT_ADMIN'])
