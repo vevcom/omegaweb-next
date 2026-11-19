@@ -11,6 +11,7 @@ import {
     eventVariantOrder,
     eventVariantSummarySelection,
 } from './constants'
+import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
 import { eventQuotaOperations } from './quotas/operations'
 import { eventNotificationOperations } from './notifications/operations'
@@ -82,6 +83,7 @@ const read = defineOperation(eventContract.read, {
                 },
                 paragraph: true,
                 eventTagEvents: {
+                    where: { tag: shownEventTags },
                     include: {
                         tag: true
                     }
@@ -165,6 +167,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
             await prisma.eventTagEvent.deleteMany({
                 where: {
                     eventId: params.id,
+                    tag: shownEventTags,
                     NOT: {
                         tagId: {
                             in: tagIds
@@ -745,6 +748,7 @@ function eventTagSelector(tags: string[] | null) {
     return tags ? {
         some: {
             tag: {
+                ...shownEventTags,
                 name: {
                     in: tags
                 }

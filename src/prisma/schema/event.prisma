@@ -107,6 +107,7 @@ model EventTag {
   colorR        Int
   colorG        Int
   colorB        Int
+  // Only the release before goes by it. Here it leaves that one tag out, and it is dropped in a later release.
   special       SpecialEventTags? @unique
   EventTagEvent EventTagEvent[]
 

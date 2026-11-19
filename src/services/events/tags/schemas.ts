@@ -1,5 +1,4 @@
 import { Zpn } from '@/lib/fields/zpn'
-import { SpecialEventTags } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const eventTagDataFieldSchemas = z.object({
@@ -10,5 +9,4 @@ export const eventTagDataFieldSchemas = z.object({
 
 export const eventTagParamsFieldSchemas = z.object({
     id: z.number(),
-    special: z.nativeEnum(SpecialEventTags),
 })
