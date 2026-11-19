@@ -1,6 +1,8 @@
 import styles from './EventPage.module.scss'
 import { readEventPageAccess } from './readEventPageAccess'
 import { eventLinks } from '@/pageKits/events/links'
+import { showsSeveralKinds } from '@/pageKits/events/config'
+import { eventKinds } from '@/services/events/kinds'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import ShowAndEditName from '@/components/Event/ShowAndEditName'
 import RegistrationUI from '@/components/Event/RegistrationUI'
@@ -239,6 +241,14 @@ export function eventPage(config: EventPagesConfig) {
                             bg-[linear-gradient(to_bottom,transparent,rgb(0_0_0/60%))] rounded-b-round
                             [&_h1]:text-xxl [&_h1]:wrap-anywhere [&_h1]:text-white
                         `}>
+                            {showsSeveralKinds(config) && (
+                                <SiteLink
+                                    href={links.list({ kinds: [event.kind] })}
+                                    className="flex-[0_0_100%] text-sm uppercase tracking-wide text-white no-underline"
+                                >
+                                    {eventKinds[event.kind].name}
+                                </SiteLink>
+                            )}
                             <ShowAndEditName event={event} config={config} access={access} />
                             <ul className="
                                 list-none flex flex-wrap gap-x-[1em] gap-y-0
@@ -248,7 +258,7 @@ export function eventPage(config: EventPagesConfig) {
                                 {event.tags.map(tag => (
                                     <li key={tag.id}>
                                         {config.tagFilter ? (
-                                            <SiteLink href={links.list([tag.name])}>
+                                            <SiteLink href={links.list({ tagNames: [tag.name] })}>
                                                 <EventTag eventTag={tag} />
                                             </SiteLink>
                                         ) : (

@@ -19,3 +19,8 @@ export type EventPagesConfig = PagesMount & {
     /** The sign in flow of the site, for the login link where an event takes registrations. */
     authPages: AuthPagesConfig,
 }
+
+/** Whether the pages show several kinds, so that each event says its kind and a list is narrowed to kinds. */
+export function showsSeveralKinds(config: EventPagesConfig): boolean {
+    return config.kindsToShow.length > 1
+}

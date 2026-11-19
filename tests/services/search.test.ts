@@ -173,6 +173,22 @@ describe('global search', () => {
         expect(events.map(event => event.name)).toEqual(['Søketest Julebord'])
     })
 
+    test('the current events can be narrowed to kinds', async () => {
+        const group = await prisma.group.findFirstOrThrow()
+        const createEvent = (name: string, kind: EventKind) => eventOperations.create.internalCall({
+            params: {},
+            data: { kind, name, visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }] },
+        })
+        await createEvent('Typetest Bedpres', 'COMPANY_PRESENTATION')
+        await createEvent('Typetest Fest', 'ORDINARY')
+
+        const namesOf = async (kinds: EventKind[]) => (await eventOperations.readManyCurrent.internalCall({
+            params: { tags: null, kinds, name: 'typetest' },
+        })).map(event => event.name).sort()
+        expect(await namesOf(['COMPANY_PRESENTATION'])).toEqual(['Typetest Bedpres'])
+        expect(await namesOf(['ORDINARY', 'COMPANY_PRESENTATION'])).toEqual(['Typetest Bedpres', 'Typetest Fest'])
+    })
+
     test('the archived events can be narrowed to kinds', async () => {
         const group = await prisma.group.findFirstOrThrow()
         const DAY = 24 * 60 * 60 * 1000

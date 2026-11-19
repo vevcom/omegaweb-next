@@ -1,5 +1,7 @@
 import SmallEventTag from './SmallEventTag'
 import { eventLinks } from '@/pageKits/events/links'
+import { showsSeveralKinds } from '@/pageKits/events/config'
+import { eventKinds } from '@/services/events/kinds'
 import Image from '@/components/Image/Image'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { displayTimeUntil } from '@/lib/dates/displayTimeUntil'
@@ -42,6 +44,9 @@ export default function EventCard({ event, config }: PropTypes) {
         <div className="list-row-main">
             <h2>{event.name}</h2>
             <div className="flex items-center gap-2 list-none">
+                {showsSeveralKinds(config) && (
+                    <span className="text-sm text-base-content/70">{eventKinds[event.kind].name}</span>
+                )}
                 {event.tags.map(tag => (
                     <SmallEventTag key={tag.id} eventTag={tag} />
                 ))}
