@@ -1,6 +1,7 @@
 import { eventListFilterOf, eventListParams } from '@/pageKits/events/filter'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventLinks } from '@/pageKits/events/links'
+import { eventHomePages } from '@/pageKits/events/homePages'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
 import { describe, expect, test } from '@jest/globals'
@@ -41,4 +42,38 @@ describe('the filter of a list of events', () => {
         expect(links.archive({ tagNames: ['Fest'], kinds: ['COMPANY_PRESENTATION'], search: 'jul' }))
             .toBe('/events/archive?event-tags=Fest&event-kinds=COMPANY_PRESENTATION&search=jul')
     })
+})
+
+describe('the link to an event', () => {
+    const presentation = { id: 7, name: 'Bedpres', kind: 'COMPANY_PRESENTATION' } as const
+    const party = { id: 8, name: 'Fest', kind: 'ORDINARY' } as const
+
+    test('stays on the pages it is made from when they show the kind of the event', () => {
+        const omega = eventLinks(omegaEventPages)
+        expect(omega.event(presentation)).toBe('/events/bedpres-7')
+        expect(omega.event(party)).toBe('/events/fest-8')
+        expect(eventLinks(companyPresentationPages).attendance(presentation))
+            .toBe('/career/company-presentations/bedpres-7/attendance')
+    })
+
+    test('goes to the home pages of the kind when they do not', () => {
+        const careers = eventLinks(companyPresentationPages)
+        expect(careers.event(party)).toBe('/events/fest-8')
+        expect(careers.attendance(party)).toBe('/events/fest-8/attendance')
+    })
+
+    test('has home pages that show the kind they are the home of', () => {
+        Object.entries(eventHomePages).forEach(([kind, pages]) => {
+            expect(pages.kindsToShow).toContain(kind)
+        })
+    })
+})
+
+describe('a mount of the event pages', () => {
+    test.each([omegaEventPages, companyPresentationPages])(
+        'at $mountPath creates an event of a kind it shows to begin with',
+        pages => {
+            expect(pages.kindsToShow).toContain(pages.defaultKind)
+        },
+    )
 })

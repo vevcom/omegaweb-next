@@ -19,7 +19,7 @@ export const eventSetupTabs = [
 
 export type PropTypes = {
     event: Pick<EventDetailed,
-        'id' | 'name' | 'location' | 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'hostedByCommitteeId'
+        'id' | 'kind' | 'name' | 'location' | 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'hostedByCommitteeId'
         | 'waitingList' | 'bindingRegistration' | 'allowRegistrationInMultipleVariants' | 'updatedAt'
         | 'tags' | 'locationMap' | 'variants' | 'ledgerAccount'
     >,
@@ -51,7 +51,7 @@ export default function EventSetupForm(props: PropTypes) {
         className="flex flex-col min-h-full"
         saveBar
         refreshOnSuccess
-        navigateWith={{ config, id: event.id }}
+        navigateWith={{ config, id: event.id, kind: event.kind }}
         defaultValues={{
             basedOnUpdatedAt: event.updatedAt,
             name: event.name,

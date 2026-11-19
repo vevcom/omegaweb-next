@@ -6,12 +6,13 @@ import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { Committee } from '@/prisma-generated-pn-types'
 
 /**
- * Creates a draft from nothing but a name. The rest is filled in on the event's page, and is
- * checked when it is published. The creator's own committee is offered as the host, which then
- * administrates the draft. Without one the draft is the creator's alone until it gets one.
+ * Creates a draft from a kind and a name. The kind is that of the pages unless another is picked,
+ * and is the one thing here that cannot be changed later. The rest is filled in on the event's
+ * page, and is checked when it is published. The creator's own committee is offered as the host,
+ * which then administrates the draft. Without one the draft is the creator's alone until it gets one.
  */
 export default function CreateEventForm({ config, creatorId, committees, defaultHostCommitteeId }: {
-    /** The event pages to navigate into once created, which say the kind the event is created as. */
+    /** The event pages the form is on, which link to the event once it is created. */
     config: EventPagesConfig,
     /** The user creating it, or null for a session with no user. */
     creatorId: number | null,
