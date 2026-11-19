@@ -84,6 +84,7 @@ async function createEvent({
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name: 'Testarrangement',
             location: 'Lophtet',
             eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -172,6 +173,7 @@ async function createPaidEvent({ committeeId, ledgerAccountId }: { committeeId: 
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name: 'Betalt testarrangement',
             location: 'Lophtet',
             eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -562,6 +564,7 @@ describe('binding registration', () => {
         await expect(eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name: 'Testarrangement uten påmelding',
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + 7 * 24 * HOUR),

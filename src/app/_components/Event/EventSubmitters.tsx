@@ -29,6 +29,7 @@ export const CreateEventSubmitter = Submitter.fromCapability(
                 ...committees.map(committee => ({ value: committee.id, label: committee.name })),
             ]}
         />}
+        <Field kind="hidden" name="kind" label="Type" />
         {lockedTag && <Field kind="hidden" name="tagIds" label="Tagger" />}
     </>,
 )

@@ -6,6 +6,7 @@ import { eventVariantOperations } from '@/services/events/variants/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
+import type { Data } from '@/services/serviceOperation'
 
 const HOUR = 60 * 60 * 1000
 const creator = Session.fromJsObject({ user: null, permissions: ['EVENT_CREATE'], memberships: [] })
@@ -29,7 +30,7 @@ beforeAll(async () => {
 
 const createDraft = (name: string) => eventOperations.create({
     params: {},
-    data: { name, hostedByCommitteeId: committeeId },
+    data: { kind: 'ORDINARY', name, hostedByCommitteeId: committeeId },
     session: creator,
 })
 
@@ -67,12 +68,12 @@ describe('creating an event from a name', () => {
     test('works from what the form sends, where no host is null', async () => {
         await expect(eventOperations.create({
             params: {},
-            data: { name: 'Fra skjemaet', hostedByCommitteeId: committeeId, tagIds: [] },
+            data: { kind: 'ORDINARY', name: 'Fra skjemaet', hostedByCommitteeId: committeeId, tagIds: [] },
             session: creator,
         })).resolves.toMatchObject({ name: 'Fra skjemaet', hostedByCommitteeId: committeeId, waitingList: false })
         await expect(eventOperations.create({
             params: {},
-            data: { name: 'Ingen komité', hostedByCommitteeId: null },
+            data: { kind: 'ORDINARY', name: 'Ingen komité', hostedByCommitteeId: null },
             session: creator,
         })).rejects.toMatchObject({
             errorCode: 'BAD PARAMETERS',
@@ -81,7 +82,11 @@ describe('creating an event from a name', () => {
     })
 
     test('takes EVENT_CREATE or EVENT_ADMIN', async () => {
-        const data = { name: 'Med rettighet', hostedByCommitteeId: committeeId }
+        const data: Data<typeof eventOperations.create> = {
+            kind: 'ORDINARY',
+            name: 'Med rettighet',
+            hostedByCommitteeId: committeeId,
+        }
         const holding = (permissions: ('EVENT_ADMIN' | 'EVENT_CREATE')[]) => Session.fromJsObject({
             user: null,
             permissions,
@@ -100,8 +105,11 @@ describe('creating an event from a name', () => {
     })
 
     test('is refused with no user or host to administrate it', async () => {
-        await expect(eventOperations.create({ params: {}, data: { name: 'Ingen admin' }, session: creator }))
-            .rejects.toThrow(Smorekopp)
+        await expect(eventOperations.create({
+            params: {},
+            data: { kind: 'ORDINARY', name: 'Ingen admin' },
+            session: creator,
+        })).rejects.toThrow(Smorekopp)
     })
 })
 
@@ -119,7 +127,7 @@ describe('a draft with no host', () => {
         const session = Session.fromJsObject({ user, permissions: ['EVENT_CREATE'], memberships: [] })
         const event = await eventOperations.create({
             params: { createdById: user.id },
-            data: { name: 'Uten vert' },
+            data: { kind: 'ORDINARY', name: 'Uten vert' },
             session,
         })
         return { event, session, user }
@@ -131,7 +139,7 @@ describe('a draft with no host', () => {
 
         await expect(eventOperations.create({
             params: { createdById: victim.id },
-            data: { name: 'I andres navn' },
+            data: { kind: 'ORDINARY', name: 'I andres navn' },
             session,
         })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
     })

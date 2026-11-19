@@ -4,10 +4,11 @@ import { convertAmount } from '@/lib/currency/convert'
 import { Zpn } from '@/lib/fields/zpn'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { searchMaxLength } from '@/services/search/constants'
-import { EventCanView } from '@/prisma-generated-pn-types'
+import { EventCanView, EventKind } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const eventDataFieldSchemas = z.object({
+    kind: z.nativeEnum(EventKind),
     name: z.string().min(5, 'Navnet må være minst 5 tegn').max(70, 'Navnet må være maks 70 tegn'),
     location: z.string().min(2, 'Stedet må være minst 2 tegn').max(100, 'Stedet må være maks 100 tegn')
         .or(z.literal('').transform(() => null)),
@@ -121,6 +122,7 @@ export const eventSetupFields = {
 
 export const eventCreateFields = {
     ...eventFields,
+    kind: true,
     takesRegistration: true,
     places: true,
     registrationStart: true,

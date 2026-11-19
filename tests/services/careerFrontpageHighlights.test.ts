@@ -30,6 +30,7 @@ async function createEvent({ tagged = true, published = true, startsIn = 10, end
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: tagged ? 'COMPANY_PRESENTATION' : 'ORDINARY',
             name: 'Bedpress hos Vevcom',
             location: 'Lophtet',
             eventStart: hoursFromNow(startsIn),

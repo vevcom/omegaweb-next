@@ -68,6 +68,7 @@ beforeAll(async () => {
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name: 'Exposure test',
             location: 'Here',
             eventStart: new Date(),

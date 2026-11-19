@@ -34,6 +34,7 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
         navigateWith={config}
         refreshOnSuccess
         defaultValues={{
+            kind: config.defaultKind,
             hostedByCommitteeId: defaultHostCommitteeId,
             ...(lockedTag ? { tagIds: [lockedTag.id] } : {}),
         }}

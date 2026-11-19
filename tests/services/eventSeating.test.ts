@@ -15,6 +15,7 @@ async function setUp(key: string) {
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name: 'Julebord',
             location: 'Lophtet',
             eventStart: new Date(Date.now() + 48 * HOUR),

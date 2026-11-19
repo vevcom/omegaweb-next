@@ -151,6 +151,7 @@ describe('global search', () => {
         const createEvent = (name: string) => eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name,
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -236,6 +237,7 @@ describe('global search', () => {
         const createEvent = (name: string, tagIds: number[]) => eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name,
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -322,6 +324,7 @@ describe('search respects a provider\'s own visibility filter', () => {
         const event = await eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name: 'Søketest Begrenset Arrangement',
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + 7 * 24 * HOUR),
