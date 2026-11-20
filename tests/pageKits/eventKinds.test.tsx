@@ -2,6 +2,7 @@ import 'tests/app/siteRouter'
 import { Session } from '@/auth/session/Session'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
+import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -43,6 +44,7 @@ describe('the kind filter of a list of events', () => {
             '/events?search=jul',
             '/events?search=jul',
             '/events?event-kinds=ORDINARY%2CCOMPANY_PRESENTATION&search=jul',
+            '/events?event-kinds=ORDINARY%2CSPEED_INTERVIEW&search=jul',
         ])
     })
 
@@ -51,6 +53,7 @@ describe('the kind filter of a list of events', () => {
             '/events/archive?search=jul',
             '/events/archive?search=jul',
             '/events/archive?event-kinds=ORDINARY%2CCOMPANY_PRESENTATION&search=jul',
+            '/events/archive?event-kinds=ORDINARY%2CSPEED_INTERVIEW&search=jul',
         ])
     })
 
@@ -63,12 +66,13 @@ describe('the form that creates an event', () => {
     test.each([
         { config: omegaEventPages, startsAt: 'Arrangement' },
         { config: companyPresentationPages, startsAt: 'Bedriftspresentasjon' },
+        { config: speedInterviewPages, startsAt: 'Speedintervju' },
     ])('offers every kind and starts at that of the pages at $config.mountPath', ({ config, startsAt }) => {
         const markup = renderToStaticMarkup(
             <CreateEventForm config={config} creatorId={null} committees={null} defaultHostCommitteeId={null} />
         )
         expect(Array.from(markup.matchAll(/<option[^>]*>([^<]*)</g), ([, name]) => name))
-            .toEqual(['Arrangement', 'Bedriftspresentasjon'])
+            .toEqual(['Arrangement', 'Bedriftspresentasjon', 'Speedintervju'])
         expect(/<option[^>]* selected=""[^>]*>([^<]*)</.exec(markup)?.[1]).toBe(startsAt)
     })
 })

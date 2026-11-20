@@ -5,7 +5,7 @@ import type { EventKind } from '@/prisma-generated-pn-types'
 /**
  * How a site renders the event pages: the list of coming events at the mount path, its archive
  * at `${mountPath}/archive`, the page of one event at `${mountPath}/[nameAndId]` and its attendance page.
- * Omega's site lists the events of every kind; the career site lists the company presentations.
+ * Omega's site lists the events of every kind, and the career site has one mount for each of its kinds.
  */
 export type EventPagesConfig = PagesMount & {
     /** The titles of the list of coming events and of the archive. */

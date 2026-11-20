@@ -100,7 +100,7 @@ const { page, generateMetadata } = serverPage({
                                             {channel.name}
                                         </RowLink>
                                     </span>
-                                    {channel.special
+                                    {channel.purpose === 'SPECIAL'
                                         ? <span
                                             className="
                                                 ml-[0.6em] py-[0.1em] px-[0.6em] rounded-full
@@ -108,7 +108,7 @@ const { page, generateMetadata } = serverPage({
                                                 text-s font-medium uppercase tracking-[0.03em] whitespace-nowrap
                                             "
                                         >
-                                            {channel.special}
+                                            {channel.special ?? channel.eventKind}
                                         </span>
                                         : null}
                                 </td>

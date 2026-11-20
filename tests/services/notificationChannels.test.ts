@@ -1,8 +1,10 @@
 import { prisma } from '@/prisma-pn-client-instance'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
 import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
-import { contactorNotificationChannel } from '@/services/careers/contactorNotificationChannel'
 import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
+import { contactorNotificationChannel } from '@/services/careers/contactorNotificationChannel'
+import { companyPresentationNotificationChannel } from '@/services/careers/companyPresentationNotificationChannel'
+import { speedInterviewNotificationChannel } from '@/services/careers/speedInterviewNotificationChannel'
 import { eventNotificationChannel } from '@/services/events/eventNotificationChannel'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -15,7 +17,7 @@ import { activeMembersOf } from 'tests/utils'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { EventKind, Prisma } from '@/prisma-generated-pn-types'
 
 const createdChannelIds: number[] = []
 
@@ -138,14 +140,16 @@ describe('the special and the manual notification channels', () => {
     })
 
     test('a special channel is created from its config when it is missing', async () => {
-        const before = await contactorNotificationChannel.read.internalCall({})
+        // One with nothing under it, which can be deleted.
+        const before = await speedInterviewNotificationChannel.read.internalCall({})
         await prisma.notificationChannel.delete({ where: { id: before.id } })
         await prisma.notificationMethod.delete({ where: { id: before.availableMethodsId } })
 
-        const recreated = await contactorNotificationChannel.read.internalCall({})
+        const recreated = await speedInterviewNotificationChannel.read.internalCall({})
         expect(recreated.id).not.toBe(before.id)
         expect(recreated).toMatchObject({
-            special: 'CONTACTOR',
+            special: null,
+            eventKind: 'SPEED_INTERVIEW',
             purpose: 'SPECIAL',
             name: before.name,
             description: before.description,
@@ -347,7 +351,7 @@ describe('a manual channel offers only what its parent offers', () => {
         // The channels are named after the event, which need not exist to make them.
         const created = await eventNotificationOperations.internal.createChannels.internalCall({
             params: { eventId: 999999 },
-            data: { name: 'test-rule-event' },
+            data: { name: 'test-rule-event', kind: 'ORDINARY' },
         })
         const [own, info, general] = await Promise.all([
             created.notificationChannelId,
@@ -432,6 +436,28 @@ describe('the channels an event owns', () => {
         expect(general.availableMethods).toMatchObject(parent.availableMethods)
     })
 
+    test('the own channel of an event sits under the channel of its kind, and those under Contactor\'s', async () => {
+        const [contactor, presentations, speedInterviews] = await Promise.all([
+            contactorNotificationChannel.read.internalCall({}),
+            companyPresentationNotificationChannel.read.internalCall({}),
+            speedInterviewNotificationChannel.read.internalCall({}),
+        ])
+        expect(presentations.parentId).toBe(contactor.id)
+        expect(speedInterviews.parentId).toBe(contactor.id)
+
+        const ownChannelOf = async (kind: EventKind) => {
+            const event = await eventOperations.create.internalCall({
+                params: {},
+                data: { kind, name: `Kanaltest ${kind}`, visibilityAdminRequirements: [{ conditions: [] }] },
+            })
+            const [own, info] = await readChannelsOfEvent(event.id)
+            expect(info.parentId).toBe(own.id)
+            return own
+        }
+        expect((await ownChannelOf('COMPANY_PRESENTATION')).parentId).toBe(presentations.id)
+        expect((await ownChannelOf('SPEED_INTERVIEW')).parentId).toBe(speedInterviews.id)
+    })
+
     test('registering subscribes to the info channel with every method it offers', async () => {
         await eventRegistrationOperations.createAsAdmin.internalCall({ params: { eventId }, data: { userId } })
         const [, info] = await readChannelsOfEvent(eventId)
@@ -499,7 +525,7 @@ describe('the channels an event owns', () => {
         })
         const created = await eventNotificationOperations.internal.createChannels.internalCall({
             params: { eventId },
-            data: { name: 'test-inherited-subscribers' },
+            data: { name: 'test-inherited-subscribers', kind: 'ORDINARY' },
         })
         const ids = [created.notificationChannelId, created.infoNotificationChannelId, created.generalNotificationChannelId]
         expect(await prisma.notificationSubscription.count({ where: { channelId: { in: ids } } })).toBe(0)

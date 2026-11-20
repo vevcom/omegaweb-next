@@ -1,7 +1,9 @@
 import ContactInfoForm from './ContactInfoForm'
 import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careerLinks } from '@/app/(careers)/links'
-import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
+import { careerEventKinds } from '@/app/(careers)/eventKinds'
+import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
+import { eventHomePages } from '@/pageKits/events/homePages'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { ClassLevelConfig } from '@/services/groups/constants'
@@ -18,6 +20,7 @@ import { serverPage } from '@/app/ServerPage'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
+import { Fragment } from 'react'
 import type { ReactNode } from 'react'
 
 function Section({ title, children }: { title: string, children: ReactNode }) {
@@ -40,21 +43,26 @@ const { page, generateMetadata } = serverPage({
         if (!session.user) throw new Smorekopp('UNAUTHENTICATED')
         const userId = session.user.id
 
-        const channel = await careersServerCapabilities.contactorNotificationChannel({})
-        const [user, profile, registrations, dots, [subscription]] = await Promise.all([
+        const channels = await Promise.all([
+            careersServerCapabilities.contactorNotificationChannel({}),
+            ...Object.values(careersServerCapabilities.eventKindNotificationChannels).map(read => read({})),
+        ])
+        const [user, profile, registrations, dots, subscriptions] = await Promise.all([
             userServerCapabilities.read({ params: { id: userId } }),
             userServerCapabilities.readProfile({ params: { username: session.user.username } }),
             eventRegistrationServerCapabilities.readUpcomingOfUser({
-                params: { userId, kinds: ['COMPANY_PRESENTATION'] },
+                params: { userId, kinds: careerEventKinds },
             }),
             dotServerCapabilities.readForUser({ params: { userId, onlyActive: true } }),
-            notificationSubscriptionServerCapabilities.read({ params: { userId, channelIds: [channel.id] } }),
+            notificationSubscriptionServerCapabilities.read({
+                params: { userId, channelIds: channels.map(channel => channel.id) },
+            }),
         ])
 
-        return { user, profile, registrations, dots, channel, subscription }
+        return { user, profile, registrations, dots, channels, subscriptions }
     },
     metadata: () => ({ title: 'Min side' }),
-    render: ({ data: { user, profile, registrations, dots, channel, subscription } }) => (
+    render: ({ data: { user, profile, registrations, dots, channels, subscriptions } }) => (
         <div className="flex flex-col gap-8 max-w-3xl py-16">
             <div>
                 <span className={`
@@ -71,15 +79,20 @@ const { page, generateMetadata } = serverPage({
             <Section title="Mine påmeldinger">
                 {registrations.length === 0 ? (
                     <p className="text-m text-base-content/80">
-                        Du er ikke påmeldt noen kommende bedriftspresentasjoner.{' '}
-                        <SiteLink href={companyPresentationLinks.list()}>Se bedriftspresentasjonene</SiteLink>
+                        Du er ikke påmeldt noen kommende arrangementer. Se{' '}
+                        {careerEventKinds.map((kind, index) => <Fragment key={kind}>
+                            {index > 0 && (index === careerEventKinds.length - 1 ? ' og ' : ', ')}
+                            <SiteLink href={eventLinks(eventHomePages[kind]).list()}>
+                                {eventHomePages[kind].titles.current.toLowerCase()}
+                            </SiteLink>
+                        </Fragment>)}.
                     </p>
                 ) : (
                     <ul className="flex flex-col list-none divide-y divide-careers-line">
                         {registrations.map(registration => (
                             <li key={registration.id} className="flex flex-wrap items-baseline gap-x-4 py-3">
                                 <SiteLink
-                                    href={companyPresentationLinks.event(registration.event)}
+                                    href={eventHomeLinks(registration.event).event(registration.event)}
                                     className="text-m font-semibold text-careers-navy"
                                 >
                                     {registration.event.name}
@@ -122,13 +135,20 @@ const { page, generateMetadata } = serverPage({
             </Section>
 
             <Section title="Varslinger fra Contactor">
-                <UpdateNotificationSubscription
-                    userId={user.id}
-                    channel={channel}
-                    methods={subscription?.methods ?? allNotificationMethodsOff}
-                    inherited={!subscription?.explicit}
-                    hasChildren={false}
-                />
+                <div className="flex flex-col gap-6">
+                    {channels.map(channel => {
+                        const subscription = subscriptions.find(candidate => candidate.channelId === channel.id)
+                        return <UpdateNotificationSubscription
+                            key={channel.id}
+                            userId={user.id}
+                            channel={channel}
+                            methods={subscription?.methods ?? allNotificationMethodsOff}
+                            inherited={!subscription?.explicit}
+                            hasChildren={channels.some(other => other.parentId === channel.id)}
+                            depth={channels.some(other => other.id === channel.parentId) ? 1 : 0}
+                        />
+                    })}
+                </div>
             </Section>
 
             <Section title="Prikker">

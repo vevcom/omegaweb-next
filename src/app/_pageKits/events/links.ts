@@ -43,8 +43,8 @@ export function eventListLink(config: EventPagesConfig, archive: boolean) {
     return archive ? eventLinks(config).archive : eventLinks(config).list
 }
 
-/** The links of the home pages of the event's kind. */
-function eventHomeLinks(event: EventRef) {
+/** The links of the home pages of the event's kind, for what is rendered on no pages, as a notification is. */
+export function eventHomeLinks(event: EventRef) {
     return eventLinks(eventHomePages[event.kind])
 }
 

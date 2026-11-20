@@ -3,6 +3,7 @@ import { eventOperations } from '@/services/events/operations'
 import { userOperations } from '@/services/users/operations'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
+import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -50,6 +51,7 @@ describe('an event under pages that do not show its kind', () => {
 
         await expect(titleUnder(omegaEventPages)).resolves.toEqual({ title: NAME })
         await expect(titleUnder(companyPresentationPages)).rejects.toThrow(NOT_FOUND)
+        await expect(titleUnder(speedInterviewPages)).rejects.toThrow(NOT_FOUND)
     })
 
     test('has no attendance page', async () => {
@@ -58,5 +60,6 @@ describe('an event under pages that do not show its kind', () => {
 
         await expect(titleUnder(omegaEventPages)).resolves.toEqual({ title: `Oppmøte for ${NAME}` })
         await expect(titleUnder(companyPresentationPages)).rejects.toThrow(NOT_FOUND)
+        await expect(titleUnder(speedInterviewPages)).rejects.toThrow(NOT_FOUND)
     })
 })
