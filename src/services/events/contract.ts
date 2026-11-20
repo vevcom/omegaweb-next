@@ -57,7 +57,7 @@ export const eventContract = defineContract('events', {
         authorizer: eventAdminLevel,
     },
     readManyCurrent: {
-        params: eventParamsFieldSchemas.pick({ tags: true, kinds: true, name: true }),
+        params: eventParamsFieldSchemas.pick({ tags: true, kinds: true, name: true, companyId: true }),
         authorizer: visibleEvents,
     },
     saveSetup: {
@@ -99,7 +99,7 @@ export const eventContract = defineContract('events', {
     readManyArchivedPage: {
         params: readPageInputSchemaObject(
             eventParamsFieldSchemas.pick({ id: true }),
-            eventParamsFieldSchemas.pick({ name: true, tags: true, kinds: true }),
+            eventParamsFieldSchemas.pick({ name: true, tags: true, kinds: true, companyId: true }),
         ),
         authorizer: visibleEvents,
     },
