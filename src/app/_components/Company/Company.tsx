@@ -14,6 +14,8 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { careerLinks } from '@/app/(careers)/links'
+import { CompanySelectionContext } from '@/contexts/CompanySelection'
+import { useContext } from 'react'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
 
@@ -107,6 +109,8 @@ export default function Company({
 }
 
 function Details({ company, showSettings }: { company: CompanyExpanded, showSettings: boolean }) {
+    // A card to pick is clicked to pick it, and the forms it is picked for keep nothing on leaving the page.
+    const selectable = useContext(CompanySelectionContext) !== null
     return (
         <div className={`
             mx-2 pb-2 relative flex-1
@@ -115,9 +119,11 @@ function Details({ company, showSettings }: { company: CompanyExpanded, showSett
             ${showSettings ? 'pr-10' : ''}
         `}>
             <h2>
-                <SiteLink href={careerLinks.company(company)} className="relative z-1 text-inherit">
-                    {company.name}
-                </SiteLink>
+                {selectable ? company.name : (
+                    <SiteLink href={careerLinks.company(company)} className="relative z-1 text-inherit">
+                        {company.name}
+                    </SiteLink>
+                )}
             </h2>
             <p>{company.description}</p>
             {
