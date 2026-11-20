@@ -39,6 +39,7 @@ const forAll: EventAccess = {
     adminVisibility: inGroup(ARRKOM),
     creatorId: 7,
     quotaVisibilities: [inGroup(MEMBERS)],
+    companyId: null,
 }
 const forThoseWhoRegister: EventAccess = { ...forAll, canBeViewedBy: 'CAN_REGISTER' }
 const draft: EventAccess = { ...forAll, published: false }
