@@ -5,6 +5,7 @@ import { eventRegistrationClientCapabilities } from '@/capabilities/events/regis
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import { actionErrorText } from '@/services/actionError'
+import { registrantName } from '@/services/events/registration/registrantName'
 import type { EventAccess } from '@/services/events/types'
 
 export default function AttendanceScanner({
@@ -37,8 +38,7 @@ export default function AttendanceScanner({
 
                 setCounts(result.data.counts)
 
-                const { user, contact } = result.data.registration
-                const name = user ? `${user.firstname} ${user.lastname}` : contact?.name ?? 'Ukjent'
+                const name = registrantName(result.data.registration)
 
                 return {
                     success: true,

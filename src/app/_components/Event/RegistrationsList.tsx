@@ -3,6 +3,7 @@ import { GiveEventDotSubmitter } from './EventDotSubmitters'
 import GiveDotPopUp from './GiveDotPopUp'
 import GiveDotsToAbsentees from './GiveDotsToAbsentees'
 import MoveToQuotaForm from './MoveToQuotaForm'
+import MoveToSlotForm from './MoveToSlotForm'
 import {
     DestroyRegistrationAsAdminSubmitter,
     MoveRegistrationSubmitter,
@@ -25,14 +26,19 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import ContactCard from '@/components/User/ContactCard'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import { displaySlot } from '@/services/events/slots/display'
+import { registrantName } from '@/services/events/registration/registrantName'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useState } from 'react'
 import type { EventAccess, EventFiltered } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
+import type { SlotBoard } from '@/services/events/slots/types'
 
 const SEARCH_DEBOUNCE_MS = 300
+
+// In view however the rest of the row is scrolled.
+const deleteColumnClassName = 'sticky right-0 z-1 bg-inherit'
 
 function DetailedTable({
     event,
@@ -40,12 +46,14 @@ function DetailedTable({
     type,
     search,
     userId,
+    slotBoards,
 }: {
     event: EventFiltered,
     access: EventAccess,
     type: REGISTRATION_READER_TYPE,
     search: string,
     userId: number,
+    slotBoards: Record<number, SlotBoard>,
 }) {
     const onWaitingList = type === REGISTRATION_READER_TYPE.WAITING_LIST
     const severalVariants = event.variants.length > 1
@@ -77,7 +85,7 @@ function DetailedTable({
             search,
         }}
     >
-        <div className="block overflow-x-auto overflow-y-visible">
+        <div className="w-0 min-w-full overflow-x-auto scroll-pl-44 scroll-pr-40">
             <table className="
                 ohma-table
                 [&_a]:no-underline [&_a]:text-inherit
@@ -96,7 +104,7 @@ function DetailedTable({
                         {event.takesPayment && <th>Betalt</th>}
                         <DeclaredForm.Allowed submitter={setAttendance}><th>Møtt</th></DeclaredForm.Allowed>
                         <DeclaredForm.Allowed submitter={giveDot}><th>Prikk</th></DeclaredForm.Allowed>
-                        <th>Slett</th>
+                        <th className={deleteColumnClassName}>Slett</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -132,9 +140,17 @@ function DetailedTable({
                                 </td>
                                 {severalVariants && <td>{row.quota?.variant.name ?? row.waitingListVariant?.name}</td>}
                                 {severalQuotas && <td>{row.quota?.name}</td>}
-                                {showsSlots && <td className="tabular-nums">{row.slot && displaySlot(row.slot)}</td>}
+                                {showsSlots && <td className="tabular-nums">
+                                    {row.slot && displaySlot(row.slot)}
+                                    {row.slot && row.quota && <MoveToSlotForm
+                                        registrationId={row.id}
+                                        slots={slotBoards[row.quota.variant.id]?.slots ?? []}
+                                        registrantName={registrantName(row)}
+                                        access={access}
+                                    />}
+                                </td>}
                                 <td>{name}</td>
-                                <td>{row.user ? row.user.email : row.contact?.email}</td>
+                                <td className="min-w-40 wrap-anywhere">{row.user ? row.user.email : row.contact?.email}</td>
                                 <td>{row.user ? row.user.mobile : row.contact?.mobile}</td>
                                 <td>{row.user ? row.user.allergies : 'Ukjent'}</td>
                                 <td>{row.note}</td>
@@ -158,6 +174,7 @@ function DetailedTable({
                                         defaultValues={{ attended: !row.attendedAt }}
                                         submitText={row.attendedAt ? 'Fjern møtt' : 'Møtt'}
                                         submitColor={row.attendedAt ? 'error' : 'success'}
+                                        buttonClassName="w-auto! whitespace-nowrap"
                                         refreshOnSuccess
                                     />
                                 </td></DeclaredForm.Allowed>
@@ -170,14 +187,15 @@ function DetailedTable({
                                         popUpKey={`giveDot-${row.id}`}
                                     />}
                                 </td></DeclaredForm.Allowed>
-                                <td>
+                                <td className={deleteColumnClassName}>
                                     <DeclaredForm.Form
                                         submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
                                         submitText="Slett"
                                         submitColor="error"
+                                        buttonClassName="w-auto!"
                                         confirmation={{
                                             confirm: true,
-                                            text: 'Er du sikker på at du vil slette denne påmeldingen?'
+                                            text: `Er du sikker på at du vil slette påmeldingen til ${registrantName(row)}?`
                                         }}
                                     />
                                 </td>
@@ -274,6 +292,7 @@ export default function RegistrationsList({
     canReadDetailed,
     userId,
     notAttended,
+    slotBoards,
 }: {
     event: EventFiltered,
     access: EventAccess,
@@ -282,6 +301,8 @@ export default function RegistrationsList({
     userId: number,
     /** Who did not show up, once the event is over - null while it is not, or for those who may not give dots. */
     notAttended: EventRegistrationNotAttended[] | null,
+    /** The slots of each slotted variant by its id, with who holds them, for moving someone to a free one. */
+    slotBoards: Record<number, SlotBoard>,
 }) {
     const [detailedView, setDetailedView] = useState(false)
     const [search, setSearch] = useState('')
@@ -314,6 +335,7 @@ export default function RegistrationsList({
             type={REGISTRATION_READER_TYPE.REGISTRATIONS}
             search={search}
             userId={userId}
+            slotBoards={slotBoards}
         /> : <DefaultList
             event={event}
             access={access}
@@ -329,6 +351,7 @@ export default function RegistrationsList({
                 type={REGISTRATION_READER_TYPE.WAITING_LIST}
                 search={search}
                 userId={userId}
+                slotBoards={slotBoards}
             /> : <DefaultList
                 event={event}
                 access={access}

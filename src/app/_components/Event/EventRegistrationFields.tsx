@@ -5,13 +5,13 @@ import EventQuotaBar from './EventQuotaBar'
 import EventSlotScheduleFields, { slotsInWords } from './EventSlotScheduleFields'
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
 import { firstVariantSetup, slotsStartOf } from '@/services/events/firstSetup'
-import { newQuotaSetup, newVariantSetup, slotsOfSetup } from '@/services/events/setupDraft'
+import { newQuotaSetup, newVariantSetup, slotsOfSetup, slotsToPlaceIn } from '@/services/events/setupDraft'
 import { Form } from '@/components/Form/Form'
 import Button from '@/components/UI/Button'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import type { RegistrationCounts } from './EventSetupKinds'
 import type { EventSetupBody } from './EventSetupSubmitters'
-import type { QuotaSetup } from '@/services/events/setupDraft'
+import type { QuotaSetup, SavedSlots, VariantSetup } from '@/services/events/setupDraft'
 
 const flowStepClassName = 'm-0 py-1 pl-3 text-s text-base-content/80'
 
@@ -19,10 +19,13 @@ const flowStepClassName = 'm-0 py-1 pl-3 text-s text-base-content/80'
  * Where the variants and quotas of an event are edited. Nothing here is saved until the form is,
  * so the cards at the top only change what the form will send.
  */
-export default function EventRegistrationFields({ members, props: { event } }: EventSetupBody) {
+export default function EventRegistrationFields({ members, props: { event, slotBoards, askBeforeSave } }: EventSetupBody) {
     const { Field, List, Values } = members
     const { eventStart } = event
     const counts = registrationCountsOf(event.variants)
+    const savedSlots = Object.fromEntries(event.variants.flatMap(({ id, slotSchedule }) => (
+        slotBoards[id] ? [[id, { schedule: slotSchedule, board: slotBoards[id] }]] : []
+    )))
 
     return <Values of={['variants', 'eventStart', 'eventEnd']}>{([
         variants = [],
@@ -33,6 +36,7 @@ export default function EventRegistrationFields({ members, props: { event } }: E
         const formTime = { eventStart: formEventStart, eventEnd: formEventEnd }
 
         return <div className="flex flex-col gap-4 min-w-0 pb-4">
+            <AskToRemove variants={variants} askBeforeSave={askBeforeSave} />
             <Field
                 kind="registrationShape"
                 name="variants"
@@ -54,6 +58,7 @@ export default function EventRegistrationFields({ members, props: { event } }: E
                 <VariantRegistration
                     members={members}
                     counts={counts}
+                    savedSlots={savedSlots}
                     suggestedSlotsStart={slotsStartOf(formTime)}
                     quotasAdded={shape === 'QUOTAS'}
                 />
@@ -62,10 +67,36 @@ export default function EventRegistrationFields({ members, props: { event } }: E
     }}</Values>
 }
 
+/** Has the save ask first when it removes everyone registered to a variant, see `EventSlotPlacing`. */
+function AskToRemove({ variants, askBeforeSave }: {
+    variants: VariantSetup[],
+    askBeforeSave: EventSetupBody['props']['askBeforeSave'],
+}) {
+    const removals = variants.flatMap(({ name, registrationType, slotPlacing }) => (
+        registrationType === 'SLOTTED' && slotPlacing?.placing?.removeEveryone
+            ? [{ name, count: slotPlacing.placing.registrationIds.length }]
+            : []
+    ))
+    const count = removals.reduce((sum, removal) => sum + removal.count, 0)
+    const question = removals.length === 0 ? null : `Lagringen melder av alle de ${count} påmeldte til `
+        + `${removals.map(removal => removal.name).join(' og ')}, også de på ventelisten, og gir tilbake det de har betalt. `
+        + 'Er noen markert som betalt, må dere betale tilbake selv.'
+    useLayoutEffect(() => askBeforeSave(question), [question, askBeforeSave])
+    return null
+}
+
 /** A variant's name, its period, its slots and its quotas. Its name is asked for only where there are several. */
-function VariantRegistration({ members, counts, suggestedSlotsStart, quotasAdded }: {
+function VariantRegistration({
+    members,
+    counts,
+    savedSlots,
+    suggestedSlotsStart,
+    quotasAdded,
+}: {
     members: EventSetupBody['members'],
     counts: RegistrationCounts,
+    /** The slotted variants as they are saved, by their ids. */
+    savedSlots: Record<number, SavedSlots>,
     suggestedSlotsStart: Date | null,
     /** Whether a single variant offers to add quotas, which it does once it has been split into quotas. */
     quotasAdded: boolean,
@@ -78,6 +109,7 @@ function VariantRegistration({ members, counts, suggestedSlotsStart, quotasAdded
         if (!variant) return null
         const { id, quotas } = variant
         const slots = slotsOfSetup(variant)
+        const saved = id === undefined ? undefined : savedSlots[id]
         const several = count > 1
         const registered = hasRegistrants(id, counts)
         const waiting = id === undefined ? 0 : counts.variants[id]?.waiting ?? 0
@@ -136,6 +168,14 @@ function VariantRegistration({ members, counts, suggestedSlotsStart, quotasAdded
                     slots={slots}
                     suggestedStart={suggestedSlotsStart}
                 />
+                {saved && <Field
+                    kind="slotPlacing"
+                    name="variants.slotPlacing"
+                    label="De som har en tidsluke"
+                    errorRoom={false}
+                    slots={slotsToPlaceIn(variant, saved)}
+                    board={saved.board}
+                />}
             </Show>
             <Field
                 kind="string"

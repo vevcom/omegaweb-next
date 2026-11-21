@@ -4,7 +4,7 @@ import { eventSetupKinds } from './EventSetupKinds'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventLinks } from '@/pageKits/events/links'
-import type { PropTypes as EventSetupProps } from './EventSetupForm'
+import type { BodyProps as EventSetupProps } from './EventSetupForm'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { EventKind } from '@/prisma-generated-pn-types'
 

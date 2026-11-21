@@ -2,6 +2,7 @@ import { createFormStore } from '@/components/Form/formStore'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { createContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { SlotBoard } from '@/services/events/slots/types'
 import type { FormStore } from '@/components/Form/formStore'
 import type React from 'react'
 import type { ReactNode } from 'react'
@@ -78,6 +79,63 @@ describe('the places of the one quota of a slotted variant', () => {
 
         expect(show(store, null)).toContain('Én per tidsluke')
         expect(store.value('places')).toBe(8)
+    })
+})
+
+describe('the placing of those who hold a slot', () => {
+    const at = (minutes: number) => new Date(eventStart.getTime() + minutes * 60 * 1000)
+    const slotAt = (minutes: number) => ({ start: at(minutes), end: at(minutes + 10) })
+    const boardOf = (...registrationIds: number[]): SlotBoard => ({
+        slots: registrationIds.map((registrationId, index) => ({
+            id: index + 1,
+            ...slotAt(index * 15),
+            holder: { registrationId, name: `Påmeldt ${registrationId}`, paid: registrationId === 1 },
+        })),
+        withoutSlot: [],
+    })
+    const show = (store: FormStore, slots: ReturnType<typeof slotAt>[] | null, board = boardOf(1, 2)) => render(
+        store,
+        <Field kind="slotPlacing" name="slotPlacing" label="De som har en tidsluke" slots={slots} board={board} />,
+    )
+    const placingOf = (store: FormStore) => store.value('slotPlacing')
+
+    test('follows the schedule and those registered, and is gone again when the slots are the saved ones', () => {
+        const store = createFormStore(nothingRefused, {})
+        const shown = show(store, [slotAt(5)])
+        expect(shown).toContain('Ny tidsluke for Påmeldt 2')
+        expect(placingOf(store)).toMatchObject({ placing: {
+            removeEveryone: false,
+            placements: [{ registrationId: 1, slotStart: at(5) }, { registrationId: 2, slotStart: null }],
+        } })
+
+        show(store, [slotAt(5)], boardOf(2))
+        expect(placingOf(store)).toMatchObject({ placing: { placements: [{ registrationId: 2, slotStart: at(5) }] } })
+
+        expect(show(store, null)).not.toContain('Ny tidsluke')
+        expect(placingOf(store)).toMatchObject({ placing: null })
+    })
+
+    test('is not written where no one has to be placed, so the form has no change to save', () => {
+        const store = createFormStore(nothingRefused, {})
+        show(store, null)
+
+        expect(placingOf(store)).toBeUndefined()
+        expect(store.unsaved()).toBe(false)
+    })
+
+    test('keeps what was chosen, and warns of what the save refuses', () => {
+        const chosen = [{ registrationId: 1, slotStart: null }, { registrationId: 2, slotStart: at(5) }]
+        const store = createFormStore(nothingRefused, { slotPlacing: { removeEveryone: false, chosen, placing: null } })
+
+        expect(show(store, [slotAt(5), slotAt(20)])).toContain('Påmeldt 1 har betalt for plassen')
+        expect(placingOf(store)).toMatchObject({ chosen, placing: { placements: chosen } })
+        expect(show(store, [slotAt(5), slotAt(20)])).not.toContain('To er plassert i samme tidsluke')
+
+        const inOne = chosen.map(placement => ({ ...placement, slotStart: at(5) }))
+        const doubled = createFormStore(nothingRefused, {
+            slotPlacing: { removeEveryone: false, chosen: inOne, placing: null },
+        })
+        expect(show(doubled, [slotAt(5), slotAt(20)])).toContain('To er plassert i samme tidsluke')
     })
 })
 

@@ -5,8 +5,10 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import PopUpProvider from '@/contexts/PopUp'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
+import { useState } from 'react'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
+import type { SlotBoard } from '@/services/events/slots/types'
 import type { Committee, EventTag, LedgerAccount } from '@/prisma-generated-pn-types'
 
 /** The tabs of the form, for the Tabs around it. */
@@ -33,7 +35,12 @@ export type PropTypes = {
     committees: Committee[] | null,
     /** The group accounts the session may link the event to. */
     ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[],
+    /** The slots of each slotted variant by its id, with who holds them, for placing them in new ones. */
+    slotBoards: Record<number, SlotBoard>,
 }
+
+/** What the body of the form is given: the event, and where to say what the save must be confirmed with. */
+export type BodyProps = PropTypes & { askBeforeSave: (question: string | null) => void }
 
 /**
  * Everything that sets up an event, in one form over the tabs of `eventSetupTabs`. It holds all of
@@ -45,6 +52,7 @@ export type PropTypes = {
  */
 export default function EventSetupForm(props: PropTypes) {
     const { event, access, adminVisibilityKnown, config, eventTags } = props
+    const [question, askBeforeSave] = useState<string | null>(null)
 
     // The form is in a pop-up itself, which a pop-up opened from the app's provider would replace, so
     // the company is picked in a provider of its own. It shows that pop-up before the form rather
@@ -57,6 +65,7 @@ export default function EventSetupForm(props: PropTypes) {
         submitText="Lagre"
         className="flex flex-col min-h-full"
         saveBar
+        confirmation={question === null ? undefined : { confirm: true, text: question }}
         refreshOnSuccess
         navigateWith={{ config, id: event.id, kind: event.kind }}
         defaultValues={{
@@ -81,6 +90,6 @@ export default function EventSetupForm(props: PropTypes) {
             // A fallback is never the form's to save or check.
             ...(adminVisibilityKnown ? { adminRequirements: access.adminVisibility.requirements } : {}),
         }}
-        props={props}
+        props={{ ...props, askBeforeSave }}
     /></PopUpProvider>
 }
