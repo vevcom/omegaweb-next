@@ -107,9 +107,9 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
 })
 
 /**
- * Unregisters, and lets `fixVariantPlaces` give the freed place on. A user unregisters within the
- * registration period of the variant and never from a binding registration; an administrator
- * removes any registration at any time.
+ * Unregisters, and lets `fixVariantPlaces` give the freed place on, with the slot it held. A user
+ * unregisters within the registration period of the variant and never from a binding registration;
+ * an administrator removes any registration at any time.
  */
 const unregister = defineSubOperation(eventRegistrationInternalContract.unregister, {
     read: false,
@@ -124,7 +124,7 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
             await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${params.registrationId} FOR UPDATE`
             const registration = await tx.eventRegistration.findUniqueOrThrow({
                 where: { id: params.registrationId },
-                select: { id: true, userId: true, state: true },
+                select: { id: true, userId: true, state: true, slotId: true },
             })
             const [event, variant] = await Promise.all([
                 tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { bindingRegistration: true } }),
@@ -185,7 +185,7 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
                 params: { registrationId: params.registrationId },
             })
             await tx.eventRegistration.delete({ where: { id: params.registrationId } })
-            return await fixVariantPlaces(tx, variantId)
+            return await fixVariantPlaces(tx, variantId, { freedSlotId: registration.slotId })
         }, registrationQueueTransaction)
 
         await notifyPromoted(prisma, eventId, promoted)
@@ -504,7 +504,7 @@ export const eventRegistrationOperations = {
                 // and may take the registration itself back. Then the move did nothing.
                 const moved = await tx.eventRegistration.findUniqueOrThrow({
                     where: { id: params.registrationId },
-                    select: { quotaId: true },
+                    select: { quotaId: true, slot: { select: { start: true, end: true } } },
                 })
                 if (moved.quotaId !== data.quotaId) {
                     throw new Smorekopp(
@@ -516,10 +516,52 @@ export const eventRegistrationOperations = {
                 if (leftWaiting && await someoneLacksSlot(tx, quota.variant)) {
                     throw new Smorekopp('BAD PARAMETERS', 'Ingen tidsluke er ledig.')
                 }
-                return leftWaiting ? [...promotedByMove, registration] : promotedByMove
+                return leftWaiting ? [...promotedByMove, { ...registration, slot: moved.slot }] : promotedByMove
             })
 
             await notifyPromoted(prisma, eventId, promoted)
+        },
+    }),
+
+    /**
+     * Gives the slot a registration holds up for another free one of its variant, while
+     * registration to the variant is open. The registration keeps its place, its payment and
+     * its attendance.
+     */
+    moveToSlot: defineOperation(eventRegistrationContract.moveToSlot, {
+        read: false,
+        authorizerData: async ({ params, prisma }) => ({
+            registrantId: (await registrationContext(prisma, params.registrationId)).userId,
+        }),
+        transaction: 'OPENS',
+        operation: async ({ prisma, params, data }) => {
+            const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
+
+            await prisma.$transaction(async tx => {
+                await lockEvent(tx, eventId)
+                const { slotId } = await tx.eventRegistration.findUniqueOrThrow({
+                    where: { id: params.registrationId },
+                    select: { slotId: true },
+                })
+                if (slotId === null) {
+                    throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ingen tidsluke å bytte.')
+                }
+                const variant = await tx.eventVariant.findUniqueOrThrow({
+                    where: { id: variantId },
+                    select: { registrationStart: true, registrationEnd: true },
+                })
+                const now = new Date()
+                if (now < variant.registrationStart || variant.registrationEnd < now) {
+                    throw new Smorekopp('BAD PARAMETERS', 'Tidsluken kan bare byttes mens påmeldingen er åpen.')
+                }
+                if (data.slotId === slotId) return
+
+                await assertSlotFree(tx, variantId, data.slotId)
+                await tx.eventRegistration.update({
+                    where: { id: params.registrationId },
+                    data: { slotId: data.slotId },
+                })
+            }, registrationQueueTransaction)
         },
     }),
 

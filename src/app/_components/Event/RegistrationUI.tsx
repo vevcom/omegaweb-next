@@ -3,6 +3,7 @@ import EventSlotPicker from './EventSlotPicker'
 import {
     RegisterAsAdminSubmitter,
     RegisterSubmitter,
+    SwitchSlotSubmitter,
     UnregisterAsAdminSubmitter,
     UnregisterSubmitter,
     UpdateRegistrationNotesSubmitter,
@@ -15,7 +16,7 @@ import useSiteRouter from '@/hooks/useSiteRouter'
 import { authLinks } from '@/pageKits/auth/links'
 import { eventLinks } from '@/pageKits/events/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { displaySlot } from '@/services/events/slots/display'
+import { displaySlot, slotClock } from '@/services/events/slots/display'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import type { EventAccess, EventExpanded, EventVariantSummary } from '@/services/events/types'
@@ -69,7 +70,7 @@ export default function RegistrationUI({
     useRenderAt(registrationStart.getTime())
 
     const session = useSession()
-    const { pickedSlot, pick, attempt } = usePickedSlot(slots)
+    const { pickedSlot, pick, attempt, onSwitched } = usePickedSlot(slots)
 
     // Only a user registers for an event. A company user is signed in already, so only a visitor is offered the login.
     if (session.data?.companyUser) {
@@ -95,6 +96,7 @@ export default function RegistrationUI({
     const mayRegister = !notOpen && !deadlinePassed && (eligibility.placeAvailable || event.waitingList)
         && !(picksSlot && !pickedSlot)
     const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
+    const maySwitchSlot = heldSlot !== undefined && variant.registrationStart <= new Date() && !deadlinePassed
     const register = Submitter.bind(RegisterSubmitter, {
         params: {
             eventId: event.id,
@@ -114,10 +116,22 @@ export default function RegistrationUI({
     />
 
     return <>
-        <Form.Allowed submitter={registerAsAdmin} fallback={slotPicker(picksSlot)}>
-            {slotPicker(!registration)}
+        <Form.Allowed submitter={registerAsAdmin} fallback={slotPicker(picksSlot || maySwitchSlot)}>
+            {slotPicker(!registration || maySwitchSlot)}
         </Form.Allowed>
         {heldSlot && <p className="m-0">Din tidsluke: <strong>{displaySlot(heldSlot)}</strong></p>}
+        {registration && maySwitchSlot && pickedSlot && <Form.Form
+            submitter={Submitter.bind(SwitchSlotSubmitter, {
+                params: { registrationId: registration.id },
+                authorizerData: { registrantId: registration.userId },
+            })}
+            props={{ onAttempt: attempt.onAttempt, onSwitched }}
+            defaultValues={{ slotId: pickedSlot.id }}
+            submitText={`Bytt til ${slotClock(pickedSlot)}`}
+            submitColor="neutral"
+            buttonClassName={wideButtonClassName}
+            refreshOnSuccess
+        />}
 
         {registration && (mayUnregister
             ? <Form.Form
@@ -226,8 +240,8 @@ function registerLabel({ notOpen, closed, placeAvailable, waitingList }: {
 }
 
 /**
- * The slot picked to register in, no longer picked once it is taken or registered in. The first pick after a
- * registration was sent reads the page again, since one refused may have lost its slot to someone.
+ * The slot picked to register in or switch to, no longer picked once it is taken, registered in or switched to.
+ * The first pick after either was sent reads the page again, since one refused may have lost its slot to someone.
  */
 function usePickedSlot(slots: SlotOfVariant[] | null) {
     const { refresh } = useSiteRouter()
@@ -248,6 +262,11 @@ function usePickedSlot(slots: SlotOfVariant[] | null) {
                 attempted.current = false
                 setPickedSlotId(null)
             },
+        },
+        // One picked while the switch was under way stays picked.
+        onSwitched: (slotId: number) => {
+            attempted.current = false
+            setPickedSlotId(picked => (picked === slotId ? null : picked))
         },
     }
 }
