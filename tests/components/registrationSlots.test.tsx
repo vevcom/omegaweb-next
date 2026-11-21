@@ -4,7 +4,9 @@ import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/con
 import { DomainContext } from '@/lib/sites/context'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { act } from 'react'
 import type { ComponentProps } from 'react'
+import type * as RegistrationActions from '@/capabilities/events/registration/actions'
 import type { AnySession } from '@/auth/session/Session'
 import type RegistrationUIComponent from '@/components/Event/RegistrationUI'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -13,7 +15,10 @@ import type { UserFiltered } from '@/services/users/types'
 let mockSession: AnySession
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/career')
 
-// The session, the router and the domain are read from providers a page has. The component is imported after the mocks.
+const mockSwitch = jest.fn((...input: unknown[]) => Promise.resolve({ success: input.length > 0, data: undefined }))
+
+// The session, the router and the domain are read from providers a page has, and a switch is answered here. The
+// component is imported after the mocks.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: mockSession, status: 'authenticated' }) }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({
@@ -23,6 +28,10 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../src/hooks/useDomainContext', () => ({
     __esModule: true,
     default: () => mockDomain,
+}))
+jest.mock('../../src/app/_capabilities/events/registration/actions', () => ({
+    ...jest.requireActual<typeof RegistrationActions>('../../src/app/_capabilities/events/registration/actions'),
+    moveEventRegistrationToSlotAction: mockSwitch,
 }))
 const loading = import('@/components/Event/RegistrationUI')
 let RegistrationUI: typeof RegistrationUIComponent
@@ -74,6 +83,31 @@ describe('the slots of a variant', () => {
 
         await page.render(registration(closed, { registration: registrationIn(1) }))
         expect(slotsHeldBack()).toEqual(['16:00–16:10, din tidsluke', '16:15–16:25, ledig', '16:30–16:40, ledig'])
+    })
+
+    test('are no longer picked once switched to, so one who then leaves has picked none', async () => {
+        await show(open, { registration: registrationIn(1) })
+        await page.press('16:15–16:25, ledig')
+        await page.press('Bytt til 16:15–16:25')
+        expect(mockSwitch).toHaveBeenCalledWith({ params: { registrationId: 1 } }, { data: { slotId: 2 } })
+
+        await page.render(registration(open))
+        expect(slotsPicked()).toEqual([])
+        expect(page.text()).toContain('Velg en tidsluke')
+    })
+
+    test('stay picked when picked while a switch to another is under way', async () => {
+        let answer = () => undefined
+        mockSwitch.mockReturnValueOnce(new Promise(resolve => {
+            answer = () => void resolve({ success: true, data: undefined })
+        }))
+        await show(open, { registration: registrationIn(1) })
+        await page.press('16:15–16:25, ledig')
+        await page.press('Bytt til 16:15–16:25')
+        await page.press('16:30–16:40, ledig')
+        await act(() => Promise.resolve(answer()))
+
+        expect(slotsPicked()).toEqual(['16:30–16:40, ledig'])
     })
 })
 

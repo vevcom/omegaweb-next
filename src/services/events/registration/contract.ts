@@ -32,13 +32,15 @@ const eventAdminAsUser = Require.allOf(eventAdminLevel, Require.userId())
 
 /**
  * Acting on your own registration. A guest registration has no user behind it, so it is no one's
- * own, and only an administrator acts on it.
+ * own, and is refused with what the entry says of a guest.
  */
-const ownRegistration = Require.custom<{ registrantId: number | null }>(({ session, registrantId }) => {
-    if (registrantId === null) return { success: false, errorMessage: 'Bare arrangørene kan melde av en gjest.' }
-    const own = Require.userId().data({ userId: registrantId }).auth(session)
-    return own.authorized ? { success: true } : { success: false, errorMessage: own.getErrorMessage }
-})
+const ownRegistration = (guestRefusal: string) => Require.custom<{ registrantId: number | null }>(
+    ({ session, registrantId }) => {
+        if (registrantId === null) return { success: false, errorMessage: guestRefusal }
+        const own = Require.userId().data({ userId: registrantId }).auth(session)
+        return own.authorized ? { success: true } : { success: false, errorMessage: own.getErrorMessage }
+    }
+)
 
 const ownOrEventAdmin = Require.custom<{ registrantId: number | null }>(({ session, registrantId }) => {
     if (registrantId === null) return { success: false }
@@ -114,7 +116,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
      */
     destroy: {
         params: registrationId,
-        authorizer: ownRegistration,
+        authorizer: ownRegistration('Bare arrangørene kan melde av en gjest.'),
     },
     destroyAsAdmin: {
         params: registrationId,
@@ -128,6 +130,11 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         params: registrationId,
         data: eventRegistrationDataFieldSchemas.pick({ quotaId: true }),
         authorizer: eventAdminLevel,
+    },
+    moveToSlot: {
+        params: registrationId,
+        data: eventRegistrationDataFieldSchemas.pick({ slotId: true }),
+        authorizer: ownRegistration('Tidsluken til en gjest kan ikke byttes.'),
     },
     setManuallyPaid: {
         params: registrationId,

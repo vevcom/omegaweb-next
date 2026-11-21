@@ -11,11 +11,13 @@ import { membershipFilterSelection } from '@/services/groups/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { Slot } from '@/services/events/slots/types'
 
 export type PromotedRegistration = {
     id: number,
     userId: number | null,
     contact: { email: string | null } | null,
+    slot: Slot | null,
 }
 
 /** What a change to the registrations of a variant tells the pass that puts them in place. */
@@ -25,6 +27,8 @@ export type PlaceChange = {
      * a slotted variant it holds the slot it picked once seated, or none, which its maker refuses.
      */
     joining?: { id: number, slotId: number | null },
+    /** A slot the change gave up, which the first one seated gets before any other free slot. */
+    freedSlotId?: number | null,
 }
 
 /**
@@ -54,7 +58,7 @@ export async function fixVariantPlaces(
         select: {
             eventId: true,
             registrationType: true,
-            slots: { orderBy: { start: 'asc' }, select: { id: true } },
+            slots: { orderBy: { start: 'asc' }, select: { id: true, start: true, end: true } },
             event: { select: { allowRegistrationInMultipleVariants: true } },
             quotas: {
                 orderBy: eventQuotaOrder,
@@ -163,42 +167,52 @@ export async function fixVariantPlaces(
         })),
     ])
 
-    const slotsGiven = slotsForSeated(variant.slots, quotas.flatMap(quota => quota.members), change.joining)
-    await Promise.all(Array.from(slotsGiven).map(([registrationId, slotId]) => tx.eventRegistration.update({
+    const slotsGiven = slotsForSeated(variant.slots, quotas.flatMap(quota => quota.members), {
+        joining: change.joining,
+        freedSlotIds: [change.freedSlotId ?? null, ...requeued.map(registration => registration.slotId)],
+    })
+    await Promise.all(Array.from(slotsGiven).map(([registrationId, slot]) => tx.eventRegistration.update({
         where: { id: registrationId },
-        data: { slotId },
+        data: { slotId: slot.id },
     })))
 
     await leaveOtherWaitingLists(tx, { id: variantId, ...variant }, promoted.map(registration => registration.userId))
 
-    return promoted.flatMap(({ id, userId, contact }) => (id === joiningId ? [] : [{ id, userId, contact }]))
+    const slotOf = (registrationId: number) => {
+        const slot = slotsGiven.get(registrationId)
+        return slot ? { start: slot.start, end: slot.end } : null
+    }
+    return promoted.flatMap(({ id, userId, contact }) => (
+        id === joiningId ? [] : [{ id, userId, contact, slot: slotOf(id) }]
+    ))
 }
 
 /**
  * The slots of those seated who hold none yet: the joining one the slot it picked, and each of the
- * others the earliest free one, as long as there are any. A list variant has no slots, so none is given.
+ * others a free one, the slots freed by the change first and then the earliest, as long as there are
+ * any. A list variant has no slots, so none is given.
  */
-function slotsForSeated(
-    slots: { id: number }[],
+function slotsForSeated<SlotRow extends { id: number }>(
+    slots: SlotRow[],
     seated: { id: number, slotId: number | null }[],
-    joining: PlaceChange['joining'],
-): Map<number, number> {
-    const given = new Map<number, number>()
+    { joining, freedSlotIds }: { joining?: PlaceChange['joining'], freedSlotIds: (number | null)[] },
+): Map<number, SlotRow> {
+    const given = new Map<number, SlotRow>()
     const unslotted = seated.filter(registration => registration.slotId === null)
-    const joiningSeated = unslotted.find(registration => registration.id === joining?.id)
-    const joiningSlotId = joining?.slotId ?? null
-    if (joiningSeated && joiningSlotId !== null) given.set(joiningSeated.id, joiningSlotId)
-    const held = new Set([
-        ...seated.flatMap(registration => (registration.slotId === null ? [] : [registration.slotId])),
-        ...Array.from(given.values()),
-    ])
-    const free = slots.filter(slot => !held.has(slot.id))
+    const picked = slots.find(slot => slot.id === joining?.slotId)
+    if (joining && picked && unslotted.some(registration => registration.id === joining.id)) given.set(joining.id, picked)
+
+    const held = seated.map(registration => given.get(registration.id)?.id ?? registration.slotId)
+    const free = [
+        ...slots.filter(slot => freedSlotIds.includes(slot.id)),
+        ...slots.filter(slot => !freedSlotIds.includes(slot.id)),
+    ].filter(slot => !held.includes(slot.id))
 
     for (const registration of unslotted) {
         if (registration.id === joining?.id) continue
         const slot = free.shift()
         if (!slot) break
-        given.set(registration.id, slot.id)
+        given.set(registration.id, slot)
     }
     return given
 }
