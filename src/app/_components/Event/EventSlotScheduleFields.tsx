@@ -1,5 +1,5 @@
 'use client'
-import { osloDateTime } from '@/lib/dates/oslo'
+import { slotClock, slotDay, slotTime } from '@/services/events/slots/display'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { Slot } from '@/services/events/slots/types'
 
@@ -72,26 +72,19 @@ export function slotsInWords(count: number) {
 function SlotsPreview({ slots }: { slots: Slot[] }) {
     const first = slots[0]
     const last = slots[slots.length - 1]
-    const onOtherDay = (date: Date) => (dayOf(date) === dayOf(first.start) ? '' : `${dayOf(date)} `)
+    const onOtherDay = (date: Date) => (slotDay(date) === slotDay(first.start) ? '' : `${slotDay(date)} `)
 
     return <div className="flex flex-col gap-1">
         <p className="m-0 text-s text-base-content/80">
-            {slotsInWords(slots.length)}, {dayOf(first.start)} {timeOf(first.start)}–{onOtherDay(last.end)}{timeOf(last.end)}
+            {slotsInWords(slots.length)}, {slotDay(first.start)} {slotTime(first.start)}–
+            {onOtherDay(last.end)}{slotTime(last.end)}
         </p>
         <ol className="m-0 p-0 list-none flex flex-wrap gap-1">
             {slots.map(slot => <li key={slot.start.getTime()} className="
                 px-2 py-0.5 rounded-inner bg-base-100 text-s tabular-nums
             ">
-                {onOtherDay(slot.start)}{timeOf(slot.start)}–{timeOf(slot.end)}
+                {onOtherDay(slot.start)}{slotClock(slot)}
             </li>)}
         </ol>
     </div>
-}
-
-function timeOf(date: Date) {
-    return osloDateTime(date).toFormat('HH:mm')
-}
-
-function dayOf(date: Date) {
-    return osloDateTime(date).toFormat('dd.MM.')
 }

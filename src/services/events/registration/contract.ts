@@ -13,13 +13,15 @@ import type { EventAccess } from '@/services/events/types'
 
 const registrationId = eventRegistrationParamsFieldSchemas.pick({ registrationId: true })
 const eventId = eventRegistrationParamsFieldSchemas.pick({ eventId: true })
-// Left out, the variant is the event's only one. Left out or null, the quota is the first with a place.
+// Left out, the variant is the event's only one. Left out or null, the quota is the first with a place, and the
+// registration waits for a slot.
 const userAndEvent = eventRegistrationParamsFieldSchemas.pick({ userId: true, eventId: true }).extend({
     variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional(),
 })
 const placement = {
     variantId: eventRegistrationDataFieldSchemas.shape.variantId.optional(),
     quotaId: eventRegistrationDataFieldSchemas.shape.quotaId.nullable().optional(),
+    slotId: eventRegistrationDataFieldSchemas.shape.slotId.nullable().optional(),
 }
 
 const asAdmin = eventRegistrationParamsFieldSchemas.pick({ asAdmin: true })
@@ -58,7 +60,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
      * registration period, past their dots - takes its admin level.
      */
     create: {
-        params: userAndEvent,
+        params: userAndEvent.extend({ slotId: eventRegistrationParamsFieldSchemas.shape.slotId.optional() }),
         authorizer: Require.allOf(
             Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => (
                 asOneCheck(registerSelf.data(data))({ session })
@@ -185,7 +187,10 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
  */
 export const eventRegistrationInternalContract = defineSubContract('eventRegistrationsInternal', {
     register: {
-        params: userAndEvent.extend({ quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish() }).merge(asAdmin),
+        params: userAndEvent.extend({
+            quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish(),
+            slotId: eventRegistrationParamsFieldSchemas.shape.slotId.nullish(),
+        }).merge(asAdmin),
     },
     unregister: { params: registrationId.merge(asAdmin) },
 })

@@ -22,3 +22,6 @@ export type SlotScheduleSetup = {
 export type SlotScheduleProblem = { field: keyof SlotScheduleSetup, message: string }
 
 export type Slot = { start: Date, end: Date }
+
+/** A slot as a variant offers it, which is free while no registration holds it. */
+export type SlotOfVariant = Slot & { id: number, free: boolean }
