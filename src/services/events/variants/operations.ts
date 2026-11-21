@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { eventVariantInternalContract } from './contract'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
+import { eventSlotOperations } from '@/services/events/slots/operations'
 import { registrationsOfVariant } from '@/services/events/registration/queue'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
@@ -147,10 +148,10 @@ const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
 })
 
 /**
- * Makes the variants of an event the ones given, each with the quotas given, in the order given:
- * creates those without an id, changes those with one and removes the ones left out, which is
- * refused where someone is registered. A variant given as it is already is left alone. Returns
- * the ids of the variants, in order.
+ * Makes the variants of an event the ones given, each with the quotas and schedule given, in the
+ * order given: creates those without an id, changes those with one and removes the ones left out,
+ * which is refused where someone is registered. A variant given as it is already is left alone.
+ * Returns the ids of the variants, in order.
  */
 const saveSetup = defineSubOperation(eventVariantInternalContract.saveSetup, {
     read: false,
@@ -166,7 +167,7 @@ const saveSetup = defineSubOperation(eventVariantInternalContract.saveSetup, {
             if (!keptIds.includes(variant.id)) await destroy.internalCall({ prisma, params: { id: variant.id } })
         }
         const variantIds: number[] = []
-        for (const { id, quotas, ...fields } of data.variants) {
+        for (const { id, quotas, slotSchedule, ...fields } of data.variants) {
             const known = existing.find(variant => variant.id === id)
             const changes = known ? changedFields(known, fields) : {}
             if (known && Object.keys(changes).length > 0) {
@@ -174,6 +175,11 @@ const saveSetup = defineSubOperation(eventVariantInternalContract.saveSetup, {
             }
             const variantId = known?.id ?? (await create.internalCall({ prisma, params, data: fields })).id
             await eventQuotaOperations.internal.saveSetup.internalCall({ prisma, params: { variantId }, data: { quotas } })
+            await eventSlotOperations.internal.saveSchedule.internalCall({
+                prisma,
+                params: { variantId },
+                data: { schedule: slotSchedule },
+            })
             variantIds.push(variantId)
         }
         await reorder.internalCall({ prisma, params, data: { variantIds } })

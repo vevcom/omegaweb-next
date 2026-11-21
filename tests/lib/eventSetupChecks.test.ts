@@ -1,4 +1,5 @@
 import { eventSetupChecks, hasNoTime } from '@/services/events/setupChecks'
+import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { missingOf, softIssuesOf } from '@/services/softCheck'
 import { activeMembersOf } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
@@ -134,5 +135,65 @@ describe('the soft check of publishing an event', () => {
     test('an event that starts and ends at the same instant has no time', () => {
         expect(hasNoTime({ eventStart: at(24), eventEnd: at(24) })).toBe(true)
         expect(hasNoTime(ready)).toBe(false)
+    })
+})
+
+describe('the soft check of a slotted variant', () => {
+    // Eight slots from the start of the event, the last ending an hour and fifty-five minutes in.
+    const slotted = {
+        ...variant,
+        registrationType: 'SLOTTED' as const,
+        ...slotScheduleSetupOf(defaultSlotSchedule(ready.eventStart)),
+        totalMinutes: 115,
+        quotas: [{ places: 8 }],
+    }
+    const eventWith = (changes: Partial<NonNullable<EventSetupChecked['variants']>[number]>) => ({
+        ...ready,
+        variants: [{ ...slotted, ...changes }],
+    })
+
+    test('finds nothing when its places are its slots and the slots are within the event', () => {
+        expect(findings(eventWith({}))).toEqual([])
+        expect(findings(eventWith({ quotas: [{ places: 5 }, { places: 3 }] }))).toEqual([])
+    })
+
+    test('asks for a schedule that gives slots, at the field that stands in the way', () => {
+        const noStart = ['variants.0.slotsStart', 'missing', 'Sett når den første tidsluken starter.']
+        expect(findings(eventWith({ ...slotScheduleSetupOf(null) }))).toEqual([noStart])
+        expect(findings(eventWith({ slotsStart: noInstant }))).toEqual([noStart])
+        expect(findings(eventWith({ slotMinutes: 2 })))
+            .toEqual([['variants.0.slotMinutes', 'missing', 'En tidsluke må vare fra 3 til 120 minutter.']])
+    })
+
+    test('asks for as many places as there are slots, whatever the quotas', () => {
+        const finding = (places: number) => [
+            'variants.0.quotas.0.places', 'missing', `Kvotene har ${places} plasser til sammen, men det er 8 tidsluker.`,
+        ]
+        expect(findings(eventWith({ quotas: [{ places: 7 }] }))).toEqual([finding(7)])
+        expect(findings(eventWith({ quotas: [{ places: 4 }, { places: 3 }] }))).toEqual([finding(7)])
+        // It does not say as well that no places are set, which the slots set.
+        expect(findings(eventWith({ quotas: [{ places: 0 }] }))).toEqual([finding(0)])
+    })
+
+    test('asks for slots within the time of the event, the end of the last one included', () => {
+        const outside = ['variants.0.slotsStart', 'missing', 'Tidslukene ligger utenfor tiden arrangementet varer.']
+        // Five slots of 25 minutes, the last from 1:40 to 2:05 into an event of two hours.
+        const late = eventWith({ quotas: [{ places: 5 }], slotMinutes: 25, breakMinutes: 0, totalMinutes: 125 })
+        expect(findings(late)).toEqual([outside])
+        expect(findings(eventWith({ slotsStart: at(23) }))).toEqual([outside])
+        const filling = eventWith({ quotas: [{ places: 4 }], slotMinutes: 30, breakMinutes: 0, totalMinutes: 120 })
+        expect(findings(filling)).toEqual([])
+        // The schedule starts on the whole minute the event starts within.
+        expect(findings({ ...eventWith({}), eventStart: new Date(ready.eventStart.getTime() + 17_456) })).toEqual([])
+    })
+
+    test('leaves the slots alone while the event has no time, which is asked for instead', () => {
+        expect(findings({ ...eventWith({}), eventEnd: ready.eventStart }))
+            .toEqual([['eventEnd', 'missing', 'Sett når arrangementet starter og slutter.']])
+    })
+
+    test('names the variant when there are several', () => {
+        expect(findings({ ...ready, variants: [variant, { ...slotted, name: 'Intervju', slotsStart: null }] }))
+            .toEqual([['variants.1.slotsStart', 'missing', 'Intervju: Sett når den første tidsluken starter.']])
     })
 })
