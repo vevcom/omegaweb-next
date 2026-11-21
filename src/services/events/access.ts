@@ -49,6 +49,15 @@ export async function setsCompany(
     return event.companyId !== companyId
 }
 
+/** Reads what the authorizers of events need to know about the event a variant belongs to. */
+export async function readEventAccessOfVariant(prisma: PrismaPossibleTransaction<false>, variantId: number) {
+    const { eventId } = await prisma.eventVariant.findUniqueOrThrow({
+        where: { id: variantId },
+        select: { eventId: true },
+    })
+    return await readEventAccess.internalCall({ prisma, params: { id: eventId } })
+}
+
 /** The event a quota belongs to, through its variant. */
 export async function readEventIdOfQuota(prisma: PrismaPossibleTransaction<false>, quotaId: number): Promise<number> {
     const quota = await prisma.eventQuota.findUniqueOrThrow({

@@ -1,7 +1,8 @@
-import { slotScheduleSetupOf, slotsOrProblem } from './slots/schedule'
+import { sameSlots, slotScheduleSetupOf, slotsOrProblem } from './slots/schedule'
+import { changedFields } from '@/lib/changedFields'
 import type { FirstVariantSetup } from './firstSetup'
 import type { EventSetupChecked } from './setupChecks'
-import type { Slot, SlotSchedule, SlotScheduleSetup } from './slots/types'
+import type { Slot, SlotBoard, SlotPlacingSetup, SlotSchedule, SlotScheduleSetup } from './slots/types'
 import type { eventVariantSetupFormSchema } from './variants/schemas'
 import type { EventVariantExpanded } from './variants/types'
 import type { EventCanView, EventVariant } from '@/prisma-generated-pn-types'
@@ -35,6 +36,74 @@ export function variantSetupsOf(variants: EventVariantExpanded[]): VariantSetup[
 /** The slots of a variant as the form holds it. Null for a list, and for a schedule that gives none. */
 export function slotsOfSetup(variant: VariantSetup): Slot[] | null {
     return variant.registrationType === 'SLOTTED' ? slotsOrProblem(variant).slots : null
+}
+
+/** A slotted variant as it is saved: its schedule, and its slots with who holds each. */
+export type SavedSlots = { schedule: SlotSchedule | null, board: SlotBoard }
+
+/**
+ * The slots of the variant as the form holds it when the save would replace the saved ones while
+ * someone holds one of those, so that they must be placed in the new ones: the schedule is changed,
+ * and gives other slots. Null otherwise.
+ */
+export function slotsToPlaceIn(variant: VariantSetup, { schedule: saved, board }: SavedSlots): Slot[] | null {
+    if (variant.registrationType !== 'SLOTTED' || board.slots.every(slot => slot.holder === null)) return null
+    const { slots, schedule } = slotsOrProblem(variant)
+    if (!slots) return null
+    // A schedule saved as it is keeps its slots, whatever it would give now.
+    if (saved && Object.keys(changedFields(saved, schedule)).length === 0) return null
+    return sameSlots(board.slots, slots) ? null : slots
+}
+
+type SlotChoice = Pick<SlotPlacingSetup, 'removeEveryone' | 'chosen'>
+
+/** The placing of the variant as the form holds it: what is chosen, and what that comes to with the slots to place in. */
+export function slotPlacingSetupOf(choice: SlotChoice, board: SlotBoard, slotsToPlace: Slot[] | null): SlotPlacingSetup {
+    const { removeEveryone, chosen } = choice
+    if (!slotsToPlace) return { removeEveryone, chosen, placing: null }
+    const placements = placementsIn(slotsToPlace, board, chosen)
+    return {
+        removeEveryone,
+        chosen,
+        placing: removeEveryone ? {
+            removeEveryone,
+            registrationIds: [...placements.map(({ registrationId }) => registrationId), ...board.withoutSlot],
+        } : {
+            removeEveryone,
+            placements: placements.map(({ registrationId, slotStart }) => ({ registrationId, slotStart })),
+        },
+    }
+}
+
+/**
+ * Where each who holds a saved slot is placed among the slots given: where it was chosen, while
+ * that is the waiting list or one of the slots, and otherwise in the slot that starts when theirs
+ * did, or else the earliest one left, in the order of their slots. Whoever is left without one waits.
+ */
+export function placementsIn(slots: Slot[], board: SlotBoard, chosen: SlotChoice['chosen']) {
+    const startsAt = (start: Date) => (slot: Slot) => slot.start.getTime() === start.getTime()
+    const holders = board.slots.flatMap(({ holder, start, end }) => (holder ? [{ ...holder, slot: { start, end } }] : []))
+    const starts = new Map<number, Date | null>()
+    for (const { registrationId } of holders) {
+        const choice = chosen.find(placement => placement.registrationId === registrationId)
+        if (choice && (choice.slotStart === null || slots.some(startsAt(choice.slotStart)))) {
+            starts.set(registrationId, choice.slotStart)
+        }
+    }
+    const taken = new Set(Array.from(starts.values(), start => start?.getTime()))
+    const place = (registrationId: number, slot: Slot | undefined) => {
+        starts.set(registrationId, slot?.start ?? null)
+        if (slot) taken.add(slot.start.getTime())
+    }
+    const isFree = (slot: Slot) => !taken.has(slot.start.getTime())
+    for (const { registrationId, slot } of holders) {
+        const same = slots.filter(isFree).find(startsAt(slot.start))
+        if (!starts.has(registrationId) && same) place(registrationId, same)
+    }
+    for (const { registrationId } of holders) {
+        if (!starts.has(registrationId)) place(registrationId, slots.find(isFree))
+    }
+    return holders.map(holder => ({ ...holder, slotStart: starts.get(holder.registrationId) ?? null }))
 }
 
 /** A new quota. */

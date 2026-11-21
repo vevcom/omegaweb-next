@@ -62,7 +62,7 @@ export async function mountedInFakeDocument(content: ReactNode) {
         typeIn: (input: FakeNode, value: string) => act(async () => {
             const heard = showTyped(input, value)
             if (!heard) return
-            await handlerOf(input, 'onChange')?.({ target: { value } })
+            await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
         /** Lets a key go in an element, as each element around it hears it in turn until one stops it. */
