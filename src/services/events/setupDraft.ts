@@ -1,3 +1,4 @@
+import type { RegistrationPeriod } from './firstSetup'
 import type { EventSetupChecked } from './setupChecks'
 import type { eventVariantSetupFormSchema } from './variants/schemas'
 import type { EventVariantExpanded } from './variants/types'
@@ -46,6 +47,18 @@ export function newVariantSetup(name: string, eventStart: Date, like?: VariantSe
         requeueUnpaidRegistrations: false,
         quotas: [newQuotaSetup('Påmelding', like?.quotas[0]?.visibilityRequirements)],
     }
+}
+
+/** The first variant of an event, which starts out with the period the event's kind gives, if it gives one. */
+export function newFirstVariantSetup(
+    name: string,
+    eventStart: Date,
+    periodOfKind: RegistrationPeriod | null,
+): VariantSetup {
+    const variant = newVariantSetup(name, eventStart)
+    if (!periodOfKind) return variant
+    const { registrationStart, registrationEnd } = periodOfKind
+    return { ...variant, registrationStart, registrationEnd, paymentStart: registrationStart, paymentEnd: registrationEnd }
 }
 
 /**
