@@ -1,7 +1,7 @@
 'use client'
 import EventLocationInput from './EventLocationInput'
 import { eventAdminVisibility, eventQuotaVisibility } from './eventVisibility'
-import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
+import { newFirstVariantSetup, newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
 import { Form } from '@/components/Form/Form'
 import CompanyPicker from '@/components/Company/CompanyPicker'
@@ -9,6 +9,7 @@ import OptionCards from '@/components/UI/OptionCards'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import type { LocationMapInput } from './EventLocationInput'
 import type { CompanyPickerProps } from '@/components/Company/CompanyPicker'
+import type { RegistrationPeriod } from '@/services/events/firstSetup'
 import type { VariantSetup } from '@/services/events/setupDraft'
 
 /** How many are registered to each saved variant and quota by its id, which the form shows and does not send. */
@@ -50,13 +51,18 @@ export const eventSetupKinds = {
     quotaVisibility: eventQuotaVisibility.kind,
     registrationShape: Form.defineKind.controlled<{
         writes: VariantSetup[],
-        props: { eventStart: Date, counts: RegistrationCounts },
-    }>(undefined, ({ field, eventStart, counts }) => {
+        props: {
+            eventStart: Date,
+            counts: RegistrationCounts,
+            /** The period the kind of the event gives the first variant, if it gives one. */
+            firstPeriod: RegistrationPeriod | null,
+        },
+    }>(undefined, ({ field, eventStart, counts, firstPeriod }) => {
         const variants = hasShapeOf(eventVariantSetupFormSchema, field.value) ? field.value : []
         return <OptionCards
             options={shapes.map(shape => ({ ...shape, blocked: blockedReason(shape.value, variants, counts) }))}
             value={shapeOf(variants)}
-            onChange={shape => field.set(variantsInShape(shape, variants, eventStart))}
+            onChange={shape => field.set(variantsInShape(shape, variants, eventStart, firstPeriod))}
         />
     }),
 }
@@ -85,9 +91,15 @@ function blockedReason(shape: Shape, variants: VariantSetup[], counts: Registrat
     return null
 }
 
-function variantsInShape(shape: Shape, variants: VariantSetup[], eventStart: Date): VariantSetup[] {
+function variantsInShape(
+    shape: Shape,
+    variants: VariantSetup[],
+    eventStart: Date,
+    firstPeriod: RegistrationPeriod | null,
+): VariantSetup[] {
     if (shape === 'NONE') return []
-    const first = variants.at(0) ?? newVariantSetup(shape === 'VARIANTS' ? 'Variant 1' : 'Påmelding', eventStart)
+    const first = variants.at(0)
+        ?? newFirstVariantSetup(shape === 'VARIANTS' ? 'Variant 1' : 'Påmelding', eventStart, firstPeriod)
     if (shape === 'VARIANTS') {
         return variants.length > 1 ? variants : [first, newVariantSetup('Variant 2', eventStart, first)]
     }

@@ -57,6 +57,9 @@ export async function mountedInFakeDocument(content: ReactNode) {
             // A button is one that submits when it says nothing else.
             if (type === undefined || type === 'submit') submitAround(button)
         }),
+        typeIn: (input: FakeNode, value: string) => act(async () => {
+            await handlerOf(input, 'onChange')?.({ target: { value } })
+        }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
         /** Lets a key go in an element, as each element around it hears it in turn until one stops it. */
         releaseKeyIn: (node: FakeNode, key: string) => act(async () => {
@@ -151,6 +154,10 @@ class FakeElement {
     setAttribute() {}
     removeAttribute() {}
     focus() {}
+
+    getBoundingClientRect() {
+        return { top: 0, left: 0, right: 0, bottom: 0 }
+    }
 }
 
 function fakeDocument() {
@@ -166,5 +173,7 @@ function fakeDocument() {
         createElementNS: (_: string, nodeName: string) => new FakeElement(nodeName, document),
     }
     Object.assign(view, { document })
-    return { ...document, body: new FakeElement('BODY', document) }
+    const documentElement = new FakeElement('HTML', document)
+    Object.assign(document, { documentElement })
+    return { ...document, documentElement, body: new FakeElement('BODY', document) }
 }
