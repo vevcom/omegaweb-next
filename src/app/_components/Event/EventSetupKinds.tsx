@@ -9,8 +9,9 @@ import OptionCards from '@/components/UI/OptionCards'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import type { LocationMapInput } from './EventLocationInput'
 import type { CompanyPickerProps } from '@/components/Company/CompanyPicker'
-import type { RegistrationPeriod } from '@/services/events/firstSetup'
+import type { FirstVariantSetup } from '@/services/events/firstSetup'
 import type { VariantSetup } from '@/services/events/setupDraft'
+import type { EventRegistrationType } from '@/prisma-generated-pn-types'
 
 /** How many are registered to each saved variant and quota by its id, which the form shows and does not send. */
 export type RegistrationCounts = {
@@ -25,6 +26,11 @@ const shapes: { value: Shape, title: string, hint: string }[] = [
     { value: 'SHARED', title: 'Felles plasser', hint: 'Alle i samme kø' },
     { value: 'QUOTAS', title: 'Kvoter', hint: 'Plasser holdes av til ulike grupper' },
     { value: 'VARIANTS', title: 'Varianter', hint: 'Folk velger, for eksempel med eller uten VIP' },
+]
+
+const registrationTypes: { value: EventRegistrationType, title: string, hint: string }[] = [
+    { value: 'LIST', title: 'Liste', hint: 'Plassene fylles i den rekkefølgen folk melder seg på' },
+    { value: 'SLOTTED', title: 'Tidsluker', hint: 'Hver får sin egen tid, for eksempel til et intervju' },
 ]
 
 /** The kinds of the event setup form beside every kind a form has. */
@@ -54,17 +60,31 @@ export const eventSetupKinds = {
         props: {
             eventStart: Date,
             counts: RegistrationCounts,
-            /** The period the kind of the event gives the first variant, if it gives one. */
-            firstPeriod: RegistrationPeriod | null,
+            /** What the kind of the event gives its first variant. */
+            firstVariant: FirstVariantSetup,
         },
-    }>(undefined, ({ field, eventStart, counts, firstPeriod }) => {
+    }>(undefined, ({ field, eventStart, counts, firstVariant }) => {
         const variants = hasShapeOf(eventVariantSetupFormSchema, field.value) ? field.value : []
         return <OptionCards
             options={shapes.map(shape => ({ ...shape, blocked: blockedReason(shape.value, variants, counts) }))}
             value={shapeOf(variants)}
-            onChange={shape => field.set(variantsInShape(shape, variants, eventStart, firstPeriod))}
+            onChange={shape => field.set(variantsInShape(shape, variants, eventStart, firstVariant))}
         />
     }),
+    registrationType: Form.defineKind.controlled<{ writes: EventRegistrationType, props: { registered: boolean } }>(
+        undefined,
+        ({ field, registered }) => {
+            const chosen = field.value === 'SLOTTED' ? 'SLOTTED' : 'LIST'
+            return <OptionCards
+                options={registrationTypes.map(type => ({
+                    ...type,
+                    blocked: type.value !== chosen && registered ? 'Varianten har påmeldte' : null,
+                }))}
+                value={chosen}
+                onChange={field.set}
+            />
+        },
+    ),
 }
 
 /** Whether someone is registered to the variant, or waits for it. A new variant has no one. */
@@ -95,11 +115,11 @@ function variantsInShape(
     shape: Shape,
     variants: VariantSetup[],
     eventStart: Date,
-    firstPeriod: RegistrationPeriod | null,
+    firstVariant: FirstVariantSetup,
 ): VariantSetup[] {
     if (shape === 'NONE') return []
     const first = variants.at(0)
-        ?? newFirstVariantSetup(shape === 'VARIANTS' ? 'Variant 1' : 'Påmelding', eventStart, firstPeriod)
+        ?? newFirstVariantSetup(shape === 'VARIANTS' ? 'Variant 1' : 'Påmelding', eventStart, firstVariant)
     if (shape === 'VARIANTS') {
         return variants.length > 1 ? variants : [first, newVariantSetup('Variant 2', eventStart, first)]
     }
