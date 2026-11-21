@@ -32,7 +32,7 @@ import { displayDate } from '@/lib/dates/displayDate'
 import { Smorekopp } from '@/services/error'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
-import { readEventAccess } from '@/services/events/access'
+import { readEventAccess, readEventAccessOfVariant } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -53,6 +53,7 @@ import type {
     EventRegistrationExpanded,
     EventRegistrationNotAttended,
     EventRegistrationOfUser,
+    SlotAttendance,
     UpcomingRegistrationOfUser,
 } from './types'
 
@@ -781,6 +782,57 @@ export const eventRegistrationOperations = {
         }),
         operation: async ({ prisma, params }): Promise<EventAttendanceCounts> =>
             await countAttendance(prisma, params.eventId),
+    }),
+
+    readSlotAttendance: defineOperation(eventRegistrationContract.readSlotAttendance, {
+        read: true,
+        authorizerData: ({ params, prisma }) => readEventAccessOfVariant(prisma, params.variantId),
+        operation: async ({ prisma, params }): Promise<SlotAttendance> => {
+            const variant = await prisma.eventVariant.findUniqueOrThrow({
+                where: { id: params.variantId },
+                select: {
+                    attendanceFinishedAt: true,
+                    slots: {
+                        orderBy: { start: 'asc' },
+                        select: {
+                            id: true,
+                            start: true,
+                            end: true,
+                            registration: { select: eventRegistrationAttendanceSelection },
+                        },
+                    },
+                },
+            })
+            return { finishedAt: variant.attendanceFinishedAt, slots: variant.slots }
+        },
+    }),
+
+    /**
+     * Finishes the attendance of a slotted variant, so that those with a place who are not marked as
+     * having come did not come, or takes that back. It gives no dots. Finishing it again keeps when
+     * it was first finished.
+     */
+    setAttendanceFinished: defineOperation(eventRegistrationContract.setAttendanceFinished, {
+        read: false,
+        authorizerData: ({ params, prisma }) => readEventAccessOfVariant(prisma, params.variantId),
+        operation: async ({ prisma, params, data }) => {
+            const variant = await prisma.eventVariant.findUniqueOrThrow({
+                where: { id: params.variantId },
+                select: { registrationType: true },
+            })
+            if (variant.registrationType !== 'SLOTTED') {
+                throw new Smorekopp('BAD PARAMETERS', 'Bare oppmøtet til en variant med tidsluker fullføres.')
+            }
+            // The type again, since a variant without registrations may be made a list meanwhile.
+            await prisma.eventVariant.updateMany({
+                where: {
+                    id: params.variantId,
+                    registrationType: 'SLOTTED',
+                    ...(data.finished ? { attendanceFinishedAt: null } : {}),
+                },
+                data: { attendanceFinishedAt: data.finished ? new Date() : null },
+            })
+        },
     }),
 
     /** The registrations with a place whose user did not show up. Guests have no user to give a dot. */
