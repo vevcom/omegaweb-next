@@ -1,4 +1,5 @@
 import { eventQuotaInternalDataFieldSchemas } from '@/services/events/quotas/schemas'
+import { EventRegistrationType } from '@/prisma-generated-pn-types'
 import { convertAmount } from '@/lib/currency/convert'
 import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
@@ -8,6 +9,8 @@ const eventVariantDataFieldSchemas = z.object({
     registrationStart: z.date(),
     description: z.string().trim().max(120, 'Maks 120 tegn').nullish()
         .transform(value => value || null),
+    // Left out, a saved variant keeps its type and a new one is a list.
+    registrationType: z.nativeEnum(EventRegistrationType).optional(),
     registrationEnd: z.date(),
     takesPayment: z.boolean().default(false),
     price: z.number().int().min(0).optional(),
@@ -24,6 +27,7 @@ export const eventVariantParamsFieldSchemas = z.object({
 export const eventVariantFields = {
     name: true,
     description: true,
+    registrationType: true,
     registrationStart: true,
     registrationEnd: true,
     takesPayment: true,

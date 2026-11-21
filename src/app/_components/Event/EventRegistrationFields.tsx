@@ -3,7 +3,7 @@ import AdminSection from './AdminSection'
 import { eventQuotaVisibility } from './eventVisibility'
 import EventQuotaBar from './EventQuotaBar'
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
-import { firstRegistrationPeriod } from '@/services/events/firstSetup'
+import { firstVariantSetup } from '@/services/events/firstSetup'
 import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { Form } from '@/components/Form/Form'
 import Button from '@/components/UI/Button'
@@ -35,7 +35,7 @@ export default function EventRegistrationFields({ members, props: { event } }: E
                 label="Påmelding"
                 eventStart={eventStart}
                 counts={counts}
-                firstPeriod={firstRegistrationPeriod(event.kind, { eventStart, eventEnd })}
+                firstVariant={firstVariantSetup(event.kind, { eventStart, eventEnd })}
             />
 
             {shape === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}
@@ -91,6 +91,12 @@ function VariantRegistration({ members, counts, quotasAdded }: {
                     Fjern varianten
                 </Button>
             </div>}
+            <Field
+                kind="registrationType"
+                name="variants.registrationType"
+                label="Påmeldingstype"
+                registered={registered}
+            />
             <div className="
                 grid grid-cols-2 gap-x-4
                 max-mobile:grid-cols-1

@@ -1,4 +1,4 @@
-import type { RegistrationPeriod } from './firstSetup'
+import type { FirstVariantSetup } from './firstSetup'
 import type { EventSetupChecked } from './setupChecks'
 import type { eventVariantSetupFormSchema } from './variants/schemas'
 import type { EventVariantExpanded } from './variants/types'
@@ -17,6 +17,7 @@ export function variantSetupsOf(variants: EventVariantExpanded[]): VariantSetup[
         id: variant.id,
         name: variant.name,
         description: variant.description ?? undefined,
+        registrationType: variant.registrationType,
         ...periodsAndPriceOf(variant),
         requeueUnpaidRegistrations: variant.requeueUnpaidRegistrations,
         quotas: variant.quotas.map(quota => ({
@@ -39,6 +40,7 @@ export function newVariantSetup(name: string, eventStart: Date, like?: VariantSe
     const registrationEnd = like?.registrationEnd ?? eventStart
     return {
         name,
+        registrationType: like?.registrationType ?? 'LIST',
         registrationStart,
         registrationEnd,
         takesPayment: false,
@@ -49,15 +51,11 @@ export function newVariantSetup(name: string, eventStart: Date, like?: VariantSe
     }
 }
 
-/** The first variant of an event, which starts out with the period the event's kind gives, if it gives one. */
-export function newFirstVariantSetup(
-    name: string,
-    eventStart: Date,
-    periodOfKind: RegistrationPeriod | null,
-): VariantSetup {
-    const variant = newVariantSetup(name, eventStart)
-    if (!periodOfKind) return variant
-    const { registrationStart, registrationEnd } = periodOfKind
+/** The first variant of an event, which starts out as the event's kind gives. */
+export function newFirstVariantSetup(name: string, eventStart: Date, ofKind: FirstVariantSetup): VariantSetup {
+    const variant = { ...newVariantSetup(name, eventStart), registrationType: ofKind.registrationType }
+    if (!ofKind.registrationPeriod) return variant
+    const { registrationStart, registrationEnd } = ofKind.registrationPeriod
     return { ...variant, registrationStart, registrationEnd, paymentStart: registrationStart, paymentEnd: registrationEnd }
 }
 

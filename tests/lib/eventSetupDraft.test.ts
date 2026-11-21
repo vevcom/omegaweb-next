@@ -17,6 +17,7 @@ const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
     order: 0,
     name: `Variant ${id}`,
     description: null,
+    registrationType: 'LIST',
     registrationStart: opens,
     registrationEnd: closes,
     takesPayment: true,

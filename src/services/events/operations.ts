@@ -17,7 +17,7 @@ import { eventVariantOperations } from './variants/operations'
 import { eventQuotaOperations } from './quotas/operations'
 import { eventNotificationOperations } from './notifications/operations'
 import { eventKinds } from './kinds'
-import { firstRegistrationPeriod } from './firstSetup'
+import { firstVariantSetup } from './firstSetup'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
@@ -369,14 +369,14 @@ export const eventOperations = {
             })
 
             if (data.takesRegistration) {
-                const periodOfKind = data.registrationStart || data.registrationEnd
-                    ? null
-                    : firstRegistrationPeriod(data.kind, { eventStart, eventEnd })
+                const ofKind = firstVariantSetup(data.kind, { eventStart, eventEnd })
+                const periodOfKind = data.registrationStart || data.registrationEnd ? null : ofKind.registrationPeriod
                 const variant = await eventVariantOperations.internal.create.internalCall({
                     prisma,
                     params: { eventId: createdEvent.id },
                     data: {
                         name: 'Påmelding',
+                        registrationType: ofKind.registrationType,
                         registrationStart: data.registrationStart ?? periodOfKind?.registrationStart ?? new Date(),
                         registrationEnd: data.registrationEnd
                             ?? periodOfKind?.registrationEnd
