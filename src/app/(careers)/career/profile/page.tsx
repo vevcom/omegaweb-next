@@ -2,6 +2,7 @@ import ContactInfoForm from './ContactInfoForm'
 import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careerLinks } from '@/app/(careers)/links'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
+import { eventKinds } from '@/services/events/kinds'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
@@ -98,6 +99,7 @@ const { page, generateMetadata } = serverPage({
                                     {registration.event.name}
                                 </SiteLink>
                                 <span className="text-s text-base-content/80">
+                                    {careerEventKinds.length > 1 && `${eventKinds[registration.event.kind].name} · `}
                                     {displayDate(registration.event.eventStart)}
                                     {registration.event.location && ` · ${registration.event.location}`}
                                 </span>
