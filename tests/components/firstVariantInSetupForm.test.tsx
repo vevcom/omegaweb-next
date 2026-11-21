@@ -1,10 +1,8 @@
 import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
-import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { displayDefaultInputValue } from '@/lib/dates/displayDefaultInputValue'
 import { DomainContext } from '@/lib/sites/context'
-import { readEventAccess } from '@/services/events/access'
 import { eventOperations } from '@/services/events/operations'
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import type * as EventActions from '@/capabilities/events/actions'
@@ -31,7 +29,11 @@ jest.mock('../../src/app/_capabilities/events/actions', () => ({
     ...jest.requireActual<typeof EventActions>('../../src/app/_capabilities/events/actions'),
     saveEventSetupAction: mockSave,
 }))
-const loading = Promise.all([import('@/components/Event/EventSetupForm'), import('@/components/UI/Tabs')])
+const loading = Promise.all([
+    import('@/components/Event/EventSetupForm'),
+    import('@/components/UI/Tabs'),
+    import('./setupFormFixtures'),
+])
 
 let eventId: number
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
@@ -47,17 +49,9 @@ beforeEach(async () => {
     await prisma.event.update({ where: { id }, data: { eventStart: passed, eventEnd: passed } })
     eventId = id
 
-    const [{ default: EventSetupForm, eventSetupTabs }, { default: Tabs }] = await loading
+    const [{ default: EventSetupForm, eventSetupTabs }, { default: Tabs }, { setupOf }] = await loading
     page = await mountedInFakeDocument(<Tabs tabs={eventSetupTabs} label="Administrer">
-        <EventSetupForm
-            event={await eventOperations.read.internalCall({ params: { id } })}
-            access={await readEventAccess.internalCall({ prisma, params: { id } })}
-            adminVisibilityKnown
-            config={omegaEventPages}
-            eventTags={[]}
-            committees={null}
-            ledgerAccounts={[]}
-        />
+        <EventSetupForm {...await setupOf(id)} />
     </Tabs>)
 })
 
