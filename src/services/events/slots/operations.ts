@@ -191,6 +191,8 @@ async function replaceSlots(
         data: { toWaitingList },
     })
     await prisma.eventSlot.deleteMany({ where: { variantId } })
+    // Attendance was finished for the old slots, and no one has failed to come to the new ones yet.
+    await prisma.eventVariant.update({ where: { id: variantId }, data: { attendanceFinishedAt: null } })
     const made = await prisma.eventSlot.createManyAndReturn({
         data: slots.map(slot => ({ variantId, ...slot })),
         select: { id: true, start: true },

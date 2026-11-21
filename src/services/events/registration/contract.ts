@@ -161,6 +161,15 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         params: eventId,
         authorizer: eventAdminLevel,
     },
+    readSlotAttendance: {
+        params: variantId,
+        authorizer: eventAdminLevel,
+    },
+    setAttendanceFinished: {
+        params: variantId,
+        data: eventRegistrationDataFieldSchemas.pick({ finished: true }),
+        authorizer: eventAdminLevel,
+    },
     readNotAttended: {
         params: eventId,
         authorizer: eventAdminLevel,

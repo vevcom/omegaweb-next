@@ -15,6 +15,7 @@ import {
     readEventRegistrationsPageAction,
     registerEventAttendanceAction,
     setEventAttendanceAction,
+    setEventAttendanceFinishedAction,
     setEventRegistrationManuallyPaidAction,
     updateEventRegistrationNotesAction,
 } from './actions'
@@ -37,6 +38,7 @@ export const eventRegistrationCapabilities = defineCapabilities(eventRegistratio
     setManuallyPaid: setEventRegistrationManuallyPaidAction,
     registerAttendance: registerEventAttendanceAction,
     setAttendance: setEventAttendanceAction,
+    setAttendanceFinished: setEventAttendanceFinishedAction,
     createDot: createEventDotAction,
     createDotsForNonattendingUsers: createEventDotsForNonattendingUsersAction,
     createPayment: createEventRegistrationPaymentAction,

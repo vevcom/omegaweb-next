@@ -2,6 +2,7 @@
 import { GiveEventDotSubmitter } from './EventDotSubmitters'
 import GiveDotPopUp from './GiveDotPopUp'
 import GiveDotsToAbsentees from './GiveDotsToAbsentees'
+import AttendanceToggle from './AttendanceToggle'
 import MoveToQuotaForm from './MoveToQuotaForm'
 import MoveToSlotForm from './MoveToSlotForm'
 import {
@@ -167,15 +168,13 @@ function DetailedTable({
                                     />}
                                 </td>}
                                 <DeclaredForm.Allowed submitter={setAttendance}><td>
-                                    <DeclaredForm.Form
-                                        submitter={Submitter.bind(setAttendance, {
-                                            params: { registrationId: row.id, registeredById: userId },
-                                        })}
-                                        defaultValues={{ attended: !row.attendedAt }}
-                                        submitText={row.attendedAt ? 'Fjern møtt' : 'Møtt'}
-                                        submitColor={row.attendedAt ? 'error' : 'success'}
+                                    <AttendanceToggle
+                                        registrationId={row.id}
+                                        registeredById={userId}
+                                        attended={row.attendedAt !== null}
+                                        registrantName={registrantName(row)}
+                                        access={access}
                                         buttonClassName="w-auto! whitespace-nowrap"
-                                        refreshOnSuccess
                                     />
                                 </td></DeclaredForm.Allowed>
                                 <DeclaredForm.Allowed submitter={giveDot}><td>
