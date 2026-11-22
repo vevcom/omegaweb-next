@@ -1,4 +1,4 @@
-import { eventSetupChecks, hasNoTime } from '@/services/events/setupChecks'
+import { eventSetupChecks, hasNoTime, requiredPresentationProblems } from '@/services/events/setupChecks'
 import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { missingOf, softIssuesOf } from '@/services/softCheck'
 import { activeMembersOf } from 'tests/utils'
@@ -195,5 +195,27 @@ describe('the soft check of a slotted variant', () => {
     test('names the variant when there are several', () => {
         expect(findings({ ...ready, variants: [variant, { ...slotted, name: 'Intervju', slotsStart: null }] }))
             .toEqual([['variants.1.slotsStart', 'missing', 'Intervju: Sett når den første tidsluken starter.']])
+    })
+})
+
+describe('the presentation a seat is required on', () => {
+    const presentation = { published: true, takesRegistration: true }
+
+    test('stands in the way until it is published and takes registration', () => {
+        expect(requiredPresentationProblems(presentation)).toEqual([])
+        expect(requiredPresentationProblems({ ...presentation, published: false })).toEqual([
+            'Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.',
+        ])
+        expect(requiredPresentationProblems({ ...presentation, takesRegistration: false })).toEqual([
+            'Påmeldingen krever plass på bedriftspresentasjonen, som ikke tar påmelding.',
+        ])
+    })
+
+    test('is said only not to be ready to one it is hidden from', () => {
+        const notReady = ['Påmeldingen krever plass på en presentasjon som ikke er klar for påmelding.']
+        const hidden = { ...presentation, hidden: true }
+        expect(requiredPresentationProblems(hidden)).toEqual([])
+        expect(requiredPresentationProblems({ ...hidden, published: false })).toEqual(notReady)
+        expect(requiredPresentationProblems({ ...hidden, takesRegistration: false })).toEqual(notReady)
     })
 })

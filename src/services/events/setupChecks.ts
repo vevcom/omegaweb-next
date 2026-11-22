@@ -3,6 +3,7 @@ import { isNoInstant } from './variants/schemas'
 import { slotsOrProblem, wholeMinute } from './slots/schedule'
 import { defineSoftCheck } from '@/services/softCheck'
 import type { SlotScheduleSetup } from './slots/types'
+import type { LinkedEvent } from './types'
 import type { EventCanView, EventRegistrationType } from '@/prisma-generated-pn-types'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
@@ -66,6 +67,22 @@ export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
         }
     })
 })
+
+/**
+ * What stands in the way of publishing a speed interview in the presentation it requires a seat on:
+ * without a seat there to take, no one could register. No form holds it, so it is beside the soft
+ * check. Of a presentation hidden from the one it is said to, it is said only that it is not ready.
+ */
+export function requiredPresentationProblems({ published, takesRegistration, hidden = false }: {
+    hidden?: boolean,
+} & Pick<LinkedEvent, 'published' | 'takesRegistration'>): string[] {
+    if (published && takesRegistration) return []
+    if (hidden) return ['Påmeldingen krever plass på en presentasjon som ikke er klar for påmelding.']
+    return [
+        ...(published ? [] : ['Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.']),
+        ...(takesRegistration ? [] : ['Påmeldingen krever plass på bedriftspresentasjonen, som ikke tar påmelding.']),
+    ]
+}
 
 /**
  * What the soft check of publishing an event reads of it, as the form on its page holds it, and the

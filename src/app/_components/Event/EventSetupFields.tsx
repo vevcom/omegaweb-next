@@ -6,12 +6,13 @@ import EventTagComponent from './EventTag'
 import { Form } from '@/components/Form/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
 import { eventKinds } from '@/services/events/kinds'
+import { requiredPresentationProblems } from '@/services/events/setupChecks'
 import type { EventSetupBody } from './EventSetupSubmitters'
-import type { EventAccess } from '@/services/events/types'
+import type { EventAccess, LinkedEvent } from '@/services/events/types'
 
 /** The body of the setup form, over the tabs of `eventSetupTabs`. */
 export default function EventSetupFields({ members, props }: EventSetupBody) {
-    const { Field } = members
+    const { Field, Values } = members
     const { event, access, adminVisibilityKnown, eventTags, committees, companyPresentation, linkable } = props
     const { linksTo } = eventKinds[event.kind]
 
@@ -47,6 +48,13 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
                     saved={companyPresentation}
                     linkable={linkable}
                 />
+                {/* Read only while the event is linked, so it is offered only while a presentation is picked. */}
+                <Values of={['companyPresentationId']}>{([picked]) => (
+                    (picked === undefined ? companyPresentation : picked) !== null && <PresentationSeat
+                        members={members}
+                        saved={picked === undefined ? companyPresentation : null}
+                    />
+                )}</Values>
             </Form.Section>}
             <Form.Section legend="Kart">
                 <Field kind="locationMap" name="locationMap" label="Kart" />
@@ -125,6 +133,25 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
             </div>}
         </Form.Tab>
         <Field kind="hidden" name="basedOnUpdatedAt" label="Sist lagret" />
+    </>
+}
+
+/** The switch of the seat required, with what the presentation saved lacks for anyone to take one. */
+function PresentationSeat({ members: { Field, Show }, saved }: {
+    members: EventSetupBody['members'],
+    saved: LinkedEvent | null,
+}) {
+    const problems = saved ? requiredPresentationProblems(saved) : []
+    return <>
+        <Field
+            kind="boolean"
+            slider
+            name="requiresPresentationSeat"
+            label="Påmelding krever plass på presentasjonen"
+        />
+        {problems.length > 0 && <Show field="requiresPresentationSeat" is>
+            <Form.Text className="text-s text-base-content/80">{problems.join(' ')}</Form.Text>
+        </Show>}
     </>
 }
 

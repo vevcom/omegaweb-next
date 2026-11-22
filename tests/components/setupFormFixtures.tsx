@@ -28,6 +28,7 @@ export async function setupOf(eventId: number): Promise<PropTypes> {
         slotBoards,
         companyPresentation: null,
         linkable: [],
+        requiresPresentationSeat: false,
     }
 }
 

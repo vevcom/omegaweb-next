@@ -26,8 +26,12 @@ import type { EventRegistration } from '@/prisma-generated-pn-types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
-/** Whether a quota of the variant that the viewer passes has a place left. */
+/**
+ * Whether a quota of the variant that the viewer passes has a place left. A refusal is why they may
+ * not register for want of a seat on the presentation the event requires.
+ */
 export type RegistrationEligibility = {
+    seatRefusal: string | null,
     placeAvailable: boolean,
 }
 
@@ -92,8 +96,9 @@ export default function RegistrationUI({
     const mayUnregister = registration !== null && !event.bindingRegistration && !registrationClosed
     // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
     const picksSlot = slots !== null && !registration && !banned && !notOpen && !deadlinePassed
-        && eligibility.placeAvailable
-    const mayRegister = !notOpen && !deadlinePassed && (eligibility.placeAvailable || event.waitingList)
+        && eligibility.placeAvailable && !eligibility.seatRefusal
+    const mayRegister = !eligibility.seatRefusal && !notOpen && !deadlinePassed
+        && (eligibility.placeAvailable || event.waitingList)
         && !(picksSlot && !pickedSlot)
     const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
     const maySwitchSlot = heldSlot !== undefined && variant.registrationStart <= new Date() && !deadlinePassed
@@ -150,12 +155,12 @@ export default function RegistrationUI({
         {!registration && !banned && <Form.Form
             submitter={register}
             props={attempt}
-            submitText={picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
+            submitText={eligibility.seatRefusal ?? (picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
                 notOpen,
                 closed: deadlinePassed,
                 placeAvailable: eligibility.placeAvailable,
                 waitingList: event.waitingList,
-            })}
+            }))}
             buttonClassName={wideButtonClassName}
             confirmation={mayRegister && event.bindingRegistration
                 ? { confirm: true, text: 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?' }
@@ -165,7 +170,7 @@ export default function RegistrationUI({
             refreshOnSuccess
         />}
 
-        {!registration && !banned && notOpen && <Form.Allowed submitter={register}>
+        {!registration && !banned && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
             <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
         </Form.Allowed>}
 

@@ -7,7 +7,7 @@ import {
 import { Require } from '@/auth/authorizer/Require'
 import { asOneCheck } from '@/services/cms/images/auth'
 import { dotDataFieldSchemas, dotParamsFieldSchemas } from '@/services/dots/schemas'
-import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
+import { canSeeEvent, eventAdminLevel, withEventsSeen } from '@/services/events/auth'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import type { EventAccess } from '@/services/events/types'
 
@@ -64,7 +64,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
      */
     create: {
         params: userAndEvent.extend({ slotId: eventRegistrationParamsFieldSchemas.shape.slotId.optional() }),
-        authorizer: Require.allOf(
+        authorizer: withEventsSeen.allOf(
             Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => (
                 asOneCheck(registerSelf.data(data))({ session })
             )),
@@ -95,6 +95,11 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
     readOfUser: {
         params: userAndEvent,
         authorizer: registrationOfUser,
+    },
+    // Your own, to be told on the event's page why you may not register before you try.
+    readSeatRefusal: {
+        params: eventRegistrationParamsFieldSchemas.pick({ userId: true, eventId: true }),
+        authorizer: withEventsSeen.allOf(canSeeEvent, Require.userId()),
     },
     // Who is registered is shown to those who may see the event and are logged in.
     readPage: {
@@ -212,6 +217,7 @@ export const eventRegistrationInternalContract = defineSubContract('eventRegistr
         params: userAndEvent.extend({
             quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish(),
             slotId: eventRegistrationParamsFieldSchemas.shape.slotId.nullish(),
+            seenPresentationId: eventRegistrationParamsFieldSchemas.shape.seenPresentationId,
         }).merge(asAdmin),
     },
     unregister: { params: registrationId.merge(asAdmin) },

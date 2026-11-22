@@ -39,6 +39,8 @@ export type PropTypes = {
     slotBoards: Record<number, SlotBoard>,
     /** The presentation a speed interview is linked to, or null for none and for one the session may not see. */
     companyPresentation: LinkedEvent | null,
+    /** Whether registering takes a seat on the presentation, which is false when the session may not see it. */
+    requiresPresentationSeat: boolean,
     /** The events the event may be linked to, when its kind links to another. */
     linkable: LinkableEvent[],
 }
@@ -80,6 +82,7 @@ export default function EventSetupForm(props: PropTypes) {
             eventEnd: event.eventEnd,
             hostedByCommitteeId: event.hostedByCommitteeId,
             companyId: event.company?.id ?? null,
+            requiresPresentationSeat: props.requiresPresentationSeat,
             locationMap: readLocationMap(event.locationMap),
             tagIds: eventTags
                 .filter(tag => event.tags.some(other => other.id === tag.id))

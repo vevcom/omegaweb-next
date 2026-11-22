@@ -1,11 +1,13 @@
 import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
 import { eventContract, eventInternalContract } from './contract'
-import { assertSeenThroughQuotas, linksPresentation, readEventAccess, setsCompany } from './access'
+import { assertSeenThroughQuotas, linksPresentation, readEventAccess, readLinkedEvent, setsCompany } from './access'
+import { requiredPresentationProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
 import { registrationQueueTransaction } from './registration/constants'
 import { lockEvent, registrationsOfEvent } from './registration/queue'
 import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
+import { requiredPresentationIdOf, requiredPresentationSelection } from './registration/presentationSeat'
 import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
 import {
     eventCompanySelection,
@@ -15,7 +17,6 @@ import {
     eventVariantOrder,
     eventVariantSummarySelection,
     linkableEventSelection,
-    linkedEventSelection,
 } from './constants'
 import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
@@ -152,9 +153,13 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
             throw new ServiceError('BAD PARAMETERS', 'Arrangementet må jo starte før det slutter')
         }
         if (typeof data.companyPresentationId === 'number' && data.companyPresentationId !== event.companyPresentationId) {
-            // Under the presentation's lock, so that of two linking one presentation at once the second is refused here.
+            // Under the presentation's lock, so that the second of two linking it at once is refused here, and
+            // `destroy` sees every link to it once it holds that.
             await lockEvent(prisma, data.companyPresentationId)
             await assertLinkable(prisma, event.kind, data.companyPresentationId)
+        }
+        if (data.requiresPresentationSeat && !eventKinds[event.kind].linksTo) {
+            throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kan kreve plass på en bedriftspresentasjon.')
         }
 
         let mapUpdate: Prisma.EventLocationMapUpdateOneWithoutEventNestedInput | undefined
@@ -434,7 +439,8 @@ export const eventOperations = {
     /**
      * The event linked to this one, on the side it stands: the presentation of a speed interview, or
      * the speed interview of a presentation. One the session may not see is given as none, so that a
-     * draft is not given away by the event linked to it.
+     * draft is not given away by the event linked to it. Whether a seat on the presentation is
+     * required is said only with the presentation, the one it is in force for.
      */
     readLinked: defineOperation(eventContract.readLinked, {
         read: true,
@@ -442,14 +448,20 @@ export const eventOperations = {
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<{
             companyPresentation: LinkedEvent | null,
             speedInterview: LinkedEvent | null,
+            requiresPresentationSeat: boolean,
         }> => {
-            const linked = (side: Prisma.EventWhereInput) => prisma.event.findFirst({
-                where: { AND: [side, prismaWhereFilter ?? {}] },
-                select: linkedEventSelection,
+            const linked = (side: Prisma.EventWhereInput) => readLinkedEvent(prisma, {
+                AND: [side, prismaWhereFilter ?? {}],
             })
+            const { requiresPresentationSeat } = await prisma.event.findUniqueOrThrow({
+                where: { id: params.id },
+                select: { requiresPresentationSeat: true },
+            })
+            const companyPresentation = await linked({ speedInterview: { id: params.id } })
             return {
-                companyPresentation: await linked({ speedInterview: { id: params.id } }),
+                companyPresentation,
                 speedInterview: await linked({ companyPresentationId: params.id }),
+                requiresPresentationSeat: companyPresentation !== null && requiresPresentationSeat,
             }
         },
     }),
@@ -697,10 +709,13 @@ export const eventOperations = {
         read: false,
         authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }, prismaWhereFilter) => {
             if (data.published) {
+                // Taken before the check, so that a save under way is through and what it saved is what is checked.
+                await lockEvent(prisma, params.id)
                 await assertSeenThroughQuotas(prisma, params.id, { published: true })
-                await assertReadyToPublish(prisma, params.id)
+                const problems = await publishProblemsOf(prisma, params.id, prismaWhereFilter)
+                if (problems.length > 0) throw new ServiceError('BAD PARAMETERS', problems.join(' '))
             }
             const { count: flipped } = await prisma.event.updateMany({
                 where: { id: params.id, published: !data.published },
@@ -724,68 +739,20 @@ export const eventOperations = {
         }
     }),
 
+    /** What stands in the way of publishing the event as it is saved, as publishing it would be refused with. */
+    readPublishProblems: defineOperation(eventContract.readPublishProblems, {
+        read: true,
+        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        operation: ({ prisma, params }, prismaWhereFilter) => publishProblemsOf(prisma, params.id, prismaWhereFilter),
+    }),
+
     destroy: defineOperation(eventContract.destroy, {
         read: false,
         authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
-        transaction: 'RUNS_IN',
+        transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
-            const event = await prisma.event.findUniqueOrThrow({
-                where: { id: params.id },
-                select: {
-                    visibilityAdminId: true,
-                    notificationChannelId: true,
-                    infoNotificationChannelId: true,
-                    generalNotificationChannelId: true,
-                    variants: { select: { quotas: { select: { visibilityId: true } } } },
-                },
-            })
-            const registrations = registrationsOfEvent(params.id)
-
-            // The event lock comes first, as everywhere registrations move, so this cannot deadlock
-            // with a move. The registrations are then locked as createPayment does, so no payment
-            // can start between this check and the delete.
-            await lockEvent(prisma, params.id)
-            await prisma.$queryRaw`
-                SELECT r."id" FROM "EventRegistration" r
-                LEFT JOIN "EventQuota" q ON q."id" = r."quotaId"
-                LEFT JOIN "EventVariant" v ON v."id" = COALESCE(q."variantId", r."waitingListVariantId")
-                WHERE v."eventId" = ${params.id}
-                FOR UPDATE OF r
-            `
-            const liveTransaction = await prisma.ledgerTransaction.findFirst({
-                where: {
-                    eventRegistration: registrations,
-                    OR: [{ state: 'PENDING' }, validTransactionFilter],
-                },
-                select: { id: true },
-            })
-            if (liveTransaction) {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Arrangementet har betalte påmeldinger eller betalinger under behandling. '
-                    + 'Meld av deltakerne først, så de får pengene tilbake.'
-                )
-            }
-
-            // Registrations go first: deleting the event cascades to its quotas, which refuse
-            // to go while they hold any.
-            await prisma.eventRegistration.deleteMany({ where: registrations })
-            await prisma.event.delete({
-                where: {
-                    id: params.id
-                }
-            })
-            await eventNotificationOperations.internal.destroyChannels.internalCall({ prisma, params: event })
-            await adminVisibility.internal.destroy.internalCall({
-                prisma,
-                params: { visibilityId: event.visibilityAdminId },
-            })
-            await Promise.all(event.variants.flatMap(variant => variant.quotas.map(
-                quota => eventQuotaOperations.visibility.internal.destroy.internalCall({
-                    prisma,
-                    params: { visibilityId: quota.visibilityId },
-                })
-            )))
+            const speedInterview = await prisma.$transaction(tx => destroyEvent(tx, params.id))
+            if (speedInterview) await notifyPromoted(prisma, speedInterview.id, speedInterview.promoted)
         }
     }),
 
@@ -800,6 +767,80 @@ export const eventOperations = {
             })).paragraph.id === params.paragraphId
     })
 } as const
+
+/**
+ * Deletes the event with all it owns. A presentation lets go of its speed interview first, which
+ * comes back with those it seated.
+ */
+async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
+    const speedInterview = await letGoOfSpeedInterview(prisma, eventId)
+    const event = await prisma.event.findUniqueOrThrow({
+        where: { id: eventId },
+        select: {
+            visibilityAdminId: true,
+            notificationChannelId: true,
+            infoNotificationChannelId: true,
+            generalNotificationChannelId: true,
+            variants: { select: { quotas: { select: { visibilityId: true } } } },
+        },
+    })
+    const registrations = registrationsOfEvent(eventId)
+
+    // The event lock comes before the registrations', as everywhere registrations move, so this
+    // cannot deadlock with a move. The registrations are then locked as createPayment does, so no
+    // payment can start between this check and the delete. Linking takes this lock too, so no
+    // speed interview is linked to the event from here on, and when one was linked since it let go
+    // of its own the delete is refused, since this lock may not come before a speed interview's.
+    await lockEvent(prisma, eventId)
+    if (await prisma.event.count({ where: { companyPresentationId: eventId } }) > 0) {
+        throw new ServiceError(
+            'BAD PARAMETERS',
+            'Et speedintervju ble koblet til bedriftspresentasjonen i det samme. Prøv igjen.'
+        )
+    }
+    await prisma.$queryRaw`
+        SELECT r."id" FROM "EventRegistration" r
+        LEFT JOIN "EventQuota" q ON q."id" = r."quotaId"
+        LEFT JOIN "EventVariant" v ON v."id" = COALESCE(q."variantId", r."waitingListVariantId")
+        WHERE v."eventId" = ${eventId}
+        FOR UPDATE OF r
+    `
+    const liveTransaction = await prisma.ledgerTransaction.findFirst({
+        where: {
+            eventRegistration: registrations,
+            OR: [{ state: 'PENDING' }, validTransactionFilter],
+        },
+        select: { id: true },
+    })
+    if (liveTransaction) {
+        throw new ServiceError(
+            'BAD PARAMETERS',
+            'Arrangementet har betalte påmeldinger eller betalinger under behandling. '
+            + 'Meld av deltakerne først, så de får pengene tilbake.'
+        )
+    }
+
+    // Registrations go first: deleting the event cascades to its quotas, which refuse
+    // to go while they hold any.
+    await prisma.eventRegistration.deleteMany({ where: registrations })
+    await prisma.event.delete({
+        where: {
+            id: eventId
+        }
+    })
+    await eventNotificationOperations.internal.destroyChannels.internalCall({ prisma, params: event })
+    await adminVisibility.internal.destroy.internalCall({
+        prisma,
+        params: { visibilityId: event.visibilityAdminId },
+    })
+    await Promise.all(event.variants.flatMap(variant => variant.quotas.map(
+        quota => eventQuotaOperations.visibility.internal.destroy.internalCall({
+            prisma,
+            params: { visibilityId: quota.visibilityId },
+        })
+    )))
+    return speedInterview
+}
 
 type RawQuota = {
     places: number,
@@ -892,10 +933,20 @@ async function hostCommitteeAdminRequirements(
     return [{ conditions: [{ groupId, order: null, onlyActive: true, onlyAdmins: false }] }]
 }
 
-async function assertReadyToPublish(prisma: PrismaPossibleTransaction<false>, eventId: number) {
+/**
+ * What is missing in the event as it is saved before it can be published. A presentation it requires
+ * a seat on that is not among the events seen is checked too, as one hidden, so that they say
+ * nothing of it but that it is not ready.
+ */
+async function publishProblemsOf(
+    prisma: PrismaPossibleTransaction<false>,
+    eventId: number,
+    eventsSeen: Prisma.EventWhereInput = {},
+): Promise<string[]> {
     const event = await prisma.event.findUniqueOrThrow({
         where: { id: eventId },
         select: {
+            ...requiredPresentationSelection,
             location: true,
             eventStart: true,
             eventEnd: true,
@@ -919,7 +970,13 @@ async function assertReadyToPublish(prisma: PrismaPossibleTransaction<false>, ev
     })
     const access = await readEventAccess.internalCall({ prisma, params: { id: eventId } })
     const problems = missingOf(eventContract.setPublished.softCheck, eventSetupCheckedOf(event, access.adminVisibility))
-    if (problems.length > 0) throw new ServiceError('BAD PARAMETERS', problems.join(' '))
+    const presentationId = requiredPresentationIdOf(event)
+    if (presentationId === null) return problems
+
+    const presentation = await readLinkedEvent(prisma, { id: presentationId })
+    if (!presentation) return problems
+    const hidden = await prisma.event.count({ where: { AND: [{ id: presentationId }, eventsSeen] } }) === 0
+    return [...problems, ...requiredPresentationProblems({ ...presentation, hidden })]
 }
 
 /** A host chosen after the draft was created takes over, unless someone already administrates the event. */
@@ -1023,6 +1080,28 @@ async function assertLinkable(prisma: PrismaPossibleTransaction<false>, kind: Ev
         throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kobles til en bedriftspresentasjon.')
     }
     if (linked.speedInterview) throw new ServiceError('DUPLICATE', 'Bedriftspresentasjonen har allerede et speedintervju.')
+}
+
+/**
+ * Clears the link of a speed interview to the presentation being deleted, and fixes its places,
+ * since those who waited for want of a seat on it may take one now. It takes the speed interview's
+ * lock, so it runs before the presentation's is taken.
+ */
+async function letGoOfSpeedInterview(tx: Prisma.TransactionClient, presentationId: number) {
+    const speedInterview = await tx.event.findUnique({
+        where: { companyPresentationId: presentationId },
+        select: { id: true },
+    })
+    if (!speedInterview) return null
+    await lockEvent(tx, speedInterview.id)
+    await tx.event.updateMany({
+        where: { id: speedInterview.id, companyPresentationId: presentationId },
+        data: { companyPresentationId: null },
+    })
+    const variants = await tx.eventVariant.findMany({ where: { eventId: speedInterview.id }, select: { id: true } })
+    const promoted: PromotedRegistration[] = []
+    for (const variant of variants) promoted.push(...await fixVariantPlaces(tx, variant.id))
+    return { id: speedInterview.id, promoted }
 }
 
 async function assertGroupAccount(prisma: PrismaPossibleTransaction<false>, ledgerAccountId: number) {

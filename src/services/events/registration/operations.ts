@@ -14,6 +14,12 @@ import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixS
 import { withPaymentDeadline } from './paymentDeadline'
 import { notifySlotChanges } from './notifySlotChanges'
 import {
+    assertHoldsRequiredSeat,
+    requiredPresentationSelection,
+    seatRefusalOf,
+    seenPresentationIdOf,
+} from './presentationSeat'
+import {
     lockEvent,
     queuedAhead,
     queuedBehind,
@@ -93,7 +99,10 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
             await lockEvent(tx, params.eventId)
             const variant = await resolveVariant(tx, params.eventId, params.variantId)
             await assertMayJoin(tx, variant, params.userId)
-            if (!asAdmin) assertOpenForUser(variant, delayMs)
+            if (!asAdmin) {
+                assertOpenForUser(variant, delayMs)
+                await assertHoldsRequiredSeat(tx, variant.event, params)
+            }
             const slotId = await pickedSlot(tx, variant, params.slotId)
             const placed = asAdmin
                 ? await placeAsAdmin(tx, variant, { userId: params.userId }, params.quotaId ?? null, slotId)
@@ -352,9 +361,13 @@ export const eventRegistrationOperations = {
             variantQuotaVisibilities: await readVariantQuotaVisibilities(prisma, params.eventId, params.variantId),
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params }) => await register.internalCall({
+        operation: async ({ prisma, params }, prismaWhereFilter) => await register.internalCall({
             prisma,
-            params: { ...params, asAdmin: false },
+            params: {
+                ...params,
+                asAdmin: false,
+                seenPresentationId: await seenPresentationIdOf(prisma, params.eventId, prismaWhereFilter),
+            },
         }),
     }),
 
@@ -399,6 +412,22 @@ export const eventRegistrationOperations = {
     }),
 
     readDotPunishmentOfUser,
+
+    /**
+     * Why the user may not register for the event for want of the seat it requires on a
+     * presentation, in the words registering would be refused with, or null.
+     */
+    readSeatRefusal: defineOperation(eventRegistrationContract.readSeatRefusal, {
+        read: true,
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+            userId: params.userId,
+        }),
+        operation: async ({ prisma, params }, prismaWhereFilter) => await seatRefusalOf(prisma, params.eventId, {
+            userId: params.userId,
+            seenPresentationId: await seenPresentationIdOf(prisma, params.eventId, prismaWhereFilter),
+        }),
+    }),
 
     /** The registration of a user in a variant of an event, or null. */
     readOfUser: defineOperation(eventRegistrationContract.readOfUser, {
@@ -1070,7 +1099,13 @@ async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number,
                 price: true,
                 paymentStart: true,
                 paymentEnd: true,
-                event: { select: { waitingList: true, allowRegistrationInMultipleVariants: true } },
+                event: {
+                    select: {
+                        waitingList: true,
+                        allowRegistrationInMultipleVariants: true,
+                        ...requiredPresentationSelection,
+                    },
+                },
                 quotas: {
                     orderBy: eventQuotaOrder,
                     select: { id: true, places: true, _count: { select: { registrations: true } } },

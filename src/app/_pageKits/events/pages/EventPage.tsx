@@ -92,6 +92,10 @@ export function eventPage(config: EventPagesConfig) {
                 ? await withFallback(eventServerCapabilities.readLinkable({ params: { id: event.id } }), [])
                 : []
 
+            const publishProblems = administers
+                ? await eventServerCapabilities.readPublishProblems({ params: { id: event.id } })
+                : []
+
             const dotPunishment = event.variants.length > 0 && session.user
                 ? await eventRegistrationServerCapabilities.readDotPunishmentOfUser({
                     params: { userId: session.user.id },
@@ -105,6 +109,10 @@ export function eventPage(config: EventPagesConfig) {
                     params: { eventId: event.id, userId, variantId: variant.id },
                 })))
                 : event.variants.map(() => null)
+            // Told before they try, in the words the refusal would use.
+            const seatRefusal = event.variants.length > 0 && userId !== undefined
+                ? await eventRegistrationServerCapabilities.readSeatRefusal({ params: { eventId: event.id, userId } })
+                : null
             // Only a user is shown the slots, with the registration.
             const slots = await Promise.all(event.variants.map(async variant => (
                 variant.registrationType === 'SLOTTED' && session.user
@@ -119,6 +127,7 @@ export function eventPage(config: EventPagesConfig) {
                     slots: slots[index],
                     eligibleQuotaIds: session.user ? eligibleQuotas.map(quota => quota.id) : null,
                     eligibility: {
+                        seatRefusal,
                         placeAvailable: eligibleQuotas.some(quota => quota.numOfRegistrations < quota.places)
                             && (slots[index]?.some(slot => slot.free) ?? true),
                     },
@@ -194,6 +203,7 @@ export function eventPage(config: EventPagesConfig) {
                 ledgerAccounts,
                 linked,
                 linkable,
+                publishProblems,
                 dotPunishment,
                 variantViews,
                 eventPaymentBalance,
@@ -337,6 +347,8 @@ export function eventPage(config: EventPagesConfig) {
                                                 seatingBoard={data.seatingBoard}
                                                 slotBoards={data.slotBoards}
                                                 companyPresentation={data.linked.companyPresentation}
+                                                requiresPresentationSeat={data.linked.requiresPresentationSeat}
+                                                publishProblems={data.publishProblems}
                                                 linkable={data.linkable}
                                                 slotsOfVariants={Object.fromEntries(data.variantViews.flatMap(view => (
                                                     view.slots ? [[view.variant.id, view.slots]] : []
@@ -400,6 +412,11 @@ export function eventPage(config: EventPagesConfig) {
                             {[data.linked.companyPresentation, data.linked.speedInterview].map(linked => linked && (
                                 <EventSection key={linked.id} title={eventKinds[linked.kind].name}>
                                     <SiteLink href={links.event(linked)}>{linked.name}</SiteLink>
+                                    {data.linked.requiresPresentationSeat && <p className="m-0 text-base-content/80">
+                                        Du må ha plass på presentasjonen for å melde deg på, ikke bare stå på
+                                        ventelisten. Det sjekkes når du melder deg på, og når du får plass fra
+                                        ventelisten.
+                                    </p>}
                                 </EventSection>
                             ))}
                             {event.variants.length > 0 ? data.variantViews.map(view => (

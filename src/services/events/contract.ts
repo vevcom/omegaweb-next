@@ -86,8 +86,12 @@ export const eventContract = defineContract('events', {
     setPublished: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         data: eventDataFieldSchemas.pick({ published: true }),
-        authorizer: eventAdminLevel,
+        authorizer: withEventsSeen.allOf(eventAdminLevel),
         softCheck: eventSetupChecks,
+    },
+    readPublishProblems: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: withEventsSeen.allOf(eventAdminLevel),
     },
     // An event's registrations are paid into the account it is linked to, so linking takes access
     // to that account on top of administering the event. Needs `{ accounts }` as well.
@@ -135,6 +139,7 @@ export const eventInternalContract = defineSubContract('eventsInternal', {
         data: eventInternalDataFieldSchemas.pick({
             ...eventFields,
             companyPresentationId: true,
+            requiresPresentationSeat: true,
             notifyAboutChange: true,
         }).partial(),
     },
