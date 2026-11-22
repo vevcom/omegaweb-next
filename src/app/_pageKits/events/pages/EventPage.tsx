@@ -80,12 +80,16 @@ export function eventPage(config: EventPagesConfig) {
 
             const administers = runCapability(session, {
                 capability: eventCapabilities.saveSetup,
-                authorizerData: { ...access, setsCompany: false },
+                authorizerData: { ...access, setsCompany: false, linksEvent: null },
             }).authorized
             const ledgerAccounts = administers
                 ? await withFallback(ledgerAccountServerCapabilities.readAccessible({
                     params: { includeGroupAccounts: true, includeUserAccounts: false },
                 }), [])
+                : []
+            const linked = await eventServerCapabilities.readLinked({ params: { id: event.id } })
+            const linkable = administers && eventKinds[event.kind].linksTo
+                ? await withFallback(eventServerCapabilities.readLinkable({ params: { id: event.id } }), [])
                 : []
 
             const dotPunishment = event.variants.length > 0 && session.user
@@ -188,6 +192,8 @@ export function eventPage(config: EventPagesConfig) {
                 access,
                 adminVisibilityKnown,
                 ledgerAccounts,
+                linked,
+                linkable,
                 dotPunishment,
                 variantViews,
                 eventPaymentBalance,
@@ -205,7 +211,7 @@ export function eventPage(config: EventPagesConfig) {
             destroy: { capability: eventCapabilities.destroy, authorizerData: data.access },
             saveSetup: {
                 capability: eventCapabilities.saveSetup,
-                authorizerData: { ...data.access, setsCompany: false },
+                authorizerData: { ...data.access, setsCompany: false, linksEvent: null },
             },
             setPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
             connectToLedgerAccount: {
@@ -330,6 +336,8 @@ export function eventPage(config: EventPagesConfig) {
                                                 statistics={data.statistics}
                                                 seatingBoard={data.seatingBoard}
                                                 slotBoards={data.slotBoards}
+                                                linkedEvent={data.linked.linkedEvent}
+                                                linkable={data.linkable}
                                                 slotsOfVariants={Object.fromEntries(data.variantViews.flatMap(view => (
                                                     view.slots ? [[view.variant.id, view.slots]] : []
                                                 )))}
@@ -389,6 +397,11 @@ export function eventPage(config: EventPagesConfig) {
                             {event.company && <EventSection title="Bedrift">
                                 <CompanyLogoAndName company={event.company} allowed={{ readCompany: allowed.readCompany }} />
                             </EventSection>}
+                            {[data.linked.linkedEvent, data.linked.linkedFrom].map(linked => linked && (
+                                <EventSection key={linked.id} title={eventKinds[linked.kind].name}>
+                                    <SiteLink href={links.event(linked)}>{linked.name}</SiteLink>
+                                </EventSection>
+                            ))}
                             {event.variants.length > 0 ? data.variantViews.map(view => (
                                 <EventSection
                                     key={view.variant.id}

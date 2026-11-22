@@ -1,3 +1,4 @@
+import PickedValue from '@/components/UI/PickedValue'
 import type { SelectableCompany } from '@/contexts/CompanySelection'
 import type { ReactNode } from 'react'
 
@@ -13,22 +14,6 @@ type PropTypes = {
 }
 
 /** The company picked in a field of a form, by its name under the field's label. */
-export default function SelectedCompany({ label, company, none, missing = false, children }: PropTypes) {
-    return (
-        <div
-            className={`
-                flex flex-col gap-1 w-full py-2 px-4 border-2 rounded-inner bg-base-200
-                ${missing ? 'border-[color-mix(in_srgb,var(--color-warning),transparent_60%)]' : 'border-transparent'}
-            `}
-        >
-            <span className="text-[length:calc(var(--text-s)*0.85)] text-base-content/80">{label}</span>
-            <span className={`
-                text-m leading-[calc(var(--text-m)*1.25)] truncate
-                ${
-        company ? 'text-base-content' : 'text-base-content/80 italic'
-        }
-            `}>{company?.name ?? none}</span>
-            {children}
-        </div>
-    )
+export default function SelectedCompany({ label, company, none, missing, children }: PropTypes) {
+    return <PickedValue label={label} value={company?.name ?? null} empty={none} missing={missing}>{children}</PickedValue>
 }

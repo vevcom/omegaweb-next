@@ -49,6 +49,19 @@ export async function setsCompany(
     return event.companyId !== companyId
 }
 
+/**
+ * The `EventAccess` of the event a write of `linkedEventId` names, for the
+ * authorizer of saving the setup. Null when the write leaves the link or clears it. The one linked
+ * already counts too, so that which one is linked cannot be found by sending ids as kept.
+ */
+export async function linksEvent(
+    prisma: PrismaPossibleTransaction<false>,
+    linkedEventId: number | null | undefined,
+): Promise<EventAccess | null> {
+    if (linkedEventId === null || linkedEventId === undefined) return null
+    return await readEventAccess.internalCall({ prisma, params: { id: linkedEventId } })
+}
+
 /** Reads what the authorizers of events need to know about the event a variant belongs to. */
 export async function readEventAccessOfVariant(prisma: PrismaPossibleTransaction<false>, variantId: number) {
     const { eventId } = await prisma.eventVariant.findUniqueOrThrow({
