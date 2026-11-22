@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { eventSlotContract, eventSlotInternalContract } from './contract'
 import { sameSlots, slotsOfSchedule } from './schedule'
-import { slotScheduleSelection } from './constants'
+import { slotHolderForCompanySelection, slotScheduleSelection } from './constants'
 import { readEventAccessOfVariant } from '@/services/events/access'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { registrantName } from '@/services/events/registration/registrantName'
@@ -11,7 +11,15 @@ import { changedFields } from '@/lib/changedFields'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import type { Slot, SlotBoard, SlotChange, SlotOfVariant, SlotPlacing } from './types'
+import type {
+    CompanySchedule,
+    Slot,
+    SlotBoard,
+    SlotChange,
+    SlotHolderForCompany,
+    SlotOfVariant,
+    SlotPlacing,
+} from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 /** A registration that is paid for, by hand or through the ledger. */
@@ -141,6 +149,42 @@ export const eventSlotOperations = {
                     },
                 })),
                 withoutSlot: withoutSlot.map(({ id }) => id),
+            }
+        },
+    }),
+
+    /**
+     * The slots of a variant in order, with who holds each, and how many wait, for the users of the
+     * event's company when its kind shows them that.
+     */
+    readCompanySchedule: defineOperation(eventSlotContract.readCompanySchedule, {
+        read: true,
+        authorizerData: async ({ params, prisma }) => (await prisma.eventVariant.findUniqueOrThrow({
+            where: { id: params.variantId },
+            select: { event: { select: { companyId: true, kind: true } } },
+        })).event,
+        operation: async ({ prisma, params }): Promise<CompanySchedule> => {
+            const variant = await prisma.eventVariant.findUniqueOrThrow({
+                where: { id: params.variantId },
+                select: {
+                    slots: {
+                        orderBy: { start: 'asc' },
+                        select: {
+                            id: true,
+                            start: true,
+                            end: true,
+                            registration: { select: slotHolderForCompanySelection },
+                        },
+                    },
+                    _count: { select: { waitingListRegistrations: true } },
+                },
+            })
+            return {
+                slots: variant.slots.map(({ registration, ...slot }) => ({
+                    ...slot,
+                    holder: registration && holderForCompany(registration),
+                })),
+                waiting: variant._count.waitingListRegistrations,
             }
         },
     }),
@@ -292,4 +336,18 @@ function placementsOf(
         throw new ServiceError('BAD PARAMETERS', 'To er plassert i samme tidsluke.')
     }
     return placed
+}
+
+function holderForCompany(
+    { user, contact }: Prisma.EventRegistrationGetPayload<{ select: typeof slotHolderForCompanySelection }>,
+): SlotHolderForCompany {
+    const groups = user?.memberships.map(membership => membership.group) ?? []
+    const programmes = groups.flatMap(group => (group.studyProgramme ? [group.studyProgramme.name] : []))
+    return {
+        name: registrantName({ user, contact }),
+        email: user ? user.email : contact?.email ?? null,
+        class: groups.find(group => group.class)?.class?.level ?? null,
+        // A programme a user is a member of in several orders is named once.
+        studyProgrammes: Array.from(new Set(programmes)),
+    }
 }

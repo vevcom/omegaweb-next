@@ -12,6 +12,7 @@ import EventQuotaList from '@/components/Event/EventQuotaList'
 import EventPaymentSection from '@/components/Event/EventPaymentSection'
 import EventSeatingWishes from '@/components/Event/EventSeatingWishes'
 import EventSection from '@/components/Event/EventSection'
+import CompanySlotSchedule from '@/components/Event/CompanySlotSchedule'
 import EventInfoRow from '@/components/Event/EventInfoRow'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
 import EventLocationMap from '@/components/Event/EventLocationMap'
@@ -42,6 +43,7 @@ import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { eventSlotCapabilities } from '@/capabilities/events/slots/capabilities'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
@@ -187,6 +189,20 @@ export function eventPage(config: EventPagesConfig) {
                         ),
                     ] as const))
                 : [])
+            const companySchedules = runCapability(session, {
+                capability: eventSlotCapabilities.readCompanySchedule,
+                authorizerData: { companyId: event.companyId, kind: event.kind },
+            }).authorized
+                ? await Promise.all(event.variants
+                    .filter(variant => variant.registrationType === 'SLOTTED')
+                    .map(async variant => ({
+                        id: variant.id,
+                        name: variant.name,
+                        schedule: await eventSlotServerCapabilities.readCompanySchedule({
+                            params: { variantId: variant.id },
+                        }),
+                    })))
+                : null
             const ownSeating = event.takesRegistration && session.user
                 ? await withFallback(
                     eventSeatingServerCapabilities.readOwn({ params: { id: event.id, userId: session.user.id } }),
@@ -214,6 +230,7 @@ export function eventPage(config: EventPagesConfig) {
                 statistics,
                 seatingBoard,
                 slotBoards,
+                companySchedules,
                 ownSeating,
             }
         },
@@ -508,6 +525,10 @@ export function eventPage(config: EventPagesConfig) {
                             </section>}
                         </main>
                     </div>
+
+                    {data.companySchedules && <div className="flex-[0_0_100%] flex flex-col gap-2">
+                        <CompanySlotSchedule variants={data.companySchedules} namesVariants={severalVariants} />
+                    </div>}
 
                     {event.takesRegistration && allowed.readRegistrations.authorized && session.user && (
                         <div className="
