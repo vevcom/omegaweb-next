@@ -238,15 +238,15 @@ describe('the page of a linked event', () => {
         await prisma.event.update({ where: { id: interview }, data: { canBeViewedBy: 'ALL' } })
         await link(interview, draft)
 
-        expect(await readLinked(interview, visitor)).toEqual({ linkedEvent: null, linkedFrom: null })
+        expect(await readLinked(interview, visitor)).toMatchObject({ linkedEvent: null, linkedFrom: null })
         const seenByVisitor = await read(interview, visitor)
         expect(JSON.stringify(seenByVisitor)).not.toContain('Presentasjon i utkast')
         expect(seenByVisitor).not.toHaveProperty('linkedEventId')
 
         expect((await readLinked(interview, both.session)).linkedEvent)
-            .toEqual({ id: draft, kind: 'COMPANY_PRESENTATION', name: 'Presentasjon i utkast' })
+            .toMatchObject({ id: draft, kind: 'COMPANY_PRESENTATION', name: 'Presentasjon i utkast' })
         expect((await readLinked(draft, both.session)).linkedFrom)
-            .toEqual({ id: interview, kind: 'SPEED_INTERVIEW', name: 'Publisert intervju' })
+            .toMatchObject({ id: interview, kind: 'SPEED_INTERVIEW', name: 'Publisert intervju' })
 
         await prisma.event.update({ where: { id: draft }, data: { published: true, canBeViewedBy: 'ALL' } })
         expect((await readLinked(interview, visitor)).linkedEvent?.id).toBe(draft)
@@ -258,7 +258,7 @@ describe('the page of a linked event', () => {
         const draft = await createEvent('SPEED_INTERVIEW', 'Intervju i utkast')
         await link(draft, presentation)
 
-        expect(await readLinked(presentation, visitor)).toEqual({ linkedEvent: null, linkedFrom: null })
+        expect(await readLinked(presentation, visitor)).toMatchObject({ linkedEvent: null, linkedFrom: null })
         expect(JSON.stringify(await read(presentation, visitor))).not.toContain('Intervju i utkast')
     })
 })

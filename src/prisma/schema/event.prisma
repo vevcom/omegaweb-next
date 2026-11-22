@@ -33,6 +33,8 @@ model Event {
   linkedEvent         Event? @relation("EventLink", fields: [linkedEventId], references: [id], onDelete: SetNull)
   linkedEventId       Int?           @unique
   linkedFrom          Event? @relation("EventLink")
+  // Read only while the event is linked: registering then takes a seat on the linked event.
+  requiresLinkedEventSeat Boolean @default(false)
   createdBy           User?          @relation(fields: [createdById], references: [id])
   createdById         Int?
   // The account a paid event is paid into. Payments fail with a clear error until someone

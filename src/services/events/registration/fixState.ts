@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { eventRegistrationQueueOrder } from './constants'
 import { registrationsOfVariant } from './queue'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
+import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Smorekopp } from '@/services/error'
@@ -38,7 +39,9 @@ export type PlaceChange = {
  * places than paid members is refused. Then each quota, in fill order, fills its free places
  * from the quotas after it, nearest first, and then from the waiting list, taking the first in
  * queue order who passes it. Someone taken off the waiting list loses their places on the waiting
- * lists of the other variants, unless the event allows registering for several.
+ * lists of the other variants, unless the event allows registering for several. When the event
+ * requires a seat on a linked event, only one holding it is taken off the waiting list, so one
+ * who has lost it since they queued waits on.
  *
  * On a slotted variant everyone with a place holds a slot of their own, and no one waiting holds
  * one: whoever goes back to the waiting list gives their slot up, and whoever is seated without
@@ -60,7 +63,7 @@ export async function fixVariantPlaces(
             eventId: true,
             registrationType: true,
             slots: { orderBy: { start: 'asc' }, select: { id: true, start: true, end: true } },
-            event: { select: { allowRegistrationInMultipleVariants: true } },
+            event: { select: { allowRegistrationInMultipleVariants: true, ...requiredLinkedEventSelection } },
             quotas: {
                 orderBy: eventQuotaOrder,
                 select: { id: true, places: true, visibility: { include: visibilityIncluder } },
@@ -92,6 +95,17 @@ export async function fixVariantPlaces(
         members: registrations.filter(registration => registration.quotaId === quota.id),
     }))
     const waiting = registrations.filter(registration => registration.state === 'WAITING_LIST')
+    const linkedEventId = requiredLinkedEventIdOf(variant.event)
+    const seatHolders = linkedEventId === null ? null : await holdingSeatOn(
+        tx,
+        linkedEventId,
+        waiting.flatMap(registration => (registration.userId === null ? [] : [registration.userId])),
+    )
+    // One with a place keeps it, and a guest, who can hold no seat, is not held to it. A seat got
+    // back on the linked event while waiting counts from the next change here, since a change to
+    // the linked event fixes no places of its linking event.
+    const maySeat = (registration: Registration) => seatHolders === null || registration.state === 'IN_QUOTA'
+        || registration.userId === null || seatHolders.has(registration.userId)
     const hasPaid = (registration: Registration) =>
         registration.manuallyPaid || registration.ledgerTransactions.length > 0
     const evicted = quotas.flatMap(quota => {
@@ -119,8 +133,8 @@ export async function fixVariantPlaces(
 
     // Sequential by nature: a quota is filled from what the quotas before it left.
     quotas.forEach((quota, index) => {
-        const passes = (registration: Registration) =>
-            checkVisibility(registration.user?.memberships ?? [], quota.visibility)
+        const passes = (registration: Registration) => maySeat(registration)
+            && checkVisibility(registration.user?.memberships ?? [], quota.visibility)
         while (quota.members.length < quota.places) {
             const pools = [...quotas.slice(index + 1).map(lower => lower.members), ...(freeSlots > 0 ? [waiting] : [])]
             const pool = pools.find(candidates => candidates.some(passes))

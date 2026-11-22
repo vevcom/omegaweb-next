@@ -46,6 +46,8 @@ export const eventRegistrationParamsFieldSchemas = z.object({
     kinds: eventParamsFieldSchemas.shape.kinds,
     paidById: z.number().optional(),
     asAdmin: z.boolean(),
+    // The one linked event a refusal for want of a seat may name, the one the registering user was found to see.
+    seenLinkedEventId: z.number().nullable().default(null),
 })
 
 /**

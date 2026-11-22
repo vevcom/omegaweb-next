@@ -31,9 +31,16 @@ beforeEach(() => {
     mockButtons = new Map()
 })
 
-const saved: LinkedEvent = { id: 3, kind: 'COMPANY_PRESENTATION', name: 'Koblet presentasjon' }
-const offered = (event: Pick<LinkableEvent, 'id' | 'name'>): LinkableEvent => ({
-    ...event,
+const saved: LinkedEvent = {
+    id: 3,
+    kind: 'COMPANY_PRESENTATION',
+    name: 'Koblet presentasjon',
+    published: true,
+    takesRegistration: true,
+}
+const offered = ({ id, name }: Pick<LinkableEvent, 'id' | 'name'>): LinkableEvent => ({
+    id,
+    name,
     eventStart: new Date('2027-01-20T15:15:00Z'),
     published: false,
     company: null,
