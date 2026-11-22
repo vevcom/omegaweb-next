@@ -86,7 +86,7 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
     const capabilities = (userId: number | undefined) => ({
         see: ClientCapabilities.bind(ClientCapabilities.under(eventClientCapabilities, 'read'), { authorizerData: access }),
         administer: ClientCapabilities.bind(ClientCapabilities.under(eventClientCapabilities, 'saveSetup'), {
-            authorizerData: { ...access, setsCompany: false },
+            authorizerData: { ...access, setsCompany: false, linksPresentation: null },
         }),
         // Registering yourself, into any quota of the event.
         register: userId === undefined ? null : ClientCapabilities.bind(

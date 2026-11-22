@@ -5,13 +5,15 @@ import EventRegistrationFields from './EventRegistrationFields'
 import EventTagComponent from './EventTag'
 import { Form } from '@/components/Form/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
+import { eventKinds } from '@/services/events/kinds'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { EventAccess } from '@/services/events/types'
 
 /** The body of the setup form, over the tabs of `eventSetupTabs`. */
 export default function EventSetupFields({ members, props }: EventSetupBody) {
     const { Field } = members
-    const { event, access, adminVisibilityKnown, eventTags, committees } = props
+    const { event, access, adminVisibilityKnown, eventTags, committees, companyPresentation, linkable } = props
+    const { linksTo } = eventKinds[event.kind]
 
     return <>
         <Form.Tab tab="about">
@@ -37,6 +39,15 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
             <Form.Section legend="Bedrift">
                 <Field kind="company" name="companyId" label="Bedrift" known={event.company} />
             </Form.Section>
+            {linksTo && <Form.Section legend="Hører til">
+                <Field
+                    kind="linkedEvent"
+                    name="companyPresentationId"
+                    label={eventKinds[linksTo].name}
+                    saved={companyPresentation}
+                    linkable={linkable}
+                />
+            </Form.Section>}
             <Form.Section legend="Kart">
                 <Field kind="locationMap" name="locationMap" label="Kart" />
             </Form.Section>

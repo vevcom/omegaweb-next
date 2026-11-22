@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
 import { eventContract, eventInternalContract } from './contract'
-import { assertSeenThroughQuotas, readEventAccess, setsCompany } from './access'
+import { assertSeenThroughQuotas, linksPresentation, readEventAccess, setsCompany } from './access'
 import { eventSetupCheckedOf } from './setupDraft'
 import { registrationQueueTransaction } from './registration/constants'
 import { lockEvent, registrationsOfEvent } from './registration/queue'
@@ -9,10 +9,13 @@ import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
 import {
     eventCompanySelection,
+    eventLinkOmitted,
     eventListSelection,
     eventQuotaOrder,
     eventVariantOrder,
     eventVariantSummarySelection,
+    linkableEventSelection,
+    linkedEventSelection,
 } from './constants'
 import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
@@ -44,8 +47,8 @@ import { implementVisibilityRead, toMatrix, visibilityIncluder } from '@/service
 import type { PromotedRegistration } from './registration/fixState'
 import type { VariantStatistics } from './statistics'
 import type { SlotChange } from './slots/types'
-import type { Event, EventTag, Prisma } from '@/prisma-generated-pn-types'
-import type { EventExpanded } from './types'
+import type { Event, EventKind, EventTag, Prisma } from '@/prisma-generated-pn-types'
+import type { EventExpanded, LinkableEvent, LinkedEvent } from './types'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
@@ -83,6 +86,7 @@ const read = defineOperation(eventContract.read, {
                 id: params.id,
                 kind: { in: params.kinds },
             },
+            omit: eventLinkOmitted,
             include: {
                 locationMap: true,
                 coverImage: {
@@ -147,6 +151,11 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
         if ((data.eventStart ?? event.eventStart) > (data.eventEnd ?? event.eventEnd)) {
             throw new ServiceError('BAD PARAMETERS', 'Arrangementet må jo starte før det slutter')
         }
+        if (typeof data.companyPresentationId === 'number' && data.companyPresentationId !== event.companyPresentationId) {
+            // Under the presentation's lock, so that of two linking one presentation at once the second is refused here.
+            await lockEvent(prisma, data.companyPresentationId)
+            await assertLinkable(prisma, event.kind, data.companyPresentationId)
+        }
 
         let mapUpdate: Prisma.EventLocationMapUpdateOneWithoutEventNestedInput | undefined
         if (locationMap) {
@@ -158,6 +167,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
 
         const updatedEvent = await prisma.event.update({
             where: { id: params.id },
+            omit: eventLinkOmitted,
             data: {
                 ...data,
                 locationMap: mapUpdate,
@@ -224,6 +234,7 @@ const connectToLedgerAccount = defineOperation(eventContract.connectToLedgerAcco
 
         return await prisma.event.update({
             where: { id: params.id },
+            omit: eventLinkOmitted,
             data: { ledgerAccountId: data.ledgerAccountId },
         })
     },
@@ -420,6 +431,54 @@ export const eventOperations = {
 
     read,
 
+    /**
+     * The event linked to this one, on the side it stands: the presentation of a speed interview, or
+     * the speed interview of a presentation. One the session may not see is given as none, so that a
+     * draft is not given away by the event linked to it.
+     */
+    readLinked: defineOperation(eventContract.readLinked, {
+        read: true,
+        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        operation: async ({ prisma, params }, prismaWhereFilter): Promise<{
+            companyPresentation: LinkedEvent | null,
+            speedInterview: LinkedEvent | null,
+        }> => {
+            const linked = (side: Prisma.EventWhereInput) => prisma.event.findFirst({
+                where: { AND: [side, prismaWhereFilter ?? {}] },
+                select: linkedEventSelection,
+            })
+            return {
+                companyPresentation: await linked({ speedInterview: { id: params.id } }),
+                speedInterview: await linked({ companyPresentationId: params.id }),
+            }
+        },
+    }),
+
+    /**
+     * The events the event may be linked to: of the kind it links to, not ended, and with no other
+     * event linked to them. Only those the session administrates, since linking takes that.
+     */
+    readLinkable: defineOperation(eventContract.readLinkable, {
+        read: true,
+        operation: async ({ prisma, params }, prismaWhereFilter): Promise<LinkableEvent[]> => {
+            const { kind } = await prisma.event.findUniqueOrThrow({ where: { id: params.id }, select: { kind: true } })
+            const { linksTo } = eventKinds[kind]
+            if (!linksTo) return []
+            return await prisma.event.findMany({
+                where: {
+                    kind: linksTo,
+                    eventEnd: { gte: new Date() },
+                    AND: [
+                        { OR: [{ speedInterview: { is: null } }, { speedInterview: { id: params.id } }] },
+                        prismaWhereFilter ?? {},
+                    ],
+                },
+                orderBy: [{ eventStart: 'asc' }, { id: 'asc' }],
+                select: linkableEventSelection,
+            })
+        },
+    }),
+
     readManyCurrent: defineOperation(eventContract.readManyCurrent, {
         read: true,
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
@@ -543,6 +602,7 @@ export const eventOperations = {
         authorizerData: async ({ params, data, prisma }) => ({
             ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
             setsCompany: await setsCompany(prisma, data.companyId, params.id),
+            linksPresentation: await linksPresentation(prisma, data.companyPresentationId),
         }),
         transaction: 'OPENS',
         operation: async ({
@@ -646,7 +706,7 @@ export const eventOperations = {
                 where: { id: params.id, published: !data.published },
                 data: { published: data.published },
             })
-            const event = await prisma.event.findUniqueOrThrow({ where: { id: params.id } })
+            const event = await prisma.event.findUniqueOrThrow({ where: { id: params.id }, omit: eventLinkOmitted })
 
             if (data.published && flipped) {
                 await eventNotificationOperations.internal.createOwnNotification.internalCall({
@@ -948,6 +1008,21 @@ async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eve
             + 'og gjør så endringene dine på nytt.'
         )
     }
+}
+
+/**
+ * Refuses a link but from an event of a kind that links to another, to an event of that kind, and
+ * to one that has an event linked to it already.
+ */
+async function assertLinkable(prisma: PrismaPossibleTransaction<false>, kind: EventKind, linkedId: number) {
+    const linked = await prisma.event.findUniqueOrThrow({
+        where: { id: linkedId },
+        select: { kind: true, speedInterview: { select: { id: true } } },
+    })
+    if (eventKinds[kind].linksTo !== linked.kind) {
+        throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kobles til en bedriftspresentasjon.')
+    }
+    if (linked.speedInterview) throw new ServiceError('DUPLICATE', 'Bedriftspresentasjonen har allerede et speedintervju.')
 }
 
 async function assertGroupAccount(prisma: PrismaPossibleTransaction<false>, ledgerAccountId: number) {

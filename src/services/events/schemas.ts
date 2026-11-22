@@ -19,6 +19,8 @@ export const eventDataFieldSchemas = z.object({
     // The committee hosting the event, shown on its page.
     hostedByCommitteeId: z.number().int().nullable().optional(),
     companyId: z.number().int().nullable().optional(),
+    // The company presentation a speed interview belongs to. See `linksTo` in kinds.ts.
+    companyPresentationId: z.number().int().nullable().optional(),
     // The account a paid event is paid into. Linked apart from the rest of the event (see
     // connectToLedgerAccount), since linking an account takes access to that account.
     ledgerAccountId: z.number().int(),
@@ -119,6 +121,7 @@ export const eventFields = {
 
 export const eventSetupFields = {
     ...eventFields,
+    companyPresentationId: true,
     notifyAboutChange: true,
     variants: true,
     adminRequirements: true,

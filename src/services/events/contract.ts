@@ -1,4 +1,12 @@
-import { canSeeEvent, eventAdminLevel, mayPutCompany, visibleEvents } from './auth'
+import {
+    administeredEvents,
+    canSeeEvent,
+    eventAdminLevel,
+    mayLinkPresentation,
+    mayPutCompany,
+    visibleEvents,
+    withEventsSeen,
+} from './auth'
 import {
     bindingRegistrationMessage,
     bindingRegistrationRefiner,
@@ -53,6 +61,15 @@ export const eventContract = defineContract('events', {
         params: eventParamsFieldSchemas.pick({ id: true, kinds: true }).partial({ kinds: true }),
         authorizer: canSeeEvent,
     },
+    readLinked: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: withEventsSeen.allOf(canSeeEvent),
+    },
+    // Lists the events the session administrates, which are those it may link to.
+    readLinkable: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: administeredEvents,
+    },
     readStatistics: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         authorizer: eventAdminLevel,
@@ -64,7 +81,7 @@ export const eventContract = defineContract('events', {
     saveSetup: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         data: eventDataFieldSchemas.pick(eventSetupFields).partial(),
-        authorizer: Require.allOf(eventAdminLevel, mayPutCompany),
+        authorizer: Require.allOf(eventAdminLevel, mayPutCompany, mayLinkPresentation),
     },
     setPublished: {
         params: eventParamsFieldSchemas.pick({ id: true }),
@@ -115,6 +132,10 @@ export const eventInternalContract = defineSubContract('eventsInternal', {
     readAccess: { params: eventParamsFieldSchemas.pick({ id: true }) },
     updateFields: {
         params: eventParamsFieldSchemas.pick({ id: true }),
-        data: eventInternalDataFieldSchemas.pick({ ...eventFields, notifyAboutChange: true }).partial(),
+        data: eventInternalDataFieldSchemas.pick({
+            ...eventFields,
+            companyPresentationId: true,
+            notifyAboutChange: true,
+        }).partial(),
     },
 })

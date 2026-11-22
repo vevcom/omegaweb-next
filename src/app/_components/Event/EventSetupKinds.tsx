@@ -1,6 +1,7 @@
 'use client'
 import EventLocationInput from './EventLocationInput'
 import EventSlotPlacing from './EventSlotPlacing'
+import LinkedEventPicker from './LinkedEventPicker'
 import { eventAdminVisibility, eventQuotaVisibility } from './eventVisibility'
 import { newFirstVariantSetup, newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
@@ -12,6 +13,7 @@ import { dateOfInputValue } from '@/lib/dates/dateInputValue'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { LocationMapInput } from './EventLocationInput'
+import type { LinkedEventPickerProps } from './LinkedEventPicker'
 import type { CompanyPickerProps } from '@/components/Company/CompanyPicker'
 import type { FirstVariantSetup } from '@/services/events/firstSetup'
 import type { VariantSetup } from '@/services/events/setupDraft'
@@ -55,6 +57,20 @@ export const eventSetupKinds = {
             picked={typeof field.value === 'number' ? field.value : null}
             onPick={companyId => {
                 field.set(companyId)
+                field.leave()
+            }}
+        />,
+    ),
+    // Undefined leaves the link as it is saved, and null takes it away. A pick or a removal leaves the field.
+    linkedEvent: Form.defineKind.controlled<{ writes: number | null | undefined, props: LinkedEventPickerProps }>(
+        undefined,
+        ({ label, field, saved, linkable }) => <LinkedEventPicker
+            label={label}
+            saved={saved}
+            linkable={linkable}
+            picked={typeof field.value === 'number' || field.value === null ? field.value : undefined}
+            onPick={eventId => {
+                field.set(eventId)
                 field.leave()
             }}
         />,
