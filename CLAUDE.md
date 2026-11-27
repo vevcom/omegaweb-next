@@ -125,7 +125,7 @@ export const fooCapabilities = defineCapabilities(fooContract, {
 - **`defineOperation(entry, { authorizerData?, operation })`** makes the operation of an entry. Its schemas and its authorizer are the entry's, so it cannot run another authorizer than its own. `authorizerData` returns the data the authorizer still needs, and may read the database. Leaving it out is a type error when the authorizer needs data, and so is giving it when the authorizer needs none. It may return more than the authorizer needs, but never a `session`. `transaction` is the flag above, and gives `operation` the client it says. It reads the retry guard from the entry, see [Concurrency](#concurrency).
 - **A key holds an entry or a group**, and a group holds entries or groups, to any depth, so the leaves are always entries: `defineContract('revueFrontpage', { mainRevueInfo: { read: { authorizer }, article: articleContract.implement({ ... }) } })`. A part an entry does not take is refused at any depth, and an authorizer written in an entry with a check of its own, such as `Require.filter(...)`, keeps the type of its data there as on the contract itself. Below the contract's top no group is keyed as a part of an entry or of a capability, `authorizer`, `params`, `data`, `softCheck`, `implementationParams`, `action` or `name`: such a key takes the part alone, and `action` nothing. The operations and the capabilities have the same shape: `revueFrontpageOperations.mainRevueInfo.article.sections.update`.
 - **`defineCapabilities(contract, actions)`** joins the contract with its actions, by key, through its groups. An action made from another entry, from another contract or from no entry is a type error, also when the two contracts' entries are the very same. The result has every key of the contract, each with `params`, `data`, `authorizer` and `action`, which is `undefined` for an operation given no action.
-- A service's `contract.ts` is imported by the service's own files and by its capabilities file under `_capabilities`, and by nothing else, except a sub-contract, which the contracts that implement it import too. See [Sub-operations, ownership checks and internal calls](#sub-operations-ownership-checks-and-internal-calls). The frontend imports from `@/capabilities/...` and hands a capability whole to what opens it: `Submitter.fromCapability`, and `serverPage`, `serverLayout`, `runCapabilities` and `runCapability` for its authorizer alone, as `{ capability, authorizerData }`. A nav item takes them the same way, see [Capabilities](#capabilities). `useAction`, `useAllowed` and `Paging.fromCapability` take its client capability instead, stepped down to in the service's `clientCapabilities.ts`, see [Form Handling](#form-handling). Nothing else reads a capability's `authorizer`, `action` or schemas, which ESLint refuses in `src` on a name ending in `Capabilities`, as `fooCapabilities.update.authorizer`, and nothing hands its authorizer out bare. What decides one reads its authorizer through `authorizerOfRequest` in `capabilities.ts`, which checks no types, so ESLint refuses importing it outside `hooks/capabilities/decidedCapability.ts` and `navDef.ts`, and `authorizerDecided`, `useAuthorizerDecided` and `useVerdict` of `decidedCapability.ts`, which decide whatever `{ authorizer }` they are given, outside the hooks and `Form/`. A paging reads its pages through the capability of the read, see [Paging](#paging).
+- A service's `contract.ts` is imported by the service's own files and by its capabilities file under `_capabilities`, and by nothing else, except a sub-contract, which the contracts that implement it import too. See [Sub-operations, ownership checks and internal calls](#sub-operations-ownership-checks-and-internal-calls). The frontend imports from `@/capabilities/...` and hands a capability whole to what opens it: `Submitter.fromCapability`, and `serverPage`, `serverLayout`, `Suspendful`, `runCapabilities` and `runCapability` for its authorizer alone, as `{ capability, authorizerData }`. A nav item takes them the same way, see [Capabilities](#capabilities). `useAction`, `useAllowed` and `Paging.fromCapability` take its client capability instead, stepped down to in the service's `clientCapabilities.ts`, see [Form Handling](#form-handling). Nothing else reads a capability's `authorizer`, `action` or schemas, which ESLint refuses in `src` on a name ending in `Capabilities`, as `fooCapabilities.update.authorizer`, and nothing hands its authorizer out bare. What decides one reads its authorizer through `authorizerOfRequest` in `capabilities.ts`, which checks no types, so ESLint refuses importing it outside `hooks/capabilities/decidedCapability.ts` and `navDef.ts`, and `authorizerDecided`, `useAuthorizerDecided` and `useVerdict` of `decidedCapability.ts`, which decide whatever `{ authorizer }` they are given, outside the hooks and `Form/`. A paging reads its pages through the capability of the read, see [Paging](#paging).
 
 ### Authorizers
 
@@ -465,9 +465,78 @@ A layout needs it even when every page under it uses `serverPage`: an error thro
 
 The root layout is the exception. It renders the document itself, so it has nothing to show an error view in. It uses `withPageSession` and wraps every read in `withFallback`.
 
+#### Sections of a page: `Suspendful`
+
+A section of a page that loads on its own is a `Suspendful` from `@/app/Suspendful`. It is `serverPage` in component form: it loads the section with an operation and renders it behind a Suspense boundary of its own, so the page around it is sent without waiting for it. The example below is trimmed from `src/app/(omegaweb)/admin/accounts/[accountId]/page.tsx`, where it stands in the page's own `render`:
+
+```tsx
+<Suspendful
+    operation={async ({ session }) => ({
+        allGroups: flattenExpandedGroups(
+            await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+        ),
+    })}
+    section={LedgerAccountGroupsCard}
+    props={{
+        ledgerAccountId: ledgerAccount.id,
+        ownership: ledgerAccount.ownership,
+        groupIds: ledgerAccount.groupIds,
+        allowed: { changeGroups: allowed.changeGroups },
+    }}
+/>
+```
+
+- A page or a layout places it, with the page's data in scope. Shared components stay synchronous and take data: a card does not load for itself, the page that places it wraps it in a `Suspendful`. A client component cannot render one, but can be handed one as `children`.
+- The page's own `operation` keeps what decides the page: the thing itself, access, the title and the main content. A section is a card or the like with a read of its own that the page is still a page without. One whose read is fast arrives with the page and shows no skeleton. A section does not set the page's title.
+- `operation` runs in a service context seeded with the request's session, and receives the `session`.
+- `section` is a component with its skeleton, made by `componentWithSkeleton`, see below. Its skeleton is the fallback, `props` is what is known before the read, and `operation` returns the component's read props. Where what it returns holds a key of `props`, `props` win. What the user may do in it is the page's to say: the page hands its own `allowed` on in `props`, as above.
+- A section that is not one such component is given with `fallback` and `render` instead of `section` and `props`. `fallback` is a skeleton in the section's own size, since a smaller one moves the page when the section arrives. `capabilities` are declared as on `serverPage`, each a capability with the data its authorizer needs, and `render` receives `data`, `allowed` and `session`, see [Capabilities](#capabilities).
+- `params` is optional: what the operation reads by, such as a filter or a page number. The operation receives it, and it is the boundary's key, so the fallback shows again when it changes. It is an object or left out, so a filter that may not be set is `params={{ filter }}`. On a page with a filter, the section that reads by it has `params`. A slower section without `params` on the same page holds the navigation back, so such a page gives every slow section `params` or keeps the slow ones off it.
+- `router.refresh()`, which is what a form with `refreshOnSuccess` does, loads every section again without showing a fallback, but one whose boundary has caught a bug stays an error until its own button is pressed.
+- The page is already sent when a section fails. `errors` says what a service error thrown by `operation` or `render` becomes, by its code: `'hide'` leaves the section out, and `'show'` shows the error where the section would have been, in the fallback's shape with a button that loads it again. It says what `actionErrorText` gives of the service error's failed return, see [Actions in client components](#actions-in-client-components). `NOT FOUND`, `UNAUTHENTICATED` and `UNAUTHORIZED` are hidden unless `errors` says otherwise, and every other code is shown. A bug is caught by the section's own boundary, which shows the text of `UNKNOWN ERROR` in the same shape, and the rest of the page stands. So is a service error thrown by a section's component or by a component under `render`, which `errors` does not reach.
+- `notFound()` and a redirect are not caught by a section. They act on the whole page, after it has shown. So a section's operation does not call them, nor a helper that does, such as `siteRedirect`.
+- A hidden section leaves a hole that closes, which moves the page. A section that is often not for the visitor is not placed for them: the page checks with its `allowed` first.
+- `errors={{ UNAUTHENTICATED: 'login' }}` sends a visitor who is not logged in to the login, but only after the page has shown for as long as the section took to load. No page uses it. A page that needs a login says so in its own `operation`, which redirects before anything shows.
+- A pop-up or a hidden tab does not make a section lazy: it loads with the page and holds the response open.
+
+#### A component with its skeleton: `componentWithSkeleton`
+
+`componentWithSkeleton` from `@/app/componentWithSkeleton` makes a component and its skeleton from one body, so the skeleton is the component with blocks where the read data goes. The example below is trimmed from `src/app/_components/Ledger/Accounts/LedgerAccountTransactionSummaryCard.tsx`:
+
+```tsx
+type Known = { accountId: number, transactionsHref?: AppHref }
+type Read = { transactions: ExpandedLedgerTransaction[] }
+
+export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read>(
+    ({ accountId, transactionsHref, loaded, Skeleton, transactions }) => (
+        <Card>
+            <h2>Transaksjoner</h2>
+            <LedgerTransactionTable>
+                {loaded ? transactions.map(transaction => (
+                    <LedgerTransactionRow key={transaction.id} accountId={accountId} transaction={transaction} />
+                )) : Array.from({ length: transactionSummarySize }, (_, row) => (
+                    <tr key={row}>
+                        <td colSpan={5}><Skeleton className="h-lh w-full" /></td>
+                    </tr>
+                ))}
+            </LedgerTransactionTable>
+            {transactionsHref && <ButtonLink href={transactionsHref}>Se alle transaksjoner</ButtonLink>}
+        </Card>
+    )
+)
+```
+
+- `Known` is what is known before the read, and `Read` is what is read. The two share no key. The body gets both in one props object, with `loaded` and `Skeleton`. With `loaded: true` the read props are there and `Skeleton` is `null`. With `loaded: false` the read props are not there, and `Skeleton` is the block from `@/components/UI/Skeleton`. The compiler refuses read data where `loaded` is false, and the block where it is true.
+- The block has no size of its own. Its `className` gives it the size of what it stands for, and `h-lh` is one line of the text size it is given. Its colour is the text colour of the surface it stands on, faded.
+- What the page already knows of the section's size goes in `props`, as the account's `groupIds` do above. What only the read can tell, such as the number of rows, the body guesses.
+- The body is plain markup: no hooks, not async, in a file without `'use client'`. The module is server-only, so a `'use client'` file that calls it does not build. A part that needs a hook is a client component of its own, which the loaded branch renders and hands the data.
+- The loading branch of the body must not fail. A `Suspendful` makes the skeleton where the page places the section, outside the section's boundary, so a bug there takes the page and not the section.
+- The result is one object. A `Suspendful` takes it whole as `section`. A server component that has the data already renders `.Component`, as in `<LedgerAccountTransactionSummary.Component accountId={accountId} transactions={transactions} />`.
+- A client component cannot import a card made with it, since the module is server-only. A card that a client component renders is a plain component that takes its data, and a section of it is given with `fallback` and `render`.
+
 #### Other server components: `withPageSession`
 
-Server components rendered inside a page, such as cards or sections, wrap their operation calls in `withPageSession(async session => ...)` from `@/app/ServerPage`. This sets up the same service context. Errors are not handled there. Wrap calls in `withFallback`, catch them with `handleServiceError`, or let them reach the error boundary.
+A server component that is neither a page, a layout nor a section of a page wraps its operation calls in `withPageSession(async session => ...)` from `@/app/ServerPage`, as the footer and the root layout do. This sets up the same service context. Errors are not handled there. Wrap calls in `withFallback`, catch them with `handleServiceError`, or let them reach the error boundary. A section of a page is a `Suspendful`, which handles them. The sections that are not yet moved to it still use `withPageSession`.
 
 #### Actions in client components
 
@@ -479,7 +548,7 @@ An action takes what its entry takes: `action()` for no schema, `action({ params
 - `actionErrorMessages(failed)`, beside it: the messages, each with the `path` it names, for what places them itself, as a form does at its fields.
 - `<ActionErrorMessage failed={failed} />` from `@/components/ActionErrorMessage/ActionErrorMessage`: the text in the colour of a form's general error, for a component that keeps the failed return in its state. It is no live region, so what stands around it carries the `role`.
 
-They give the action's own messages, and the text of its error code (`getDefaultErrorMessage(failed)`) where it gave none, so no caller writes a fallback sentence or reads `.error` or `.errorCode` to make a text. Of `UNAUTHENTICATED` they give the code's text always, so one who is not signed in reads the same sentence whether the browser or the server refused. A caller may still branch on `errorCode`. Where something threw and there is no failed return, `createActionError('UNKNOWN ERROR')` makes one, as a form does of a `Step` that throws and `ServiceErrorView` of the service error it is given. Three places hold no failed return and say a sentence of their own: `QrCodeReader` of a scan that throws, and `ImageCollectionList` and `CmsImageEditor` of `ClientData`'s status, which keeps the error code alone.
+They give the action's own messages, and the text of its error code (`getDefaultErrorMessage(failed)`) where it gave none, so no caller writes a fallback sentence or reads `.error` or `.errorCode` to make a text. Of `UNAUTHENTICATED` they give the code's text always, so one who is not signed in reads the same sentence whether the browser or the server refused. A caller may still branch on `errorCode`. Where something threw and there is no failed return, `createActionError('UNKNOWN ERROR')` makes one, as a form does of a `Step` that throws, `ServiceErrorView` of the service error it is given, and a `Suspendful` of the service error of its section and, with `UNKNOWN ERROR`, of a bug in it. Three places hold no failed return and say a sentence of their own: `QrCodeReader` of a scan that throws, and `ImageCollectionList` and `CmsImageEditor` of `ClientData`'s status, which keeps the error code alone.
 
 ### Authorization in Client Components
 

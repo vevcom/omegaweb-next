@@ -1,13 +1,21 @@
-import LedgerAccountGroupsCard from '@/components/Ledger/Accounts/LedgerAccountGroupsCard'
+import { LedgerAccountGroupsCard } from '@/components/Ledger/Accounts/LedgerAccountGroupsCard'
 import EditLedgerAccountDetailsForm from '@/components/Ledger/Accounts/EditLedgerAccountDetailsForm'
 import PopUp from '@/components/PopUp/PopUp'
 import LedgerAccountOverview from '@/components/Ledger/Accounts/LedgerAccountOverviewCard'
-import LedgerAccountTransactionSummary from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
+import {
+    LedgerAccountTransactionSummary,
+    transactionSummarySize,
+} from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
+import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
+import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
 import { serverPage } from '@/app/ServerPage'
+import { Suspendful } from '@/app/Suspendful'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
@@ -22,9 +30,11 @@ const { page, generateMetadata } = serverPage({
             notFound()
         }
 
-        return ledgerAccountOperations.read({ params: { ledgerAccountId: accountId } })
+        const ledgerAccount = await ledgerAccountOperations.read({ params: { ledgerAccountId: accountId } })
+        const balance = await ledgerAccountOperations.calculateBalance({ params: { ledgerAccountId: accountId } })
+        return { ledgerAccount, balance }
     },
-    capabilities: (ledgerAccount, session) => ({
+    capabilities: ({ ledgerAccount }, session) => ({
         update: {
             capability: ledgerAccountCapabilities.update,
             authorizerData: { accounts: [ledgerAccount.ownership] },
@@ -51,7 +61,7 @@ const { page, generateMetadata } = serverPage({
             }
             : { capability: ledgerAccountCapabilities.update, authorizerData: { accounts: [ledgerAccount.ownership] } },
     }),
-    render: ({ data: ledgerAccount, allowed }) => (
+    render: ({ data: { ledgerAccount, balance }, allowed }) => (
         <div className="flex flex-col gap-2">
             {ledgerAccount.type === 'GROUP' && allowed.update.authorized && (
                 <PopUp
@@ -70,23 +80,45 @@ const { page, generateMetadata } = serverPage({
                 </PopUp>
             )}
             {ledgerAccount.type === 'GROUP' && (
-                <LedgerAccountGroupsCard
-                    ledgerAccountId={ledgerAccount.id}
-                    ownership={ledgerAccount.ownership}
-                    groupIds={ledgerAccount.groupIds}
-                    allowed={{ changeGroups: allowed.changeGroups }}
+                <Suspendful
+                    operation={async ({ session }) => ({
+                        allGroups: flattenExpandedGroups(
+                            await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+                        ),
+                    })}
+                    section={LedgerAccountGroupsCard}
+                    props={{
+                        ledgerAccountId: ledgerAccount.id,
+                        ownership: ledgerAccount.ownership,
+                        groupIds: ledgerAccount.groupIds,
+                        allowed: { changeGroups: allowed.changeGroups },
+                    }}
                 />
             )}
             <LedgerAccountOverview
                 ledgerAccount={ledgerAccount}
+                balance={balance}
                 depositPaymentMethods={['MANUAL']}
                 allowed={allowed}
                 showFees
             />
             {/* Add link to products overview */}
-            <LedgerAccountTransactionSummary
-                accountId={ledgerAccount.id}
-                transactionsHref={appHref(`/admin/accounts/${ledgerAccount.id}/transactions`)}
+            <Suspendful
+                operation={async () => ({
+                    transactions: await ledgerTransactionOperations.readPage({
+                        params: {
+                            paging: {
+                                page: { page: 0, pageSize: transactionSummarySize, cursor: null },
+                                details: { accountId: ledgerAccount.id },
+                            },
+                        },
+                    }),
+                })}
+                section={LedgerAccountTransactionSummary}
+                props={{
+                    accountId: ledgerAccount.id,
+                    transactionsHref: appHref(`/admin/accounts/${ledgerAccount.id}/transactions`),
+                }}
             />
         </div>
     ),
