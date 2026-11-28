@@ -1,11 +1,15 @@
 import EditNews from './EditNews'
+import NewsVisibilityAdmin from './NewsVisibilityAdmin'
 import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
+import { newsCapabilities } from '@/capabilities/news/capabilities'
 import CurrentNews from '@/app/(omegaweb)/news/CurrentNews'
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { newsOperations } from '@/services/news/operations'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -27,10 +31,34 @@ const { page, generateMetadata } = serverPage({
 
         return { news, doubleLevelVisibility }
     },
+    capabilities: ({ doubleLevelVisibility }) => ({
+        updateRegularVisibility: {
+            capability: newsCapabilities.visibility.updateRegularLevel,
+            authorizerData: { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY },
+        },
+        updateAdminVisibility: {
+            capability: newsCapabilities.visibility.updateAdminLevel,
+            authorizerData: { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY },
+        },
+    }),
     metadata: (data) => ({ title: data.news.article.name }),
-    render: ({ data }) => {
+    render: ({ data, allowed }) => {
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
+
+        // The editors are bound to doubleLevelVisibility rather than its fallback on purpose:
+        // saving the fallback would overwrite the real requirements with fabricated ones.
+        const visibilityEditors = doubleLevelVisibility && (
+            <WithGroups
+                when={allowed.updateRegularVisibility.authorized || allowed.updateAdminVisibility.authorized}
+                fallback={<Skeleton className="
+                    h-[28rem] w-full
+                    max-mobile:h-[35rem]
+                " />}
+            >
+                <NewsVisibilityAdmin news={news} doubleLevelVisibility={doubleLevelVisibility} />
+            </WithGroups>
+        )
 
         return (
             <div className="flex flex-col gap-2">
@@ -47,7 +75,11 @@ const { page, generateMetadata } = serverPage({
                 />
                 <div className="bg-base-100 rounded-b-round border-t border-t-base-300">
                     <SlideInOnView>
-                        <EditNews news={news} doubleLevelVisibility={doubleLevelVisibility}>
+                        <EditNews
+                            news={news}
+                            doubleLevelVisibility={doubleLevelVisibility}
+                            visibilityEditors={visibilityEditors}
+                        >
                             <div className="
                                 bg-base-100 rounded-b-round overflow-y-auto flex flex-col p-4 min-h-[80px]
                                 [&>div>*]:flex-[0_0_min(75%,300px)]

@@ -1,4 +1,4 @@
-import MakeNewCollection from './MakeNewCollection'
+import MakeNewCollection, { CreateImageCollectionSubmitter } from './MakeNewCollection'
 import ImageCollectionList from './ImageCollectionList'
 import ToggleShowAdminCollections from './ToggleShowAdminCollections'
 import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
@@ -6,12 +6,18 @@ import { Paging } from '@/contexts/paging/Paging'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
 import { readSpecialCollections } from '@/components/Image/Collection/readSpecialCollections'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { Form } from '@/components/Form/Form'
+import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const pageSize = 12
+const makeNewCollectionPopUpKey = 'MakeNewCollection'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ searchParams }: PageOperationArgs) => {
@@ -37,9 +43,25 @@ const { page, generateMetadata } = serverPage({
 
         return { collections, specialCollections, details, showOnlyCollectionsSessionAdministrates }
     },
+    capabilities: () => ({
+        createCollection: { capability: dynamicImageCapabilities.createCollection },
+    }),
     metadata: () => ({ title: 'Fotogalleri' }),
-    render: ({ data }) => (
-        <PageWrapper headerItem={<MakeNewCollection />}>
+    render: ({ data, allowed }) => (
+        <PageWrapper headerItem={
+            <Form.Allowed submitter={CreateImageCollectionSubmitter}>
+                <AddHeaderItemPopUp popUpKey={makeNewCollectionPopUpKey}>
+                    <div className="mobile:min-w-[546px]">
+                        <WithGroups
+                            when={allowed.createCollection.authorized}
+                            fallback={<Skeleton className="h-[30rem] w-full" />}
+                        >
+                            <MakeNewCollection popUpKey={makeNewCollectionPopUpKey} />
+                        </WithGroups>
+                    </div>
+                </AddHeaderItemPopUp>
+            </Form.Allowed>
+        }>
             <Paging.Provider
                 paging={Paging.bind(DynamicImageCollectionPaging, {
                     authorizerData: { onlyAdministrated: data.showOnlyCollectionsSessionAdministrates },

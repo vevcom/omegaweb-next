@@ -13,8 +13,8 @@ import type { ExpandedGroup, ExpandedGroupsOfAllTypes } from './types'
 
 /**
  * Each group type's own expanded read. This is the only place that knows about every group type at
- * once - it exists so that the client side group cache can be filled in a single call, without
- * reintroducing a read across all groups.
+ * once - it exists so that a page can read every group in a single call, without reintroducing a
+ * read across all groups.
  */
 const groupTypeExpandedReads = {
     CLASS: classOperations.readExpanded,

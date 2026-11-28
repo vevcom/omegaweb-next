@@ -12,6 +12,8 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { groupTypesConfig } from '@/services/groups/constants'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -70,12 +72,14 @@ const { page, generateMetadata } = serverPage({
             {subGroup && !subGroup.pensioned && (
                 <section className={sectionClassName}>
                     <h2>Medlemmer</h2>
-                    <ManageRevueSubGroupMembers
-                        groupId={subGroup.id}
-                        pensioned={subGroup.pensioned}
-                        groupOrder={subGroup.order}
-                        orders={groupMembersByOrder(members, subGroup.order)}
-                    />
+                    <WithGroups fallback={<Skeleton className="h-80 w-full" />}>
+                        <ManageRevueSubGroupMembers
+                            groupId={subGroup.id}
+                            pensioned={subGroup.pensioned}
+                            groupOrder={subGroup.order}
+                            orders={groupMembersByOrder(members, subGroup.order)}
+                        />
+                    </WithGroups>
                 </section>
             )}
 

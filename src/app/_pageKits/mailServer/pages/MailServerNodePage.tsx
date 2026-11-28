@@ -17,6 +17,7 @@ import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
+import GroupsProvider from '@/contexts/Groups'
 import { notFound } from 'next/navigation'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
@@ -74,7 +75,6 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
             filter === 'alias' ? aliasMailAddressOperations.read({ implementationParams: { id } }) : null,
         ])
 
-        const groups = flattenExpandedGroups(allGroupTypes)
         const domains = filter === 'alias' ? validMailAddressDomains() : []
 
         const viewerId = session.user?.id
@@ -82,13 +82,15 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
             .filter(membership => membership.active && membership.admin)
             .map(membership => membership.groupId)
 
-        return { filter, id, results, mailOptions, groups, domains, owners, mailAddress, viewerId, ledGroupIds }
+        return { filter, id, results, mailOptions, allGroupTypes, domains, owners, mailAddress, viewerId, ledGroupIds }
     },
     metadata: ({ filter, id, results }) => ({
         title: focusedLabel(filter, id, results) ?? typeDisplayNames[filter],
     }),
     render: ({ data }) => {
-        const { filter, id, results, mailOptions, groups, domains, owners, mailAddress, viewerId, ledGroupIds } = data
+        const {
+            filter, id, results, mailOptions, allGroupTypes, domains, owners, mailAddress, viewerId, ledGroupIds,
+        } = data
 
         return <PageWrapper>
             <div className="p-4 flex flex-col gap-4">
@@ -99,45 +101,47 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
 
                 <MailFlow config={config} filter={filter} id={id} data={results} owners={owners} />
 
-                <div className="flex flex-row flex-wrap items-start gap-4">
-                    {filter === 'mailingList' && <EditMailingList
-                        config={config}
-                        id={id}
-                        data={results}
-                        mailaliases={mailOptions.alias}
-                        mailAddressExternal={mailOptions.mailaddressExternal}
-                        groups={groups}
-                        owners={owners}
-                        viewerId={viewerId}
-                        ledGroupIds={ledGroupIds}
-                    />}
-                    {filter === 'alias' && mailAddress && <EditMailAlias
-                        config={config}
-                        id={id}
-                        data={results}
-                        mailAddress={mailAddress}
-                        mailingLists={mailOptions.mailingList}
-                        domains={domains}
-                        owners={owners}
-                        mailboxes={mailboxesAreAvailable}
-                    />}
-                    {filter === 'mailaddressExternal' && <EditMailAddressExternal
-                        config={config}
-                        id={id}
-                        data={results}
-                        mailingLists={mailOptions.mailingList}
-                    />}
-                    {filter === 'user' && <EditUser
-                        id={id}
-                        data={results}
-                        mailingLists={mailOptions.mailingList}
-                    />}
-                    {filter === 'group' && <EditGroup
-                        id={id}
-                        data={results}
-                        mailingLists={mailOptions.mailingList}
-                    />}
-                </div>
+                <GroupsProvider groups={allGroupTypes}>
+                    <div className="flex flex-row flex-wrap items-start gap-4">
+                        {filter === 'mailingList' && <EditMailingList
+                            config={config}
+                            id={id}
+                            data={results}
+                            mailaliases={mailOptions.alias}
+                            mailAddressExternal={mailOptions.mailaddressExternal}
+                            groups={flattenExpandedGroups(allGroupTypes)}
+                            owners={owners}
+                            viewerId={viewerId}
+                            ledGroupIds={ledGroupIds}
+                        />}
+                        {filter === 'alias' && mailAddress && <EditMailAlias
+                            config={config}
+                            id={id}
+                            data={results}
+                            mailAddress={mailAddress}
+                            mailingLists={mailOptions.mailingList}
+                            domains={domains}
+                            owners={owners}
+                            mailboxes={mailboxesAreAvailable}
+                        />}
+                        {filter === 'mailaddressExternal' && <EditMailAddressExternal
+                            config={config}
+                            id={id}
+                            data={results}
+                            mailingLists={mailOptions.mailingList}
+                        />}
+                        {filter === 'user' && <EditUser
+                            id={id}
+                            data={results}
+                            mailingLists={mailOptions.mailingList}
+                        />}
+                        {filter === 'group' && <EditGroup
+                            id={id}
+                            data={results}
+                            mailingLists={mailOptions.mailingList}
+                        />}
+                    </div>
+                </GroupsProvider>
             </div>
         </PageWrapper>
     },

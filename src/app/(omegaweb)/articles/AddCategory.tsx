@@ -3,5 +3,5 @@ import { CreateArticleCategorySubmitter } from './ArticleCategorySubmitters'
 import { Form } from '@/components/Form/Form'
 
 export default function AddCategory() {
-    return <Form.Form submitter={CreateArticleCategorySubmitter} className="min-w-[50vw]" refreshOnSuccess />
+    return <Form.Form submitter={CreateArticleCategorySubmitter} refreshOnSuccess />
 }

@@ -46,7 +46,7 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
             : { level: 'warning' as const, label: 'Klart, men ikke publisert' }
     }
 
-    return <div className="min-w-[min(90vw,62rem)] h-[calc(100svh-10rem)]">
+    return <div className="h-[calc(100svh-10rem)]">
         <Tabs
             label="Administrer arrangementet"
             tabs={[

@@ -27,7 +27,7 @@ const heldOneAtATime: Partial<Record<GroupType, { perOrder: boolean, warning: st
  */
 export function describeVisibility(
     visibility: VisibilityMatrix,
-    groups: ExpandedGroup[] | null,
+    groups: ExpandedGroup[],
     { everyone = 'Alle' }: { everyone?: string } = {},
 ): string {
     if (visibility.requirements.length === 0) return everyone
@@ -51,12 +51,12 @@ export function describeMemberships({ order, onlyActive, onlyAdmins }: Visibilit
     return [orderPart, whoPart].filter(Boolean).join(', ')
 }
 
-export function groupNameOf(condition: VisibilityCondition, groups: ExpandedGroup[] | null) {
+export function groupNameOf(condition: VisibilityCondition, groups: ExpandedGroup[]) {
     return findGroup(groups, condition.groupId)?.name ?? `gruppe #${condition.groupId}`
 }
 
 /** What the editor warns of a visibility that lets no one in, though it can still be saved. */
-export function visibilityWarnings(visibility: VisibilityMatrix, groups: ExpandedGroup[] | null): string[] {
+export function visibilityWarnings(visibility: VisibilityMatrix, groups: ExpandedGroup[]): string[] {
     return Array.from(new Set([
         ...contradictingListsWarnings(visibility, groups),
         ...noActiveMembersWarnings(visibility, groups),
@@ -72,7 +72,7 @@ function listNames(names: string[]) {
  * That holds for lists of the active members, and for lists of one and the same order. The same goes
  * for the active members of Omega's membership groups.
  */
-function contradictingListsWarnings(visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) {
+function contradictingListsWarnings(visibility: VisibilityMatrix, groups: ExpandedGroup[]) {
     const listsBySlot = new Map<string, { warning: string, lists: VisibilityCondition[][] }>()
     visibility.requirements.forEach(({ conditions }) => {
         const slots = conditions.map(condition => slotOf(condition, groups))
@@ -87,7 +87,7 @@ function contradictingListsWarnings(visibility: VisibilityMatrix, groups: Expand
 }
 
 /** The one group of a type someone can be in at a time that a condition asks for, if it asks for one. */
-function slotOf(condition: VisibilityCondition, groups: ExpandedGroup[] | null) {
+function slotOf(condition: VisibilityCondition, groups: ExpandedGroup[]) {
     const groupType = findGroup(groups, condition.groupId)?.groupType
     const rule = groupType && heldOneAtATime[groupType]
     if (!rule) return null
@@ -97,7 +97,7 @@ function slotOf(condition: VisibilityCondition, groups: ExpandedGroup[] | null) 
 }
 
 /** A group migrated by hand holds active memberships only of its own current order. */
-function noActiveMembersWarnings(visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) {
+function noActiveMembersWarnings(visibility: VisibilityMatrix, groups: ExpandedGroup[]) {
     return visibility.requirements.flatMap(({ conditions }) => conditions).flatMap(condition => {
         const group = findGroup(groups, condition.groupId)
         if (

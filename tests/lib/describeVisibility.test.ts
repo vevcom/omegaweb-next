@@ -48,7 +48,7 @@ describe('describeVisibility', () => {
     })
 
     test('falls back to the id of a group it does not know', () => {
-        expect(describeVisibility({ requirements: [{ conditions: [active(9)] }] }, null)).toBe('gruppe #9 (aktive)')
+        expect(describeVisibility({ requirements: [{ conditions: [active(9)] }] }, [])).toBe('gruppe #9 (aktive)')
     })
 
     test('uses commas until the last group', () => {

@@ -51,7 +51,7 @@ export function implementVisibilityUI<ImplementationParams>(
     },
 ): VisibilityWordingUI | VisibilityUI<ImplementationParams> {
     const heading = `Hvem ${verb}?`
-    const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) => (
+    const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[]) => (
         describeVisibility(visibility, groups, { everyone })
     )
 
@@ -181,7 +181,7 @@ type VisibilityWordingUI = {
     readonly kind: ReturnType<typeof visibilityKind>,
     readonly Field: (props: FieldProps) => ReactNode,
     readonly Description: (props: { visibility: VisibilityMatrix }) => ReactNode,
-    readonly describe: (visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) => string,
+    readonly describe: (visibility: VisibilityMatrix, groups: ExpandedGroup[]) => string,
     readonly heading: string,
     readonly label: string,
 }

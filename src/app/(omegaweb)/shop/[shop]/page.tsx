@@ -13,6 +13,8 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
@@ -42,6 +44,7 @@ const { page, generateMetadata } = serverPage({
         return {
             shop,
             userId: session.user?.id ?? null,
+            administers,
             unconnectedProducts,
             ledgerAccounts,
         }
@@ -53,7 +56,7 @@ const { page, generateMetadata } = serverPage({
         },
     }),
     metadata: (data) => ({ title: data.shop.name }),
-    render: ({ data: { shop, userId, unconnectedProducts, ledgerAccounts }, allowed }) => (
+    render: ({ data: { shop, userId, administers, unconnectedProducts, ledgerAccounts }, allowed }) => (
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-[0.5rem]">
@@ -75,7 +78,11 @@ const { page, generateMetadata } = serverPage({
                         <SettingsHeaderItemPopUp scale={30} popUpKey="shopSettings">
                             <UpdateShopForm shop={shop} />
                             <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
-                            <ShopVisibilityAdmin shop={shop} />
+                            <div className="mobile:min-w-[350px]">
+                                <WithGroups when={administers} fallback={<Skeleton className="h-60 w-full" />}>
+                                    <ShopVisibilityAdmin shop={shop} />
+                                </WithGroups>
+                            </div>
                         </SettingsHeaderItemPopUp>
                     </Form.Allowed>
                 </div>

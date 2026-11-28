@@ -2,8 +2,11 @@ import SelectUserForDots from './SelectUserForDots'
 import ButtonLink from '@/components/UI/ButtonLink'
 import UserDots from '@/components/Dot/UserDots'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import GroupsProvider from '@/contexts/Groups'
 import { dotOperations } from '@/services/dots/operations'
 import { userOperations } from '@/services/users/operations'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -17,7 +20,8 @@ const { page, generateMetadata } = serverPage({
         const onlyActive = QueryParams.onlyActive.decode(searchParams) ?? false
 
         if (userId === null) {
-            return { userId: null, onlyActive } as const
+            const groups = await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            return { userId: null, onlyActive, groups } as const
         }
 
         const [user, dots] = await Promise.all([
@@ -36,7 +40,9 @@ const { page, generateMetadata } = serverPage({
                 <PageWrapper>
                     <div className="p-4 flex flex-col gap-4">
                         <i>Velg brukeren du vil se prikkene til</i>
-                        <SelectUserForDots />
+                        <GroupsProvider groups={data.groups}>
+                            <SelectUserForDots />
+                        </GroupsProvider>
                     </div>
                 </PageWrapper>
             )

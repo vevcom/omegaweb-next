@@ -7,9 +7,12 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
+import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { faArrowRight, faBox, faStore } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
@@ -18,6 +21,7 @@ const { page, generateMetadata } = serverPage({
     capabilities: () => ({
         // The product catalogue is for those who administer products across shops.
         administerProducts: { capability: productCapabilities.readMany },
+        create: { capability: shopCapabilities.create },
     }),
     metadata: () => ({ title: 'Butikker' }),
     render: ({ data: shops, allowed }) => (
@@ -29,7 +33,14 @@ const { page, generateMetadata } = serverPage({
                     )}
                     <Form.Allowed submitter={CreateShopSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createShop">
-                            <CreateShopForm />
+                            <div className="min-w-[50vw]">
+                                <WithGroups
+                                    when={allowed.create.authorized}
+                                    fallback={<Skeleton className="h-[30rem] w-full" />}
+                                >
+                                    <CreateShopForm />
+                                </WithGroups>
+                            </div>
                         </AddHeaderItemPopUp>
                     </Form.Allowed>
                 </div>

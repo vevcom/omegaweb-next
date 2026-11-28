@@ -7,15 +7,28 @@ import { articleCategoryOperations } from '@/services/articleCategories/operatio
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { appHref } from '@/lib/sites/href'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => articleCategoryOperations.readAll({}),
+    capabilities: () => ({
+        create: { capability: articleCategoryCapabilities.create },
+    }),
     metadata: () => ({ title: 'Artikler' }),
-    render: ({ data: categories }) => (
+    render: ({ data: categories, allowed }) => (
         <PageWrapper headerItem={
             <Form.Allowed submitter={CreateArticleCategorySubmitter}>
                 <AddHeaderItemPopUp popUpKey="CreateCategory">
-                    <AddCategory />
+                    <div className="min-w-[50vw]">
+                        <WithGroups
+                            when={allowed.create.authorized}
+                            fallback={<Skeleton className="h-[30rem] w-full" />}
+                        >
+                            <AddCategory />
+                        </WithGroups>
+                    </div>
                 </AddHeaderItemPopUp>
             </Form.Allowed>
         }>

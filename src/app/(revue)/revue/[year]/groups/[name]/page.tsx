@@ -1,6 +1,8 @@
 import RevueGroupSettings from './RevueGroupSettings'
 import ManageMembersInEditMode from './ManageMembersInEditMode'
+import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
 import { revueGroupClientCapabilities } from '@/capabilities/revue/groups/clientCapabilities'
+import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -12,6 +14,8 @@ import { articleSectionAuthorizerData } from '@/components/Cms/ArticleSection/ar
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
@@ -37,8 +41,14 @@ const { page, generateMetadata } = serverPage({
         const members: { name: string, title: string, username?: string }[] = memberProfiles ?? group.members
         return { group, members, memberships }
     },
+    capabilities: ({ group }) => ({
+        addMembers: {
+            capability: revueSubGroupCapabilities.members.addMembers,
+            authorizerData: { groupId: group.group.id, pensioned: group.group.pensioned },
+        },
+    }),
     metadata: ({ group }) => ({ title: `${group.name} - ${group.revue.name}` }),
-    render: ({ data: { group, members, memberships } }) => {
+    render: ({ data: { group, members, memberships }, allowed }) => {
         const subGroupPensioned = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
 
         return (
@@ -113,12 +123,16 @@ const { page, generateMetadata } = serverPage({
                     ) : <p className="text-base-content/80">Ingen medlemmer i {group.revue.name}.</p>}
                 </section>
                 {memberships && (
-                    <ManageMembersInEditMode
-                        groupId={group.group.id}
-                        pensioned={group.group.pensioned}
-                        groupOrder={group.group.order}
-                        orders={groupMembersByOrder(memberships, group.group.order)}
-                    />
+                    <ManageMembersInEditMode groupId={group.group.id} pensioned={group.group.pensioned}>
+                        <WithGroups when={allowed.addMembers.authorized} fallback={<Skeleton className="h-80 w-full" />}>
+                            <ManageRevueSubGroupMembers
+                                groupId={group.group.id}
+                                pensioned={group.group.pensioned}
+                                groupOrder={group.group.order}
+                                orders={groupMembersByOrder(memberships, group.group.order)}
+                            />
+                        </WithGroups>
+                    </ManageMembersInEditMode>
                 )}
             </div>
         )
