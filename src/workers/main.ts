@@ -3,6 +3,8 @@ import { workers } from './definitions'
 import { prisma } from '@/prisma-pn-client-instance'
 import { loadDomainConfig } from '@/lib/sites/loadDomainConfig'
 import logger from '@/lib/logger'
+import { RedisSharedCache, redisUrl } from '@/lib/redisSharedCache'
+import { SharedCache } from '@/lib/sharedCache'
 import { writeFile } from 'fs/promises'
 import type { Worker, WorkerName } from './types'
 
@@ -107,7 +109,15 @@ async function main() {
         throw new Error(`Unknown worker(s): ${unknown.join(', ')}. Known: ${Object.keys(workers).join(', ')}`)
     }
     const names = requested.length > 0 ? requested.filter(isWorkerName) : Object.keys(workers).filter(isWorkerName)
-    await runWorkers(names.map(name => workers[name]))
+    // It only tells the app's processes of what the workers write. A cache of the worker's own would not hear of what
+    // they write, so with no Redis it has none.
+    if (redisUrl) RedisSharedCache.beginForProcess(redisUrl, null)
+    try {
+        await runWorkers(names.map(name => workers[name]))
+    } finally {
+        // Its connection would keep the process alive.
+        SharedCache.stopForProcess()
+    }
 }
 
 main().catch((error: unknown) => {

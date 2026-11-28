@@ -145,7 +145,8 @@ type NoReadThatWrites<
  * Whether the answer of a read is given across requests too, by the {@link SharedCache} of the process. Only an
  * operation that says `read: true` can say so. Its authorizer, ownership check and `beforeRun` still run for each
  * request. A read says it only when its answer is the same whoever asks: nothing it reads by is of the one who asks,
- * and no authorizer hands it a filter. One that is handed a filter all the same is not shared.
+ * and no authorizer hands it a filter. One that is handed a filter all the same is not shared. Its answers are kept by
+ * the name of its entry, which stands for it in every process.
  */
 type Shared<IsRead extends boolean> = [IsRead] extends [true] ? boolean : never
 
@@ -237,6 +238,8 @@ type ImplementationParts<
     DataSchema extends z.ZodTypeAny | undefined,
     PrismaWhereFilter extends object | undefined
 > = {
+    /** The name of the entry it is made from, which its shared answers are kept by. */
+    name: string,
     implementationParamsSchema?: ImplementationParamsSchema,
     authorizer: AuthorizerGetter<
         OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema, PrismaWhereFilter | undefined
@@ -638,6 +641,7 @@ function subOperationOfEntry<
     ) {
         const { authorizerData, ownershipCheck, beforeRun } = implementation
         return parts.implement<ImplementationParamsSchema, Given>({
+            name: ownerEntry.name,
             retryGuard: retryGuardOf(ownerEntry),
             implementationParamsSchema: ownerEntry.implementationParams,
             authorizer: async args => ownerEntry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
@@ -646,9 +650,15 @@ function subOperationOfEntry<
         })
     }
 
+    // Implemented once, so that its calls share what is remembered.
+    const { internalCall: internalCallOfAny } = parts.implement({
+        name: entry.name,
+        authorizer: () => Require.nothing(),
+        ownershipCheck: () => true,
+    })
     const internalCall: (
-        args: Parameters<typeof parts.internalCall>[0] & ReadingNoOwnerParams<OwnerParamsSchema>
-    ) => Promise<Return> = parts.internalCall
+        args: Parameters<typeof internalCallOfAny>[0] & ReadingNoOwnerParams<OwnerParamsSchema>
+    ) => Promise<Return> = internalCallOfAny
 
     return { transaction: parts.transaction, implement, internalCall }
 }
@@ -749,7 +759,9 @@ function subOperationParts<
         }
 
         const answersKey = new LocalCacheKey<Return | Given>()
-        const sharedAnswersKey = new SharedCacheKey<Return | Given>()
+        const sharedAnswersKey = serviceOperationConfig.body.shared
+            ? new SharedCacheKey<Return | Given>(implementationArgs.name)
+            : undefined
 
         const executeOperation = async (
             { implementationParams, params, data, retryKey, prisma: givenPrisma }:
@@ -864,10 +876,8 @@ function subOperationParts<
                     )
                 ))
                 // What is read in a transaction may be what was just written in it, and a filter is of the one who asks.
-                const sharedCache = bodyOfEither.shared && !prismaWhereFilter && isPrismaClient(prisma)
-                    ? SharedCache.inForce()
-                    : undefined
-                if (sharedCache) {
+                const sharedCache = !prismaWhereFilter && isPrismaClient(prisma) ? SharedCache.inForce() : undefined
+                if (sharedCache && sharedAnswersKey) {
                     // A local cache may answer from before a write another request has made, and the shared one with what
                     // is a minute old already.
                     const read = () => LocalCache.withNoneInForce(() => SharedCache.withNoneInForce(body))
@@ -946,11 +956,6 @@ function subOperationParts<
         /** As declared, so a type can tell the operations apart by it. */
         transaction: serviceOperationConfig.transaction,
         implement,
-        /** The sub-operation with no ownership check, implemented once, so that its calls share what is remembered. */
-        internalCall: implement({
-            authorizer: () => Require.nothing(),
-            ownershipCheck: () => true,
-        }).internalCall,
     }
 }
 
@@ -1006,6 +1011,7 @@ export function defineOperation<
         paramsSchema,
         dataSchema,
     }).implement({
+        name: entry.name,
         authorizer: async args => entry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
         ownershipCheck: () => true,
         retryGuard: retryGuardOf(entry),
@@ -1046,6 +1052,7 @@ export function defineForward<Return>(
             }),
         },
     }).implement({
+        name: entry.name,
         authorizer: () => entry.authorizer.data({}),
         ownershipCheck: () => true,
     })

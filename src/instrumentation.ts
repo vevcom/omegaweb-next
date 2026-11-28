@@ -14,5 +14,11 @@ export async function register() {
     loadDomainConfig()
 
     const { MapSharedCache } = await import('@/lib/sharedCache')
-    MapSharedCache.beginForProcess()
+    const { RedisSharedCache, redisUrl } = await import('@/lib/redisSharedCache')
+    if (!redisUrl) {
+        MapSharedCache.beginForProcess()
+        return
+    }
+    const { buildId } = await import('@/lib/buildId')
+    RedisSharedCache.beginForProcess(redisUrl, buildId())
 }

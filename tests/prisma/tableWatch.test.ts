@@ -8,6 +8,7 @@ import { groupsExpandedIncluder } from '@/services/groups/constants'
 import { flairOperations } from '@/services/flairs/operations'
 import * as generatedClient from '@/prisma-generated-pn-client'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import type { Prisma } from '@/prisma-generated-pn-client'
 import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
 
 const sorted = (tables: Tables) => (tables === 'unknown' ? tables : Array.from(tables).sort())
@@ -326,6 +327,29 @@ describe('the watcher on the client', () => {
         expect(await Promise.all(linksReadWhenTold)).toEqual(['https://told.test/written'])
     })
 
+    test.each([
+        ['a write', () => writeNoQuote(prisma)],
+        ['a transaction', () => prisma.$transaction(tx => writeNoQuote(tx))],
+    ])('%s is done for its caller once what its listeners return has settled', async (_, write) => {
+        const { promise: told, resolve: tell } = Promise.withResolvers<void>()
+        const { promise: toldOf, resolve: hear } = Promise.withResolvers<void>()
+        const isDone = jest.fn()
+        const stop = onTablesWritten(() => {
+            hear()
+            return told
+        })
+
+        const written = write().then(isDone)
+        await toldOf
+        await new Promise(resolve => setImmediate(resolve))
+        expect(isDone).not.toHaveBeenCalled()
+        tell()
+        await written
+        stop()
+
+        expect(isDone).toHaveBeenCalledTimes(1)
+    })
+
     test('a transaction opened on the client inside another is told when it ends, and with the outer one', async () => {
         const told: (string[] | 'unknown')[] = []
         const stop = onTablesWritten(tables => told.push(sorted(tables)))
@@ -465,4 +489,8 @@ function writtenFrom(foreignKeys: ForeignKey[], first: { table: string, changed:
         }
     }
     return Array.from(new Set(changes.map(({ table }) => table))).sort()
+}
+
+function writeNoQuote(client: Prisma.TransactionClient) {
+    return client.omegaQuote.updateMany({ where: { id: -1 }, data: { quote: 'none' } })
 }
