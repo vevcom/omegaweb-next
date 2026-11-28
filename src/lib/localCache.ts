@@ -1,15 +1,22 @@
 import '@ow-server-only'
+import { addSeenByAnAnswer, onTablesWritten, watchTablesRead } from '@/prisma/tableWatch/watch'
 import { cache } from 'react'
 import { AsyncLocalStorage } from 'async_hooks'
 import { isDeepStrictEqual } from 'util'
+import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
+import type { TablesSeen } from '@/prisma/tableWatch/watch'
 
-/** Remembers what was read, for all who ask the same cache the same, until something is written. */
+/** Remembers what was read, for all who ask the same cache the same, until a table it was read from is written. */
 export class LocalCache {
-    private static readonly ofRender = new LocalCache(cache(() => ({ always: {}, untilWrite: {} })))
-    private static readonly cacheInForce = new AsyncLocalStorage<LocalCache | undefined>()
+    private static readonly ofRender = new LocalCache(cache(() => new WritesTold()))
+    private static readonly cacheInForce = new AsyncLocalStorage<{ cache: LocalCache, isAsked: boolean }>()
 
-    /** Takes what the answers are kept for: they live as long as the object, and are shared where it is one. */
-    private constructor(private readonly keptFor: () => { always: object, untilWrite: object }) {}
+    static {
+        onTablesWritten(tables => LocalCache.cacheInForce.getStore()?.cache.writesTold().tell(tables))
+    }
+
+    /** Takes the writes told of, which the answers are kept by: they live as long as it, and are shared where it is one. */
+    private constructor(private readonly writesTold: () => WritesTold) {}
 
     /**
      * The cache of the render under way, shared by the layouts, the page and its sections. React's `cache` keeps
@@ -22,46 +29,56 @@ export class LocalCache {
 
     /** The cache the code under way was called {@link during}, and none in what writes, see {@link aroundWrite}. */
     public static inForce(): LocalCache | undefined {
-        return LocalCache.cacheInForce.getStore()
+        const inForce = LocalCache.cacheInForce.getStore()
+        return inForce?.isAsked ? inForce.cache : undefined
     }
 
     /**
-     * Runs what may write. No cache is in force for it, so it reads what it wrote, and when it ends, also by
-     * throwing, the cache in force around it forgets what it remembered, but for a key that `outlivesWrites`.
+     * Runs what may write. No cache is in force for it, so it reads what it wrote. The cache in force around it is
+     * told of each table it writes, by the Prisma client, or for a write in a transaction the cache in force where
+     * that was opened, and when it ends, also by throwing, that something may have been written which no table shows.
      */
     public static async aroundWrite<Result>(write: () => Promise<Result>): Promise<Result> {
         const around = LocalCache.inForce()
+        if (!around) return await write()
         try {
-            return await LocalCache.cacheInForce.run(undefined, write)
+            return await LocalCache.cacheInForce.run({ cache: around, isAsked: false }, write)
         } finally {
-            if (around) around.keptFor().untilWrite = {}
+            around.writesTold().tell(new Set())
         }
     }
 
     /** Runs the callback with this cache in force, for it and all it calls. */
     public during<Result>(callback: () => Result): Result {
-        return LocalCache.cacheInForce.run(this, callback)
+        return LocalCache.cacheInForce.run({ cache: this, isAsked: true }, callback)
     }
 
     /**
      * The answer kept for the key and what was asked of it, compared by value, or `read` run and its answer kept.
      * What is kept is the promise, so those who ask at the same time share one read, and a read that fails is kept
-     * too.
+     * too. The read that asked has the tables of the answer too, so it is forgotten with it.
      */
     public remember<Answer>(
         key: LocalCacheKey<Answer>,
         read: () => Promise<NoInfer<Answer>>,
         asked?: unknown,
     ): Promise<Answer> {
-        const { always, untilWrite } = this.keptFor()
-        const keptFor = key.outlivesWrites ? always : untilWrite
-        const answers = key.answers.get(keptFor) ?? []
-        key.answers.set(keptFor, answers)
+        const writes = this.writesTold()
+        const answers = key.answers.get(writes) ?? []
+        key.answers.set(writes, answers)
 
-        const kept = answers.find(answer => isDeepStrictEqual(answer.asked, asked))
-        if (kept) return kept.answer
-        const answer = read()
-        answers.push({ asked, answer })
+        let kept = answers.find(answer => (
+            (key.outlivesWrites || writes.leaveUsable(answer)) && isDeepStrictEqual(answer.asked, asked)
+        ))
+        if (!kept) {
+            kept = keptAnswerOf(read, asked, writes.count)
+            answers.push(kept)
+        }
+
+        const { answer, seen } = kept
+        // Before the one who asked goes on, who is handed the answer after this.
+        const addToTheReadThatAsked = () => addSeenByAnAnswer(seen)
+        void answer.then(addToTheReadThatAsked, addToTheReadThatAsked)
         return answer
     }
 }
@@ -71,10 +88,64 @@ export class LocalCache {
  * answers of each cache, and so knows their type.
  */
 export class LocalCacheKey<Answer> {
-    public readonly answers = new WeakMap<object, { asked: unknown, answer: Promise<Answer> }[]>()
+    public readonly answers = new WeakMap<WritesTold, KeptAnswer<Answer>[]>()
     public readonly outlivesWrites: boolean
 
     public constructor({ outlivesWrites = false } = {}) {
         this.outlivesWrites = outlivesWrites
+    }
+}
+
+type KeptAnswer<Answer> = {
+    asked: unknown,
+    answer: Promise<Answer>,
+    /** How many writes had been told of when the read began. */
+    readAfter: number,
+    /** The tables the read has read, which is all of them once it has ended. */
+    seen: TablesSeen,
+    hasEnded: boolean,
+}
+
+function keptAnswerOf<Answer>(read: () => Promise<Answer>, asked: unknown, readAfter: number): KeptAnswer<Answer> {
+    const { result: answer, seen } = watchTablesRead(read)
+    const kept = { asked, answer, readAfter, seen, hasEnded: false }
+    const end = () => {
+        kept.hasEnded = true
+    }
+    void answer.then(end, end)
+    return kept
+}
+
+/**
+ * The writes a cache has been told of. They are counted, and a table keeps the count at the last write to it. An
+ * answer keeps the count from when its read began, and is given while none of its tables has been written since. So
+ * nothing is emptied at a write, and one that ends while a read is under way makes its answer unusable though the
+ * read began first.
+ */
+class WritesTold {
+    private told = 0
+    private readonly lastToTable = new Map<string, number>()
+    private lastToUnknownTables = 0
+
+    public get count() {
+        return this.told
+    }
+
+    public tell(tables: Tables) {
+        this.told++
+        if (tables === 'unknown') {
+            this.lastToUnknownTables = this.told
+            return
+        }
+        tables.forEach(table => this.lastToTable.set(table, this.told))
+    }
+
+    /** One that read no table, or tables that cannot be told, is given until anything is told of. */
+    public leaveUsable({ readAfter, seen, hasEnded }: Omit<KeptAnswer<unknown>, 'asked' | 'answer'>) {
+        if (this.told === readAfter) return true
+        const { tables } = seen
+        if (!hasEnded || tables === 'unknown' || seen.readOutsideTheDatabase) return false
+        if (this.lastToUnknownTables > readAfter) return false
+        return Array.from(tables).every(table => (this.lastToTable.get(table) ?? 0) <= readAfter)
     }
 }

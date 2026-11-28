@@ -1,5 +1,6 @@
 import { inRender } from 'tests/app/serverRender'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
+import { prisma } from '@/prisma-pn-client-instance'
 import { describe, expect, jest, test } from '@jest/globals'
 
 describe('what a render remembers', () => {
@@ -61,6 +62,38 @@ describe('what a render remembers', () => {
             await expect(LocalCache.aroundWrite(() => Promise.reject(new Error('Refused')))).rejects.toThrow('Refused')
             expect([await ask(forgotten), await ask(kept)]).toEqual([4, 2])
         }))
+    })
+
+    test('is forgotten by all of the render, and no other, when one part writes a table it was read from', async () => {
+        const [quotes, licenses] = [new LocalCacheKey<number>(), new LocalCacheKey<number>()]
+        const session = new LocalCacheKey<number>({ outlivesWrites: true })
+        const readQuotes = jest.fn(async () => await prisma.omegaQuote.count())
+        const readLicenses = jest.fn(async () => await prisma.license.count())
+        const readSession = jest.fn(async () => await prisma.omegaQuote.count())
+        const askAll = async () => {
+            await LocalCache.forRender().remember(quotes, readQuotes)
+            await LocalCache.forRender().remember(licenses, readLicenses)
+            await LocalCache.forRender().remember(session, readSession)
+        }
+        const { promise: written, resolve: write } = Promise.withResolvers<void>()
+
+        await Promise.all([
+            inRender(async () => {
+                await askAll()
+                await LocalCache.forRender().during(async () => {
+                    await prisma.omegaQuote.updateMany({ where: { id: -1 }, data: { quote: 'none' } })
+                })
+                await askAll()
+                write()
+            }),
+            inRender(async () => {
+                await askAll()
+                await written
+                await askAll()
+            }),
+        ])
+
+        expect([readQuotes, readLicenses, readSession].map(({ mock }) => mock.calls.length)).toEqual([3, 2, 2])
     })
 })
 

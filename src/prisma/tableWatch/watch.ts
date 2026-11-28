@@ -60,6 +60,7 @@ export const tableWatch = Prisma.defineExtension(client => {
 /** Tables as they are met, one call after another. Once any of them is unknown, they all are. */
 export class TablesSeen {
     private seen: Set<string> | 'unknown' = new Set()
+    private outsideTheDatabase = false
 
     public add(tables: Tables) {
         if (this.seen === 'unknown') return
@@ -78,6 +79,18 @@ export class TablesSeen {
     public get isEmpty() {
         return this.seen !== 'unknown' && !this.seen.size
     }
+
+    public addReadOutsideTheDatabase() {
+        this.outsideTheDatabase = true
+    }
+
+    /**
+     * Whether what was read may be of another system, which no table shows: nothing of the database
+     * was read, or a read that was asked for along the way read none.
+     */
+    public get readOutsideTheDatabase() {
+        return this.isEmpty || this.outsideTheDatabase
+    }
 }
 
 /**
@@ -88,6 +101,13 @@ export class TablesSeen {
 export function watchTablesRead<Result>(read: () => Result): { result: Result, seen: TablesSeen } {
     const seen = new TablesSeen()
     return { result: watchInForce.run(seen, read), seen }
+}
+
+/** Adds what an answer read to the watch in force, when it was given without a call of the client. */
+export function addSeenByAnAnswer(seen: TablesSeen) {
+    const watch = watchInForce.getStore()
+    watch?.add(seen.tables)
+    if (seen.readOutsideTheDatabase) watch?.addReadOutsideTheDatabase()
 }
 
 /**
