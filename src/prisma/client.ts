@@ -1,5 +1,6 @@
 import logger from '@/lib/logger'
 import { PrismaClient } from '@/prisma-generated-pn-client'
+import { tableWatch } from '@/prisma/tableWatch/watch'
 import { PrismaPg } from '@prisma/adapter-pg'
 
 // To prevent hot reloading from creating new instances of PrismaClient it is stored in the global object.
@@ -64,7 +65,10 @@ function newPrisma() {
         })
     })
 
-    return prisma
+    // The watcher goes on after the listeners, since an extended client has no `$on`. That is all it lacks, and
+    // nothing calls it on the client handed on, but the compiler takes it for another type than the plain client,
+    // which the service layer is typed with.
+    return prisma.$extends(tableWatch) as unknown as typeof prisma
 }
 
 // This is how the Prisma docs recommend doing it
