@@ -6,7 +6,8 @@ import { onTablesWritten, watchTablesRead } from '@/prisma/tableWatch/watch'
 import { expandedImageCollectionIncluder, expandedImageIncluder } from '@/services/images/subservice/constants'
 import { groupsExpandedIncluder } from '@/services/groups/constants'
 import { flairOperations } from '@/services/flairs/operations'
-import { beforeAll, describe, expect, test } from '@jest/globals'
+import * as generatedClient from '@/prisma-generated-pn-client'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
 
 const sorted = (tables: Tables) => (tables === 'unknown' ? tables : Array.from(tables).sort())
@@ -356,6 +357,69 @@ describe('the watcher on the client', () => {
 
         expect(told).toEqual([['OmegaQuote'], ['Flair']])
         stop()
+    })
+
+    test('is one for the process, also in a copy of the module, as each runtime of a production build has', async () => {
+        jest.resetModules()
+        const copy = await import('@/prisma/tableWatch/watch')
+        const { prisma: clientOfTheCopy } = await import('@/prisma-pn-client-instance')
+        expect(copy.watchTablesRead).not.toBe(watchTablesRead)
+        expect(clientOfTheCopy).toBe(prisma)
+
+        const told: (string[] | 'unknown')[] = []
+        const stop = copy.onTablesWritten(tables => told.push(sorted(tables)))
+        const read = copy.watchTablesRead(async () => await prisma.omegaQuote.count())
+        await read.result
+        await prisma.omegaQuote.updateMany({ where: { id: -1 }, data: { quote: 'none' } })
+        stop()
+
+        expect(sorted(read.seen.tables)).toEqual(['OmegaQuote'])
+        expect(told).toEqual([['OmegaQuote']])
+    })
+
+    test('has one transaction in force for the process, also for a client watched by a copy of the module', async () => {
+        jest.resetModules()
+        const copy = await import('@/prisma/tableWatch/watch')
+        const watchedByTheCopy = prisma.$extends(copy.tableWatch)
+        const told: (string[] | 'unknown')[] = []
+        const stop = onTablesWritten(tables => told.push(sorted(tables)))
+
+        await prisma.$transaction(async () => {
+            await watchedByTheCopy.omegaQuote.updateMany({ where: { id: -1 }, data: { quote: 'none' } })
+            expect(told).toEqual([])
+        })
+        stop()
+
+        expect(told).toEqual([['OmegaQuote']])
+    })
+
+    test('hears the client each copy of the module makes for itself in production', async () => {
+        const nodeEnv = jest.replaceProperty(process.env, 'NODE_ENV', 'production')
+        Reflect.deleteProperty(globalThis, 'prisma')
+        // The query compiler does not load twice in jest, so the copies make their clients of the one class.
+        const clientOfACopy = async () => {
+            jest.resetModules()
+            jest.doMock('../../generated/pn-prisma/client', () => generatedClient)
+            return (await import('@/prisma-pn-client-instance')).prisma
+        }
+        const clients = [await clientOfACopy(), await clientOfACopy()]
+        nodeEnv.restore()
+        Reflect.set(globalThis, 'prisma', prisma)
+        expect(clients[0]).not.toBe(clients[1])
+
+        for (const client of clients) {
+            const told: (string[] | 'unknown')[] = []
+            const stop = onTablesWritten(tables => told.push(sorted(tables)))
+            const read = watchTablesRead(async () => await client.omegaQuote.count())
+            await read.result
+            await client.omegaQuote.updateMany({ where: { id: -1 }, data: { quote: 'none' } })
+            await client.$transaction(tx => tx.flair.updateMany({ where: { id: -1 }, data: { rank: 1 } }))
+            stop()
+            await client.$disconnect()
+
+            expect(sorted(read.seen.tables)).toEqual(['OmegaQuote'])
+            expect(told).toEqual([['OmegaQuote'], ['Flair']])
+        }
     })
 })
 

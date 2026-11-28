@@ -6,14 +6,19 @@ import { isDeepStrictEqual } from 'util'
 import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
 import type { TablesSeen } from '@/prisma/tableWatch/watch'
 
+type CacheInForce = { cache: LocalCache, isAsked: boolean }
+
+/**
+ * One for the process, hung on `globalThis`, as the watcher of the tables is, so one listener tells the cache in
+ * force in either runtime, and `next dev` adds none when it loads this module anew.
+ */
+const stateKey = Symbol.for('omegaweb.localCache')
+const processWide: typeof globalThis & { [stateKey]?: AsyncLocalStorage<CacheInForce> } = globalThis
+
 /** Remembers what was read, for all who ask the same cache the same, until a table it was read from is written. */
 export class LocalCache {
     private static readonly ofRender = new LocalCache(cache(() => new WritesTold()))
-    private static readonly cacheInForce = new AsyncLocalStorage<{ cache: LocalCache, isAsked: boolean }>()
-
-    static {
-        onTablesWritten(tables => LocalCache.cacheInForce.getStore()?.cache.writesTold().tell(tables))
-    }
+    private static readonly cacheInForce = processWide[stateKey] ??= LocalCache.toldOfWrites()
 
     /** Takes the writes told of, which the answers are kept by: they live as long as it, and are shared where it is one. */
     private constructor(private readonly writesTold: () => WritesTold) {}
@@ -80,6 +85,12 @@ export class LocalCache {
         const addToTheReadThatAsked = () => addSeenByAnAnswer(seen)
         void answer.then(addToTheReadThatAsked, addToTheReadThatAsked)
         return answer
+    }
+
+    private static toldOfWrites() {
+        const cacheInForce = new AsyncLocalStorage<CacheInForce>()
+        onTablesWritten(tables => cacheInForce.getStore()?.cache.writesTold().tell(tables))
+        return cacheInForce
     }
 }
 

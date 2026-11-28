@@ -3,15 +3,27 @@ import { Prisma } from '@/prisma-generated-pn-client'
 import { AsyncLocalStorage } from 'async_hooks'
 import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
 
-const watchInForce = new AsyncLocalStorage<TablesSeen>()
+type TableWatchState = {
+    watchInForce: AsyncLocalStorage<TablesSeen>,
+    /**
+     * What is written while a transaction is under way, told when it has ended, since no other query sees its
+     * writes before. A write its callback makes with the root client is told then too, though others see it at once.
+     */
+    transactionInForce: AsyncLocalStorage<{ written: TablesSeen, hasEnded: boolean }>,
+    writeListeners: Set<(tables: Tables) => void>,
+}
 
 /**
- * What is written while a transaction is under way, told when it has ended, since no other query sees its writes
- * before. A write its callback makes with the root client is told then too, though others see it at once.
+ * One for the process, hung on `globalThis`. The app has a copy of this module in each of its runtimes,
+ * one for the pages and one for the route handlers, and in production each watches a client of its own.
  */
-const transactionInForce = new AsyncLocalStorage<{ written: TablesSeen, hasEnded: boolean }>()
-
-const writeListeners = new Set<(tables: Tables) => void>()
+const stateKey = Symbol.for('omegaweb.tableWatch')
+const processWide: typeof globalThis & { [stateKey]?: TableWatchState } = globalThis
+const { watchInForce, transactionInForce, writeListeners } = processWide[stateKey] ??= {
+    watchInForce: new AsyncLocalStorage(),
+    transactionInForce: new AsyncLocalStorage(),
+    writeListeners: new Set(),
+}
 
 /**
  * The watcher of the Prisma client, for `$extends`: every call of the client passes it, and those

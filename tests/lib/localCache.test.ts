@@ -108,3 +108,26 @@ test('a cache is in force for what is called during it, and for nothing after, n
     })
     expect(LocalCache.inForce()).toBeUndefined()
 })
+
+test('is told of a write in every copy of the module, as each runtime has and next dev loads anew', async () => {
+    const react = jest.requireMock('react')
+    jest.resetModules()
+    jest.doMock('react', () => react)
+    const copy = await import('@/lib/localCache')
+    expect(copy.LocalCache).not.toBe(LocalCache)
+
+    for (const { LocalCache: Cache, LocalCacheKey: Key } of [{ LocalCache, LocalCacheKey }, copy]) {
+        const key = new Key<number>()
+        const readQuotes = jest.fn(async () => await prisma.omegaQuote.count())
+        const ask = () => Cache.forRender().remember(key, readQuotes)
+
+        await inRender(() => Cache.forRender().during(async () => {
+            await ask()
+            await ask()
+            await prisma.omegaQuote.updateMany({ where: { id: -1 }, data: { quote: 'none' } })
+            await ask()
+        }))
+
+        expect(readQuotes).toHaveBeenCalledTimes(2)
+    }
+})
