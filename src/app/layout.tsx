@@ -6,9 +6,6 @@ import { PageTitleProvider } from '@/contexts/PageTitle'
 import DomainContextProvider from '@/contexts/DomainContextProvider'
 import { DomainContext } from '@/lib/sites/context'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
-import { permissionOperations } from '@/services/permissions/operations'
-import { standardImageCollectionOperations } from '@/services/images/standard/operations'
-import { withFallback, withPageSession } from '@/app/ServerPage'
 import { RenderSession } from '@/app/renderSession'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
@@ -65,30 +62,16 @@ export default async function RootLayout({ children }: PropTypes) {
     const nextAuthSession = await RenderSession.nextAuthSession()
     const domainContext = await domainContextOfRequest()
 
-    const { serverSession, defaultPermissions, standardImages } = await withPageSession(async (session) => {
-        const [defaultPermissions_, standardImages_] = await Promise.all([
-            withFallback(permissionOperations.readDefaultPermissions({}), undefined),
-            withFallback(standardImageCollectionOperations.readAllStandardImages({}), undefined),
-        ])
-        return {
-            serverSession: session,
-            defaultPermissions: defaultPermissions_,
-            standardImages: standardImages_,
-        }
-    })
+    const serverSession = await RenderSession.fromNextAuth()
     const theme = serverSession.user?.theme ?? Theme.STANDARD
 
     return (
         <html lang="nb" data-tone={lightThemes.has(theme) ? 'light' : 'dark'} data-scroll-behavior="smooth">
             <body className={inter.className}>
                 <ServiceWorkerRegister />
-                <SessionProvider session={nextAuthSession}>
+                <SessionProvider nextAuthSession={nextAuthSession} serverSession={serverSession.toJsObject()}>
                     <DomainContextProvider config={DomainContext.configForBrowser()} data={domainContext.toData()}>
-                        <ClientDataProvider
-                            session={serverSession.toJsObject()}
-                            defaultPermissions={defaultPermissions}
-                            standardImages={standardImages}
-                        >
+                        <ClientDataProvider>
                             <EditModeProvider>
                                 <PopUpProvider>
                                     <PageTitleProvider>

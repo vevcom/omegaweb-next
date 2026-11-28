@@ -23,9 +23,9 @@ type PropTypes = {
 
 /**
  * Omega's site: the navigation around every page but the career pages (see the (careers) group), in
- * the theme the user has chosen. Like the root layout it loads with withPageSession rather than
- * serverLayout, as the registration pages are under it and must stay reachable for a user who
- * has not finished registering.
+ * the theme the user has chosen. It loads with withPageSession rather than serverLayout, as the
+ * registration pages are under it and must stay reachable for a user who has not finished
+ * registering.
  */
 export default async function OmegaWebLayout({ children }: PropTypes) {
     const { serverSession, profileImage, navItems, adminNavGroups } = await withPageSession(async (session) => ({

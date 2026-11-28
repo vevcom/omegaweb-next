@@ -460,7 +460,7 @@ export default serverLayout({
 
 A layout needs it even when every page under it uses `serverPage`: an error thrown by a layout is not caught by the pages it wraps. Without `serverLayout`, an expected service error, such as an unknown committee, ends up in the error boundary instead of becoming a 404.
 
-The root layout is the exception. It renders the document itself, so it has nothing to show an error view in. It uses `withPageSession` and wraps every read in `withFallback`.
+The root layout is the exception. It renders the document itself, so it has nothing to show an error view in. It reads nothing but the session, from `RenderSession`, and so has no read that can fail.
 
 #### Sections of a page: `Suspendful`
 
@@ -527,7 +527,7 @@ export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read
 
 #### Other server components: `withPageSession`
 
-A server component that is neither a page, a layout nor a section of a page wraps its operation calls in `withPageSession(async session => ...)` from `@/app/ServerPage`, as the footer and the root layout do. This sets up the same service context. Errors are not handled there. Wrap calls in `withFallback`, catch them with `handleServiceError`, or let them reach the error boundary. A section of a page is a `Suspendful`, which handles them. The sections that are not yet moved to it still use `withPageSession`.
+A server component that is neither a page, a layout nor a section of a page wraps its operation calls in `withPageSession(async session => ...)` from `@/app/ServerPage`, as the footer does. This sets up the same service context. Errors are not handled there. Wrap calls in `withFallback`, catch them with `handleServiceError`, or let them reach the error boundary. A section of a page is a `Suspendful`, which handles them. The sections that are not yet moved to it still use `withPageSession`.
 
 #### Actions in client components
 

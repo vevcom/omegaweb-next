@@ -78,21 +78,7 @@ export default function Image({
             ${imageContainerClassName}
         `}>
             {tint && image.type === 'SVG' ? (
-                // A mask has no intrinsic size, so aspect-ratio is set inline; `contain` letterboxes
-                // a mismatched ratio rather than stretching.
-                <div
-                    className="
-                        w-full [mask-image:var(--image-tint-mask)] mask-contain mask-no-repeat mask-center
-                        bg-(--image-tint-color)
-                    "
-                    style={{
-                        '--image-tint-mask': `url('${url}')`,
-                        '--image-tint-color': tint,
-                        aspectRatio: tintAspectRatio,
-                    } as CSSProperties}
-                    role="img"
-                    aria-label={alt || image.alt}
-                />
+                <Tinted url={url} tint={tint} aspectRatio={tintAspectRatio} alt={alt || image.alt} />
             ) : (
                 <img {...props}
                     width={width}
@@ -154,12 +140,37 @@ type SrcImageProps = Omit<PropTypes, 'image' | 'resolution'> & {
  * @param width - the width of the image
  * @returns
  */
-export function SrcImage({ src, width, ...props }: SrcImageProps) {
+export function SrcImage({ src, width, tint, tintAspectRatio = 1, ...props }: SrcImageProps) {
     const imageWidthStyle = { '--image-width': `${width}px` } as CSSProperties
 
     return (
         <div style={imageWidthStyle} className={imageClassName}>
-            <img {...props} width={width} src={src} />
+            {tint ? (
+                <Tinted url={src} tint={tint} aspectRatio={tintAspectRatio} alt={props.alt ?? ''} />
+            ) : (
+                <img {...props} width={width} src={src} />
+            )}
         </div>
+    )
+}
+
+/**
+ * An SVG painted in one colour. A mask has no intrinsic size, so aspect-ratio is set inline;
+ * `contain` letterboxes a mismatched ratio rather than stretching.
+ */
+function Tinted({ url, tint, aspectRatio, alt }: { url: string, tint: string, aspectRatio: number, alt: string }) {
+    return (
+        <div
+            className="
+                w-full [mask-image:var(--image-tint-mask)] mask-contain mask-no-repeat mask-center bg-(--image-tint-color)
+            "
+            style={{
+                '--image-tint-mask': `url('${url}')`,
+                '--image-tint-color': tint,
+                aspectRatio,
+            } as CSSProperties}
+            role="img"
+            aria-label={alt}
+        />
     )
 }

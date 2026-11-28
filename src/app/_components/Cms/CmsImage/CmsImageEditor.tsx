@@ -12,7 +12,6 @@ import {
 } from '@/contexts/paging/DynamicImageCollectionPaging'
 import useEditMode from '@/hooks/useEditMode'
 import PopUpProvider from '@/contexts/PopUp'
-import { useSpecialCollections } from '@/contexts/ClientData'
 import { specialImagePanels } from '@/components/Image/ImagePanel/specialImagePanels'
 import { readImagesPageInDynamicCollectionAction } from '@/services/images/dynamic/actions'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -36,6 +35,7 @@ type PropTypes = {
     },
     updateCmsImageAction: UpdateCmsImageAction
     capabilities: CapabilitiesJsObject<'canEdit'>
+    specialCollections: ExpandedImageCollection[]
 }
 
 /**
@@ -44,26 +44,20 @@ type PropTypes = {
  * @param cmsImage - the cms image to edit
  * @returns
  */
-export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabilities }: PropTypes) {
+export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabilities, specialCollections }: PropTypes) {
     const editable = useEditMode({ authResult: capabilities.canEdit })
     const [currentCollectionId, setCurrentCollectionId] = useState<number | null>(
         cmsImage.image?.collectionId ?? null
     )
     const [selectedImage, setSelectedImage] = useState<ExpandedImage | null>(cmsImage.image)
 
-    const specialCollectionsResult = useSpecialCollections()
-
     // The pager for the chosen collection, one stable identity per collection - the panel resets
     // and refetches when it changes. Special collections cannot be paged through the dynamic
     // action (it refuses them by ownership), so ids matching a special collection get that
-    // service's own pager instead. Until the special collections have loaded such an id would
-    // briefly resolve to the dynamic pager and error - the recompute on load corrects it.
+    // service's own pager instead.
     const readPageOfImagesInCollectionAction = useMemo(
         (): ReadPageOfImagesInCollectionAction<typeof imagePageSize> | null => {
             if (currentCollectionId === null) return null
-            const specialCollections = specialCollectionsResult.status === 'success'
-                ? specialCollectionsResult.specialCollections
-                : []
             const special = specialCollections.find(
                 collection => collection.id === currentCollectionId
             )?.special
@@ -78,7 +72,7 @@ export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabil
                 },
             })
         },
-        [currentCollectionId, specialCollectionsResult]
+        [currentCollectionId, specialCollections]
     )
 
     const isCollectionActive = (collection: { id: number }) => (
@@ -115,12 +109,6 @@ export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabil
             />
         </div>
     )
-
-    const renderSpecialCollections = () => {
-        if (specialCollectionsResult.status === 'loading') return <i>Laster inn...</i>
-        if (specialCollectionsResult.status === 'error') return <p>Noe gikk galt</p>
-        return specialCollectionsResult.specialCollections.map(renderCollection)
-    }
 
     const hasNewSelection = selectedImage !== null && selectedImage.id !== cmsImage.image?.id
 
@@ -206,7 +194,7 @@ export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabil
                             [&>*:last-child:not([data-collection])]:flex [&>*:last-child:not([data-collection])]:relative
                             [&>*:last-child:not([data-collection])]:round
                         ">
-                            {renderSpecialCollections()}
+                            {specialCollections.map(renderCollection)}
                             <DynamicImageCollectionPagingProvider
                                 startPage={{
                                     pageSize: 12,

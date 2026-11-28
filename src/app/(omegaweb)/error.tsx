@@ -1,7 +1,7 @@
 'use client'
 import Button from '@/components/UI/Button'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
-import StandardImageClient from '@/components/Image/StandardImageClient'
+import { SrcImage } from '@/components/Image/Image'
 
 /**
  * The boundary for errors thrown during rendering. Expected service errors never reach it -
@@ -21,9 +21,10 @@ export default function ErrorBoundary({ error, reset }: {error: unknown, reset: 
                 [&_h3]:text-base-content
             ">
                 <div className="border-r-2 border-solid border-base-300 pr-[20px] mr-[20px]">
-                    <StandardImageClient
+                    <SrcImage
+                        src="/images/logo_simple.svg"
+                        alt="Logo"
                         width={70}
-                        standardImage="LOGO_SIMPLE"
                         tint="var(--color-base-content)"
                     />
                 </div>

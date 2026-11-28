@@ -15,7 +15,7 @@ describe('standard images', () => {
     test('one missing from the database is made again when it is read', async () => {
         await prisma.image.delete({ where: { standardImage: 'REVUE_LOGO' } })
 
-        await standardImageCollectionOperations.readAllStandardImages({})
+        await standardImageCollectionOperations.readStandardImage({ params: { standardImage: 'REVUE_LOGO' } })
 
         expect(await prisma.image.count({ where: { standardImage: 'REVUE_LOGO' } })).toBe(1)
     })
