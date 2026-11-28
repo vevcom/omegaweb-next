@@ -16,6 +16,9 @@ import MigrateGroup from '@/components/Group/MigrateGroup'
 import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -88,28 +91,41 @@ const { page, generateMetadata } = serverPage({
                         && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
                         <div className="[&_h2]:mb-2">
                             <h2>Medlemmer</h2>
-                            <ManageGroupMembers
-                                groupId={manualGroup.groupId}
-                                groupOrder={expanded.order}
-                                orders={groupMembersByOrder(members, expanded.order)}
-                                addMembersAction={
-                                    capabilities.canAddMembers.authorized ? addManualGroupMembersAction : undefined
-                                }
-                                setMemberAdminAction={
-                                    capabilities.canSetMemberAdmin.authorized ? setManualGroupMemberAdminAction : undefined
-                                }
-                                setMemberTitleAction={
-                                    capabilities.canSetMemberTitle.authorized ? setManualGroupMemberTitleAction : undefined
-                                }
-                                removeMembersAction={
-                                    capabilities.canRemoveMembers.authorized ? removeManualGroupMembersAction : undefined
-                                }
-                                destroyMembershipAction={
-                                    capabilities.canDestroyMembership.authorized
-                                        ? destroyManualGroupMembershipAction
-                                        : undefined
-                                }
-                            />
+                            <WithGroups
+                                when={capabilities.canAddMembers.authorized}
+                                fallback={<Skeleton className="h-80 w-full" />}
+                            >
+                                <PopUpProvider>
+                                    <ManageGroupMembers
+                                        groupId={manualGroup.groupId}
+                                        groupOrder={expanded.order}
+                                        orders={groupMembersByOrder(members, expanded.order)}
+                                        addMembersAction={
+                                            capabilities.canAddMembers.authorized ? addManualGroupMembersAction : undefined
+                                        }
+                                        setMemberAdminAction={
+                                            capabilities.canSetMemberAdmin.authorized
+                                                ? setManualGroupMemberAdminAction
+                                                : undefined
+                                        }
+                                        setMemberTitleAction={
+                                            capabilities.canSetMemberTitle.authorized
+                                                ? setManualGroupMemberTitleAction
+                                                : undefined
+                                        }
+                                        removeMembersAction={
+                                            capabilities.canRemoveMembers.authorized
+                                                ? removeManualGroupMembersAction
+                                                : undefined
+                                        }
+                                        destroyMembershipAction={
+                                            capabilities.canDestroyMembership.authorized
+                                                ? destroyManualGroupMembershipAction
+                                                : undefined
+                                        }
+                                    />
+                                </PopUpProvider>
+                            </WithGroups>
                         </div>
                     )}
 

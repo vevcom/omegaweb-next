@@ -9,7 +9,7 @@ import { UserPagingContext } from '@/contexts/paging/UserPaging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
 import UnarchiveUserForm from '@/components/User/UserList/UnarchiveUserForm'
-import { useGroups } from '@/contexts/ClientData'
+import { useGroups } from '@/contexts/Groups'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { orderOptions } from '@/lib/groups/groupOptions'
 import { UsersSelectionContext } from '@/contexts/UsersSelection'
@@ -51,14 +51,16 @@ type PropTypes = {
      * page whose PageWrapper header has the search.
      */
     nameFromSearchParam?: boolean,
+    /** The groups to filter by, from a server parent one step up. Left out, they are the GroupsProvider's. */
+    groups?: ExpandedGroupsOfAllTypes,
 }
 
-function getGroupType(groups: ExpandedGroupsOfAllTypes | null, type: GroupType) {
-    return groups?.[type] ?? []
+function getGroupType(groups: ExpandedGroupsOfAllTypes, type: GroupType) {
+    return groups[type] ?? []
 }
 
 function getGroupOptions(
-    groups: ExpandedGroupsOfAllTypes | null,
+    groups: ExpandedGroupsOfAllTypes,
     type: GroupType
 ): { value: number | 'NULL', label: string, key: string }[] {
     return [
@@ -119,6 +121,7 @@ export default function UserList({
     linksToUser,
     userHref = user => omegaLinks.user(user),
     nameFromSearchParam = false,
+    groups: handedDownGroups,
 }: PropTypes) {
     const userPaging = useContext(UserPagingContext)
     const usersSelection = useContext(UsersSelectionContext)
@@ -137,8 +140,7 @@ export default function UserList({
     const mayWiden = useAuthorizer({ authorizer: userAuth.readUnarchivedPage }).authorized
     const canWiden = mayWiden && readsItsOwnPartitions && partition !== 'archived'
 
-    const groupsResult = useGroups()
-    const groups = groupsResult.status === 'success' ? groupsResult.groups : null
+    const groups = useGroups(handedDownGroups)
     const [groupSelection, setGroupSelection] = useState<Record<GroupSelectionType, {
             group: ExpandedGroup | null,
             groupOrder: number | 'ACTIVE'
@@ -232,7 +234,6 @@ export default function UserList({
     }
 
     const handleGroupSelect = (groupId: number | 'NULL', type: GroupSelectionType) => {
-        if (!groups) return
         setGroupSelection({
             ...groupSelection,
             [type]: {

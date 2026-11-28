@@ -14,6 +14,9 @@ import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operat
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { serverPage } from '@/app/ServerPage'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
+import Skeleton from '@/components/UI/Skeleton'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const sectionClassName = `
@@ -71,11 +74,15 @@ const { page, generateMetadata } = serverPage({
             {subGroup && !subGroup.pensioned && (
                 <section className={sectionClassName}>
                     <h2>Medlemmer</h2>
-                    <ManageRevueSubGroupMembers
-                        groupId={subGroup.id}
-                        groupOrder={subGroup.order}
-                        orders={groupMembersByOrder(members, subGroup.order)}
-                    />
+                    <WithGroups fallback={<Skeleton className="h-80 w-full" />}>
+                        <PopUpProvider>
+                            <ManageRevueSubGroupMembers
+                                groupId={subGroup.id}
+                                groupOrder={subGroup.order}
+                                orders={groupMembersByOrder(members, subGroup.order)}
+                            />
+                        </PopUpProvider>
+                    </WithGroups>
                 </section>
             )}
 

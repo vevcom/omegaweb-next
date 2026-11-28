@@ -9,6 +9,8 @@ import { productAuth } from '@/services/shop/product/auth'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { faArrowRight, faBox, faStore } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
@@ -29,7 +31,9 @@ const { page, generateMetadata } = serverPage({
                     )}
                     {capabilities.canCreateShop.authorized && (
                         <AddHeaderItemPopUp popUpKey="createShop">
-                            <CreateShopForm />
+                            <WithGroups fallback={<Skeleton className="h-[30rem] w-[40rem] max-w-full" />}>
+                                <CreateShopForm />
+                            </WithGroups>
                         </AddHeaderItemPopUp>
                     )}
                 </div>

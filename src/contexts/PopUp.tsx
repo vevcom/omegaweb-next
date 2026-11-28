@@ -1,6 +1,6 @@
 'use client'
 import useOnNavigation from '@/hooks/useOnNavigation'
-import React, { createContext, useState, useCallback } from 'react'
+import React, { createContext, useState, useCallback, useContext, useEffect, useEffectEvent } from 'react'
 
 export type PopUpKeyType = number | string
 
@@ -21,6 +21,24 @@ export const InsidePopUpContext = createContext(false)
 export default function PopUpProvider({ children }: { children: React.ReactNode }) {
     const [current, setCurrent] = useState<{ node: React.ReactNode, key: PopUpKeyType } | null>(null)
     useOnNavigation(() => setCurrent(null))
+
+    // A provider a page places beside the root's, and not inside a pop-up, shows one pop-up at a time
+    // together with it, so whichever opens one closes the other's.
+    const enclosing = useContext(PopUpContext)
+    const outer = useContext(InsidePopUpContext) ? null : enclosing
+    const outerKey = outer?.keyOfCurrentNode
+    const [prevOuterKey, setPrevOuterKey] = useState(outerKey)
+    if (prevOuterKey !== outerKey) {
+        setPrevOuterKey(outerKey)
+        if (outerKey !== undefined) setCurrent(null)
+    }
+    const currentKey = current?.key
+    const closeOuter = useEffectEvent(() => {
+        if (outerKey !== undefined) outer?.remove(outerKey)
+    })
+    useEffect(() => {
+        if (currentKey !== undefined) closeOuter()
+    }, [currentKey])
 
     const teleport = useCallback((component: React.ReactNode, key: PopUpKeyType) => {
         setCurrent({ node: component, key })

@@ -1,14 +1,18 @@
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserList from '@/components/User/UserList/UserList'
 import { UserPagingProvider } from '@/contexts/paging/UserPaging'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ session }: PageOperationArgs) => authorizeAdminPage('users/archived', session),
+    operation: async ({ session }: PageOperationArgs) => {
+        await authorizeAdminPage('users/archived', session)
+        return readExpandedOfAllTypes({})
+    },
     metadata: () => ({ title: 'Arkiverte brukere' }),
-    render: () => (
+    render: ({ data: groups }) => (
         <PageWrapper fillHeight>
             <UserPagingProvider
                 serverRenderedData={[]}
@@ -22,7 +26,7 @@ const { page, generateMetadata } = serverPage({
                     partition: 'archived',
                 }}
             >
-                <UserList />
+                <UserList groups={groups} />
             </UserPagingProvider>
         </PageWrapper>
     ),

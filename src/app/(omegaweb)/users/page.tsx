@@ -6,13 +6,15 @@ import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
 import { userAuth } from '@/services/users/auth'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ searchParams }: PageOperationArgs) => ({
+    operation: async ({ searchParams }: PageOperationArgs) => ({
         search: QueryParams.search.decode(searchParams) ?? '',
+        groups: await readExpandedOfAllTypes({}),
     }),
     capabilities: () => ({
         canCreate: userAuth.create,
@@ -45,7 +47,7 @@ const { page, generateMetadata } = serverPage({
                             partOfName: data.search,
                         }}
                     >
-                        <UserList linksToUser={true} nameFromSearchParam />
+                        <UserList linksToUser={true} nameFromSearchParam groups={data.groups} />
                     </UserPagingProvider>
                 </div>
             </PageWrapper>

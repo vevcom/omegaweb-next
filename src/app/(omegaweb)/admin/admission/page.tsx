@@ -2,6 +2,8 @@ import MembershipStatusUserSearch from './MembershipStatusUserSearch'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import { UserPagingProvider } from '@/contexts/paging/UserPaging'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { userAuth } from '@/services/users/auth'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
@@ -57,7 +59,9 @@ const { page, generateMetadata } = serverPage({
                             serverRenderedData={[]}
                             details={{ partOfName: '', groups: [] }}
                         >
-                            <MembershipStatusUserSearch />
+                            <WithGroups fallback={<Skeleton className="h-80 w-full" />}>
+                                <MembershipStatusUserSearch />
+                            </WithGroups>
                         </UserPagingProvider>
                     ) : (
                         <p className="mx-0 my-2 text-base-content/80">

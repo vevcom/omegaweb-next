@@ -17,6 +17,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserSelectionProvider from '@/contexts/UserSelection'
 import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import { serverPage } from '@/app/ServerPage'
+import GroupsProvider from '@/contexts/Groups'
 import { notFound } from 'next/navigation'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
@@ -77,13 +78,13 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
         const groups = flattenExpandedGroups(allGroupTypes)
         const domains = filter === 'alias' ? validMailAddressDomains() : []
 
-        return { filter, id, results, mailOptions, groups, domains, owners, mailAddress }
+        return { filter, id, results, mailOptions, allGroupTypes, groups, domains, owners, mailAddress }
     },
     metadata: ({ filter, id, results }) => ({
         title: focusedLabel(filter, id, results) ?? typeDisplayNames[filter],
     }),
     render: ({ data }) => {
-        const { filter, id, results, mailOptions, groups, domains, owners, mailAddress } = data
+        const { filter, id, results, mailOptions, allGroupTypes, groups, domains, owners, mailAddress } = data
 
         return <PageWrapper>
             <div className="p-4 flex flex-col gap-4">
@@ -94,51 +95,53 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
 
                 <MailFlow config={config} filter={filter} id={id} data={results} />
 
-                <div className="flex flex-row flex-wrap items-start gap-4">
-                    {filter === 'mailingList' && <UserSelectionProvider>
-                        <UserPagingProvider
-                            startPage={{ page: 0, pageSize: 50 }}
-                            serverRenderedData={[]}
-                            details={{ partOfName: '', groups: [] }}
-                        >
-                            <EditMailingList
-                                config={config}
-                                id={id}
-                                data={results}
-                                mailaliases={mailOptions.alias}
-                                mailAddressExternal={mailOptions.mailaddressExternal}
-                                groups={groups}
-                                owners={owners}
-                            />
-                        </UserPagingProvider>
-                    </UserSelectionProvider>}
-                    {filter === 'alias' && mailAddress && <EditMailAlias
-                        config={config}
-                        id={id}
-                        data={results}
-                        mailAddress={mailAddress}
-                        mailingLists={mailOptions.mailingList}
-                        domains={domains}
-                        owners={owners}
-                        mailboxes={mailboxesAreAvailable}
-                    />}
-                    {filter === 'mailaddressExternal' && <EditMailAddressExternal
-                        config={config}
-                        id={id}
-                        data={results}
-                        mailingLists={mailOptions.mailingList}
-                    />}
-                    {filter === 'user' && <EditUser
-                        id={id}
-                        data={results}
-                        mailingLists={mailOptions.mailingList}
-                    />}
-                    {filter === 'group' && <EditGroup
-                        id={id}
-                        data={results}
-                        mailingLists={mailOptions.mailingList}
-                    />}
-                </div>
+                <GroupsProvider groups={allGroupTypes}>
+                    <div className="flex flex-row flex-wrap items-start gap-4">
+                        {filter === 'mailingList' && <UserSelectionProvider>
+                            <UserPagingProvider
+                                startPage={{ page: 0, pageSize: 50 }}
+                                serverRenderedData={[]}
+                                details={{ partOfName: '', groups: [] }}
+                            >
+                                <EditMailingList
+                                    config={config}
+                                    id={id}
+                                    data={results}
+                                    mailaliases={mailOptions.alias}
+                                    mailAddressExternal={mailOptions.mailaddressExternal}
+                                    groups={groups}
+                                    owners={owners}
+                                />
+                            </UserPagingProvider>
+                        </UserSelectionProvider>}
+                        {filter === 'alias' && mailAddress && <EditMailAlias
+                            config={config}
+                            id={id}
+                            data={results}
+                            mailAddress={mailAddress}
+                            mailingLists={mailOptions.mailingList}
+                            domains={domains}
+                            owners={owners}
+                            mailboxes={mailboxesAreAvailable}
+                        />}
+                        {filter === 'mailaddressExternal' && <EditMailAddressExternal
+                            config={config}
+                            id={id}
+                            data={results}
+                            mailingLists={mailOptions.mailingList}
+                        />}
+                        {filter === 'user' && <EditUser
+                            id={id}
+                            data={results}
+                            mailingLists={mailOptions.mailingList}
+                        />}
+                        {filter === 'group' && <EditGroup
+                            id={id}
+                            data={results}
+                            mailingLists={mailOptions.mailingList}
+                        />}
+                    </div>
+                </GroupsProvider>
             </div>
         </PageWrapper>
     },

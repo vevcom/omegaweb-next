@@ -1,5 +1,8 @@
 import DynamicCollectionPanel from './DynamicCollectionPanel'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
+import GroupsProvider from '@/contexts/Groups'
+import PopUpProvider from '@/contexts/PopUp'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -18,17 +21,23 @@ const { page, generateMetadata } = serverPage({
             null
         )
 
-        return { collection, doubleLevelVisibility }
+        const groups = doubleLevelVisibility ? await readExpandedOfAllTypes({}) : null
+
+        return { collection, doubleLevelVisibility, groups }
     },
     metadata: (data) => ({ title: data.collection.name }),
     // The page chrome lives in DynamicCollectionPanel: the admin controls go in the wrapper's
     // header slot and the image panel they refresh in its body, so both have to be rendered from
     // the same client component.
     render: ({ data }) => (
-        <DynamicCollectionPanel
-            collection={data.collection}
-            doubleLevelVisibility={data.doubleLevelVisibility}
-        />
+        <GroupsProvider groups={data.groups}>
+            <PopUpProvider>
+                <DynamicCollectionPanel
+                    collection={data.collection}
+                    doubleLevelVisibility={data.doubleLevelVisibility}
+                />
+            </PopUpProvider>
+        </GroupsProvider>
     ),
 })
 

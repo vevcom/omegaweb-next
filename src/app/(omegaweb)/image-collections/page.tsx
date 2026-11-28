@@ -9,10 +9,14 @@ import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
+import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { PageSizeDynamicImageCollection } from '@/contexts/paging/DynamicImageCollectionPaging'
 
 const pageSize: PageSizeDynamicImageCollection = 12
+const makeNewCollectionPopUpKey = 'MakeNewCollection'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ searchParams }: PageOperationArgs) => {
@@ -43,7 +47,13 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: () => ({ title: 'Fotogalleri' }),
     render: ({ data, capabilities }) => (
-        <PageWrapper headerItem={capabilities.canCreateCollection.authorized && <MakeNewCollection />}>
+        <PageWrapper headerItem={capabilities.canCreateCollection.authorized && (
+            <AddHeaderItemPopUp popUpKey={makeNewCollectionPopUpKey}>
+                <WithGroups fallback={<Skeleton className="h-[30rem] w-[40rem] max-w-full" />}>
+                    <MakeNewCollection popUpKey={makeNewCollectionPopUpKey} />
+                </WithGroups>
+            </AddHeaderItemPopUp>
+        )}>
             <DynamicImageCollectionPagingProvider
                 startPage={{
                     pageSize,

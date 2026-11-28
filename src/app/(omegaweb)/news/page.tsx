@@ -6,6 +6,8 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { newsAuth } from '@/services/news/auth'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 
 const { page, generateMetadata } = serverPage({
     operation: () => ({}),
@@ -21,7 +23,9 @@ const { page, generateMetadata } = serverPage({
                     {
                         capabilities.canCreate.authorized && (
                             <AddHeaderItemPopUp popUpKey="createNewsPop">
-                                <AddNews />
+                                <WithGroups fallback={<Skeleton className="h-[30rem] w-[40rem] max-w-full" />}>
+                                    <AddNews />
+                                </WithGroups>
                             </AddHeaderItemPopUp>
                         )
                     }

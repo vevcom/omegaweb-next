@@ -17,6 +17,9 @@ import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -94,34 +97,41 @@ const { page, generateMetadata } = serverPage({
                     && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
                     <div className="mb-6">
                         <h2>Administrer medlemmer</h2>
-                        <ManageGroupMembers
-                            groupId={interestGroup.groupId}
-                            groupOrder={expanded.order}
-                            orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                capabilities.canAddMembers.authorized ? addInterestGroupMembersAction : undefined
-                            }
-                            setMemberAdminAction={
-                                capabilities.canSetMemberAdmin.authorized
-                                    ? setInterestGroupMemberAdminAction
-                                    : undefined
-                            }
-                            setMemberTitleAction={
-                                capabilities.canSetMemberTitle.authorized
-                                    ? setInterestGroupMemberTitleAction
-                                    : undefined
-                            }
-                            removeMembersAction={
-                                capabilities.canRemoveMembers.authorized
-                                    ? removeInterestGroupMembersAction
-                                    : undefined
-                            }
-                            destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized
-                                    ? destroyInterestGroupMembershipAction
-                                    : undefined
-                            }
-                        />
+                        <WithGroups
+                            when={capabilities.canAddMembers.authorized}
+                            fallback={<Skeleton className="h-80 w-full" />}
+                        >
+                            <PopUpProvider>
+                                <ManageGroupMembers
+                                    groupId={interestGroup.groupId}
+                                    groupOrder={expanded.order}
+                                    orders={groupMembersByOrder(members, expanded.order)}
+                                    addMembersAction={
+                                        capabilities.canAddMembers.authorized ? addInterestGroupMembersAction : undefined
+                                    }
+                                    setMemberAdminAction={
+                                        capabilities.canSetMemberAdmin.authorized
+                                            ? setInterestGroupMemberAdminAction
+                                            : undefined
+                                    }
+                                    setMemberTitleAction={
+                                        capabilities.canSetMemberTitle.authorized
+                                            ? setInterestGroupMemberTitleAction
+                                            : undefined
+                                    }
+                                    removeMembersAction={
+                                        capabilities.canRemoveMembers.authorized
+                                            ? removeInterestGroupMembersAction
+                                            : undefined
+                                    }
+                                    destroyMembershipAction={
+                                        capabilities.canDestroyMembership.authorized
+                                            ? destroyInterestGroupMembershipAction
+                                            : undefined
+                                    }
+                                />
+                            </PopUpProvider>
+                        </WithGroups>
                     </div>
                 )}
                 {!interestGroup.group.pensioned && capabilities.canMigrate.authorized && expanded && (

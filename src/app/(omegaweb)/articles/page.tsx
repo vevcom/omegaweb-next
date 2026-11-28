@@ -6,6 +6,8 @@ import { articleCategoryAuth } from '@/services/articleCategories/auth'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { appHref } from '@/lib/sites/href'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => articleCategoryOperations.readAll({}),
@@ -17,7 +19,9 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper headerItem={
             capabilities.canCreate.authorized && (
                 <AddHeaderItemPopUp popUpKey="CreateCategory">
-                    <AddCategory />
+                    <WithGroups fallback={<Skeleton className="h-[30rem] w-[40rem] max-w-full" />}>
+                        <AddCategory />
+                    </WithGroups>
                 </AddHeaderItemPopUp>
             )
         }>

@@ -3,10 +3,12 @@ import UserDots from '@/components/Dot/UserDots'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserSelectionProvider from '@/contexts/UserSelection'
 import { UserPagingProvider } from '@/contexts/paging/UserPaging'
+import GroupsProvider from '@/contexts/Groups'
 import { dotAuth } from '@/services/dots/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { dotOperations } from '@/services/dots/operations'
 import { userOperations } from '@/services/users/operations'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -21,7 +23,7 @@ const { page, generateMetadata } = serverPage({
         const onlyActive = QueryParams.onlyActive.decode(searchParams) ?? false
 
         if (userId === null) {
-            return { userId: null, onlyActive } as const
+            return { userId: null, onlyActive, groups: await readExpandedOfAllTypes({}) } as const
         }
 
         const [user, dots] = await Promise.all([
@@ -53,7 +55,9 @@ const { page, generateMetadata } = serverPage({
                                 serverRenderedData={[]}
                                 details={{ partOfName: '', groups: [] }}
                             >
-                                <SelectUserForDots />
+                                <GroupsProvider groups={data.groups}>
+                                    <SelectUserForDots />
+                                </GroupsProvider>
                             </UserPagingProvider>
                         </UserSelectionProvider>
                     </div>
