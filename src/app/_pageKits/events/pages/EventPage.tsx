@@ -43,6 +43,8 @@ import { Require } from '@/auth/authorizer/Require'
 import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import { faCalendar, faLocationDot, faLock, faPeopleGroup, faQrcode } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -279,28 +281,35 @@ export function eventPage(config: EventPagesConfig) {
                                 || capabilities.canCreateNotification.authorized
                             ) && (
                                 <AdminHeaderItemPopUp popUpKey="EventAdmin">
-                                    <EventAdmin
-                                        event={event}
-                                        eventHref={links.event(event)}
-                                        access={access}
-                                        adminVisibilityKnown={data.adminVisibilityKnown}
-                                        config={config}
-                                        eventTags={tags}
-                                        committees={committees}
-                                        ledgerAccounts={
-                                            capabilities.canConnectToLedgerAccount.authorized ? ledgerAccounts : []
-                                        }
-                                        statistics={data.statistics}
-                                        seatingBoard={data.seatingBoard}
-                                        capabilities={capabilitiesToJsObject({
-                                            canUpdate: capabilities.canUpdate,
-                                            canSetPublished: capabilities.canSetPublished,
-                                            canDestroy: capabilities.canDestroy,
-                                            canRegisterAsAdmin: capabilities.canRegisterAsAdmin,
-                                            canRegisterGuest: capabilities.canRegisterGuest,
-                                            canCreateNotification: capabilities.canCreateNotification,
-                                        })}
-                                    />
+                                    <WithGroups
+                                        when={capabilities.canUpdate.authorized || (
+                                            event.takesRegistration && capabilities.canRegisterAsAdmin.authorized
+                                        )}
+                                        fallback={<Skeleton className="h-[60vh] w-[min(90vw,60rem)]" />}
+                                    >
+                                        <EventAdmin
+                                            event={event}
+                                            eventHref={links.event(event)}
+                                            access={access}
+                                            adminVisibilityKnown={data.adminVisibilityKnown}
+                                            config={config}
+                                            eventTags={tags}
+                                            committees={committees}
+                                            ledgerAccounts={
+                                                capabilities.canConnectToLedgerAccount.authorized ? ledgerAccounts : []
+                                            }
+                                            statistics={data.statistics}
+                                            seatingBoard={data.seatingBoard}
+                                            capabilities={capabilitiesToJsObject({
+                                                canUpdate: capabilities.canUpdate,
+                                                canSetPublished: capabilities.canSetPublished,
+                                                canDestroy: capabilities.canDestroy,
+                                                canRegisterAsAdmin: capabilities.canRegisterAsAdmin,
+                                                canRegisterGuest: capabilities.canRegisterGuest,
+                                                canCreateNotification: capabilities.canCreateNotification,
+                                            })}
+                                        />
+                                    </WithGroups>
                                 </AdminHeaderItemPopUp>
                             )}
                             {event.takesRegistration && capabilities.canTakeAttendance.authorized && (

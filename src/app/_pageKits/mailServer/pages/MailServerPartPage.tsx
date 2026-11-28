@@ -18,6 +18,8 @@ import { validMailAddressDomains } from '@/services/mail/constants'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import { QueryParams } from '@/lib/queryParams/queryParams'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
@@ -110,13 +112,18 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                     {capabilities.canCreate.authorized && <aside
                         className="flex-[0_1_20rem] bg-base-200 rounded-[calc(3*var(--rounding))] p-(--card-padding)"
                     >
-                        {part === 'alias' && <CreateMailAlias
-                            config={config}
-                            domains={domains}
-                            defaultDomain={defaultDomain}
-                        />}
-                        {part === 'mailingList' && <CreateMailingList config={config} />}
-                        {part === 'mailaddressExternal' && <CreateMailAddressExternal config={config} />}
+                        <WithGroups
+                            when={part === 'alias' || part === 'mailingList'}
+                            fallback={<Skeleton className="h-96 w-full" />}
+                        >
+                            {part === 'alias' && <CreateMailAlias
+                                config={config}
+                                domains={domains}
+                                defaultDomain={defaultDomain}
+                            />}
+                            {part === 'mailingList' && <CreateMailingList config={config} />}
+                            {part === 'mailaddressExternal' && <CreateMailAddressExternal config={config} />}
+                        </WithGroups>
                     </aside>}
                 </div>
             </div>

@@ -116,7 +116,7 @@ export type MembershipFiltered = Pick<Membership, typeof membershipFieldsToExpos
 export type MembershipSelectorType = number | 'ACTIVE' | 'ALL'
 
 /**
- * The expanded groups of every group type, as the client side group cache holds them. A group type
+ * The expanded groups of every group type, as `readExpandedOfAllTypes` gives them. A group type
  * the session may not read is `null` rather than an empty list, so that "no access" stays
  * distinguishable from "none exist".
  */

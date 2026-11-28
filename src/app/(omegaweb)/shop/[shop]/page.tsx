@@ -19,6 +19,8 @@ import { updateProductCmsImageAction } from '@/services/shop/product/actions'
 import { configureAction } from '@/services/configureAction'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { shopAuth } from '@/services/shop/shop/auth'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import type { PageOperationArgs, ServerPageSession } from '@/app/ServerPage'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 
@@ -96,7 +98,9 @@ const { page, generateMetadata } = serverPage({
                                     ledgerAccounts={ledgerAccounts}
                                 />
                             </>}
-                            <ShopVisibilityAdmin shop={shop} />
+                            <WithGroups fallback={<Skeleton className="h-60 w-full" />}>
+                                <ShopVisibilityAdmin shop={shop} />
+                            </WithGroups>
                         </SettingsHeaderItemPopUp>
                     )}
                 </div>

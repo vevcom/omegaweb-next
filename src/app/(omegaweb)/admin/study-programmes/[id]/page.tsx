@@ -10,6 +10,9 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -73,23 +76,32 @@ const { page, generateMetadata } = serverPage({
                     </p>
 
                     {(capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
-                        <ManageGroupMembers
-                            groupId={studyProgramme.groupId}
-                            groupOrder={expanded.order}
-                            orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                capabilities.canAddMembers.authorized ? addStudyProgrammeMembersAction : undefined
-                            }
-                            removeMembersAction={
-                                capabilities.canRemoveMembers.authorized ? removeStudyProgrammeMembersAction : undefined
-                            }
-                            destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized
-                                    ? destroyStudyProgrammeMembershipAction
-                                    : undefined
-                            }
-                            keepsEarlierOrdersActive
-                        />
+                        <WithGroups
+                            when={capabilities.canAddMembers.authorized}
+                            fallback={<Skeleton className="h-80 w-full" />}
+                        >
+                            <PopUpProvider>
+                                <ManageGroupMembers
+                                    groupId={studyProgramme.groupId}
+                                    groupOrder={expanded.order}
+                                    orders={groupMembersByOrder(members, expanded.order)}
+                                    addMembersAction={
+                                        capabilities.canAddMembers.authorized ? addStudyProgrammeMembersAction : undefined
+                                    }
+                                    removeMembersAction={
+                                        capabilities.canRemoveMembers.authorized
+                                            ? removeStudyProgrammeMembersAction
+                                            : undefined
+                                    }
+                                    destroyMembershipAction={
+                                        capabilities.canDestroyMembership.authorized
+                                            ? destroyStudyProgrammeMembershipAction
+                                            : undefined
+                                    }
+                                    keepsEarlierOrdersActive
+                                />
+                            </PopUpProvider>
+                        </WithGroups>
                     )}
                 </div>
             </PageWrapper>

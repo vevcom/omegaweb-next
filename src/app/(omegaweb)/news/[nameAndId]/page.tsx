@@ -21,6 +21,8 @@ import { configureAction } from '@/services/configureAction'
 import { newsAuth } from '@/services/news/auth'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -42,6 +44,12 @@ const { page, generateMetadata } = serverPage({
         canEdit: newsAuth.updateArticle.data({
             visibility: data.doubleLevelVisibility ?? EMPTY_VISIBILITY
         }),
+        canUpdateRegularVisibility: newsAuth.updateRegularLevel.data({
+            visibility: data.doubleLevelVisibility ?? EMPTY_VISIBILITY
+        }),
+        canUpdateAdminVisibility: newsAuth.updateAdminLevel.data({
+            visibility: data.doubleLevelVisibility ?? EMPTY_VISIBILITY
+        }),
     }),
     metadata: (data) => ({ title: data.news.article.name }),
     render: ({ data, capabilities }) => {
@@ -53,7 +61,7 @@ const { page, generateMetadata } = serverPage({
                     Nyheten er ikke publisert. Bare de som administrerer den ser den. Publiser den nederst på siden.
                 </DraftBanner>}
                 <Article
-                    capabilities={capabilities}
+                    capabilities={{ canEdit: capabilities.canEdit }}
                     articleClassName="bg-base-100 grow"
                     article={news.article}
                     actions={{
@@ -103,17 +111,25 @@ const { page, generateMetadata } = serverPage({
                 />
                 <div className="bg-base-100 rounded-b-round border-t border-t-base-300">
                     <SlideInOnView>
-                        <EditNews news={news} doubleLevelVisibility={doubleLevelVisibility}>
-                            <div className="
-                                bg-base-100 rounded-b-round overflow-y-auto flex flex-col p-4 min-h-[80px]
-                                [&>div>*]:flex-[0_0_min(75%,300px)]
-                            ">
-                                <h1>Flere nyheter</h1>
-                                <div className="flex overflow-x-auto gap-2">
-                                    <CurrentNews not={news.id} />
+                        <WithGroups
+                            when={doubleLevelVisibility !== null && (
+                                capabilities.canUpdateRegularVisibility.authorized
+                                || capabilities.canUpdateAdminVisibility.authorized
+                            )}
+                            fallback={<Skeleton className="h-80 w-full" />}
+                        >
+                            <EditNews news={news} doubleLevelVisibility={doubleLevelVisibility}>
+                                <div className="
+                                    bg-base-100 rounded-b-round overflow-y-auto flex flex-col p-4 min-h-[80px]
+                                    [&>div>*]:flex-[0_0_min(75%,300px)]
+                                ">
+                                    <h1>Flere nyheter</h1>
+                                    <div className="flex overflow-x-auto gap-2">
+                                        <CurrentNews not={news.id} />
+                                    </div>
                                 </div>
-                            </div>
-                        </EditNews>
+                            </EditNews>
+                        </WithGroups>
                     </SlideInOnView>
                 </div>
             </div>

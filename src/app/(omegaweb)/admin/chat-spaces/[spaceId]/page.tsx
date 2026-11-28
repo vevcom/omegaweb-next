@@ -19,6 +19,9 @@ import {
     updateManualChatSpaceAction,
     updateManualChatSpaceRoomAction,
 } from '@/services/manualChat/actions'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
+import Skeleton from '@/components/UI/Skeleton'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -62,15 +65,22 @@ const { page, generateMetadata } = serverPage({
                         Rom og medlemmer bestemmes her. Endringer er på plass i chatten innen et halvt minutt.
                         {!space.onHomeserver && ' Chatområdet opprettes nå.'}
                     </p>
-                    <SpaceAdmin space={space} rooms={rooms} members={members} actions={actions} />
-                    <SpaceAdmins
-                        spaceId={space.id}
-                        admins={admins}
-                        actions={capabilities.canPickAdmins.authorized ? {
-                            addAdmins: addManualChatSpaceAdminsAction,
-                            removeAdmins: removeManualChatSpaceAdminsAction,
-                        } : undefined}
-                    />
+                    <WithGroups
+                        when={capabilities.canSetMembers.authorized || capabilities.canPickAdmins.authorized}
+                        fallback={<Skeleton className="h-[40rem] w-full" />}
+                    >
+                        <PopUpProvider>
+                            <SpaceAdmin space={space} rooms={rooms} members={members} actions={actions} />
+                            <SpaceAdmins
+                                spaceId={space.id}
+                                admins={admins}
+                                actions={capabilities.canPickAdmins.authorized ? {
+                                    addAdmins: addManualChatSpaceAdminsAction,
+                                    removeAdmins: removeManualChatSpaceAdminsAction,
+                                } : undefined}
+                            />
+                        </PopUpProvider>
+                    </WithGroups>
                     {capabilities.canDestroy.authorized && (
                         <Form
                             submitText="Slett chatområdet"

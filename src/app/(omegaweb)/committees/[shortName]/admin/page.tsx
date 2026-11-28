@@ -22,6 +22,9 @@ import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { serverPage } from '@/app/ServerPage'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
+import Skeleton from '@/components/UI/Skeleton'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const sectionClassName = `
@@ -128,32 +131,41 @@ const { page, generateMetadata } = serverPage({
 
                 {!committee.group.pensioned && expanded
                     && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
-                    <section className={sectionClassName}>
-                        <h3>Medlemmer</h3>
-                        <ManageGroupMembers
-                            groupId={committee.groupId}
-                            groupOrder={expanded.order}
-                            orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                capabilities.canAddMembers.authorized ? addCommitteeMembersAction : undefined
-                            }
-                            setMemberAdminAction={
-                                capabilities.canSetMemberAdmin.authorized ? setCommitteeMemberAdminAction : undefined
-                            }
-                            setMemberTitleAction={
-                                capabilities.canSetMemberTitle.authorized ? setCommitteeMemberTitleAction : undefined
-                            }
-                            removeMembersAction={
-                                capabilities.canRemoveMembers.authorized ? removeCommitteeMembersAction : undefined
-                            }
-                            reorderMembersAction={
-                                capabilities.canReorderMembers.authorized ? reorderCommitteeMembersAction : undefined
-                            }
-                            destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized ? destroyCommitteeMembershipAction : undefined
-                            }
-                        />
-                    </section>
+                    <WithGroups
+                        when={capabilities.canAddMembers.authorized}
+                        fallback={<Skeleton className="h-96 w-full" />}
+                    >
+                        <PopUpProvider>
+                            <section className={sectionClassName}>
+                                <h3>Medlemmer</h3>
+                                <ManageGroupMembers
+                                    groupId={committee.groupId}
+                                    groupOrder={expanded.order}
+                                    orders={groupMembersByOrder(members, expanded.order)}
+                                    addMembersAction={
+                                        capabilities.canAddMembers.authorized ? addCommitteeMembersAction : undefined
+                                    }
+                                    setMemberAdminAction={
+                                        capabilities.canSetMemberAdmin.authorized ? setCommitteeMemberAdminAction : undefined
+                                    }
+                                    setMemberTitleAction={
+                                        capabilities.canSetMemberTitle.authorized ? setCommitteeMemberTitleAction : undefined
+                                    }
+                                    removeMembersAction={
+                                        capabilities.canRemoveMembers.authorized ? removeCommitteeMembersAction : undefined
+                                    }
+                                    reorderMembersAction={
+                                        capabilities.canReorderMembers.authorized ? reorderCommitteeMembersAction : undefined
+                                    }
+                                    destroyMembershipAction={
+                                        capabilities.canDestroyMembership.authorized
+                                            ? destroyCommitteeMembershipAction
+                                            : undefined
+                                    }
+                                />
+                            </section>
+                        </PopUpProvider>
+                    </WithGroups>
                 )}
 
                 {!committee.group.pensioned && capabilities.canMigrate.authorized && expanded && (

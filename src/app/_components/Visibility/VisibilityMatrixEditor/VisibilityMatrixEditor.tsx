@@ -5,7 +5,7 @@ import Checkbox from '@/components/UI/Checkbox'
 import ModeSwitch from '@/components/UI/ModeSwitch'
 import MultiSearchableDropdown from '@/components/UI/MultiSearchableDropdown'
 import { SelectNumber } from '@/components/UI/Select'
-import { useGroups } from '@/contexts/ClientData'
+import { useGroups } from '@/contexts/Groups'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import {
     describeMemberships,
@@ -137,8 +137,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
     const controlled = 'requirements' in props
     const requirements = controlled ? props.requirements : ownRequirements
     const onChange = controlled ? props.onChange : setOwnRequirements
-    const groupsResult = useGroups()
-    const groups = groupsResult.status === 'success' ? flattenExpandedGroups(groupsResult.groups) : null
+    const groups = flattenExpandedGroups(useGroups())
 
     const specific = requirements.length > 0 || everyone === undefined
     const lists = requirements.length > 0 || !specific ? requirements : [{ conditions: [] }]
@@ -182,7 +181,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
             ]}
         />}
 
-        {specific && (groups === null ? <p className="m-0">Laster grupper...</p> : <>
+        {specific && <>
             {lists.map((list, listIndex) => <div key={listIndex} className="flex flex-col gap-2 min-w-0">
                 {listIndex > 0 && <span className="text-s text-base-content/80">og</span>}
                 <div className="flex flex-col gap-2 p-3 rounded-inner border border-base-300">
@@ -239,7 +238,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
             >
                 <FontAwesomeIcon icon={faPlus} /> Og må også være i
             </Button>
-        </>)}
+        </>}
     </div>
 }
 

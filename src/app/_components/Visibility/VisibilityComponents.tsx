@@ -52,7 +52,7 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 export function implementVisibilityComponents<Params = never>(
     { verb, everyone, defaultMembershipRequirements, update }: VisibilityComponentsConfig<Params>,
 ) {
-    const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) => (
+    const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[]) => (
         describeVisibility(visibility, groups, { everyone })
     )
 

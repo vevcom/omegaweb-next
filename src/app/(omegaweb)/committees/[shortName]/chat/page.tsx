@@ -17,6 +17,9 @@ import {
 } from '@/services/groups/committees/actions'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
 import { committeeAuth } from '@/services/groups/committees/auth'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
+import Skeleton from '@/components/UI/Skeleton'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -88,7 +91,16 @@ const { page, generateMetadata } = serverPage({
                     rooms={rooms}
                     members={members}
                     actions={roomsActions}
-                    membersSection={<ChatSpacePeople spaceId={space.id} people={people} actions={membersActions} />}
+                    membersSection={
+                        <WithGroups
+                            when={capabilities.canSetMembers.authorized}
+                            fallback={<Skeleton className="h-60 w-full" />}
+                        >
+                            <PopUpProvider>
+                                <ChatSpacePeople spaceId={space.id} people={people} actions={membersActions} />
+                            </PopUpProvider>
+                        </WithGroups>
+                    }
                 />
                 {capabilities.canDestroy.authorized && (
                     <Form

@@ -14,12 +14,15 @@ import {
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
+import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { configureAction } from '@/services/configureAction'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import WithGroups from '@/components/Group/WithGroups'
+import PopUpProvider from '@/contexts/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -47,6 +50,7 @@ const { page, generateMetadata } = serverPage({
     },
     capabilities: ({ group }) => ({
         canEdit: revueGroupAuth.updateArticleSection.data({ groupId: group.group.id }),
+        canAddMembers: revueSubGroupAuth.addMembers.data({ groupId: group.group.id }),
     }),
     metadata: ({ group }) => ({ title: `${group.name} - ${group.revue.name}` }),
     render: ({ data: { group, members, memberships }, capabilities }) => {
@@ -129,11 +133,15 @@ const { page, generateMetadata } = serverPage({
                     ) : <p className="text-base-content/80">Ingen medlemmer i {group.revue.name}.</p>}
                 </section>
                 {memberships && (
-                    <ManageMembersInEditMode
-                        groupId={group.group.id}
-                        groupOrder={group.group.order}
-                        orders={groupMembersByOrder(memberships, group.group.order)}
-                    />
+                    <WithGroups when={capabilities.canAddMembers.authorized} fallback={null}>
+                        <PopUpProvider>
+                            <ManageMembersInEditMode
+                                groupId={group.group.id}
+                                groupOrder={group.group.order}
+                                orders={groupMembersByOrder(memberships, group.group.order)}
+                            />
+                        </PopUpProvider>
+                    </WithGroups>
                 )}
             </div>
         )
