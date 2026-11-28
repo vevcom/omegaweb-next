@@ -1,7 +1,6 @@
-import CmsImageEditor from './CmsImageEditor'
+import CmsImageEditorServer from './CmsImageEditorServer'
 import Image from '@/components/Image/Image'
-import StandardImageClient from '@/components/Image/StandardImageClient'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import StandardImageServer from '@/components/Image/StandardImageServer'
 import type { ExpandedCmsImage, UpdateCmsImageAction } from '@/cms/images/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
@@ -41,16 +40,16 @@ export default function CmsImage({
             relative isolate table
             ${className}
         `}>
-            {!disableEditor && <CmsImageEditor
+            {!disableEditor && <CmsImageEditorServer
                 cmsImage={cmsImage}
                 updateCmsImageAction={updateCmsImageAction}
-                capabilities={capabilitiesToJsObject(capabilities)}
+                capabilities={capabilities}
             />}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
             {cmsImage.image ? (
                 <Image className={classNameImage} image={cmsImage.image} {...props}/>
             ) : (
-                <StandardImageClient standardImage="DEFAULT_IMAGE" className={classNameImage} {...props}/>
+                <StandardImageServer standardImage="DEFAULT_IMAGE" className={classNameImage} {...props}/>
             )}
         </div>
     )

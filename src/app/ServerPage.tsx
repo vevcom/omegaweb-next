@@ -277,7 +277,7 @@ type LayoutProps<Params extends object> = {
  * land in the error boundary as if it were a bug.
  *
  * Not for the root layout - it renders the document itself, so it has nothing to show an error
- * view in. It wraps its reads in {@link withFallback} instead.
+ * view in. It reads nothing but the session, so it has no read that can fail.
  *
  * @param allowUnregistered - As for {@link serverPage}: for a layout the registration pages live
  * under, which then leaves the check to its pages.
@@ -360,7 +360,7 @@ export async function withFallback<Data, Fallback>(
 
 /**
  * For server components that are neither pages, layouts nor sections of a page, such as the
- * footer, and for the root layout: loads the session of the request and runs the callback inside
+ * footer: loads the session of the request and runs the callback inside
  * a service context seeded with it, so service operations called within pick the session up
  * automatically - the same environment a serverPage operation runs in. Errors are not handled
  * here; wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let

@@ -3,8 +3,8 @@ import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import ModeSwitch from '@/UI/ModeSwitch'
 import { DynamicImageCollectionPagingContext } from '@/contexts/paging/DynamicImageCollectionPaging'
-import { useSpecialCollections } from '@/contexts/ClientData'
 import { useState, type ReactNode } from 'react'
+import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 
 const gridClassName = `
     w-full flex flex-wrap justify-start gap-2
@@ -15,6 +15,7 @@ const gridClassName = `
 
 type PropTypes = {
     serverRendered: ReactNode,
+    specialCollections: ExpandedImageCollection[],
     toggle?: ReactNode,
 }
 
@@ -23,18 +24,8 @@ type PropTypes = {
  * @param serverRendered - Make sure to pass the server rendered collections here in the correct format
  * @returns
  */
-export default function ImageCollectionList({ serverRendered, toggle }: PropTypes) {
+export default function ImageCollectionList({ serverRendered, specialCollections, toggle }: PropTypes) {
     const [mode, setMode] = useState<'special' | 'dynamic'>('dynamic')
-
-    const specialCollectionsResult = useSpecialCollections()
-
-    const renderSpecialCollections = () => {
-        if (specialCollectionsResult.status === 'loading') return <i>Laster inn...</i>
-        if (specialCollectionsResult.status === 'error') return <p>Noe gikk galt</p>
-        return specialCollectionsResult.specialCollections.map(collection => (
-            <CollectionCardLink key={collection.id} collection={collection} />
-        ))
-    }
 
     return (
         <div className="w-full">
@@ -67,7 +58,9 @@ export default function ImageCollectionList({ serverRendered, toggle }: PropType
                 </div>
             ) : (
                 <div className={gridClassName}>
-                    {renderSpecialCollections()}
+                    {specialCollections.map(collection => (
+                        <CollectionCardLink key={collection.id} collection={collection} />
+                    ))}
                 </div>
             )}
         </div>

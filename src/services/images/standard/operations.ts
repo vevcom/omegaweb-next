@@ -4,13 +4,10 @@ import { standardImageCollectionSchemas } from './schemas'
 import { standardImageCollectionAuth } from './auth'
 import { standardImageCollection } from './standardImageCollection'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
-import { StandardImage } from '@/prisma-generated-pn-types'
 import { imageOperations } from '@/services/images/subservice/operations'
 import { licenseOperations } from '@/services/licenses/operations'
 import { allowedExtensions, expandedImageIncluder } from '@/services/images/subservice/constants'
-import type { ExpandedImage } from '@/services/images/subservice/types'
 
 const generateStandardImageFromConfig = defineSubOperation({
     paramsSchema: () => standardImageCollectionSchemas.params.generateStandardImageFromConfig,
@@ -134,78 +131,14 @@ const readStandardImage = defineOperation({
 })
 
 /**
- * Reads every standard image in two queries rather than one pair per member. The root layout awaits
- * this on every request, so resolving each image individually - each re-reading the same standard
- * collection - is the difference between two round trips and two per image.
- *
- * Anything missing, or sitting outside the standard collection, is regenerated from static config by
- * readStandardImage, which also logs the anomaly. That is done up front and in parallel so the record
- * below stays a pure lookup; in a healthy database nothing is regenerated at all.
- *
- * The record is written out key by key. TypeScript checks that all keys are present at compile time,
- * so adding a StandardImage fails the build until the key is added here. No assertions, no utilities,
- * just a maintenance reminder that this list and the enum must stay in sync.
- */
-const readAllStandardImages = defineOperation({
-    authorizer: () => standardImageCollectionAuth.readAllStandardImages,
-    read: true,
-    operation: async ({ prisma }): Promise<Record<StandardImage, ExpandedImage>> => {
-        const standardCollection = await standardImageCollection.internal.read.internalCall({})
-        const imagesInCollection = await prisma.image.findMany({
-            where: {
-                standardImage: { not: null },
-                collectionId: standardCollection.id,
-            },
-            include: expandedImageIncluder,
-        })
-
-        const missing = Object.values(StandardImage).filter(
-            standardImage => !imagesInCollection.some(image => image.standardImage === standardImage)
-        )
-        const regenerated = await Promise.all(
-            missing.map(standardImage => readStandardImage({ params: { standardImage } }))
-        )
-        const allStandardImages = imagesInCollection.concat(regenerated)
-
-        const imageFor = (standardImage: StandardImage): ExpandedImage => {
-            const image = allStandardImages.find(candidate => candidate.standardImage === standardImage)
-            // Unreachable: each member was either returned by the findMany or just regenerated.
-            if (!image) {
-                throw new ServiceError('NOT FOUND', `Standard image ${standardImage} could not be resolved`)
-            }
-            return image
-        }
-
-        return {
-            DEFAULT_IMAGE: imageFor(StandardImage.DEFAULT_IMAGE),
-            DEFAULT_IMAGE_COLLECTION_COVER: imageFor(StandardImage.DEFAULT_IMAGE_COLLECTION_COVER),
-            DEFAULT_PROFILE_IMAGE: imageFor(StandardImage.DEFAULT_PROFILE_IMAGE),
-            DEFAULT_COMMITTEE_LOGO: imageFor(StandardImage.DEFAULT_COMMITTEE_LOGO),
-            LOGO_SIMPLE: imageFor(StandardImage.LOGO_SIMPLE),
-            LOGO_WHITE: imageFor(StandardImage.LOGO_WHITE),
-            LOGO_WHITE_TEXT: imageFor(StandardImage.LOGO_WHITE_TEXT),
-            MAGISK_HATT: imageFor(StandardImage.MAGISK_HATT),
-            HOVEDBYGGNINGEN: imageFor(StandardImage.HOVEDBYGGNINGEN),
-            BOOKS: imageFor(StandardImage.BOOKS),
-            MACHINE: imageFor(StandardImage.MACHINE),
-            REALFAGSBYGGET: imageFor(StandardImage.REALFAGSBYGGET),
-            FAIR: imageFor(StandardImage.FAIR),
-            PWA: imageFor(StandardImage.PWA),
-            REVUE_LOGO: imageFor(StandardImage.REVUE_LOGO),
-        }
-    }
-})
-
-/**
  * The standard images are housed in the standardcollection - a special image collection.
- * It exposes the method for reading a single standard image, or all of them at once.
+ * It exposes the method for reading a single standard image.
  *
  * If the image does not exist in the database, it will be generated from its config,
  * using the generateStandardImageFromConfig operation.
  */
 export const standardImageCollectionOperations = {
     readStandardImage,
-    readAllStandardImages,
     generateStandardImageFromConfig,
     updateStandardImageFromConfig,
 } as const

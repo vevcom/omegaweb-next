@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { ReactNode } from 'react'
 
 type CartLine = {
     product: ShopPageProduct,
@@ -24,10 +25,11 @@ type Receipt = {
  * The shop's products as a shelf to buy from, with the cart beside it. Those who administer the
  * shop's products also see the ones taken off sale, and get to edit each product in place.
  */
-export default function ShopUI({ shop, userId, capabilities }: {
+export default function ShopUI({ shop, userId, productImages, capabilities }: {
     shop: ExtendedShop,
     /** The viewer, who is charged for what they buy. Null for a visitor, who cannot buy. */
     userId: number | null,
+    productImages: Record<number, ReactNode>,
     capabilities: CapabilitiesJsObject<'canPurchase' | 'canUpdateProduct'>,
 }) {
     const products = shop.products
@@ -108,6 +110,7 @@ export default function ShopUI({ shop, userId, capabilities }: {
                             key={product.id}
                             shop={shop}
                             product={product}
+                            image={productImages[product.id]}
                             quantity={quantities[product.id] ?? 0}
                             canUpdateProduct={capabilities.canUpdateProduct.authorized}
                             onAdd={() => changeQuantity(product.id, 1)}

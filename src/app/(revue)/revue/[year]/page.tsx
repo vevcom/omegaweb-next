@@ -21,7 +21,7 @@ import { groupTypesConfig } from '@/services/groups/constants'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/components/Cms/Article/Article'
 import ChangeName from '@/components/Cms/Article/ChangeName'
-import CmsImageEditor from '@/components/Cms/CmsImage/CmsImageEditor'
+import CmsImageEditorServer from '@/components/Cms/CmsImage/CmsImageEditorServer'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { configureAction } from '@/services/configureAction'
 import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
@@ -63,10 +63,10 @@ const { page, generateMetadata } = serverPage({
                         imageWidth={1100}
                         className="min-h-[clamp(18rem,45vw,26rem)]"
                         editor={
-                            <CmsImageEditor
+                            <CmsImageEditorServer
                                 cmsImage={revue.article.coverImage}
                                 updateCmsImageAction={configureAction(updateRevueArticleCoverImageAction, actionConfig)}
-                                capabilities={clientCapabilities}
+                                capabilities={{ canEdit: capabilities.canEdit }}
                             />
                         }
                     >

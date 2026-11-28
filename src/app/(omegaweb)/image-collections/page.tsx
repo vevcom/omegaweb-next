@@ -3,6 +3,7 @@ import ImageCollectionList from './ImageCollectionList'
 import ToggleShowAdminCollections from './ToggleShowAdminCollections'
 import { DynamicImageCollectionPagingProvider } from '@/contexts/paging/DynamicImageCollectionPaging'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
+import { readSpecialCollections } from '@/components/Image/Collection/readSpecialCollections'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
@@ -19,20 +20,23 @@ const { page, generateMetadata } = serverPage({
             QueryParams.onlyAdministratedCollections.decode(searchParams) ?? false
         const details = { showOnlyCollectionsSessionAdministrates }
 
-        const collections = await dynamicImageOperations.readCollectionPage({
-            params: {
-                paging: {
-                    page: {
-                        pageSize,
-                        page: 0,
-                        cursor: null,
+        const [collections, specialCollections] = await Promise.all([
+            dynamicImageOperations.readCollectionPage({
+                params: {
+                    paging: {
+                        page: {
+                            pageSize,
+                            page: 0,
+                            cursor: null,
+                        },
+                        details,
                     },
-                    details,
                 },
-            },
-        })
+            }),
+            readSpecialCollections(),
+        ])
 
-        return { collections, details, showOnlyCollectionsSessionAdministrates }
+        return { collections, specialCollections, details, showOnlyCollectionsSessionAdministrates }
     },
     capabilities: () => ({
         canCreateCollection: dynamicImageAuth.createCollection,
@@ -57,6 +61,7 @@ const { page, generateMetadata } = serverPage({
                     serverRendered={data.collections.map(collection => (
                         <CollectionCardLink key={collection.id} collection={collection} />
                     ))}
+                    specialCollections={data.specialCollections}
                 />
             </DynamicImageCollectionPagingProvider>
         </PageWrapper>
