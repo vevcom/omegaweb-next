@@ -826,8 +826,9 @@ const eslintConfig = defineConfig([
                         + " > VariableDeclarator[id.type='ArrayPattern']:not(:has(RestElement))"
                         + ' > CallExpression.init)'
                         + ":not(FunctionDeclaration[id.name='implementParagraphEditor'] CallExpression)",
-                    message: 'Bind a submitter and its field as named exports of their own, at the top of a '
-                        + '\'use client\' file: export const [FooSubmitter, FooField] = Form.Submitter({ ... }).'
+                    message: 'Bind a submitter, its field and its shown part as named exports of their own, at the '
+                        + 'top of a \'use client\' file: export const [FooSubmitter, FooField, FooShow] = '
+                        + 'Form.Submitter({ ... }).'
                 },
                 {
                     selector: "CallExpression[callee.name='implementParagraphEditor']"

@@ -52,7 +52,7 @@ const capabilities = defineCapabilities(contract, {
 export const [NoteSubmitter, NoteField] = Form.Submitter({ capability: capabilities.saveNote })
 export const [CountSubmitter, CountField] = Form.Submitter({ capability: capabilities.saveCount })
 export const [DestroyNoteSubmitter] = Form.Submitter({ capability: capabilities.destroyNote })
-export const [EventSubmitter, EventField] = Form.Submitter({ capability: capabilities.saveEvent })
+export const [EventSubmitter, EventField, EventShow] = Form.Submitter({ capability: capabilities.saveEvent })
 
 export const taken = <NoteSubmitter
     submitText="Lagre"
@@ -141,4 +141,23 @@ export const refusedByTheKindsOfValues = <>
     <EventField kind="boolean" name="published" label="Publisert" includeTime />
     {/* @ts-expect-error A default value of the wrong type: the schema takes a date there. */}
     <EventSubmitter defaultValues={{ start: '2026-03-01' }} />
+</>
+
+export const shownByAValue = <EventSubmitter>
+    <EventShow field="published" is={true}><EventField kind="date" name="end" label="Slutt" /></EventShow>
+    <EventShow field="type" is="OPEN">Åpen</EventShow>
+    <EventShow field="hostId" is={null}>Ingen vert</EventShow>
+</EventSubmitter>
+
+export const refusedToShow = <>
+    {/* @ts-expect-error A field the schema lacks. */}
+    <EventShow field="publishd" is={true}>Publisert</EventShow>
+    {/* @ts-expect-error A value the field cannot hold: the schema takes a boolean there. */}
+    <EventShow field="published" is="on">Publisert</EventShow>
+    {/* @ts-expect-error A value the field cannot hold: the schema takes two words there. */}
+    <EventShow field="type" is="DRAFT">Utkast</EventShow>
+    {/* @ts-expect-error A date, which is compared by what it is and not by when, so no date is ever the field's. */}
+    <EventShow field="start" is={new Date()}>Start</EventShow>
+    {/* @ts-expect-error The field of another form's schema. */}
+    <EventShow field="count" is={2}>To</EventShow>
 </>

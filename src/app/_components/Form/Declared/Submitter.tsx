@@ -3,6 +3,7 @@ import { checkValues } from './checkValues'
 import { makeField } from './Field'
 import { createFormStore } from './formStore'
 import { kinds } from './Kinds/kinds'
+import { makeShow } from './Show'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import SubmitButton from '@/components/UI/SubmitButton'
@@ -14,6 +15,7 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues } from './formStore'
 import type { SpecsOf } from './Kinds/kind'
+import type { ShowOf } from './Show'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { CallableCapability, CapabilityInput, DecidedCapability } from '@/hooks/useCapability'
@@ -30,12 +32,12 @@ const GENERAL_ERROR = 'Noe gikk galt. Prøv igjen.'
 
 /**
  * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
- * that is where the schema of the capability can be imported, and gives the submitter and its
- * field. The submitter is rendered around the fields: it holds the values, checks them with the
- * schema of the capability and submits them to its action. It renders nothing for a user who may
- * not submit. The field takes the names of that schema, and writes to that submitter alone. With
- * no field in it, the submitter is a button that calls the action. With `autosave` it has no button
- * and saves itself.
+ * that is where the schema of the capability can be imported, and gives the submitter, its field
+ * and what it shows by the value of a field. The submitter is rendered around the fields: it holds
+ * the values, checks them with the schema of the capability and submits them to its action. It
+ * renders nothing for a user who may not submit. The field takes the names of that schema, and
+ * writes to that submitter alone. With no field in it, the submitter is a button that calls the
+ * action. With `autosave` it has no button and saves itself.
  *
  * The submitter takes no function as a prop. What happens after a save is one of its props.
  */
@@ -51,11 +53,12 @@ export function makeSubmitter<
 }): [
     (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams>) => ReactNode,
     FieldOf<Data, SpecsOf<typeof kinds>>,
+    ShowOf<Data>,
 ] {
-    // One context for each call, so that the field made here reads the store of the submitter made here.
+    // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
 
-    return [Submitter, makeField(OwnStoreContext, kinds)]
+    return [Submitter, makeField(OwnStoreContext, kinds), makeShow(OwnStoreContext)]
 
     function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams>) {
         const {

@@ -17,16 +17,7 @@ export function makeField<Specs extends Record<string, KindSpec>>(
     kinds: Kinds<Specs>,
 ) {
     return function Field<KindName extends keyof Specs>(props: AnyFieldProps<Specs, KindName>) {
-        const store = useContext(OwnStoreContext)
-        const insideSubmitter = useContext(SubmitterContext) !== null
-        if (!store) {
-            throw new Error(insideSubmitter
-                ? `The field "${props.name}" is inside another submitter than the one it was made with. `
-                    + 'A field writes only to its own submitter: use the field that was exported beside this submitter.'
-                : `The field "${props.name}" is not inside the submitter it was made with. `
-                    + 'A pop-up renders what is in it outside whatever is around it, '
-                    + 'so a form in a pop-up has its submitter inside the pop-up too.')
-        }
+        const store = useOwnStore(OwnStoreContext, `The field "${props.name}"`)
         const kind = kinds[props.kind]
         const { errors, ...stored } = useStoredValue(store, props.name, kind.emptyValue)
 
@@ -61,6 +52,19 @@ type Fits<Writes, Value> = [Writes] extends [never] ? false : [Writes] extends [
 
 type AnyFieldProps<Specs extends Record<string, KindSpec>, KindName extends keyof Specs> =
     { kind: KindName, name: string, label: string } & Specs[KindName]['props']
+
+/** The store of the submitter that `OwnStoreContext` was made for, and an error that says why when it is not around. */
+export function useOwnStore(OwnStoreContext: Context<FormStore | null>, what: string) {
+    const store = useContext(OwnStoreContext)
+    const insideSubmitter = useContext(SubmitterContext) !== null
+    if (store) return store
+    throw new Error(insideSubmitter
+        ? `${what} is inside another submitter than the one it was made with. `
+            + 'It belongs to that submitter alone: use what was exported beside this submitter.'
+        : `${what} is not inside the submitter it was made with. `
+            + 'A pop-up renders what is in it outside whatever is around it, '
+            + 'so a form in a pop-up has its submitter inside the pop-up too.')
+}
 
 function useStoredValue(store: FormStore, name: string, emptyValue: unknown) {
     useEffect(() => store.mount(name, emptyValue), [store, name, emptyValue])
