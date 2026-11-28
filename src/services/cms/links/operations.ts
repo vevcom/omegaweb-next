@@ -50,6 +50,7 @@ export const cmsLinkOperations = {
 
     readSpecial: defineSubOperation(cmsLinkContract.read, {
         read: true,
+        shared: true,
         operation: async ({ prisma, params: { special } }) => {
             const cmsLink = await prisma.cmsLink.findUnique({
                 where: { special }

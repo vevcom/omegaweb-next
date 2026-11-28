@@ -35,6 +35,7 @@ export const cmsImageOperations = {
 
     readSpecial: defineSubOperation(cmsImageContract.read, {
         read: true,
+        shared: true,
         operation: async ({ prisma, params }) => {
             const image = await prisma.cmsImage.findUnique({
                 where: {

@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { permissionsMaxAge } from './constants'
+import { SharedCache } from '@/lib/sharedCache'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
 import { permissionOperations } from '@/services/permissions/operations'
@@ -31,7 +32,9 @@ export async function sessionTokenOf(userId: number, provider: UserLoginProvider
         permissionsReadAt: Date.now(),
         user: await userOperations.read.internalCall({ params: { id: userId } }),
         companyUser: null,
-        permissions: await permissionOperations.readPermissionsOfUser.internalCall({ params: { userId } }),
+        permissions: await readForToken(() => (
+            permissionOperations.readPermissionsOfUser.internalCall({ params: { userId } })
+        )),
         memberships: await groupOperations.readMembershipsOfUserOfAllTypes.internalCall({ params: { userId } }),
     }
 }
@@ -55,7 +58,7 @@ export async function companySessionTokenOf(companyUserId: number, sessionEpoch?
         permissionsReadAt: Date.now(),
         user: null,
         companyUser: companyUserOfSession,
-        permissions: await permissionOperations.readDefaultPermissions.internalCall({}),
+        permissions: await readForToken(() => permissionOperations.readDefaultPermissions.internalCall({})),
         memberships: [],
     }
 }
@@ -91,4 +94,12 @@ export async function refreshedCompanySessionToken(token: JWT): Promise<JWT> {
         && token.iat * 1000 > changedAt
         && Date.now() - token.permissionsReadAt < permissionsMaxAge
     return fresh ? token : companySessionTokenOf(token.companyUser.id, token.sessionEpoch)
+}
+
+/**
+ * Asks no shared cache: its answer may be from before a write by another process, and the token, issued now, would
+ * count as read after it.
+ */
+function readForToken<Answer>(read: () => Promise<Answer>) {
+    return SharedCache.withNoneInForce(read)
 }

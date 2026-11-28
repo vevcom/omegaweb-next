@@ -32,24 +32,30 @@ export class LocalCache {
         return LocalCache.ofRender
     }
 
-    /** The cache the code under way was called {@link during}, and none in what writes, see {@link aroundWrite}. */
+    /** The cache the code under way was called {@link during}, and none where {@link withNoneInForce} says so. */
     public static inForce(): LocalCache | undefined {
         const inForce = LocalCache.cacheInForce.getStore()
         return inForce?.isAsked ? inForce.cache : undefined
     }
 
     /**
-     * Runs what may write. No cache is in force for it, so it reads what it wrote. The cache in force around it is
-     * told of each table it writes, by the Prisma client, or for a write in a transaction the cache in force where
-     * that was opened, and when it ends, also by throwing, that something may have been written which no table shows.
+     * Runs the callback with no cache in force. The one around it is still told by the Prisma client of what it
+     * writes, or for a write in a transaction the one in force where that was opened.
+     */
+    public static withNoneInForce<Result>(callback: () => Result): Result {
+        const around = LocalCache.cacheInForce.getStore()
+        return around ? LocalCache.cacheInForce.run({ cache: around.cache, isAsked: false }, callback) : callback()
+    }
+
+    /**
+     * Runs what may write, with no cache in force, so it reads what it wrote. When it ends, also by throwing, the
+     * cache around it is told that something may have been written which no table shows.
      */
     public static async aroundWrite<Result>(write: () => Promise<Result>): Promise<Result> {
-        const around = LocalCache.inForce()
-        if (!around) return await write()
         try {
-            return await LocalCache.cacheInForce.run({ cache: around, isAsked: false }, write)
+            return await LocalCache.withNoneInForce(write)
         } finally {
-            around.writesTold().tell(new Set())
+            LocalCache.cacheInForce.getStore()?.cache.writesTold().tell(new Set())
         }
     }
 
@@ -133,7 +139,7 @@ function keptAnswerOf<Answer>(read: () => Promise<Answer>, asked: unknown, readA
  * nothing is emptied at a write, and one that ends while a read is under way makes its answer unusable though the
  * read began first.
  */
-class WritesTold {
+export class WritesTold {
     private told = 0
     private readonly lastToTable = new Map<string, number>()
     private lastToUnknownTables = 0

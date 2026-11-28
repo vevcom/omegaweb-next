@@ -1,7 +1,7 @@
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineForward, defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
 import type { Caller, ServiceOperationContext } from '@/services/serviceOperation'
 
@@ -52,6 +52,17 @@ defineSubOperation(internalContract.destroy, { read: true, transaction: 'RUNS_IN
 defineOperation(contract.destroy, { read: false, operation: ({ params }) => params.id })
 defineOperation(contract.destroy, { read: true, transaction: 'NONE', operation: ({ params }) => params.id })
 defineOperation(contract.update, { read: false, transaction: 'RUNS_IN', operation: ({ params }) => params.id })
+
+// Only a read says its answer is shared across requests.
+
+defineOperation(contract.readAll, { read: true, shared: true, operation: () => [] })
+defineSubOperation(internalContract.read, { read: true, shared: true, operation: ({ params }) => params.id })
+// @ts-expect-error An operation that is no read is refused.
+defineOperation(contract.destroy, { read: false, shared: true, operation: ({ params }) => params.id })
+// @ts-expect-error And so is a sub-operation.
+defineSubOperation(internalContract.destroy, { read: false, shared: true, operation: ({ params }) => params.id })
+// @ts-expect-error A forward says nothing of it, since its answer is of whom it was entered for.
+defineForward(contract.readAll, { shared: true, forward: () => [] })
 
 // A read's body is handed nothing of who asks, so it calls another operation with `internalCall`.
 
