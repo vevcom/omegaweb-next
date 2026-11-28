@@ -30,7 +30,8 @@ import type { UserBasic } from '@/services/users/types'
 
 /**
  * The group operations shared by every group type, plus the few group reads that are inherently
- * cross-type (building a session, resolving the groups behind a locker reservation).
+ * cross-type (building a session, resolving the groups behind a locker reservation, every group for
+ * the pickers).
  *
  * The common ones are deliberately unauthorized sub-operations: a group is only ever reachable
  * through its own group type's service, which implements the ones it wants through the `implement*`
@@ -44,7 +45,22 @@ export const groupOperations = {
             const groups = await prisma.group.findMany({
                 where: { groupType: type },
                 include: groupsExpandedIncluder,
+                orderBy: { id: 'asc' },
             })
+
+            return groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
+        }
+    }),
+
+    /**
+     * The groups of every type, each as `readExpandedOfType` reads it, in one read whatever the number
+     * of groups. It is the same for whoever asks, and who may see which type is for the caller to say.
+     */
+    readAllExpanded: defineSubOperation({
+        read: true,
+        shared: 'groupOperations.readAllExpanded',
+        operation: () => async ({ prisma }): Promise<ExpandedGroup[]> => {
+            const groups = await prisma.group.findMany({ include: groupsExpandedIncluder, orderBy: { id: 'asc' } })
 
             return groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
         }
