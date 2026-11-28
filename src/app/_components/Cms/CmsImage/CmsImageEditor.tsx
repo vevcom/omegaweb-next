@@ -12,7 +12,7 @@ import CollectionCard from '@/components/Image/Collection/CollectionCard'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
 import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
 import { Paging } from '@/contexts/paging/Paging'
-import { useSpecialCollections, useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
+import { useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import useAction from '@/hooks/capabilities/useAction'
 import { appHref } from '@/lib/sites/href'
 import { useMemo, useState } from 'react'
@@ -43,6 +43,8 @@ type PropTypes = {
         image: ExpandedImage | null
     },
     capability: ClientCapabilities.Of<typeof cmsImageContract.update>,
+    /** The special collections the session may look through, which the server reads. */
+    specialCollections: ExpandedImageCollection[],
 }
 
 /**
@@ -52,24 +54,19 @@ type PropTypes = {
  * @param cmsImage - the cms image to edit
  * @returns
  */
-export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
+export default function CmsImageEditor({ cmsImage, capability, specialCollections }: PropTypes) {
     const submitter = Submitter.setCapability(UpdateImageSubmitter, capability)
     const [currentCollectionId, setCurrentCollectionId] = useState<number | null>(
         cmsImage.image?.collectionId ?? null
     )
     const [selectedImage, setSelectedImage] = useState<ExpandedImage | null>(cmsImage.image)
 
-    const specialCollectionsResult = useSpecialCollections()
     const { panels } = useSpecialImagePanels()
 
     // The pager for the chosen collection, one stable identity per collection - the panel resets
     // and refetches when it changes. Special collections cannot be paged through the dynamic
     // action (it refuses them by ownership), so ids matching a special collection get that
-    // service's own pager instead. Until the special collections have loaded such an id would
-    // briefly resolve to the dynamic pager and error - the recompute on load corrects it.
-    const specialCollections = specialCollectionsResult.status === 'success'
-        ? specialCollectionsResult.specialCollections
-        : []
+    // service's own pager instead.
     const special = specialCollections.find(collection => collection.id === currentCollectionId)?.special
     const readPageOfSpecialCollection = special ? panels[special].readPageOfImagesInCollection : null
     const { run: readPageOfDynamicCollection } = useAction(ClientCapabilities.bind(
@@ -127,12 +124,6 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
             />
         </div>
     )
-
-    const renderSpecialCollections = () => {
-        if (specialCollectionsResult.status === 'loading') return <i>Laster inn...</i>
-        if (specialCollectionsResult.status === 'error') return <p>Noe gikk galt</p>
-        return specialCollectionsResult.specialCollections.map(renderCollection)
-    }
 
     const hasNewSelection = selectedImage !== null && selectedImage.id !== cmsImage.image?.id
 
@@ -210,7 +201,7 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
                     [&>*:last-child:not([data-collection])]:flex [&>*:last-child:not([data-collection])]:relative
                     [&>*:last-child:not([data-collection])]:round
                 ">
-                    {renderSpecialCollections()}
+                    {specialCollections.map(renderCollection)}
                     <Paging.Provider
                         paging={Paging.bind(DynamicImageCollectionPaging, {
                             authorizerData: { onlyAdministrated: true },

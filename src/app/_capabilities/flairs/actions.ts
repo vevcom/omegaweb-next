@@ -12,6 +12,5 @@ export const unAssignFlairToUserAction = makeAction(flairOperations.unAssignToUs
 
 export const reorderFlairsAction = makeAction(flairOperations.reorder)
 
-export const readFlairImageCollectionAction = makeAction(flairOperations.imageCollection.readCollection)
 export const readPageOfImagesInFlairImageCollectionAction =
     makeAction(flairOperations.imageCollection.readPageOfImagesInCollection)

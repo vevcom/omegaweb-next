@@ -17,7 +17,6 @@ export const pensionCommitteeAction = makeAction(committeeOperations.pension)
 export const updateCommitteeParagraphAction = makeAction(committeeOperations.updateParagraphContent)
 
 export const updateCommitteeLogoAction = makeAction(committeeOperations.updateLogo)
-export const readCommitteeLogoCollectionAction = makeAction(committeeOperations.imageCollection.readCollection)
 export const readPageOfImagesInCommitteeLogoCollectionAction =
     makeAction(committeeOperations.imageCollection.readPageOfImagesInCollection)
 

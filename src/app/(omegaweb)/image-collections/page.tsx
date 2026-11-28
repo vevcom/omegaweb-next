@@ -4,6 +4,7 @@ import ToggleShowAdminCollections from './ToggleShowAdminCollections'
 import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
+import { readSpecialCollections } from '@/components/Image/Collection/readSpecialCollections'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -18,20 +19,23 @@ const { page, generateMetadata } = serverPage({
             QueryParams.onlyAdministratedCollections.decode(searchParams) ?? false
         const details = { showOnlyCollectionsSessionAdministrates }
 
-        const collections = await dynamicImageOperations.readCollectionPage({
-            params: {
-                paging: {
-                    page: {
-                        pageSize,
-                        page: 0,
-                        cursor: null,
+        const [collections, specialCollections] = await Promise.all([
+            dynamicImageOperations.readCollectionPage({
+                params: {
+                    paging: {
+                        page: {
+                            pageSize,
+                            page: 0,
+                            cursor: null,
+                        },
+                        details,
                     },
-                    details,
                 },
-            },
-        })
+            }),
+            readSpecialCollections(),
+        ])
 
-        return { collections, details, showOnlyCollectionsSessionAdministrates }
+        return { collections, specialCollections, details, showOnlyCollectionsSessionAdministrates }
     },
     metadata: () => ({ title: 'Fotogalleri' }),
     render: ({ data }) => (
@@ -56,6 +60,7 @@ const { page, generateMetadata } = serverPage({
                     serverRendered={data.collections.map(collection => (
                         <CollectionCardLink key={collection.id} collection={collection} />
                     ))}
+                    specialCollections={data.specialCollections}
                 />
             </Paging.Provider>
         </PageWrapper>

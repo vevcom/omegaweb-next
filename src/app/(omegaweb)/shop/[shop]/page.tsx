@@ -6,8 +6,11 @@ import FindProductForm from './FindProductForm'
 import { EditProductForShopForm } from './EditProductForShopForm'
 import { administersShop } from './administersShop'
 import { CreateShopProductSubmitter, UpdateShopSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import CmsImage from '@/cms/CmsImage/CmsImage'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -15,7 +18,9 @@ import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { purchaseCapabilities } from '@/capabilities/shop/purchase/capabilities'
+import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
+import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ shop: string }>) => {
@@ -80,6 +85,10 @@ const { page, generateMetadata } = serverPage({
             <ShopUI
                 shop={shop}
                 userId={userId}
+                productImages={Object.fromEntries(shop.products.map(product => [
+                    product.id,
+                    <ProductImage key={product.id} shop={shop} product={product} />,
+                ]))}
                 allowed={allowedToJsObject(allowed)}
             />
         </PageWrapper>
@@ -88,3 +97,30 @@ const { page, generateMetadata } = serverPage({
 
 export default page
 export { generateMetadata }
+
+function ProductImage({ shop, product }: { shop: Pick<ExtendedShop, 'visibility'>, product: ShopPageProduct }) {
+    return (
+        <CmsImage
+            cmsImage={product.image}
+            width={400}
+            alt={product.name}
+            capability={ClientCapabilities.bind(
+                ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
+                {
+                    implementationParams: { productId: product.id },
+                    authorizerData: {
+                        visibility: shop.visibility,
+                        soldElsewhere: product.soldElsewhere,
+                        ...noImagePicked,
+                    },
+                },
+            )}
+            className="
+                block! size-full
+                [&_div]:size-full
+                [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
+                group-hover/card:[&_img]:scale-105
+            "
+        />
+    )
+}

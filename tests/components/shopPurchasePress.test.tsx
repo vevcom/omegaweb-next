@@ -111,7 +111,7 @@ describe('the key a purchase is sent with', () => {
             .mockRejectedValueOnce(new Error('Failed to fetch'))
             .mockResolvedValue({ success: true, data: { remainingBalance: 0, productList: [] } })
         const page = renderedAsInPage(() => (
-            <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed }} />
+            <ShopUI shop={shop} userId={1} productImages={{}} allowed={{ purchase: allowed }} />
         ))
         page.press(() => mockCards[0].onAdd())
         await buyButton().onClick()
@@ -146,7 +146,7 @@ function buyButton() {
 
 function buyButtonOfAFilledCart() {
     const page = renderedAsInPage(() => (
-        <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed }} />
+        <ShopUI shop={shop} userId={1} productImages={{}} allowed={{ purchase: allowed }} />
     ))
     page.press(() => mockCards[0].onAdd())
     const buy = mockButtons.find(button => button.children === 'Kjøp')

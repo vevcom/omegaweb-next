@@ -7,6 +7,5 @@ export const updatePromoAction = makeAction(promoOperations.update)
 export const updatePromoImageAction = makeAction(promoOperations.updateImage)
 export const destroyPromoAction = makeAction(promoOperations.destroy)
 
-export const readPromoImageCollectionAction = makeAction(promoOperations.imageCollection.readCollection)
 export const readPageOfImagesInPromoImageCollectionAction =
     makeAction(promoOperations.imageCollection.readPageOfImagesInCollection)

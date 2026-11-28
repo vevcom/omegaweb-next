@@ -5,7 +5,6 @@ import {
     disconnectStudentCardAction,
     readArchivedUserPageAction,
     readPageOfImagesInProfileImageCollectionAction,
-    readProfileImageCollectionAction,
     readUnarchivedUserPageAction,
     readUserPageAction,
     registerNewEmailAction,
@@ -43,7 +42,6 @@ export const userCapabilities = defineCapabilities(userContract, {
     register: registerUserAction,
     updateProfileImage: updateUserProfileImageAction,
     imageCollection: {
-        readCollection: readProfileImageCollectionAction,
         readPageOfImagesInCollection: readPageOfImagesInProfileImageCollectionAction,
     },
 })

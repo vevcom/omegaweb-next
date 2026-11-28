@@ -16,6 +16,5 @@ export const updateCompanyLogoAction = makeAction(companyOperations.updateLogo)
 
 export const destroyCompanyAction = makeAction(companyOperations.destroy)
 
-export const readCompanyLogoCollectionAction = makeAction(companyOperations.imageCollection.readCollection)
 export const readPageOfImagesInCompanyLogoCollectionAction =
     makeAction(companyOperations.imageCollection.readPageOfImagesInCollection)

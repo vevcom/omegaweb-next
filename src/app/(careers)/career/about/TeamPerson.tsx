@@ -1,6 +1,6 @@
 import TeamPersonEditor from './TeamPersonEditor'
 import Image from '@/components/Image/Image'
-import StandardImageClient from '@/components/Image/StandardImageClient'
+import StandardImageServer from '@/components/Image/StandardImageServer'
 import type { ExpandedCareerTeamPerson } from '@/services/careers/team/persons/types'
 
 type PropTypes = {
@@ -26,7 +26,7 @@ export default function TeamPerson({ person, canMoveBack, canMoveForward }: Prop
                         className="[&>img]:object-cover"
                     />
                 ) : (
-                    <StandardImageClient
+                    <StandardImageServer
                         standardImage="DEFAULT_PROFILE_IMAGE"
                         width={400}
                         alt=""

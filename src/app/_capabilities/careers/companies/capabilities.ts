@@ -1,7 +1,6 @@
 import {
     createCompanyAction,
     destroyCompanyAction,
-    readCompanyLogoCollectionAction,
     readCompanyPageAction,
     readPageOfImagesInCompanyLogoCollectionAction,
     updateCompanyAction,
@@ -21,7 +20,6 @@ export const companyCapabilities = defineCapabilities(companyContract, {
     updateLogo: updateCompanyLogoAction,
     destroy: destroyCompanyAction,
     imageCollection: {
-        readCollection: readCompanyLogoCollectionAction,
         readPageOfImagesInCollection: readPageOfImagesInCompanyLogoCollectionAction,
     },
 })

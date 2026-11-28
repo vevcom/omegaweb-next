@@ -2,7 +2,6 @@ import {
     createCareersTeamPersonAction,
     destroyCareersTeamPersonAction,
     moveCareersTeamPersonAction,
-    readCareerTeamImageCollectionAction,
     readPageOfImagesInCareerTeamImageCollectionAction,
     updateCareersTeamPersonAction,
     updateCareersTeamPersonImageAction,
@@ -17,7 +16,6 @@ export const careersTeamPersonCapabilities = defineCapabilities(careersTeamPerso
     destroy: destroyCareersTeamPersonAction,
     updateImage: updateCareersTeamPersonImageAction,
     imageCollection: {
-        readCollection: readCareerTeamImageCollectionAction,
         readPageOfImagesInCollection: readPageOfImagesInCareerTeamImageCollectionAction,
     },
 })

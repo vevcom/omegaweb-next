@@ -30,10 +30,12 @@ type Receipt = {
  * The shop's products as a shelf to buy from, with the cart beside it. Those who may edit the shop's
  * products also see the ones taken off sale, and get to edit each product in place.
  */
-export default function ShopUI({ shop, userId, allowed }: {
+export default function ShopUI({ shop, userId, productImages, allowed }: {
     shop: ExtendedShop,
     /** The viewer, who is charged for what they buy. Null for a visitor, who cannot buy. */
     userId: number | null,
+    /** Each product's photo by the product's id, rendered by the page. */
+    productImages: Record<number, ReactNode>,
     allowed: AllowedCapabilitiesJsObject<'purchase'>,
 }) {
     const products = shop.products.filter(product => product.active).sort(byName)
@@ -105,6 +107,7 @@ export default function ShopUI({ shop, userId, allowed }: {
             key={product.id}
             shop={shop}
             product={product}
+            image={productImages[product.id]}
             quantity={quantities[product.id] ?? 0}
             onAdd={() => changeQuantity(product.id, 1)}
             onRemove={() => changeQuantity(product.id, -1)}
