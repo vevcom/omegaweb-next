@@ -36,7 +36,8 @@ const AUTOSAVE_DELAY = 1000
 /**
  * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
  * that is where the schema of the capability can be imported, and gives the submitter, its field,
- * what it shows by the value of a field, its list and the hook that reads a value. The submitter
+ * what it shows by the value of a field, its list, the hook that reads a value and the hook that
+ * reads what its action gave for the last submit that succeeded, typed by the action. The submitter
  * is rendered around the fields: it holds the values, checks them with the schema of the
  * capability and submits them to its action. It renders nothing for a user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
@@ -54,12 +55,13 @@ export function makeSubmitter<
     ImplementationParams = never,
     Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
     NavigateWith = never,
+    Result = unknown,
 >({
     capability,
     kinds,
     navigateOnSuccess,
 }: {
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams>,
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
 }): [
@@ -68,8 +70,9 @@ export function makeSubmitter<
     ShowOf<Data>,
     ListOf<Data>,
     UseValueOf<Data>,
+    UseResultOf<Result>,
 ] {
-    const [DecidedForm, ...members] = makeForm<Data, Specs, NavigateWith>({
+    const [DecidedForm, ...members] = makeForm<Data, Specs, NavigateWith, Result>({
         dataSchema: capability.data,
         kinds,
         navigateOnSuccess,
@@ -84,13 +87,15 @@ export function makeSubmitter<
 
 /**
  * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided:
- * the form, its field, what it shows by the value of a field, its list and the hook that reads a
- * value. `dataSchema` is the schema the capability's data is checked with.
+ * the form, its field, what it shows by the value of a field, its list, the hook that reads a
+ * value and the one that reads what the action gave. `dataSchema` is the schema the capability's
+ * data is checked with.
  */
 export function makeForm<
     Data extends FormValues,
     Specs extends Record<string, KindSpec>,
     NavigateWith,
+    Result = unknown,
 >({
     dataSchema,
     kinds,
@@ -100,22 +105,31 @@ export function makeForm<
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
 }): [
-    (props: DecidedFormProps<Data, NavigateWith>) => ReactNode,
+    (props: DecidedFormProps<Data, NavigateWith, Result>) => ReactNode,
     FieldOf<Data, Specs>,
     ShowOf<Data>,
     ListOf<Data>,
     UseValueOf<Data>,
+    UseResultOf<Result>,
 ] {
     // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
+    const OwnResultContext = createContext<Kept<Result> | null>(null)
     // A table left out is every kind, which is the default of `Specs`.
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
     // The store holds values by path, which the compiler cannot follow to the schema's input.
     const useValue = makeUseValue(OwnStoreContext) as UseValueOf<Data>
 
-    return [DecidedForm, makeField(OwnStoreContext, table), makeShow(OwnStoreContext), makeList(OwnStoreContext), useValue]
+    return [
+        DecidedForm,
+        makeField(OwnStoreContext, table),
+        makeShow(OwnStoreContext),
+        makeList(OwnStoreContext),
+        useValue,
+        useResult,
+    ]
 
-    function DecidedForm(props: DecidedFormProps<Data, NavigateWith>) {
+    function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result>) {
         const {
             title,
             submitText = 'Opprett',
@@ -145,6 +159,7 @@ export function makeForm<
             autosave ? { delayMs: AUTOSAVE_DELAY, save: values => saveItself(latest.current, values) } : undefined,
         ))
         const [submitterState] = useState(() => submitterStateOf(store))
+        const [kept, keep] = useState<Kept<Result>>({})
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
         const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
@@ -184,6 +199,7 @@ export function makeForm<
             }
 
             store.succeed()
+            keep({ result: result.data })
             if (refreshOnSuccess) {
                 if (saveBar) startRefresh(refresh)
                 else refresh()
@@ -195,10 +211,9 @@ export function makeForm<
             const navigateTo = navigateOnSuccess && navigateWith !== undefined
                 ? navigateOnSuccess(values, navigateWith)
                 : null
-            timers.current.add(setTimeout(() => {
-                store.clearSuccess()
-                if (navigateTo) push(navigateTo)
-            }, SUCCESS_FEEDBACK_TIME))
+            timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
+            // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
+            if (navigateTo) setTimeout(() => push(navigateTo), SUCCESS_FEEDBACK_TIME)
         }
 
         const submitButton = <SubmitButton
@@ -221,7 +236,9 @@ export function makeForm<
                     ${className ?? ''}
                 `} onSubmit={submit} inert={Boolean(saveBar) && (submitState === 'pending' || refreshing)}>
                     {title && <h2 className="text-base-content">{title}</h2>}
-                    <Fragment key={generation}>{children}</Fragment>
+                    <OwnResultContext.Provider value={kept}>
+                        <Fragment key={generation}>{children}</Fragment>
+                    </OwnResultContext.Provider>
                     {autosave && generalErrors.length > 0 && (
                         <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>
                     )}
@@ -244,12 +261,25 @@ export function makeForm<
             </SubmitterContext.Provider></OwnStoreContext.Provider>
         )
     }
+
+    function useResult(): Result | undefined {
+        const shown = useContext(OwnResultContext)
+        if (!shown) throw new Error('The hook that reads what a form\'s action gave is used outside that form.')
+        return shown.result
+    }
 }
 
 type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith> =
     CapabilityInput<Params, EntryRule, ImplementationParams> & FormProps<Data, NavigateWith>
 
-type DecidedFormProps<Data, NavigateWith> = FormProps<Data, NavigateWith> & { decided: DecidedCapability<Data> }
+type DecidedFormProps<Data, NavigateWith, Result> =
+    & FormProps<Data, NavigateWith>
+    & { decided: DecidedCapability<Data, Result> }
+
+/** Reads what the action gave for the last submit of its form that succeeded, undefined before one has. */
+export type UseResultOf<Result> = () => Result | undefined
+
+type Kept<Result> = { result?: Result }
 
 /** What a submitter and a sub-submitter take of the form itself. */
 export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & {
@@ -302,7 +332,10 @@ function issuesOf(refused: ActionError): ErrorMessage[] {
 }
 
 /** An action that throws and does not return, as one whose request is cut off does, is refused as any other. */
-async function send<Data>(decided: DecidedCapability<Data>, values: FormValues): Promise<ActionReturn<unknown>> {
+async function send<Data, Result>(
+    decided: DecidedCapability<Data, Result>,
+    values: FormValues,
+): Promise<ActionReturn<Result>> {
     try {
         if (decided.data === undefined) return await decided.action()
         // The schema has taken the values, which the compiler cannot follow from a parse.

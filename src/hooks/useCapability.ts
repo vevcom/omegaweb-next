@@ -12,10 +12,11 @@ export default function useCapability<
     Data = never,
     EntryRule extends Rule = Rule,
     ImplementationParams = never,
+    Result = unknown,
 >(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams>,
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     input: CapabilityInput<Params, EntryRule, ImplementationParams>,
-): DecidedCapability<Data> {
+): DecidedCapability<Data, Result> {
     const given: {
         params?: Params,
         implementationParams?: ImplementationParams,
@@ -28,26 +29,26 @@ export default function useCapability<
  * What a form submits with, given what an owner gives: the capability's rule decided with its data,
  * and its action with the implementation params bound, which takes the params the form is given.
  */
-export function useSubmission<Params, Data, EntryRule extends Rule, ImplementationParams>(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams>,
+export function useSubmission<Params, Data, EntryRule extends Rule, ImplementationParams, Result = unknown>(
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     given: { implementationParams?: ImplementationParams, authorizerData?: RuleData<EntryRule> },
-): (params: Params | undefined) => DecidedCapability<Data> {
+): (params: Params | undefined) => DecidedCapability<Data, Result> {
     const { authorized } = useAuthorizer({ authorizer: capability.authorizer.data(given.authorizerData ?? {}) })
     return params => ({ authorized, ...bindParams(capability, params, given.implementationParams) })
 }
 
 /**
- * A declared capability that has an action, in each of the shapes an action takes. An owner's
- * implementation of a sub-operation takes its implementation params first.
+ * A declared capability that has an action, in each of the shapes an action takes, with what the
+ * action gives. An owner's implementation of a sub-operation takes its implementation params first.
  */
-export type CallableCapability<Params, Data, EntryRule extends Rule, ImplementationParams = never> =
+export type CallableCapability<Params, Data, EntryRule extends Rule, ImplementationParams = never, Result = unknown> =
     & { readonly authorizer: EntryRule }
     & (
-        | TakingImplementationParams<Params, Data, ImplementationParams>
-        | TakingImplementationParamsAndParams<Params, ImplementationParams>
-        | TakingParamsAndData<Params, Data>
-        | TakingParams<Params>
-        | TakingData<Data>
+        | TakingImplementationParams<Params, Data, ImplementationParams, Result>
+        | TakingImplementationParamsAndParams<Params, ImplementationParams, Result>
+        | TakingParamsAndData<Params, Data, Result>
+        | TakingParams<Params, Result>
+        | TakingData<Data, Result>
     )
 
 /**
@@ -94,19 +95,21 @@ export type CapabilityInput<Params, EntryRule extends Rule, ImplementationParams
 
 export type ParamsInput<Params> = InputPart<'params', Params, [Params] extends [never] ? true : false>
 
+export type DataInput<Data> = InputPart<'data', Data, [Data] extends [never] ? true : false>
+
 export type ImplementationParamsInput<ImplementationParams> =
     InputPart<'implementationParams', ImplementationParams, [ImplementationParams] extends [never] ? true : false>
 
 export type AuthorizerDataInput<EntryRule extends Rule> =
     InputPart<'authorizerData', RuleData<EntryRule>, [keyof RuleData<EntryRule>] extends [never] ? true : false>
 
-export type DecidedCapability<Data> = { readonly authorized: boolean } & BoundAction<Data>
+export type DecidedCapability<Data, Result = unknown> = { readonly authorized: boolean } & BoundAction<Data, Result>
 
-type BoundAction<Data> =
-    | { readonly data: InputSchema<Data>, readonly action: (data: { data: Data }) => Returned }
-    | { readonly data: undefined, readonly action: () => Returned }
+type BoundAction<Data, Result> =
+    | { readonly data: InputSchema<Data>, readonly action: (data: { data: Data }) => Returned<Result> }
+    | { readonly data: undefined, readonly action: () => Returned<Result> }
 
-type TakingImplementationParams<Params, Data, ImplementationParams> = {
+type TakingImplementationParams<Params, Data, ImplementationParams, Result = unknown> = {
     readonly implementationParams: InputSchema<ImplementationParams>,
     readonly params: InputSchema<Params>,
     readonly data: InputSchema<Data>,
@@ -114,34 +117,36 @@ type TakingImplementationParams<Params, Data, ImplementationParams> = {
         implementationParams: { implementationParams: ImplementationParams },
         params: { params: Params },
         data: { data: Data },
-    ) => Returned,
+    ) => Returned<Result>,
 }
 
-type TakingImplementationParamsAndParams<Params, ImplementationParams> = {
+type TakingImplementationParamsAndParams<Params, ImplementationParams, Result = unknown> = {
     readonly implementationParams: InputSchema<ImplementationParams>,
     readonly params: InputSchema<Params>,
     readonly data: undefined,
     readonly action: (
         implementationParams: { implementationParams: ImplementationParams },
         params: { params: Params },
-    ) => Returned,
+    ) => Returned<Result>,
 }
 
-type TakingParamsAndData<Params, Data> = {
+type TakingParamsAndData<Params, Data, Result = unknown> = {
     readonly implementationParams: undefined,
     readonly params: InputSchema<Params>,
     readonly data: InputSchema<Data>,
-    readonly action: (params: { params: Params }, data: { data: Data }) => Returned,
+    readonly action: (params: { params: Params }, data: { data: Data }) => Returned<Result>,
 }
 
-type TakingParams<Params> = {
+type TakingParams<Params, Result = unknown> = {
     readonly implementationParams: undefined,
     readonly params: InputSchema<Params>,
     readonly data: undefined,
-    readonly action: (params: { params: Params }) => Returned,
+    readonly action: (params: { params: Params }) => Returned<Result>,
 }
 
-type TakingData<Data> = BoundAction<Data> & { readonly implementationParams: undefined, readonly params: undefined }
+type TakingData<Data, Result = unknown> =
+    & BoundAction<Data, Result>
+    & { readonly implementationParams: undefined, readonly params: undefined }
 
 /** A conditional type on the sub-entry alone, which is known where the rule and implementation params are not. */
 type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams> =
@@ -168,13 +173,13 @@ type InputPart<Key extends string, Value, None extends boolean> =
     & { [Part in Key as None extends true ? never : Part]: Value }
     & { [Part in Key as None extends true ? Part : never]?: undefined }
 
-type Returned = Promise<ActionReturn<unknown>>
+type Returned<Result> = Promise<ActionReturn<Result>>
 
-function bindParams<Params, Data, EntryRule extends Rule, ImplementationParams>(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams>,
+export function bindParams<Params, Data, EntryRule extends Rule, ImplementationParams, Result>(
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     params: Params | undefined,
     implementationParams: ImplementationParams | undefined,
-): BoundAction<Data> {
+): BoundAction<Data, Result> {
     if (capability.params === undefined) return capability
     if (params === undefined) throw new Error('A capability that takes params was decided without them.')
 

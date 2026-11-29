@@ -2,7 +2,7 @@ import CreateApiKeyForm from './CreateApiKeyForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
-import { apiKeyAuth } from '@/services/apiKeys/auth'
+import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
         return apiKeyOperations.readMany({})
     },
     capabilities: () => ({
-        canCreateApiKey: apiKeyAuth.create,
+        canCreateApiKey: apiKeyCapabilities.create.authorizer,
     }),
     metadata: () => ({ title: 'API-nøkler' }),
     render: ({ data: apiKeys, capabilities }) => (

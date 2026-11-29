@@ -8,7 +8,7 @@ import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
 import type { kinds as everyKind } from './Kinds/kinds'
 import type { ListOf } from './List'
 import type { ShowOf, UseValueOf } from './Show'
-import type { FormProps } from './Submitter'
+import type { FormProps, UseResultOf } from './Submitter'
 import type {
     AuthorizerDataInput,
     DecidedCapability,
@@ -23,7 +23,8 @@ import type { z } from 'zod'
 
 /**
  * Binds an entry of a sub-contract to a form, in the UI of a sub-service, which knows no owner. It
- * gives what `Form.Submitter` gives, typed from the entry alone. The sub-submitter is the form as
+ * gives what `Form.Submitter` gives, typed from the entry alone, so what the action gave is
+ * unknown, since an entry does not say what its operation returns. The sub-submitter is the form as
  * the sub-service sees it: it takes the entry's params and the form's own props, and holds the
  * fields. `SubSubmitter.implement(capability)` gives an owner's submitter, given the capability of
  * the owner's implementation of the entry, as a sub-operation is implemented. It takes the
@@ -49,6 +50,7 @@ export function makeSubSubmitter<
     ShowOf<DataOf<SubEntry>>,
     ListOf<DataOf<SubEntry>>,
     UseValueOf<DataOf<SubEntry>>,
+    UseResultOf<unknown>,
 ] {
     const [DecidedForm, ...members] = makeForm<DataOf<SubEntry>, Specs, NavigateWith>({
         dataSchema: subContract.data,

@@ -9,7 +9,6 @@ import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { manualChatSpaceAuth } from '@/services/manualChat/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
-import { apiKeyAuth } from '@/services/apiKeys/auth'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
@@ -28,6 +27,7 @@ import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
+import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
 import {
@@ -180,7 +180,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'api-keys',
                 name: 'API-nøkler',
                 href: appHref('/admin/api-keys'),
-                authorizers: () => [apiKeyAuth.readMany],
+                authorizers: () => [apiKeyCapabilities.readMany.authorizer],
             },
         ],
     },

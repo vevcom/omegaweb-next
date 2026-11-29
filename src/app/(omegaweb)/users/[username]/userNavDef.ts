@@ -11,10 +11,10 @@ import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
-import { omegaIdAuth } from '@/services/omegaid/auth'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { mailAliasAuth } from '@/services/mail/alias/auth'
 import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
+import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -68,7 +68,7 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Omega-ID',
             href: appHref(`/users/${username}/omegaid`),
             icon: faQrcode,
-            authorizers: () => [omegaIdAuth.generate.data({ userId })],
+            authorizers: () => [omegaIdCapabilities.generate.authorizer.data({ userId })],
         },
         {
             key: 'registrations',
