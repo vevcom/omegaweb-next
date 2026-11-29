@@ -90,6 +90,39 @@ describe('the store of a declared form', () => {
         store.clearSuccess()
         expect(store.startSubmit()).toEqual({ quote: '' })
     })
+
+    test('a reader typed in keeps what is typed when other defaults are given, and discard puts them back', () => {
+        const store = createFormStore(requiresMarkdown, { markdown: 'Start' })
+        store.mount('markdown', '')
+
+        store.setReader('markdown', () => 'Start ulagret')
+        store.takeDefaults({ markdown: 'Endret et annet sted' })
+        expect(store.value('markdown')).toBe('Start ulagret')
+        expect(store.generation()).toBe(0)
+
+        store.discard()
+        expect(store.value('markdown')).toBe('Endret et annet sted')
+        expect(store.unsaved()).toBe(false)
+        expect(store.generation()).toBe(1)
+    })
+
+    test('a reader submitted is saved, and one typed in while the submit is under way is not', () => {
+        const store = createFormStore(requiresMarkdown, { markdown: 'Start' })
+        store.mount('markdown', '')
+        let typed = 'Start sendt'
+        store.setReader('markdown', () => typed)
+
+        expect(store.startSubmit()).toEqual({ markdown: 'Start sendt' })
+        store.succeed()
+        expect(store.unsaved()).toBe(false)
+
+        store.clearSuccess()
+        store.startSubmit()
+        typed = 'Start sendt, og mer'
+        store.setReader('markdown', () => typed)
+        store.succeed()
+        expect(store.unsaved()).toBe(true)
+    })
 })
 
 describe('a form that saves itself', () => {
@@ -254,6 +287,65 @@ describe('a form that saves itself', () => {
         expect(store.unsaved()).toBe(false)
         expect(read).not.toHaveBeenCalled()
         expect(store.startSubmit()).toEqual({ markdown: 'fra html' })
+
+        store.takeDefaults({ markdown: 'lagret et annet sted' })
+        expect(store.generation()).toBe(1)
+    })
+
+    test('a reader keeps what is typed through a save and the defaults of its refresh, renders nothing anew', async () => {
+        const server = answeredByHand()
+        const store = createFormStore(requiresMarkdown, { markdown: 'Start' }, { delayMs: 1000, save: server.save })
+        store.mount('markdown', '')
+        let typed = 'Start'
+        const type = (text: string) => {
+            typed += text
+            store.setReader('markdown', () => typed)
+        }
+
+        type(' Først.')
+        await jest.advanceTimersByTimeAsync(1000)
+        await server.answer([])
+        store.takeDefaults({ markdown: 'Start Først.' })
+        expect(store.generation()).toBe(0)
+        expect(store.unsaved()).toBe(false)
+
+        type(' Så.')
+        await jest.advanceTimersByTimeAsync(1000)
+        type(' Tre.')
+        await server.answer([])
+        store.takeDefaults({ markdown: 'Start Først. Så.' })
+        expect(store.generation()).toBe(0)
+        expect(store.value('markdown')).toBe('Start Først. Så. Tre.')
+        expect(store.unsaved()).toBe(true)
+
+        await jest.advanceTimersByTimeAsync(1000)
+        expect(server.sent.at(-1)).toEqual({ markdown: 'Start Først. Så. Tre.' })
+        await server.answer([])
+        store.takeDefaults({ markdown: 'Start Først. Så. Tre.' })
+        expect(store.generation()).toBe(0)
+        expect(store.unsaved()).toBe(false)
+
+        store.takeDefaults({ markdown: 'Endret et annet sted' })
+        expect(store.generation()).toBe(1)
+        expect(store.value('markdown')).toBe('Endret et annet sted')
+    })
+
+    test('a reader typed back to what was saved is settled by the same defaults given again', async () => {
+        const server = answeredByHand()
+        const store = createFormStore(requiresMarkdown, { markdown: 'Start' }, { delayMs: 1000, save: server.save })
+        store.mount('markdown', '')
+
+        store.setReader('markdown', () => 'Start To.')
+        store.setReader('markdown', () => 'Start')
+        await jest.advanceTimersByTimeAsync(1000)
+        expect(server.sent.at(-1)).toEqual({ markdown: 'Start' })
+        await server.answer([])
+        store.takeDefaults({ markdown: 'Start' })
+        expect(store.unsaved()).toBe(false)
+
+        store.takeDefaults({ markdown: 'Endret av en annen bruker.' })
+        expect(store.generation()).toBe(1)
+        expect(store.value('markdown')).toBe('Endret av en annen bruker.')
     })
 
     test('values the schema refuses are not sent, and the save has failed', async () => {

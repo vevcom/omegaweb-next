@@ -16,8 +16,10 @@ const NO_SOFT_ISSUES: PlacedSoftIssue[] = []
  * that stand in the way of submitting the values, and none when they may be submitted.
  * `defaultValues` are what the form starts from. With `autosave` the form saves itself, see
  * `saveUnsaved`. A field may set a reader, a value that is costly to make, which is made only when
- * it is read. With `softCheck` the values are checked as they change, with what the form started
- * from, and what it finds is shown at the fields and never stands in the way of a submit.
+ * it is read. So a reader set by a change counts as unsaved until it is found to read what the form
+ * starts from, by a submit that saved it or by defaults given again. With `softCheck` the values
+ * are checked as they change, with what the form started from, and what it finds is shown at the
+ * fields and never stands in the way of a submit.
  *
  * A list keeps a key for each of its rows, so that a row is told apart from the rows around it when
  * one above it is taken out. A list written whole gets new keys.
@@ -33,6 +35,8 @@ export function createFormStore(
     let starting = defaultValues
     let lastDefaults = defaultValues
     const readers = new Map<string, () => unknown>()
+    // The paths of the readers set by a change, each with the count of changes it was set at.
+    const changedReaders = new Map<string, number>()
     const listKeys = new Map<string, number[]>()
     let nextKey = 0
     // The key of a row that names it in an issue shown above its list, by the path of the list.
@@ -48,6 +52,7 @@ export function createFormStore(
     let generalErrors = NO_ERRORS
     let submitState: SubmitState = 'idle'
     let submitting = values
+    let submittingChanges = 0
     // Counts the times the values were put back or taken anew, which renders the fields anew.
     let generation = 0
     // After a refused submit the form is checked as its values change, so an error goes when it is put right.
@@ -55,7 +60,7 @@ export function createFormStore(
     // Counts the refused submits, so a tab holding a refused field is brought forward by each.
     let refusals = 0
     let saveStatus: SaveStatus = 'untouched'
-    // Counts the changes, so an answer to a save of older values does not speak for newer ones.
+    // Counts the changes, so an answer to a save or a submit of older values does not speak for newer ones.
     let changes = 0
     let saving = false
     // What was asked to be saved while a save was under way, read then, since its fields may be gone when it answers.
@@ -105,6 +110,7 @@ export function createFormStore(
         /** Sets a value that is made only when the form reads it, such as the markdown of an editor. */
         setReader: (path: string, read: () => unknown) => {
             readers.set(path, read)
+            changedReaders.set(path, changes + 1)
             change(path)
         },
 
@@ -187,7 +193,7 @@ export function createFormStore(
 
         saveStatus: () => saveStatus,
 
-        unsaved: () => !samePathValue(values, starting),
+        unsaved,
 
         generation: () => generation,
 
@@ -225,7 +231,9 @@ export function createFormStore(
                 return undefined
             }
             showIssues([])
-            submitting = values
+            submitting = Array.from(changedReaders.keys())
+                .reduce((made, path) => withPath(made, path, readValue(path)), values)
+            submittingChanges = changes
             setSubmitState('pending')
             return submitted
         },
@@ -236,6 +244,9 @@ export function createFormStore(
         succeed: () => {
             refused = false
             starting = submitting
+            Array.from(changedReaders.entries())
+                .filter(([, setAt]) => setAt <= submittingChanges)
+                .forEach(([path]) => settleReader(path, readPath(submitting, path)))
             checkSoftly()
             changeListeners.forEach(listener => listener())
             setSubmitState('succeeded')
@@ -251,28 +262,57 @@ export function createFormStore(
         /**
          * Takes default values given again, such as those of a page refreshed after a save, when
          * they differ from the last ones. With nothing unsaved the form starts over from them, and
-         * otherwise they are what discard puts back.
+         * otherwise they are what discard puts back. A reader that reads what they hold, also when
+         * they are the same as the last ones, is then no longer unsaved, so the next defaults may
+         * start the form over.
          */
         takeDefaults: (defaults: FormValues) => {
-            if (samePathValue(defaults, lastDefaults)) return
+            if (samePathValue(defaults, lastDefaults)) {
+                if (settleReadersHolding(defaults)) {
+                    checkSoftly()
+                    changeListeners.forEach(listener => listener())
+                }
+                return
+            }
             lastDefaults = defaults
-            if (samePathValue(values, starting)) {
+            if (!unsaved()) {
                 startOver(defaults)
                 return
             }
             starting = defaults
+            settleReadersHolding(defaults)
             checkSoftly()
             changeListeners.forEach(listener => listener())
         },
     }
 
+    function unsaved() {
+        return changedReaders.size > 0 || !samePathValue(values, starting)
+    }
+
+    /** What a changed reader reads is held as its value, which is no longer unsaved. */
+    function settleReader(path: string, read: unknown) {
+        values = withPath(values, path, read)
+        changedReaders.delete(path)
+    }
+
+    /** Settles each changed reader that reads what `held` holds at its path, and says whether one did. */
+    function settleReadersHolding(held: FormValues) {
+        const settling = Array.from(changedReaders.keys()).flatMap(path => {
+            const read = readValue(path)
+            return samePathValue(read, readPath(held, path)) ? [{ path, read }] : []
+        })
+        settling.forEach(({ path, read }) => settleReader(path, read))
+        return settling.length > 0
+    }
+
     function change(path: string) {
         changed.add(path)
+        changes += 1
         changeListeners.forEach(listener => listener())
         checkSoftly()
         if (refused) showIssues(check(submittedValues()))
         if (!autosave) return
-        changes += 1
         // The timer, or a leave, reads the newer values when it saves.
         queued = undefined
         setSaveStatus('unsaved')
@@ -347,7 +387,10 @@ export function createFormStore(
     // A value written over a list, or over what holds one, gives that list new keys, and its rows lose their errors.
     function write(path: string, value: unknown) {
         values = withPath(values, path, value)
-        Array.from(readers.keys()).filter(key => isAtOrBelow(key, path)).forEach(key => readers.delete(key))
+        Array.from(readers.keys()).filter(key => isAtOrBelow(key, path)).forEach(key => {
+            readers.delete(key)
+            changedReaders.delete(key)
+        })
         Array.from(listKeys.keys()).filter(key => isAtOrBelow(key, path)).forEach(key => listKeys.delete(key))
         Array.from(fieldErrors.keys()).filter(key => isBelow(key, path)).forEach(key => fieldErrors.delete(key))
         notify(path)
@@ -373,6 +416,7 @@ export function createFormStore(
         values = from
         starting = from
         readers.clear()
+        changedReaders.clear()
         listKeys.clear()
         fieldErrors.clear()
         refused = false
