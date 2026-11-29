@@ -1,6 +1,6 @@
 import useAuthorizer from './useAuthorizer'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { AnySubContractEntry, ImplementationOf, Rule, RuleData } from '@/services/serviceContract'
+import type { AnySubContractEntry, ImplementationOf, ResultOf, Rule, RuleData } from '@/services/serviceContract'
 import type { z } from 'zod'
 
 /**
@@ -53,9 +53,9 @@ export type CallableCapability<Params, Data, EntryRule extends Rule, Implementat
 
 /**
  * The capability of an owner's entry that implements this entry of a sub-contract, with or
- * without implementation params of its own. Its params and data are the sub-entry's, and its
- * rule and implementation params the owner's. A capability of any other entry is refused, also
- * one whose schemas are the same.
+ * without implementation params of its own. Its params, data and what its action gives are the
+ * sub-entry's, and its rule and implementation params the owner's. A capability of any other
+ * entry is refused, also one whose schemas are the same.
  */
 export type ImplementedCapability<
     SubEntry extends AnySubContractEntry,
@@ -63,7 +63,7 @@ export type ImplementedCapability<
     ImplementationParams = never,
 > =
     & { readonly authorizer: EntryRule }
-    & ShapeOfSubEntry<SubEntry['params'], SubEntry['data'], ImplementationParams>
+    & ShapeOfSubEntry<SubEntry['params'], SubEntry['data'], ImplementationParams, ResultOf<SubEntry>>
     & ImplementationOf<SubEntry>
 
 /**
@@ -149,14 +149,14 @@ type TakingData<Data, Result = unknown> =
     & { readonly implementationParams: undefined, readonly params: undefined }
 
 /** A conditional type on the sub-entry alone, which is known where the rule and implementation params are not. */
-type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams> =
+type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams, Result> =
     ParamsSchema extends z.ZodTypeAny
         ? DataSchema extends z.ZodTypeAny
-            ? | TakingImplementationParams<z.input<ParamsSchema>, z.input<DataSchema>, ImplementationParams>
-              | TakingParamsAndData<z.input<ParamsSchema>, z.input<DataSchema>>
-            : | TakingImplementationParamsAndParams<z.input<ParamsSchema>, ImplementationParams>
-              | TakingParams<z.input<ParamsSchema>>
-        : TakingData<DataSchema extends z.ZodTypeAny ? z.input<DataSchema> : never>
+            ? | TakingImplementationParams<z.input<ParamsSchema>, z.input<DataSchema>, ImplementationParams, Result>
+              | TakingParamsAndData<z.input<ParamsSchema>, z.input<DataSchema>, Result>
+            : | TakingImplementationParamsAndParams<z.input<ParamsSchema>, ImplementationParams, Result>
+              | TakingParams<z.input<ParamsSchema>, Result>
+        : TakingData<DataSchema extends z.ZodTypeAny ? z.input<DataSchema> : never, Result>
 
 type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
 

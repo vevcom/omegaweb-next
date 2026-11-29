@@ -7,6 +7,7 @@ import type { z } from 'zod'
 declare const contractMark: unique symbol
 declare const subContractMark: unique symbol
 declare const implementsMark: unique symbol
+declare const returnsMark: unique symbol
 
 /**
  * What each operation of a service takes and who may run it: an entry per operation, with its
@@ -67,6 +68,17 @@ export function defineCapabilities<
     return capabilitiesOf(contract, actions) as DeclaredCapabilities<Entries, Actions>
 }
 
+/**
+ * What the operation of a sub-contract's entry returns, said in the types alone, for the UI of its sub-service to read:
+ * `returns: returns<{ email: string }>()`. Every operation made from the entry is held to it.
+ */
+export function returns<Result>(): Returns<Result> {
+    return {}
+}
+
+/** What a sub-contract's entry says its operation returns, unknown when it says nothing. */
+export type ResultOf<SubEntry> = SubEntry extends Returns<infer Result> ? Result : unknown
+
 /** Carried by an entry, by the operation made from it and by the action made from that. */
 export type Marked<Mark> = { readonly [contractMark]: Mark }
 
@@ -123,7 +135,7 @@ export type ContractEntry<
     readonly authorizer: EntryRule,
 } & Marked<Mark>
 
-export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema extends Schema> = {
+export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema extends Schema, Result = unknown> = {
     /** The sub-contract's name and the entry's key, which a message names it by. */
     readonly name: string,
     readonly params: ParamsSchema,
@@ -133,7 +145,7 @@ export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema ex
         implementationParams?: ImplementationParamsSchema,
         authorizer: EntryRule,
     }) => ImplementedEntryConfig<SubMark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>,
-} & SubMarked<SubMark>
+} & SubMarked<SubMark> & Returns<Result>
 
 type AnyContractEntry = ContractEntry<unknown, Schema, Schema, Rule, Schema>
 
@@ -173,7 +185,11 @@ type EntryConfig = PlainEntryConfig | AnyImplementedEntryConfig
 type SubEntryConfig = {
     params?: z.ZodTypeAny,
     data?: z.ZodTypeAny,
+    returns?: Returns<unknown>,
 }
+
+/** A property no value holds, so what it says is in the types alone. */
+type Returns<Result> = { readonly [returnsMark]?: Result }
 
 /**
  * Refuses a key an entry does not have, such as a misspelt `parms`, which would otherwise be
@@ -240,7 +256,8 @@ type SubContract<Name extends string, Entries extends Record<string, SubEntryCon
     readonly [Key in keyof Entries & string]: SubContractEntry<
         SubMarkOf<Name, Entries, Key>,
         SchemaOf<Entries[Key], 'params'>,
-        SchemaOf<Entries[Key], 'data'>
+        SchemaOf<Entries[Key], 'data'>,
+        Entries[Key] extends { returns: Returns<infer Result> } ? Result : unknown
     >
 } & {
     readonly implement: <

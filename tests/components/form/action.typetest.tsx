@@ -91,7 +91,7 @@ export function ShownKey() {
     void useCreateResult()?.id
     // @ts-expect-error It may be undefined, before a submit has succeeded.
     void useCreateResult().key
-    // @ts-expect-error A sub-contract's entry does not say what its operation returns, so a sub-submitter's is unknown.
+    // @ts-expect-error This entry does not say what its operation returns, so the sub-submitter's is unknown.
     void useNoteResult().text
     return key
 }

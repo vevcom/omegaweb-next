@@ -17,14 +17,14 @@ import type {
     ParamsInput,
 } from '@/hooks/useCapability'
 import type { AppHref } from '@/lib/sites/href'
-import type { AnySubContractEntry, Rule, RuleData } from '@/services/serviceContract'
+import type { AnySubContractEntry, ResultOf, Rule, RuleData } from '@/services/serviceContract'
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
 
 /**
  * Binds an entry of a sub-contract to a form, in the UI of a sub-service, which knows no owner. It
- * gives what `Form.Submitter` gives, typed from the entry alone, so what the action gave is
- * unknown, since an entry does not say what its operation returns. The sub-submitter is the form as
+ * gives what `Form.Submitter` gives, typed from the entry alone, so what the action gave is what
+ * the entry says its operation returns, and unknown where it says nothing. The sub-submitter is the form as
  * the sub-service sees it: it takes the entry's params and the form's own props, and holds the
  * fields. `SubSubmitter.implement(capability)` gives an owner's submitter, given the capability of
  * the owner's implementation of the entry, as a sub-operation is implemented. It takes the
@@ -50,9 +50,9 @@ export function makeSubSubmitter<
     ShowOf<DataOf<SubEntry>>,
     ListOf<DataOf<SubEntry>>,
     UseValueOf<DataOf<SubEntry>>,
-    UseResultOf<unknown>,
+    UseResultOf<ResultOf<SubEntry>>,
 ] {
-    const [DecidedForm, ...members] = makeForm<DataOf<SubEntry>, Specs, NavigateWith>({
+    const [DecidedForm, ...members] = makeForm<DataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
         dataSchema: subContract.data,
         kinds,
         navigateOnSuccess,
@@ -81,7 +81,13 @@ export function makeSubSubmitter<
                 authorizerData?: RuleData<EntryRule>,
                 children?: ReactNode,
             } = props
-            const submission = useSubmission<ParamsOf<SubEntry>, DataOf<SubEntry>, EntryRule, ImplementationParams>(
+            const submission = useSubmission<
+                ParamsOf<SubEntry>,
+                DataOf<SubEntry>,
+                EntryRule,
+                ImplementationParams,
+                ResultOf<SubEntry>
+            >(
                 capability,
                 given,
             )
@@ -111,7 +117,7 @@ type OwnerSubmitterProps<EntryRule extends Rule, ImplementationParams> =
     & { children?: ReactNode }
 
 type Submission<SubEntry extends AnySubContractEntry> =
-    (params: ParamsOf<SubEntry> | undefined) => DecidedCapability<DataOf<SubEntry>>
+    (params: ParamsOf<SubEntry> | undefined) => DecidedCapability<DataOf<SubEntry>, ResultOf<SubEntry>>
 
 type ParamsOf<SubEntry extends AnySubContractEntry> =
     SubEntry['params'] extends z.ZodTypeAny ? z.input<SubEntry['params']> : never

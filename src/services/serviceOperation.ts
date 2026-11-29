@@ -482,16 +482,18 @@ export function defineSubOperation<
 >
 
 /**
- * The sub-operation of a sub-contract's entry, with the entry's schemas. An owner implements it
- * from the entry of its own contract that implements this one, or in the form above.
+ * The sub-operation of a sub-contract's entry, with the entry's schemas, returning what the entry
+ * says it returns. An owner implements it from the entry of its own contract that implements this
+ * one, or in the form above.
  */
 export function defineSubOperation<
     SubMark,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    Return,
+    Result,
+    Return extends Result,
 >(
-    entry: SubContractEntry<SubMark, ParamsSchema, DataSchema>,
+    entry: SubContractEntry<SubMark, ParamsSchema, DataSchema, Result>,
     implementation: SubEntryImplementation<ParamsSchema, DataSchema, Return>,
 ): SubOperationOfEntry<SubMark, Return, ParamsSchema, DataSchema>
 

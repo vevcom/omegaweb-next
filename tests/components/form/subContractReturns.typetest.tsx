@@ -1,0 +1,73 @@
+import { Form } from '@/components/Form/Declared/Form'
+import { Require } from '@/auth/authorizer/Require'
+import { makeAction } from '@/services/serverAction'
+import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
+import { defineSubOperation } from '@/services/serviceOperation'
+import { z } from 'zod'
+import type { ActionReturn } from '@/services/actionTypes'
+
+// Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
+// `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
+
+const tagId = z.object({ id: z.number() })
+const tagName = z.object({ name: z.string() })
+
+const tagContract = defineSubContract('returnsTestTag', {
+    create: { data: tagName, returns: returns<{ id: number, name: string }>() },
+    rename: { params: tagId, data: tagName },
+})
+
+// An operation gives what its entry says, and may give more.
+
+const tagOperations = {
+    create: defineSubOperation(tagContract.create, {
+        operation: ({ data }) => ({ id: 1, name: data.name, createdAt: new Date() }),
+    }),
+    rename: defineSubOperation(tagContract.rename, { operation: ({ data }) => data.name }),
+}
+
+defineSubOperation(tagContract.create, {
+    // @ts-expect-error An operation that gives another shape than its entry says.
+    operation: ({ data }) => ({ name: data.name }),
+})
+
+defineSubOperation(tagContract.create, {
+    // @ts-expect-error The same, given in a promise.
+    operation: () => Promise.resolve('tag'),
+})
+
+const ownerContract = defineContract({
+    tag: tagContract.create.implement({ authorizer: Require.nothing() }),
+    renameTag: tagContract.rename.implement({ authorizer: Require.nothing() }),
+})
+
+const ownerCapabilities = defineCapabilities(ownerContract, {
+    tag: makeAction(tagOperations.create.implement(ownerContract.tag, { ownershipCheck: () => true })),
+    renameTag: makeAction(tagOperations.rename.implement(ownerContract.renameTag, { ownershipCheck: () => true })),
+})
+
+// The result under a sub-submitter is what its entry says.
+
+export const [TagSubSubmitter, , , , , useTagResult] = Form.SubSubmitter({ subContract: tagContract.create })
+export const [RenameTagSubSubmitter, , , , , useRenamedTagResult] = Form.SubSubmitter({
+    subContract: tagContract.rename,
+})
+export const OwnerTagSubmitter = TagSubSubmitter.implement(ownerCapabilities.tag)
+export const OwnerRenameTagSubmitter = RenameTagSubSubmitter.implement(ownerCapabilities.renameTag)
+
+declare const givingAString: Omit<typeof ownerCapabilities.tag, 'action'> & {
+    readonly action: (data: { data: { name: string } }) => Promise<ActionReturn<string>>,
+}
+// @ts-expect-error A capability whose action gives another shape than its entry says.
+export const MisgivingTagSubmitter = TagSubSubmitter.implement(givingAString)
+
+export function ShownTag() {
+    const tag: { id: number, name: string } | undefined = useTagResult()
+    // @ts-expect-error What the operation gives beyond what its entry says is not read.
+    void useTagResult()?.createdAt
+    // @ts-expect-error It may be undefined, before a submit has succeeded.
+    void useTagResult().id
+    // @ts-expect-error A result read where the entry says nothing of it.
+    void useRenamedTagResult()?.length
+    return tag?.name
+}
