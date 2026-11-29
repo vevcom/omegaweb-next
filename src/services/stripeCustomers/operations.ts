@@ -178,11 +178,10 @@ export const stripeCustomerOperations = {
     readSavedPaymentMethods: defineOperation({
         authorizer: ({ params: { userId } }) => stripeCustomerAuth.readSavedPaymentMethods.data({ userId }),
         paramsSchema: stripeCustomerSchemas.params.readSavedPaymentMethods,
-        operation: async ({ params: { userId }, session }) => {
+        operation: async ({ params: { userId } }) => {
             // readOrCreate is strictly self-service, but this operation's own authorizer above
             // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
             const customerId: string = (await stripeCustomerOperations.readOrCreate({
-                session,
                 bypassAuth: true,
                 params: { userId },
             })).customerId
@@ -214,11 +213,10 @@ export const stripeCustomerOperations = {
     deleteSavedPaymentMethod: defineOperation({
         authorizer: ({ params: { userId } }) => stripeCustomerAuth.deleteSavedPaymentMethod.data({ userId }),
         paramsSchema: stripeCustomerSchemas.params.deleteSavedPaymentMethod,
-        operation: async ({ params: { userId, paymentMethodId }, session }) => {
+        operation: async ({ params: { userId, paymentMethodId } }) => {
             // readOrCreate is strictly self-service, but this operation's own authorizer above
             // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
             const customerId: string = (await stripeCustomerOperations.readOrCreate({
-                session,
                 bypassAuth: true,
                 params: { userId },
             })).customerId

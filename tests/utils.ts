@@ -1,4 +1,5 @@
 import { Session } from '@/auth/session/Session'
+import logger from '@/lib/logger'
 import { jest } from '@jest/globals'
 import type Mail from 'nodemailer/lib/mailer'
 import type { AnySession, SessionMaybeUser } from '@/auth/session/Session'
@@ -22,6 +23,22 @@ export function testSession(parts: {
         permissions: parts.permissions ?? [],
         memberships: parts.memberships ?? [],
     } as SessionMaybeUser)
+}
+
+/**
+ * What `run` gives, and what the log of the Prisma client wrote of each statement it sent, which says
+ * the session and the bypass of the service context the statement was sent in.
+ */
+export async function withPrismaLog<T>(run: () => Promise<T>) {
+    const spies = [jest.spyOn(logger, 'silly'), jest.spyOn(logger, 'debug')]
+    try {
+        const result = await run()
+        const calls: unknown[][] = spies.flatMap(spy => spy.mock.calls)
+        const log = calls.filter(([message]) => Object.is(message, 'Prisma')).map(([, entry]) => entry)
+        return { result, log }
+    } finally {
+        spies.forEach(spy => spy.mockRestore())
+    }
 }
 
 /**

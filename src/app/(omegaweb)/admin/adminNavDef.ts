@@ -44,6 +44,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import type { NavAuthorizer } from '@/lib/navDef/navDef'
 import type { AnyCapabilityRequest } from '@/auth/authorizer/capabilities'
+import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
  * The admin pages, grouped and in the order the sidebar shows them, keyed by their path under `/admin`.
@@ -80,8 +81,8 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'admission',
                 name: 'Opptak',
                 href: appHref('/admin/admission'),
-                authorizers: () => [
-                    admissionAuth.createTrial,
+                authorizers: ({ session }) => [
+                    admissionAuth.createTrial.data({ callerId: session.user?.id }),
                     omegaMembershipGroupAuth.updateUserLevel,
                     omegaMembershipGroupAuth.updateUserOrder,
                 ],
@@ -334,17 +335,17 @@ export const adminNavDef = defineGroupedNavDef([
                 // anything else, and must not be what puts the admin button in front of someone.
                 name: 'Komponenter',
                 href: appHref('/admin/components'),
-                authorizers: () => authorizersOfOtherPages(),
-                needsCapabilities: () => capabilitiesOfOtherPages(),
+                authorizers: ({ session }) => authorizersOfOtherPages(session),
+                needsCapabilities: ({ session }) => capabilitiesOfOtherPages(session),
             },
         ],
     },
 ])
 
-function authorizersOfOtherPages(): Promise<NavAuthorizer[]> {
-    return adminNavDef.authorizers({ except: 'components' })
+function authorizersOfOtherPages(session: SessionMaybeUser): Promise<NavAuthorizer[]> {
+    return adminNavDef.authorizers(session, { except: 'components' })
 }
 
-function capabilitiesOfOtherPages(): Promise<AnyCapabilityRequest[]> {
-    return adminNavDef.needsCapabilities({ except: 'components' })
+function capabilitiesOfOtherPages(session: SessionMaybeUser): Promise<AnyCapabilityRequest[]> {
+    return adminNavDef.needsCapabilities(session, { except: 'components' })
 }

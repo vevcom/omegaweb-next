@@ -5,6 +5,7 @@ import { productImageIncluder } from './constants'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
+import { cmsImageAuth } from '@/cms/images/auth'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import type { ExtendedProduct } from './types'
@@ -116,9 +117,12 @@ export const productOperations = {
     /** Changes the product's photo, for those who may change the product. */
     updateCmsImage: cmsImageOperations.update.implement({
         implementationParamsSchema: productSchemas.params.updateCmsImage,
-        authorizer: async ({ implementationParams, prisma }) => productAuth.updateCmsImage.data({
-            visibility: await soleShopVisibility(prisma, implementationParams.productId),
-        }),
+        authorizer: async ({ implementationParams, prisma, data }) => cmsImageAuth.update(
+            productAuth.updateCmsImage.data({
+                visibility: await soleShopVisibility(prisma, implementationParams.productId),
+            }),
+            await cmsImageOperations.readCollectionOfLinkedImage.internalCall({ prisma, params: { imageId: data.imageId } }),
+        ),
         ownershipCheck: async ({ implementationParams, params, prisma }) =>
             (await prisma.product.findUniqueOrThrow({
                 where: { id: implementationParams.productId },

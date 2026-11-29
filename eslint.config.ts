@@ -61,6 +61,27 @@ const noDeclaredFormInternals = {
     message: 'Only Form is imported from Form/Declared. '
         + 'The store and the rest of the folder are not for whoever declares a form.',
 }
+// The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
+const noServiceContext = {
+    group: ['**/serviceOperation', '@/services/serviceOperation'],
+    importNames: ['getContext'],
+    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
+        + 'Only the Prisma log reads the context.',
+}
+// Only an action reads the session of the request, which it hands to the authorizer of the operation it calls.
+// ServerPage reads it for a page and hands it to its callbacks.
+const noSessionInServices = {
+    group: ['**/session/ServerSession', '@/auth/session/ServerSession', '**/app/ServerPage', '@/app/ServerPage'],
+    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
+        + 'Only serverAction.ts reads the session of the request.',
+}
+const noNextAuthSessionInServices = ['next-auth', 'next-auth/next'].map(name => ({
+    name,
+    importNames: ['getServerSession'],
+    message: noSessionInServices.message,
+}))
+// Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
+const restrictedImportsEverywhere = [noRelativeImports, noServiceContext]
 // ruleOfRequest reads a capability's rule and checks no types, so only what opens a capability uses it.
 const noRuleOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
@@ -670,7 +691,7 @@ const eslintConfig = defineConfig([
                 'error',
                 {
                     patterns: [
-                        noRelativeImports,
+                        ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
@@ -753,13 +774,34 @@ const eslintConfig = defineConfig([
                 'error',
                 {
                     patterns: [
-                        noRelativeImports,
+                        ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        files: ['src/services/**/*.{ts,tsx}'],
+        ignores: ['src/services/serverAction.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noSessionInServices,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
                 },
             ],
         }
@@ -772,13 +814,14 @@ const eslintConfig = defineConfig([
                 'error',
                 {
                     patterns: [
-                        noRelativeImports,
+                        ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noSessionInServices,
                     ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                    paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
                 },
             ],
         }
@@ -790,7 +833,12 @@ const eslintConfig = defineConfig([
             'no-restricted-imports': [
                 'error',
                 {
-                    patterns: [noRelativeImports, noResolvedHrefTagging, noDeclaredFormInternals, noRuleOfRequest],
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                    ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],
@@ -804,7 +852,7 @@ const eslintConfig = defineConfig([
                 'error',
                 {
                     patterns: [
-                        noRelativeImports,
+                        ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
@@ -824,7 +872,7 @@ const eslintConfig = defineConfig([
                 'error',
                 {
                     patterns: [
-                        noRelativeImports,
+                        ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noRuleOfRequest,
@@ -847,7 +895,7 @@ const eslintConfig = defineConfig([
                 'error',
                 {
                     patterns: [
-                        noRelativeImports,
+                        ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
@@ -862,14 +910,20 @@ const eslintConfig = defineConfig([
         // The one place next/link is used: SiteLink wraps it.
         files: ['src/app/_components/SiteLink/SiteLink.tsx'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextRouter, noNextRedirect] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextRouter, noNextRedirect] },
+            ],
         }
     },
     {
         // The one place useRouter is used: useSiteRouter wraps it.
         files: ['src/hooks/useSiteRouter.ts'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextLink, noNextRedirect] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRedirect] },
+            ],
         }
     },
     {
@@ -878,7 +932,27 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [noRelativeImports], paths: [noNextLink, noNextRouter, noNextRedirect] },
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter, noNextRedirect] },
+            ],
+        }
+    },
+    {
+        // The one place the service context is read: the log of the Prisma client.
+        files: ['src/prisma/client.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        noRelativeImports,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
             ],
         }
     },
@@ -886,7 +960,10 @@ const eslintConfig = defineConfig([
         // The one place redirect is used: siteRedirect wraps it.
         files: ['src/app/domainContextOfRequest.ts'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextLink, noNextRouter] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter] },
+            ],
         }
     },
     {

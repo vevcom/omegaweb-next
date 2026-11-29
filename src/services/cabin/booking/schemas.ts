@@ -35,6 +35,7 @@ const paramsFieldSchemas = z.object({
     amountFromBalance: z.coerce.number().nonnegative().default(0),
     manualFees: z.coerce.number().nonnegative().default(0),
     description: z.string().optional(),
+    paidById: z.number().optional(),
 })
 
 const startsBeforeEndAndNotInThePast = (data: { start: Date, end: Date }) =>
@@ -95,6 +96,7 @@ export const cabinBookingSchemas = {
         }),
         createPayment: paramsFieldSchemas.pick({
             bookingId: true,
+            paidById: true,
             secret: true,
             provider: true,
             amountFromBalance: true,

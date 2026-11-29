@@ -15,7 +15,7 @@ export const paymentAuth = {
     // so there is no account to check ownership against. Like cancel, it takes any paymentId, which
     // is safe only while both stay internal: no action exposes them, and their callers authorize
     // whatever the payment is for first.
-    initiate: Require.permission('LEDGER_USE'),
+    initiate: Require.permission('LEDGER_USE').callerIdOrNone(),
 
     // Cancels a still-pending payment attempt (e.g. an abandoned Stripe checkout). Same bar as
     // initiate - no account exists to check ownership against at this stage either.

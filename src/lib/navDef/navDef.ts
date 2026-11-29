@@ -13,12 +13,14 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 export type NavAuthorizer = Authorizer<UserRequiredOutOpt, object | undefined>
 
 /**
- * What an item builds its capabilities and authorizers with: the database, for a rule that needs data from it, such
- * as the owner matrices of every mailing list. The same as an operation's authorizer gets, so an
- * item supplies a rule its data the way the operation of the page does.
+ * What an item builds its capabilities and authorizers with: the database, for a rule that needs data
+ * from it, such as the owner matrices of every mailing list, and the session, for a rule that is told
+ * who calls, such as `Require.callerId()`. An item supplies a rule its data the way the operation of
+ * the page and its caller do.
  */
 export type NavAuthorizerContext = {
     prisma: PrismaPossibleTransaction<false>,
+    session: SessionMaybeUser,
 }
 
 export type NavItem = {
@@ -89,32 +91,33 @@ export type NavDef<Item extends NavItem> = ReturnType<typeof navDefOf<Item>>
 function navDefOf<Item extends NavItem>(items: readonly Item[]) {
     type Key = Item['key']
 
-    const context: NavAuthorizerContext = { prisma }
-
-    async function authorizers({ except }: { except?: Key } = {}): Promise<NavAuthorizer[]> {
+    async function authorizers(session: SessionMaybeUser, { except }: { except?: Key } = {}): Promise<NavAuthorizer[]> {
         const ofItems = await Promise.all(items
             .filter(item => item.key !== except)
-            .map(async item => item.authorizers?.(context) ?? []))
+            .map(async item => item.authorizers?.({ prisma, session }) ?? []))
         return ofItems.flat()
     }
 
-    async function needsCapabilities({ except }: { except?: Key } = {}): Promise<AnyCapabilityRequest[]> {
+    async function needsCapabilities(
+        session: SessionMaybeUser,
+        { except }: { except?: Key } = {},
+    ): Promise<AnyCapabilityRequest[]> {
         const ofItems = await Promise.all(items
             .filter(item => item.key !== except)
-            .map(async item => item.needsCapabilities?.(context) ?? []))
+            .map(async item => item.needsCapabilities?.({ prisma, session }) ?? []))
         return ofItems.flat()
     }
 
-    async function rulesOf(item: Item): Promise<NavAuthorizer[]> {
+    async function rulesOf(item: Item, session: SessionMaybeUser): Promise<NavAuthorizer[]> {
         const [itemAuthorizers, requests] = await Promise.all([
-            item.authorizers?.(context) ?? [],
-            item.needsCapabilities?.(context) ?? [],
+            item.authorizers?.({ prisma, session }) ?? [],
+            item.needsCapabilities?.({ prisma, session }) ?? [],
         ])
         return [...itemAuthorizers, ...requests.map(ruleOfRequest)]
     }
 
     async function opens(item: Item, session: SessionMaybeUser): Promise<boolean> {
-        const rules = await rulesOf(item)
+        const rules = await rulesOf(item, session)
         return rules.some(rule => rule.auth(session).authorized)
     }
 
@@ -160,12 +163,12 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
          * @throws A service error when the session passes none of them.
          */
         async authorize(key: Key, session: SessionMaybeUser): Promise<void> {
-            requireAny(await rulesOf(itemOf(key)), session)
+            requireAny(await rulesOf(itemOf(key), session), session)
         },
 
         /** Guards a page that anyone with any item of the nav to open may see. */
         async authorizeAny(session: SessionMaybeUser): Promise<void> {
-            const ofItems = await Promise.all(items.map(rulesOf))
+            const ofItems = await Promise.all(items.map(item => rulesOf(item, session)))
             requireAny(ofItems.flat(), session)
         },
     }

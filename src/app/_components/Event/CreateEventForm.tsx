@@ -12,9 +12,11 @@ import type { Committee, EventTag } from '@/prisma-generated-pn-types'
  * checked when it is published. The creator's own committee is offered as the host, which then
  * administrates the draft. Without one the draft is the creator's alone until it gets one.
  */
-export default function CreateEventForm({ config, eventTags, committees, defaultHostCommitteeId }: {
+export default function CreateEventForm({ config, creatorId, eventTags, committees, defaultHostCommitteeId }: {
     /** The event pages to navigate into once created. Under a locked tag the event must carry it. */
     config: EventPagesConfig,
+    /** The user creating it, or null for a session with no user. */
+    creatorId: number | null,
     eventTags: EventTag[],
     /** The committees to choose the host from, or null when they could not be read (they take COMMITTEE_USE). */
     committees: Committee[] | null,
@@ -41,6 +43,7 @@ export default function CreateEventForm({ config, eventTags, committees, default
             ]}
             defaultValue={defaultHostCommitteeId ?? 'NULL'}
         />}
+        {creatorId !== null && <input type="hidden" name="createdById" value={creatorId} />}
         {lockedTag && <input type="hidden" name="tagIds" value={lockedTag.id} />}
     </Form>
 }

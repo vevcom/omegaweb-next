@@ -10,11 +10,18 @@ import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'
 
 type Props = {
     ledgerAccountId: number,
+    /** The user depositing, who pays at the checkout. */
+    paidById: number,
     customerSessionClientSecret?: string,
     availablePaymentMethods?: LedgerTransactionPaymentMethod[],
 }
 
-export default function DepositModal({ ledgerAccountId, customerSessionClientSecret, availablePaymentMethods }: Props) {
+export default function DepositModal({
+    ledgerAccountId,
+    paidById,
+    customerSessionClientSecret,
+    availablePaymentMethods,
+}: Props) {
     const [funds, setFunds] = useState(STRIPE_MINIMUM_PAYMENT_AMOUNT)
 
     return <LedgerTransactionModal
@@ -30,6 +37,7 @@ export default function DepositModal({ ledgerAccountId, customerSessionClientSec
         onSubmitAction={({ paymentMethod, manualFees, description }) => createDepositAction({
             params: {
                 ledgerAccountId,
+                paidById,
                 funds,
                 provider: paymentMethod!,
                 manualFees: manualFees ?? 0,

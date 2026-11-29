@@ -78,6 +78,12 @@ export type ServiceOperationCallArgs<
         & { data: FormData }
     ))
 
+/**
+ * The body of an operation. It is not handed the session: who is asking is the authorizer's to judge.
+ * A body that needs to know of the caller, such as a user's id, takes it as a param, and the authorizer
+ * checks it against the session, as `Require.userId()` does. So a body sees nothing of who asks but the
+ * filter its authorizer may hand it, which `.visibilityFilter()` makes from the session.
+ */
 export type ServiceOperationOperation<
     OpensTransaction extends boolean,
     ParamsSchema extends z.ZodTypeAny | undefined,
@@ -88,7 +94,7 @@ export type ServiceOperationOperation<
     args:
         & ParamsObject<ParamsSchema, 'INFERRED'>
         & DataObject<DataSchema, 'INFERRED'>
-        & ServiceOperationContext<OpensTransaction>
+        & Omit<ServiceOperationContext<OpensTransaction>, 'session'>
     , prismaWhereFilter: PrismaWhereFilter | undefined
 ) => Awaitable<Return>
 
@@ -306,7 +312,8 @@ export type PrismaPossibleTransaction<
 > = [OpensTransaction] extends [true] ? PrismaClient : Prisma.TransactionClient
 
 /**
- * In addition to custom data arguments, every service operation receives a context object.
+ * The context a service operation is called in. Its body receives all of it but the session, which is
+ * for the authorizer. See {@link ServiceOperationOperation}.
  */
 export type ServiceOperationContext<OpensTransaction extends boolean = boolean> = {
     prisma: PrismaPossibleTransaction<OpensTransaction>,
@@ -384,9 +391,9 @@ export function withServiceContext<T, Flag extends TransactionFlag>(
  * This includes the current user/api session,
  * prisma client, and whether auth is bypassed.
  *
- * This should only ever be used as a last resort!
- * In service operations you always have the contents
- * of the context available as arguments to the operation.
+ * Only the log of the Prisma client reads it, and eslint refuses a static
+ * import of it in every other file: the session is the authorizer's, see
+ * {@link ServiceOperationOperation}.
  */
 export function getContext() {
     const localContext = asyncLocalStorage.getStore()
@@ -853,7 +860,7 @@ function subOperationParts<
                 const result = await prismaErrorWrapper(() =>
                     serviceOperationConfig.operation(
                         operationImplementationFields
-                    )({ ...args, prisma, bypassAuth, session }, prismaWhereFilter)
+                    )({ ...args, prisma, bypassAuth }, prismaWhereFilter)
                 )
                 await prismaErrorWrapper(() => implementationArgs.afterRun?.({ ...args, prisma }))
                 return result

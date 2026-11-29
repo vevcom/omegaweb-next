@@ -126,7 +126,7 @@ export const ledgerTransactionOperations = {
      * client secret), or null if the transaction has none.
      */
     initiate: defineOperation({
-        authorizer: () => ledgerTransactionAuth.initiate,
+        authorizer: ({ params }) => ledgerTransactionAuth.initiate.data({ callerId: params.paidById }),
         paramsSchema: ledgerTransactionSchemas.params.initiate,
         transaction: 'OPENS',
         operation: async ({ prisma, params }): Promise<ExpandedPayment | null> => {
@@ -144,7 +144,9 @@ export const ledgerTransactionOperations = {
             }
 
             try {
-                return await paymentOperations.initiate({ params: { paymentId: transaction.payment.id } })
+                return await paymentOperations.initiate({
+                    params: { paymentId: transaction.payment.id, paidById: params.paidById },
+                })
             } catch (error) {
                 // Canceled so the payer can start over. If that fails too, the ledger sweeper cancels
                 // it once it is stale.

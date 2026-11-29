@@ -21,6 +21,8 @@ const dataFieldSchemas = z.object({
     // The account a paid event is paid into. Linked apart from the rest of the event (see
     // connectToLedgerAccount), since linking an account takes access to that account.
     ledgerAccountId: z.coerce.number().int(),
+    // The user creating the event, who administrates a draft with no host.
+    createdById: z.coerce.number().int(),
 
     // The first variant and quota of a new event, when it takes registration. Later ones, and
     // changes to these, go through the variant and quota services.
@@ -166,6 +168,7 @@ export const eventSchemas = {
             requeueUnpaidRegistrations: true,
             quotaVisibilityRequirements: true,
             visibilityAdminRequirements: true,
+            createdById: true,
         })
             .partial({
                 location: true,
@@ -176,6 +179,7 @@ export const eventSchemas = {
                 waitingList: true,
                 takesRegistration: true,
                 visibilityAdminRequirements: true,
+                createdById: true,
             })
             .refine(waitingListRefiner, waitingListMessage)
             .refine(bindingRegistrationRefiner, bindingRegistrationMessage),
