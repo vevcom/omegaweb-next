@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { careersFrontpageAuth } from './auth'
+import { careersFrontpageContract } from './contract'
 import { careersFrontpageCmsImages, careersFrontpageCmsLinks, careersFrontpageCmsParagraphs } from './constants'
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
 import { implementSpecialCmsImages } from '@/cms/images/implement'
@@ -11,13 +12,11 @@ export const careersFrontpageOperations = {
         authorizers: careersFrontpageAuth.cmsParagraphs,
     }),
 
-    cmsImages: implementSpecialCmsImages({
+    cmsImages: implementSpecialCmsImages(careersFrontpageContract.cmsImages, {
         specials: careersFrontpageCmsImages,
-        authorizers: careersFrontpageAuth.cmsImages,
     }),
 
-    cmsLinks: implementSpecialCmsLinks({
+    cmsLinks: implementSpecialCmsLinks(careersFrontpageContract.cmsLinks, {
         specials: careersFrontpageCmsLinks,
-        authorizers: careersFrontpageAuth.cmsLinks,
     }),
 } as const

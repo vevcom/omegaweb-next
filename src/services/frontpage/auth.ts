@@ -1,4 +1,5 @@
 import { Require } from '@/auth/authorizer/Require'
+import { cmsImageAuth } from '@/services/cms/images/auth'
 
 export const frontpageAuth = {
     cmsParagraphs: {
@@ -7,7 +8,7 @@ export const frontpageAuth = {
     },
     cmsImages: {
         read: Require.nothing(),
-        update: Require.permission('FRONTPAGE_ADMIN'),
+        update: cmsImageAuth.updateRule(Require.permission('FRONTPAGE_ADMIN')),
     },
     cmsLinks: {
         read: Require.nothing(),

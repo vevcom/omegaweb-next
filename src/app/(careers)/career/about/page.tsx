@@ -14,11 +14,9 @@ import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraph
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
-import {
-    updateCareersFrontpageSpecialCmsImageAction,
-} from '@/services/careers/frontpage/actions'
+import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
+import { CareersFrontpageImageSubmitter } from '@/app/(careers)/_components/careersFrontpageCmsSubmitters'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
@@ -28,7 +26,10 @@ const { page, generateMetadata } = serverPage({
     operation: () => careersTeamOperations.readDepartments({}),
     capabilities: () => ({
         canEditDepartmentParagraph: { capability: careersTeamCapabilities.updateDepartmentParagraph },
-        canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
+        canEditSpecialCmsImage: {
+            capability: careersFrontpageCapabilities.cmsImages.update,
+            authorizerData: { linkedImageCollection: null },
+        },
     }),
     metadata: () => ({
         title: 'Om oss',
@@ -46,14 +47,15 @@ const { page, generateMetadata } = serverPage({
                     [&>div]:block [&>div]:size-full
                     [&_img]:size-full [&_img]:object-cover
                 ">
-                    <SpecialCmsImage
-                        special="CAREER_ABOUT"
-                        width={1600}
-                        hideCredit
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
-                        readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                        updateCmsImageAction={updateCareersFrontpageSpecialCmsImageAction}
-                    />
+                    <CareersFrontpageImageSubmitter authorizerData={{ linkedImageCollection: null }}>
+                        <SpecialCmsImage
+                            special="CAREER_ABOUT"
+                            width={1600}
+                            hideCredit
+                            capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
+                            readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
+                        />
+                    </CareersFrontpageImageSubmitter>
                 </div>
                 <div className="
                     absolute inset-0 pointer-events-none bg-linear-to-t from-careers-navy/85 via-careers-navy/30

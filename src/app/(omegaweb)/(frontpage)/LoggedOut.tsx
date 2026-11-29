@@ -16,6 +16,7 @@ import SocialIcons from '@/components/SocialIcons/SocialIcons'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import { ServerSession } from '@/auth/session/ServerSession'
 import { frontpageAuth } from '@/services/frontpage/auth'
+import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import Footer from '@/components/Footer/Footer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
@@ -32,9 +33,12 @@ const ctaLayout = 'w-full m-0! py-5! px-6!'
 export default async function LoggedOutLandingPage() {
     const session = await ServerSession.fromNextAuth()
     const capabilities = runCapabilities(session, {
-        canEditSpecialCmsImage: frontpageAuth.cmsImages.update,
+        canEditSpecialCmsImage: {
+            capability: frontpageCapabilities.cmsImages.update,
+            authorizerData: { linkedImageCollection: null },
+        },
         canEditSpecialCmsParagraph: frontpageAuth.cmsParagraphs.updateContent,
-        canEditSpecialCmsLink: frontpageAuth.cmsLinks.update,
+        canEditSpecialCmsLink: { capability: frontpageCapabilities.cmsLinks.update },
     })
 
     return (

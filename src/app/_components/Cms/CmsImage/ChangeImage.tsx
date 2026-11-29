@@ -10,7 +10,7 @@ type PropTypes = {
     currentImage: ExpandedImage | null,
     selectedImage: ExpandedImage | null,
     cmsImageId: number,
-    updateCmsImageAction: UpdateCmsImageAction
+    updateCmsImageAction?: UpdateCmsImageAction
 }
 
 const imageClipClassName = `
