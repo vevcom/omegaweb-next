@@ -12,7 +12,7 @@ import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
-import { mailAliasAuth } from '@/services/mail/alias/auth'
+import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
 import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
 import { Require } from '@/auth/authorizer/Require'
@@ -84,7 +84,8 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'E-post',
             href: appHref(`/users/${username}/mail`),
             icon: faEnvelope,
-            authorizers: () => [mailAliasAuth.readReceived.data({ userId }), userAuth.updateVevenMailAddress],
+            needsCapabilities: () => [{ capability: mailAliasCapabilities.readReceived, authorizerData: { userId } }],
+            authorizers: () => [userAuth.updateVevenMailAddress],
         },
         {
             key: 'chat',

@@ -1,12 +1,12 @@
 import '@ow-server-only'
 import { visibilityOperations } from './operations'
-import { doubleLevelVisibilityContract } from './contract'
+import { doubleLevelVisibilityContract, visibilityContract } from './contract'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
-import type { DoubleLevelVisibilityMatrix, DoubleLevelVisibilityRule, VisibilityMatrix } from './types'
+import type { DoubleLevelVisibilityMatrix, DoubleLevelVisibilityRule, VisibilityMatrix, VisibilityRule } from './types'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { ArgsAuthGetterAndOwnershipCheck } from '@/services/serviceOperation'
@@ -58,18 +58,11 @@ type ReadVisibilityDoubleLevel<ImplementationParamsSchema extends z.ZodType<unkn
     adminLevel: Prisma.VisibilityGetPayload<{ include: typeof visibilityIncluder }>
 }>
 
-type SingleAuthorizers<ImplementationParamsSchema extends z.ZodType<unknown>> = {
-    readMatrix: (args: {
-        prisma: PrismaPossibleTransaction<false>,
-        params: z.infer<ImplementationParamsSchema>,
-        matrix: VisibilityMatrix,
-    }) => Awaitable<Authorizer>,
-    update: (args: {
-        prisma: PrismaPossibleTransaction<false>,
-        implementationParams: z.infer<ImplementationParamsSchema>,
-        matrix: VisibilityMatrix,
-    }) => Awaitable<Authorizer>,
-}
+type ReadAuthorizer<ImplementationParamsSchema extends z.ZodType<unknown>> = (args: {
+    prisma: PrismaPossibleTransaction<false>,
+    params: z.infer<ImplementationParamsSchema>,
+    matrix: VisibilityMatrix,
+}) => Awaitable<Authorizer>
 
 type ReadVisibility<ImplementationParamsSchema extends z.ZodType<unknown>> = (args: {
     include: typeof visibilityIncluder,
@@ -106,7 +99,7 @@ export function implementVisibilityRead<
     readVisibility,
 }: {
     implementationParamsSchema: ImplementationParamsSchema,
-    authorizer: SingleAuthorizers<ImplementationParamsSchema>['readMatrix'],
+    authorizer: ReadAuthorizer<ImplementationParamsSchema>,
     readVisibility: ReadVisibility<ImplementationParamsSchema>,
 }) {
     const matrixOf = matrixReader(readVisibility)
@@ -135,51 +128,59 @@ export function implementVisibilityRead<
 }
 
 /**
- * The operations of one visibility an owning service holds, such as who owns a mailing list.
- * `emptyMeans` says what an update to no requirements at all is: 'EVERYONE' lets it through,
+ * The operations of one visibility an owning service holds, such as who owns a mailing list, from
+ * the owner's implementation of `visibilityContract`. Each rule is given the owner's matrix, read
+ * here. `emptyMeans` says what an update to no requirements at all is: 'EVERYONE' lets it through,
  * 'REFUSED' rejects it, for a visibility where that would hand the resource to everyone.
  */
 export function implementVisibilityOperations<
-    const ImplementationParamsSchema extends z.ZodType<unknown>
->({
-    implementationParamsSchema,
-    authorizers,
-    readVisibility,
-    emptyMeans,
-}: {
-    implementationParamsSchema: ImplementationParamsSchema,
-    authorizers: SingleAuthorizers<ImplementationParamsSchema>,
-    readVisibility: ReadVisibility<ImplementationParamsSchema>,
-    emptyMeans: 'EVERYONE' | 'REFUSED',
-}) {
+    ImplementationParamsSchema extends z.ZodType<unknown>,
+    ReadMark,
+    UpdateMark,
+>(
+    visibility: ImplementedVisibility<ImplementationParamsSchema, ReadMark, UpdateMark>,
+    { readVisibility, emptyMeans }: {
+        readVisibility: ReadVisibility<ImplementationParamsSchema>,
+        emptyMeans: 'EVERYONE' | 'REFUSED',
+    },
+) {
+    const matrixOf = matrixReader(readVisibility)
     const read = implementVisibilityRead({
-        implementationParamsSchema,
-        authorizer: authorizers.readMatrix,
+        implementationParamsSchema: visibility.readMatrix.implementationParams,
+        authorizer: ({ matrix }) => visibility.readMatrix.authorizer.data({ visibility: matrix }),
         readVisibility,
     })
-    const matrixOf = matrixReader(readVisibility)
+    const update = defineSubOperation(visibilityContract.update, {
+        operation: ({ prisma, params, data }) => {
+            if (emptyMeans === 'REFUSED' && data.requirements.length === 0) {
+                throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
+            }
+            return visibilityOperations.update.internalCall({ prisma, params, data })
+        },
+    })
 
     return {
         ...read,
-        update: visibilityOperations.update.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: async ({ implementationParams, prisma }) => authorizers.update({
-                prisma,
-                implementationParams,
-                matrix: await matrixOf({ params: implementationParams, prisma }),
+        update: update.implement(visibility.update, {
+            authorizerData: async ({ prisma, implementationParams }) => ({
+                visibility: await matrixOf({ prisma, params: implementationParams }),
             }),
             ownershipCheck: async ({ params, prisma, implementationParams }) => (await readVisibility({
                 include: visibilityIncluder,
                 prisma,
                 implementationParams,
             })).id === params.visibilityId,
-            beforeRun: ({ data }) => {
-                if (emptyMeans === 'REFUSED' && data.requirements.length === 0) {
-                    throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
-                }
-            },
         }),
     } as const
+}
+
+type ImplementedVisibility<ImplementationParamsSchema extends z.ZodType<unknown>, ReadMark, UpdateMark> = {
+    readonly readMatrix: ImplementedEntry<
+        typeof visibilityContract.readMatrix, ReadMark, VisibilityRule, ImplementationParamsSchema
+    >,
+    readonly update: ImplementedEntry<
+        typeof visibilityContract.update, UpdateMark, VisibilityRule, ImplementationParamsSchema
+    >,
 }
 
 const doubleLevelVisibilityOperations = {

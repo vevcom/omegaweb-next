@@ -1,17 +1,13 @@
 'use client'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
+import {
+    DestroyMailAddressExternalSubmitter,
+    UpdateMailAddressExternalField,
+    UpdateMailAddressExternalSubmitter,
+} from './mailAddressExternalSubmitters'
 
-import TextInput from '@/components/UI/TextInput'
 import Form from '@/components/Form/Form'
 import { SelectNumber } from '@/components/UI/Select'
 import { createMailingListExternalRelationAction } from '@/services/mail/actions'
-import {
-    updateMailAddressExternalAction,
-    destroyMailAddressExternalAction
-} from '@/services/mail/mailAddressExternal/actions'
-import { mailAddressExternalAuth } from '@/services/mail/mailAddressExternal/auth'
-import { configureAction } from '@/services/configureAction'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailingList } from '@/prisma-generated-pn-types'
@@ -28,31 +24,24 @@ export default function EditMailAddressExternal({
     data: MailFlowObject,
     mailingLists: MailingList[],
 }) {
-    const { push, refresh } = useSiteRouter()
-    const links = mailServerLinks(config)
+    const { refresh } = useSiteRouter()
 
     const focusedExternal = data.mailaddressExternal.find(external => external.id === id)
     if (!focusedExternal) throw new Error('Fant ikke den eksterne adressen')
-
-    const canUpdateExternal = useAuthorizer({
-        authorizer: mailAddressExternalAuth.update
-    }).authorized
-    const canDestroyExternal = useAuthorizer({
-        authorizer: mailAddressExternalAuth.destroy
-    }).authorized
 
     const connectedListIds = new Set(data.mailingList.map(list => list.id))
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
-        {canUpdateExternal && <Form
+        <UpdateMailAddressExternalSubmitter
+            params={{ id: focusedExternal.id }}
+            defaultValues={{ address: focusedExternal.address, description: focusedExternal.description ?? '' }}
             title="Rediger ekstern adresse"
             submitText="Oppdater"
-            action={configureAction(updateMailAddressExternalAction, { params: { id: focusedExternal.id } })}
         >
-            <TextInput name="address" label="Adresse" defaultValue={focusedExternal.address} />
-            <TextInput name="description" label="Beskrivelse" defaultValue={focusedExternal.description ?? ''} />
-        </Form>}
+            <UpdateMailAddressExternalField kind="string" name="address" label="Adresse" />
+            <UpdateMailAddressExternalField kind="string" name="description" label="Beskrivelse" />
+        </UpdateMailAddressExternalSubmitter>
 
         {availableLists.length > 0 && <Form
             title="Sett på e-postliste"
@@ -68,15 +57,15 @@ export default function EditMailAddressExternal({
             />
         </Form>}
 
-        {canDestroyExternal && <Form
-            action={configureAction(destroyMailAddressExternalAction, { params: { id: focusedExternal.id } })}
-            successCallback={() => push(links.part('mailaddressExternal'))}
+        <DestroyMailAddressExternalSubmitter
+            params={{ id: focusedExternal.id }}
+            navigateWith={config}
             submitText="Slett adressen"
             submitColor="error"
             confirmation={{
                 confirm: true,
                 text: 'Er du sikker på at du vil slette denne eksterne adressen? Dette kan ikke angres.',
             }}
-        />}
+        />
     </>
 }

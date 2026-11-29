@@ -1,6 +1,7 @@
 'use client'
 import { describeVisibility } from './describeVisibility'
 import { implementDoubleLevelVisibilityForms } from './DoubleLevelVisibilityForms'
+import { implementVisibilityForm } from './VisibilityForm'
 import VisibilityAdmin from './VisibilityAdmin/VisibilityAdmin'
 import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
 import useAuthorizer from '@/hooks/useAuthorizer'
@@ -10,6 +11,7 @@ import type {
     DoubleLevelVisibilityFormsProps,
     LevelWording,
 } from './DoubleLevelVisibilityForms'
+import type { VisibilityCapabilities, VisibilityFormProps } from './VisibilityForm'
 import type { DefaultMembershipRequirements } from './pickedGroups'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -48,17 +50,37 @@ type FieldProps = {
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /**
- * The components of one visibility an owner has, with its wording and its update action bound, so
- * that the form that creates the owner, the one that changes it and the text describing it cannot
- * say different things. The frontend's counterpart of `implementVisibilityOperations`: an owner
- * calls it once, in a file of its own beside its pages, and its components import the result.
+ * The components of one visibility an owner has, with its wording and the capabilities of the
+ * owner's implementation of `visibilityContract`, so that the form that creates the owner, the one
+ * that changes it and the text describing it cannot say different things. The frontend's
+ * counterpart of `implementVisibilityOperations`: an owner calls it once, in a file of its own
+ * beside its pages, and its components import the result.
  *
- * `Field` is the editor as a field of another form. `Form` saves the visibility on its own, and takes
- * `update`. `Description` and `describe` say who passes, and `heading` asks it.
+ * `Field` is the editor as a field of another form. `Form` saves the visibility on its own, inside
+ * the owner's submitter made here, and takes the implementation params. `Description` and
+ * `describe` say who passes, and `heading` asks it.
+ */
+export function implementVisibilityComponents<ImplementationParams = never>(
+    config: Omit<VisibilityComponentsConfig<never>, 'update'> & {
+        capabilities: VisibilityCapabilities<ImplementationParams>,
+    },
+): VisibilityComponents<VisibilityFormProps<ImplementationParams>>
+
+/**
+ * The form of before, for an owner whose service is not yet in the contract form, or one with no
+ * form at all: `Form` takes `update`, with what names the owner bound.
  */
 export function implementVisibilityComponents<Params = never>(
-    { verb, everyone, defaultMembershipRequirements, update }: VisibilityComponentsConfig<Params>,
-) {
+    config: VisibilityComponentsConfig<Params>,
+): VisibilityComponents<FormWithParamsProps<Params>>
+
+export function implementVisibilityComponents<Params>(
+    config: VisibilityComponentsConfig<Params> | (Omit<VisibilityComponentsConfig<never>, 'update'> & {
+        capabilities: VisibilityCapabilities<Params>,
+    }),
+): VisibilityComponents<FormWithParamsProps<Params>> | VisibilityComponents<VisibilityFormProps<Params>> {
+    const { verb, everyone, defaultMembershipRequirements } = config
+    const heading = `Hvem ${verb}?`
     const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) => (
         describeVisibility(visibility, groups, { everyone })
     )
@@ -72,11 +94,21 @@ export function implementVisibilityComponents<Params = never>(
         />
     }
 
-    function Form({ visibility, visibilityId, params }: {
-        visibility: VisibilityMatrix,
-        visibilityId: number,
-        params: Params,
-    }) {
+    function Description({ visibility }: { visibility: VisibilityMatrix }) {
+        return describe(visibility, useFlatGroups())
+    }
+
+    const shared = { Field, Description, describe, heading, label: capitalized(verb) } as const
+
+    if ('capabilities' in config) {
+        return {
+            ...shared,
+            Form: implementVisibilityForm(config.capabilities, { verb, everyone, defaultMembershipRequirements, heading }),
+        }
+    }
+
+    const { update } = config
+    function Form({ visibility, visibilityId, params }: FormWithParamsProps<Params>) {
         if (!update) throw new Error(`The visibility of who ${verb} has no update action to save with.`)
         return <VisibilityAdmin
             visibility={visibility}
@@ -88,11 +120,22 @@ export function implementVisibilityComponents<Params = never>(
         />
     }
 
-    function Description({ visibility }: { visibility: VisibilityMatrix }) {
-        return describe(visibility, useFlatGroups())
-    }
+    return { ...shared, Form }
+}
 
-    return { Field, Form, Description, describe, heading: `Hvem ${verb}?`, label: capitalized(verb) } as const
+type FormWithParamsProps<Params> = {
+    visibility: VisibilityMatrix,
+    visibilityId: number,
+    params: Params,
+}
+
+type VisibilityComponents<FormProps> = {
+    readonly Field: (props: FieldProps) => ReactNode,
+    readonly Form: (props: FormProps) => ReactNode,
+    readonly Description: (props: { visibility: VisibilityMatrix }) => ReactNode,
+    readonly describe: (visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) => string,
+    readonly heading: string,
+    readonly label: string,
 }
 
 type LevelConfig<Params> = VisibilityComponentsConfig<Params> & {

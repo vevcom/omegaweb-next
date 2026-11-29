@@ -43,7 +43,7 @@ export function makeSubSubmitter<
 }: {
     subContract: SubEntry,
     kinds?: Kinds<Specs>,
-    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
+    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
 }): [
     SubSubmitter<SubEntry, NavigateWith>,
     FieldOf<DataOf<SubEntry>, Specs>,

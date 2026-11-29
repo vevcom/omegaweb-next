@@ -163,22 +163,20 @@ export const mailOperations = {
             }),
     }),
 
-    readGroupTraversal: mailTraversalOperations.read.implement({
+    readGroupTraversal: mailTraversalOperations.read.group.implement({
         authorizer: ({ params }) => mailAuth.readGroupTraversal.data({
             groupId: params.id,
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         ownershipCheck: () => true,
-        operationImplementationFields: { type: 'group' },
     }),
 
-    readUserTraversal: mailTraversalOperations.read.implement({
+    readUserTraversal: mailTraversalOperations.read.user.implement({
         authorizer: ({ params }) => mailAuth.readUserTraversal.data({
             userId: params.id,
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         ownershipCheck: () => true,
-        operationImplementationFields: { type: 'user' },
     }),
 
     /**

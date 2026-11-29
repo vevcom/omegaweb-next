@@ -1,32 +1,10 @@
 'use client'
-import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
+import { visibilityKinds } from './VisibilityKinds'
 import { Form } from '@/components/Form/Declared/Form'
-import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
-import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
-import type { DefaultMembershipRequirements } from './pickedGroups'
+import type { VisibilityWording } from './VisibilityKinds'
 import type { ImplementationParamsInput, ImplementedCapabilities } from '@/hooks/useCapability'
-import type {
-    DoubleLevelVisibilityMatrix,
-    DoubleLevelVisibilityRule,
-    VisibilityRequirement,
-} from '@/services/visibility/types'
-
-const NO_REQUIREMENTS: VisibilityRequirement[] = []
-
-const visibilityKinds = {
-    ...Form.kinds,
-    visibility: Form.defineKind<{ writes: VisibilityRequirement[], props: LevelWording }>(
-        NO_REQUIREMENTS,
-        ({ field, verb, everyone, defaultMembershipRequirements }) => <VisibilityMatrixEditor
-            requirements={hasShapeOf(visibilityRequirementsSchema, field.value) ? field.value : NO_REQUIREMENTS}
-            onChange={field.set}
-            verb={verb}
-            everyone={everyone}
-            defaultMembershipRequirements={defaultMembershipRequirements}
-        />,
-    ),
-}
+import type { DoubleLevelVisibilityMatrix, DoubleLevelVisibilityRule } from '@/services/visibility/types'
 
 export const [RegularLevelSubSubmitter, RegularLevelField] = Form.SubSubmitter({
     subContract: doubleLevelVisibilityContract.updateRegularLevel,
@@ -117,8 +95,4 @@ export type DoubleLevelVisibilityFormsProps<ImplementationParams> =
     }
     & ImplementationParamsInput<ImplementationParams>
 
-export type LevelWording = {
-    verb: string,
-    everyone?: string,
-    defaultMembershipRequirements: DefaultMembershipRequirements,
-}
+export type LevelWording = VisibilityWording
