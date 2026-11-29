@@ -10,7 +10,7 @@ type Tokens = {
     expected: string | undefined,
 }
 
-export const chatAppserviceContract = defineContract({
+export const chatAppserviceContract = defineContract('chatAppservice', {
     receiveTransaction: {
         params: chatAppserviceParamsFieldSchemas.pick({ homeserverToken: true }),
         data: chatAppserviceDataFieldSchemas.pick({ events: true }),

@@ -6,7 +6,7 @@ const ofUser = chatUserParamsFieldSchemas.pick({
     userId: true,
 })
 
-export const chatUserContract = defineContract({
+export const chatUserContract = defineContract('chatUsers', {
     /** Signing in to the chat is what gives a user their account there, so only they do it. */
     optIn: {
         params: ofUser,

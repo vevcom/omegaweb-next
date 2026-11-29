@@ -21,7 +21,7 @@ const anyone = Require.nothing()
 
 // The four shapes of an entry, their operations and their actions.
 
-const shapes = defineContract({
+const shapes = defineContract('shapes', {
     both: { params: id, data: name, authorizer: anyone },
     onlyParams: { params: id, authorizer: anyone },
     onlyData: { data: name, authorizer: anyone },
@@ -69,7 +69,7 @@ void shapeActions.neither({ params: { id: 1 } })
 expectTrue<Equal<Awaited<ReturnType<typeof shapeActions.both>>, ActionReturn<string>>>()
 expectTrue<Equal<Awaited<ReturnType<typeof shapeActions.neither>>, ActionReturn<boolean>>>()
 
-defineContract({
+defineContract('misspelt', {
     misspelt: {
         // @ts-expect-error An entry has params, data and authorizer, and nothing else.
         parms: id,
@@ -136,7 +136,7 @@ defineCapabilities(shapes, {
     onlyParams: makeAction(operationWithoutEntry),
 })
 
-const otherContract = defineContract({
+const otherContract = defineContract('other', {
     onlyParams: { params: id, authorizer: anyone },
     both: { params: id, authorizer: anyone },
 })
@@ -156,7 +156,7 @@ defineCapabilities(shapes, {
 })
 
 // The same five entries and one more, so only the contract being invariant in the mark refuses it.
-const widerContract = defineContract({
+const widerContract = defineContract('wider', {
     both: { params: id, data: name, authorizer: anyone },
     onlyParams: { params: id, authorizer: anyone },
     onlyData: { data: name, authorizer: anyone },
@@ -170,12 +170,58 @@ defineCapabilities(shapes, {
     onlyParams: makeAction(defineOperation(widerContract.onlyParams, { operation: ({ params }) => params.id })),
 })
 
-// Not caught: two contracts of the very same type, with the same keys and the same shapes of
-// schemas and rules, pass each other's actions. A permission's name is not in a rule's type.
+// Two contracts of the very same entries, since a permission's name is not in a rule's type, told apart by their names.
+
+const quotes = defineContract('quotes', { destroy: { params: id, authorizer: Require.permission('OMEGAQUOTES_USE') } })
+const apiKeys = defineContract('apiKeys', { destroy: { params: id, authorizer: Require.permission('APIKEY_ADMIN') } })
+const quoteActions = { destroy: makeAction(defineOperation(quotes.destroy, { operation: ({ params }) => params.id })) }
+const apiKeyActions = { destroy: makeAction(defineOperation(apiKeys.destroy, { operation: ({ params }) => params.id })) }
+const quoteCapabilities = defineCapabilities(quotes, quoteActions)
+const apiKeyCapabilities = defineCapabilities(apiKeys, apiKeyActions)
+
+defineCapabilities(quotes, {
+    // @ts-expect-error The action of another contract of the very same entries.
+    destroy: apiKeyActions.destroy,
+})
+
+declare function showQuoteDestroy(capability: typeof quoteCapabilities.destroy): void
+showQuoteDestroy(quoteCapabilities.destroy)
+// @ts-expect-error The capability of another contract of the very same entries.
+showQuoteDestroy(apiKeyCapabilities.destroy)
+
+declare const nameOfNoLiteral: string
+// @ts-expect-error A name that is not a literal would let any contract of the same entries pass for this one.
+defineContract(nameOfNoLiteral, { destroy: { params: id, authorizer: anyone } })
+
+// A name that is a union, a pattern or never tells its contract apart all the same, both ways.
+
+const quoteEntries = { destroy: { params: id, authorizer: Require.permission('OMEGAQUOTES_USE') } }
+declare const eitherName: 'quotes' | 'apiKeys'
+declare const patternName: `quote${string}`
+declare const noName: never
+const either = defineContract(eitherName, quoteEntries)
+const pattern = defineContract(patternName, quoteEntries)
+const unnamed = defineContract(noName, quoteEntries)
+const eitherAction = makeAction(defineOperation(either.destroy, { operation: ({ params }) => params.id }))
+const patternAction = makeAction(defineOperation(pattern.destroy, { operation: ({ params }) => params.id }))
+const unnamedAction = makeAction(defineOperation(unnamed.destroy, { operation: ({ params }) => params.id }))
+
+// @ts-expect-error The action of a contract named by one of the union's names.
+defineCapabilities(either, { destroy: quoteActions.destroy })
+// @ts-expect-error The action of a contract named by a union that holds this name.
+defineCapabilities(quotes, { destroy: eitherAction })
+// @ts-expect-error The action of a contract named by a name the pattern takes.
+defineCapabilities(pattern, { destroy: quoteActions.destroy })
+// @ts-expect-error The action of a contract named by a pattern that takes this name.
+defineCapabilities(quotes, { destroy: patternAction })
+// @ts-expect-error The action of a named contract, where one named never is expected.
+defineCapabilities(unnamed, { destroy: quoteActions.destroy })
+// @ts-expect-error The action of a contract named never.
+defineCapabilities(quotes, { destroy: unnamedAction })
 
 // authorizerData: what the entry's rule still needs, and only when it needs something.
 
-const rules = defineContract({
+const rules = defineContract('rules', {
     ownedByUser: { params: id, authorizer: Require.userId().permission('OMEGAQUOTES_USE') },
     needsNoData: { params: id, authorizer: Require.permission('OMEGAQUOTES_USE') },
     filtered: { authorizer: Require.filter(() => ({ id: 1 })) },

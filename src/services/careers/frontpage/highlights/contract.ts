@@ -15,7 +15,7 @@ const id = careerFrontpageHighlightParamsFieldSchemas.pick({
     id: true,
 })
 
-export const careerFrontpageHighlightContract = defineContract({
+export const careerFrontpageHighlightContract = defineContract('careerFrontpageHighlights', {
     create: {
         data: highlight,
         authorizer: Require.permission('CAREER_FRONTPAGE_HIGHLIGHT_ADMIN'),

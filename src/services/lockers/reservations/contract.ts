@@ -28,7 +28,7 @@ const reservationId = lockerReservationParamsFieldSchemas.pick({
     id: true,
 })
 
-export const lockerReservationContract = defineContract({
+export const lockerReservationContract = defineContract('lockerReservations', {
     create: {
         params: lockerReservationParamsFieldSchemas.pick({
             lockerId: true,

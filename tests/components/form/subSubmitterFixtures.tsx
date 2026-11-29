@@ -22,7 +22,7 @@ const allowedByData = Require.custom<{ allowed: boolean }>(
     ({ allowed }) => (allowed ? { success: true } : { success: false })
 )
 
-const ownerContract = defineContract({
+const ownerContract = defineContract('owner', {
     updateNote: noteContract.update.implement({
         implementationParams: z.object({ ownerId: z.number() }),
         authorizer: allowedByData,

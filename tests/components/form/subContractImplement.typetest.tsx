@@ -41,7 +41,7 @@ const standingAlone = doubleLevelVisibilityContract.implement({
     authorizers: { readDoubleLevelMatrix: regularLevel, updateRegularLevel: adminLevel, updateAdminLevel: permitted },
 })
 
-const ownerContract = defineContract({
+const ownerContract = defineContract('owner', {
     visibility: doubleLevelVisibilityContract.implement({
         implementationParams: ownerId,
         authorizers: { readDoubleLevelMatrix: regularLevel, updateRegularLevel: adminLevel, updateAdminLevel: adminLevel },
@@ -88,7 +88,7 @@ const lookalike = lookalikeContract.implement({
 implementDoubleLevelVisibilityOperations(lookalike, { readDoubleLevel })
 
 const visibilityUpdate = { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update }
-const plainGroup = defineContract({
+const plainGroup = defineContract('plainGroup', {
     readDoubleLevelMatrix: { params: ownerId, authorizer: regularLevel },
     updateRegularLevel: { ...visibilityUpdate, authorizer: adminLevel },
     updateAdminLevel: { ...visibilityUpdate, authorizer: adminLevel },
@@ -125,7 +125,7 @@ defineCapabilities(standingAlone, {
     updateRegularLevel: regularAction,
 })
 
-const alikeOwnerContract = defineContract({
+const alikeOwnerContract = defineContract('alikeOwner', {
     visibility: doubleLevelVisibilityContract.implement({
         implementationParams: ownerId,
         authorizers: { readDoubleLevelMatrix: regularLevel, updateRegularLevel: adminLevel, updateAdminLevel: adminLevel },
@@ -140,14 +140,14 @@ defineCapabilities(alikeOwnerContract, {
 const regularLevelUpdate = defineSubOperation(doubleLevelVisibilityContract.updateRegularLevel, {
     operation: () => undefined,
 })
-const singleEntryOwner = defineContract({
+const singleEntryOwner = defineContract('singleEntryOwner', {
     updateRegularLevel: doubleLevelVisibilityContract.updateRegularLevel.implement({
         implementationParams: ownerId,
         authorizer: adminLevel,
     }),
     destroy: { params: ownerId, authorizer: permitted },
 })
-const alikeSingleEntryOwner = defineContract({
+const alikeSingleEntryOwner = defineContract('alikeSingleEntryOwner', {
     updateRegularLevel: doubleLevelVisibilityContract.updateRegularLevel.implement({
         implementationParams: ownerId,
         authorizer: adminLevel,
@@ -217,7 +217,7 @@ export const PlainRegularSubmitter = RegularLevelSubSubmitter.implement(plainCap
 const otherSubContract = defineSubContract('otherVisibility', {
     updateRegularLevel: { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update },
 })
-const mixedGroup = defineContract({
+const mixedGroup = defineContract('mixedGroup', {
     readDoubleLevelMatrix: doubleLevelVisibilityContract.readDoubleLevelMatrix.implement({
         implementationParams: ownerId,
         authorizer: regularLevel,

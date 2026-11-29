@@ -6,7 +6,7 @@ import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
 
-const contract = defineContract({
+const contract = defineContract('contract', {
     create: { data: z.object({ name: z.string() }), authorizer: Require.nothing() },
     rename: { data: z.object({ name: z.string() }), authorizer: Require.nothing() },
 })

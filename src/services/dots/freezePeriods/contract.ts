@@ -12,7 +12,7 @@ const freezePeriodId = dotFreezePeriodParamsFieldSchemas.pick({
     id: true,
 })
 
-export const dotFreezePeriodContract = defineContract({
+export const dotFreezePeriodContract = defineContract('dotFreezePeriods', {
     create: {
         data: freezePeriod,
         authorizer: Require.permission('DOTS_ADMIN'),

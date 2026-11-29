@@ -12,7 +12,7 @@ const departmentId = careersTeamParamsFieldSchemas.pick({
     departmentId: true,
 })
 
-export const careersTeamContract = defineContract({
+export const careersTeamContract = defineContract('careersTeam', {
     readDepartments: {
         authorizer: Require.nothing(),
     },

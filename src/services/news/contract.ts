@@ -3,7 +3,7 @@ import { newsSchemas } from './schemas'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { defineContract } from '@/services/serviceContract'
 
-export const newsContract = defineContract({
+export const newsContract = defineContract('news', {
     visibility: doubleLevelVisibilityContract.implement({
         implementationParams: newsSchemas.params.visibility,
         authorizers: {

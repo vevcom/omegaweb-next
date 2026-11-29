@@ -11,7 +11,7 @@ const locationId = lockerLocationParamsFieldSchemas.pick({
     id: true,
 })
 
-export const lockerLocationContract = defineContract({
+export const lockerLocationContract = defineContract('lockerLocations', {
     create: {
         data: location,
         authorizer: Require.permission('LOCKER_ADMIN'),

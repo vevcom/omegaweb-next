@@ -4,7 +4,7 @@ import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
-export const omegaquoteContract = defineContract({
+export const omegaquoteContract = defineContract('omegaquotes', {
     create: {
         params: omegaquoteParamsFieldSchemas.pick({
             userPosterId: true,

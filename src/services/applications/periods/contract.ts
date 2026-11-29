@@ -19,7 +19,7 @@ const periodName = applicationPeriodParamsFieldSchemas.pick({
     name: true,
 })
 
-export const applicationPeriodContract = defineContract({
+export const applicationPeriodContract = defineContract('applicationPeriods', {
     readAll: {
         authorizer: Require.permission('APPLICATION_USE'),
     },

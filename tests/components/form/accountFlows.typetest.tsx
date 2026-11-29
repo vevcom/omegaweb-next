@@ -1,5 +1,6 @@
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
+import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
@@ -25,7 +26,7 @@ declare const kindGivingTheEmailAlone: Omit<AccountKind<Account>, 'writeVerified
 }
 
 const nothing = Require.nothing()
-const ownerContract = defineContract({
+const ownerContract = defineContract('owner', {
     accountFlows: accountFlowsContract.implement({
         authorizers: {
             verifyResetPasswordToken: nothing,
@@ -35,7 +36,7 @@ const ownerContract = defineContract({
         },
     }),
 })
-const visibilityOwner = defineContract({
+const visibilityOwner = defineContract('visibilityOwner', {
     visibility: doubleLevelVisibilityContract.implement({
         implementationParams: z.object({ id: z.number() }),
         authorizers: { readDoubleLevelMatrix: nothing, updateRegularLevel: nothing, updateAdminLevel: nothing },
@@ -50,7 +51,7 @@ implementAccountFlows(ownerContract.accountFlows, kindGivingTheEmailAlone)
 // @ts-expect-error The implementation of another sub-contract.
 implementAccountFlows(visibilityOwner.visibility, kind)
 
-const kindNeedingTheUser = defineContract({
+const kindNeedingTheUser = defineContract('kindNeedingTheUser', {
     accountFlows: accountFlowsContract.implement({
         authorizers: {
             verifyResetPasswordToken: Require.userId(),
@@ -63,6 +64,32 @@ const kindNeedingTheUser = defineContract({
 // @ts-expect-error Rules that need data, which no flow gives, since the token names the account.
 implementAccountFlows(kindNeedingTheUser.accountFlows, kind)
 
+// Two kinds' implementations of the very same rules, as the user's and the company user's are, told apart by their names.
+
+const otherKindContract = defineContract('otherKind', {
+    accountFlows: accountFlowsContract.implement({
+        authorizers: {
+            verifyResetPasswordToken: nothing,
+            resetPassword: nothing,
+            sendResetPasswordEmail: nothing,
+            verifyEmail: nothing,
+        },
+    }),
+})
+const ownerFlows = implementAccountFlows(ownerContract.accountFlows, kind)
+const otherKindFlows = implementAccountFlows(otherKindContract.accountFlows, kind)
+
+defineCapabilities(ownerContract, { accountFlows: { resetPassword: makeAction(ownerFlows.resetPassword) } })
+defineCapabilities(ownerContract, {
+    // @ts-expect-error The action of the other kind's flow.
+    accountFlows: { resetPassword: makeAction(otherKindFlows.resetPassword) },
+})
+
+declare function showUserResetPassword(capability: typeof authCapabilities.accountFlows.resetPassword): void
+showUserResetPassword(authCapabilities.accountFlows.resetPassword)
+// @ts-expect-error The company user's capability where the user's is named.
+showUserResetPassword(companyUserAuthCapabilities.accountFlows.resetPassword)
+
 // The forms, from the capabilities of a kind's implementation.
 
 const wording = {
@@ -73,6 +100,8 @@ const wording = {
 }
 
 implementAccountFlowComponents({ capabilities: authCapabilities.accountFlows, ...wording })
+// Not refused, since the factory takes every kind's: one kind's capabilities in the other kind's binding.
+implementAccountFlowComponents({ capabilities: companyUserAuthCapabilities.accountFlows, ...wording })
 
 implementAccountFlowComponents({
     // @ts-expect-error The capabilities of another sub-contract's implementation.
@@ -81,7 +110,7 @@ implementAccountFlowComponents({
 })
 
 const token = z.object({ token: z.string() })
-const plainContract = defineContract({
+const plainContract = defineContract('plain', {
     resetPassword: { params: token, data: accountFlowsContract.resetPassword.data, authorizer: Require.nothing() },
     sendResetPasswordEmail: {
         params: accountFlowsContract.sendResetPasswordEmail.params,

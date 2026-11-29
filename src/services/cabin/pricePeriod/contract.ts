@@ -6,7 +6,7 @@ const pricePeriodId = cabinPricePeriodParamsFieldSchemas.pick({
     id: true,
 })
 
-export const cabinPricePeriodContract = defineContract({
+export const cabinPricePeriodContract = defineContract('cabinPricePeriods', {
     create: {
         data: cabinPricePeriodDataFieldSchemas.pick({
             validFrom: true,

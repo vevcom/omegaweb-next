@@ -15,7 +15,7 @@ const releasePeriodId = cabinReleasePeriodParamsFieldSchemas.pick({
     id: true,
 })
 
-export const cabinReleasePeriodContract = defineContract({
+export const cabinReleasePeriodContract = defineContract('cabinReleasePeriods', {
     create: {
         data: releasePeriod,
         authorizer: Require.permission('CABIN_ADMIN'),

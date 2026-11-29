@@ -9,7 +9,7 @@ import { z } from 'zod'
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
 
-const contract = defineContract({
+const contract = defineContract('contract', {
     move: {
         params: z.object({ id: z.number() }),
         data: z.object({ direction: z.enum(['UP', 'DOWN']) }),

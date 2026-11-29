@@ -11,7 +11,7 @@ const application = applicationParamsFieldSchemas.pick({
     committeeParticipationId: true,
 })
 
-export const applicationContract = defineContract({
+export const applicationContract = defineContract('applications', {
     readForUser: {
         params: applicationParamsFieldSchemas.pick({
             userId: true,

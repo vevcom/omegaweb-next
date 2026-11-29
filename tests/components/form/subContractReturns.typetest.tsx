@@ -36,7 +36,7 @@ defineSubOperation(tagContract.create, {
     operation: () => Promise.resolve('tag'),
 })
 
-const ownerContract = defineContract({
+const ownerContract = defineContract('owner', {
     tag: tagContract.create.implement({ authorizer: Require.nothing() }),
     renameTag: tagContract.rename.implement({ authorizer: Require.nothing() }),
 })

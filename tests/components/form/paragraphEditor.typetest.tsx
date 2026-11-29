@@ -44,7 +44,7 @@ const lookalikeOperations = {
     updateContent: defineSubOperation(lookalikeContract.updateContent, { operation: ({ data }) => data.markdown }),
 }
 
-const ownerContract = defineContract({
+const ownerContract = defineContract('owner', {
     updateParagraph: cmsParagraphContract.updateContent.implement({ authorizer: permitted }),
     updateBio: cmsParagraphContract.updateContent.implement({
         implementationParams: z.object({ userId: z.number() }),

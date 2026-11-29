@@ -9,7 +9,7 @@ const apiKeyId = apiKeyParamsFieldSchemas.pick({
     id: true,
 })
 
-export const apiKeyContract = defineContract({
+export const apiKeyContract = defineContract('apiKeys', {
     create: {
         data: apiKeyDataFieldSchemas.pick({
             name: true,

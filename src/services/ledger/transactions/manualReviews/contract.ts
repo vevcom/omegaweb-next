@@ -4,7 +4,7 @@ import { defineContract } from '@/services/serviceContract'
 
 // Admin-only throughout. `create`'s real callers always pass bypassAuth - this is a safety net
 // for any other caller, the same convention ledgerTransactionAuth.advance/initiate use.
-export const manualReviewContract = defineContract({
+export const manualReviewContract = defineContract('ledgerManualReviews', {
     create: {
         params: manualReviewParamsFieldSchemas.pick({
             transactionId: true,

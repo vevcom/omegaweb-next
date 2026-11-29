@@ -638,7 +638,9 @@ function subOperationOfEntry<
     ) {
         if ('ownershipCheck' in configOrEntry) return parts.implement(configOrEntry)
         if (!implementation) {
-            throw new Smorekopp('SERVER ERROR', 'A sub-operation implemented from an entry was given no implementation.')
+            throw new Smorekopp(
+                'SERVER ERROR', `The sub-operation implemented from ${configOrEntry.name} was given no implementation.`
+            )
         }
         const { authorizerData, ownershipCheck } = implementation
         return parts.implement<ImplementationParamsSchema>({
@@ -950,7 +952,7 @@ export function defineOperation<
 ) {
     if ('operation' in configOrEntry) return operationOfConfig(configOrEntry)
     if (!implementation) {
-        throw new Smorekopp('SERVER ERROR', 'An operation made from a contract entry was given no implementation.')
+        throw new Smorekopp('SERVER ERROR', `The operation of ${configOrEntry.name} was given no implementation.`)
     }
     return operationOfEntry(configOrEntry, implementation)
 }

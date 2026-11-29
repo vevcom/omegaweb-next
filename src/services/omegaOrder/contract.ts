@@ -1,7 +1,7 @@
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
-export const omegaOrderContract = defineContract({
+export const omegaOrderContract = defineContract('omegaOrders', {
     create: {
         authorizer: Require.permission('OMEGA_ORDER_ADMIN'),
     },
