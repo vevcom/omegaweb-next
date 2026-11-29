@@ -1,7 +1,7 @@
 import CreateUpdateApplicationPeriodForm from './CreateUpdateApplicationPeriodForm'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
-import { applicationPeriodAuth } from '@/services/applications/periods/auth'
+import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/components/Date/Date'
@@ -18,7 +18,7 @@ const { page, generateMetadata } = serverPage({
         return { periods, committees }
     },
     capabilities: () => ({
-        canCreatePeriod: applicationPeriodAuth.create,
+        canCreatePeriod: applicationPeriodCapabilities.create.authorizer,
     }),
     metadata: () => ({ title: 'Søknadsperioder' }),
     render: ({ data, capabilities }) => (

@@ -1,8 +1,7 @@
 'use client'
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
-import { updateApplicationAction } from '@/services/applications/actions'
-import { applicationAuth } from '@/services/applications/auth'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import { applicationCapabilities } from '@/capabilities/applications/capabilities'
+import useAction from '@/hooks/useAction'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { Reorder, useDragControls } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -81,7 +80,9 @@ export default function PrioritizedCommittees({ items, userId }: PropTypes) {
     const [prevItems, setPrevItems] = useState(items)
     const [error, setError] = useState<string | null>(null)
     const router = useSiteRouter()
-    const canReorder = useAuthorizer({ authorizer: applicationAuth.update.data({ userId }) }).authorized
+    const { authorized: canReorder, run: updateApplication } = useAction(
+        applicationCapabilities.update, { authorizerData: { userId } }
+    )
 
     if (prevItems !== items) {
         setPrevItems(items)
@@ -107,10 +108,10 @@ export default function PrioritizedCommittees({ items, userId }: PropTypes) {
         // positions is committed one step at a time - the same as the flair rank actions.
         const direction = steps > 0 ? 'UP' : 'DOWN'
         for (let step = 0; step < Math.abs(steps); step++) {
-            const res = await updateApplicationAction(
-                { params: { userId, committeeParticipationId } },
-                { data: { priority: direction } }
-            )
+            const res = await updateApplication({
+                params: { userId, committeeParticipationId },
+                data: { priority: direction },
+            })
             if (!res.success) {
                 handleShowError(
                     res.error?.length ?
@@ -122,7 +123,7 @@ export default function PrioritizedCommittees({ items, userId }: PropTypes) {
         }
         // Also on failure, so that a partially applied drag falls back to the stored order.
         router.refresh()
-    }, [items, order, userId, router, handleShowError])
+    }, [items, order, userId, router, handleShowError, updateApplication])
 
     return (
         <>

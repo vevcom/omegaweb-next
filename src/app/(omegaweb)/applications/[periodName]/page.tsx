@@ -9,21 +9,19 @@ import BackdropImage from '@/components/BackdropImage/BackdropImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
 import PopUp from '@/components/PopUp/PopUp'
-import Textarea from '@/components/UI/Textarea'
-import Form from '@/components/Form/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import CreateUpdateApplicationPeriodForm from '@/app/(omegaweb)/applications/CreateUpdateApplicationPeriodForm'
 import {
-    createApplicationAction,
-    updateApplicationAction,
-    destroyApplicationAction,
-} from '@/services/applications/actions'
+    CreateApplicationField,
+    CreateApplicationSubmitter,
+    DestroyApplicationPeriodSubmitter,
+    DestroyApplicationSubmitter,
+    RemoveAllApplicationTextsSubmitter,
+    UpdateApplicationField,
+    UpdateApplicationSubmitter,
+} from '@/app/(omegaweb)/applications/applicationSubmitters'
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
-import {
-    destroyApplicationPeriodAction,
-    removeAllApplicationTextsAction,
-} from '@/services/applications/periods/actions'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import {
     updateCommitteeParticipationParagraphAction,
@@ -31,8 +29,8 @@ import {
 } from '@/services/applications/committeeParticipation/actions'
 import { committeeParticipationAuth } from '@/services/applications/committeeParticipation/auth'
 import { videoLinkIsSet } from '@/services/applications/committeeParticipation/constants'
-import { applicationPeriodAuth } from '@/services/applications/periods/auth'
-import { applicationAuth } from '@/services/applications/auth'
+import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
+import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import { configureAction } from '@/services/configureAction'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Require } from '@/auth/authorizer/Require'
@@ -67,17 +65,17 @@ const { page, generateMetadata } = serverPage({
         return { period, applications, committees }
     },
     capabilities: (data, session) => ({
-        canUpdatePeriod: applicationPeriodAuth.update,
-        canRemoveAllApplicationTexts: applicationPeriodAuth.removeAllApplicationTexts,
-        canDestroyPeriod: applicationPeriodAuth.destroy,
+        canUpdatePeriod: applicationPeriodCapabilities.update.authorizer,
+        canRemoveAllApplicationTexts: applicationPeriodCapabilities.removeAllApplicationTexts.authorizer,
+        canDestroyPeriod: applicationPeriodCapabilities.destroy.authorizer,
         canCreateApplication: session.user
-            ? applicationAuth.create.data({ userId: session.user.id })
+            ? applicationCapabilities.create.authorizer.data({ userId: session.user.id })
             : Require.user(),
         canUpdateApplication: session.user
-            ? applicationAuth.update.data({ userId: session.user.id })
+            ? applicationCapabilities.update.authorizer.data({ userId: session.user.id })
             : Require.user(),
         canDestroyApplication: session.user
-            ? applicationAuth.destroy.data({ userId: session.user.id })
+            ? applicationCapabilities.destroy.authorizer.data({ userId: session.user.id })
             : Require.user(),
     }),
     metadata: () => ({ title: 'Søknadsperiode' }),
@@ -163,45 +161,47 @@ const { page, generateMetadata } = serverPage({
                                         (part.priority === null
                                             ? capabilities.canCreateApplication.authorized
                                             : capabilities.canUpdateApplication.authorized
-                                        ) && (
-                                            <Form
-                                                closePopUpOnSuccess={
-                                                    `committee-${part.committee.shortName}-apply`
-                                                }
+                                        ) && (part.priority === null
+                                            ? <CreateApplicationSubmitter
+                                                params={{ userId, committeeParticipationId: part.id }}
+                                                authorizerData={{ userId }}
+                                                closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
                                                 refreshOnSuccess
-                                                action={part.priority === null ?
-                                                    configureAction(createApplicationAction, {
-                                                        params: { userId, committeeParticipationId: part.id }
-                                                    }) : configureAction(updateApplicationAction, {
-                                                        params: { userId, committeeParticipationId: part.id }
-                                                    })
-                                                }
-                                                submitText={
-                                                    part.priority === null ? 'Send søknad' : 'Endre søknad'
-                                                }
+                                                submitText="Send søknad"
                                             >
-                                                <Textarea
+                                                <CreateApplicationField
+                                                    kind="text"
                                                     name="text"
                                                     label="Søknadstekst"
-                                                    defaultValue={part.text}
                                                     className="min-w-[50vw] h-[20vh]"
                                                 />
-                                            </Form>
+                                            </CreateApplicationSubmitter>
+                                            : <UpdateApplicationSubmitter
+                                                params={{ userId, committeeParticipationId: part.id }}
+                                                authorizerData={{ userId }}
+                                                defaultValues={{ text: part.text }}
+                                                closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
+                                                refreshOnSuccess
+                                                submitText="Endre søknad"
+                                            >
+                                                <UpdateApplicationField
+                                                    kind="text"
+                                                    name="text"
+                                                    label="Søknadstekst"
+                                                    className="min-w-[50vw] h-[20vh]"
+                                                />
+                                            </UpdateApplicationSubmitter>
                                         )
                                     }
                                     {
                                         part.priority !== null && capabilities.canDestroyApplication.authorized && (
-                                            <Form
+                                            <DestroyApplicationSubmitter
                                                 refreshOnSuccess
                                                 closePopUpOnSuccess={
                                                     `committee-${part.committee.shortName}-apply`
                                                 }
-                                                action={configureAction(destroyApplicationAction, {
-                                                    params: {
-                                                        userId,
-                                                        committeeParticipationId: part.id
-                                                    }
-                                                })}
+                                                params={{ userId, committeeParticipationId: part.id }}
+                                                authorizerData={{ userId }}
                                                 confirmation={{
                                                     confirm: true,
                                                     text: 'Er du sikker på at du vil slette søknaden?',
@@ -265,10 +265,8 @@ const { page, generateMetadata } = serverPage({
                                     over hvem som har søkt på hva, blir ikke slettet, men alle søknadstekstene
                                     byttes ut med teksten «SLETTET TEKST».
                                 </p>
-                                <Form
-                                    action={configureAction(
-                                        removeAllApplicationTextsAction, { params: { name: period.name } }
-                                    )}
+                                <RemoveAllApplicationTextsSubmitter
+                                    params={{ name: period.name }}
                                     confirmation={{
                                         confirm: true,
                                         text: `
@@ -290,10 +288,8 @@ const { page, generateMetadata } = serverPage({
                                     Vi anbefaler heller å fjerne alle søknadstekstene i stedet for å slette
                                     søknadsperioden.
                                 </p>
-                                <Form
-                                    action={configureAction(
-                                        destroyApplicationPeriodAction, { params: { name: period.name } }
-                                    )}
+                                <DestroyApplicationPeriodSubmitter
+                                    params={{ name: period.name }}
                                     confirmation={{
                                         confirm: true,
                                         text: `
@@ -305,7 +301,7 @@ const { page, generateMetadata } = serverPage({
                                     submitText="Slett søknadsperiode"
                                     closePopUpOnSuccess={`period-${period.name}-settings`}
                                     refreshOnSuccess
-                                    navigateOnSuccess={appHref('/applications')}
+                                    navigateWith={appHref('/applications')}
                                 />
                             </>
                         )}

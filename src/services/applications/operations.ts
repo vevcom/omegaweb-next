@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { applicationAuth } from './auth'
-import { applicationSchemas } from './schemas'
+import { applicationContract } from './contract'
 import { renumberApplicationPriorities } from './renumberPriorities'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
@@ -13,9 +12,8 @@ const applicationWhere = ({ userId, committeeParticipationId }: { userId: number
 })
 
 export const applicationOperations = {
-    readForUser: defineOperation({
-        paramsSchema: applicationSchemas.params.readForUser,
-        authorizer: ({ params }) => applicationAuth.readForUser.data({ userId: params.userId }),
+    readForUser: defineOperation(applicationContract.readForUser, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => prisma.application.findMany({
             where: {
                 userId: params.userId,
@@ -24,10 +22,8 @@ export const applicationOperations = {
         })
     }),
 
-    create: defineOperation({
-        dataSchema: applicationSchemas.data.create,
-        paramsSchema: applicationSchemas.params.create,
-        authorizer: ({ params }) => applicationAuth.create.data({ userId: params.userId }),
+    create: defineOperation(applicationContract.create, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, data, params }) => {
             const committeeParticipation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
                 where: {
@@ -79,11 +75,9 @@ export const applicationOperations = {
         },
     }),
 
-    update: defineOperation({
-        dataSchema: applicationSchemas.data.update,
-        paramsSchema: applicationSchemas.params.update,
+    update: defineOperation(applicationContract.update, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
-        authorizer: ({ params }) => applicationAuth.update.data({ userId: params.userId }),
         operation: async ({ prisma, data, params }) => {
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
@@ -152,9 +146,8 @@ export const applicationOperations = {
         },
     }),
 
-    destroy: defineOperation({
-        paramsSchema: applicationSchemas.params.destroy,
-        authorizer: ({ params }) => applicationAuth.destroy.data({ userId: params.userId }),
+    destroy: defineOperation(applicationContract.destroy, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const application = await prisma.application.findUniqueOrThrow({
