@@ -1,39 +1,28 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
-import type { AuthorizerDataInput, ImplementationParamsInput, ImplementedCapability } from '@/hooks/useCapability'
-import type { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
-import type { Rule } from '@/services/serviceContract'
+
+export const [ParagraphSubSubmitter, ParagraphField] = Form.SubSubmitter({
+    subContract: cmsParagraphContract.updateContent,
+})
 
 /**
- * The editor of a paragraph, as a form that saves itself, for an owner that implements the paragraph's
- * update in its contract. An owner calls it once, with that capability, at the top of a `'use client'`
- * file beside its pages, and exports what it gives as a const of its own, which a page hands to
- * `CmsParagraph` as its `editor`.
+ * The editor of a paragraph, as a form that saves itself. It is placed inside the submitter an owner
+ * makes with `ParagraphSubSubmitter.implement`, which saves it.
  */
-export function implementParagraphEditor<EntryRule extends Rule, ImplementationParams = never>({ capability }: {
-    capability: ImplementedCapability<typeof cmsParagraphContract.updateContent, EntryRule, ImplementationParams>,
+export function ParagraphEditor({ cmsParagraph }: {
+    cmsParagraph: Pick<CmsParagraph, 'id' | 'contentMd' | 'contentHtml'>,
 }) {
-    const [Submitter, Field] = Form.Submitter({ capability })
-
-    return function ParagraphEditor(props: ParagraphEditorProps<EntryRule, ImplementationParams>) {
-        const { cmsParagraph } = props
-        return (
-            <Submitter
-                {...props}
-                params={{ paragraphId: cmsParagraph.id }}
-                defaultValues={{ markdown: cmsParagraph.contentMd }}
-                autosave
-                refreshOnSuccess
-            >
-                <Field kind="richText" name="markdown" label="Innhold" defaultHtml={cmsParagraph.contentHtml} />
-                <Form.SaveStatus />
-            </Submitter>
-        )
-    }
+    return (
+        <ParagraphSubSubmitter
+            params={{ paragraphId: cmsParagraph.id }}
+            defaultValues={{ markdown: cmsParagraph.contentMd }}
+            autosave
+            refreshOnSuccess
+        >
+            <ParagraphField kind="richText" name="markdown" label="Innhold" defaultHtml={cmsParagraph.contentHtml} />
+            <Form.SaveStatus />
+        </ParagraphSubSubmitter>
+    )
 }
-
-type ParagraphEditorProps<EntryRule extends Rule, ImplementationParams> =
-    & { cmsParagraph: Pick<CmsParagraph, 'id' | 'contentMd' | 'contentHtml'> }
-    & ImplementationParamsInput<ImplementationParams>
-    & AuthorizerDataInput<EntryRule>

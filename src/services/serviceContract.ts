@@ -32,6 +32,7 @@ export function defineSubContract<
 >(name: string extends Name ? never : Name, entries: Entries): SubContract<Name, Entries> {
     // Object.fromEntries types every key as string, and the marks are properties no value holds.
     return Object.fromEntries(Object.entries(entries).map(([key, { params, data }]) => [key, {
+        name: `${name}.${key}`,
         params,
         data,
         implement: ({ implementationParams, authorizer }: { implementationParams?: z.ZodTypeAny, authorizer: Rule }) => ({
@@ -112,6 +113,8 @@ export type ContractEntry<
 } & Marked<Mark>
 
 export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema extends Schema> = {
+    /** The sub-contract's name and the entry's key, which a message names it by. */
+    readonly name: string,
     readonly params: ParamsSchema,
     readonly data: DataSchema,
     /** The owner's entry for this sub-operation: the sub-entry's schemas with the owner's rule and implementation params. */
@@ -123,7 +126,9 @@ export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema ex
 
 type AnyContractEntry = ContractEntry<unknown, Schema, Schema, Rule, Schema>
 
-export type AnySubContractEntry = { readonly params: Schema, readonly data: Schema } & SubMarked<unknown>
+export type AnySubContractEntry =
+    & { readonly name: string, readonly params: Schema, readonly data: Schema }
+    & SubMarked<unknown>
 
 type Schema = z.ZodTypeAny | undefined
 

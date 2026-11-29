@@ -27,6 +27,7 @@ import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
 import type { Rule } from '@/services/serviceContract'
 import type { FormEvent, ReactNode } from 'react'
+import type { z } from 'zod'
 
 const POP_UP_CLOSE_TIME = 2000
 
@@ -68,6 +69,43 @@ export function makeSubmitter<
     ListOf<Data>,
     UseValueOf<Data>,
 ] {
+    const [DecidedForm, ...members] = makeForm<Data, Specs, NavigateWith>({
+        dataSchema: capability.data,
+        kinds,
+        navigateOnSuccess,
+    })
+
+    return [Submitter, ...members]
+
+    function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) {
+        return <DecidedForm {...props} decided={useCapability(capability, props)} />
+    }
+}
+
+/**
+ * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided:
+ * the form, its field, what it shows by the value of a field, its list and the hook that reads a
+ * value. `dataSchema` is the schema the capability's data is checked with.
+ */
+export function makeForm<
+    Data extends FormValues,
+    Specs extends Record<string, KindSpec>,
+    NavigateWith,
+>({
+    dataSchema,
+    kinds,
+    navigateOnSuccess,
+}: {
+    dataSchema: z.ZodTypeAny | undefined,
+    kinds?: Kinds<Specs>,
+    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
+}): [
+    (props: DecidedFormProps<Data, NavigateWith>) => ReactNode,
+    FieldOf<Data, Specs>,
+    ShowOf<Data>,
+    ListOf<Data>,
+    UseValueOf<Data>,
+] {
     // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
     // A table left out is every kind, which is the default of `Specs`.
@@ -75,9 +113,9 @@ export function makeSubmitter<
     // The store holds values by path, which the compiler cannot follow to the schema's input.
     const useValue = makeUseValue(OwnStoreContext) as UseValueOf<Data>
 
-    return [Submitter, makeField(OwnStoreContext, table), makeShow(OwnStoreContext), makeList(OwnStoreContext), useValue]
+    return [DecidedForm, makeField(OwnStoreContext, table), makeShow(OwnStoreContext), makeList(OwnStoreContext), useValue]
 
-    function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) {
+    function DecidedForm(props: DecidedFormProps<Data, NavigateWith>) {
         const {
             title,
             submitText = 'Opprett',
@@ -91,8 +129,8 @@ export function makeSubmitter<
             className,
             children,
         } = props
+        const { decided } = props
         const insideAnother = useContext(SubmitterContext) !== null
-        const decided = useCapability(capability, props)
         const { refresh, push } = useSiteRouter()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
@@ -102,7 +140,7 @@ export function makeSubmitter<
             latest.current = { decided, refreshOnSuccess, refresh }
         })
         const [store] = useState(() => createFormStore(
-            values => (capability.data === undefined ? [] : checkValues(capability.data, values)),
+            values => (dataSchema === undefined ? [] : checkValues(dataSchema, values)),
             defaultValues,
             autosave ? { delayMs: AUTOSAVE_DELAY, save: values => saveItself(latest.current, values) } : undefined,
         ))
@@ -209,7 +247,12 @@ export function makeSubmitter<
 }
 
 type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith> =
-    CapabilityInput<Params, EntryRule, ImplementationParams> & NavigateWithInput<NavigateWith> & {
+    CapabilityInput<Params, EntryRule, ImplementationParams> & FormProps<Data, NavigateWith>
+
+type DecidedFormProps<Data, NavigateWith> = FormProps<Data, NavigateWith> & { decided: DecidedCapability<Data> }
+
+/** What a submitter and a sub-submitter take of the form itself. */
+export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & {
     title?: string,
     submitText?: string,
     submitColor?: Colors,

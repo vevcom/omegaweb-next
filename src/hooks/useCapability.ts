@@ -21,8 +21,19 @@ export default function useCapability<
         implementationParams?: ImplementationParams,
         authorizerData?: RuleData<EntryRule>,
     } = input
+    return useSubmission(capability, given)(given.params)
+}
+
+/**
+ * What a form submits with, given what an owner gives: the capability's rule decided with its data,
+ * and its action with the implementation params bound, which takes the params the form is given.
+ */
+export function useSubmission<Params, Data, EntryRule extends Rule, ImplementationParams>(
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams>,
+    given: { implementationParams?: ImplementationParams, authorizerData?: RuleData<EntryRule> },
+): (params: Params | undefined) => DecidedCapability<Data> {
     const { authorized } = useAuthorizer({ authorizer: capability.authorizer.data(given.authorizerData ?? {}) })
-    return { authorized, ...bindParams(capability, given.params, given.implementationParams) }
+    return params => ({ authorized, ...bindParams(capability, params, given.implementationParams) })
 }
 
 /**
@@ -59,9 +70,11 @@ export type ImplementedCapability<
  * `authorizerData` for a rule that needs none.
  */
 export type CapabilityInput<Params, EntryRule extends Rule, ImplementationParams = never> =
-    & InputPart<'params', Params, [Params] extends [never] ? true : false>
+    & ParamsInput<Params>
     & ImplementationParamsInput<ImplementationParams>
     & AuthorizerDataInput<EntryRule>
+
+export type ParamsInput<Params> = InputPart<'params', Params, [Params] extends [never] ? true : false>
 
 export type ImplementationParamsInput<ImplementationParams> =
     InputPart<'implementationParams', ImplementationParams, [ImplementationParams] extends [never] ? true : false>

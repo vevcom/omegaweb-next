@@ -42,11 +42,12 @@ const noContractOfAnotherServiceButSubContracts = {
     group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
     message: `${noContractOfAnotherService.message} A contract imports a sub-contract it implements.`,
 }
-// The UI of a sub-service names the sub-contract entries whose implementations it takes, by their type alone.
+// The UI of a sub-service binds its sub-contract with Form.SubSubmitter, and other code names it by its type alone.
 const noSubContractButItsType = {
     group: subContracts,
     allowTypeImports: true,
-    message: 'A sub-contract is imported by the contracts that implement it, and by its UI as a type.',
+    message: 'A sub-contract is imported by the contracts that implement it, and by the UI of its sub-service, '
+        + 'which binds it with Form.SubSubmitter.',
 }
 const noDeclaredFormInternals = {
     group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
@@ -678,6 +679,24 @@ const eslintConfig = defineConfig([
         }
     },
     {
+        // The UI of a sub-service binds its sub-contract with Form.SubSubmitter.
+        files: ['src/app/_components/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        noRelativeImports,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
         // A contract imports the sub-contracts it implements.
         files: ['src/services/**/contract.ts'],
         rules: {
@@ -828,25 +847,22 @@ const eslintConfig = defineConfig([
                 },
                 // A server component cannot reach into an object exported from a 'use client' file, so a
                 // bound submitter behind a key fails when the page renders, with an error that does not
-                // say why. It is listed here since a file has one list of restricted syntax. The paragraph
-                // editor's factory binds a submitter it does not export, and what it gives is held to the
-                // same rule.
+                // say why. It is listed here since a file has one list of restricted syntax.
                 {
-                    selector: "CallExpression[callee.object.name='Form'][callee.property.name='Submitter']"
+                    selector: "CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]"
                         + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
                         + " > VariableDeclarator[id.type='ArrayPattern']:not(:has(RestElement))"
-                        + ' > CallExpression.init)'
-                        + ":not(FunctionDeclaration[id.name='implementParagraphEditor'] CallExpression)",
+                        + ' > CallExpression.init)',
                     message: 'Bind a submitter, its field and its shown part as named exports of their own, at the '
                         + 'top of a \'use client\' file: export const [FooSubmitter, FooField, FooShow] = '
-                        + 'Form.Submitter({ ... }).'
+                        + 'Form.Submitter({ ... }), and the same for Form.SubSubmitter.'
                 },
                 {
-                    selector: "CallExpression[callee.name='implementParagraphEditor']"
+                    selector: "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
                         + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
                         + " > VariableDeclarator[id.type='Identifier'] > CallExpression.init)",
-                    message: 'Bind a paragraph editor as a named export of its own, at the top of a \'use client\' '
-                        + 'file: export const FooParagraphEditor = implementParagraphEditor({ ... }).'
+                    message: 'Make an owner\'s submitter as a named export of its own, at the top of a \'use client\' '
+                        + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability).'
                 }
             ]
         }

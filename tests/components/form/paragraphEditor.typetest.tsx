@@ -1,4 +1,8 @@
-import { implementParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import {
+    ParagraphEditor,
+    ParagraphField,
+    ParagraphSubSubmitter,
+} from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import { Form } from '@/components/Form/Declared/Form'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
@@ -9,8 +13,6 @@ import { defineCapabilities, defineContract, defineSubContract } from '@/service
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import useCapability from '@/hooks/useCapability'
 import { z } from 'zod'
-import type { ImplementedCapability } from '@/hooks/useCapability'
-import type { Rule } from '@/services/serviceContract'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -87,55 +89,71 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
 
 const paragraph = { id: 1, contentMd: '', contentHtml: '<p>Hei</p>' }
 
-// The paragraph editor, bound once per owner. Each owner gives its own implementation params.
+// Each owner makes its submitter from the paragraph's sub-submitter, which takes its implementation params and its
+// rule's data and nothing else. The paragraph's own form is the sub-service's, inside it.
 
-export const ParagraphEditor = implementParagraphEditor({ capability: ownerCapabilities.updateParagraph })
-export const BioEditor = implementParagraphEditor({ capability: ownerCapabilities.updateBio })
+export const ParagraphParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateParagraph)
+export const BioParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateBio)
 
-export const takenByEditors = <>
-    <ParagraphEditor cmsParagraph={paragraph} />
-    <BioEditor cmsParagraph={paragraph} implementationParams={{ userId: 1 }} authorizerData={{ userId: 1 }} />
+export const takenByImplementations = <>
+    <ParagraphParagraphSubmitter><ParagraphEditor cmsParagraph={paragraph} /></ParagraphParagraphSubmitter>
+    <BioParagraphSubmitter implementationParams={{ userId: 1 }} authorizerData={{ userId: 1 }}>
+        <ParagraphEditor cmsParagraph={paragraph} />
+    </BioParagraphSubmitter>
 </>
 
 // @ts-expect-error An implementation of another sub-contract's entry, though its schemas are the same.
-export const OtherEditor = implementParagraphEditor({ capability: ownerCapabilities.updateOther })
+export const OtherParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateOther)
 // @ts-expect-error An implementation of another sub-contract whose entries are the very same.
-export const LookalikeEditor = implementParagraphEditor({ capability: ownerCapabilities.updateLookalike })
+export const LookalikeParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateLookalike)
 // @ts-expect-error A plain entry, though its schemas are the same.
-export const PlainEditor = implementParagraphEditor({ capability: ownerCapabilities.updatePlain })
+export const PlainParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updatePlain)
 // @ts-expect-error An implementation of another entry, whose params are not a paragraph's id.
-export const EditorById = implementParagraphEditor({ capability: ownerCapabilities.updateById })
+export const ByIdParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateById)
 // @ts-expect-error An implementation of another entry, which takes no data.
-export const EditorWithoutData = implementParagraphEditor({ capability: ownerCapabilities.updateWithoutData })
+export const WithoutDataParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateWithoutData)
 
-export const refusedByEditors = <>
+export const refusedByImplementations = <>
     {/* @ts-expect-error The owner's implementation params cannot be left out. */}
-    <BioEditor cmsParagraph={paragraph} authorizerData={{ userId: 1 }} />
+    <BioParagraphSubmitter authorizerData={{ userId: 1 }} />
     {/* @ts-expect-error The owner's implementation params are its own: a user id is a number. */}
-    <BioEditor cmsParagraph={paragraph} implementationParams={{ userId: '1' }} authorizerData={{ userId: 1 }} />
+    <BioParagraphSubmitter implementationParams={{ userId: '1' }} authorizerData={{ userId: 1 }} />
     {/* @ts-expect-error The owner's implementation params are its own, and not another's. */}
-    <BioEditor cmsParagraph={paragraph} implementationParams={{ id: 1 }} authorizerData={{ userId: 1 }} />
+    <BioParagraphSubmitter implementationParams={{ id: 1 }} authorizerData={{ userId: 1 }} />
     {/* @ts-expect-error An owner without implementation params is given none. */}
-    <ParagraphEditor cmsParagraph={paragraph} implementationParams={{ userId: 1 }} />
+    <ParagraphParagraphSubmitter implementationParams={{ userId: 1 }} />
     {/* @ts-expect-error The owner's rule needs a user id. */}
-    <BioEditor cmsParagraph={paragraph} implementationParams={{ userId: 1 }} />
+    <BioParagraphSubmitter implementationParams={{ userId: 1 }} />
+    {/* @ts-expect-error An owner whose rule needs no data is given none. */}
+    <ParagraphParagraphSubmitter authorizerData={{ userId: 1 }} />
+    {/* @ts-expect-error The sub-contract's params are the sub-service's, given to its sub-submitter. */}
+    <ParagraphParagraphSubmitter params={{ paragraphId: 1 }} />
 </>
 
-// A factory written against the implemented entry gets its params and data from the sub-entry.
+// The sub-submitter is the sub-service's form, typed from the sub-contract's entry alone.
 
-export function implementGenericParagraphForm<EntryRule extends Rule, ImplementationParams = never>({ capability }: {
-    capability: ImplementedCapability<typeof cmsParagraphContract.updateContent, EntryRule, ImplementationParams>,
-}) {
-    // eslint-disable-next-line no-restricted-syntax -- A factory binds it inside, as implementParagraphEditor does.
-    const [Submitter, Field] = Form.Submitter({ capability })
-    return { Submitter, Field }
-}
+export const takenBySubSubmitter = (
+    <ParagraphSubSubmitter params={{ paragraphId: 1 }} defaultValues={{ markdown: '' }} autosave refreshOnSuccess>
+        <ParagraphField kind="richText" name="markdown" label="Innhold" />
+    </ParagraphSubSubmitter>
+)
 
-const { Field: GenericField } = implementGenericParagraphForm({ capability: ownerCapabilities.updateParagraph })
-
-export const takenByGenericFactory = <GenericField kind="richText" name="markdown" label="Innhold" />
-// @ts-expect-error A name the sub-entry's data does not have.
-export const htmlRefusedByGenericFactory = <GenericField kind="richText" name="html" label="Innhold" />
+export const refusedBySubSubmitter = <>
+    {/* @ts-expect-error A name the sub-entry's data does not have. */}
+    <ParagraphField kind="richText" name="html" label="Innhold" />
+    {/* @ts-expect-error The params are the sub-entry's. */}
+    <ParagraphSubSubmitter params={{ id: 1 }} />
+    {/* @ts-expect-error The params cannot be left out. */}
+    <ParagraphSubSubmitter />
+    {/* @ts-expect-error A default value the sub-entry's data does not have. */}
+    <ParagraphSubSubmitter params={{ paragraphId: 1 }} defaultValues={{ html: '' }} />
+    {/* @ts-expect-error The implementation params are the owner's, given to its submitter. */}
+    <ParagraphSubSubmitter params={{ paragraphId: 1 }} implementationParams={{ userId: 1 }} />
+    {/* @ts-expect-error The rule's data is the owner's, given to its submitter. */}
+    <ParagraphSubSubmitter params={{ paragraphId: 1 }} authorizerData={{ userId: 1 }} />
+    {/* @ts-expect-error A capability is the owner's, given to the sub-submitter's implement. */}
+    <ParagraphSubSubmitter params={{ paragraphId: 1 }} capability={ownerCapabilities.updateParagraph} />
+</>
 
 // The submitter of an owner's implementation takes its implementation params beside its params.
 

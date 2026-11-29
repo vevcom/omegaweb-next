@@ -10,8 +10,9 @@ import type { UpdateCmsParagraphAction } from '@/cms/paragraphs/types'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
 
 /**
- * In edit mode the paragraph is edited by `editor`, which an owner in the contract form binds with
- * `implementParagraphEditor`, or by the editor of before, given the owner's `updateCmsParagraphAction`.
+ * In edit mode the paragraph is edited by `editor`, which for an owner in the contract form is
+ * `ParagraphEditor` inside the owner's submitter, or by the editor of before, given the owner's
+ * `updateCmsParagraphAction`.
  */
 export type PropTypes = {
     cmsParagraph: CmsParagraphT

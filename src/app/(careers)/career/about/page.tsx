@@ -1,7 +1,7 @@
 import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
-import { TeamDepartmentParagraphEditor } from './teamParagraphEditor'
+import { TeamParagraphSubmitter } from './teamParagraphSubmitter'
 import TeamPerson from './TeamPerson'
 import {
     badgeClassName,
@@ -10,6 +10,7 @@ import {
     sectionHeadingClassName,
 } from '@/app/(careers)/_lib/careersClassNames'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
@@ -123,7 +124,9 @@ const { page, generateMetadata } = serverPage({
                                     mb-0!
                                     [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
                                 "
-                                editor={<TeamDepartmentParagraphEditor cmsParagraph={department.paragraph} />}
+                                editor={<TeamParagraphSubmitter>
+                                    <ParagraphEditor cmsParagraph={department.paragraph} />
+                                </TeamParagraphSubmitter>}
                                 capabilities={{ canEdit: capabilities.canEditDepartmentParagraph }}
                             />
                         </div>
