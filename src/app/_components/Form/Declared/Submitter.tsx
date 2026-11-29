@@ -188,9 +188,14 @@ export function makeForm<
         const popUp = useContext(PopUpContext)
         const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
         // What is still to happen after a save belongs to this form, and a pop-up may be opened again before it has.
+        const refreshOwed = useRef(false)
         useEffect(() => {
             const pending = timers.current
-            return () => pending.forEach(clearTimeout)
+            return () => {
+                pending.forEach(clearTimeout)
+                // A pop-up closed by hand before its form's refresh was due still gets it.
+                if (refreshOwed.current) latest.current.refresh()
+            }
         }, [])
         // A form that is taken away with a change it has not saved saves it.
         useEffect(() => () => void store.saveUnsaved(), [store])
@@ -218,12 +223,22 @@ export function makeForm<
 
             store.succeed()
             keep({ result: result.data })
-            if (refreshOnSuccess) {
+            const refreshIfAsked = () => {
+                if (!refreshOnSuccess) return
                 if (saveBar) startRefresh(refresh)
                 else refresh()
             }
-            if (closePopUpOnSuccess !== undefined) {
-                timers.current.add(setTimeout(() => popUp?.remove(closePopUpOnSuccess), POP_UP_CLOSE_TIME))
+            if (closePopUpOnSuccess === undefined) {
+                refreshIfAsked()
+            } else {
+                // A refresh may take the form away, and with it the check mark and the focus, so in a
+                // pop-up it waits for the close. It is no longer owed by then, so the unmount adds none.
+                refreshOwed.current = Boolean(refreshOnSuccess)
+                timers.current.add(setTimeout(() => {
+                    refreshOwed.current = false
+                    refreshIfAsked()
+                    popUp?.remove(closePopUpOnSuccess)
+                }, POP_UP_CLOSE_TIME))
             }
             const { navigateWith } = props
             const navigateTo = navigateOnSuccess && navigateWith !== undefined
