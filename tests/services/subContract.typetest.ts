@@ -21,14 +21,14 @@ const ownedByUser = Require.userId().permission('OMEGAQUOTES_USE')
 
 // The sub-contract: what each sub-operation takes, and no rule.
 
-const partContract = defineSubContract({
+const partContract = defineSubContract('part', {
     update: { params: partId, data: text },
     destroy: { params: partId },
     // The schemas of update, so only the key tells the two apart.
     updateTwin: { params: partId, data: text },
 })
 
-defineSubContract({
+defineSubContract('ruled', {
     ruled: {
         params: partId,
         // @ts-expect-error A sub-entry has no rule. The owner gives it.
@@ -127,13 +127,37 @@ partOperations.update.implement(
 // @ts-expect-error A plain entry implements nothing, also one with the schemas of the sub-entry.
 partOperations.update.implement(ownerContract.plainTwin, { ownershipCheck: () => true })
 
-const otherPartContract = defineSubContract({ destroy: { params: partId } })
+const otherPartContract = defineSubContract('otherPart', { destroy: { params: partId } })
 const otherSubContractOwner = defineContract({
     destroyPart: otherPartContract.destroy.implement({ authorizer: permitted }),
 })
 
 // @ts-expect-error Implemented from another sub-contract's entry of the same key and schemas.
 partOperations.destroy.implement(otherSubContractOwner.destroyPart, { ownershipCheck: () => true })
+
+const lookalikePartContract = defineSubContract('lookalikePart', {
+    update: { params: partId, data: text },
+    destroy: { params: partId },
+    updateTwin: { params: partId, data: text },
+})
+const lookalikeOwner = defineContract({
+    destroyPart: lookalikePartContract.destroy.implement({ authorizer: permitted }),
+})
+
+// @ts-expect-error Implemented from another sub-contract whose entries are the very same.
+partOperations.destroy.implement(lookalikeOwner.destroyPart, { ownershipCheck: () => true })
+
+declare const nameOfNoLiteral: string
+// @ts-expect-error A name that is not a literal would let any sub-contract of the same entries pass for this one.
+defineSubContract(nameOfNoLiteral, { destroy: { params: partId } })
+
+defineContract({
+    destroyPart: {
+        ...partContract.destroy.implement({ authorizer: permitted }),
+        // @ts-expect-error An implemented entry has no ownership check, which would make its implement take today's form.
+        ownershipCheck: () => true,
+    },
+})
 
 // @ts-expect-error An implemented entry is no plain operation's, which would run without an ownership check.
 defineOperation(ownerContract.destroyPart, { operation: () => null })

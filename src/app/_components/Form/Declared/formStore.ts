@@ -2,6 +2,8 @@ import { readPath, samePathValue, withPath } from './paths'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { ErrorMessage } from '@/services/error'
 
+export const GENERAL_ERROR = 'Noe gikk galt. Prøv igjen.'
+
 const NO_ERRORS: ErrorMessage[] = []
 
 /**
@@ -89,6 +91,11 @@ export function createFormStore(
         setReader: (path: string, read: () => unknown) => {
             readers.set(path, read)
             change(path)
+        },
+
+        /** Sets what a field starts from as a reader, which is no change, such as the markdown of an editor's html. */
+        startFromReader: (path: string, read: () => unknown) => {
+            readers.set(path, read)
         },
 
         /** The keys of the rows of a list, in their order. They stay the same until rows are added, taken out or moved. */
@@ -280,6 +287,8 @@ export function createFormStore(
         let refusal: ErrorMessage[]
         try {
             refusal = await send(submitted)
+        } catch {
+            refusal = [{ message: GENERAL_ERROR }]
         } finally {
             saving = false
         }

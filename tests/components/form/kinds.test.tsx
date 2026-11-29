@@ -3,12 +3,24 @@
  *
  * Oslo is an hour ahead of UTC in winter, so the first half hour of a day there is the day before in UTC.
  */
+import { makeField } from '@/components/Form/Declared/Field'
+import { createFormStore } from '@/components/Form/Declared/formStore'
 import { dateFromUtcInputValue, dateOfInputValue, utcInputValue } from '@/lib/dates/dateInputValue'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { createContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { FormStore } from '@/components/Form/Declared/formStore'
 import type { PropTypes as SelectPropTypes } from '@/components/UI/Select'
+import type { JSONContent } from '@tiptap/react'
+import type { ReactElement } from 'react'
+
+type EditorOptions = {
+    content: unknown,
+    onCreate?: (created: { editor: { getJSON: () => JSONContent } }) => void,
+}
 
 let mockSelect: SelectPropTypes<string> | undefined
+let mockEditor: EditorOptions | undefined
 
 // The input's own change event needs a DOM, so the select is replaced by one that hands over its props. The kinds
 // are imported after it, since an import at the top is run before it.
@@ -17,6 +29,14 @@ jest.mock('../../../src/app/_components/UI/Select', () => ({
         mockSelect = props
         return null
     },
+}))
+// The editor needs a DOM too, so it is replaced by one that hands over what it is made with.
+jest.mock('@tiptap/react', () => ({
+    useEditor: (options: EditorOptions) => {
+        mockEditor = options
+        return null
+    },
+    EditorContent: () => null,
 }))
 const loadingKinds = import('@/components/Form/Declared/Kinds/kinds')
 let kinds: Awaited<typeof loadingKinds>['kinds']
@@ -87,6 +107,47 @@ describe('the select kind', () => {
     }
 })
 
+describe('the rich text kind', () => {
+    const html = '<p>Ledelsen har <strong>ansvaret</strong> for alt.</p>'
+    // What tiptap reads of the html, which needs a DOM.
+    const documentOfHtml = {
+        type: 'doc',
+        content: [{
+            type: 'paragraph',
+            content: [
+                { type: 'text', text: 'Ledelsen har ' },
+                { type: 'text', text: 'ansvaret', marks: [{ type: 'bold' }] },
+                { type: 'text', text: ' for alt.' },
+            ],
+        }],
+    }
+
+    test('started from html and left untouched, submits the markdown of that html', async () => {
+        const OwnStoreContext = createContext<FormStore | null>(null)
+        const Field = makeField(OwnStoreContext, kinds)
+        const store = createFormStore(() => [], { body: '' })
+
+        await renderOnceLoaded(
+            <OwnStoreContext.Provider value={store}>
+                <Field kind="richText" name="body" label="Tekst" defaultHtml={html} />
+            </OwnStoreContext.Provider>
+        )
+        // A render on the server runs no effect, so the field is mounted as its effect would.
+        store.mount('body', '')
+        expect(mockEditor?.content).toBe(html)
+        mockEditor?.onCreate?.({ editor: { getJSON: () => documentOfHtml } })
+
+        expect(store.startSubmit()).toEqual({ body: 'Ledelsen har **ansvaret** for alt.' })
+    })
+
+    // The editor is loaded when it is first rendered, so it is rendered again once it is.
+    async function renderOnceLoaded(element: ReactElement) {
+        renderToStaticMarkup(element)
+        await new Promise(resolve => setTimeout(resolve))
+        renderToStaticMarkup(element)
+    }
+})
+
 /** What a date input in a FormData form posts of a pick, read as the server reads it in UTC. */
 function storedToday(picked: string, includeTime: boolean) {
     return dateFromUtcInputValue(utcInputValue(new Date(picked), includeTime))
@@ -103,5 +164,5 @@ function renderedBoolean(value: boolean | undefined) {
 }
 
 function binding<Writes>(value: unknown, set: (value: Writes | undefined) => void) {
-    return { name: 'field', value, set, setReader: jest.fn(), leave: jest.fn() }
+    return { name: 'field', value, set, setReader: jest.fn(), startFromReader: jest.fn(), leave: jest.fn() }
 }

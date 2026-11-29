@@ -216,7 +216,7 @@ describe('a form that saves itself', () => {
         expect(server.sent).toEqual([{ markdown: 'AB' }, { markdown: 'ABC' }])
     })
 
-    test('a save that rejects does not keep the form from saving again', async () => {
+    test('a save that rejects has failed, and the next leave tries again', async () => {
         const sent: FormValues[] = []
         const store = createFormStore(requiresMarkdown, {}, {
             delayMs: 1000,
@@ -228,12 +228,31 @@ describe('a form that saves itself', () => {
         store.mount('markdown', '')
 
         store.setValue('markdown', 'første')
-        await expect(store.saveUnsaved()).rejects.toThrow('Nettverket svarte ikke')
-        store.setValue('markdown', 'andre')
-        await jest.advanceTimersByTimeAsync(1000)
+        await store.saveUnsaved()
+        expect(store.saveStatus()).toBe('failed')
+        expect(store.generalErrors().map(issue => issue.message)).toEqual(['Noe gikk galt. Prøv igjen.'])
 
-        expect(sent).toEqual([{ markdown: 'første' }, { markdown: 'andre' }])
+        store.leave('markdown')
+        await jest.advanceTimersByTimeAsync(0)
+        expect(sent).toEqual([{ markdown: 'første' }, { markdown: 'første' }])
         expect(store.saveStatus()).toBe('saved')
+    })
+
+    test('a value a field starts from by a reader is submitted, and marks nothing unsaved', async () => {
+        const server = answeredByHand()
+        const store = createFormStore(requiresMarkdown, {}, { delayMs: 1000, save: server.save })
+        store.mount('markdown', '')
+        const read = jest.fn(() => 'fra html')
+
+        store.startFromReader('markdown', read)
+        store.leave('markdown')
+        await jest.advanceTimersByTimeAsync(5000)
+
+        expect(server.sent).toEqual([])
+        expect(store.saveStatus()).toBe('untouched')
+        expect(store.unsaved()).toBe(false)
+        expect(read).not.toHaveBeenCalled()
+        expect(store.startSubmit()).toEqual({ markdown: 'fra html' })
     })
 
     test('values the schema refuses are not sent, and the save has failed', async () => {

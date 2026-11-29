@@ -16,6 +16,7 @@ export const richTextKind = defineKind<{ writes: string, props: { defaultHtml?: 
                 defaultValue={typeof field.value === 'string' ? field.value : ''}
                 defaultHtml={defaultHtml}
                 onChange={field.setReader}
+                onStartFromHtml={field.startFromReader}
                 onBlur={field.leave}
             />
         </div>

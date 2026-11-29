@@ -18,13 +18,15 @@ export function defineKind<Spec extends KindSpec>(
  * What the component of a kind binds its input with: its one value, and nothing else of the form.
  * The form holds its values by name and cannot say what the value is, so the component narrows it.
  * A kind whose empty value is `undefined` sets that when its input is emptied. `setReader` sets a
- * value that is costly to make, which the form then makes only when it reads it.
+ * value that is costly to make, which the form then makes only when it reads it, and
+ * `startFromReader` sets such a value as what the field starts from, which marks nothing unsaved.
  */
 type FieldBinding<Writes> = {
     name: string,
     value: unknown,
     set: (value: Writes | undefined) => void,
     setReader: (read: () => Writes) => void,
+    startFromReader: (read: () => Writes) => void,
     leave: () => void,
 }
 

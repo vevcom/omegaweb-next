@@ -33,6 +33,7 @@ export type CallableCapability<Params, Data, EntryRule extends Rule, Implementat
     & { readonly authorizer: EntryRule }
     & (
         | TakingImplementationParams<Params, Data, ImplementationParams>
+        | TakingImplementationParamsAndParams<Params, ImplementationParams>
         | TakingParamsAndData<Params, Data>
         | TakingParams<Params>
         | TakingData<Data>
@@ -85,6 +86,16 @@ type TakingImplementationParams<Params, Data, ImplementationParams> = {
     ) => Returned,
 }
 
+type TakingImplementationParamsAndParams<Params, ImplementationParams> = {
+    readonly implementationParams: InputSchema<ImplementationParams>,
+    readonly params: InputSchema<Params>,
+    readonly data: undefined,
+    readonly action: (
+        implementationParams: { implementationParams: ImplementationParams },
+        params: { params: Params },
+    ) => Returned,
+}
+
 type TakingParamsAndData<Params, Data> = {
     readonly implementationParams: undefined,
     readonly params: InputSchema<Params>,
@@ -107,7 +118,8 @@ type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams> =
         ? DataSchema extends z.ZodTypeAny
             ? | TakingImplementationParams<z.input<ParamsSchema>, z.input<DataSchema>, ImplementationParams>
               | TakingParamsAndData<z.input<ParamsSchema>, z.input<DataSchema>>
-            : TakingParams<z.input<ParamsSchema>>
+            : | TakingImplementationParamsAndParams<z.input<ParamsSchema>, ImplementationParams>
+              | TakingParams<z.input<ParamsSchema>>
         : TakingData<DataSchema extends z.ZodTypeAny ? z.input<DataSchema> : never>
 
 type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
@@ -134,6 +146,10 @@ function bindParams<Params, Data, EntryRule extends Rule, ImplementationParams>(
     if (capability.implementationParams !== undefined) {
         if (implementationParams === undefined) {
             throw new Error('A capability that takes implementation params was decided without them.')
+        }
+        if (capability.data === undefined) {
+            const { action } = capability
+            return { data: undefined, action: () => action({ implementationParams }, { params }) }
         }
         const { data: dataSchema, action } = capability
         return { data: dataSchema, action: data => action({ implementationParams }, { params }, data) }

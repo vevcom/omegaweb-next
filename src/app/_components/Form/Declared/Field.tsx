@@ -99,6 +99,7 @@ function useStoredValue(store: FormStore, path: string, emptyValue: unknown) {
         errors,
         set: (next: unknown) => store.setValue(path, next),
         setReader: (read: () => unknown) => store.setReader(path, read),
+        startFromReader: (read: () => unknown) => store.startFromReader(path, read),
         leave: () => store.leave(path),
     }
 }

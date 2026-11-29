@@ -23,11 +23,13 @@ export function defineContract<Entries extends Record<string, EntryConfig> & Kno
 /**
  * What each sub-operation of a sub-service takes: an entry per sub-operation, with its params
  * schema and its data schema and no rule. An owner implements an entry in its own contract, with
- * its rule and the implementation params only the owner knows.
+ * its rule and the implementation params only the owner knows. The name is in the types alone, and
+ * tells two sub-contracts of the very same entries apart, so it is a literal, unique among them.
  */
-export function defineSubContract<Entries extends Record<string, SubEntryConfig> & KnownSubKeysOnly<Entries>>(
-    entries: Entries
-): SubContract<Entries> {
+export function defineSubContract<
+    Name extends string,
+    Entries extends Record<string, SubEntryConfig> & KnownSubKeysOnly<Entries>,
+>(name: string extends Name ? never : Name, entries: Entries): SubContract<Name, Entries> {
     // Object.fromEntries types every key as string, and the marks are properties no value holds.
     return Object.fromEntries(Object.entries(entries).map(([key, { params, data }]) => [key, {
         params,
@@ -38,7 +40,7 @@ export function defineSubContract<Entries extends Record<string, SubEntryConfig>
             implementationParams,
             authorizer,
         }),
-    }])) as SubContract<Entries>
+    }])) as SubContract<Name, Entries>
 }
 
 /**
@@ -145,7 +147,9 @@ type ImplementedEntryConfig<
     readonly authorizer: EntryRule,
 } & Implementing<SubMark>
 
-type EntryConfig = PlainEntryConfig | ImplementedEntryConfig<unknown, Schema, Schema, Rule, Schema>
+type AnyImplementedEntryConfig = ImplementedEntryConfig<unknown, Schema, Schema, Rule, Schema>
+
+type EntryConfig = PlainEntryConfig | AnyImplementedEntryConfig
 
 type SubEntryConfig = {
     params?: z.ZodTypeAny,
@@ -154,15 +158,18 @@ type SubEntryConfig = {
 
 /**
  * Refuses a key an entry does not have, such as a misspelt `parms`, which would otherwise be
- * dropped without a word. An implemented entry is taken as it is. It is a mapped type and not a
- * conditional one, since a conditional type at its top loses the data type of a rule written in
- * the entry with a check of its own, such as `Require.filter(...)`.
+ * dropped without a word. An implemented entry takes what `implement` gives it and no more, since
+ * an `ownershipCheck` there would make the sub-operation's `implement` take today's form. It is a
+ * mapped type and not a conditional one, since a conditional type at its top loses the data type
+ * of a rule written in the entry with a check of its own, such as `Require.filter(...)`.
  */
 type KnownKeysOnly<Entries> = {
     [Key in keyof Entries]: {
         [Part in keyof Entries[Key]]: Part extends keyof PlainEntryConfig
             ? Entries[Key][Part]
-            : Entries[Key] extends Implementing<unknown> ? Entries[Key][Part] : never
+            : Entries[Key] extends Implementing<unknown>
+                ? Part extends keyof AnyImplementedEntryConfig ? Entries[Key][Part] : never
+                : never
     }
 }
 
@@ -191,10 +198,10 @@ type Contract<Entries extends Record<string, EntryConfig>> = {
     > & ImplementingOf<Entries[Key]>
 }
 
-/** Each entry is marked with its key and its sub-contract, as the entries of a contract are. */
-type SubContract<Entries extends Record<string, SubEntryConfig>> = {
+/** Each entry is marked with its key and its sub-contract, as the entries of a contract are, and with its name. */
+type SubContract<Name extends string, Entries extends Record<string, SubEntryConfig>> = {
     readonly [Key in keyof Entries & string]: SubContractEntry<
-        { key: Key, subContract: (entries: Entries) => Entries },
+        { key: Key, name: Name, subContract: (entries: Entries) => Entries },
         SchemaOf<Entries[Key], 'params'>,
         SchemaOf<Entries[Key], 'data'>
     >

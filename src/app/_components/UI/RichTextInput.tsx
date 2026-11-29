@@ -92,6 +92,8 @@ type PropTypes = {
     defaultHtml?: string,
     /** Given what makes the markdown, which is costly for a long text, so it is made when it is needed. */
     onChange: (readMarkdown: () => string) => void,
+    /** Given what makes the markdown of `defaultHtml` when it starts from that, before anything is typed. */
+    onStartFromHtml?: (readMarkdown: () => string) => void,
     onBlur: () => void,
 }
 
@@ -99,7 +101,7 @@ type PropTypes = {
  * The rich text editor, with a toolbar over what is selected. It reads and writes markdown, so it has no
  * feature markdown cannot say. It places nothing around itself, so whatever renders it gives it its place.
  */
-export default function RichTextInput({ label, defaultValue, defaultHtml, onChange, onBlur }: PropTypes) {
+export default function RichTextInput({ label, defaultValue, defaultHtml, onChange, onStartFromHtml, onBlur }: PropTypes) {
     const [startingContent] = useState(() => paragraphEditorContent({
         contentMd: defaultValue,
         contentHtml: defaultHtml ?? '',
@@ -129,6 +131,9 @@ export default function RichTextInput({ label, defaultValue, defaultHtml, onChan
                 `.split(/\s+/).filter(Boolean).join(' '),
                 'aria-label': label,
             },
+        },
+        onCreate: ({ editor: created }) => {
+            if (typeof startingContent === 'string') onStartFromHtml?.(() => editorContentToMarkdown(created.getJSON()))
         },
         onUpdate: ({ editor: updated }) => latest.current.onChange(() => editorContentToMarkdown(updated.getJSON())),
         onBlur: () => latest.current.onBlur(),

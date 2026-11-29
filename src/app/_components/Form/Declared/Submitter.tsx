@@ -1,7 +1,7 @@
 'use client'
 import { checkValues } from './checkValues'
 import { makeField } from './Field'
-import { createFormStore } from './formStore'
+import { GENERAL_ERROR, createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
 import { makeShow, makeUseValue } from './Show'
@@ -31,8 +31,6 @@ import type { FormEvent, ReactNode } from 'react'
 const POP_UP_CLOSE_TIME = 2000
 
 const AUTOSAVE_DELAY = 1000
-
-const GENERAL_ERROR = 'Noe gikk galt. Prøv igjen.'
 
 /**
  * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
