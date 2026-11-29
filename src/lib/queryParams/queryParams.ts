@@ -19,6 +19,7 @@ export const QueryParams = {
     callbackUrl: new LocalPathQueryParam('callbackUrl'),
     destination: new LocalPathQueryParam('destination'),
     frontpageVersion: new EnumQueryParam('frontpage-version', ['logged-out', 'logged-in']),
+    cabinBookingTab: new EnumQueryParam('tab', ['upcoming', 'awaiting-payment', 'past', 'canceled']),
 } as const satisfies Record<string, QueryParam<string | string[] | number | number[] | boolean>>
 
 export type QueryParamNames = typeof QueryParams[keyof typeof QueryParams]['name']
