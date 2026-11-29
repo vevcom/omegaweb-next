@@ -66,6 +66,24 @@ export type ImplementedCapability<
     & ImplementationOf<SubEntry>
 
 /**
+ * The capabilities of an owner's implementation of a whole sub-contract, as `defineCapabilities`
+ * gives them on the owner's key. Each is refused unless it implements the entry of its own key, and
+ * those of `Called`, which the sub-service's UI submits with, have an action.
+ */
+export type ImplementedCapabilities<
+    SubContractType,
+    Called extends EntryKeyOf<SubContractType>,
+    EntryRule extends Rule = Rule,
+    ImplementationParams = never,
+> = {
+    readonly [Key in EntryKeyOf<SubContractType>]: SubContractType[Key] extends AnySubContractEntry
+        ? Key extends Called
+            ? ImplementedCapability<SubContractType[Key], EntryRule, ImplementationParams>
+            : { readonly authorizer: EntryRule } & ImplementationOf<SubContractType[Key]>
+        : never
+}
+
+/**
  * `params` and `implementationParams` are refused for a capability that takes none, and
  * `authorizerData` for a rule that needs none.
  */
@@ -136,6 +154,10 @@ type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams> =
         : TakingData<DataSchema extends z.ZodTypeAny ? z.input<DataSchema> : never>
 
 type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
+
+type EntryKeyOf<SubContractType> = {
+    [Key in keyof SubContractType]: SubContractType[Key] extends AnySubContractEntry ? Key : never
+}[keyof SubContractType]
 
 /**
  * A key that is given its value, or that may only be left out when there is none. It is two mapped types and not

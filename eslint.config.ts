@@ -37,7 +37,11 @@ const noContractOfAnotherService = {
         + 'Everything else imports from @/capabilities.',
 }
 // The sub-contracts, which the contracts that implement them import as well.
-const subContracts = ['@/services/cms/paragraphs/contract', '@/cms/paragraphs/contract']
+const subContracts = [
+    '@/services/cms/paragraphs/contract',
+    '@/cms/paragraphs/contract',
+    '@/services/visibility/contract',
+]
 const noContractOfAnotherServiceButSubContracts = {
     group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
     message: `${noContractOfAnotherService.message} A contract imports a sub-contract it implements.`,
@@ -728,6 +732,24 @@ const eslintConfig = defineConfig([
         }
     },
     {
+        // The service tests implement a sub-contract as an owner does.
+        files: ['tests/services/**'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        noRelativeImports,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
         // The one place outside its folder the declared form's store is imported: its tests, which
         // implement a sub-contract as an owner does.
         files: ['tests/components/form/**'],
@@ -860,9 +882,12 @@ const eslintConfig = defineConfig([
                 {
                     selector: "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
                         + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
-                        + " > VariableDeclarator[id.type='Identifier'] > CallExpression.init)",
+                        + " > VariableDeclarator[id.type='Identifier'] > CallExpression.init)"
+                        + ':not(Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^implement/]'
+                        + ' > BlockStatement > VariableDeclaration > VariableDeclarator > CallExpression.init)',
                     message: 'Make an owner\'s submitter as a named export of its own, at the top of a \'use client\' '
-                        + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability).'
+                        + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability), '
+                        + 'or in a sub-service\'s factory that an owner calls so, such as implementFooForms.'
                 }
             ]
         }

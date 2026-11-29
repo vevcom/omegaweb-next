@@ -10,10 +10,11 @@ declare const implementsMark: unique symbol
 
 /**
  * What each operation of a service takes and who may run it: an entry per operation, with its
- * params schema, its data schema and its rule. This file imports nothing of the server, so a
- * contract can be imported by the browser too.
+ * params schema, its data schema and its rule. A key may also hold a whole contract, such as the
+ * one an owner gets from implementing a sub-contract. This file imports nothing of the server, so
+ * a contract can be imported by the browser too.
  */
-export function defineContract<Entries extends Record<string, EntryConfig> & KnownKeysOnly<Entries>>(
+export function defineContract<Entries extends Record<string, EntryConfig | ContractGroup> & KnownKeysOnly<Entries>>(
     entries: Entries
 ): Contract<Entries> {
     // The mark is a property no value holds, so only an assertion can give it.
@@ -23,15 +24,15 @@ export function defineContract<Entries extends Record<string, EntryConfig> & Kno
 /**
  * What each sub-operation of a sub-service takes: an entry per sub-operation, with its params
  * schema and its data schema and no rule. An owner implements an entry in its own contract, with
- * its rule and the implementation params only the owner knows. The name is in the types alone, and
- * tells two sub-contracts of the very same entries apart, so it is a literal, unique among them.
+ * its rule and the implementation params only the owner knows, or implements it whole, with a
+ * rule for each entry. The name is in the types alone, and tells two sub-contracts of the very
+ * same entries apart, so it is a literal, unique among them.
  */
 export function defineSubContract<
     Name extends string,
-    Entries extends Record<string, SubEntryConfig> & KnownSubKeysOnly<Entries>,
+    Entries extends Record<string, SubEntryConfig> & KnownSubKeysOnly<Entries> & { implement?: never },
 >(name: string extends Name ? never : Name, entries: Entries): SubContract<Name, Entries> {
-    // Object.fromEntries types every key as string, and the marks are properties no value holds.
-    return Object.fromEntries(Object.entries(entries).map(([key, { params, data }]) => [key, {
+    const subEntries = Object.entries(entries).map(([key, { params, data }]) => [key, {
         name: `${name}.${key}`,
         params,
         data,
@@ -41,7 +42,17 @@ export function defineSubContract<
             implementationParams,
             authorizer,
         }),
-    }])) as SubContract<Name, Entries>
+    }] as const)
+    const implement = ({ implementationParams, authorizers }: {
+        implementationParams?: z.ZodTypeAny,
+        authorizers: Partial<Record<string, Rule>>,
+    }) => Object.fromEntries(subEntries.map(([key, subEntry]) => {
+        const authorizer = authorizers[key]
+        if (!authorizer) throw new Error(`The implementation of a sub-contract gives no rule for ${key}.`)
+        return [key, subEntry.implement({ implementationParams, authorizer })]
+    }))
+    // Object.fromEntries types every key as string, and the marks are properties no value holds.
+    return { ...Object.fromEntries(subEntries), implement } as SubContract<Name, Entries>
 }
 
 /**
@@ -49,21 +60,11 @@ export function defineSubContract<
  * contract, with no action where none was given.
  */
 export function defineCapabilities<
-    Entries extends Record<string, AnyContractEntry>,
-    Actions extends { [Key in keyof Actions]: Key extends keyof Entries ? ActionOfEntry<Entries[Key]> : never },
+    Entries extends Record<string, AnyContractEntry | ContractGroup>,
+    Actions extends ActionsOf<Entries, Actions>,
 >(contract: Entries, actions: Actions): DeclaredCapabilities<Entries, Actions> {
-    const actionOf: Partial<Record<string, unknown>> = actions
     // Object.fromEntries types every key as string, so the contract's keys are asserted.
-    return Object.fromEntries(Object.entries(contract).map(([key, entry]) => [
-        key,
-        {
-            params: entry.params,
-            data: entry.data,
-            implementationParams: entry.implementationParams,
-            authorizer: entry.authorizer,
-            action: actionOf[key],
-        },
-    ])) as DeclaredCapabilities<Entries, Actions>
+    return capabilitiesOf(contract, actions) as DeclaredCapabilities<Entries, Actions>
 }
 
 /** Carried by an entry, by the operation made from it and by the action made from that. */
@@ -83,6 +84,16 @@ export type ImplementingNothing = { readonly [implementsMark]?: undefined }
 
 /** Carried by an owner's entry that implements this entry of a sub-contract, and by the capability made from it. */
 export type ImplementationOf<SubEntry extends SubMarked<unknown>> = Implementing<SubEntry[typeof subContractMark]>
+
+/** An owner's entry that implements this entry of a sub-contract, as a factory of the sub-service takes it. */
+export type ImplementedEntry<
+    SubEntry extends AnySubContractEntry,
+    Mark,
+    EntryRule extends Rule,
+    ImplementationParamsSchema extends Schema,
+> =
+    & ContractEntry<Mark, SubEntry['params'], SubEntry['data'], EntryRule, ImplementationParamsSchema>
+    & ImplementationOf<SubEntry>
 
 /** A rule as an entry holds it: a `Require` chain, with or without the data it still needs. */
 export type Rule = RequireBuilder<
@@ -130,6 +141,9 @@ export type AnySubContractEntry =
     & { readonly name: string, readonly params: Schema, readonly data: Schema }
     & SubMarked<unknown>
 
+/** A contract on a key of another, such as the one an owner gets from implementing a whole sub-contract. */
+type ContractGroup = Readonly<Record<string, AnyContractEntry>>
+
 type Schema = z.ZodTypeAny | undefined
 
 type PlainEntryConfig = {
@@ -174,7 +188,7 @@ type KnownKeysOnly<Entries> = {
             ? Entries[Key][Part]
             : Entries[Key] extends Implementing<unknown>
                 ? Part extends keyof AnyImplementedEntryConfig ? Entries[Key][Part] : never
-                : never
+                : Entries[Key] extends ContractGroup ? Entries[Key][Part] : never
     }
 }
 
@@ -191,26 +205,62 @@ type ImplementingOf<Config> = Config extends Implementing<infer SubMark> ? Imple
  * Each entry is marked with its key and its contract. The key tells two entries of one contract
  * apart when their schemas and rule are the same, and the contract tells two contracts with the
  * same key apart. The contract is in a function type so that it is invariant, since an action
- * that takes less than the entry would otherwise pass as one of it.
+ * that takes less than the entry would otherwise pass as one of it. The entries of a group on a key
+ * are marked again with the two keys and this contract, since every owner's group of one
+ * sub-contract may otherwise have the same type.
  */
-type Contract<Entries extends Record<string, EntryConfig>> = {
-    readonly [Key in keyof Entries & string]: ContractEntry<
-        { key: Key, contract: (entries: Entries) => Entries },
-        SchemaOf<Entries[Key], 'params'>,
-        SchemaOf<Entries[Key], 'data'>,
-        Entries[Key]['authorizer'],
-        SchemaOf<Entries[Key], 'implementationParams'>
-    > & ImplementingOf<Entries[Key]>
+type Contract<Entries extends Record<string, EntryConfig | ContractGroup>> = {
+    readonly [Key in keyof Entries & string]: Entries[Key] extends EntryConfig
+        ? ContractEntry<
+            { key: Key, contract: (entries: Entries) => Entries },
+            SchemaOf<Entries[Key], 'params'>,
+            SchemaOf<Entries[Key], 'data'>,
+            Entries[Key]['authorizer'],
+            SchemaOf<Entries[Key], 'implementationParams'>
+        > & ImplementingOf<Entries[Key]>
+        : Entries[Key] extends ContractGroup ? GroupOfContract<Entries, Key, Entries[Key]> : never
 }
 
-/** Each entry is marked with its key and its sub-contract, as the entries of a contract are, and with its name. */
+type GroupOfContract<Entries, Key extends string, Group extends ContractGroup> = {
+    readonly [InnerKey in keyof Group & string]: ContractEntry<
+        { key: [Key, InnerKey], contract: (entries: Entries) => Entries },
+        Group[InnerKey]['params'],
+        Group[InnerKey]['data'],
+        Group[InnerKey]['authorizer'],
+        Group[InnerKey]['implementationParams']
+    > & ImplementingOf<Group[InnerKey]>
+}
+
+/**
+ * Each entry is marked with its key and its sub-contract, as the entries of a contract are, and with
+ * its name. `implement` gives the owner's contract for the whole sub-contract, which does not compile
+ * until `authorizers` names every entry.
+ */
 type SubContract<Name extends string, Entries extends Record<string, SubEntryConfig>> = {
     readonly [Key in keyof Entries & string]: SubContractEntry<
-        { key: Key, name: Name, subContract: (entries: Entries) => Entries },
+        SubMarkOf<Name, Entries, Key>,
         SchemaOf<Entries[Key], 'params'>,
         SchemaOf<Entries[Key], 'data'>
     >
+} & {
+    readonly implement: <
+        Authorizers extends Readonly<Record<keyof Entries & string, Rule>>,
+        ImplementationParamsSchema extends Schema = undefined,
+    >(owner: {
+        implementationParams?: ImplementationParamsSchema,
+        authorizers: Authorizers,
+    }) => Contract<{
+        [Key in keyof Entries & string]: ImplementedEntryConfig<
+            SubMarkOf<Name, Entries, Key>,
+            SchemaOf<Entries[Key], 'params'>,
+            SchemaOf<Entries[Key], 'data'>,
+            Authorizers[Key],
+            ImplementationParamsSchema
+        >
+    }>,
 }
+
+type SubMarkOf<Name extends string, Entries, Key> = { key: Key, name: Name, subContract: (entries: Entries) => Entries }
 
 /** What `makeAction` gives for the operation of an entry, whatever it returns. */
 type ActionOfEntry<Entry extends AnyContractEntry> =
@@ -224,8 +274,33 @@ type DeclaredCapability<Entry extends AnyContractEntry, EntryAction> = {
     readonly action: EntryAction,
 }
 
-type DeclaredCapabilities<Entries extends Record<string, AnyContractEntry>, Actions> = {
-    readonly [Key in keyof Entries]:
-        & DeclaredCapability<Entries[Key], Key extends keyof Actions ? Actions[Key] : undefined>
-        & ImplementingOf<Entries[Key]>
+/** The action of each entry, and for a contract on a key the actions of its entries the same way. */
+type ActionsOf<Entries, Actions> = {
+    [Key in keyof Actions]: Key extends keyof Entries
+        ? Entries[Key] extends AnyContractEntry ? ActionOfEntry<Entries[Key]> : ActionsOf<Entries[Key], Actions[Key]>
+        : never
+}
+
+type DeclaredCapabilities<Entries extends Record<string, AnyContractEntry | ContractGroup>, Actions> = {
+    readonly [Key in keyof Entries]: Entries[Key] extends AnyContractEntry
+        ? DeclaredCapability<Entries[Key], ActionOfKey<Actions, Key, undefined>> & ImplementingOf<Entries[Key]>
+        : Entries[Key] extends ContractGroup ? DeclaredCapabilities<Entries[Key], ActionOfKey<Actions, Key, object>>
+        : never
+}
+
+type ActionOfKey<Actions, Key, None> = Key extends keyof Actions ? Actions[Key] : None
+
+function capabilitiesOf(contract: object, actions: object): object {
+    const actionOf: Partial<Record<string, unknown>> = actions
+    return Object.fromEntries(Object.entries(contract).map(([key, entryOrGroup]: [string, unknown]) => {
+        const action = actionOf[key]
+        const part: Partial<Record<string, unknown>> = objectOrEmpty(entryOrGroup)
+        if (!('authorizer' in part)) return [key, capabilitiesOf(part, objectOrEmpty(action))]
+        const { params, data, implementationParams, authorizer } = part
+        return [key, { params, data, implementationParams, authorizer, action }]
+    }))
+}
+
+function objectOrEmpty(value: unknown): object {
+    return typeof value === 'object' && value !== null ? value : {}
 }
