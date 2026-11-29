@@ -21,7 +21,7 @@ export function defineKind<Spec extends KindSpec>(
  * value that is costly to make, which the form then makes only when it reads it, and
  * `startFromReader` sets such a value as what the field starts from, which marks nothing unsaved.
  */
-type FieldBinding<Writes> = {
+export type FieldBinding<Writes> = {
     name: string,
     value: unknown,
     set: (value: Writes | undefined) => void,

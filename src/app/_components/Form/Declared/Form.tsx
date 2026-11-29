@@ -3,6 +3,7 @@ import { kinds } from './Kinds/kinds'
 import { useRow } from './rowContext'
 import SaveStatus from './SaveStatus'
 import Section from './Section'
+import SubmitButton from './SubmitButton'
 import { makeSubSubmitter } from './SubSubmitter'
 import { makeSubmitter } from './Submitter'
 import Tab from './Tab'
@@ -14,11 +15,13 @@ import Tab from './Tab'
  * its own binds as `kinds: { ...Form.kinds, map }`, each made with `Form.defineKind`. `Form.useRow`
  * is for a client component inside a row of a list. `Form.SubSubmitter` binds an entry of a
  * sub-contract in the UI of a sub-service, and an owner makes its submitter from it.
+ * `Form.SubmitButton` is the button of a submitter given `submitButton={false}`, placed among its children.
  */
 export const Form = {
     Submitter: makeSubmitter,
     SubSubmitter: makeSubSubmitter,
     SaveStatus,
+    SubmitButton,
     Section,
     Tab,
     kinds,

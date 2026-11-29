@@ -533,8 +533,12 @@ type SubEntryImplementation<
     DataSchema extends z.ZodTypeAny | undefined,
     Return,
 > = {
+    /** The flag of the other form, short of `'OPENS'`, since an owner's operation may be called inside a transaction. */
+    transaction?: SubEntryTransactionFlag,
     operation: ServiceOperationOperation<false, ParamsSchema, DataSchema, Return, undefined>,
 }
+
+type SubEntryTransactionFlag = Exclude<TransactionFlag, 'OPENS'>
 
 /**
  * What an owner gives to implement a sub-operation from its entry. The schemas and the rule are
@@ -602,10 +606,13 @@ function subOperationOfEntry<
     Return,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema>,
-    { operation }: SubEntryImplementation<ParamsSchema, DataSchema, Return>,
+    { transaction, operation }: SubEntryImplementation<ParamsSchema, DataSchema, Return>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
-    const parts = subOperationParts<Return, 'NONE', ParamsSchema, DataSchema, undefined, undefined, undefined, undefined>({
+    const parts = subOperationParts<
+        Return, SubEntryTransactionFlag, ParamsSchema, DataSchema, undefined, undefined, undefined, undefined
+    >({
+        transaction,
         operation: () => operation,
         paramsSchema: paramsSchema !== undefined ? () => paramsSchema : undefined,
         dataSchema: dataSchema !== undefined ? () => dataSchema : undefined,

@@ -82,6 +82,9 @@ export function createFormStore(
 
         value: readValue,
 
+        /** A value as the form last saved it, or started from before a save, which a submit's own typing does not touch. */
+        savedValue: (path: string) => readPath(starting, path),
+
         setValue: (path: string, value: unknown) => {
             write(path, value)
             change(path)
@@ -465,7 +468,7 @@ export type Autosave = {
     save: (values: FormValues) => Promise<ErrorMessage[]>,
 }
 
-type SubmitState = 'idle' | 'pending' | 'succeeded'
+export type SubmitState = 'idle' | 'pending' | 'succeeded'
 
 type Listener = () => void
 

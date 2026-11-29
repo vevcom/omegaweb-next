@@ -52,7 +52,9 @@ const capabilities = defineCapabilities(contract, {
 export const [NoteSubmitter, NoteField] = Form.Submitter({ capability: capabilities.saveNote })
 export const [CountSubmitter, CountField] = Form.Submitter({ capability: capabilities.saveCount })
 export const [DestroyNoteSubmitter] = Form.Submitter({ capability: capabilities.destroyNote })
-export const [EventSubmitter, EventField, EventShow] = Form.Submitter({ capability: capabilities.saveEvent })
+export const [EventSubmitter, EventField, EventShow, , useEventValue] = Form.Submitter({
+    capability: capabilities.saveEvent,
+})
 
 export const taken = <NoteSubmitter
     submitText="Lagre"
@@ -161,3 +163,17 @@ export const refusedToShow = <>
     {/* @ts-expect-error The field of another form's schema. */}
     <EventShow field="count" is={2}>To</EventShow>
 </>
+
+/** A value as it was last saved is typed as the value as it changes. */
+export function useReadValues() {
+    const name: string | undefined = useEventValue('name')
+    const savedName: string | undefined = useEventValue('name', { saved: true })
+    const savedEnd: Date | null | undefined = useEventValue('end', { saved: true })
+    // @ts-expect-error The saved value of a key that takes a date is no string.
+    const savedStart: string | undefined = useEventValue('start', { saved: true })
+    // @ts-expect-error A name the schema lacks.
+    useEventValue('nme', { saved: true })
+    // @ts-expect-error An option the hook does not take.
+    useEventValue('name', { sent: true })
+    return { name, savedName, savedEnd, savedStart }
+}

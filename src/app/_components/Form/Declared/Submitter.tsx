@@ -140,6 +140,7 @@ export function makeForm<
             defaultValues,
             autosave,
             saveBar,
+            submitButton = true,
             className,
             children,
         } = props
@@ -216,7 +217,7 @@ export function makeForm<
             if (navigateTo) setTimeout(() => push(navigateTo), SUCCESS_FEEDBACK_TIME)
         }
 
-        const submitButton = <SubmitButton
+        const ownButton = <SubmitButton
             color={submitColor}
             confirmation={confirmation}
             success={submitState === 'succeeded'}
@@ -242,7 +243,7 @@ export function makeForm<
                     {autosave && generalErrors.length > 0 && (
                         <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>
                     )}
-                    {!autosave && !saveBar && submitButton}
+                    {!autosave && !saveBar && submitButton && ownButton}
                     {saveBar && <div className="
                         sticky -bottom-1 z-2 flex items-start justify-between gap-3 mt-auto pt-3 pb-1 border-t
                         border-base-300 bg-base-100
@@ -254,7 +255,7 @@ export function makeForm<
                             {unsaved && <Button type="button" color="neutral" className="m-0" onClick={store.discard}>
                                 Forkast
                             </Button>}
-                            {submitButton}
+                            {submitButton && ownButton}
                         </div>
                     </div>}
                 </form>
@@ -304,6 +305,8 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & {
      * discard it. The form takes no input while a save and its refresh are under way.
      */
     saveBar?: boolean,
+    /** False leaves the form's own button out, for a `Form.SubmitButton` placed among the children. */
+    submitButton?: boolean,
     className?: string,
     children?: ReactNode,
 }
