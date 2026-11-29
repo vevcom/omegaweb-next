@@ -990,7 +990,7 @@ type EntryImplementation<
  * Required when the rule needs data, and refused when it needs none. It may give more than the
  * rule needs, as a read of everything a service's rules ask about does, but never a session.
  */
-type AuthorizerDataConfig<
+export type AuthorizerDataConfig<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     EntryRule extends Rule,

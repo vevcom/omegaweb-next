@@ -1,4 +1,4 @@
-import { isOwnMailAddress } from '@/services/mail/constants'
+import { isOwnMailAddress } from '@/services/mail/domains'
 import { z } from 'zod'
 
 const validAddress = z.string().email().min(2).max(50)

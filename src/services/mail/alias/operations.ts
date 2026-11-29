@@ -1,7 +1,8 @@
 import '@ow-server-only'
 import { mailAliasAuth } from './auth'
 import { mailAliasSchemas } from './schemas'
-import { defineOperation } from '@/services/serviceOperation'
+import { mailAliasContract } from './contract'
+import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { implementVisibilityOperations } from '@/services/visibility/implement'
 import { mailTraversalOperations } from '@/services/mail/traversal/operations'
@@ -27,27 +28,27 @@ const visibility = implementVisibilityOperations({
     emptyMeans: 'REFUSED',
 })
 
+const aliasOwners = {
+    authorizerData: async ({ implementationParams, prisma }: {
+        implementationParams: { id: number },
+        prisma: PrismaPossibleTransaction<false>,
+    }) => ({
+        visibility: await visibility.internal.readMatrix.internalCall({ prisma, params: implementationParams }),
+    }),
+}
+
 /**
  * The address of an alias, see mail/address. It is moved by an owner who may also create aliases,
  * and whether its mail is forwarded is the owners' to decide.
  */
-export const aliasMailAddressOperations = implementMailAddressOperations({
-    implementationParamsSchema: mailAliasSchemas.params.mailAddress,
-    authorizers: {
-        read: async ({ implementationParams, prisma }) => mailAliasAuth.readMailAddress.data({
-            visibility: await visibility.internal.readMatrix.internalCall({ prisma, params: implementationParams }),
-        }),
-        update: async ({ implementationParams, prisma }) => mailAliasAuth.updateMailAddress.data({
-            visibility: await visibility.internal.readMatrix.internalCall({ prisma, params: implementationParams }),
-        }),
-        updateForwarding: async ({ implementationParams, prisma }) => mailAliasAuth.updateMailAddressForwarding.data({
-            visibility: await visibility.internal.readMatrix.internalCall({ prisma, params: implementationParams }),
-        }),
-    },
+export const aliasMailAddressOperations = implementMailAddressOperations(mailAliasContract.mailAddress, {
     readMailAddress: async ({ prisma, implementationParams }) => (await prisma.mailAlias.findUniqueOrThrow({
         where: { id: implementationParams.id },
         select: { mailAddress: true },
     })).mailAddress,
+    read: aliasOwners,
+    update: aliasOwners,
+    updateForwarding: aliasOwners,
 })
 
 export const aliasOperations = {

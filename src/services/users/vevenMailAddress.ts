@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { userAuth } from './auth'
+import { userContract } from './contract'
 import { userSchemas } from './schemas'
 import { userPartitions } from './constants'
 import { implementMailAddressOperations } from '@/services/mail/address/implement'
@@ -49,18 +49,18 @@ export function defaultVevenMailAddressLocalPartAt(user: { id: number, username:
     return attempt === 0 ? localPart : `${localPart}${attempt + 1}`
 }
 
-const implemented = implementMailAddressOperations({
-    implementationParamsSchema: userSchemas.params.vevenMailAddress,
-    authorizers: {
-        read: ({ implementationParams }) => userAuth.readVevenMailAddress.data({ userId: implementationParams.userId }),
-        update: () => userAuth.updateVevenMailAddress,
-        updateForwarding: ({ implementationParams }) =>
-            userAuth.updateVevenMailAddressForwarding.data({ userId: implementationParams.userId }),
-    },
+const ownUser = ({ implementationParams }: { implementationParams: { userId: number } }) => ({
+    userId: implementationParams.userId,
+})
+
+const implemented = implementMailAddressOperations(userContract.vevenMailAddress, {
     readMailAddress: async ({ prisma, implementationParams }) => (await prisma.user.findUniqueOrThrow({
         where: { id: implementationParams.userId, ...userPartitions.unarchived },
         select: { mailAddress: true },
     })).mailAddress,
+    read: { authorizerData: ownUser },
+    update: {},
+    updateForwarding: { authorizerData: ownUser },
 })
 
 /**
