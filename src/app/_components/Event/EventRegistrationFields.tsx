@@ -2,313 +2,195 @@
 import AdminSection from './AdminSection'
 import { eventQuotaVisibility } from './eventVisibility'
 import EventQuotaBar from './EventQuotaBar'
-import { useEventVariantsField } from './EventVariantsField'
-import { hasRegistrants, newQuotaDraft, newVariantDraft } from '@/services/events/setupDraft'
+import { hasRegistrants, shapeOf } from './EventSetupKinds'
+import { EventSetupField, EventSetupList, EventSetupShow, useEventSetupValue } from './eventSetupSubmitters'
+import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
+import { Form } from '@/components/Form/Declared/Form'
 import Button from '@/components/UI/Button'
-import DateInput from '@/components/UI/DateInput'
-import NumberInput from '@/components/UI/NumberInput'
-import OptionCards from '@/components/UI/OptionCards'
-import ReorderableList from '@/components/UI/ReorderableList'
-import TextInput from '@/components/UI/TextInput'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
-import type { QuotaDraft, VariantDraft } from '@/services/events/setupDraft'
-import type { ReactNode } from 'react'
+import type { RegistrationCounts } from './EventSetupKinds'
 
 const flowStepClassName = 'm-0 py-1 pl-3 text-s text-base-content/80'
 
-function VariantDescription({ variant, onChange }: {
-    variant: VariantDraft,
-    onChange: (changes: Partial<VariantDraft>) => void,
-}) {
-    return <TextInput
-        label="Kort info over påmeldingen, for eksempel når de skal møte"
-        maxLength={120}
-        value={variant.description ?? ''}
-        onChange={event => onChange({ description: event.target.value })}
-        className="max-w-none! mt-0!"
-    />
-}
-
-function QuotaRow({ quota, index, several, handle, onChange, onRemove }: {
-    quota: QuotaDraft,
-    index: number,
-    several: boolean,
-    /** Where the quota is dragged from to change the order quotas fill in. */
-    handle: ReactNode,
-    onChange: (changes: Partial<QuotaDraft>) => void,
-    onRemove: () => void,
-}) {
-    const [editingWho, setEditingWho] = useState(false)
-    const places = quota.places ?? 0
-    const over = quota.places === undefined ? 0 : quota.numOfRegistrations - quota.places
-
-    return <section className="flex flex-col gap-2 p-3 rounded-inner bg-base-100">
-        <div className="flex flex-wrap items-center gap-2">
-            {several && handle}
-            {several && <span className="
-                grid place-items-center size-6 shrink-0 rounded-full bg-primary text-primary-content text-s font-bold
-            ">{index + 1}</span>}
-            {several
-                ? <TextInput
-                    label="Navn på kvoten"
-                    value={quota.name}
-                    onChange={event => onChange({ name: event.target.value })}
-                    className="flex-1 min-w-40 max-w-none! mt-0!"
-                />
-                : <span className="flex-1">Antall plasser</span>}
-            <NumberInput
-                label="Plasser"
-                min={0}
-                value={quota.places ?? ''}
-                onChange={event => onChange({
-                    places: event.target.value === '' ? undefined : Number(event.target.value),
-                })}
-                className="w-28! mt-0!"
-            />
-        </div>
-        <EventQuotaBar taken={quota.numOfRegistrations} places={places} />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-s">
-            <span className="text-base-content/80">
-                {quota.numOfRegistrations} påmeldt.{' '}
-                <eventQuotaVisibility.Description visibility={{ requirements: quota.visibilityRequirements }} />
-            </span>
-            <div className="flex items-center gap-3">
-                <Button
-                    type="button"
-                    variant="text"
-                    aria-expanded={editingWho}
-                    onClick={() => setEditingWho(!editingWho)}
-                >
-                    {editingWho ? 'Lukk' : 'Endre hvem'}
-                </Button>
-                {several && <Button
-                    type="button"
-                    variant="text"
-                    color="error"
-                    aria-label="Fjern kvoten"
-                    title={quota.numOfRegistrations > 0 ? 'Kvoten har påmeldte' : undefined}
-                    disabled={quota.numOfRegistrations > 0}
-                    onClick={onRemove}
-                >
-                    Fjern
-                </Button>}
-            </div>
-        </div>
-        {over > 0 && <p className="m-0 text-s text-warning">
-            Når du lagrer, flyttes {over} til neste kvote de kan melde seg på, eller til ventelisten.
-        </p>}
-        {editingWho && <eventQuotaVisibility.Field
-            requirements={quota.visibilityRequirements}
-            onChange={visibilityRequirements => onChange({ visibilityRequirements })}
-        />}
-    </section>
-}
-
-/** The order places are given out in, from the first quota down to the waiting list. Dragging a quota changes it. */
-function QuotaFlow({ variant, waitingList, addLabel, onChange }: {
-    variant: VariantDraft,
-    waitingList: boolean,
-    /** What offers another quota, left out where the buttons at the top do it. */
-    addLabel?: string,
-    onChange: (changes: Partial<VariantDraft>) => void,
-}) {
-    const several = variant.quotas.length > 1
-    const changeQuota = (key: number, changes: Partial<QuotaDraft>) => onChange({
-        quotas: variant.quotas.map(quota => (quota.key === key ? { ...quota, ...changes } : quota)),
-    })
-
-    return <div className="flex flex-col gap-3">
-        <div>
-            <ReorderableList
-                items={variant.quotas}
-                getId={quota => quota.key}
-                onReorder={keys => onChange({
-                    quotas: keys.flatMap(key => variant.quotas.filter(quota => quota.key === key)),
-                })}
-                renderItem={(quota, { handle, index }) => <>
-                    {index > 0 && <p className={flowStepClassName}>↓ Fylles deretter</p>}
-                    <QuotaRow
-                        quota={quota}
-                        index={index}
-                        several={several}
-                        handle={handle}
-                        onChange={changes => changeQuota(quota.key, changes)}
-                        onRemove={() => onChange({ quotas: variant.quotas.filter(other => other.key !== quota.key) })}
-                    />
-                </>}
-            />
-            {waitingList && <>
-                <p className={flowStepClassName}>↓ Når alt er fullt</p>
-                <div className="flex items-center justify-between gap-2 p-3 rounded-inner bg-base-100">
-                    <h4 className="m-0">Venteliste</h4>
-                    <span className="tabular-nums">{variant.numOnWaitingList} venter</span>
-                </div>
-            </>}
-        </div>
-        {addLabel && <Button
-            type="button"
-            color="neutral"
-            onClick={() => onChange({
-                quotas: [...variant.quotas, newQuotaDraft(`Kvote ${variant.quotas.length + 1}`, variant.quotas)],
-            })}
-            className="self-start w-auto! m-0!"
-        >
-            <FontAwesomeIcon icon={faPlus} /> {addLabel}
-        </Button>}
-    </div>
-}
-
-function RegistrationPeriod({ variant, onChange }: {
-    variant: VariantDraft,
-    onChange: (changes: Partial<VariantDraft>) => void,
-}) {
-    return <div className="
-        grid grid-cols-2 gap-x-4
-        max-mobile:grid-cols-1
-    ">
-        <DateInput
-            label="Påmelding åpner"
-            includeTime
-            required
-            defaultValue={variant.registrationStart ?? undefined}
-            onChange={event => {
-                onChange({ registrationStart: event.target.value ? new Date(event.target.value) : null })
-            }}
-        />
-        <DateInput
-            label="Påmelding stenger"
-            includeTime
-            required
-            defaultValue={variant.registrationEnd ?? undefined}
-            onChange={event => {
-                onChange({ registrationEnd: event.target.value ? new Date(event.target.value) : null })
-            }}
-        />
-    </div>
-}
-
-type Shape = 'NONE' | 'SHARED' | 'QUOTAS' | 'VARIANTS'
-
-const shapes: { value: Shape, title: string, hint: string }[] = [
-    { value: 'NONE', title: 'Ingen påmelding', hint: 'Folk bare møter opp' },
-    { value: 'SHARED', title: 'Felles plasser', hint: 'Alle i samme kø' },
-    { value: 'QUOTAS', title: 'Kvoter', hint: 'Plasser holdes av til ulike grupper' },
-    { value: 'VARIANTS', title: 'Varianter', hint: 'Folk velger, for eksempel med eller uten VIP' },
-]
-
-function shapeOf(variants: VariantDraft[]): Shape {
-    if (variants.length === 0) return 'NONE'
-    if (variants.length > 1) return 'VARIANTS'
-    return variants[0].quotas.length > 1 ? 'QUOTAS' : 'SHARED'
-}
-
-/** Why the event cannot go to the shape from here, since it would take someone's place. */
-function blockedReason(shape: Shape, variants: VariantDraft[]) {
-    if (shape === shapeOf(variants) || shape === 'VARIANTS') return null
-    if (shape === 'NONE') return variants.some(hasRegistrants) ? 'Noen er påmeldt' : null
-    if (variants.slice(1).some(hasRegistrants)) return 'Noen er påmeldt en annen variant'
-    const otherQuotas = variants[0]?.quotas.slice(1) ?? []
-    if (shape === 'SHARED' && otherQuotas.some(quota => quota.numOfRegistrations > 0)) {
-        return 'Noen er påmeldt en annen kvote'
-    }
-    return null
-}
-
-function variantsInShape(shape: Shape, variants: VariantDraft[], eventStart: Date): VariantDraft[] {
-    if (shape === 'NONE') return []
-    const first = variants.at(0) ?? newVariantDraft(shape === 'VARIANTS' ? 'Variant 1' : 'Påmelding', eventStart, [])
-    if (shape === 'VARIANTS') {
-        return variants.length > 1 ? variants : [first, newVariantDraft('Variant 2', eventStart, [first], first)]
-    }
-    // A variant can be saved without quotas, though the form never leaves one so.
-    const firstQuota = first.quotas.at(0) ?? newQuotaDraft('Påmelding', first.quotas)
-    if (shape === 'SHARED') {
-        const places = first.quotas.some(quota => quota.places === undefined)
-            ? undefined
-            : first.quotas.reduce((sum, quota) => sum + (quota.places ?? 0), 0)
-        return [{ ...first, quotas: [{ ...firstQuota, places }] }]
-    }
-    if (first.quotas.length > 1) return [first]
-    return [{
-        ...first,
-        quotas: [{ ...firstQuota, name: 'Kvote 1' }, newQuotaDraft('Kvote 2', [firstQuota])],
-    }]
-}
-
 /**
- * Where the variants and quotas of an event are edited, in the `EventVariantsField` around the
- * form. Nothing here is saved until the form is, so the buttons at the top only change what the
- * form will send.
+ * Where the variants and quotas of an event are edited. Nothing here is saved until the form is,
+ * so the cards at the top only change what the form will send.
  */
-export default function EventRegistrationFields({ waitingList, eventStart }: {
-    waitingList: boolean,
+export default function EventRegistrationFields({ eventStart, counts }: {
     eventStart: Date,
+    counts: RegistrationCounts,
 }) {
-    const { variants, setVariants, changeVariant } = useEventVariantsField()
-    const current = shapeOf(variants)
+    const variants = useEventSetupValue('variants') ?? []
+    const shape = shapeOf(variants)
 
     return <div className="flex flex-col gap-4 min-w-0 pb-4">
-        <OptionCards
-            options={shapes.map(shape => ({ ...shape, blocked: blockedReason(shape.value, variants) }))}
-            value={current}
-            onChange={shape => setVariants(variantsInShape(shape, variants, eventStart))}
+        <EventSetupField
+            kind="registrationShape"
+            name="variants"
+            label="Påmelding"
+            eventStart={eventStart}
+            counts={counts}
         />
 
-        {current === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}
+        {shape === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}
 
-        {variants.length === 1 && <AdminSection>
-            <RegistrationPeriod variant={variants[0]} onChange={changes => changeVariant(variants[0].key, changes)} />
-            <VariantDescription variant={variants[0]} onChange={changes => changeVariant(variants[0].key, changes)} />
-            <QuotaFlow
-                variant={variants[0]}
-                waitingList={waitingList}
-                addLabel={current === 'QUOTAS' ? 'Legg til kvote' : undefined}
-                onChange={changes => changeVariant(variants[0].key, changes)}
-            />
-        </AdminSection>}
+        <EventSetupList
+            name="variants"
+            namedBy="name"
+            className="flex flex-col gap-4"
+            addText={variants.length > 1 ? 'Legg til variant' : undefined}
+            newRow={newVariantSetup(`Variant ${variants.length + 1}`, eventStart, variants.at(0))}
+        >
+            <VariantRegistration counts={counts} quotasAdded={shape === 'QUOTAS'} />
+        </EventSetupList>
+    </div>
+}
 
-        {variants.length > 1 && <>
-            {variants.map(variant => <AdminSection key={variant.key}>
-                <div className="flex items-center gap-2">
-                    <TextInput
-                        label="Navn på varianten"
-                        value={variant.name}
-                        onChange={event => changeVariant(variant.key, { name: event.target.value })}
-                        className="flex-1 max-w-none! mt-0!"
+/** A variant's name, its period and its quotas. Its name is asked for only where there are several. */
+function VariantRegistration({ counts, quotasAdded }: {
+    counts: RegistrationCounts,
+    /** Whether a single variant offers to add quotas, which it does once it has been split into quotas. */
+    quotasAdded: boolean,
+}) {
+    const { count, remove } = Form.useRow()
+    const id = useEventSetupValue('variants.id')
+    const quotas = useEventSetupValue('variants.quotas') ?? []
+    const several = count > 1
+    const registered = hasRegistrants(id, counts)
+    const waiting = id === undefined ? 0 : counts.variants[id]?.waiting ?? 0
+    let addLabel = quotasAdded ? 'Legg til kvote' : undefined
+    if (several) addLabel = quotas.length > 1 ? 'Legg til kvote' : 'Del varianten i kvoter'
+
+    return <AdminSection>
+        {several && <div className="flex items-center gap-2">
+            <div className="flex-1">
+                <EventSetupField
+                    kind="string"
+                    name="variants.name"
+                    label="Navn på varianten"
+                    className="max-w-none! mt-0!"
+                />
+            </div>
+            <Button
+                type="button"
+                variant="text"
+                color="error"
+                title={registered ? 'Varianten har påmeldte' : undefined}
+                disabled={registered}
+                onClick={remove}
+            >
+                Fjern varianten
+            </Button>
+        </div>}
+        <div className="
+            grid grid-cols-2 gap-x-4
+            max-mobile:grid-cols-1
+        ">
+            <EventSetupField kind="date" name="variants.registrationStart" label="Påmelding åpner" includeTime required />
+            <EventSetupField kind="date" name="variants.registrationEnd" label="Påmelding stenger" includeTime required />
+        </div>
+        <EventSetupField
+            kind="string"
+            name="variants.description"
+            label="Kort info over påmeldingen, for eksempel når de skal møte"
+            maxLength={120}
+            className="max-w-none! mt-0!"
+        />
+        {/* The order places are given out in, from the first quota down to the waiting list. A quota is dragged. */}
+        <div className="flex flex-col gap-3">
+            <EventSetupList
+                name="variants.quotas"
+                reorderable
+                addText={addLabel}
+                newRow={newQuotaSetup(`Kvote ${quotas.length + 1}`)}
+                after={<EventSetupShow field="waitingList" is={true}>
+                    <p className={flowStepClassName}>↓ Når alt er fullt</p>
+                    <div className="flex items-center justify-between gap-2 p-3 rounded-inner bg-base-100">
+                        <h4 className="m-0">Venteliste</h4>
+                        <span className="tabular-nums">{waiting} venter</span>
+                    </div>
+                </EventSetupShow>}
+            >
+                <QuotaRow counts={counts} />
+            </EventSetupList>
+        </div>
+    </AdminSection>
+}
+
+function QuotaRow({ counts }: { counts: RegistrationCounts }) {
+    const { index, count, remove, handle } = Form.useRow()
+    const id = useEventSetupValue('variants.quotas.id')
+    const places = useEventSetupValue('variants.quotas.places')
+    const requirements = useEventSetupValue('variants.quotas.visibilityRequirements') ?? []
+    const [editingWho, setEditingWho] = useState(false)
+    const registrations = id === undefined ? 0 : counts.quotas[id] ?? 0
+    const several = count > 1
+    const over = places === undefined ? 0 : registrations - places
+
+    return <>
+        {index > 0 && <p className={flowStepClassName}>↓ Fylles deretter</p>}
+        <section className="flex flex-col gap-2 p-3 rounded-inner bg-base-100">
+            <div className="flex flex-wrap items-center gap-2">
+                {several && handle}
+                {several && <span className="
+                    grid place-items-center size-6 shrink-0 rounded-full bg-primary text-primary-content text-s font-bold
+                ">{index + 1}</span>}
+                {several
+                    ? <div className="flex-1 min-w-40">
+                        <EventSetupField
+                            kind="string"
+                            name="variants.quotas.name"
+                            label="Navn på kvoten"
+                            className="max-w-none! mt-0!"
+                        />
+                    </div>
+                    : <span className="flex-1">Antall plasser</span>}
+                <div className="w-28">
+                    <EventSetupField
+                        kind="number"
+                        name="variants.quotas.places"
+                        label="Plasser"
+                        min={0}
+                        className="w-28! mt-0!"
                     />
+                </div>
+            </div>
+            <EventQuotaBar taken={registrations} places={places ?? 0} />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-s">
+                <span className="text-base-content/80">
+                    {registrations} påmeldt.{' '}
+                    <eventQuotaVisibility.Description visibility={{ requirements }} />
+                </span>
+                <div className="flex items-center gap-3">
                     <Button
                         type="button"
                         variant="text"
-                        color="error"
-                        title={hasRegistrants(variant) ? 'Varianten har påmeldte' : undefined}
-                        disabled={hasRegistrants(variant)}
-                        onClick={() => setVariants(variants.filter(other => other.key !== variant.key))}
+                        aria-expanded={editingWho}
+                        onClick={() => setEditingWho(!editingWho)}
                     >
-                        Fjern varianten
+                        {editingWho ? 'Lukk' : 'Endre hvem'}
                     </Button>
+                    {several && <Button
+                        type="button"
+                        variant="text"
+                        color="error"
+                        aria-label="Fjern kvoten"
+                        title={registrations > 0 ? 'Kvoten har påmeldte' : undefined}
+                        disabled={registrations > 0}
+                        onClick={remove}
+                    >
+                        Fjern
+                    </Button>}
                 </div>
-                <RegistrationPeriod variant={variant} onChange={changes => changeVariant(variant.key, changes)} />
-                <VariantDescription variant={variant} onChange={changes => changeVariant(variant.key, changes)} />
-                <QuotaFlow
-                    variant={variant}
-                    waitingList={waitingList}
-                    addLabel={variant.quotas.length > 1 ? 'Legg til kvote' : 'Del varianten i kvoter'}
-                    onChange={changes => changeVariant(variant.key, changes)}
-                />
-            </AdminSection>)}
-            <Button
-                type="button"
-                color="neutral"
-                onClick={() => setVariants([
-                    ...variants,
-                    newVariantDraft(`Variant ${variants.length + 1}`, eventStart, variants, variants[0]),
-                ])}
-                className="self-start w-auto! m-0!"
-            >
-                <FontAwesomeIcon icon={faPlus} /> Legg til variant
-            </Button>
-        </>}
-    </div>
+            </div>
+            {over > 0 && <p className="m-0 text-s text-warning">
+                Når du lagrer, flyttes {over} til neste kvote de kan melde seg på, eller til ventelisten.
+            </p>}
+            {editingWho && <EventSetupField
+                kind="quotaVisibility"
+                name="variants.quotas.visibilityRequirements"
+                label="Hvem kan melde seg på"
+            />}
+        </section>
+    </>
 }

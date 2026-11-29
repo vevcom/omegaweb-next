@@ -1,13 +1,8 @@
-import {
-    eventSetupFromForm,
-    newQuotaDraft,
-    newVariantDraft,
-    toVariantDrafts,
-    variantsFromForm,
-    variantsToPost,
-} from '@/services/events/setupDraft'
+import { eventSetupOf, newQuotaSetup, newVariantSetup, variantSetupsOf } from '@/services/events/setupDraft'
 import { eventSetupChecks } from '@/services/events/publishProblems'
-import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventOperations } from '@/services/events/operations'
+import { parseData } from '@/services/parseData'
 import { activeMembersOf } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { EventVariantExpanded } from '@/services/events/variants/types'
@@ -15,7 +10,7 @@ import type { EventVariantExpanded } from '@/services/events/variants/types'
 const opens = new Date('2026-11-20T10:00:00.000Z')
 const closes = new Date('2026-11-25T10:00:00.000Z')
 
-/** A saved variant as the event's page reads it, in what the drafts take from it. */
+/** A saved variant as the event's page reads it, in what the form takes from it. */
 const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
     id,
     order: 0,
@@ -43,12 +38,6 @@ const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
     })),
 })
 
-const formOf = (fields: Record<string, string>) => {
-    const values = new FormData()
-    Object.entries(fields).forEach(([name, value]) => values.set(name, value))
-    return values
-}
-
 const asSaved = {
     eventStart: new Date(0),
     eventEnd: new Date(0),
@@ -57,105 +46,107 @@ const asSaved = {
     adminVisibility: { requirements: [] },
 }
 
-describe('the drafts of the setup form', () => {
-    test('are posted as the fields the save takes, with the price in kroner', () => {
-        const [posted] = variantsToPost(toVariantDrafts([saved(7, [3])]))
+const clientSchema = eventCapabilities.saveSetup.data
 
-        expect(Object.keys(posted)).toEqual([
-            'id', 'name', 'description', 'registrationStart', 'registrationEnd', 'takesPayment', 'price', 'paymentStart',
-            'paymentEnd', 'requeueUnpaidRegistrations', 'quotas',
+describe('the values of the setup form', () => {
+    test('are parsed the same in the browser and by the operation', () => {
+        const values = {
+            name: 'Julebord',
+            eventStart: opens,
+            eventEnd: closes,
+            hostedByCommitteeId: null,
+            tagIds: [2],
+            waitingList: true,
+            variants: variantSetupsOf([saved(7, [3, 4])]),
+            ledgerAccountSelection: null,
+            basedOnUpdatedAt: opens,
+        }
+
+        const inBrowser = parseData(clientSchema, values)
+        expect(parsedByOperation(values)).toEqual(inBrowser)
+        expect(inBrowser.data).toMatchObject({ ledgerAccountSelection: undefined, variants: [{ id: 7, price: 15000 }] })
+    })
+
+    test('refuse a row at the path of its field, in the browser and by the operation', () => {
+        const [variant] = variantSetupsOf([saved(7, [3])])
+        const values = { variants: [{ ...variant, quotas: [{ ...variant.quotas[0], places: undefined }] }] }
+
+        const issuesOf = (result: ReturnType<typeof parseData>) => result.error?.issues.map(issue => [
+            issue.path.join('.'), issue.message,
         ])
-        expect(Object.keys(posted.quotas[0])).toEqual(['id', 'name', 'places', 'visibilityRequirements'])
-        expect(posted.price).toBe(150)
+        expect(issuesOf(parseData(clientSchema, values)))
+            .toEqual([['variants.0.quotas.0.places', 'Antall plasser må fylles ut']])
+        expect(issuesOf(parsedByOperation(values))).toEqual(issuesOf(parseData(clientSchema, values)))
     })
 
-    test('are taken by the schema of the save once they have been through the form', () => {
-        const posted: unknown = JSON.parse(JSON.stringify(variantsToPost(toVariantDrafts([saved(7, [3, 4])]))))
+    test('start from a saved variant with its price in kroner, and offer its registration period to pay in', () => {
+        const [paid] = variantSetupsOf([saved(7, [3])])
+        expect(paid).toMatchObject({ id: 7, price: 150, paymentStart: opens, paymentEnd: undefined })
+        expect(paid.quotas).toEqual([{
+            id: 3, name: 'Kvote 3', places: 5, visibilityRequirements: [{ conditions: [activeMembersOf(4)] }],
+        }])
 
-        const parsed = eventVariantSetupFormSchema.parse(posted)
-        expect(parsed[0]).toMatchObject({ id: 7, price: 15000, registrationStart: opens })
-        expect(parsed[0].quotas.map(quota => quota.id)).toEqual([3, 4])
+        const [unpaid] = variantSetupsOf([{ ...saved(8, [3]), takesPayment: false, price: null, paymentStart: null }])
+        expect(unpaid).toMatchObject({ price: undefined, paymentStart: opens, paymentEnd: closes })
     })
 
-    test('post an emptied date as an empty one, which the save refuses and the checks ask for', () => {
-        const [draft] = toVariantDrafts([saved(7, [3])])
-        const [posted] = variantsToPost([{ ...draft, registrationEnd: null, paymentStart: null }])
-        expect(posted).toMatchObject({ registrationEnd: '', paymentStart: '' })
-
-        const result = eventVariantSetupFormSchema.safeParse(JSON.parse(JSON.stringify([posted])))
-        expect(result.success).toBe(false)
-        expect(result.error?.issues.map(issue => issue.path.join('.'))).toEqual(['0.registrationEnd', '0.paymentStart'])
-
-        const values = new FormData()
-        values.set('variants', JSON.stringify([posted]))
-        expect(variantsFromForm(values)[0]).toMatchObject({
-            registrationStart: opens, registrationEnd: null, paymentStart: null,
+    test('save a variant that takes no payment without a price or a payment period', () => {
+        const [unpaid] = variantSetupsOf([{ ...saved(8, [3]), takesPayment: false }])
+        expect(parseData(clientSchema, { variants: [unpaid] }).data?.variants?.[0]).toMatchObject({
+            takesPayment: false, price: undefined, paymentStart: undefined, paymentEnd: undefined,
         })
     })
 
-    test('post emptied places as none, which the save refuses and the checks count as no places', () => {
-        const [draft] = toVariantDrafts([saved(7, [3])])
-        const posted = variantsToPost([{ ...draft, quotas: [{ ...draft.quotas[0], places: undefined }] }])
-        const values = formOf({ variants: JSON.stringify(posted) })
+    test('give a new variant the period of the one it is made like, and its first quota\'s requirements', () => {
+        const [like] = variantSetupsOf([saved(7, [3])])
+        const added = newVariantSetup('Ny', closes, like)
 
-        const result = eventVariantSetupFormSchema.safeParse(JSON.parse(JSON.stringify(posted)))
-        expect(result.error?.issues.map(issue => issue.path.join('.'))).toEqual(['0.quotas.0.places'])
-        expect(result.error?.issues[0].message).toBe('Antall plasser må fylles ut')
-
-        expect(eventSetupChecks(eventSetupFromForm(values, asSaved)).map(check => check.message))
-            .toContain('Ingen plasser er satt.')
-    })
-
-    test('get keys of their own, below those of their siblings and of anything saved', () => {
-        const drafts = toVariantDrafts([saved(7, [3])])
-        const first = newVariantDraft('Ny', closes, drafts)
-        const second = newVariantDraft('Enda en', closes, [...drafts, first], first)
-
-        expect([drafts[0].key, first.key, second.key]).toEqual([7, -1, -2])
-        expect(newQuotaDraft('Ny kvote', drafts[0].quotas).key).toBe(-1)
-        expect(second.registrationStart).toEqual(first.registrationStart)
+        expect(added).toMatchObject({ registrationStart: opens, registrationEnd: closes, takesPayment: false })
+        expect(added.quotas).toEqual([newQuotaSetup('Påmelding', [{ conditions: [activeMembersOf(4)] }])])
     })
 })
 
-describe('the setup read from what the form would post', () => {
-    const variants = JSON.stringify(variantsToPost(toVariantDrafts([saved(7, [3])])))
-
-    test('has the variants with their dates as dates', () => {
-        const [variant] = variantsFromForm(formOf({ variants }))
-
-        expect(variant.registrationStart).toEqual(opens)
-        expect(variant.paymentStart).toEqual(opens)
-        expect(variant.quotas).toMatchObject([{ name: 'Kvote 3', places: 5 }])
-        expect(variantsFromForm(new FormData())).toEqual([])
-    })
-
-    test('reads each field the way it is posted', () => {
-        const setup = eventSetupFromForm(formOf({
+describe('the setup read from the values of the form', () => {
+    test('reads what the checks take', () => {
+        const setup = eventSetupOf({
             location: 'Lophtet',
-            eventStart: '2026-11-24T10:00',
-            eventEnd: '2026-11-24T12:00',
+            eventStart: opens,
+            eventEnd: closes,
             canBeViewedBy: 'CAN_REGISTER',
-            ledgerAccountSelection: '12',
-            adminRequirements: JSON.stringify([{ conditions: [activeMembersOf(1)] }]),
-            variants,
-        }), asSaved)
+            ledgerAccountSelection: 12,
+            adminRequirements: [{ conditions: [activeMembersOf(1)] }],
+            variants: variantSetupsOf([saved(7, [3])]),
+        }, asSaved)
 
         expect(setup).toMatchObject({
             location: 'Lophtet',
-            eventStart: new Date('2026-11-24T10:00:00.000Z'),
-            eventEnd: new Date('2026-11-24T12:00:00.000Z'),
+            eventStart: opens,
             canBeViewedBy: 'CAN_REGISTER',
             ledgerAccount: { id: 12 },
             adminVisibility: { requirements: [{ conditions: [activeMembersOf(1)] }] },
         })
-        expect(setup.variants).toHaveLength(1)
+        expect(setup.variants).toMatchObject([{ registrationStart: opens, paymentEnd: null, quotas: [{ places: 5 }] }])
     })
 
-    test('falls back on the event as it is saved for what the form has no field for', () => {
-        expect(eventSetupFromForm(new FormData(), asSaved)).toEqual({ ...asSaved, location: null, variants: [] })
-        expect(eventSetupFromForm(formOf({ canBeViewedBy: 'NOE ANNET', ledgerAccountSelection: 'NULL' }), asSaved))
+    test('falls back on the event as it is saved for what the form has no value for', () => {
+        expect(eventSetupOf({}, asSaved)).toEqual({ ...asSaved, location: null, variants: [] })
+        expect(eventSetupOf({ canBeViewedBy: 'NOE ANNET', ledgerAccountSelection: null }, asSaved))
             .toMatchObject({ canBeViewedBy: 'ALL', ledgerAccount: null })
-        expect(eventSetupFromForm(formOf({ ledgerAccountSelection: '12' }), { ...asSaved, ledgerAccount: { id: 5 } }))
+        expect(eventSetupOf({ ledgerAccountSelection: 12 }, { ...asSaved, ledgerAccount: { id: 5 } }))
             .toMatchObject({ ledgerAccount: { id: 5 } })
     })
+
+    test('counts emptied places as no places', () => {
+        const [variant] = variantSetupsOf([saved(7, [3])])
+        const variants = [{ ...variant, quotas: [{ ...variant.quotas[0], places: undefined }] }]
+
+        expect(eventSetupChecks(eventSetupOf({ variants }, asSaved)).map(check => check.message))
+            .toContain('Ingen plasser er satt.')
+    })
 })
+
+function parsedByOperation(values: unknown) {
+    const schema = eventOperations.saveSetup.dataSchema
+    if (!schema) throw new Error('The save of the setup takes data.')
+    return parseData(schema, values)
+}

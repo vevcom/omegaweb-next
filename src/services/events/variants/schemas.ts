@@ -52,6 +52,9 @@ const variantSetup = {
     quotas: eventQuotaSchemas.data.saveSetup.shape.quotas,
 }
 
+// Missing, not a date and a date that is no instant, which an emptied required date field writes, are told alike.
+const setupDate = (label: string) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
+
 const variantId = paramsFieldSchemas.pick({
     id: true,
 })
@@ -60,8 +63,34 @@ const eventId = paramsFieldSchemas.pick({
     eventId: true,
 })
 
-/** The variants of an event with their quotas as its form posts them, the price in kroner. */
-export const eventVariantSetupFormSchema = z.array(dataFieldSchemas.pick(variantFields).extend(variantSetup))
+/**
+ * The variants of an event with their quotas as the values of its form, the price in kroner. One that
+ * takes payment is given a price, since an emptied price is no number, which the save would take as no
+ * change. One that takes no payment is saved without a price or a payment period whatever it is given,
+ * so what the form holds for them while payment is off is not taken for a change.
+ */
+export const eventVariantSetupFormSchema = z.array(dataFieldSchemas.pick(variantFields).extend({
+    ...variantSetup,
+    registrationStart: setupDate('Påmeldingsstart'),
+    registrationEnd: setupDate('Påmeldingsslutt'),
+    takesPayment: z.boolean().default(false),
+    price: z.number({ invalid_type_error: 'Prisen må være et tall' })
+        .min(0, 'Prisen kan ikke være negativ')
+        .transform(val => convertAmount(val))
+        .optional(),
+    paymentStart: setupDate('Betalingsstart').optional(),
+    paymentEnd: setupDate('Betalingsslutt').optional(),
+    requeueUnpaidRegistrations: z.boolean().default(false),
+}).refine(variant => !variant.takesPayment || variant.price !== undefined, {
+    path: ['price'],
+    message: 'En variant som tar betaling må ha en pris',
+}).transform(variant => (variant.takesPayment ? variant : {
+    ...variant,
+    price: undefined,
+    paymentStart: undefined,
+    paymentEnd: undefined,
+    requeueUnpaidRegistrations: false,
+})))
 
 export const eventVariantSchemas = {
     data: {

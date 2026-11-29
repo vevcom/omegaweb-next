@@ -1,9 +1,9 @@
 import { activeMembersOf } from './utils'
-import { toVariantDrafts, variantsToPost } from '@/services/events/setupDraft'
+import { variantSetupsOf } from '@/services/events/setupDraft'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import type { SessionMaybeUser } from '@/auth/session/Session'
-import type { QuotaDraft, VariantDraft } from '@/services/events/setupDraft'
+import type { QuotaSetup, VariantSetup } from '@/services/events/setupDraft'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
 /**
@@ -12,21 +12,21 @@ import type { VisibilityRequirement } from '@/services/visibility/types'
  */
 export async function changeEventSetup(
     eventId: number,
-    change: (variants: VariantDraft[]) => void,
+    change: (variants: VariantSetup[]) => void,
     session?: SessionMaybeUser,
 ) {
     const { variants } = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
-    const drafts = toVariantDrafts(variants)
-    change(drafts)
+    const setups = variantSetupsOf(variants)
+    change(setups)
     return await eventOperations.saveSetup({
         params: { id: eventId },
-        data: { variants: variantsToPost(drafts) },
+        data: { variants: setups },
         ...(session ? { session } : { bypassAuth: true }),
     })
 }
 
 /** The quota among the variants as the form holds them. */
-export function quotaDraftOf(variants: VariantDraft[], quotaId: number): QuotaDraft {
+export function quotaDraftOf(variants: VariantSetup[], quotaId: number): QuotaSetup {
     const quota = variants.flatMap(variant => variant.quotas).find(draft => draft.id === quotaId)
     if (!quota) throw new Error(`No quota ${quotaId} among the variants`)
     return quota

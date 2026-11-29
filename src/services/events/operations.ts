@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { eventAuth, hasNoAdministrators } from './auth'
 import { eventSchemas } from './schemas'
+import { eventContract } from './contract'
 import { assertSeenThroughQuotas, readEventAccess } from './access'
 import { publishProblems } from './publishProblems'
 import { lockEvent } from './registration/queue'
@@ -493,10 +494,8 @@ export const eventOperations = {
      * and the account it is paid into may each be left out. Each part is saved by the operation
      * that owns it. This one holds them together in one transaction.
      */
-    saveSetup: defineOperation({
-        paramsSchema: eventSchemas.params.saveSetup,
-        dataSchema: eventSchemas.data.saveSetup,
-        authorizer: async ({ params, prisma }) => eventAuth.saveSetup.data(await readEventAccess(prisma, params.id)),
+    saveSetup: defineOperation(eventContract.saveSetup, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({
             prisma,
@@ -821,8 +820,8 @@ async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eve
     if (event.updatedAt.getTime() !== basedOnUpdatedAt.getTime()) {
         throw new ServiceError(
             'BAD PARAMETERS',
-            'Arrangementet er lagret etter at skjemaet ble lastet. Last inn siden på nytt før du lagrer, '
-            + 'så ingenting av det som er lagret går tapt.'
+            'Arrangementet er lagret etter at skjemaet ble lastet. Trykk «Forkast» for å få det slik det er lagret nå, '
+            + 'og gjør så endringene dine på nytt.'
         )
     }
 }

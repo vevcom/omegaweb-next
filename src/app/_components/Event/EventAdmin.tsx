@@ -56,11 +56,7 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
             ]}
         >
             {canUpdate && <TabPanel tab={eventSetupTabs.map(tab => tab.key)}>
-                {/*
-                  * A save moves `updatedAt`, so the form starts over from what was saved. Someone
-                  * registering does not, so that never throws away what is being set up.
-                  */}
-                <EventSetupForm key={event.updatedAt.getTime()} event={event} {...setup} />
+                <EventSetupForm event={event} {...setup} />
             </TabPanel>}
 
             {showRegisterOthers && <TabPanel tab="others">
