@@ -1,31 +1,21 @@
 'use client'
 import Tag from './Tag'
-import AddUsersPopUp from './AddUsersPopUp'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
-import type { ChatSpaceAdminActions, ChatSpaceMemberOverview } from '@/services/chat/spaces/types'
+import { RemoveMember } from './MemberForms'
+import type { ChatSpaceMemberOverview } from '@/services/chat/spaces/types'
+import type { ReactNode } from 'react'
 
 type PropTypes = {
     spaceId: number,
     members: ChatSpaceMemberOverview[],
-    actions: Pick<ChatSpaceAdminActions, 'readAddableUsers' | 'addMembers' | 'removeMembers'>,
+    /** The pop-up that adds members. */
+    addMembers: ReactNode,
 }
 
-export default function SpaceMembers({ spaceId, members, actions }: PropTypes) {
-    const { readAddableUsers, addMembers, removeMembers } = actions
-
+export default function SpaceMembers({ spaceId, members, addMembers }: PropTypes) {
     return (
         <section className="flex flex-col gap-2">
             <h2>Medlemmer</h2>
-            {addMembers && (
-                <AddUsersPopUp
-                    spaceId={spaceId}
-                    addUsers={addMembers}
-                    readAddableUsers={readAddableUsers}
-                    buttonText="Legg til medlemmer"
-                    whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
-                />
-            )}
+            {addMembers}
             {members.length === 0 && <p className="text-base-content/80 italic">Chatområdet har ingen medlemmer.</p>}
             {members.map(member => {
                 const name = `${member.firstname} ${member.lastname}`
@@ -39,18 +29,7 @@ export default function SpaceMembers({ spaceId, members, actions }: PropTypes) {
                     >
                         <span className="grow truncate">{name}</span>
                         {!member.onHomeserver && <Tag>Venter på chatkonto</Tag>}
-                        {removeMembers && (
-                            <Form
-                                className="w-auto!"
-                                submitText="Fjern"
-                                submitColor="error"
-                                action={configureAction(removeMembers, { params: { spaceId } })}
-                                refreshOnSuccess
-                                confirmation={{ confirm: true, text: `Fjerne ${name} fra chatområdet og rommene i det?` }}
-                            >
-                                <input type="hidden" name="userIds" value={member.id} />
-                            </Form>
-                        )}
+                        <RemoveMember spaceId={spaceId} userId={member.id} name={name} />
                     </div>
                 )
             })}

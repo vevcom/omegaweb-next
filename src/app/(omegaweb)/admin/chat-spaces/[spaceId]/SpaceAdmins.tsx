@@ -1,10 +1,15 @@
 'use client'
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
 import Form from '@/components/Form/Form'
+import { UsersSelectionContext } from '@/contexts/UsersSelection'
 import { configureAction } from '@/services/configureAction'
-import type { UsersOfSpaceAction } from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
+import { useContext } from 'react'
+import type { PopUpKeyType } from '@/contexts/PopUp'
+import type { addManualChatSpaceAdminsAction } from '@/services/manualChat/actions'
 
 type Admin = { id: number, firstname: string, lastname: string }
+
+type UsersOfSpaceAction = typeof addManualChatSpaceAdminsAction
 
 type PropTypes = {
     spaceId: number,
@@ -24,7 +29,11 @@ export default function SpaceAdmins({ spaceId, admins, actions }: PropTypes) {
                 De som styrer chatområdet bestemmer rommene og medlemmene her, og kan fjerne meldinger og feste dem
                 i rommene. De er selv med i chatområdet.
             </p>
-            {actions && <AddUsersPopUp spaceId={spaceId} addUsers={actions.addAdmins} buttonText="Velg hvem som styrer" />}
+            {actions && (
+                <AddUsersPopUp popUpKey={pickAdminsPopUpKey(spaceId)} buttonText="Velg hvem som styrer">
+                    <AddSelectedAdmins spaceId={spaceId} addAdmins={actions.addAdmins} />
+                </AddUsersPopUp>
+            )}
             {admins.length === 0 && <p className="text-base-content/80 italic">Ingen styrer chatområdet ennå.</p>}
             {admins.map(admin => (
                 <div
@@ -50,4 +59,22 @@ export default function SpaceAdmins({ spaceId, admins, actions }: PropTypes) {
             ))}
         </section>
     )
+}
+
+function AddSelectedAdmins({ spaceId, addAdmins }: { spaceId: number, addAdmins: UsersOfSpaceAction }) {
+    const selectedUsers = useContext(UsersSelectionContext)?.users ?? []
+    if (selectedUsers.length === 0) return null
+
+    return <Form
+        submitText={`Legg til ${selectedUsers.length} bruker(e)`}
+        action={() => configureAction(addAdmins, { params: { spaceId } })({
+            data: { userIds: selectedUsers.map(user => user.id) },
+        })}
+        refreshOnSuccess
+        closePopUpOnSuccess={pickAdminsPopUpKey(spaceId)}
+    />
+}
+
+function pickAdminsPopUpKey(spaceId: number): PopUpKeyType {
+    return `Velg hvem som styrer in chat space ${spaceId}`
 }
