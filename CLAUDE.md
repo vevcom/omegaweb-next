@@ -160,7 +160,7 @@ export const fooCapabilities = defineCapabilities(fooContract, {
 - **A soft check** is a second schema on the entry of the operation it stands in the way of, `softCheck`, made with `defineSoftCheck<Input>({ key: true, ... }, check)` from `src/services/softCheck.ts`, which names every key of its input, and an entry and a form take no other schema as one. Its findings never refuse a value: each has a level, `missing`, which stands in the way of that operation, or `warning`, allowed but rarely meant, carried in the zod issue's `params`, and a path, the field where it is put right. It takes whatever is held at each key, so it runs on whatever a form holds, and its input is the values of the form it is shown in, which the operation reads from what is stored. An issue it did not flag counts as `missing`, so a check that cannot run never lets its operation through. The operation runs it itself, and refuses with the `missing` messages (`missingOf`), as `eventOperations.setPublished` does with `eventSetupChecks` (`events/setupChecks.ts`) on the stored event, read as the form holds it by `eventSetupCheckedOf` in `events/setupDraft.ts`. The capability carries it, so a page reads it as `eventCapabilities.setPublished.softCheck`.
 - **`defineOperation(entry, { authorizerData?, operation })`** makes the operation of an entry. Its schemas and its rule are the entry's, so it cannot run another rule than its own. `authorizerData` returns the data the rule still needs, and may read the database. Leaving it out is a type error when the rule needs data, and so is giving it when the rule needs none. It may return more than the rule needs, but never a `session`. `transaction` is the flag of the other form, and gives `operation` the client it says.
 - **`defineCapabilities(contract, actions)`** joins the contract with its actions, by key. An action made from another entry, from another contract or from no entry is a type error, also when the two contracts' entries are the very same. The result has every key of the contract, each with `params`, `data`, `authorizer` and `action`, which is `undefined` for an operation given no action.
-- A service's `contract.ts` is imported by the service's own files and by its capabilities file under `_capabilities`, and by nothing else, except a sub-contract, which the contracts that implement it import too. See [Sub-operations, ownership checks and internal calls](#sub-operations-ownership-checks-and-internal-calls). The frontend imports from `@/capabilities/...`: a page, a component or the navigation reads a rule as `fooCapabilities.update.authorizer` and an action as `fooCapabilities.update.action`, and a paging context reads its pages through the capability of the read, see [Paging](#paging).
+- A service's `contract.ts` is imported by the service's own files and by its capabilities file under `_capabilities`, and by nothing else, except a sub-contract, which the contracts that implement it import too. See [Sub-operations, ownership checks and internal calls](#sub-operations-ownership-checks-and-internal-calls). The frontend imports from `@/capabilities/...` and hands a capability whole to what opens it: `Form.Submitter`, `useCapability`, `useAction`, `serverPage` and `serverLayout`, and `useAuthorizer`, `useEditMode` and `runCapabilities` for its rule alone, as `{ capability, authorizerData }`. A nav item takes them the same way, see [Capabilities](#capabilities). Nothing else reads a capability's `authorizer`, `action` or schemas, which ESLint refuses in `src` on a name ending in `Capabilities`, as `fooCapabilities.update.authorizer`, and nothing hands its rule out as a bare authorizer. What decides one reads its rule through `ruleOfRequest` in `capabilities.ts`, which checks no types, so ESLint refuses importing it outside `useAction`, `useAuthorizer`, `useCapability` and `navDef.ts`. A paging context reads its pages through the capability of the read, see [Paging](#paging).
 
 ### Authorizers
 
@@ -444,33 +444,32 @@ Server components do the opposite: pages, layouts and other server components im
 
 #### Pages: `serverPage`
 
-Pages are built with `serverPage` from `@/app/ServerPage`. The example below is trimmed from `src/app/(omegaweb)/news/[nameAndId]/page.tsx`:
+Pages are built with `serverPage` from `@/app/ServerPage`. The example below is trimmed from `src/app/(omegaweb)/omegaquotes/page.tsx`:
 
 ```tsx
-import { newsOperations } from '@/services/news/operations'
-import { newsAuth } from '@/services/news/auth'
-import { serverPage, withFallback } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
+import { omegaquoteOperations } from '@/services/omegaquotes/operations'
+import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
+import { serverPage } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
-        const news = await newsOperations.read({
-            params: { id: decodeVevenUriHandleError(params.nameAndId) },
-        })
-        const doubleLevelVisibility = await withFallback(
-            newsOperations.visibility.readDoubleLevelMatrix({ params: { id: news.id } }),
-            null
-        )
-        return { news, doubleLevelVisibility }
-    },
-    capabilities: (data) => ({
-        canEdit: newsAuth.updateArticle.data({
-            visibility: data.doubleLevelVisibility ?? EMPTY_VISIBILITY
-        }),
+    operation: () => omegaquoteOperations.readPage({
+        params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
     }),
-    metadata: (data) => ({ title: data.news.article.name }),
-    render: ({ data, capabilities }) => (
-        <Article article={data.news.article} capabilities={capabilities} />
+    capabilities: (_, session) => ({
+        canCreate: {
+            capability: omegaquoteCapabilities.create,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
+    }),
+    metadata: () => ({ title: 'Omegaquotes' }),
+    render: ({ data: quotes, capabilities, session }) => (
+        <PageWrapper headerItem={
+            session.user && capabilities.canCreate.authorized && <CreateOmegaquoteForm userId={session.user.id} />
+        }>
+            <OmegaquotePagingProvider startPage={{ pageSize, page: 1 }} details={undefined} serverRenderedData={quotes}>
+                <OmegaquoteList serverRendered={quotes.map(quote => <OmegaquoteQuote key={quote.id} quote={quote} />)} />
+            </OmegaquotePagingProvider>
+        </PageWrapper>
     ),
 })
 
@@ -524,7 +523,7 @@ import { someAuth } from '@/services/some/auth'
 const canDoThing = useAuthorizer({ authorizer: someAuth.operation.data({ userId }) }).authorized
 ```
 
-For a service in the contract form the rule is `someCapabilities.operation.authorizer`, from `@/capabilities/some/capabilities`.
+For a service in the contract form it takes the capability whole, with the data its rule needs: `useAuthorizer({ capability: someCapabilities.operation, authorizerData: { userId } })`, and `useEditMode` the same.
 
 `useCapability` from `@/hooks/useCapability` decides a whole capability: whether the user may, by its rule, and its action with the params bound, and the implementation params for an owner's implementation of a sub-operation. A declared form calls it for its submitter, see [Form Handling](#form-handling):
 
@@ -562,11 +561,12 @@ export const [FooPagingContext, FooPagingProvider] = generatePaging({
 
 ### Capabilities
 
-What the user may do on a page is declared as capabilities: `can[Something]` keys mapped to authorizers, run against the session into `AuthResult`s. The types and helpers live in `src/auth/authorizer/capabilities.ts`. A `capabilities.ts` under `src/app/_capabilities/` is not this: it holds what a service declares for each of its operations, and a page takes a rule from it, as in `canCreate: fooCapabilities.create.authorizer`.
+What the user may do on a page is declared as capabilities: `can[Something]` keys, each mapped to an operation's capability with the data its rule needs, or to a bare rule for a service not in the contract form, decided for the session into `AuthResult`s. The types and helpers live in `src/auth/authorizer/capabilities.ts`. A `capabilities.ts` under `src/app/_capabilities/` holds what a service declares for each of its operations, and a page hands one of them whole, as in `canCreate: { capability: fooCapabilities.create, authorizerData: { userId } }`.
 
-- Pages and layouts declare capabilities in `serverPage`/`serverLayout`'s `capabilities: (data, session) => ({ canEdit: fooAuth.update.data({ ... }) })`, and read them in `render` as `capabilities.canEdit.authorized`. A rule that needs the session's own user takes the `session` argument, for example `session.user ? fooAuth.create.data({ userId: session.user.id }) : Require.user()`. Don't run `.auth(session)` inline in `render`.
+- Pages and layouts declare capabilities in `serverPage`/`serverLayout`'s `capabilities: (data, session) => ({ canEdit: { capability: fooCapabilities.update, authorizerData: { ... } } })`, and read them in `render` as `capabilities.canEdit.authorized`. `authorizerData` takes what `useCapability` takes: it is required when the rule needs data and refused when it needs none, and the compiler holds it to the capability's own rule. `params` and `implementationParams` are refused, since only the rule is decided. A rule that needs the session's own user takes the `session` argument, and a page that may have no user gives `null`, which refuses the capability with the status the session gives, as `UNAUTHENTICATED` to a visitor: `authorizerData: session.user ? { userId: session.user.id } : null`. A service not in the contract form is given as a bare rule, `canEdit: fooAuth.update.data({ ... })`, until it is moved. Don't run `.auth(session)` inline in `render`.
 - Server components take one `capabilities: Capabilities<'canEdit' | 'canDestroy'>` prop and read `capabilities.canEdit.authorized`. Never destructure it, and never take `session` to run authorizers in the component, and never take a boolean per ability. A parent passes its own object on when the keys match, as in `capabilities={capabilities}`. It maps them otherwise, as in `capabilities={{ canEdit: capabilities.canEditParagraph }}`. It builds them per item of a list with `runCapabilities(session, { ... })`.
-- Client components choose. They run the rule themselves with `useAuthorizer`/`useEditMode({ authorizer })` when they know it; the parent passes the ids the rule needs, such as `groupId`. Or they take `capabilities: CapabilitiesJsObject<'canEdit'>` when the rule belongs to whoever renders them, such as the CMS editors, where whether a paragraph may be edited is the owning service's rule. The server side hands those over with `capabilitiesToJsObject(capabilities)`, since an `AuthResult` is a class instance and cannot cross to the client as it is.
+- A nav item (`defineNavDef`, `defineGroupedNavDef` in `src/lib/navDef/`) declares what its page needs as `needsCapabilities: () => [{ capability: fooCapabilities.readMany }]`, a list of requests as a `can…` key takes them, each held by the compiler to its own capability's rule, also in a list of several capabilities. A service not in the contract form is given under `authorizers`, as bare rules, which is deprecated and goes when the services are moved. An item may have both, and is for whoever passes any rule of either, which is what the nav shows and what `authorize` and `authorizeAny` guard its page with. A nav def gives its items' requests and rules with `needsCapabilities()` and `authorizers()`, for an item of another nav that leads to it.
+- Client components choose. They run the rule themselves with `useAuthorizer`/`useEditMode({ authorizer })`, or `({ capability, authorizerData })` for a service in the contract form, when they know it; the parent passes the ids the rule needs, such as `groupId`. Or they take `capabilities: CapabilitiesJsObject<'canEdit'>` when the rule belongs to whoever renders them, such as the CMS editors, where whether a paragraph may be edited is the owning service's rule. The server side hands those over with `capabilitiesToJsObject(capabilities)`, since an `AuthResult` is a class instance and cannot cross to the client as it is.
 
 ### Operation Naming Conventions
 

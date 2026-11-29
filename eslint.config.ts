@@ -61,10 +61,69 @@ const noDeclaredFormInternals = {
     message: 'Only Form is imported from Form/Declared. '
         + 'The store and the rest of the folder are not for whoever declares a form.',
 }
+// ruleOfRequest reads a capability's rule and checks no types, so only what opens a capability uses it.
+const noRuleOfRequest = {
+    group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
+    importNames: ['ruleOfRequest'],
+    message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities, '
+        + 'useAuthorizer or a nav item\'s needsCapabilities. Only the hooks and the nav decide one with ruleOfRequest.',
+}
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
     importNames: ['domainContextResolvedHref'],
     message: 'Only DomainContext.resolveHref marks an href as resolved for the domain.',
+}
+
+// What no file may write, in one list since a file has one list of restricted syntax.
+const restrictedSyntax = [
+    // Date/time fields (day, month, hour, ...) are only ever safe to read or construct through
+    // an explicitly-zoned formatter. Reading/constructing them any other way silently depends on
+    // the host's local timezone - UTC on the server, the visitor's own zone in the browser -
+    // which is how B18 (toLocalDate/getOsloTime) and a string of other DST bugs happened.
+    {
+        selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+        message: 'Never build a Date from individual fields (year, month, day, ...) - they are '
+            + 'read in the host\'s local timezone. Use an ISO string, Date.UTC(...), instant '
+            + 'arithmetic (Date.now() + ms), or Luxon\'s DateTime with an explicit zone instead.'
+    },
+    {
+        selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]'
+            + ":not(:has(Property[key.name='timeZone']))",
+        message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
+            + 'depends on the host\'s local timezone and differs between server and client.'
+    },
+    // A server component cannot reach into an object exported from a 'use client' file, so a
+    // bound submitter behind a key fails when the page renders, with an error that does not
+    // say why.
+    {
+        selector: "CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]"
+            + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
+            + " > VariableDeclarator[id.type='ArrayPattern']:not(:has(RestElement))"
+            + ' > CallExpression.init)',
+        message: 'Bind a submitter, its field and its shown part as named exports of their own, at the '
+            + 'top of a \'use client\' file: export const [FooSubmitter, FooField, FooShow] = '
+            + 'Form.Submitter({ ... }), and the same for Form.SubSubmitter.'
+    },
+    {
+        selector: "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
+            + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
+            + " > VariableDeclarator[id.type='Identifier'] > CallExpression.init)"
+            + ':not(Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^implement/]'
+            + ' > BlockStatement > VariableDeclaration > VariableDeclarator > CallExpression.init)',
+        message: 'Make an owner\'s submitter as a named export of its own, at the top of a \'use client\' '
+            + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability), '
+            + 'or in a sub-service\'s factory that an owner calls so, such as implementFooForms.'
+    }
+]
+// A capability is opened by the few things made for it: Form.Submitter, useAction, useCapability,
+// serverPage and serverLayout, and the hooks, runCapabilities and the nav that decide its rule.
+// Everything else hands it to them whole. Only src is held to it, since the tests of those open it themselves.
+const noReachingIntoCapability = {
+    selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
+        + ':matches([object.object.name=/Capabilities$/], [object.object.object.name=/Capabilities$/])',
+    message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
+        + 'runCapabilities, useAuthorizer, useEditMode or a nav item\'s needsCapabilities, '
+        + 'to useCapability or useAction, or to Form.Submitter.',
 }
 
 const eslintConfig = defineConfig([
@@ -616,6 +675,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
                         noDeclaredFormInternals,
+                        noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -697,6 +757,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
+                        noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -715,6 +776,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
+                        noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -728,7 +790,7 @@ const eslintConfig = defineConfig([
             'no-restricted-imports': [
                 'error',
                 {
-                    patterns: [noRelativeImports, noResolvedHrefTagging, noDeclaredFormInternals],
+                    patterns: [noRelativeImports, noResolvedHrefTagging, noDeclaredFormInternals, noRuleOfRequest],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],
@@ -746,6 +808,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
+                        noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -760,7 +823,36 @@ const eslintConfig = defineConfig([
             'no-restricted-imports': [
                 'error',
                 {
-                    patterns: [noRelativeImports, noResolvedHrefTagging, noContractOfAnotherServiceButSubContracts],
+                    patterns: [
+                        noRelativeImports,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noRuleOfRequest,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // What decides a capability's rule with ruleOfRequest: the hooks of the form and the nav.
+        files: [
+            'src/hooks/useAction.ts',
+            'src/hooks/useAuthorizer.ts',
+            'src/hooks/useCapability.ts',
+            'src/lib/navDef/navDef.ts',
+        ],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        noRelativeImports,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                    ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],
@@ -850,50 +942,16 @@ const eslintConfig = defineConfig([
         },
     },
     {
-        // Date/time fields (day, month, hour, ...) are only ever safe to read or construct through
-        // an explicitly-zoned formatter. Reading/constructing them any other way silently depends on
-        // the host's local timezone - UTC on the server, the visitor's own zone in the browser -
-        // which is how B18 (toLocalDate/getOsloTime) and a string of other DST bugs happened.
         files: ['**/*.{ts,tsx}'],
         rules: {
-            'no-restricted-syntax': [
-                'error',
-                {
-                    selector: "NewExpression[callee.name='Date'][arguments.length>1]",
-                    message: 'Never build a Date from individual fields (year, month, day, ...) - they are '
-                        + 'read in the host\'s local timezone. Use an ISO string, Date.UTC(...), instant '
-                        + 'arithmetic (Date.now() + ms), or Luxon\'s DateTime with an explicit zone instead.'
-                },
-                {
-                    selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]'
-                        + ":not(:has(Property[key.name='timeZone']))",
-                    message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
-                        + 'depends on the host\'s local timezone and differs between server and client.'
-                },
-                // A server component cannot reach into an object exported from a 'use client' file, so a
-                // bound submitter behind a key fails when the page renders, with an error that does not
-                // say why. It is listed here since a file has one list of restricted syntax.
-                {
-                    selector: "CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]"
-                        + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
-                        + " > VariableDeclarator[id.type='ArrayPattern']:not(:has(RestElement))"
-                        + ' > CallExpression.init)',
-                    message: 'Bind a submitter, its field and its shown part as named exports of their own, at the '
-                        + 'top of a \'use client\' file: export const [FooSubmitter, FooField, FooShow] = '
-                        + 'Form.Submitter({ ... }), and the same for Form.SubSubmitter.'
-                },
-                {
-                    selector: "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
-                        + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
-                        + " > VariableDeclarator[id.type='Identifier'] > CallExpression.init)"
-                        + ':not(Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^implement/]'
-                        + ' > BlockStatement > VariableDeclaration > VariableDeclarator > CallExpression.init)',
-                    message: 'Make an owner\'s submitter as a named export of its own, at the top of a \'use client\' '
-                        + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability), '
-                        + 'or in a sub-service\'s factory that an owner calls so, such as implementFooForms.'
-                }
-            ]
-        }
+            'no-restricted-syntax': ['error', ...restrictedSyntax],
+        },
+    },
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': ['error', ...restrictedSyntax, noReachingIntoCapability],
+        },
     },
     {
         // The service/lib layer must only ever reason about real instants, never host-local

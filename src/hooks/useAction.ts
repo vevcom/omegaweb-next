@@ -1,6 +1,7 @@
 import useAuthorizer from './useAuthorizer'
 import { bindParams } from './useCapability'
 import { useSession } from '@/auth/session/useSession'
+import { ruleOfRequest } from '@/auth/authorizer/capabilities'
 import { createActionError } from '@/services/actionError'
 import { parseData } from '@/services/parseData'
 import { useCallback, useEffect, useRef } from 'react'
@@ -39,7 +40,9 @@ export default function useAction<
 ): ActionState<Params, Data, Result> {
     const given: { implementationParams?: ImplementationParams, authorizerData?: RuleData<EntryRule> } = input
     const { loading: sessionLoading } = useSession()
-    const decided = useAuthorizer({ authorizer: capability.authorizer.data(given.authorizerData ?? {}) })
+    const decided = useAuthorizer({
+        authorizer: ruleOfRequest({ capability, authorizerData: given.authorizerData }),
+    })
     const { authorized } = decided
     const refusal = authorized ? null : decided.failureStatus
     // Read when it runs, so that implementation params given anew at each render keep `run` the same.

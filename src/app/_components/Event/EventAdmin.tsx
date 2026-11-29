@@ -88,7 +88,7 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
             {showPublishing && <TabPanel tab="publishing">
                 <EventPublishing
                     event={event}
-                    adminVisibility={setup.access.adminVisibility}
+                    access={setup.access}
                     config={setup.config}
                     capabilities={{
                         canSetPublished: capabilities.canSetPublished,

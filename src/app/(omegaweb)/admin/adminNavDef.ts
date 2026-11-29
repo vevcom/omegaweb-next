@@ -43,6 +43,7 @@ import {
     faMoneyBillWave,
 } from '@fortawesome/free-solid-svg-icons'
 import type { NavAuthorizer } from '@/lib/navDef/navDef'
+import type { AnyCapabilityRequest } from '@/auth/authorizer/capabilities'
 
 /**
  * The admin pages, grouped and in the order the sidebar shows them, keyed by their path under `/admin`.
@@ -89,7 +90,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'state-of-omega',
                 name: 'Omegas tilstand',
                 href: appHref('/admin/state-of-omega'),
-                authorizers: () => [omegaOrderCapabilities.create.authorizer],
+                needsCapabilities: () => [{ capability: omegaOrderCapabilities.create }],
             },
         ],
     },
@@ -180,7 +181,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'api-keys',
                 name: 'API-nøkler',
                 href: appHref('/admin/api-keys'),
-                authorizers: () => [apiKeyCapabilities.readMany.authorizer],
+                needsCapabilities: () => [{ capability: apiKeyCapabilities.readMany }],
             },
         ],
     },
@@ -243,9 +244,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'dots-freeze-periods',
                 name: 'Frysperioder',
                 href: appHref('/admin/dots-freeze-periods'),
-                authorizers: () => [
-                    dotFreezePeriodCapabilities.create.authorizer,
-                    dotFreezePeriodCapabilities.update.authorizer,
+                needsCapabilities: () => [
+                    { capability: dotFreezePeriodCapabilities.create },
+                    { capability: dotFreezePeriodCapabilities.update },
                 ],
             },
         ],
@@ -257,9 +258,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'cabin-periods',
                 name: 'Perioder',
                 href: appHref('/admin/cabin-periods'),
-                authorizers: () => [
-                    cabinReleasePeriodCapabilities.readMany.authorizer,
-                    cabinPricePeriodCapabilities.readMany.authorizer,
+                needsCapabilities: () => [
+                    { capability: cabinReleasePeriodCapabilities.readMany },
+                    { capability: cabinPricePeriodCapabilities.readMany },
                 ],
             },
             {
@@ -289,7 +290,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'ledger-review',
                 name: 'Trenger oppfølging',
                 href: appHref('/admin/ledger-review'),
-                authorizers: () => [manualReviewCapabilities.readOpen.authorizer],
+                needsCapabilities: () => [{ capability: manualReviewCapabilities.readOpen }],
             },
         ],
     },
@@ -324,10 +325,8 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'lockers',
                 name: 'Skap',
                 href: appHref('/admin/lockers'),
-                authorizers: () => [
-                    lockerAuth.create,
-                    lockerLocationCapabilities.create.authorizer,
-                ],
+                authorizers: () => [lockerAuth.create],
+                needsCapabilities: () => [{ capability: lockerLocationCapabilities.create }],
             },
             {
                 key: 'components',
@@ -336,6 +335,7 @@ export const adminNavDef = defineGroupedNavDef([
                 name: 'Komponenter',
                 href: appHref('/admin/components'),
                 authorizers: () => authorizersOfOtherPages(),
+                needsCapabilities: () => capabilitiesOfOtherPages(),
             },
         ],
     },
@@ -343,4 +343,8 @@ export const adminNavDef = defineGroupedNavDef([
 
 function authorizersOfOtherPages(): Promise<NavAuthorizer[]> {
     return adminNavDef.authorizers({ except: 'components' })
+}
+
+function capabilitiesOfOtherPages(): Promise<AnyCapabilityRequest[]> {
+    return adminNavDef.needsCapabilities({ except: 'components' })
 }

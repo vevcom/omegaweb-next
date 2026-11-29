@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
         return apiKeyOperations.readMany({})
     },
     capabilities: () => ({
-        canCreateApiKey: apiKeyCapabilities.create.authorizer,
+        canCreateApiKey: { capability: apiKeyCapabilities.create },
     }),
     metadata: () => ({ title: 'API-nøkler' }),
     render: ({ data: apiKeys, capabilities }) => (

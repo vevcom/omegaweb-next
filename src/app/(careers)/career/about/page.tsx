@@ -27,7 +27,7 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 const { page, generateMetadata } = serverPage({
     operation: () => careersTeamOperations.readDepartments({}),
     capabilities: () => ({
-        canEditDepartmentParagraph: careersTeamCapabilities.updateDepartmentParagraph.authorizer,
+        canEditDepartmentParagraph: { capability: careersTeamCapabilities.updateDepartmentParagraph },
         canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
     }),
     metadata: () => ({

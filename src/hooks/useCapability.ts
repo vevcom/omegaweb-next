@@ -1,4 +1,5 @@
 import useAuthorizer from './useAuthorizer'
+import { ruleOfRequest } from '@/auth/authorizer/capabilities'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AnySubContractEntry, ImplementationOf, ResultOf, Rule, RuleData } from '@/services/serviceContract'
 import type { z } from 'zod'
@@ -33,7 +34,9 @@ export function useSubmission<Params, Data, EntryRule extends Rule, Implementati
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     given: { implementationParams?: ImplementationParams, authorizerData?: RuleData<EntryRule> },
 ): (params: Params | undefined) => DecidedCapability<Data, Result> {
-    const { authorized } = useAuthorizer({ authorizer: capability.authorizer.data(given.authorizerData ?? {}) })
+    const { authorized } = useAuthorizer({
+        authorizer: ruleOfRequest({ capability, authorizerData: given.authorizerData }),
+    })
     return params => ({ authorized, ...bindParams(capability, params, given.implementationParams) })
 }
 

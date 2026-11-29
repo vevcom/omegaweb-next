@@ -86,7 +86,7 @@ export const navDef = defineNavDef([
         name: 'Omegaquotes',
         href: appHref('/omegaquotes'),
         icon: faComment,
-        authorizers: () => [omegaquoteCapabilities.readPage.authorizer],
+        needsCapabilities: () => [{ capability: omegaquoteCapabilities.readPage }],
     },
     {
         key: 'news',
@@ -163,7 +163,7 @@ export const navDef = defineNavDef([
         name: 'Søknadsperioder',
         href: appHref('/applications'),
         icon: faIdCard,
-        authorizers: () => [applicationPeriodCapabilities.readAll.authorizer],
+        needsCapabilities: () => [{ capability: applicationPeriodCapabilities.readAll }],
     },
     {
         key: 'revue',
@@ -194,5 +194,6 @@ export const navDef = defineNavDef([
         href: adminNavItemHref,
         icon: faTools,
         authorizers: () => adminNavDef.authorizers(),
+        needsCapabilities: () => adminNavDef.needsCapabilities(),
     },
 ])

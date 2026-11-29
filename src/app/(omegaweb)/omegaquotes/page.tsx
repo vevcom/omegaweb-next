@@ -5,7 +5,6 @@ import { OmegaquotePagingProvider } from '@/contexts/paging/OmegaquotesPaging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
-import { Require } from '@/auth/authorizer/Require'
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 20
@@ -24,9 +23,10 @@ const { page, generateMetadata } = serverPage({
         }
     }),
     capabilities: (_, session) => ({
-        canCreate: session.user
-            ? omegaquoteCapabilities.create.authorizer.data({ userId: session.user.id })
-            : Require.user(),
+        canCreate: {
+            capability: omegaquoteCapabilities.create,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
     }),
     metadata: () => ({ title: 'Omegaquotes' }),
     render: ({ data: quotes, capabilities, session }) => (

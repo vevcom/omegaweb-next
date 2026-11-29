@@ -19,14 +19,12 @@ export default function PageStateWrapper({
     releasePeriods: ReleasePeriod[],
     pricePeriods: PricePeriod[],
 }) {
-    const canCreateReleasePeriod = useAuthorizer({ authorizer: cabinReleasePeriodCapabilities.create.authorizer }).authorized
-    const canUpdateReleasePeriod = useAuthorizer({ authorizer: cabinReleasePeriodCapabilities.update.authorizer }).authorized
-    const canDestroyReleasePeriod = useAuthorizer({
-        authorizer: cabinReleasePeriodCapabilities.destroy.authorizer,
-    }).authorized
-    const canCreatePricePeriod = useAuthorizer({ authorizer: cabinPricePeriodCapabilities.create.authorizer }).authorized
-    const canUpdatePricePeriod = useAuthorizer({ authorizer: cabinPricePeriodCapabilities.update.authorizer }).authorized
-    const canDestroyPricePeriod = useAuthorizer({ authorizer: cabinPricePeriodCapabilities.destroy.authorizer }).authorized
+    const canCreateReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.create }).authorized
+    const canUpdateReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.update }).authorized
+    const canDestroyReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.destroy }).authorized
+    const canCreatePricePeriod = useAuthorizer({ capability: cabinPricePeriodCapabilities.create }).authorized
+    const canUpdatePricePeriod = useAuthorizer({ capability: cabinPricePeriodCapabilities.update }).authorized
+    const canDestroyPricePeriod = useAuthorizer({ capability: cabinPricePeriodCapabilities.destroy }).authorized
 
     function isPricePeriodReleased(pricePeriod: PricePeriod): boolean {
         return releasePeriods

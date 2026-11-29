@@ -39,9 +39,9 @@ const { page, generateMetadata } = serverPage({
         return dotFreezePeriodOperations.readAll({})
     },
     capabilities: () => ({
-        canCreateFreezePeriod: dotFreezePeriodCapabilities.create.authorizer,
-        canUpdateFreezePeriod: dotFreezePeriodCapabilities.update.authorizer,
-        canDestroyFreezePeriod: dotFreezePeriodCapabilities.destroy.authorizer,
+        canCreateFreezePeriod: { capability: dotFreezePeriodCapabilities.create },
+        canUpdateFreezePeriod: { capability: dotFreezePeriodCapabilities.update },
+        canDestroyFreezePeriod: { capability: dotFreezePeriodCapabilities.destroy },
     }),
     metadata: () => ({ title: 'Frysperioder for prikker' }),
     render: ({ data: freezePeriods, capabilities }) => {

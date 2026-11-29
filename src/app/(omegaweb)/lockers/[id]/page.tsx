@@ -17,6 +17,7 @@ import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
 import { displayDate } from '@/lib/dates/displayDate'
 import { Require } from '@/auth/authorizer/Require'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -56,29 +57,34 @@ const { page, generateMetadata } = serverPage({
         ])
 
         // Groups the user has left are not offered: reserving on behalf of a group takes an active membership.
-        const groupOptions = groups.filter(group => lockerReservationCapabilities.create.authorizer.data({
-            userId: user.id,
-            groupId: group.id,
-        }).auth(session).authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
+        const groupOptions = groups.filter(group => runCapabilities(session, {
+            canReserve: {
+                capability: lockerReservationCapabilities.create,
+                authorizerData: { userId: user.id, groupId: group.id },
+            },
+        }).canReserve.authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
 
         return { lockerId, locker, groupOptions, user, locations } as const
     },
-    capabilities: (data) => ({
-        canCreateReservation: data.user
-            ? lockerReservationCapabilities.create.authorizer.data({ userId: data.user.id, groupId: null })
-            : Require.user(),
-        canUpdateReservation: data.locker?.LockerReservation.length
-            ? lockerReservationCapabilities.update.authorizer.data({
-                userId: data.locker.LockerReservation[0].user.id,
-                groupId: null,
-            })
-            : Require.custom(() => false, { errorMessage: 'Skapet er ikke reservert.' }),
-        canUpdateLocker: lockerAuth.update,
-        canDestroyLocker: lockerAuth.destroy,
-        canDeactivateReservation: data.locker?.LockerReservation.length
-            ? lockerReservationCapabilities.deactivate.authorizer.data({ userId: data.locker.LockerReservation[0].user.id })
-            : Require.custom(() => false, { errorMessage: 'Skapet er ikke reservert.' }),
-    }),
+    capabilities: (data) => {
+        const reservation = data.locker?.LockerReservation.at(0)
+        return {
+            canCreateReservation: {
+                capability: lockerReservationCapabilities.create,
+                authorizerData: data.user ? { userId: data.user.id, groupId: null } : null,
+            },
+            canUpdateReservation: {
+                capability: lockerReservationCapabilities.update,
+                authorizerData: reservation ? { userId: reservation.user.id, groupId: null } : null,
+            },
+            canUpdateLocker: lockerAuth.update,
+            canDestroyLocker: lockerAuth.destroy,
+            canDeactivateReservation: {
+                capability: lockerReservationCapabilities.deactivate,
+                authorizerData: reservation ? { userId: reservation.user.id } : null,
+            },
+        }
+    },
     metadata: (data) => ({ title: data.locker ? `Skap ${data.lockerId}` : 'Skap' }),
     render: ({ data, capabilities }) => {
         const header = <BackLink href={appHref('/lockers')} label="Alle skap" />

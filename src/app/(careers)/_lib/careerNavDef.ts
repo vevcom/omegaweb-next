@@ -46,7 +46,7 @@ export const careerNavDef = defineNavDef([
         name: 'Om oss',
         href: careerLinks.about(),
         icon: faPeopleGroup,
-        authorizers: () => [careersTeamCapabilities.readDepartments.authorizer],
+        needsCapabilities: () => [{ capability: careersTeamCapabilities.readDepartments }],
     },
 ])
 
@@ -65,5 +65,6 @@ export const careerAccountNavDef = defineNavDef([
         href: careerAdminLinks.frontpage(),
         icon: faTools,
         authorizers: () => careerAdminNavDef.authorizers(),
+        needsCapabilities: () => careerAdminNavDef.needsCapabilities(),
     },
 ])

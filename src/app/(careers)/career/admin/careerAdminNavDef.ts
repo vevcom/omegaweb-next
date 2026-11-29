@@ -19,7 +19,7 @@ export const careerAdminNavDef = defineNavDef([
         name: 'Fremhevinger',
         href: careerAdminLinks.highlights(),
         icon: faStar,
-        authorizers: () => [careerFrontpageHighlightCapabilities.readMany.authorizer],
+        needsCapabilities: () => [{ capability: careerFrontpageHighlightCapabilities.readMany }],
     },
     {
         key: 'mail',

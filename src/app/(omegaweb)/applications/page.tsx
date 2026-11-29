@@ -18,7 +18,7 @@ const { page, generateMetadata } = serverPage({
         return { periods, committees }
     },
     capabilities: () => ({
-        canCreatePeriod: applicationPeriodCapabilities.create.authorizer,
+        canCreatePeriod: { capability: applicationPeriodCapabilities.create },
     }),
     metadata: () => ({ title: 'Søknadsperioder' }),
     render: ({ data, capabilities }) => (

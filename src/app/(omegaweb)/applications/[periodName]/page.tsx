@@ -33,7 +33,6 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import { configureAction } from '@/services/configureAction'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
-import { Require } from '@/auth/authorizer/Require'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -65,18 +64,21 @@ const { page, generateMetadata } = serverPage({
         return { period, applications, committees }
     },
     capabilities: (data, session) => ({
-        canUpdatePeriod: applicationPeriodCapabilities.update.authorizer,
-        canRemoveAllApplicationTexts: applicationPeriodCapabilities.removeAllApplicationTexts.authorizer,
-        canDestroyPeriod: applicationPeriodCapabilities.destroy.authorizer,
-        canCreateApplication: session.user
-            ? applicationCapabilities.create.authorizer.data({ userId: session.user.id })
-            : Require.user(),
-        canUpdateApplication: session.user
-            ? applicationCapabilities.update.authorizer.data({ userId: session.user.id })
-            : Require.user(),
-        canDestroyApplication: session.user
-            ? applicationCapabilities.destroy.authorizer.data({ userId: session.user.id })
-            : Require.user(),
+        canUpdatePeriod: { capability: applicationPeriodCapabilities.update },
+        canRemoveAllApplicationTexts: { capability: applicationPeriodCapabilities.removeAllApplicationTexts },
+        canDestroyPeriod: { capability: applicationPeriodCapabilities.destroy },
+        canCreateApplication: {
+            capability: applicationCapabilities.create,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
+        canUpdateApplication: {
+            capability: applicationCapabilities.update,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
+        canDestroyApplication: {
+            capability: applicationCapabilities.destroy,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
     }),
     metadata: () => ({ title: 'Søknadsperiode' }),
     render: ({ data, session, capabilities }) => {

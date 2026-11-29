@@ -18,9 +18,9 @@ const { page, generateMetadata } = serverPage({
     },
     capabilities: () => ({
         canCreateLocker: lockerAuth.create,
-        canCreateLockerLocation: lockerLocationCapabilities.create.authorizer,
-        canUpdateLockerLocation: lockerLocationCapabilities.update.authorizer,
-        canDestroyLockerLocation: lockerLocationCapabilities.destroy.authorizer,
+        canCreateLockerLocation: { capability: lockerLocationCapabilities.create },
+        canUpdateLockerLocation: { capability: lockerLocationCapabilities.update },
+        canDestroyLockerLocation: { capability: lockerLocationCapabilities.destroy },
     }),
     metadata: () => ({ title: 'Administrer skap' }),
     render: ({ data: locations, capabilities }) => {

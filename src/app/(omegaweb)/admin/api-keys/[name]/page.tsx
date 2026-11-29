@@ -15,8 +15,8 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ name: string }>) =>
         apiKeyOperations.read({ params: { name: decodeURIComponent(params.name) } }),
     capabilities: () => ({
-        canUpdateApiKey: apiKeyCapabilities.update.authorizer,
-        canDestroyApiKey: apiKeyCapabilities.destroy.authorizer,
+        canUpdateApiKey: { capability: apiKeyCapabilities.update },
+        canDestroyApiKey: { capability: apiKeyCapabilities.destroy },
     }),
     metadata: () => ({ title: 'API-nøkkel' }),
     render: ({ data: apiKey, capabilities }) => (

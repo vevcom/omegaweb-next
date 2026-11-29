@@ -51,7 +51,8 @@ export default function EditMailAlias({
         authorizer: mailAliasAuth.updateDescription.data({ visibility: owners }),
     }).authorized
     const canUpdateForwarding = useAuthorizer({
-        authorizer: mailAliasCapabilities.mailAddress.updateForwarding.authorizer.data({ visibility: owners }),
+        capability: mailAliasCapabilities.mailAddress.updateForwarding,
+        authorizerData: { visibility: owners },
     }).authorized
     const canDestroyAlias = useAuthorizer({ authorizer: mailAliasAuth.destroy.data({ visibility: owners }) }).authorized
     const canUpdateOwners = useAuthorizer({

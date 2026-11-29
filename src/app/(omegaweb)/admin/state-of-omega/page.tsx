@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
         return { currentOrder, requirements }
     },
     capabilities: () => ({
-        canCreateOrder: omegaOrderCapabilities.create.authorizer,
+        canCreateOrder: { capability: omegaOrderCapabilities.create },
     }),
     metadata: () => ({ title: 'Omegas tilstand' }),
     render: ({ data, capabilities }) => {

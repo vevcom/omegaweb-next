@@ -58,7 +58,7 @@ export default async function LoggedInLandingPage() {
         // in user without them gets the islands left out entirely instead of an error page.
         const sessionCapabilities = runCapabilities(session, {
             canReadOmbul: ombulAuth.readAll,
-            canReadOmegaquotes: omegaquoteCapabilities.readPage.authorizer,
+            canReadOmegaquotes: { capability: omegaquoteCapabilities.readPage },
         })
         const ombulsRead = sessionCapabilities.canReadOmbul.authorized
             ? (await ombulOperations.readAll({})).slice(0, MAX_NUMBER_OF_ELEMENTS)

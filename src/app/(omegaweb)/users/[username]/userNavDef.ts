@@ -68,7 +68,7 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Omega-ID',
             href: appHref(`/users/${username}/omegaid`),
             icon: faQrcode,
-            authorizers: () => [omegaIdCapabilities.generate.authorizer.data({ userId })],
+            needsCapabilities: () => [{ capability: omegaIdCapabilities.generate, authorizerData: { userId } }],
         },
         {
             key: 'registrations',
@@ -91,7 +91,7 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Chat',
             href: appHref(`/users/${username}/chat`),
             icon: faComments,
-            authorizers: () => [chatUserCapabilities.readSpaces.authorizer.data({ userId })],
+            needsCapabilities: () => [{ capability: chatUserCapabilities.readSpaces, authorizerData: { userId } }],
         },
         {
             key: 'account',

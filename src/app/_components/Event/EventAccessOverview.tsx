@@ -82,19 +82,19 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
  * it before saving.
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {
-    const authorizers = {
+    const declared = {
         canSee: eventAuth.read.data(access),
         canRegister: canRegisterSelf.data(access),
-        canAdminister: eventCapabilities.saveSetup.authorizer.data(access),
+        canAdminister: { capability: eventCapabilities.saveSetup, authorizerData: access },
     }
     const rows: { who: string, capabilities: AccessCapabilities }[] = [
-        { who: 'Ikke innlogget', capabilities: runCapabilities(Session.empty(), authorizers) },
+        { who: 'Ikke innlogget', capabilities: runCapabilities(Session.empty(), declared) },
         {
             who: 'Deg',
             capabilities: {
-                canSee: useAuthorizer({ authorizer: authorizers.canSee }),
-                canRegister: useAuthorizer({ authorizer: authorizers.canRegister }),
-                canAdminister: useAuthorizer({ authorizer: authorizers.canAdminister }),
+                canSee: useAuthorizer({ authorizer: declared.canSee }),
+                canRegister: useAuthorizer({ authorizer: declared.canRegister }),
+                canAdminister: useAuthorizer(declared.canAdminister),
             },
         },
     ]
