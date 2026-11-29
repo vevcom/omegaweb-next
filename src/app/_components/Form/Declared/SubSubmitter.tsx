@@ -66,10 +66,7 @@ export function makeSubSubmitter<
         const submission = useContext(OwnSubmissionContext)
         if (!submission) {
             throw new Error(`The sub-submitter of ${subContract.name} has no submitter of an owner above it. `
-                + 'Either none is placed around it, so wrap it in the submitter an owner makes with its implement, '
-                + 'or a pop-up stands between them, since a pop-up\'s content is rendered from the nearest '
-                + 'PopUpProvider, which may be above the owner\'s submitter, so place the owner\'s submitter inside '
-                + 'the pop-up\'s content.')
+                + 'Wrap it in the submitter an owner makes with its implement.')
         }
         const given: { params?: ParamsOf<SubEntry>, children?: ReactNode } = props
         return <DecidedForm {...props} decided={submission(given.params)} />

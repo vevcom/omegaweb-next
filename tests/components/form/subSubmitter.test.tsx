@@ -35,8 +35,6 @@ describe('a sub-submitter', () => {
         const message = 'The sub-submitter of subSubmitterTestNote.update has no submitter of an owner above it'
         expect(() => renderToStaticMarkup(<NoteEditor />)).toThrow(message)
         expect(() => renderToStaticMarkup(<OwnerTagSubmitter><NoteEditor /></OwnerTagSubmitter>)).toThrow(message)
-        const remedyInPopUp = 'place the owner\'s submitter inside the pop-up\'s content'
-        expect(() => renderToStaticMarkup(<NoteEditor />)).toThrow(remedyInPopUp)
     })
 
     test('under two submitters of its own takes the nearest', () => {
