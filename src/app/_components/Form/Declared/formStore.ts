@@ -1,32 +1,52 @@
+import { readPath, samePathValue, withPath } from './paths'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { ErrorMessage } from '@/services/error'
 
 const NO_ERRORS: ErrorMessage[] = []
 
 /**
- * What one rendered submitter holds. A field subscribes to its own name, so setting the value of
- * one field notifies no other. `check` gives the issues that stand in the way of submitting the
- * values, and none when they may be submitted. `defaultValues` are what the fields start as.
- * With `autosave` the form saves itself, see `saveUnsaved`. A value is kept as what reads it, so
- * a field may give one that is costly to make, which is made only when it is read.
+ * What one rendered submitter holds: its values as one object shaped like the schema's input, read
+ * and written by path (`variants.1.quotas.0.places`). A field subscribes to its own path, and is
+ * notified of a write at it, above it or below it, and of nothing else. `check` gives the issues
+ * that stand in the way of submitting the values, and none when they may be submitted.
+ * `defaultValues` are what the form starts from. With `autosave` the form saves itself, see
+ * `saveUnsaved`. A field may set a reader, a value that is costly to make, which is made only when
+ * it is read.
+ *
+ * A list keeps a key for each of its rows, so that a row is told apart from the rows around it when
+ * one above it is taken out. A list written whole gets new keys.
  */
 export function createFormStore(
     check: (values: FormValues) => ErrorMessage[],
     defaultValues: FormValues = {},
     autosave?: Autosave,
 ) {
-    const values = new Map<string, () => unknown>(
-        Object.entries(defaultValues).map(([name, value]) => [name, () => value]),
-    )
-    const mountCounts = new Map<string, number>()
+    let values = defaultValues
+    // What the form started from or last saved, which unsaved is measured against and discard goes back to.
+    let starting = defaultValues
+    let lastDefaults = defaultValues
+    const readers = new Map<string, () => unknown>()
+    const listKeys = new Map<string, number[]>()
+    let nextKey = 0
+    // The key of a row that names it in an issue shown above its list, by the path of the list.
+    const rowNames = new Map<string, string>()
+    // Fields take the issues at their path and below it, lists only those at their own.
+    const mountedBelow = new Map<string, number>()
+    const mountedOwn = new Map<string, number>()
     const fieldErrors = new Map<string, ErrorMessage[]>()
-    const fieldListeners = new Map<string, Set<Listener>>()
+    const listeners = new Map<string, Set<Listener>>()
     const changed = new Set<string>()
     const formListeners = new Set<Listener>()
+    const changeListeners = new Set<Listener>()
     let generalErrors = NO_ERRORS
     let submitState: SubmitState = 'idle'
+    let submitting = values
+    // Counts the times the values were put back or taken anew, which renders the fields anew.
+    let generation = 0
     // After a refused submit the form is checked as its values change, so an error goes when it is put right.
     let refused = false
+    // Counts the refused submits, so a tab holding a refused field is brought forward by each.
+    let refusals = 0
     let saveStatus: SaveStatus = 'untouched'
     // Counts the changes, so an answer to a save of older values does not speak for newer ones.
     let changes = 0
@@ -36,32 +56,78 @@ export function createFormStore(
     let saveTimer: ReturnType<typeof setTimeout> | undefined
 
     return {
-        /** Returns what unmounts the field. A field with no value yet starts as `emptyValue`. */
-        mount: (name: string, emptyValue: unknown) => {
-            mountCounts.set(name, (mountCounts.get(name) ?? 0) + 1)
-            if (readValue(name) === undefined) {
-                writeValue(name, () => emptyValue)
-                notifyField(name)
+        /**
+         * Returns what unmounts the field. A field with no value yet starts as `emptyValue`, and so
+         * does what it started from where that holds the object around it. A list takes only the
+         * issues at its own path, a field also those below it.
+         */
+        mount: (path: string, emptyValue: unknown, takes: 'below' | 'own' = 'below') => {
+            const counts = takes === 'below' ? mountedBelow : mountedOwn
+            counts.set(path, (counts.get(path) ?? 0) + 1)
+            if (emptyValue !== undefined && readValue(path) === undefined && holdsParentOf(values, path)) {
+                values = withPath(values, path, emptyValue)
+                if (holdsParentOf(starting, path) && readPath(starting, path) === undefined) {
+                    starting = withPath(starting, path, emptyValue)
+                }
+                notify(path)
             }
             return () => {
-                const count = mountCounts.get(name) ?? 0
-                if (count > 1) mountCounts.set(name, count - 1)
-                else mountCounts.delete(name)
+                const count = counts.get(path) ?? 0
+                if (count > 1) counts.set(path, count - 1)
+                else counts.delete(path)
             }
         },
 
         value: readValue,
 
-        setValue: (name: string, value: unknown) => {
-            writeValue(name, () => value)
-            notifyField(name)
-            change(name)
+        setValue: (path: string, value: unknown) => {
+            write(path, value)
+            change(path)
         },
 
         /** Sets a value that is made only when the form reads it, such as the markdown of an editor. */
-        setReader: (name: string, read: () => unknown) => {
-            writeValue(name, read)
-            change(name)
+        setReader: (path: string, read: () => unknown) => {
+            readers.set(path, read)
+            change(path)
+        },
+
+        /** The keys of the rows of a list, in their order. They stay the same until rows are added, taken out or moved. */
+        keys: (path: string) => {
+            const rows = readPath(values, path)
+            const length = Array.isArray(rows) ? rows.length : 0
+            const kept = listKeys.get(path)
+            if (kept?.length === length) return kept
+            const keys = Array.from({ length }, () => nextKey++)
+            listKeys.set(path, keys)
+            return keys
+        },
+
+        addRow: (path: string, row: unknown) => {
+            const rows = readList(path)
+            const keys = [...readKeys(path), nextKey++]
+            values = withPath(values, path, [...rows, row])
+            listKeys.set(path, keys)
+            notify(path)
+            change(path)
+        },
+
+        removeRow: (path: string, index: number) => {
+            const order = readList(path).map((_, position) => position).filter(position => position !== index)
+            reorder(path, order)
+        },
+
+        /** Puts the rows of a list in the order of `keys`, which holds the key of each row once. */
+        moveRows: (path: string, keys: number[]) => {
+            const kept = readKeys(path)
+            reorder(path, keys.map(key => kept.indexOf(key)))
+        },
+
+        /** Names the rows of a list by a key of theirs in an issue of a row that is shown above the list. */
+        nameRows: (path: string, key: string) => {
+            rowNames.set(path, key)
+            return () => {
+                rowNames.delete(path)
+            }
         },
 
         /**
@@ -69,20 +135,21 @@ export function createFormStore(
          * field says nothing. After a refused submit every change has already checked it. A form
          * that saves itself saves at once.
          */
-        leave: (name: string) => {
+        leave: (path: string) => {
             if (autosave) void saveUnsaved()
-            if (refused || !changed.has(name)) return
-            setFieldErrors(name, check(submittedValues()).filter(issue => fieldNameOf(issue) === name))
+            if (refused || !changed.has(path)) return
+            const issues = check(submittedValues()).filter(issue => fieldOf(issue) === path)
+            setFieldErrors(path, issues.map(issue => namedAt(issue, path)))
         },
 
-        errors: (name: string) => fieldErrors.get(name) ?? NO_ERRORS,
+        errors: (path: string) => fieldErrors.get(path) ?? NO_ERRORS,
 
-        subscribeToField: (name: string, listener: Listener) => {
-            const listeners = fieldListeners.get(name) ?? new Set<Listener>()
-            fieldListeners.set(name, listeners)
-            listeners.add(listener)
+        subscribeToField: (path: string, listener: Listener) => {
+            const pathListeners = listeners.get(path) ?? new Set<Listener>()
+            listeners.set(path, pathListeners)
+            pathListeners.add(listener)
             return () => {
-                listeners.delete(listener)
+                pathListeners.delete(listener)
             }
         },
 
@@ -92,6 +159,12 @@ export function createFormStore(
 
         saveStatus: () => saveStatus,
 
+        unsaved: () => !samePathValue(values, starting),
+
+        generation: () => generation,
+
+        refusals: () => refusals,
+
         saveUnsaved,
 
         /** Notified when the state of the submit or the save changes, or the errors that belong to no field. */
@@ -99,6 +172,14 @@ export function createFormStore(
             formListeners.add(listener)
             return () => {
                 formListeners.delete(listener)
+            }
+        },
+
+        /** Notified when any value changes, or the form starts over, for what says whether anything is unsaved. */
+        subscribeToChanges: (listener: Listener) => {
+            changeListeners.add(listener)
+            return () => {
+                changeListeners.delete(listener)
             }
         },
 
@@ -116,24 +197,48 @@ export function createFormStore(
                 return undefined
             }
             showIssues([])
+            submitting = values
             setSubmitState('pending')
             return submitted
         },
 
         refuse,
 
+        /** What was submitted is what the form now starts from. */
         succeed: () => {
             refused = false
+            starting = submitting
+            changeListeners.forEach(listener => listener())
             setSubmitState('succeeded')
         },
 
         clearSuccess: () => {
             if (submitState === 'succeeded') setSubmitState('idle')
         },
+
+        /** Puts back what the form started from or last saved. */
+        discard: () => startOver(starting),
+
+        /**
+         * Takes default values given again, such as those of a page refreshed after a save, when
+         * they differ from the last ones. With nothing unsaved the form starts over from them, and
+         * otherwise they are what discard puts back.
+         */
+        takeDefaults: (defaults: FormValues) => {
+            if (samePathValue(defaults, lastDefaults)) return
+            lastDefaults = defaults
+            if (samePathValue(values, starting)) {
+                startOver(defaults)
+                return
+            }
+            starting = defaults
+            changeListeners.forEach(listener => listener())
+        },
     }
 
-    function change(name: string) {
-        changed.add(name)
+    function change(path: string) {
+        changed.add(path)
+        changeListeners.forEach(listener => listener())
         if (refused) showIssues(check(submittedValues()))
         if (!autosave) return
         changes += 1
@@ -190,22 +295,74 @@ export function createFormStore(
         setSaveStatus(refused ? 'failed' : 'saved')
     }
 
-    // The one place a value is read and written by its name, which is a top-level key.
-    function readValue(name: string) {
-        return values.get(name)?.()
+    function readValue(path: string) {
+        const reader = readers.get(path)
+        return reader ? reader() : readPath(values, path)
     }
 
-    function writeValue(name: string, read: () => unknown) {
-        values.set(name, read)
+    function readList(path: string): unknown[] {
+        const rows = readPath(values, path)
+        return Array.isArray(rows) ? rows : []
     }
 
+    function readKeys(path: string) {
+        const kept = listKeys.get(path)
+        const length = readList(path).length
+        return kept?.length === length ? kept : Array.from({ length }, () => nextKey++)
+    }
+
+    // A value written over a list, or over what holds one, gives that list new keys, and its rows lose their errors.
+    function write(path: string, value: unknown) {
+        values = withPath(values, path, value)
+        Array.from(readers.keys()).filter(key => isAtOrBelow(key, path)).forEach(key => readers.delete(key))
+        Array.from(listKeys.keys()).filter(key => isAtOrBelow(key, path)).forEach(key => listKeys.delete(key))
+        Array.from(fieldErrors.keys()).filter(key => isBelow(key, path)).forEach(key => fieldErrors.delete(key))
+        notify(path)
+    }
+
+    /**
+     * Puts the rows of a list in the order of `order`, their old places, and drops those it leaves
+     * out, with their keys, their errors and what of them was changed.
+     */
+    function reorder(path: string, order: number[]) {
+        const rows = readList(path)
+        const keys = readKeys(path)
+        values = withPath(values, path, order.map(position => rows[position]))
+        listKeys.set(path, order.map(position => keys[position]))
+        moveBelow(listKeys, path, order)
+        moveBelow(fieldErrors, path, order)
+        movePathsBelow(changed, path, order)
+        notify(path)
+        change(path)
+    }
+
+    function startOver(from: FormValues) {
+        values = from
+        starting = from
+        readers.clear()
+        listKeys.clear()
+        fieldErrors.clear()
+        refused = false
+        generalErrors = NO_ERRORS
+        generation += 1
+        listeners.forEach(pathListeners => pathListeners.forEach(listener => listener()))
+        changeListeners.forEach(listener => listener())
+        notifyForm()
+    }
+
+    /** The values of every top-level key with a field or a list mounted at it or below it, each whole. */
     function submittedValues(): FormValues {
-        return Object.fromEntries(Array.from(mountCounts.keys(), name => [name, readValue(name)]))
+        const mountedPaths = [...Array.from(mountedBelow.keys()), ...Array.from(mountedOwn.keys())]
+        const sent = Array.from(new Set(mountedPaths.map(path => path.split('.')[0])))
+        const read = Array.from(readers.entries()).reduce((made, [path, reader]) => withPath(made, path, reader()), values)
+        return Object.fromEntries(sent.map(key => [key, read[key]]))
     }
 
     function refuse(issues: ErrorMessage[]) {
         refused = true
+        refusals += 1
         showIssues(issues)
+        notifyForm()
         setSubmitState('idle')
     }
 
@@ -214,24 +371,51 @@ export function createFormStore(
         const byField = new Map<string, ErrorMessage[]>()
         const general: ErrorMessage[] = []
         issues.forEach(issue => {
-            const name = fieldNameOf(issue)
-            if (name === undefined || !mountCounts.has(name)) general.push(issue)
-            else byField.set(name, [...(byField.get(name) ?? []), issue])
+            const path = fieldOf(issue)
+            if (path === undefined) general.push(issue)
+            else byField.set(path, [...(byField.get(path) ?? []), namedAt(issue, path)])
         })
 
         const named = Array.from(fieldErrors.keys()).concat(Array.from(byField.keys()))
-        named.forEach(name => setFieldErrors(name, byField.get(name) ?? NO_ERRORS))
+        named.forEach(path => setFieldErrors(path, byField.get(path) ?? NO_ERRORS))
         if (sameIssues(generalErrors, general)) return
         generalErrors = general
         notifyForm()
     }
 
+    /** The mounted field an issue is shown at: the one with the longest path that begins the issue's path. */
+    function fieldOf(issue: ErrorMessage) {
+        const issuePath = issue.path?.join('.')
+        if (!issuePath) return undefined
+        const atIssue = mountedOwn.has(issuePath) ? [issuePath] : []
+        return [...atIssue, ...Array.from(mountedBelow.keys()).filter(path => isAtOrBelow(issuePath, path))]
+            .sort((one, other) => other.length - one.length)
+            .at(0)
+    }
+
+    /**
+     * The issue as the field at `path` shows it: named by the rows it is about of the lists below the
+     * field that name their rows, where such a list has more than one, as `VIP: Kvoten må ha et navn`.
+     */
+    function namedAt(issue: ErrorMessage, path: string) {
+        const issuePath = issue.path?.join('.') ?? ''
+        const names = Array.from(rowNames.entries())
+            .filter(([listPath]) => isAtOrBelow(listPath, path) && isBelow(issuePath, listPath))
+            .sort(([one], [other]) => one.length - other.length)
+            .flatMap(([listPath, key]) => {
+                const [position] = issuePath.slice(listPath.length + 1).split('.')
+                const name = readPath(values, `${listPath}.${position}.${key}`)
+                return readList(listPath).length > 1 && typeof name === 'string' ? [name] : []
+            })
+        return names.length > 0 ? { ...issue, message: `${names.join(', ')}: ${issue.message}` } : issue
+    }
+
     // Errors that say the same keep their array, so what shows them is not rendered again.
-    function setFieldErrors(name: string, errors: ErrorMessage[]) {
-        if (sameIssues(fieldErrors.get(name) ?? NO_ERRORS, errors)) return
-        if (errors.length > 0) fieldErrors.set(name, errors)
-        else fieldErrors.delete(name)
-        notifyField(name)
+    function setFieldErrors(path: string, errors: ErrorMessage[]) {
+        if (sameIssues(fieldErrors.get(path) ?? NO_ERRORS, errors)) return
+        if (errors.length > 0) fieldErrors.set(path, errors)
+        else fieldErrors.delete(path)
+        notifyPath(path)
     }
 
     function setSubmitState(state: SubmitState) {
@@ -246,8 +430,14 @@ export function createFormStore(
         notifyForm()
     }
 
-    function notifyField(name: string) {
-        fieldListeners.get(name)?.forEach(listener => listener())
+    function notify(path: string) {
+        listeners.forEach((pathListeners, listened) => {
+            if (isAtOrBelow(listened, path) || isAtOrBelow(path, listened)) pathListeners.forEach(listener => listener())
+        })
+    }
+
+    function notifyPath(path: string) {
+        listeners.get(path)?.forEach(listener => listener())
     }
 
     function notifyForm() {
@@ -270,9 +460,43 @@ type SubmitState = 'idle' | 'pending' | 'succeeded'
 
 type Listener = () => void
 
-function fieldNameOf(issue: ErrorMessage) {
-    const name = issue.path?.[0]
-    return typeof name === 'string' ? name : undefined
+function isAtOrBelow(path: string, above: string) {
+    return path === above || isBelow(path, above)
+}
+
+function isBelow(path: string, above: string) {
+    return path.startsWith(`${above}.`)
+}
+
+function holdsParentOf(values: FormValues, path: string) {
+    const parent = path.split('.').slice(0, -1).join('.')
+    if (parent === '') return true
+    const held = readPath(values, parent)
+    return typeof held === 'object' && held !== null
+}
+
+/** Moves what a map holds below the rows of a list to their new positions, and drops what was below a row left out. */
+function moveBelow<Value>(map: Map<string, Value>, listPath: string, order: number[]) {
+    const moved = Array.from(map.entries()).filter(([path]) => isBelow(path, listPath))
+    moved.forEach(([path]) => map.delete(path))
+    moved.forEach(([path, value]) => {
+        const to = movedPath(path, listPath, order)
+        if (to !== undefined) map.set(to, value)
+    })
+}
+
+/** Moves the paths below the rows of a list to their new positions, and drops those below a row left out. */
+function movePathsBelow(paths: Set<string>, listPath: string, order: number[]) {
+    const moved = Array.from(paths).filter(path => isBelow(path, listPath))
+    moved.forEach(path => paths.delete(path))
+    moved.flatMap(path => movedPath(path, listPath, order) ?? []).forEach(path => paths.add(path))
+}
+
+/** Where a path below a row of a list is once the rows are in the order of `order`, and nothing when its row is left out. */
+function movedPath(path: string, listPath: string, order: number[]) {
+    const [position, ...rest] = path.slice(listPath.length + 1).split('.')
+    const to = order.indexOf(Number(position))
+    return to < 0 ? undefined : [`${listPath}.${to}`, ...rest].join('.')
 }
 
 function sameIssues(left: ErrorMessage[], right: ErrorMessage[]) {

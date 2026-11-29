@@ -2,25 +2,29 @@
 import { checkValues } from './checkValues'
 import { makeField } from './Field'
 import { createFormStore } from './formStore'
-import { kinds } from './Kinds/kinds'
-import { makeShow } from './Show'
+import { kinds as everyKind } from './Kinds/kinds'
+import { makeList } from './List'
+import { makeShow, makeUseValue } from './Show'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
+import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { PopUpContext } from '@/contexts/PopUp'
 import useCapability from '@/hooks/useCapability'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues } from './formStore'
-import type { SpecsOf } from './Kinds/kind'
-import type { ShowOf } from './Show'
+import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
+import type { ListOf } from './List'
+import type { ShowOf, UseValueOf } from './Show'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { CallableCapability, CapabilityInput, DecidedCapability } from '@/hooks/useCapability'
 import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ErrorMessage } from '@/services/error'
+import type { AppHref } from '@/lib/sites/href'
 import type { Rule } from '@/services/serviceContract'
 import type { FormEvent, ReactNode } from 'react'
 
@@ -32,12 +36,15 @@ const GENERAL_ERROR = 'Noe gikk galt. Prøv igjen.'
 
 /**
  * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
- * that is where the schema of the capability can be imported, and gives the submitter, its field
- * and what it shows by the value of a field. The submitter is rendered around the fields: it holds
- * the values, checks them with the schema of the capability and submits them to its action. It
- * renders nothing for a user who may not submit. The field takes the names of that schema, and
- * writes to that submitter alone. With no field in it, the submitter is a button that calls the
- * action. With `autosave` it has no button and saves itself.
+ * that is where the schema of the capability can be imported, and gives the submitter, its field,
+ * what it shows by the value of a field, its list and the hook that reads a value. The submitter
+ * is rendered around the fields: it holds the values, checks them with the schema of the
+ * capability and submits them to its action. It renders nothing for a user who may not submit.
+ * The field takes the names of that schema, and writes to that submitter alone. With no field in
+ * it, the submitter is a button that calls the action. With `autosave` it has no button and saves
+ * itself. `kinds` is the table of kinds its field takes, `Form.kinds` when left out, and
+ * `navigateOnSuccess` where to go after a save, from what was saved and the submitter's
+ * `navigateWith`.
  *
  * The submitter takes no function as a prop. What happens after a save is one of its props.
  */
@@ -46,21 +53,33 @@ export function makeSubmitter<
     Data extends FormValues = never,
     EntryRule extends Rule = Rule,
     ImplementationParams = never,
+    Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
+    NavigateWith = never,
 >({
     capability,
+    kinds,
+    navigateOnSuccess,
 }: {
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams>,
+    kinds?: Kinds<Specs>,
+    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
 }): [
-    (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams>) => ReactNode,
-    FieldOf<Data, SpecsOf<typeof kinds>>,
+    (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
+    FieldOf<Data, Specs>,
     ShowOf<Data>,
+    ListOf<Data>,
+    UseValueOf<Data>,
 ] {
     // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
+    // A table left out is every kind, which is the default of `Specs`.
+    const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
+    // The store holds values by path, which the compiler cannot follow to the schema's input.
+    const useValue = makeUseValue(OwnStoreContext) as UseValueOf<Data>
 
-    return [Submitter, makeField(OwnStoreContext, kinds), makeShow(OwnStoreContext)]
+    return [Submitter, makeField(OwnStoreContext, table), makeShow(OwnStoreContext), makeList(OwnStoreContext), useValue]
 
-    function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams>) {
+    function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) {
         const {
             title,
             submitText = 'Opprett',
@@ -70,12 +89,15 @@ export function makeSubmitter<
             closePopUpOnSuccess,
             defaultValues,
             autosave,
+            saveBar,
             className,
             children,
         } = props
         const insideAnother = useContext(SubmitterContext) !== null
         const decided = useCapability(capability, props)
-        const { refresh } = useSiteRouter()
+        const { refresh, push } = useSiteRouter()
+        // In a transition, which lasts until the refreshed page is in place.
+        const [refreshing, startRefresh] = useTransition()
         // A save the form makes by itself sends with what was given at the last render.
         const latest = useRef({ decided, refreshOnSuccess, refresh })
         useEffect(() => {
@@ -89,6 +111,11 @@ export function makeSubmitter<
         const [submitterState] = useState(() => submitterStateOf(store))
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
+        const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
+        const generation = useSyncExternalStore(store.subscribeToForm, store.generation, store.generation)
+        useEffect(() => {
+            if (defaultValues) store.takeDefaults(defaultValues)
+        }, [store, defaultValues])
         const popUp = useContext(PopUpContext)
         const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
         // What is still to happen after a save belongs to this form, and a pop-up may be opened again before it has.
@@ -121,12 +148,34 @@ export function makeSubmitter<
             }
 
             store.succeed()
-            if (refreshOnSuccess) refresh()
+            if (refreshOnSuccess) {
+                if (saveBar) startRefresh(refresh)
+                else refresh()
+            }
             if (closePopUpOnSuccess !== undefined) {
                 timers.current.add(setTimeout(() => popUp?.remove(closePopUpOnSuccess), POP_UP_CLOSE_TIME))
             }
-            timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
+            const { navigateWith } = props
+            const navigateTo = navigateOnSuccess && navigateWith !== undefined
+                ? navigateOnSuccess(values, navigateWith)
+                : null
+            timers.current.add(setTimeout(() => {
+                store.clearSuccess()
+                if (navigateTo) push(navigateTo)
+            }, SUCCESS_FEEDBACK_TIME))
         }
+
+        const submitButton = <SubmitButton
+            color={submitColor}
+            confirmation={confirmation}
+            success={submitState === 'succeeded'}
+            pending={submitState === 'pending'}
+            generalErrors={generalErrors}
+            className={saveBar ? 'm-0' : undefined}
+            disabled={saveBar && !unsaved && submitState !== 'succeeded'}
+        >
+            {submitText}
+        </SubmitButton>
 
         return (
             <OwnStoreContext.Provider value={store}><SubmitterContext.Provider value={submitterState}>
@@ -134,46 +183,64 @@ export function makeSubmitter<
                     relative w-full
                     [&>h2]:mb-2
                     ${className ?? ''}
-                `} onSubmit={submit}>
+                `} onSubmit={submit} inert={Boolean(saveBar) && (submitState === 'pending' || refreshing)}>
                     {title && <h2 className="text-base-content">{title}</h2>}
-                    {children}
-                    {autosave ? generalErrors.length > 0 && (
+                    <Fragment key={generation}>{children}</Fragment>
+                    {autosave && generalErrors.length > 0 && (
                         <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>
-                    ) : (
-                        <SubmitButton
-                            color={submitColor}
-                            confirmation={confirmation}
-                            success={submitState === 'succeeded'}
-                            pending={submitState === 'pending'}
-                            generalErrors={generalErrors}
-                        >
-                            {submitText}
-                        </SubmitButton>
                     )}
+                    {!autosave && !saveBar && submitButton}
+                    {saveBar && <div className="
+                        sticky -bottom-1 z-2 flex items-start justify-between gap-3 mt-auto pt-3 pb-1 border-t
+                        border-base-300 bg-base-100
+                    ">
+                        <p className="m-0 py-2 text-base-content/80">
+                            {unsaved ? 'Du har ulagrede endringer.' : 'Alt er lagret.'}
+                        </p>
+                        <div className="flex items-start gap-2">
+                            {unsaved && <Button type="button" color="neutral" className="m-0" onClick={store.discard}>
+                                Forkast
+                            </Button>}
+                            {submitButton}
+                        </div>
+                    </div>}
                 </form>
             </SubmitterContext.Provider></OwnStoreContext.Provider>
         )
     }
 }
 
-type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams> =
-    CapabilityInput<Params, EntryRule, ImplementationParams> & {
+type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith> =
+    CapabilityInput<Params, EntryRule, ImplementationParams> & NavigateWithInput<NavigateWith> & {
     title?: string,
     submitText?: string,
     submitColor?: Colors,
     confirmation?: Confirmation,
     refreshOnSuccess?: boolean,
     closePopUpOnSuccess?: PopUpKeyType,
-    /** What the fields start as. They are read once, when the form is first rendered. */
+    /**
+     * What the fields start as. Given again with other values, such as by a page refreshed after a
+     * save, they are taken when nothing is unsaved, and are otherwise what discard puts back.
+     */
     defaultValues?: Partial<Data>,
     /**
      * Saves a second after the last change, and at once when a field is left or the form is taken
      * away. It is read once, when the form is first rendered.
      */
     autosave?: boolean,
+    /**
+     * Puts the button in a bar at the bottom that says whether anything is unsaved and offers to
+     * discard it. The form takes no input while a save and its refresh are under way.
+     */
+    saveBar?: boolean,
     className?: string,
     children?: ReactNode,
 }
+
+/** What the bound `navigateOnSuccess` is given beside the values saved, such as the config of the pages it goes to. */
+type NavigateWithInput<NavigateWith> = [NavigateWith] extends [never]
+    ? { navigateWith?: undefined }
+    : { navigateWith: NavigateWith }
 
 async function saveItself<Data>(
     { decided, refreshOnSuccess, refresh }: {

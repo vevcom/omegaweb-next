@@ -1,30 +1,44 @@
 'use client'
-import { useOwnStore } from './Field'
-import { useCallback, useSyncExternalStore } from 'react'
+import { useOwnStore, useStoreValue } from './Field'
+import { useResolvedPath } from './rowContext'
 import type { FormStore } from './formStore'
+import type { PathsOf, ValueAt } from './pathTypes'
 import type { Context, ReactNode } from 'react'
 
 /**
  * What is shown while a field of one submitter holds a value. It reads the store of the submitter
- * it was made with, as that submitter's field does. What it hides is taken away, so a field in it
- * is not sent while it is hidden, and keeps what was typed in it until it is shown again.
+ * it was made with, as that submitter's field does, and inside a row the field of that row. What
+ * it hides is taken away, so a field in it is not sent while it is hidden, unless it is in a row,
+ * which is sent whole, and keeps what was typed in it until it is shown again.
  */
 export function makeShow(OwnStoreContext: Context<FormStore | null>) {
     return function Show({ field, is, children }: { field: string, is: unknown, children?: ReactNode }) {
         const store = useOwnStore(OwnStoreContext, `The part shown by the field "${field}"`)
-        const subscribe = useCallback((listener: () => void) => store.subscribeToField(field, listener), [store, field])
-        const value = useSyncExternalStore(subscribe, () => store.value(field), () => store.value(field))
+        const value = useStoreValue(store, useResolvedPath(field))
 
         return Object.is(value, is) ? children : null
     }
 }
 
 /**
- * What is shown by a field of a schema: `field` is a key of the schema's input, and `is` a value it
+ * What is shown by a field of a schema: `field` is a name of the schema's input, and `is` a value it
  * takes there that is no object, since it is compared with what the field holds.
  */
-export type ShowOf<Input> = <Name extends keyof Input & string>(props: {
+export type ShowOf<Input> = <Name extends PathsOf<Input>>(props: {
     field: Name,
-    is: Exclude<Input[Name], object | undefined>,
+    is: Exclude<ValueAt<Input, Name>, object | undefined>,
     children: ReactNode,
 }) => ReactNode
+
+/**
+ * The value of a name of one submitter as it changes, for a client component under it that shows
+ * more than a part shown or hidden. Inside a row the name is resolved to that row.
+ */
+export function makeUseValue(OwnStoreContext: Context<FormStore | null>) {
+    return function useValue(name: string): unknown {
+        const store = useOwnStore(OwnStoreContext, `The value of "${name}"`)
+        return useStoreValue(store, useResolvedPath(name))
+    }
+}
+
+export type UseValueOf<Input> = <Name extends PathsOf<Input>>(name: Name) => ValueAt<Input, Name> | undefined

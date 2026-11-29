@@ -1,16 +1,19 @@
 'use client'
+import { useResolvedPath } from './rowContext'
 import { SubmitterContext } from './submitterContext'
+import { TabContext } from './tabContext'
 import { FormInputSlot } from '@/components/Form/FormContext'
 import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
 import type { KindSpec, Kinds, SpecFor } from './Kinds/kind'
+import type { PathsOf, ValueAt } from './pathTypes'
 import type { Context, ReactNode } from 'react'
 
 /**
  * The field of one submitter. It reads the store from the context of the submitter it was made
  * with, so it writes to that form and to no other, and renders the component of the kind it is
- * given. The table of kinds is a parameter so that the compiler follows that a kind's component
- * and its props belong together.
+ * given. Inside a row of a list its name is resolved to that row. The table of kinds is a
+ * parameter so that the compiler follows that a kind's component and its props belong together.
  */
 export function makeField<Specs extends Record<string, KindSpec>>(
     OwnStoreContext: Context<FormStore | null>,
@@ -18,11 +21,18 @@ export function makeField<Specs extends Record<string, KindSpec>>(
 ) {
     return function Field<KindName extends keyof Specs>(props: AnyFieldProps<Specs, KindName>) {
         const store = useOwnStore(OwnStoreContext, `The field "${props.name}"`)
+        const path = useResolvedPath(props.name)
         const kind = kinds[props.kind]
-        const { errors, ...stored } = useStoredValue(store, props.name, kind.emptyValue)
+        const { errors, ...stored } = useStoredValue(store, path, kind.emptyValue)
+        const reportErrors = useContext(TabContext)
+        const refused = errors.length > 0
+        useEffect(() => {
+            reportErrors?.(path, refused)
+            return () => reportErrors?.(path, false)
+        }, [reportErrors, path, refused])
 
         return <FormInputSlot
-            input={<kind.Component {...props} field={{ ...stored, name: props.name }} />}
+            input={<kind.Component {...props} field={{ ...stored, name: path }} />}
             errors={errors}
             pending={false}
         />
@@ -37,16 +47,21 @@ export function makeField<Specs extends Record<string, KindSpec>>(
 export type FieldOf<Input, Specs extends Record<string, KindSpec>> = <
     KindName extends keyof Specs,
     Name extends NamesFor<Input, Specs[KindName]>,
->(props: { kind: KindName, name: Name, label: string } & SpecFor<Specs[KindName], Input[Name]>['props']) => ReactNode
+>(props: {
+    kind: KindName,
+    name: Name,
+    label: string,
+} & SpecFor<Specs[KindName], ValueAt<Input, Name>>['props']) => ReactNode
 
 /**
  * The names that fit a kind: those where the kind writes something and the schema takes what it
- * writes. A name is a top-level key of the schema's input. This is the one place a path into a
- * nested value is added.
+ * writes. A name inside a list is its path with no index.
  */
 type NamesFor<Input, Spec extends KindSpec> = {
-    [Key in keyof Input & string]: Fits<SpecFor<Spec, Input[Key]>['writes'], Input[Key]> extends true ? Key : never
-}[keyof Input & string]
+    [Path in PathsOf<Input>]: Fits<SpecFor<Spec, ValueAt<Input, Path>>['writes'], ValueAt<Input, Path>> extends true
+        ? Path
+        : never
+}[PathsOf<Input>]
 
 type Fits<Writes, Value> = [Writes] extends [never] ? false : [Writes] extends [Value] ? true : false
 
@@ -66,18 +81,24 @@ export function useOwnStore(OwnStoreContext: Context<FormStore | null>, what: st
             + 'so a form in a pop-up has its submitter inside the pop-up too.')
 }
 
-function useStoredValue(store: FormStore, name: string, emptyValue: unknown) {
-    useEffect(() => store.mount(name, emptyValue), [store, name, emptyValue])
+/** The value the store holds at a path, as it changes. */
+export function useStoreValue(store: FormStore, path: string) {
+    const subscribe = useCallback((listener: () => void) => store.subscribeToField(path, listener), [store, path])
+    return useSyncExternalStore(subscribe, () => store.value(path), () => store.value(path))
+}
 
-    const subscribe = useCallback((listener: () => void) => store.subscribeToField(name, listener), [store, name])
-    const value = useSyncExternalStore(subscribe, () => store.value(name), () => store.value(name))
-    const errors = useSyncExternalStore(subscribe, () => store.errors(name), () => store.errors(name))
+function useStoredValue(store: FormStore, path: string, emptyValue: unknown) {
+    useEffect(() => store.mount(path, emptyValue), [store, path, emptyValue])
+
+    const subscribe = useCallback((listener: () => void) => store.subscribeToField(path, listener), [store, path])
+    const value = useStoreValue(store, path)
+    const errors = useSyncExternalStore(subscribe, () => store.errors(path), () => store.errors(path))
 
     return {
         value,
         errors,
-        set: (next: unknown) => store.setValue(name, next),
-        setReader: (read: () => unknown) => store.setReader(name, read),
-        leave: () => store.leave(name),
+        set: (next: unknown) => store.setValue(path, next),
+        setReader: (read: () => unknown) => store.setReader(path, read),
+        leave: () => store.leave(path),
     }
 }
