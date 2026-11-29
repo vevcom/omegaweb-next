@@ -123,9 +123,7 @@ export const newsOperations = {
             return news.map(withCoverImage)
         }
     }),
-    readOldPage: defineOperation({
-        paramsSchema: newsSchemas.params.readOldPage,
-        authorizer: () => newsAuth.readOldPage,
+    readOldPage: defineOperation(newsContract.readOldPage, {
         operation: async ({ prisma, params }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {

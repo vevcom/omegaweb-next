@@ -1,5 +1,4 @@
 import { Zpn } from '@/lib/fields/zpn'
-import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
 
@@ -25,12 +24,12 @@ const dataFieldSchemas = z.object({
     }).default([]),
 })
 
-const paramsFieldSchemas = z.object({
+export const newsParamsFieldSchemas = z.object({
     id: z.number(),
     newsId: z.number(),
 })
 
-const newsId = paramsFieldSchemas.pick({
+const newsId = newsParamsFieldSchemas.pick({
     id: true,
 })
 
@@ -56,10 +55,9 @@ export const newsSchemas = {
         visibility: newsId,
         read: newsId,
         destroy: newsId,
-        readOldPage: readPageInputSchemaObject(newsId, z.undefined()),
         update: newsId,
         setPublished: newsId,
-        article: paramsFieldSchemas.pick({
+        article: newsParamsFieldSchemas.pick({
             newsId: true,
         }),
     },

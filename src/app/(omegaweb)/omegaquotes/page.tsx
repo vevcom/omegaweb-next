@@ -7,9 +7,8 @@ import { omegaquoteOperations } from '@/services/omegaquotes/operations'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { serverPage } from '@/app/ServerPage'
-import type { PageSizeOmegaquote } from '@/contexts/paging/OmegaquotesPaging'
 
-const pageSize: PageSizeOmegaquote = 20
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
     operation: async () => omegaquoteOperations.readPage({

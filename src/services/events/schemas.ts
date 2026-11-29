@@ -1,7 +1,6 @@
 import { eventVariantSetupFormSchema } from './variants/schemas'
 import { locationMapSchema } from '@/lib/maps/locationMap'
 import { Zpn } from '@/lib/fields/zpn'
-import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { convertAmount } from '@/lib/currency/convert'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { searchMaxLength } from '@/services/search/constants'
@@ -200,15 +199,6 @@ export const eventSchemas = {
             tags: true,
             name: true,
         }),
-        readManyArchivedPage: readPageInputSchemaObject(
-            eventParamsFieldSchemas.pick({
-                id: true,
-            }),
-            eventParamsFieldSchemas.pick({
-                name: true,
-                tags: true,
-            }),
-        ),
         update: eventId,
         updateFields: eventId,
         updateCmsCoverImage: eventImplementationId,

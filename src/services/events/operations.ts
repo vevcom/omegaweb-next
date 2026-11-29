@@ -425,9 +425,7 @@ export const eventOperations = {
             return events.map(withTagsAndVariantSummary)
         }
     }),
-    readManyArchivedPage: defineOperation({
-        paramsSchema: eventSchemas.params.readManyArchivedPage,
-        authorizer: () => eventAuth.readManyArchivedPage,
+    readManyArchivedPage: defineOperation(eventContract.readManyArchivedPage, {
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const events = await prisma.event.findMany({
                 ...cursorPagingSelection(params.paging.page),

@@ -160,7 +160,7 @@ export const fooCapabilities = defineCapabilities(fooContract, {
 - **A soft check** is a second schema on the entry of the operation it stands in the way of, `softCheck`, made with `defineSoftCheck<Input>({ key: true, ... }, check)` from `src/services/softCheck.ts`, which names every key of its input, and an entry and a form take no other schema as one. Its findings never refuse a value: each has a level, `missing`, which stands in the way of that operation, or `warning`, allowed but rarely meant, carried in the zod issue's `params`, and a path, the field where it is put right. It takes whatever is held at each key, so it runs on whatever a form holds, and its input is the values of the form it is shown in, which the operation reads from what is stored. An issue it did not flag counts as `missing`, so a check that cannot run never lets its operation through. The operation runs it itself, and refuses with the `missing` messages (`missingOf`), as `eventOperations.setPublished` does with `eventSetupChecks` (`events/setupChecks.ts`) on the stored event, read as the form holds it by `eventSetupCheckedOf` in `events/setupDraft.ts`. The capability carries it, so a page reads it as `eventCapabilities.setPublished.softCheck`.
 - **`defineOperation(entry, { authorizerData?, operation })`** makes the operation of an entry. Its schemas and its rule are the entry's, so it cannot run another rule than its own. `authorizerData` returns the data the rule still needs, and may read the database. Leaving it out is a type error when the rule needs data, and so is giving it when the rule needs none. It may return more than the rule needs, but never a `session`. `transaction` is the flag of the other form, and gives `operation` the client it says.
 - **`defineCapabilities(contract, actions)`** joins the contract with its actions, by key. An action made from another entry, from another contract or from no entry is a type error, also when the two contracts' entries are the very same. The result has every key of the contract, each with `params`, `data`, `authorizer` and `action`, which is `undefined` for an operation given no action.
-- A service's `contract.ts` is imported by the service's own files and by its capabilities file under `_capabilities`, and by nothing else, except a sub-contract, which the contracts that implement it import too. See [Sub-operations, ownership checks and internal calls](#sub-operations-ownership-checks-and-internal-calls). The frontend imports from `@/capabilities/...`: a page, a component or the navigation reads a rule as `fooCapabilities.update.authorizer` and an action as `fooCapabilities.update.action`. An action given to no capability, such as the read a paging context calls, is imported from the `actions.ts` beside it.
+- A service's `contract.ts` is imported by the service's own files and by its capabilities file under `_capabilities`, and by nothing else, except a sub-contract, which the contracts that implement it import too. See [Sub-operations, ownership checks and internal calls](#sub-operations-ownership-checks-and-internal-calls). The frontend imports from `@/capabilities/...`: a page, a component or the navigation reads a rule as `fooCapabilities.update.authorizer` and an action as `fooCapabilities.update.action`, and a paging context reads its pages through the capability of the read, see [Paging](#paging).
 
 ### Authorizers
 
@@ -209,7 +209,7 @@ src/app/_capabilities/[domain]/
 └── capabilities.ts # defineCapabilities(): the contract joined with its actions, for the frontend
 ```
 
-A service not yet moved to the contract form has no `contract.ts` and no `capabilities.ts`, except one that implements a sub-contract in the contract form before it is moved itself: its `contract.ts` and `capabilities.ts` hold that key alone, and its `capabilities.ts` takes the actions from the service's own `actions.ts`. News is one, with only its `visibility`, and so are the user's `auth` and the company user's `careers/companies/users/auth`, with only their `accountFlows`, `users`, with only its `vevenMailAddress`, and `mail/alias`, with only its `mailAddress`. Its `actions.ts` is in the service's own folder, its rules are in `auth.ts`, as `Require` chains shared with the frontend, and its `schemas.ts` also exports `fooSchemas.data` and `fooSchemas.params`, keyed by operation. See [Service Layer Pattern](#service-layer-pattern).
+A service not yet moved to the contract form has no `contract.ts` and no `capabilities.ts`, except one that has some of its operations in the contract form before it is moved itself: an implementation of a sub-contract in the contract form, or a read a paging context reads through, see [Paging](#paging). Its `contract.ts` and `capabilities.ts` hold those keys alone, and its `capabilities.ts` takes the actions from the service's own `actions.ts`. News is one, with its `visibility` and the read of its archive, `readOldPage`, events another, with its `saveSetup` and `setPublished`, whose actions are the ones in `_capabilities/events/actions.ts`, and the read of its archive, `readManyArchivedPage`, and so are the user's `auth` and the company user's `careers/companies/users/auth`, with only their `accountFlows`, `users`, with only its `vevenMailAddress`, and `mail/alias`, with only its `mailAddress`. Its `actions.ts` is in the service's own folder, its rules are in `auth.ts`, as `Require` chains shared with the frontend, and its `schemas.ts` also exports `fooSchemas.data` and `fooSchemas.params`, keyed by operation. See [Service Layer Pattern](#service-layer-pattern).
 
 Rules:
 - **`constants.ts`**: not `ConfigVars.ts` or any other name
@@ -532,7 +532,7 @@ For a service in the contract form the rule is `someCapabilities.operation.autho
 const create = useCapability(someCapabilities.create, { params: { groupId }, authorizerData: { userId } })
 ```
 
-`useAction` from `@/hooks/useAction` is how a client component calls an action that is no submit, such as something dragged or a read on a timer. A submit goes through a submitter, also one with no fields. It decides the capability's rule as a submitter does, with the data the rule needs, and gives `{ authorized, run }`. `run` is given the params and data of one call, sends nothing while the user may not, checks the data with the capability's schema as a form does, and gives what the action gave. See `OmegaIdElement.tsx`:
+`useAction` from `@/hooks/useAction` is how a client component calls an action that is no submit, such as something dragged or a read on a timer. A submit goes through a submitter, also one with no fields. It decides the capability's rule as a submitter does, with the data the rule needs, and gives `{ authorized, sessionLoading, run }`. `run` is given the params and data of one call, sends nothing while the user may not and answers as the server would refuse, `UNAUTHENTICATED` when no one is signed in and `UNAUTHORIZED` otherwise, and `sessionLoading` tells a refusal while the session loads from one that stands. It checks the data with the capability's schema as a form does, and gives what the action gave. See `OmegaIdElement.tsx`:
 
 ```typescript
 const generate = useAction(omegaIdCapabilities.generate, { authorizerData: { userId } })
@@ -544,6 +544,21 @@ Never do this manually in client components:
 const session = useSession()
 const canDoThing = !session.loading && someAuth.operation.data({ userId }).auth(session.session).authorized
 ```
+
+### Paging
+
+A list that loads more as it is scrolled is a paging context, made once at the top of a `'use client'` file in `src/contexts/paging/` with `generatePaging`, which gives the context and its provider. A service in the contract form gives the capability of its page read, whose params are `readPageInputSchemaObject(cursor, details)` and nothing else, as `src/contexts/paging/OmegaquotesPaging.tsx` does:
+
+```typescript
+export const [FooPagingContext, FooPagingProvider] = generatePaging({
+    capability: fooCapabilities.readPage,
+    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+})
+```
+
+- The provider reads each page with `useAction`, so it decides the rule as a submitter does, with `authorizerData` as a prop of the provider when the rule needs data. It asks for no page while the session loads, nor for one the rule refuses, whose refusal is then the pager's error, as the server's would be. The rows, the cursor and the details are typed from the capability.
+- The page reads the first page with the operation and gives it as `serverRenderedData`, with `startPage` and `details`. A client component reads the context with `EndlessScroll` and changes the details with `setDetails`.
+- A service not yet in the contract form gives a `fetcher` around its action in place of the capability: `fetcher: ({ paging }) => readFooPageAction({ params: { paging } })`.
 
 ### Capabilities
 
