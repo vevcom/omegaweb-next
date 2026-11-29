@@ -30,7 +30,7 @@ const runs = jest.fn()
 
 const thingParams = z.object({ id: z.number(), filter: z.object({ tag: z.string(), limit: z.number() }).optional() })
 
-/** A read only a holder of USERS_USE may make, which says who it was made for. */
+/** A read only a holder of USERS_USE may make. */
 const readThing = defineOperation({
     paramsSchema: thingParams,
     read: true,
@@ -38,9 +38,9 @@ const readThing = defineOperation({
         authorizerRuns()
         return Require.permission('USERS_USE')
     },
-    operation: ({ params, session, bypassAuth }) => {
+    operation: ({ params, bypassAuth }) => {
         runs()
-        return { id: params.id, readFor: session.user?.username ?? session.apiKeyId ?? null, bypassAuth }
+        return { id: params.id, bypassAuth }
     },
 })
 
@@ -211,8 +211,7 @@ describe('an answer and the session it was read for', () => {
             const forAnne = await readThing({ params: { id: 1 }, session: readerOf(anne) })
             const forBerit = await readThing({ params: { id: 1 }, session: readerOf(berit) })
 
-            expect(forAnne.readFor).toBe('cache-anne')
-            expect(forBerit.readFor).toBe('cache-berit')
+            expect(forBerit).not.toBe(forAnne)
         })
         expect(runs).toHaveBeenCalledTimes(2)
     })

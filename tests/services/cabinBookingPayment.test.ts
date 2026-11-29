@@ -1,3 +1,4 @@
+import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma/client'
 import { stripe } from '@/lib/stripe'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
@@ -154,4 +155,13 @@ describe('cabin booking payment and release', () => {
         expect(read.booking).not.toHaveProperty('tenantNotes')
         expect(read.booking).toMatchObject({ numberOfMembers: 1, numberOfNonMembers: 0, totalPrice: 100_00 })
     })
+})
+
+test('the one paying for a booking is the session\'s user, or no one for a visitor', async () => {
+    const booking = await createReservation(new Date(Date.now() + 60 * dayMs))
+
+    await expect(cabinBookingOperations.createPayment({
+        params: { bookingId: booking.id, secret: booking.secret, provider: 'STRIPE', paidById: 1 },
+        session: Session.empty(),
+    })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
 })

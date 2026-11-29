@@ -7,6 +7,7 @@ import {
     transactionSummarySize,
 } from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
@@ -34,12 +35,12 @@ const { page, generateMetadata } = serverPage({
         const balance = await ledgerAccountOperations.calculateBalance({ params: { ledgerAccountId: accountId } })
         return { ledgerAccount, balance }
     },
-    capabilities: ({ ledgerAccount }) => ({
+    capabilities: ({ ledgerAccount }, session) => ({
         canUpdate: ledgerAccountAuth.update({ accounts: [ledgerAccount.ownership] }),
         canChangeGroups: ledgerAccountAuth.updateAsAdmin({ accounts: [ledgerAccount.ownership] }),
         // Only MANUAL deposits are offered here, and those take the payment rule on top.
         canDeposit: Require.allOf(
-            ledgerMovementAuth.createDeposit.data({ accounts: [ledgerAccount.ownership] }),
+            ledgerMovementAuth.createDeposit.data({ accounts: [ledgerAccount.ownership], callerId: session.user?.id }),
             paymentAuth.create({ provider: 'MANUAL' }),
         ),
         // A payout is always a MANUAL payment, which paymentAuth.create reserves for
@@ -74,7 +75,11 @@ const { page, generateMetadata } = serverPage({
             )}
             {ledgerAccount.type === 'GROUP' && (
                 <Suspendful
-                    operation={async () => ({ allGroups: flattenExpandedGroups(await readExpandedOfAllTypes({})) })}
+                    operation={async ({ session }) => ({
+                        allGroups: flattenExpandedGroups(
+                            await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
+                        ),
+                    })}
                     section={LedgerAccountGroupsCard}
                     props={{
                         ledgerAccountId: ledgerAccount.id,

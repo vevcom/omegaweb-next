@@ -50,10 +50,14 @@ export const companyUserAuthOperations = {
                 where: { id: params.id },
                 select: { companyId: true },
             })
-            return companyUserAuthAuth.registerNewEmail.data({ companyId, companyUserId: params.id })
+            return companyUserAuthAuth.registerNewEmail.data({
+                companyId,
+                companyUserId: params.id,
+                callerCompanyUserId: params.changedByCompanyUserId,
+            })
         },
         read: false,
-        operation: async ({ prisma, params, data, session }) => {
+        operation: async ({ prisma, params, data }) => {
             const companyUser = await prisma.companyUser.findUniqueOrThrow({
                 where: { id: params.id },
                 select: {
@@ -71,7 +75,7 @@ export const companyUserAuthOperations = {
 
             // The password link goes to the email, so a company user changing their own must give their
             // password. Those who manage the user are not asked: they can send that link anyway.
-            const changesOwn = session.companyUser?.id === companyUser.id
+            const changesOwn = params.changedByCompanyUserId === companyUser.id
             if (changesOwn && companyUser.credentials && !(
                 data.currentPassword
                 && await decryptAndComparePassword(data.currentPassword, companyUser.credentials.passwordHash)

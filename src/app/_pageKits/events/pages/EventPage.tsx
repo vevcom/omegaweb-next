@@ -160,7 +160,10 @@ export function eventPage(config: EventPagesConfig) {
                 ? await withFallback(eventSeatingOperations.readBoard({ params: { id: event.id } }), null)
                 : null
             const ownSeating = event.takesRegistration && session.user
-                ? await withFallback(eventSeatingOperations.readOwn({ params: { id: event.id } }), null)
+                ? await withFallback(
+                    eventSeatingOperations.readOwn({ params: { id: event.id, userId: session.user.id } }),
+                    null,
+                )
                 : null
 
             return {
@@ -208,7 +211,7 @@ export function eventPage(config: EventPagesConfig) {
             }) : Require.user(),
             canRegister: canRegisterSelf.data(data.access),
             canPay: session.user
-                ? eventRegistrationAuth.createPayment.data({ userId: session.user.id })
+                ? eventRegistrationAuth.createPayment.data({ userId: session.user.id, callerId: session.user.id })
                 : Require.user(),
         }),
         metadata: (data) => ({ title: data.event.name }),
@@ -408,8 +411,8 @@ export function eventPage(config: EventPagesConfig) {
                                     <p className="text-base-content/80">Dette arrangementet tar ikke påmelding.</p>
                                 </EventSection>
                             )}
-                            {data.ownSeating && <EventSection title="Bordplassering">
-                                <EventSeatingWishes eventId={event.id} seating={data.ownSeating} />
+                            {data.ownSeating && session.user && <EventSection title="Bordplassering">
+                                <EventSeatingWishes eventId={event.id} userId={session.user.id} seating={data.ownSeating} />
                             </EventSection>}
 
                             {session.user && (

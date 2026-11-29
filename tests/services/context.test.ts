@@ -1,17 +1,19 @@
 import { prisma as globalPrisma } from '@/prisma/client'
-import { defineOperation, getContext, withServiceContext } from '@/services/serviceOperation'
+import { defineOperation, withServiceContext } from '@/services/serviceOperation'
 import { Session } from '@/auth/session/Session'
 import { Require } from '@/auth/authorizer/Require'
+import { withPrismaLog } from 'tests/utils'
 import { describe, test, expect, jest } from '@jest/globals'
 import type { ServiceOperationContext } from '@/services/serviceOperation'
 
+// The session is no body's, so the log of the statement it sends says which it runs with.
 const returnContextInfo = defineOperation({
     authorizer: () => Require.nothing(),
     read: true,
-    operation: ({ prisma, session }) => ({
-        inTransaction: '$transaction' in prisma,
-        apiKeyId: session.apiKeyId,
-    })
+    operation: async ({ prisma }) => {
+        await prisma.user.count()
+        return { inTransaction: '$transaction' in prisma }
+    }
 })
 
 const callReturnContextInfo = defineOperation({
@@ -36,14 +38,10 @@ describe('context', () => {
     ]
 
     test.each(contexts)('should work', async (context) => {
-        const expected = {
-            inTransaction: '$transaction' in context.prisma,
-            apiKeyId: context.session?.apiKeyId,
-        }
-
         for (const func of [returnContextInfo, callReturnContextInfo]) {
-            const res = await func(context)
-            expect(res).toMatchObject(expected)
+            const { result, log } = await withPrismaLog(() => func(context))
+            expect(result).toMatchObject({ inTransaction: '$transaction' in context.prisma })
+            expect(log).toContainEqual(expect.objectContaining({ apiKey: context.session?.apiKeyId }))
         }
     })
 
@@ -52,8 +50,10 @@ describe('context', () => {
         const copy = await import('@/services/serviceOperation')
         expect(copy.withServiceContext).not.toBe(withServiceContext)
 
-        const seenByTheLog = copy.withServiceContext({ session: apiKeySession }, 'NONE', () => getContext()?.session)
+        const { log } = await withPrismaLog(() => (
+            copy.withServiceContext({ session: apiKeySession }, 'NONE', async () => await globalPrisma.user.count())
+        ))
 
-        expect(seenByTheLog).toBe(apiKeySession)
+        expect(log).toContainEqual(expect.objectContaining({ apiKey: apiKeySession.apiKeyId }))
     })
 })

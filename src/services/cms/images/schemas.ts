@@ -9,6 +9,7 @@ const dataFieldSchemas = z.object({
 const paramsFieldSchemas = z.object({
     cmsImageId: z.number(),
     special: z.nativeEnum(SpecialCmsImage),
+    imageId: z.number(),
 })
 
 const special = paramsFieldSchemas.pick({
@@ -35,6 +36,7 @@ export const cmsImageSchemas = {
         readSpecial: special,
         update: cmsImageId,
         destroy: cmsImageId,
+        readCollectionOfLinkedImage: paramsFieldSchemas.pick({ imageId: true }).partial(),
         isSpecial: z.object({
             cmsImageId: paramsFieldSchemas.shape.cmsImageId,
             special: z.array(paramsFieldSchemas.shape.special),

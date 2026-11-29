@@ -99,9 +99,19 @@ describe('a draft with no host', () => {
             bypassAuth: true,
         })
         const session = Session.fromJsObject({ user, permissions: ['EVENT_CREATE'], memberships: [] })
-        const event = await eventOperations.create({ data: { name: 'Uten vert' }, session })
-        return { event, session }
+        const event = await eventOperations.create({ data: { name: 'Uten vert', createdById: user.id }, session })
+        return { event, session, user }
     }
+
+    test('cannot name someone else as its creator', async () => {
+        const { session } = await createByUser('draftimpostor')
+        const { user: victim } = await createByUser('draftvictim')
+
+        await expect(eventOperations.create({
+            data: { name: 'I andres navn', createdById: victim.id },
+            session,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
 
     test('is its creator\'s alone', async () => {
         const { event, session } = await createByUser('draftcreator')

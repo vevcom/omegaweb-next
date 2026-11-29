@@ -290,6 +290,7 @@ export default function StateWrapper({
                 availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
                 availableBalance={user ? availableBalance : undefined}
                 customerSessionClientSecret={user ? customerSessionClientSecret : undefined}
+                paidById={user?.id}
                 getReservation={() => ({ success: true, data: reservation })}
                 triggerLabel="Fullfør betaling"
             >
@@ -367,6 +368,7 @@ export default function StateWrapper({
             availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
             availableBalance={user ? availableBalance : undefined}
             customerSessionClientSecret={user ? customerSessionClientSecret : undefined}
+            paidById={user?.id}
             getReservation={getReservation}
             onReservationCreated={createdReservation => storeReservation(storageKey, createdReservation)}
         >

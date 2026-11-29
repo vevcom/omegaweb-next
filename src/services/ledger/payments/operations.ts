@@ -53,13 +53,13 @@ export const paymentOperations = {
      * @warning Do not call this method for manual payments! It will fail.
      */
     initiate: defineOperation({
-        authorizer: () => paymentAuth.initiate,
+        authorizer: ({ params }) => paymentAuth.initiate.data({ callerId: params.paidById }),
         paramsSchema: paymentSchemas.params.initiate,
         // This method does not actually open a transaction. However, it cannot be used
         // inside a transaction as it does external API calls which cannot be reversed.
         transaction: 'OPENS',
         read: false,
-        operation: async ({ prisma, params, session }) => {
+        operation: async ({ prisma, params }) => {
             const payment = await prisma.payment.findUniqueOrThrow({
                 where: {
                     id: params.paymentId,
@@ -83,11 +83,11 @@ export const paymentOperations = {
             }
 
             if (payment.provider === 'STRIPE') {
-                const customerId = session.user
-                    ? (await stripeCustomerOperations.readOrCreate({
-                        params: { userId: session.user.id },
+                const customerId = params.paidById === undefined
+                    ? undefined
+                    : (await stripeCustomerOperations.readOrCreate({
+                        params: { userId: params.paidById },
                     })).customerId
-                    : undefined
 
                 const paymentIntent = await stripe.paymentIntents.create({
                     amount: payment.funds,

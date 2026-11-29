@@ -4,6 +4,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import GroupsProvider from '@/contexts/Groups'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { omegaIdOperations } from '@/services/omegaid/operations'
 import { userAuth } from '@/services/users/auth'
 import { serverPage } from '@/app/ServerPage'
@@ -19,12 +20,14 @@ const { page, generateMetadata } = serverPage({
 
         const [publicKey, groups] = await Promise.all([
             omegaIdOperations.readPublicKey({}),
-            userAuth.readPage.auth(session).authorized ? readExpandedOfAllTypes({}) : null,
+            userAuth.readPage.auth(session).authorized
+                ? readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+                : null,
         ])
         return { admission: params.admission, publicKey, groups }
     },
     metadata: (data) => ({ title: `Registrer opptak for ${admissionDisplayNames[data.admission]}` }),
-    render: ({ data }) => (
+    render: ({ data, session }) => (
         <PageWrapper>
             <UserPagingProvider
                 startPage={{ page: 0, pageSize: 50 }}
@@ -34,6 +37,7 @@ const { page, generateMetadata } = serverPage({
                 <GroupsProvider groups={data.groups}>
                     <RegisterAdmissiontrial
                         admission={data.admission}
+                        registrarId={session.user?.id}
                         omegaIdPublicKey={data.publicKey}
                     />
                 </GroupsProvider>

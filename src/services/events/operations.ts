@@ -22,6 +22,7 @@ import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } f
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { displayDate } from '@/lib/dates/displayDate'
 import { reserveId } from '@/lib/reserveId'
+import { cmsImageAuth } from '@/cms/images/auth'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
@@ -305,10 +306,10 @@ export const eventOperations = {
 
     create: defineOperation({
         dataSchema: eventSchemas.data.create,
-        authorizer: () => eventAuth.create,
+        authorizer: ({ data }) => eventAuth.create.data({ callerId: data.createdById }),
         transaction: 'RUNS_IN',
         read: false,
-        operation: async ({ prisma, data, session }) => {
+        operation: async ({ prisma, data }) => {
             const eventStart = data.eventStart ?? new Date(Date.now() + UNSET_EVENT_TIME_OFFSET_MS)
             const eventEnd = data.eventEnd ?? eventStart
             if (eventStart > eventEnd) {
@@ -318,7 +319,7 @@ export const eventOperations = {
                 throw new ServiceError('BAD PARAMETERS', 'Kan ikke ta betaling uten påmelding')
             }
 
-            if (!data.visibilityAdminRequirements && !data.hostedByCommitteeId && !session?.user) {
+            if (!data.visibilityAdminRequirements && !data.hostedByCommitteeId && data.createdById === undefined) {
                 throw new ServiceError('BAD PARAMETERS', 'Velg hvem som arrangerer eller kan administrere arrangementet')
             }
             const adminRequirements = data.visibilityAdminRequirements
@@ -363,7 +364,7 @@ export const eventOperations = {
                     waitingList: data.waitingList ?? false,
                     bindingRegistration: data.bindingRegistration,
                     allowRegistrationInMultipleVariants: data.allowRegistrationInMultipleVariants,
-                    createdById: session?.user?.id,
+                    createdById: data.createdById,
                     cmsParagraphId: cmsParagraph.id,
                     coverImageId: cmsImage.id,
                     visibilityAdminId: visibilityAdmin.id,
@@ -568,8 +569,11 @@ export const eventOperations = {
 
     updateCmsCoverImage: cmsImageOperations.update.implement({
         implementationParamsSchema: eventSchemas.params.updateCmsCoverImage,
-        authorizer: async ({ implementationParams, prisma }) => eventAuth.updateCmsCoverImage.data(
-            await readEventAccess.internalCall({ prisma, params: { id: implementationParams.eventId } })
+        authorizer: async ({ implementationParams, prisma, data }) => cmsImageAuth.update(
+            eventAuth.updateCmsCoverImage.data(
+                await readEventAccess.internalCall({ prisma, params: { id: implementationParams.eventId } })
+            ),
+            await cmsImageOperations.readCollectionOfLinkedImage.internalCall({ prisma, params: { imageId: data.imageId } }),
         ),
         ownershipCheck: async ({ implementationParams, params }) =>
             (await read({

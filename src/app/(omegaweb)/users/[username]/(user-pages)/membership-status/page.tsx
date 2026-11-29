@@ -30,13 +30,13 @@ const { page, generateMetadata } = serverPage({
 
         return { profile, sittedTrials: trials.map(trial => trial.admission) }
     },
-    capabilities: (data) => ({
+    capabilities: (data, session) => ({
         canReadTrials: admissionAuth.readTrial.data({ userId: data.profile.user.id }),
-        canRegisterTrial: admissionAuth.createTrial,
+        canRegisterTrial: admissionAuth.createTrial.data({ callerId: session.user?.id }),
         canChangeLevel: omegaMembershipGroupAuth.updateUserLevel,
         canChangeOrder: omegaMembershipGroupAuth.updateUserOrder,
     }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, capabilities, session }) => {
         const { profile } = data
         const { id: userId } = profile.user
 
@@ -44,7 +44,8 @@ const { page, generateMetadata } = serverPage({
         const sittedTrials = new Set(data.sittedTrials)
 
         // Only a soelle sits trials, so that is the only time registering one would be accepted.
-        const showTrialRegistration = capabilities.canRegisterTrial.authorized && currentLevel === 'SOELLE'
+        const mayRegisterTrial = capabilities.canRegisterTrial.authorized && currentLevel === 'SOELLE'
+        const registrarId = mayRegisterTrial ? session.user?.id : undefined
 
         return (
             <div className="bg-base-100 rounded-round p-(--card-padding)">
@@ -106,14 +107,14 @@ const { page, generateMetadata } = serverPage({
                                             `}
                                         >
                                             <span>{admissionDisplayNames[admission]}</span>
-                                            {showTrialRegistration && !sittedTrials.has(admission) && (
+                                            {registrarId !== undefined && !sittedTrials.has(admission) && (
                                                 <Form
                                                     className="m-0! p-0! text-[0.8rem]!"
                                                     submitText="Registrer"
                                                     submitColor="secondary"
                                                     refreshOnSuccess
                                                     action={configureAction(createAdmissionTrialAction, {
-                                                        params: { admission },
+                                                        params: { admission, registeredById: registrarId },
                                                     })}
                                                 >
                                                     <input type="hidden" name="userId" value={userId} />

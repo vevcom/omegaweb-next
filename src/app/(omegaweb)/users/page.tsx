@@ -7,14 +7,15 @@ import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
 import { userAuth } from '@/services/users/auth'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ searchParams }: PageOperationArgs) => ({
+    operation: async ({ searchParams, session }: PageOperationArgs) => ({
         search: QueryParams.search.decode(searchParams) ?? '',
-        groups: await readExpandedOfAllTypes({}),
+        groups: await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
     }),
     capabilities: () => ({
         canCreate: userAuth.create,

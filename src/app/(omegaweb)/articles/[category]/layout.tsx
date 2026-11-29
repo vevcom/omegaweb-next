@@ -5,6 +5,7 @@ import PopUpProvider from '@/contexts/PopUp'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { articleCategoryAuth } from '@/services/articleCategories/auth'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { serverLayout } from '@/app/ServerPage'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
 
@@ -14,7 +15,10 @@ export default serverLayout({
         const mayChangeVisibility =
             articleCategoryAuth.updateRegularLevel.data({ visibility: category.visibility }).auth(session).authorized
             || articleCategoryAuth.updateAdminLevel.data({ visibility: category.visibility }).auth(session).authorized
-        return { category, groups: mayChangeVisibility ? await readExpandedOfAllTypes({}) : null }
+        const groups = mayChangeVisibility
+            ? await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            : null
+        return { category, groups }
     },
     render: ({ data: { category, groups }, children }) => (
         <GroupsProvider groups={groups}>

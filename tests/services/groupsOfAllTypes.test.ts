@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import logger from '@/lib/logger'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { classOperations } from '@/services/groups/classes/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
@@ -19,6 +20,7 @@ const reader = Session.fromJsObject({
         'OMEGA_MEMBERSHIP_GROUP_USE', 'STUDY_PROGRAMME_USE',
     ],
 })
+const readAll = { params: { groupTypes: groupTypesReadBy(reader) }, session: reader }
 const groupAdmin = Session.fromJsObject({
     user: null,
     memberships: [],
@@ -36,7 +38,7 @@ const ownReads = {
 
 describe('the groups of every type', () => {
     test('are read in as many statements however many groups there are', async () => {
-        const statementsBefore = await statementsOf(() => readExpandedOfAllTypes({ session: reader }))
+        const statementsBefore = await statementsOf(() => readExpandedOfAllTypes(readAll))
 
         for (const number of [1, 2, 3]) {
             await manualGroupOperations.create({
@@ -45,8 +47,8 @@ describe('the groups of every type', () => {
             })
             await interestGroupOperations.create({ data: { name: `Interesse ${number}` }, session: groupAdmin })
         }
-        const groups = Object.values(await readExpandedOfAllTypes({ session: reader })).flatMap(ofType => ofType ?? [])
-        const statementsAfter = await statementsOf(() => readExpandedOfAllTypes({ session: reader }))
+        const groups = Object.values(await readExpandedOfAllTypes(readAll)).flatMap(ofType => ofType ?? [])
+        const statementsAfter = await statementsOf(() => readExpandedOfAllTypes(readAll))
 
         expect(groups.map(group => group.name)).toEqual(expect.arrayContaining(['Gruppe 3', 'Interesse 3']))
         expect(statementsAfter).toBe(statementsBefore)
@@ -58,16 +60,22 @@ describe('the groups of every type', () => {
             [type, await readExpanded({ session: reader })]
         )))
 
-        expect(await readExpandedOfAllTypes({ session: reader })).toEqual(Object.fromEntries(ofEachType))
+        expect(await readExpandedOfAllTypes(readAll)).toEqual(Object.fromEntries(ofEachType))
     })
 
     test('are given only of the types the session may read', async () => {
-        const groups = await readExpandedOfAllTypes({
-            session: Session.fromJsObject({ user: null, memberships: [], permissions: ['MANUAL_GROUP_USE'] }),
-        })
+        const session = Session.fromJsObject({ user: null, memberships: [], permissions: ['MANUAL_GROUP_USE'] })
+        const groups = await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) }, session })
 
         expect(Object.entries(groups).filter(([, ofType]) => ofType !== null).map(([type]) => type))
             .toEqual(['MANUAL_GROUP', 'REVUE_SUB_GROUP'])
+    })
+
+    test('are refused for a type the session may not read', async () => {
+        const session = Session.fromJsObject({ user: null, memberships: [], permissions: ['MANUAL_GROUP_USE'] })
+
+        await expect(readExpandedOfAllTypes({ params: { groupTypes: ['MANUAL_GROUP', 'COMMITTEE'] }, session }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
     })
 })
 

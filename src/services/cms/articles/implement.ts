@@ -2,6 +2,7 @@ import { articleOperations } from './operations'
 import { articleSchemas } from './schemas'
 import { implementUpdateArticleSectionOperations } from '@/cms/articleSections/implement'
 import { cmsImageOperations } from '@/cms/images/operations'
+import { cmsImageAuth } from '@/cms/images/auth'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
 import type { ArgsAuthGetterAndOwnershipCheck, PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -75,7 +76,13 @@ function implementUpdateArticleOperations<
         }),
         coverImage: cmsImageOperations.update.implement({
             implementationParamsSchema,
-            authorizer,
+            authorizer: async (args) => cmsImageAuth.update(
+                await authorizer(args),
+                await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+                    prisma: args.prisma,
+                    params: { imageId: args.data.imageId },
+                }),
+            ),
             beforeRun,
             ownershipCheck: async (args) => {
                 const coverCmsImagesIds = (await ownedArticles(args)).map(article => article.coverImage.id)

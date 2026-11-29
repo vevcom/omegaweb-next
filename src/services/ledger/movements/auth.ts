@@ -10,7 +10,7 @@ export const ledgerMovementAuth = {
     // deposit to any account. The MANUAL-requires-LEDGER_ADMIN rule lives once, in
     // paymentAuth.create - createDeposit's own (not bypassed) call to paymentOperations.create
     // enforces it there.
-    createDeposit: Require.user().permission('LEDGER_USE').allOf(ownsEveryAccount),
+    createDeposit: Require.user().permission('LEDGER_USE').callerId().allOf(ownsEveryAccount),
 
     // A payout debits the account, so ownership is required in addition to LEDGER_USE.
     createPayout: Require.permission('LEDGER_USE').allOf(ownsEveryAccount),

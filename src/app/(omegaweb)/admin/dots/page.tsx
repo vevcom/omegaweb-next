@@ -9,6 +9,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { dotOperations } from '@/services/dots/operations'
 import { userOperations } from '@/services/users/operations'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -23,7 +24,8 @@ const { page, generateMetadata } = serverPage({
         const onlyActive = QueryParams.onlyActive.decode(searchParams) ?? false
 
         if (userId === null) {
-            return { userId: null, onlyActive, groups: await readExpandedOfAllTypes({}) } as const
+            const groups = await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            return { userId: null, onlyActive, groups } as const
         }
 
         const [user, dots] = await Promise.all([

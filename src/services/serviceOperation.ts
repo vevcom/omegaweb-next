@@ -78,6 +78,12 @@ export type ServiceOperationCallArgs<
         & { data: FormData }
     ))
 
+/**
+ * The body of an operation. It is not handed the session: who is asking is the authorizer's to judge.
+ * A body that needs to know of the caller, such as a user's id, takes it as a param, and the authorizer
+ * checks it against the session, as `Require.userId()` does. So a body sees nothing of who asks but the
+ * filter its authorizer may hand it, which `.visibilityFilter()` makes from the session.
+ */
 export type ServiceOperationOperation<
     OpensTransaction extends boolean,
     ParamsSchema extends z.ZodTypeAny | undefined,
@@ -88,7 +94,7 @@ export type ServiceOperationOperation<
     args:
         & ParamsObject<ParamsSchema, 'INFERRED'>
         & DataObject<DataSchema, 'INFERRED'>
-        & ServiceOperationContext<OpensTransaction>
+        & Omit<ServiceOperationContext<OpensTransaction>, 'session'>
     , prismaWhereFilter: PrismaWhereFilter | undefined
 ) => Awaitable<Return>
 
@@ -134,10 +140,10 @@ type Read<Flag extends TransactionFlag, DataSchema extends z.ZodTypeAny | undefi
  * process, see {@link SharedCache}. It is the same in every process, so it is a literal, and no other
  * read has it: the path its operations object exports it by. Only an operation that says
  * `read: true` compiles with it. A read says it only when its answer is the same whoever asks: its
- * body does not use the session, its authorizer hands it no filter, and it calls only internal calls
- * and other reads whose answer is the same whoever asks. An operation it calls runs with the session
- * and `bypassAuth` of whoever filled the cache, so one that authorizes answers for them. Its
- * authorizer and ownership check still run on every call.
+ * authorizer hands it no filter, and it calls only internal calls and other reads whose answer is the
+ * same whoever asks. An operation it calls runs with the session and `bypassAuth` of whoever filled
+ * the cache, so one that authorizes answers for them. Its authorizer and ownership check still run on
+ * every call.
  */
 type Shared<IsRead extends boolean> = [IsRead] extends [true] ? string : never
 
@@ -326,8 +332,8 @@ export type PrismaPossibleTransaction<
 > = [OpensTransaction] extends [true] ? PrismaClient : Prisma.TransactionClient
 
 /**
- * The context a service operation is called in. In addition to custom data arguments, every service
- * operation receives it.
+ * The context a service operation is called in. Its body receives all of it but the session, which is
+ * for the authorizer. See {@link ServiceOperationOperation}.
  */
 export type ServiceOperationContext<OpensTransaction extends boolean = boolean> = {
     prisma: PrismaPossibleTransaction<OpensTransaction>,
@@ -417,9 +423,9 @@ export function withServiceContext<T, Flag extends TransactionFlag>(
  * This includes the current user/api session,
  * prisma client, and whether auth is bypassed.
  *
- * This should only ever be used as a last resort!
- * In service operations you always have the contents
- * of the context available as arguments to the operation.
+ * Only the log of the Prisma client reads it, and eslint refuses a static
+ * import of it in every other file: the session is the authorizer's, see
+ * {@link ServiceOperationOperation}.
  */
 export function getContext() {
     const localContext = asyncLocalStorage.getStore()
@@ -719,7 +725,7 @@ export function defineSubOperation<
                     return await prismaErrorWrapper(() =>
                         serviceOperationConfig.operation(
                             operationImplementationFields
-                        )({ ...args, prisma, bypassAuth, session }, prismaWhereFilter)
+                        )({ ...args, prisma, bypassAuth }, prismaWhereFilter)
                     )
                 }
 

@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { cmsImageOperations } from './operations'
+import { cmsImageAuth } from './auth'
 import { cmsImageSchemas } from './schemas'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -40,7 +41,13 @@ export function implementSpecialCmsImages({ specials, authorizers }: {
         }),
 
         update: cmsImageOperations.update.implement({
-            authorizer: () => authorizers.update,
+            authorizer: async ({ prisma, data }) => cmsImageAuth.update(
+                authorizers.update,
+                await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+                    prisma,
+                    params: { imageId: data.imageId },
+                }),
+            ),
             ownershipCheck: ({ params }) => cmsImageOperations.isSpecial.internalCall({
                 params: { cmsImageId: params.cmsImageId, special: [...specials] },
             }),

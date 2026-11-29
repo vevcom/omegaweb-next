@@ -46,6 +46,7 @@ export default async function LedgerAccountOverview({
     const customerSessionClientSecret = capabilities.canDeposit.authorized && stripeAvailable
         ? await getCustomerSessionClientSecret()
         : undefined
+    const depositorId = await withPageSession(({ user }) => user?.id)
 
     return <LedgerAccountCard title="Kontooversikt">
         <LedgerAccountBalance balance={balance} showFees={showFees} />
@@ -62,9 +63,10 @@ export default async function LedgerAccountOverview({
             [&>button]:mb-[calc(var(--gap)+1.15em+3px)]
         ">
             {
-                capabilities.canDeposit.authorized &&
+                capabilities.canDeposit.authorized && depositorId !== undefined &&
                 <DepositModal
                     ledgerAccountId={ledgerAccount.id}
+                    paidById={depositorId}
                     customerSessionClientSecret={customerSessionClientSecret}
                     availablePaymentMethods={depositPaymentMethods}
                 />

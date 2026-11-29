@@ -30,6 +30,26 @@ const noNextRedirect = {
     message: 'Redirect with siteRedirect from @/app/domainContextOfRequest, '
         + 'which resolves an app path for the domain the request came to.',
 }
+// The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
+const noServiceContext = {
+    group: ['**/serviceOperation', '@/services/serviceOperation'],
+    importNames: ['getContext'],
+    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
+        + 'Only the Prisma log reads the context.',
+}
+// Only an action reads the session of the request, which it hands to the authorizer of the operation it calls.
+const noSessionInServices = {
+    group: ['**/session/ServerSession', '@/auth/session/ServerSession', '**/renderSession', '@/app/renderSession'],
+    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
+        + 'Only serverAction.ts reads the session of the request.',
+}
+const noNextAuthSessionInServices = {
+    name: 'next-auth',
+    importNames: ['getServerSession'],
+    message: noSessionInServices.message,
+}
+// Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
+const restrictedImportsEverywhere = [noRelativeImports, noServiceContext]
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
     importNames: ['domainContextResolvedHref'],
@@ -579,7 +599,7 @@ const eslintConfig = defineConfig([
             'no-restricted-imports': [
                 'error',
                 {
-                    patterns: [noRelativeImports, noResolvedHrefTagging],
+                    patterns: [...restrictedImportsEverywhere, noResolvedHrefTagging],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],
@@ -652,14 +672,20 @@ const eslintConfig = defineConfig([
         // The one place next/link is used: SiteLink wraps it.
         files: ['src/app/_components/SiteLink/SiteLink.tsx'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextRouter, noNextRedirect] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextRouter, noNextRedirect] },
+            ],
         }
     },
     {
         // The one place useRouter is used: useSiteRouter wraps it.
         files: ['src/hooks/useSiteRouter.ts'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextLink, noNextRedirect] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRedirect] },
+            ],
         }
     },
     {
@@ -668,7 +694,17 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [noRelativeImports], paths: [noNextLink, noNextRouter, noNextRedirect] },
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter, noNextRedirect] },
+            ],
+        }
+    },
+    {
+        // The one place the service context is read: the log of the Prisma client.
+        files: ['src/prisma/client.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                { patterns: [noRelativeImports, noResolvedHrefTagging], paths: [noNextLink, noNextRouter, noNextRedirect] },
             ],
         }
     },
@@ -676,7 +712,23 @@ const eslintConfig = defineConfig([
         // The one place redirect is used: siteRedirect wraps it.
         files: ['src/app/domainContextOfRequest.ts'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextLink, noNextRouter] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter] },
+            ],
+        }
+    },
+    {
+        files: ['src/services/**/*.{ts,tsx}'],
+        ignores: ['src/services/serverAction.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [...restrictedImportsEverywhere, noResolvedHrefTagging, noSessionInServices],
+                    paths: [noNextLink, noNextRouter, noNextRedirect, noNextAuthSessionInServices],
+                },
+            ],
         }
     },
     {

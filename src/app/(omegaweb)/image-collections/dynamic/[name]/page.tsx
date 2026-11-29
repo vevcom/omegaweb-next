@@ -3,11 +3,12 @@ import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import GroupsProvider from '@/contexts/Groups'
 import PopUpProvider from '@/contexts/PopUp'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ name: string }>) => {
+    operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
         const collectionName = decodeURIComponent(params.name)
 
         const collection = await dynamicImageOperations.readCollection({ params: { collectionName } })
@@ -21,7 +22,9 @@ const { page, generateMetadata } = serverPage({
             null
         )
 
-        const groups = doubleLevelVisibility ? await readExpandedOfAllTypes({}) : null
+        const groups = doubleLevelVisibility
+            ? await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            : null
 
         return { collection, doubleLevelVisibility, groups }
     },

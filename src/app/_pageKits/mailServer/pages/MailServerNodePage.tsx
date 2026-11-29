@@ -12,6 +12,7 @@ import { mailingListOperations } from '@/services/mail/list/operations'
 import { MailListTypeArray, validMailAddressDomains } from '@/services/mail/constants'
 import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserSelectionProvider from '@/contexts/UserSelection'
@@ -70,7 +71,7 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
         const [results, mailOptions, allGroupTypes, owners, mailAddress] = await Promise.all([
             mailTraversalReadOfType[filter]({ params: { id, markOwnedByUserId: session.user?.id } }),
             mailOperations.readMailOptions({}),
-            readExpandedOfAllTypes({}),
+            readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
             readOwners(filter, id),
             filter === 'alias' ? aliasMailAddressOperations.read({ params: { id } }) : null,
         ])

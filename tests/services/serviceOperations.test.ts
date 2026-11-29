@@ -3,6 +3,7 @@ import { Session } from '@/auth/session/Session'
 import { defineOperation, isPrismaClient } from '@/services/serviceOperation'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
+import { withPrismaLog } from 'tests/utils'
 import { describe, expect, jest, test } from '@jest/globals'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { z } from 'zod'
@@ -61,11 +62,15 @@ describe('service operation', () => {
     })
 
     describe('nested', () => {
-        // Simple service operation that just returns its own context
+        // Simple service operation that returns its own context. The session is no body's, so the log of
+        // the statement it sends says which it runs with.
         const inner = defineOperation({
             read: true,
             authorizer: () => Require.nothing(),
-            operation: (context) => context,
+            operation: async (context) => {
+                await context.prisma.user.count()
+                return context
+            },
         })
 
         // Outer service operation that calls the inner one and returns its context
@@ -76,18 +81,18 @@ describe('service operation', () => {
         })
 
         test('nested context global defaults', async () => {
-            const res = await outer({})
+            const { result: res, log } = await withPrismaLog(() => outer({}))
 
             expect(res.bypassAuth).toBe(false)
-            expect(res.session).toBeInstanceOf(Session)
+            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
             expect(res.prisma).toBe(globalPrisma)
         })
 
         test('nested context override bypassAuth', async () => {
-            const res = await outer({ bypassAuth: true })
+            const { result: res, log } = await withPrismaLog(() => outer({ bypassAuth: true }))
 
             expect(res.bypassAuth).toBe(true)
-            expect(res.session).toBeInstanceOf(Session)
+            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined, bypassAuth: true }))
             expect(res.prisma).toBe(globalPrisma)
         })
 
@@ -99,19 +104,19 @@ describe('service operation', () => {
                 user: null,
             })
 
-            const res = await outer({ session: customSession })
+            const { result: res, log } = await withPrismaLog(() => outer({ session: customSession }))
 
             expect(res.bypassAuth).toBe(false)
-            expect(res.session).toBe(customSession)
+            expect(log).toContainEqual(expect.objectContaining({ apiKey: 1919 }))
             expect(res.prisma).toBe(globalPrisma)
         })
 
         test('nested context override prisma', async () => {
             await globalPrisma.$transaction(async (tx) => {
-                const res = await outer({ prisma: tx })
+                const { result: res, log } = await withPrismaLog(() => outer({ prisma: tx }))
 
                 expect(res.bypassAuth).toBe(false)
-                expect(res.session).toBeInstanceOf(Session)
+                expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
                 expect(res.prisma).toBe(tx)
             })
         })
