@@ -78,6 +78,9 @@ export type Implementing<SubMark> = { readonly [implementsMark]: SubMark }
 /** Carried by an entry that implements nothing, which is what a plain operation is made from. */
 export type ImplementingNothing = { readonly [implementsMark]?: undefined }
 
+/** Carried by an owner's entry that implements this entry of a sub-contract, and by the capability made from it. */
+export type ImplementationOf<SubEntry extends SubMarked<unknown>> = Implementing<SubEntry[typeof subContractMark]>
+
 /** A rule as an entry holds it: a `Require` chain, with or without the data it still needs. */
 export type Rule = RequireBuilder<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The data is contravariant, so any alone takes it.
@@ -117,6 +120,8 @@ export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema ex
 } & SubMarked<SubMark>
 
 type AnyContractEntry = ContractEntry<unknown, Schema, Schema, Rule, Schema>
+
+export type AnySubContractEntry = { readonly params: Schema, readonly data: Schema } & SubMarked<unknown>
 
 type Schema = z.ZodTypeAny | undefined
 
@@ -208,5 +213,7 @@ type DeclaredCapability<Entry extends AnyContractEntry, EntryAction> = {
 }
 
 type DeclaredCapabilities<Entries extends Record<string, AnyContractEntry>, Actions> = {
-    readonly [Key in keyof Entries]: DeclaredCapability<Entries[Key], Key extends keyof Actions ? Actions[Key] : undefined>
+    readonly [Key in keyof Entries]:
+        & DeclaredCapability<Entries[Key], Key extends keyof Actions ? Actions[Key] : undefined>
+        & ImplementingOf<Entries[Key]>
 }

@@ -1,7 +1,8 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
-import type { AuthorizerDataInput, CallableCapability, ImplementationParamsInput } from '@/hooks/useCapability'
+import type { AuthorizerDataInput, ImplementationParamsInput, ImplementedCapability } from '@/hooks/useCapability'
+import type { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import type { Rule } from '@/services/serviceContract'
 
 /**
@@ -11,7 +12,7 @@ import type { Rule } from '@/services/serviceContract'
  * `CmsParagraph` as its `editor`.
  */
 export function implementParagraphEditor<EntryRule extends Rule, ImplementationParams = never>({ capability }: {
-    capability: ParagraphUpdate<EntryRule, ImplementationParams>,
+    capability: ImplementedCapability<typeof cmsParagraphContract.updateContent, EntryRule, ImplementationParams>,
 }) {
     const [Submitter, Field] = Form.Submitter({ capability })
 
@@ -31,11 +32,6 @@ export function implementParagraphEditor<EntryRule extends Rule, ImplementationP
         )
     }
 }
-
-// A callable capability may also be one that takes no data, which a paragraph's update never is.
-type ParagraphUpdate<EntryRule extends Rule, ImplementationParams> =
-    & CallableCapability<{ paragraphId: number }, { markdown: string }, EntryRule, ImplementationParams>
-    & { readonly data: object }
 
 type ParagraphEditorProps<EntryRule extends Rule, ImplementationParams> =
     & { cmsParagraph: Pick<CmsParagraph, 'id' | 'contentMd' | 'contentHtml'> }

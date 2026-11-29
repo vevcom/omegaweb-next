@@ -1,6 +1,6 @@
 import useAuthorizer from './useAuthorizer'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { Rule, RuleData } from '@/services/serviceContract'
+import type { AnySubContractEntry, ImplementationOf, Rule, RuleData } from '@/services/serviceContract'
 import type { z } from 'zod'
 
 /**
@@ -29,33 +29,29 @@ export default function useCapability<
  * A declared capability that has an action, in each of the shapes an action takes. An owner's
  * implementation of a sub-operation takes its implementation params first.
  */
-export type CallableCapability<Params, Data, EntryRule extends Rule, ImplementationParams = never> = {
-    readonly authorizer: EntryRule,
-} & (
-    | {
-        readonly implementationParams: InputSchema<ImplementationParams>,
-        readonly params: InputSchema<Params>,
-        readonly data: InputSchema<Data>,
-        readonly action: (
-            implementationParams: { implementationParams: ImplementationParams },
-            params: { params: Params },
-            data: { data: Data },
-        ) => Returned,
-    }
-    | {
-        readonly implementationParams: undefined,
-        readonly params: InputSchema<Params>,
-        readonly data: InputSchema<Data>,
-        readonly action: (params: { params: Params }, data: { data: Data }) => Returned,
-    }
-    | {
-        readonly implementationParams: undefined,
-        readonly params: InputSchema<Params>,
-        readonly data: undefined,
-        readonly action: (params: { params: Params }) => Returned,
-    }
-    | BoundAction<Data> & { readonly implementationParams: undefined, readonly params: undefined }
-)
+export type CallableCapability<Params, Data, EntryRule extends Rule, ImplementationParams = never> =
+    & { readonly authorizer: EntryRule }
+    & (
+        | TakingImplementationParams<Params, Data, ImplementationParams>
+        | TakingParamsAndData<Params, Data>
+        | TakingParams<Params>
+        | TakingData<Data>
+    )
+
+/**
+ * The capability of an owner's entry that implements this entry of a sub-contract, with or
+ * without implementation params of its own. Its params and data are the sub-entry's, and its
+ * rule and implementation params the owner's. A capability of any other entry is refused, also
+ * one whose schemas are the same.
+ */
+export type ImplementedCapability<
+    SubEntry extends AnySubContractEntry,
+    EntryRule extends Rule = Rule,
+    ImplementationParams = never,
+> =
+    & { readonly authorizer: EntryRule }
+    & ShapeOfSubEntry<SubEntry['params'], SubEntry['data'], ImplementationParams>
+    & ImplementationOf<SubEntry>
 
 /**
  * `params` and `implementationParams` are refused for a capability that takes none, and
@@ -77,6 +73,42 @@ export type DecidedCapability<Data> = { readonly authorized: boolean } & BoundAc
 type BoundAction<Data> =
     | { readonly data: InputSchema<Data>, readonly action: (data: { data: Data }) => Returned }
     | { readonly data: undefined, readonly action: () => Returned }
+
+type TakingImplementationParams<Params, Data, ImplementationParams> = {
+    readonly implementationParams: InputSchema<ImplementationParams>,
+    readonly params: InputSchema<Params>,
+    readonly data: InputSchema<Data>,
+    readonly action: (
+        implementationParams: { implementationParams: ImplementationParams },
+        params: { params: Params },
+        data: { data: Data },
+    ) => Returned,
+}
+
+type TakingParamsAndData<Params, Data> = {
+    readonly implementationParams: undefined,
+    readonly params: InputSchema<Params>,
+    readonly data: InputSchema<Data>,
+    readonly action: (params: { params: Params }, data: { data: Data }) => Returned,
+}
+
+type TakingParams<Params> = {
+    readonly implementationParams: undefined,
+    readonly params: InputSchema<Params>,
+    readonly data: undefined,
+    readonly action: (params: { params: Params }) => Returned,
+}
+
+type TakingData<Data> = BoundAction<Data> & { readonly implementationParams: undefined, readonly params: undefined }
+
+/** A conditional type on the sub-entry alone, which is known where the rule and implementation params are not. */
+type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams> =
+    ParamsSchema extends z.ZodTypeAny
+        ? DataSchema extends z.ZodTypeAny
+            ? | TakingImplementationParams<z.input<ParamsSchema>, z.input<DataSchema>, ImplementationParams>
+              | TakingParamsAndData<z.input<ParamsSchema>, z.input<DataSchema>>
+            : TakingParams<z.input<ParamsSchema>>
+        : TakingData<DataSchema extends z.ZodTypeAny ? z.input<DataSchema> : never>
 
 type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
 

@@ -42,6 +42,12 @@ const noContractOfAnotherServiceButSubContracts = {
     group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
     message: `${noContractOfAnotherService.message} A contract imports a sub-contract it implements.`,
 }
+// The UI of a sub-service names the sub-contract entries whose implementations it takes, by their type alone.
+const noSubContractButItsType = {
+    group: subContracts,
+    allowTypeImports: true,
+    message: 'A sub-contract is imported by the contracts that implement it, and by its UI as a type.',
+}
 const noDeclaredFormInternals = {
     group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
     message: 'Only Form is imported from Form/Declared. '
@@ -597,7 +603,11 @@ const eslintConfig = defineConfig([
                 'error',
                 {
                     patterns: [
-                        noRelativeImports, noResolvedHrefTagging, noContractOfAnotherService, noDeclaredFormInternals,
+                        noRelativeImports,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -699,13 +709,14 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The one place outside its folder the declared form's store is imported: its tests.
+        // The one place outside its folder the declared form's store is imported: its tests, which
+        // implement a sub-contract as an owner does.
         files: ['tests/components/form/**'],
         rules: {
             'no-restricted-imports': [
                 'error',
                 {
-                    patterns: [noRelativeImports, noResolvedHrefTagging, noContractOfAnotherService],
+                    patterns: [noRelativeImports, noResolvedHrefTagging, noContractOfAnotherServiceButSubContracts],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],

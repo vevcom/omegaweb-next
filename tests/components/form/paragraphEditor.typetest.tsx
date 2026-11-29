@@ -1,61 +1,67 @@
 import { implementParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import { Form } from '@/components/Form/Declared/Form'
 import { Require } from '@/auth/authorizer/Require'
+import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
+import { cmsParagraphOperations } from '@/services/cms/paragraphs/operations'
+import { cmsParagraphSchemas } from '@/services/cms/paragraphs/schemas'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
-import { defineSubOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
+import type { ImplementedCapability } from '@/hooks/useCapability'
+import type { Rule } from '@/services/serviceContract'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
 
-const paragraphId = z.object({ paragraphId: z.number() })
-const markdown = z.object({ markdown: z.string() })
+const paragraphId = cmsParagraphSchemas.params.updateContent
+const markdown = cmsParagraphSchemas.data.updateContent
 const permitted = Require.permission('USERS_ADMIN')
 const ownedByUser = Require.userId().permission('USERS_ADMIN')
 
-const paragraphContract = defineSubContract({
+// Another sub-contract, whose first entry takes what the paragraph's update takes.
+const otherContract = defineSubContract({
     updateContent: { params: paragraphId, data: markdown },
     updateById: { params: z.object({ id: z.number() }), data: markdown },
-    updateName: { params: paragraphId, data: z.object({ name: z.string() }) },
     updateWithoutData: { params: paragraphId },
 })
 
-const paragraphOperations = {
-    updateContent: defineSubOperation(paragraphContract.updateContent, { operation: ({ data }) => data.markdown }),
-    updateById: defineSubOperation(paragraphContract.updateById, { operation: ({ data }) => data.markdown }),
-    updateName: defineSubOperation(paragraphContract.updateName, { operation: ({ data }) => data.name }),
-    updateWithoutData: defineSubOperation(paragraphContract.updateWithoutData, { operation: () => '' }),
+const otherOperations = {
+    updateContent: defineSubOperation(otherContract.updateContent, { operation: ({ data }) => data.markdown }),
+    updateById: defineSubOperation(otherContract.updateById, { operation: ({ data }) => data.markdown }),
+    updateWithoutData: defineSubOperation(otherContract.updateWithoutData, { operation: () => '' }),
 }
 
 const ownerContract = defineContract({
-    updateParagraph: paragraphContract.updateContent.implement({ authorizer: permitted }),
-    updateBio: paragraphContract.updateContent.implement({
+    updateParagraph: cmsParagraphContract.updateContent.implement({ authorizer: permitted }),
+    updateBio: cmsParagraphContract.updateContent.implement({
         implementationParams: z.object({ userId: z.number() }),
         authorizer: ownedByUser,
     }),
-    updateById: paragraphContract.updateById.implement({ authorizer: permitted }),
-    updateName: paragraphContract.updateName.implement({ authorizer: permitted }),
-    updateWithoutData: paragraphContract.updateWithoutData.implement({ authorizer: permitted }),
+    updateOther: otherContract.updateContent.implement({ authorizer: permitted }),
+    updateById: otherContract.updateById.implement({ authorizer: permitted }),
+    updateWithoutData: otherContract.updateWithoutData.implement({ authorizer: permitted }),
+    updatePlain: { params: paragraphId, data: markdown, authorizer: permitted },
 })
 
 const ownerCapabilities = defineCapabilities(ownerContract, {
-    updateParagraph: makeAction(paragraphOperations.updateContent.implement(ownerContract.updateParagraph, {
+    updateParagraph: makeAction(cmsParagraphOperations.updateContent.implement(ownerContract.updateParagraph, {
         ownershipCheck: () => true,
     })),
-    updateBio: makeAction(paragraphOperations.updateContent.implement(ownerContract.updateBio, {
+    updateBio: makeAction(cmsParagraphOperations.updateContent.implement(ownerContract.updateBio, {
         authorizerData: ({ implementationParams }) => ({ userId: implementationParams.userId }),
         ownershipCheck: () => true,
     })),
-    updateById: makeAction(paragraphOperations.updateById.implement(ownerContract.updateById, {
+    updateOther: makeAction(otherOperations.updateContent.implement(ownerContract.updateOther, {
         ownershipCheck: () => true,
     })),
-    updateName: makeAction(paragraphOperations.updateName.implement(ownerContract.updateName, {
+    updateById: makeAction(otherOperations.updateById.implement(ownerContract.updateById, {
         ownershipCheck: () => true,
     })),
-    updateWithoutData: makeAction(paragraphOperations.updateWithoutData.implement(ownerContract.updateWithoutData, {
+    updateWithoutData: makeAction(otherOperations.updateWithoutData.implement(ownerContract.updateWithoutData, {
         ownershipCheck: () => true,
     })),
+    updatePlain: makeAction(defineOperation(ownerContract.updatePlain, { operation: ({ data }) => data.markdown })),
 })
 
 const paragraph = { id: 1, contentMd: '', contentHtml: '<p>Hei</p>' }
@@ -70,11 +76,13 @@ export const takenByEditors = <>
     <BioEditor cmsParagraph={paragraph} implementationParams={{ userId: 1 }} authorizerData={{ userId: 1 }} />
 </>
 
-// @ts-expect-error A capability whose params are not a paragraph's id.
+// @ts-expect-error An implementation of another sub-contract's entry, though its schemas are the same.
+export const OtherEditor = implementParagraphEditor({ capability: ownerCapabilities.updateOther })
+// @ts-expect-error A plain entry, though its schemas are the same.
+export const PlainEditor = implementParagraphEditor({ capability: ownerCapabilities.updatePlain })
+// @ts-expect-error An implementation of another entry, whose params are not a paragraph's id.
 export const EditorById = implementParagraphEditor({ capability: ownerCapabilities.updateById })
-// @ts-expect-error A capability whose data is not markdown.
-export const NameEditor = implementParagraphEditor({ capability: ownerCapabilities.updateName })
-// @ts-expect-error A capability that takes no data.
+// @ts-expect-error An implementation of another entry, which takes no data.
 export const EditorWithoutData = implementParagraphEditor({ capability: ownerCapabilities.updateWithoutData })
 
 export const refusedByEditors = <>
@@ -89,6 +97,22 @@ export const refusedByEditors = <>
     {/* @ts-expect-error The owner's rule needs a user id. */}
     <BioEditor cmsParagraph={paragraph} implementationParams={{ userId: 1 }} />
 </>
+
+// A factory written against the implemented entry gets its params and data from the sub-entry.
+
+export function implementGenericParagraphForm<EntryRule extends Rule, ImplementationParams = never>({ capability }: {
+    capability: ImplementedCapability<typeof cmsParagraphContract.updateContent, EntryRule, ImplementationParams>,
+}) {
+    // eslint-disable-next-line no-restricted-syntax -- A factory binds it inside, as implementParagraphEditor does.
+    const [Submitter, Field] = Form.Submitter({ capability })
+    return { Submitter, Field }
+}
+
+const { Field: GenericField } = implementGenericParagraphForm({ capability: ownerCapabilities.updateParagraph })
+
+export const takenByGenericFactory = <GenericField kind="richText" name="markdown" label="Innhold" />
+// @ts-expect-error A name the sub-entry's data does not have.
+export const htmlRefusedByGenericFactory = <GenericField kind="richText" name="html" label="Innhold" />
 
 // The submitter of an owner's implementation takes its implementation params beside its params.
 
