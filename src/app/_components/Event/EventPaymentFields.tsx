@@ -37,11 +37,19 @@ export default function EventPaymentFields({ ledgerAccount, ledgerAccounts }: {
                     ...ledgerAccounts.map(account => ({ value: account.id, label: accountName(account) })),
                 ]}
             />
-            : <p className="m-0 text-base-content/80">
-                {ledgerAccount
-                    ? `Betalingene går til kontoen ${accountName(ledgerAccount)}.`
-                    : 'Du har ingen gruppekontoer å knytte arrangementet til.'}
-            </p>)}
+            : <div>
+                <p className="m-0 text-base-content/80">
+                    {ledgerAccount
+                        ? `Betalingene går til kontoen ${accountName(ledgerAccount)}.`
+                        : 'Du har ingen gruppekontoer å knytte arrangementet til.'}
+                </p>
+                {/* Where the check of the account is shown, since there is none to pick. */}
+                {!ledgerAccount && <EventSetupField
+                    kind="hidden"
+                    name="ledgerAccountSelection"
+                    label="Konto pengene går til"
+                />}
+            </div>)}
     </div>
 }
 

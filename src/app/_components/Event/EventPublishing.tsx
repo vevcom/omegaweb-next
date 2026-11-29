@@ -1,8 +1,10 @@
 'use client'
 import AdminSection from './AdminSection'
 import Form from '@/components/Form/Form'
-import { destroyEventAction, setEventPublishedAction } from '@/services/events/actions'
-import { publishProblems } from '@/services/events/publishProblems'
+import { destroyEventAction } from '@/services/events/actions'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventSetupCheckedOf } from '@/services/events/setupDraft'
+import { missingOf } from '@/services/softCheck'
 import { configureAction } from '@/services/configureAction'
 import { eventLinks } from '@/pageKits/events/links'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
@@ -22,8 +24,8 @@ type PropTypes = {
 
 /** Publishing the event once it has what it needs, and deleting it. */
 export default function EventPublishing({ event, adminVisibility, config, capabilities }: PropTypes) {
-    const setPublished = configureAction(setEventPublishedAction, { params: { id: event.id } })
-    const problems = publishProblems({ ...event, adminVisibility })
+    const setPublished = configureAction(eventCapabilities.setPublished.action, { params: { id: event.id } })
+    const problems = missingOf(eventCapabilities.setPublished.softCheck, eventSetupCheckedOf(event, adminVisibility))
 
     return <div className="flex flex-col gap-4 min-w-0">
         <h2 className="m-0">Publisering</h2>

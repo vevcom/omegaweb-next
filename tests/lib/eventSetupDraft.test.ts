@@ -1,5 +1,6 @@
-import { eventSetupOf, newQuotaSetup, newVariantSetup, variantSetupsOf } from '@/services/events/setupDraft'
-import { eventSetupChecks } from '@/services/events/publishProblems'
+import { eventSetupCheckedOf, newQuotaSetup, newVariantSetup, variantSetupsOf } from '@/services/events/setupDraft'
+import { eventSetupChecks } from '@/services/events/setupChecks'
+import { softIssuesOf } from '@/services/softCheck'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventOperations } from '@/services/events/operations'
 import { parseData } from '@/services/parseData'
@@ -37,14 +38,6 @@ const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
         visibility: { requirements: [{ conditions: [activeMembersOf(4)] }] },
     })),
 })
-
-const asSaved = {
-    eventStart: new Date(0),
-    eventEnd: new Date(0),
-    canBeViewedBy: 'ALL' as const,
-    ledgerAccount: null,
-    adminVisibility: { requirements: [] },
-}
 
 const clientSchema = eventCapabilities.saveSetup.data
 
@@ -106,42 +99,54 @@ describe('the values of the setup form', () => {
     })
 })
 
-describe('the setup read from the values of the form', () => {
-    test('reads what the checks take', () => {
-        const setup = eventSetupOf({
-            location: 'Lophtet',
-            eventStart: opens,
-            eventEnd: closes,
-            canBeViewedBy: 'CAN_REGISTER',
-            ledgerAccountSelection: 12,
-            adminRequirements: [{ conditions: [activeMembersOf(1)] }],
-            variants: variantSetupsOf([saved(7, [3])]),
-        }, asSaved)
+describe('the setup the soft check of publishing reads', () => {
+    const event = {
+        location: 'Lophtet',
+        eventStart: closes,
+        eventEnd: closes,
+        canBeViewedBy: 'CAN_REGISTER' as const,
+        ledgerAccount: null,
+        variants: [saved(7, [3]), { ...saved(8, [4]), places: 0, quotas: [{ ...saved(8, [4]).quotas[0], places: 0 }] }],
+    }
+    const adminVisibility = { requirements: [{ conditions: [] }] }
 
-        expect(setup).toMatchObject({
-            location: 'Lophtet',
-            eventStart: opens,
-            canBeViewedBy: 'CAN_REGISTER',
-            ledgerAccount: { id: 12 },
-            adminVisibility: { requirements: [{ conditions: [activeMembersOf(1)] }] },
-        })
-        expect(setup.variants).toMatchObject([{ registrationStart: opens, paymentEnd: null, quotas: [{ places: 5 }] }])
+    test('is the same of the saved event as of what the form on its page starts from', () => {
+        const startsFrom = {
+            location: event.location,
+            eventStart: event.eventStart,
+            eventEnd: event.eventEnd,
+            canBeViewedBy: event.canBeViewedBy,
+            ledgerAccountSelection: null,
+            variants: variantSetupsOf(event.variants),
+            adminRequirements: adminVisibility.requirements,
+        }
+        const found = softIssuesOf(eventSetupChecks, eventSetupCheckedOf(event, adminVisibility))
+
+        expect(found.map(issue => issue.message)).toEqual([
+            'Sett når arrangementet starter og slutter.',
+            'Velg hvem som kan administrere arrangementet.',
+            'Arrangementet tar betaling, men er ikke knyttet til en konto.',
+            'Variant 7: Betalingsperioden må settes.',
+            'Variant 8: Ingen plasser er satt.',
+            'Variant 8: Betalingsperioden må settes.',
+        ])
+        expect(softIssuesOf(eventSetupChecks, startsFrom)).toEqual(found)
     })
 
-    test('falls back on the event as it is saved for what the form has no value for', () => {
-        expect(eventSetupOf({}, asSaved)).toEqual({ ...asSaved, location: null, variants: [] })
-        expect(eventSetupOf({ canBeViewedBy: 'NOE ANNET', ledgerAccountSelection: null }, asSaved))
-            .toMatchObject({ canBeViewedBy: 'ALL', ledgerAccount: null })
-        expect(eventSetupOf({ ledgerAccountSelection: 12 }, { ...asSaved, ledgerAccount: { id: 5 } }))
-            .toMatchObject({ ledgerAccount: { id: 5 } })
+    test('reads the price in kroner, and the account and administrators the form has fields for', () => {
+        expect(eventSetupCheckedOf({ ...event, ledgerAccount: { id: 12 } }, adminVisibility)).toMatchObject({
+            ledgerAccountSelection: 12,
+            adminRequirements: adminVisibility.requirements,
+            variants: [{ name: 'Variant 7', price: 150, paymentEnd: undefined, quotas: [{ places: 5 }] }, {}],
+        })
     })
 
     test('counts emptied places as no places', () => {
         const [variant] = variantSetupsOf([saved(7, [3])])
         const variants = [{ ...variant, quotas: [{ ...variant.quotas[0], places: undefined }] }]
 
-        expect(eventSetupChecks(eventSetupOf({ variants }, asSaved)).map(check => check.message))
-            .toContain('Ingen plasser er satt.')
+        expect(softIssuesOf(eventSetupChecks, { variants }).map(issue => [issue.path.join('.'), issue.message]))
+            .toContainEqual(['variants.0.quotas.0.places', 'Ingen plasser er satt.'])
     })
 })
 

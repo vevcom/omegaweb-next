@@ -1,7 +1,7 @@
-import { eventCanBeViewedByOptions } from './constants'
-import type { EventSetup } from './publishProblems'
+import type { EventSetupChecked } from './setupChecks'
 import type { eventVariantSetupFormSchema } from './variants/schemas'
 import type { EventVariantExpanded } from './variants/types'
+import type { EventCanView, EventVariant } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix, VisibilityRequirement } from '@/services/visibility/types'
 import type { z } from 'zod'
 
@@ -10,21 +10,13 @@ export type VariantSetup = z.input<typeof eventVariantSetupFormSchema>[number]
 
 export type QuotaSetup = VariantSetup['quotas'][number]
 
-/**
- * The variants of an event as the form starts from them. One that takes no payment starts with its
- * registration period as its payment period, so that turning payment on offers it.
- */
+/** The variants of an event as the form starts from them. */
 export function variantSetupsOf(variants: EventVariantExpanded[]): VariantSetup[] {
     return variants.map(variant => ({
         id: variant.id,
         name: variant.name,
         description: variant.description ?? undefined,
-        registrationStart: variant.registrationStart,
-        registrationEnd: variant.registrationEnd,
-        takesPayment: variant.takesPayment,
-        price: variant.price === null ? undefined : variant.price / 100,
-        paymentStart: variant.paymentStart ?? (variant.takesPayment ? undefined : variant.registrationStart),
-        paymentEnd: variant.paymentEnd ?? (variant.takesPayment ? undefined : variant.registrationEnd),
+        ...periodsAndPriceOf(variant),
         requeueUnpaidRegistrations: variant.requeueUnpaidRegistrations,
         quotas: variant.quotas.map(quota => ({
             id: quota.id,
@@ -57,43 +49,50 @@ export function newVariantSetup(name: string, eventStart: Date, like?: VariantSe
 }
 
 /**
- * What the setup checks take, read from the values of the form. `saved` is the event as it is
- * saved, for what the form has no field for.
+ * What the soft check of publishing reads of an event as it is saved, which is what the form on its
+ * page starts from.
  */
-export function eventSetupOf(
-    values: {
-        location?: string | null,
-        eventStart?: Date,
-        eventEnd?: Date,
-        canBeViewedBy?: string,
-        ledgerAccountSelection?: number | null,
-        variants?: VariantSetup[],
-        adminRequirements?: VisibilityRequirement[],
-    },
-    saved: Pick<EventSetup, 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'ledgerAccount'> & {
-        adminVisibility: VisibilityMatrix,
-    },
-): EventSetup {
+export function eventSetupCheckedOf(event: SavedSetup, adminVisibility: VisibilityMatrix): EventSetupChecked {
     return {
-        location: values.location ?? null,
-        eventStart: values.eventStart ?? saved.eventStart,
-        eventEnd: values.eventEnd ?? saved.eventEnd,
-        canBeViewedBy: eventCanBeViewedByOptions.find(option => option.value === values.canBeViewedBy)?.value
-            ?? saved.canBeViewedBy,
-        // An account left unpicked keeps the one the event has, as the save does.
-        ledgerAccount: saved.ledgerAccount
-            ?? (typeof values.ledgerAccountSelection === 'number' ? { id: values.ledgerAccountSelection } : null),
-        variants: (values.variants ?? []).map(variant => ({
+        location: event.location,
+        eventStart: event.eventStart,
+        eventEnd: event.eventEnd,
+        canBeViewedBy: event.canBeViewedBy,
+        ledgerAccountSelection: event.ledgerAccount?.id ?? null,
+        variants: event.variants.map(variant => ({
             name: variant.name,
-            registrationStart: variant.registrationStart ?? null,
-            registrationEnd: variant.registrationEnd ?? null,
-            takesPayment: variant.takesPayment ?? false,
-            price: variant.price,
-            paymentStart: variant.paymentStart ?? null,
-            paymentEnd: variant.paymentEnd ?? null,
+            ...periodsAndPriceOf(variant),
             quotas: variant.quotas.map(quota => ({ places: quota.places })),
         })),
-        // Not a field of the form when who administrates the event could not be read.
-        adminVisibility: values.adminRequirements ? { requirements: values.adminRequirements } : saved.adminVisibility,
+        adminRequirements: adminVisibility.requirements,
+    }
+}
+
+/** The event as it is saved, with as much of it as the soft check of publishing reads. */
+export type SavedSetup = {
+    location: string | null,
+    eventStart: Date,
+    eventEnd: Date,
+    canBeViewedBy: EventCanView,
+    ledgerAccount: { id: number } | null,
+    variants: (SavedPeriodsAndPrice & { name: string, quotas: { places: number }[] })[],
+}
+
+type SavedPeriodsAndPrice = Pick<
+    EventVariant, 'registrationStart' | 'registrationEnd' | 'takesPayment' | 'price' | 'paymentStart' | 'paymentEnd'
+>
+
+/**
+ * The periods and the price of a saved variant as the form holds them, the price in kroner. One that
+ * takes no payment has its registration period as its payment period, so that turning payment on offers it.
+ */
+function periodsAndPriceOf(variant: SavedPeriodsAndPrice) {
+    return {
+        registrationStart: variant.registrationStart,
+        registrationEnd: variant.registrationEnd,
+        takesPayment: variant.takesPayment,
+        price: variant.price === null ? undefined : variant.price / 100,
+        paymentStart: variant.paymentStart ?? (variant.takesPayment ? undefined : variant.registrationStart),
+        paymentEnd: variant.paymentEnd ?? (variant.takesPayment ? undefined : variant.registrationEnd),
     }
 }

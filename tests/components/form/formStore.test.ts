@@ -1,5 +1,6 @@
 import { createFormStore } from '@/components/Form/Declared/formStore'
 import { submitterStateOf } from '@/components/Form/Declared/submitterContext'
+import { defineSoftCheck, softIssuesOf } from '@/services/softCheck'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { FormValues } from '@/components/Form/Declared/formStore'
 import type { ErrorMessage } from '@/services/error'
@@ -280,6 +281,82 @@ describe('a form that saves itself', () => {
         expect(Object.keys(handed).sort())
             .toEqual(['generalErrors', 'refusals', 'saveStatus', 'submitState', 'subscribe'])
         expect(handed.saveStatus()).toBe('untouched')
+    })
+})
+
+describe('a form with a soft check', () => {
+    const placeChecks = defineSoftCheck<{ location?: string, rooms?: { seats?: number }[] }>({
+        location: true,
+        rooms: true,
+    }, (place, flag) => {
+        if (!place.location) flag('missing', ['location'], 'Sett et sted')
+        place.rooms?.forEach((room, index) => {
+            if (!room.seats) flag('warning', ['rooms', index, 'seats'], 'Ingen plasser')
+        })
+    })
+    const storeOf = (defaults: FormValues) => createFormStore(nothingRefused, defaults, undefined, {
+        keys: placeChecks.reads,
+        issues: values => softIssuesOf(placeChecks, values),
+    })
+    const shown = (store: ReturnType<typeof storeOf>, path: string) => store.softIssues(path).map(issue => (
+        [issue.level, issue.message]
+    ))
+
+    test('shows what it finds at the field of its path as the values change, and never stops a submit', () => {
+        const store = storeOf({ name: 'Fest', rooms: [{ seats: 0 }] })
+        store.mount('name', '')
+        store.mount('location', '')
+        store.mount('rooms.0.seats', undefined)
+
+        expect(shown(store, 'location')).toEqual([['missing', 'Sett et sted']])
+        expect(shown(store, 'rooms.0.seats')).toEqual([['warning', 'Ingen plasser']])
+        expect(store.startSubmit()).toEqual({ name: 'Fest', location: '', rooms: [{ seats: 0 }] })
+
+        store.setValue('location', 'Lophtet')
+        expect(shown(store, 'location')).toEqual([])
+        expect(store.errors('location')).toEqual([])
+    })
+
+    test('reads every value it holds, and shows a finding at a field above its path, or nowhere without one', () => {
+        const store = storeOf({ rooms: [{ seats: 0 }] })
+        store.mount('location', '')
+        expect(shown(store, 'location')).toEqual([['missing', 'Sett et sted']])
+        expect(store.softIssues('rooms.0.seats')).toEqual([])
+
+        const unmount = store.mount('rooms', [])
+        expect(shown(store, 'rooms')).toEqual([['warning', 'Ingen plasser']])
+        unmount()
+        expect(store.softIssues('rooms')).toEqual([])
+    })
+
+    test('is checked again with what the form started from when that changes', () => {
+        const missingPlace = { path: ['location'], message: 'Sett et sted', level: 'missing' as const }
+        const startedFrom = jest.fn((values: FormValues, from: FormValues) => (
+            values.location === '' && !from.location ? [missingPlace] : []
+        ))
+        const store = createFormStore(nothingRefused, { location: '' }, undefined, {
+            keys: ['location'],
+            issues: startedFrom,
+        })
+        store.mount('location', '')
+        expect(store.softIssues('location').map(issue => issue.message)).toEqual(['Sett et sted'])
+
+        store.takeDefaults({ location: 'Lophtet' })
+        store.setValue('location', '')
+        expect(startedFrom).toHaveBeenLastCalledWith({ location: '' }, { location: 'Lophtet' })
+        expect(store.softIssues('location')).toEqual([])
+    })
+
+    test('speaks for the fields whose names it reads, and gives its findings in the order it found them', () => {
+        const store = storeOf({ rooms: [{}, {}] })
+        store.mount('rooms.1.seats', undefined)
+        store.mount('rooms.0.seats', undefined)
+
+        expect(store.softChecks('rooms.1.seats')).toBe(true)
+        expect(store.softChecks('name')).toBe(false)
+        expect([...store.softIssues('rooms.1.seats'), ...store.softIssues('rooms.0.seats')]
+            .sort((one, other) => one.order - other.order)
+            .map(issue => issue.path.join('.'))).toEqual(['rooms.0.seats', 'rooms.1.seats'])
     })
 })
 

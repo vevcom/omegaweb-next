@@ -7,6 +7,7 @@ import type { EventPagesConfig } from '@/pageKits/events/config'
 
 export const [EventSetupSubmitter, EventSetupField, EventSetupShow, EventSetupList, useEventSetupValue] = Form.Submitter({
     capability: eventCapabilities.saveSetup,
+    softCheck: eventCapabilities.setPublished,
     kinds: eventSetupKinds,
     // The page of the event is named by the event, so a save goes to it by the name saved.
     navigateOnSuccess: (saved, { config, id }: { config: EventPagesConfig, id: number }) => (

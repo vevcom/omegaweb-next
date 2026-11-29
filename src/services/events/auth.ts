@@ -114,7 +114,6 @@ export const eventAuth = {
 
     update: eventAdminLevel,
     connectToLedgerAccount: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
-    setPublished: eventAdminLevel,
     updateCmsCoverImage: eventAdminLevel,
     updateParagraphContent: eventAdminLevel,
     destroy: eventAdminLevel,

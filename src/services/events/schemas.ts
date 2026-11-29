@@ -188,9 +188,6 @@ export const eventSchemas = {
             ...eventFields,
             notifyAboutChange: true,
         }).partial(),
-        setPublished: dataFieldSchemas.pick({
-            published: true,
-        }),
         connectToLedgerAccount: dataFieldSchemas.pick({
             ledgerAccountId: true,
         }),
@@ -215,7 +212,6 @@ export const eventSchemas = {
         update: eventId,
         updateFields: eventId,
         updateCmsCoverImage: eventImplementationId,
-        setPublished: eventId,
         connectToLedgerAccount: eventId,
         destroy: eventId,
         updateParagraphContent: eventImplementationId,

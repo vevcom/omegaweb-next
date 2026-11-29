@@ -1,6 +1,7 @@
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
 import type { Action } from '@/services/actionTypes'
+import type { AnySoftCheck } from '@/services/softCheck'
 import type { z } from 'zod'
 
 // Declared and never defined, so the marks are in the types alone and no value holds them.
@@ -11,10 +12,11 @@ declare const returnsMark: unique symbol
 
 /**
  * What each operation of a service takes and who may run it: an entry per operation, with its
- * params schema, its data schema and its rule. A key may also hold a whole contract, such as the
- * one an owner gets from implementing a sub-contract. This file imports nothing of the server, so
- * a contract can be imported by the browser too. The name is the service's, a literal unique among
- * the contracts, which tells two contracts of the very same entries apart.
+ * params schema, its data schema, its rule and, where it has one, its soft check, which a form
+ * runs as it is filled in (see `defineSoftCheck`). A key may also hold a whole contract, such as
+ * the one an owner gets from implementing a sub-contract. This file imports nothing of the server,
+ * so a contract can be imported by the browser too. The name is the service's, a literal unique
+ * among the contracts, which tells two contracts of the very same entries apart.
  */
 export function defineContract<
     Name extends string,
@@ -166,6 +168,7 @@ type PlainEntryConfig = {
     params?: z.ZodTypeAny,
     data?: z.ZodTypeAny,
     authorizer: Rule,
+    softCheck?: AnySoftCheck,
 }
 
 /** What `implement` of a sub-contract's entry gives, and nothing else can, since nothing else gives the mark. */
@@ -221,6 +224,11 @@ type SchemaOf<Config, Part extends 'params' | 'data' | 'implementationParams'> =
 
 type ImplementingOf<Config> = Config extends Implementing<infer SubMark> ? Implementing<SubMark> : ImplementingNothing
 
+/** The soft check of an entry that has one, and nothing of an entry that has none. */
+type SoftCheckOf<Config> = Config extends { softCheck: infer SoftCheck extends AnySoftCheck }
+    ? { readonly softCheck: SoftCheck }
+    : unknown
+
 /**
  * Each entry is marked with its key and its contract. The key tells two entries of one contract
  * apart when their schemas and rule are the same, and the contract's name tells two contracts of
@@ -238,7 +246,7 @@ type Contract<Name extends string, Entries extends Record<string, EntryConfig | 
             SchemaOf<Entries[Key], 'data'>,
             Entries[Key]['authorizer'],
             SchemaOf<Entries[Key], 'implementationParams'>
-        > & ImplementingOf<Entries[Key]>
+        > & ImplementingOf<Entries[Key]> & SoftCheckOf<Entries[Key]>
         : Entries[Key] extends ContractGroup ? GroupOfContract<Name, Entries, Key, Entries[Key]> : never
 }
 
@@ -308,7 +316,9 @@ type ActionsOf<Entries, Actions> = {
 
 type DeclaredCapabilities<Entries extends Record<string, AnyContractEntry | ContractGroup>, Actions> = {
     readonly [Key in keyof Entries]: Entries[Key] extends AnyContractEntry
-        ? DeclaredCapability<Entries[Key], ActionOfKey<Actions, Key, undefined>> & ImplementingOf<Entries[Key]>
+        ? DeclaredCapability<Entries[Key], ActionOfKey<Actions, Key, undefined>>
+            & ImplementingOf<Entries[Key]>
+            & SoftCheckOf<Entries[Key]>
         : Entries[Key] extends ContractGroup ? DeclaredCapabilities<Entries[Key], ActionOfKey<Actions, Key, object>>
         : never
 }
@@ -321,8 +331,8 @@ function capabilitiesOf(contract: object, actions: object): object {
         const action = actionOf[key]
         const part: Partial<Record<string, unknown>> = objectOrEmpty(entryOrGroup)
         if (!('authorizer' in part)) return [key, capabilitiesOf(part, objectOrEmpty(action))]
-        const { params, data, implementationParams, authorizer } = part
-        return [key, { params, data, implementationParams, authorizer, action }]
+        const { params, data, implementationParams, authorizer, softCheck } = part
+        return [key, { params, data, implementationParams, authorizer, softCheck, action }]
     }))
 }
 

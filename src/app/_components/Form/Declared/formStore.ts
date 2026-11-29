@@ -1,10 +1,13 @@
 import { readPath, samePathValue, withPath } from './paths'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { ErrorMessage } from '@/services/error'
+import type { SoftIssue } from '@/services/softCheck'
 
 export const GENERAL_ERROR = 'Noe gikk galt. Prøv igjen.'
 
 const NO_ERRORS: ErrorMessage[] = []
+
+const NO_SOFT_ISSUES: PlacedSoftIssue[] = []
 
 /**
  * What one rendered submitter holds: its values as one object shaped like the schema's input, read
@@ -13,7 +16,8 @@ const NO_ERRORS: ErrorMessage[] = []
  * that stand in the way of submitting the values, and none when they may be submitted.
  * `defaultValues` are what the form starts from. With `autosave` the form saves itself, see
  * `saveUnsaved`. A field may set a reader, a value that is costly to make, which is made only when
- * it is read.
+ * it is read. With `softCheck` the values are checked as they change, with what the form started
+ * from, and what it finds is shown at the fields and never stands in the way of a submit.
  *
  * A list keeps a key for each of its rows, so that a row is told apart from the rows around it when
  * one above it is taken out. A list written whole gets new keys.
@@ -22,6 +26,7 @@ export function createFormStore(
     check: (values: FormValues) => ErrorMessage[],
     defaultValues: FormValues = {},
     autosave?: Autosave,
+    softCheck?: SoftChecking,
 ) {
     let values = defaultValues
     // What the form started from or last saved, which unsaved is measured against and discard goes back to.
@@ -56,6 +61,11 @@ export function createFormStore(
     // What was asked to be saved while a save was under way, read then, since its fields may be gone when it answers.
     let queued: { values: FormValues, changes: number } | undefined
     let saveTimer: ReturnType<typeof setTimeout> | undefined
+    // What the soft check found in the values it was last run on, each placed at the mounted field it names.
+    let softChecked: FormValues | undefined
+    let softCheckedFrom: FormValues | undefined
+    let softFound: PlacedSoftIssue[] = []
+    const softIssues = new Map<string, PlacedSoftIssue[]>()
 
     return {
         /**
@@ -73,10 +83,12 @@ export function createFormStore(
                 }
                 notify(path)
             }
+            checkSoftly()
             return () => {
                 const count = counts.get(path) ?? 0
                 if (count > 1) counts.set(path, count - 1)
                 else counts.delete(path)
+                checkSoftly()
             }
         },
 
@@ -154,6 +166,12 @@ export function createFormStore(
 
         errors: (path: string) => fieldErrors.get(path) ?? NO_ERRORS,
 
+        /** What the soft check found that is shown at the field of this path. */
+        softIssues: (path: string) => softIssues.get(path) ?? NO_SOFT_ISSUES,
+
+        /** Whether the soft check reads the value at this path, and so speaks for the field there. */
+        softChecks: (path: string) => softCheck?.keys.includes(path.split('.')[0]) ?? false,
+
         subscribeToField: (path: string, listener: Listener) => {
             const pathListeners = listeners.get(path) ?? new Set<Listener>()
             listeners.set(path, pathListeners)
@@ -218,6 +236,7 @@ export function createFormStore(
         succeed: () => {
             refused = false
             starting = submitting
+            checkSoftly()
             changeListeners.forEach(listener => listener())
             setSubmitState('succeeded')
         },
@@ -242,6 +261,7 @@ export function createFormStore(
                 return
             }
             starting = defaults
+            checkSoftly()
             changeListeners.forEach(listener => listener())
         },
     }
@@ -249,6 +269,7 @@ export function createFormStore(
     function change(path: string) {
         changed.add(path)
         changeListeners.forEach(listener => listener())
+        checkSoftly()
         if (refused) showIssues(check(submittedValues()))
         if (!autosave) return
         changes += 1
@@ -357,6 +378,7 @@ export function createFormStore(
         refused = false
         generalErrors = NO_ERRORS
         generation += 1
+        checkSoftly()
         listeners.forEach(pathListeners => pathListeners.forEach(listener => listener()))
         changeListeners.forEach(listener => listener())
         notifyForm()
@@ -422,6 +444,33 @@ export function createFormStore(
         return names.length > 0 ? { ...issue, message: `${names.join(', ')}: ${issue.message}` } : issue
     }
 
+    /**
+     * Runs the soft check on the values as they are held, every one and not only those of a mounted
+     * field, when they or what the form started from have changed since it last ran, and places what
+     * it found at the fields mounted now.
+     */
+    function checkSoftly() {
+        if (!softCheck) return
+        if (softChecked !== values || softCheckedFrom !== starting) {
+            softChecked = values
+            softCheckedFrom = starting
+            softFound = softCheck.issues(values, starting).map((issue, order) => ({ ...issue, order }))
+        }
+        const byField = new Map<string, PlacedSoftIssue[]>()
+        softFound.forEach(issue => {
+            const path = fieldOf(issue)
+            if (path !== undefined) byField.set(path, [...(byField.get(path) ?? []), issue])
+        })
+        const named = Array.from(softIssues.keys()).concat(Array.from(byField.keys()))
+        named.forEach(path => {
+            const placed = byField.get(path) ?? NO_SOFT_ISSUES
+            if (sameSoftIssues(softIssues.get(path) ?? NO_SOFT_ISSUES, placed)) return
+            if (placed.length > 0) softIssues.set(path, placed)
+            else softIssues.delete(path)
+            notifyPath(path)
+        })
+    }
+
     // Errors that say the same keep their array, so what shows them is not rendered again.
     function setFieldErrors(path: string, errors: ErrorMessage[]) {
         if (sameIssues(fieldErrors.get(path) ?? NO_ERRORS, errors)) return
@@ -468,6 +517,18 @@ export type Autosave = {
     save: (values: FormValues) => Promise<ErrorMessage[]>,
 }
 
+/**
+ * A check of the values, with what the form started from, whose findings never refuse them: `keys`
+ * are the names it reads.
+ */
+export type SoftChecking = {
+    keys: readonly string[],
+    issues: (values: FormValues, startedFrom: FormValues) => SoftIssue[],
+}
+
+/** What a soft check found, with its place among the findings, so that they are listed in the check's order. */
+export type PlacedSoftIssue = SoftIssue & { order: number }
+
 export type SubmitState = 'idle' | 'pending' | 'succeeded'
 
 type Listener = () => void
@@ -509,6 +570,12 @@ function movedPath(path: string, listPath: string, order: number[]) {
     const [position, ...rest] = path.slice(listPath.length + 1).split('.')
     const to = order.indexOf(Number(position))
     return to < 0 ? undefined : [`${listPath}.${to}`, ...rest].join('.')
+}
+
+function sameSoftIssues(left: PlacedSoftIssue[], right: PlacedSoftIssue[]) {
+    return sameIssues(left, right) && left.every((issue, index) => (
+        issue.level === right[index].level && issue.order === right[index].order
+    ))
 }
 
 function sameIssues(left: ErrorMessage[], right: ErrorMessage[]) {

@@ -1,7 +1,14 @@
 'use client'
+import { dotClassNames } from '@/components/UI/Tabs'
 import { Children, Fragment, createContext, isValidElement } from 'react'
 import type { ReactNode } from 'react'
 import type { ErrorMessage } from '@/services/error'
+import type { SoftIssue } from '@/services/softCheck'
+
+const softLevelWords: Record<SoftIssue['level'], string> = {
+    missing: 'Mangler:',
+    warning: 'Advarsel:',
+}
 
 type FormContextType = {
     inputErrors: Partial<Record<string, ErrorMessage[]>>,
@@ -33,22 +40,39 @@ export function inputName(child: ReactNode): string | undefined {
     return undefined
 }
 
-/** One input of a Form, with the room for its errors below it. */
-export function FormInputSlot({ input, errors, pending }: {
+/**
+ * One input of a Form, with the room for its errors below it, which an input that shows nothing
+ * takes only when there is something to show. Without an error it shows what a soft check found at
+ * it, muted and after a dot of its level, which a screen reader is told in words, so it is not read
+ * as a refusal.
+ */
+export function FormInputSlot({ input, errors, softIssue, reserveLine = true, pending }: {
     input: ReactNode,
     errors: ErrorMessage[],
+    softIssue?: Pick<SoftIssue, 'level' | 'message'>,
+    reserveLine?: boolean,
     pending: boolean,
 }) {
+    const shownSoftly = errors.length === 0 ? softIssue : undefined
     return (
         <span>
             <div>
                 {input}
             </div>
             <p className={`
-                text-error flex flex-col min-h-[1.15em] mb-[3px]
+                flex flex-col
+                ${reserveLine ? 'mb-[3px] min-h-[1.15em]' : ''}
+                ${shownSoftly ? 'text-base-content/80' : 'text-error'}
                 ${pending ? 'invisible' : ''}
             `}>
-                {errors[0]?.message}
+                {shownSoftly ? <span className="flex items-center gap-2">
+                    <span aria-hidden className={`
+                        size-2.5 shrink-0 rounded-full
+                        ${dotClassNames[shownSoftly.level]}
+                    `} />
+                    <span className="sr-only">{softLevelWords[shownSoftly.level]}</span>
+                    {shownSoftly.message}
+                </span> : errors[0]?.message}
             </p>
         </span>
     )

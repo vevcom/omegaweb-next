@@ -1,5 +1,5 @@
 'use client'
-import { checkValues } from './checkValues'
+import { checkValues, leftBySave } from './checkValues'
 import { makeField } from './Field'
 import { GENERAL_ERROR, createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
@@ -13,6 +13,7 @@ import { PopUpContext } from '@/contexts/PopUp'
 import useCapability from '@/hooks/useCapability'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
+import { softIssuesOf } from '@/services/softCheck'
 import { Fragment, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues } from './formStore'
@@ -26,6 +27,7 @@ import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
 import type { Rule } from '@/services/serviceContract'
+import type { AnySoftCheck, SoftCheck } from '@/services/softCheck'
 import type { FormEvent, ReactNode } from 'react'
 import type { z } from 'zod'
 
@@ -44,7 +46,9 @@ const AUTOSAVE_DELAY = 1000
  * it, the submitter is a button that calls the action. With `autosave` it has no button and saves
  * itself. `kinds` is the table of kinds its field takes, `Form.kinds` when left out, and
  * `navigateOnSuccess` where to go after a save, from what was saved and the submitter's
- * `navigateWith`.
+ * `navigateWith`. `softCheck` is the capability of the operation a soft check stands in the way
+ * of, whose check the form runs on its values as they change: what it finds is shown at the field
+ * of its path and marks its tab, and never stops a save.
  *
  * The submitter takes no function as a prop. What happens after a save is one of its props.
  */
@@ -56,14 +60,17 @@ export function makeSubmitter<
     Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
     NavigateWith = never,
     Result = unknown,
+    SoftInput = never,
 >({
     capability,
     kinds,
     navigateOnSuccess,
+    softCheck,
 }: {
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
+    softCheck?: SoftCheckedCapability<Data, SoftInput>,
 }): [
     (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
     FieldOf<Data, Specs>,
@@ -76,6 +83,7 @@ export function makeSubmitter<
         dataSchema: capability.data,
         kinds,
         navigateOnSuccess,
+        softCheck: softCheck?.softCheck,
     })
 
     return [Submitter, ...members]
@@ -89,7 +97,7 @@ export function makeSubmitter<
  * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided:
  * the form, its field, what it shows by the value of a field, its list, the hook that reads a
  * value and the one that reads what the action gave. `dataSchema` is the schema the capability's
- * data is checked with.
+ * data is checked with, and `softCheck` the one its values are checked with softly.
  */
 export function makeForm<
     Data extends FormValues,
@@ -100,10 +108,12 @@ export function makeForm<
     dataSchema,
     kinds,
     navigateOnSuccess,
+    softCheck,
 }: {
     dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
+    softCheck?: AnySoftCheck,
 }): [
     (props: DecidedFormProps<Data, NavigateWith, Result>) => ReactNode,
     FieldOf<Data, Specs>,
@@ -158,6 +168,13 @@ export function makeForm<
             values => (dataSchema === undefined ? [] : checkValues(dataSchema, values)),
             defaultValues,
             autosave ? { delayMs: AUTOSAVE_DELAY, save: values => saveItself(latest.current, values) } : undefined,
+            softCheck && {
+                keys: softCheck.reads,
+                issues: (values, startedFrom) => softIssuesOf(
+                    softCheck,
+                    leftBySave(dataSchema, values, startedFrom, softCheck.reads),
+                ),
+            },
         ))
         const [submitterState] = useState(() => submitterStateOf(store))
         const [kept, keep] = useState<Kept<Result>>({})
@@ -276,6 +293,17 @@ type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, 
 type DecidedFormProps<Data, NavigateWith, Result> =
     & FormProps<Data, NavigateWith>
     & { decided: DecidedCapability<Data, Result> }
+
+/**
+ * The capability of an operation whose entry has a soft check that reads names of this form, each
+ * taking what the form holds there. A capability with no soft check is refused, and so is one
+ * whose check reads a name the form lacks or takes less than the form holds under it.
+ */
+type SoftCheckedCapability<Data, SoftInput> =
+    & { readonly softCheck: SoftCheck<SoftInput> }
+    & ([Exclude<keyof SoftInput, keyof Data>] extends [never]
+        ? [Pick<Data, keyof SoftInput & keyof Data>] extends [SoftInput] ? unknown : never
+        : never)
 
 /** Reads what the action gave for the last submit of its form that succeeded, undefined before one has. */
 export type UseResultOf<Result> = () => Result | undefined

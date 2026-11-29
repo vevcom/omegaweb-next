@@ -2,6 +2,7 @@
 import { useResolvedPath } from './rowContext'
 import { SubmitterContext } from './submitterContext'
 import { TabContext } from './tabContext'
+import { hiddenKind } from './Kinds/HiddenKind'
 import { FormInputSlot } from '@/components/Form/FormContext'
 import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
@@ -12,8 +13,10 @@ import type { Context, ReactNode } from 'react'
 /**
  * The field of one submitter. It reads the store from the context of the submitter it was made
  * with, so it writes to that form and to no other, and renders the component of the kind it is
- * given. Inside a row of a list its name is resolved to that row. The table of kinds is a
- * parameter so that the compiler follows that a kind's component and its props belong together.
+ * given. Inside a row of a list its name is resolved to that row. It shows its first error, and
+ * without one the first finding of the form's soft check at it, and tells the tab it is on of both.
+ * The table of kinds is a parameter so that the compiler follows that a kind's component and its
+ * props belong together.
  */
 export function makeField<Specs extends Record<string, KindSpec>>(
     OwnStoreContext: Context<FormStore | null>,
@@ -23,17 +26,20 @@ export function makeField<Specs extends Record<string, KindSpec>>(
         const store = useOwnStore(OwnStoreContext, `The field "${props.name}"`)
         const path = useResolvedPath(props.name)
         const kind = kinds[props.kind]
-        const { errors, ...stored } = useStoredValue(store, path, kind.emptyValue)
-        const reportErrors = useContext(TabContext)
+        const { errors, softIssues, ...stored } = useStoredValue(store, path, kind.emptyValue)
+        const report = useContext(TabContext)
         const refused = errors.length > 0
+        const soft = store.softChecks(path) ? softIssues : undefined
         useEffect(() => {
-            reportErrors?.(path, refused)
-            return () => reportErrors?.(path, false)
-        }, [reportErrors, path, refused])
+            report?.(path, { refused, soft })
+            return () => report?.(path, { refused: false })
+        }, [report, path, refused, soft])
 
         return <FormInputSlot
             input={<kind.Component {...props} field={{ ...stored, name: path }} />}
             errors={errors}
+            softIssue={softIssues.at(0)}
+            reserveLine={kind !== hiddenKind}
             pending={false}
         />
     }
@@ -93,10 +99,12 @@ function useStoredValue(store: FormStore, path: string, emptyValue: unknown) {
     const subscribe = useCallback((listener: () => void) => store.subscribeToField(path, listener), [store, path])
     const value = useStoreValue(store, path)
     const errors = useSyncExternalStore(subscribe, () => store.errors(path), () => store.errors(path))
+    const softIssues = useSyncExternalStore(subscribe, () => store.softIssues(path), () => store.softIssues(path))
 
     return {
         value,
         errors,
+        softIssues,
         set: (next: unknown) => store.setValue(path, next),
         setReader: (read: () => unknown) => store.setReader(path, read),
         startFromReader: (read: () => unknown) => store.startFromReader(path, read),

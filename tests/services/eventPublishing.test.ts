@@ -157,6 +157,26 @@ describe('publishing', () => {
         await expect(setPublished(event.id)).resolves.toMatchObject({ published: true })
     })
 
+    test('is refused with what the soft check of the stored event finds missing, and not for its warnings', async () => {
+        const event = await createDraft('Bare advarsler')
+
+        await expect(setPublished(event.id)).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Sett når arrangementet starter og slutter. Sett hvor arrangementet er.' }],
+        })
+
+        await fillIn(event.id)
+        await eventVariantOperations.internal.create.internalCall({
+            params: { eventId: event.id },
+            data: {
+                name: 'Sen påmelding',
+                registrationStart: new Date(Date.now() - HOUR),
+                registrationEnd: new Date(Date.now() + 30 * HOUR),
+            },
+        })
+        await expect(setPublished(event.id)).resolves.toMatchObject({ published: true })
+    })
+
     test('is refused for a paid event without an account', async () => {
         const event = await createDraft('Betalt uten konto')
         await fillIn(event.id)

@@ -4,16 +4,12 @@ import EventPaymentFields from './EventPaymentFields'
 import EventRegistrationFields from './EventRegistrationFields'
 import EventTagComponent from './EventTag'
 import { EventSetupField, EventSetupSubmitter, useEventSetupValue } from './eventSetupSubmitters'
-import { eventSetupOf, variantSetupsOf } from '@/services/events/setupDraft'
+import { variantSetupsOf } from '@/services/events/setupDraft'
 import { Form } from '@/components/Form/Declared/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
-import { eventSetupChecks, setupStatuses } from '@/services/events/publishProblems'
-import { useTabs } from '@/components/UI/Tabs'
 import { readLocationMap } from '@/lib/maps/locationMap'
-import { useEffect } from 'react'
 import type { RegistrationCounts } from './EventSetupKinds'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { SetupPart } from '@/services/events/publishProblems'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
 import type { Committee, EventTag, LedgerAccount } from '@/prisma-generated-pn-types'
 
@@ -25,16 +21,6 @@ export const eventSetupTabs = [
     { key: 'payment', label: 'Betaling' },
     { key: 'access', label: 'Hvem kan hva' },
 ]
-
-/** The tab each part of the setup is put right on, for the dots on the tabs. */
-const tabOfPart = {
-    time: 'about',
-    location: 'about',
-    visibility: 'access',
-    registration: 'registration',
-    payment: 'payment',
-    administrators: 'access',
-} as const satisfies Record<SetupPart, string>
 
 export type PropTypes = {
     event: Pick<EventDetailed,
@@ -100,10 +86,10 @@ export default function EventSetupForm({
             variants: variantSetupsOf(event.variants),
             ledgerAccountSelection: event.ledgerAccount?.id ?? null,
             canBeViewedBy: event.canBeViewedBy,
-            adminRequirements: access.adminVisibility.requirements,
+            // A fallback is never the form's to save or check.
+            ...(adminVisibilityKnown ? { adminRequirements: access.adminVisibility.requirements } : {}),
         }}
     >
-        <SetupDots event={event} access={access} />
         <Form.Tab tab="about">
             <Form.Section legend="Om arrangementet" columns={2}>
                 <EventSetupField kind="string" name="name" label="Navn" />
@@ -191,7 +177,11 @@ export default function EventSetupForm({
                     Uten grupper kan bare de med rettigheten EVENT_ADMIN administrere arrangementet.
                 </p>
                 <EventSetupField kind="adminVisibility" name="adminRequirements" label="Hvem kan administrere" />
-            </div> : <p className="m-0 text-base-content/80">Du kan ikke se hvem som administrerer arrangementet.</p>}
+            </div> : <div className="pb-4">
+                <p className="m-0 text-base-content/80">Du kan ikke se hvem som administrerer arrangementet.</p>
+                {/* Sends nothing, so the save leaves who administrates as it is, and shows its check. */}
+                <EventSetupField kind="hidden" name="adminRequirements" label="Hvem kan administrere" />
+            </div>}
             {adminVisibilityKnown && <div className="flex flex-col gap-2 pb-4">
                 <p className="m-0 font-medium">Slik blir det</p>
                 <ShownAccess access={access} part="sessions" />
@@ -199,24 +189,6 @@ export default function EventSetupForm({
         </Form.Tab>
         <EventSetupField kind="hidden" name="basedOnUpdatedAt" label="Sist lagret" />
     </EventSetupSubmitter>
-}
-
-/** The dots on the tabs, which say what is missing or odd about the setup as the form has it. */
-function SetupDots({ event, access }: Pick<PropTypes, 'event' | 'access'>) {
-    const { reportDots } = useTabs()
-    const setup = eventSetupOf({
-        location: useEventSetupValue('location'),
-        eventStart: useEventSetupValue('eventStart'),
-        eventEnd: useEventSetupValue('eventEnd'),
-        canBeViewedBy: useEventSetupValue('canBeViewedBy'),
-        ledgerAccountSelection: useEventSetupValue('ledgerAccountSelection'),
-        variants: useEventSetupValue('variants'),
-        adminRequirements: useEventSetupValue('adminRequirements'),
-    }, { ...event, adminVisibility: access.adminVisibility })
-    const statuses = setupStatuses(eventSetupChecks(setup), tabOfPart)
-    // Told only of what differs, so this runs after every render.
-    useEffect(() => reportDots(statuses))
-    return null
 }
 
 /** What who sees and administrates the event, as the form has it, gives. */

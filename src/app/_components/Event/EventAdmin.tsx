@@ -6,7 +6,9 @@ import EventSetupForm, { eventSetupTabs } from './EventSetupForm'
 import EventStatistics from './EventStatistics'
 import ManualRegistrationForm from './ManualRegistrationForm'
 import Tabs, { TabPanel } from '@/components/UI/Tabs'
-import { publishProblems } from '@/services/events/publishProblems'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventSetupCheckedOf } from '@/services/events/setupDraft'
+import { missingOf } from '@/services/softCheck'
 import type { PropTypes as SetupFormPropTypes } from './EventSetupForm'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { SeatingBoard } from '@/services/events/seating/types'
@@ -38,7 +40,8 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
     const canNotify = capabilities.canCreateNotification.authorized
     const publishingDot = () => {
         if (event.published) return { level: 'ok' as const, label: 'Publisert' }
-        return publishProblems({ ...event, adminVisibility: setup.access.adminVisibility }).length > 0
+        const checked = eventSetupCheckedOf(event, setup.access.adminVisibility)
+        return missingOf(eventCapabilities.setPublished.softCheck, checked).length > 0
             ? { level: 'missing' as const, label: 'Noe mangler før det kan publiseres' }
             : { level: 'warning' as const, label: 'Klart, men ikke publisert' }
     }

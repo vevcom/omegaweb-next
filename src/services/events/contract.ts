@@ -1,5 +1,6 @@
 import { eventAdminLevel } from './auth'
 import { eventParamsFieldSchemas, eventSetupDataFieldSchemas, eventSetupFields } from './schemas'
+import { eventSetupChecks } from './setupChecks'
 import { defineContract } from '@/services/serviceContract'
 
 /**
@@ -11,5 +12,11 @@ export const eventContract = defineContract('events', {
         params: eventParamsFieldSchemas.pick({ id: true }),
         data: eventSetupDataFieldSchemas.pick(eventSetupFields).partial(),
         authorizer: eventAdminLevel,
+    },
+    setPublished: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        data: eventSetupDataFieldSchemas.pick({ published: true }),
+        authorizer: eventAdminLevel,
+        softCheck: eventSetupChecks,
     },
 })
