@@ -306,13 +306,21 @@ describe('subscriptions resolve through the channels above', () => {
     beforeAll(async () => {
         const rootId = await readRootChannelId()
         const child = await manualNotificationChannelOperations.create({
-            params: { availableMethods: { email: true, emailWeekly: false, push: true } },
-            data: { name: 'test-inherit-child', description: '', parentId: rootId },
+            data: {
+                name: 'test-inherit-child',
+                description: '',
+                parentId: rootId,
+                availableMethods: { email: true, emailWeekly: false, push: true },
+            },
             bypassAuth: true,
         })
         const grandchild = await manualNotificationChannelOperations.create({
-            params: { availableMethods: allNotificationMethodsOn },
-            data: { name: 'test-inherit-grandchild', description: '', parentId: child.id },
+            data: {
+                name: 'test-inherit-grandchild',
+                description: '',
+                parentId: child.id,
+                availableMethods: allNotificationMethodsOn,
+            },
             bypassAuth: true,
         })
         childId = child.id

@@ -1,7 +1,7 @@
 import '@ow-server-only'
-import { specialNotificationChannelAuth } from './auth'
-import { notificationChannelOperations } from '@/services/notifications/channels/subservice/operations'
-import { rootNotificationChannel } from '@/services/notifications/channels/rootNotificationChannel'
+import { specialNotificationChannelContract } from './contract'
+import { rootNotificationChannel } from './rootNotificationChannel'
+import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { eventNotificationChannel } from '@/services/events/eventNotificationChannel'
 import { newOmbulNotificationChannel } from '@/services/ombul/newOmbulNotificationChannel'
 import { newNewsArticleNotificationChannel } from '@/services/news/newNewsArticleNotificationChannel'
@@ -13,15 +13,19 @@ import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAnd
 import type { SpecialNotificationChannel } from '@/prisma-generated-pn-types'
 import type { SpecialNotificationChannelImplementation } from '@/services/notifications/channels/implementSpecial'
 
+const specialChannels = implementNotificationChannelsForPurpose({
+    purpose: 'SPECIAL',
+    // Every special channel is the code's, so the purpose is the whole check.
+    ownershipCheck: () => true,
+})
+
 /**
  * The special channels assembled, for what needs all of them: the seeder, and the pages that show
  * the channel tree. Sending in one goes through the owning service's own implementation.
  */
 export const specialNotificationChannelOperations = {
-    readMany: notificationChannelOperations.readMany.implement({
-        authorizer: () => specialNotificationChannelAuth.readMany,
+    readMany: specialChannels.internal.readMany.implement(specialNotificationChannelContract.readMany, {
         ownershipCheck: () => true,
-        operationImplementationFields: { where: { purpose: 'SPECIAL' } },
     }),
 
     channels: {

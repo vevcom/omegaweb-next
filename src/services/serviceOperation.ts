@@ -550,6 +550,7 @@ type SubEntryTransactionFlag = Exclude<TransactionFlag, 'OPENS'>
 /**
  * What an owner gives to implement a sub-operation from its entry. The schemas and the rule are
  * the entry's, and `authorizerData` is as for a plain operation, with the implementation params.
+ * `beforeRun` runs after the rule and the ownership check, as in the form above.
  */
 type OwnerImplementation<
     ParamsSchema extends z.ZodTypeAny | undefined,
@@ -558,6 +559,7 @@ type OwnerImplementation<
     EntryRule extends Rule,
 > = {
     ownershipCheck: OwnershipCheck<false, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+    beforeRun?: BeforeRun<false, ParamsSchema, DataSchema, ImplementationParamsSchema>,
 } & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryRule, false, ImplementationParamsSchema>
 
 type SubOperationOfEntry<
@@ -649,11 +651,12 @@ function subOperationOfEntry<
                 'SERVER ERROR', `The sub-operation implemented from ${configOrEntry.name} was given no implementation.`
             )
         }
-        const { authorizerData, ownershipCheck } = implementation
+        const { authorizerData, ownershipCheck, beforeRun } = implementation
         return parts.implement<ImplementationParamsSchema>({
             implementationParamsSchema: configOrEntry.implementationParams,
             authorizer: async args => configOrEntry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
             ownershipCheck,
+            beforeRun,
         })
     }
 

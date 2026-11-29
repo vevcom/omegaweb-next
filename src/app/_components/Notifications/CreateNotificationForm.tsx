@@ -1,65 +1,103 @@
 'use client'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import Textarea from '@/components/UI/Textarea'
+import { Form } from '@/components/Form/Declared/Form'
 import { SelectString } from '@/components/UI/Select'
-import { useState } from 'react'
-import type { ActionFormData } from '@/services/actionTypes'
-import type { NotificationResult } from '@/services/notifications/types'
+import { implementVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
+import { hasShapeOf } from '@/lib/fields/hasShapeOf'
+import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
+import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
+import { z } from 'zod'
 import type { AppHref } from '@/lib/sites/href'
+import type { VisibilityRequirement } from '@/services/visibility/types'
 import type { ReactNode } from 'react'
-import type { z } from 'zod'
-import type { notificationChannelSchemas } from '@/services/notifications/channels/subservice/schemas'
 
-type Audience = NonNullable<z.input<typeof notificationChannelSchemas.data.createNotification>['audience']>
+type Audience = NonNullable<z.input<typeof notificationChannelContract.createNotification.data>['audience']>
+
+type AudienceOption = { label: string, audience: Audience }
+
+const NO_REQUIREMENTS: VisibilityRequirement[] = []
+
+const audienceOfRequirements = z.object({ requirements: visibilityRequirementsSchema })
+
+const audienceRequirements = implementVisibilityComponents({
+    verb: 'får varselet',
+    everyone: 'Alle abonnenter',
+    // Sent at once, so to those in the group now.
+    defaultMembershipRequirements: adminDefaultMembershipRequirements,
+})
+
+export const [
+    CreateNotificationSubSubmitter,
+    CreateNotificationField,
+    ,
+    ,
+    ,
+    useCreateNotificationResult,
+] = Form.SubSubmitter({
+    subContract: notificationChannelContract.createNotification,
+    kinds: {
+        ...Form.kinds,
+        /** The audience picked from the options given. */
+        audienceOption: Form.defineKind<{ writes: Audience, props: { options: AudienceOption[] } }>(
+            undefined,
+            ({ label, field, options }) => <SelectString
+                label={label}
+                value={String(options.findIndex(option => JSON.stringify(option.audience) === JSON.stringify(field.value)))}
+                options={options.map((option, position) => ({ value: String(position), label: option.label }))}
+                onChange={position => field.set(options[Number(position)].audience)}
+                onBlur={field.leave}
+                className="max-w-[20rem]"
+            />,
+        ),
+        /** The audience as requirements, which become a visibility of the notification's own. */
+        audienceRequirements: Form.defineKind<{ writes: Audience, props: Record<never, never> }>(
+            { requirements: NO_REQUIREMENTS },
+            ({ field }) => <audienceRequirements.Field
+                requirements={requirementsOf(field.value)}
+                onChange={requirements => field.set({ requirements })}
+            />,
+        ),
+    },
+})
 
 /**
- * Creates a notification in a channel through the action given, bound to the channel by whoever
- * renders it. The audience is picked from the options given, set in a field of the renderer's own,
- * or left open without either.
+ * Creates a notification in a channel, inside the submitter of the owner of the channel. The
+ * audience is set by a field given as children, or left open without one.
  */
 export default function CreateNotificationForm({
-    action,
-    audienceOptions,
-    audienceField,
+    channelId,
+    defaultAudience,
     defaultUrl,
+    children,
 }: {
-    action: ActionFormData<NotificationResult>,
-    audienceOptions?: { label: string, audience: Audience }[],
-    /** A form field for the audience, for an action that takes it as something else than `audience`. */
-    audienceField?: ReactNode,
+    channelId: number,
+    defaultAudience?: Audience,
     defaultUrl?: AppHref,
+    children?: ReactNode,
 }) {
-    const [successMessage, setSuccessMessage] = useState<string | null>(null)
-
-    return <>
-        <Form
-            submitText="Send varsel"
-            className="w-full"
-            action={action}
-            successCallback={() => setSuccessMessage(
-                'Varslingen er lagt til i køen. Det kan ta ganske lang tid før alle får varselet.'
-            )}
-        >
-            {audienceOptions && <SelectString
-                name="audience"
-                label="Til"
-                options={audienceOptions.map(option => ({ value: JSON.stringify(option.audience), label: option.label }))}
-                className="max-w-[20rem]"
-            />}
-            {audienceField}
-            <TextInput name="title" label="Tittel" />
-            <Textarea name="message" label="Melding" className="max-h-[500px] h-[200px]" />
-            <TextInput name="url" label="Lenke (valgfri)" defaultValue={defaultUrl} />
+    return <CreateNotificationSubSubmitter
+        params={{ channelId }}
+        defaultValues={{ audience: defaultAudience, url: defaultUrl }}
+        submitButton={false}
+        className="w-full"
+    >
+        {children}
+        <CreateNotificationField kind="string" name="title" label="Tittel" />
+        <CreateNotificationField kind="text" name="message" label="Melding" className="max-h-[500px] h-[200px]" />
+        <CreateNotificationField kind="string" name="url" label="Lenke (valgfri)" />
+        <Form.Text>
             <p>
                 Lenken er en sti på nettsiden, for eksempel /events. Push-varselet åpner den når man trykker på
                 det, og e-postene lenker til den.
             </p>
-
+        </Form.Text>
+        <Form.Text>
             <p>
                 Vil du gjøre varselet mer personlig, kan du bruke brukerinformasjon i det.
                 Under er en liste med kommandoer. Sendes varselet bare som e-post, kan du skrive i Markdown.
             </p>
+        </Form.Text>
+        <Form.Text>
             <table>
                 <tbody>
                     <tr>
@@ -76,7 +114,17 @@ export default function CreateNotificationForm({
                     </tr>
                 </tbody>
             </table>
-        </Form>
-        {successMessage && <p>{successMessage}</p>}
-    </>
+        </Form.Text>
+        <Form.SubmitButton>Send varsel</Form.SubmitButton>
+        <Sent />
+    </CreateNotificationSubSubmitter>
+}
+
+function Sent() {
+    if (useCreateNotificationResult() === undefined) return null
+    return <p>Varslingen er lagt til i køen. Det kan ta ganske lang tid før alle får varselet.</p>
+}
+
+function requirementsOf(audience: unknown) {
+    return hasShapeOf(audienceOfRequirements, audience) ? audience.requirements : NO_REQUIREMENTS
 }

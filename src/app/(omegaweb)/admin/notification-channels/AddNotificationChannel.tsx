@@ -1,63 +1,46 @@
 'use client'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { SelectNumber } from '@/components/UI/Select'
-import NotificationMethodSelector from '@/components/NotificationMethodSelector/NotificationMethodSelector'
-import { createManualNotificationChannelAction } from '@/services/notifications/channels/manual/actions'
-import { allNotificationMethodsOff, allNotificationMethodsOn } from '@/services/notifications/constants'
-import { configureAction } from '@/services/configureAction'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import {
+    CreateNotificationChannelField,
+    CreateNotificationChannelSubmitter,
+    useCreateNotificationChannelValue,
+} from './manualNotificationChannelSubmitters'
+import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { appHref } from '@/lib/sites/href'
-import { useState } from 'react'
-import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
+import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 
 type PropTypes = {
     channels: ExpandedNotificationChannel[]
 }
 
 export default function AddNotificationChannel({ channels }: PropTypes) {
-    const { push } = useSiteRouter()
-
-    const [availableMethods, setAvailableMethods] = useState<NotificationMethodGeneral>(allNotificationMethodsOn)
-    const [selectedParentId, setSelectedParentId] = useState(channels.find(channel => channel.special === 'ROOT')?.id)
-    const [editableMethods, setEditableMethods] = useState(
-        channels.find(channel => channel.id === selectedParentId)?.availableMethods ?? allNotificationMethodsOn
-    )
-
-    function handleNewParent(id: number) {
-        setSelectedParentId(id)
-        setEditableMethods(channels.find(channel => channel.id === id)?.availableMethods ?? allNotificationMethodsOff)
-    }
-
-    return <Form
+    return <CreateNotificationChannelSubmitter
         title="Legg til varslingskanal"
         submitText="Legg til"
-        action={configureAction(createManualNotificationChannelAction, {
-            params: {
-                availableMethods,
-            }
-        })}
-        successCallback={(data: ExpandedNotificationChannel) => {
-            push(appHref(`/admin/notification-channels/${data.id}`))
+        defaultValues={{
+            parentId: channels.find(channel => channel.special === 'ROOT')?.id,
+            availableMethods: allNotificationMethodsOn,
         }}
+        navigateWith={appHref('/admin/notification-channels')}
     >
-        <TextInput name="name" label="Navn" />
-        <TextInput name="description" label="Beskrivelse" />
-
-        <SelectNumber
-            label="Overordnet kanal"
+        <CreateNotificationChannelField kind="string" name="name" label="Navn" />
+        <CreateNotificationChannelField kind="string" name="description" label="Beskrivelse" />
+        <CreateNotificationChannelField
+            kind="select"
             name="parentId"
+            label="Overordnet kanal"
             options={channels.map(channel => ({ value: channel.id, label: channel.name }))}
-            value={selectedParentId}
-            onChange={handleNewParent}
         />
+        <AvailableMethods channels={channels} />
+    </CreateNotificationChannelSubmitter>
+}
 
-        <NotificationMethodSelector
-            formPrefix="availableMethods"
-            title="Tilgjengelige metoder"
-            methods={availableMethods}
-            editable={editableMethods}
-            onChange={setAvailableMethods}
-        />
-    </Form>
+/** A method the parent does not offer cannot be picked. */
+function AvailableMethods({ channels }: PropTypes) {
+    const parentId = useCreateNotificationChannelValue('parentId')
+    return <CreateNotificationChannelField
+        kind="methods"
+        name="availableMethods"
+        label="Tilgjengelige metoder"
+        editable={channels.find(channel => channel.id === parentId)?.availableMethods ?? allNotificationMethodsOn}
+    />
 }

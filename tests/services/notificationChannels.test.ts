@@ -30,8 +30,7 @@ async function readRoot() {
 
 async function createManualChannel(name: string, parentId: number) {
     const channel = await manualNotificationChannelOperations.create({
-        params: { availableMethods: allNotificationMethodsOn },
-        data: { name, description: 'A channel made in a test', parentId },
+        data: { name, description: 'A channel made in a test', parentId, availableMethods: allNotificationMethodsOn },
         bypassAuth: true,
     })
     createdChannelIds.push(channel.id)
@@ -60,8 +59,14 @@ describe('the special and the manual notification channels', () => {
         const disallowed = new Smorekopp('DISSALLOWED')
 
         await expect(manualNotificationChannelOperations.update({
-            params: { id: root.id, availableMethods: allNotificationMethodsOn },
-            data: { name: 'Renamed root', description: '', parentId: root.id, mailAliasId: root.mailAliasId },
+            params: { id: root.id },
+            data: {
+                name: 'Renamed root',
+                description: '',
+                parentId: root.id,
+                mailAliasId: root.mailAliasId,
+                availableMethods: allNotificationMethodsOn,
+            },
             bypassAuth: true,
         })).rejects.toThrow(disallowed)
 

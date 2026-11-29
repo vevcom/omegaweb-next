@@ -41,6 +41,7 @@ const subContracts = [
     '@/services/accountFlows/contract',
     '@/services/chat/spaces/subservice/contract',
     '@/services/mail/address/contract',
+    '@/services/notifications/channels/subservice/contract',
     '@/services/cms/paragraphs/contract',
     '@/cms/paragraphs/contract',
     '@/services/visibility/contract',

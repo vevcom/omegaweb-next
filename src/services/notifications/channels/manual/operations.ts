@@ -1,14 +1,10 @@
 import '@ow-server-only'
-import { manualNotificationChannelAuth } from './auth'
+import { manualNotificationChannelContract } from './contract'
 import { visibilityOwnedByNothing } from '@/services/visibility/constants'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 
 const manualChannels = implementNotificationChannelsForPurpose({
     purpose: 'MANUAL',
-    authorizers: {
-        readMany: () => manualNotificationChannelAuth.readMany,
-        createNotification: () => manualNotificationChannelAuth.createNotification,
-    },
     // The admin pages own every manual channel, so the purpose is the whole check.
     ownershipCheck: () => true,
 })
@@ -18,22 +14,25 @@ const manualChannels = implementNotificationChannelsForPurpose({
  * nor sent in from here, though a manual channel may be put under one.
  */
 export const manualNotificationChannelOperations = {
-    readMany: manualChannels.readMany,
-    createNotification: manualChannels.createNotification,
+    readMany: manualChannels.internal.readMany.implement(manualNotificationChannelContract.readMany, {
+        ownershipCheck: () => true,
+    }),
 
-    create: manualChannels.internal.create.implement({
-        authorizer: () => manualNotificationChannelAuth.create,
+    createNotification: manualChannels.internal.createNotification.implement(
+        manualNotificationChannelContract.createNotification,
+        { ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.channelId }) },
+    ),
+
+    create: manualChannels.internal.create.implement(manualNotificationChannelContract.create, {
         // A new channel is manual by construction, whatever its parent is.
         ownershipCheck: () => true,
     }),
 
-    update: manualChannels.internal.update.implement({
-        authorizer: () => manualNotificationChannelAuth.update,
+    update: manualChannels.internal.update.implement(manualNotificationChannelContract.update, {
         ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.id }),
     }),
 
-    destroy: manualChannels.internal.destroy.implement({
-        authorizer: () => manualNotificationChannelAuth.destroy,
+    destroy: manualChannels.internal.destroy.implement(manualNotificationChannelContract.destroy, {
         ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.id }),
         beforeRun: async ({ prisma, params }) => {
             await prisma.visibility.deleteMany({

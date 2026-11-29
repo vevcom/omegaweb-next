@@ -45,10 +45,10 @@ const AUTOSAVE_DELAY = 1000
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
  * it, the submitter is a button that calls the action. With `autosave` it has no button and saves
  * itself. `kinds` is the table of kinds its field takes, `Form.kinds` when left out, and
- * `navigateOnSuccess` where to go after a save, from what was saved and the submitter's
- * `navigateWith`. `softCheck` is the capability of the operation a soft check stands in the way
- * of, whose check the form runs on its values as they change: what it finds is shown at the field
- * of its path and marks its tab, and never stops a save.
+ * `navigateOnSuccess` where to go after a save, from what was saved, the submitter's
+ * `navigateWith` and what the action gave. `softCheck` is the capability of the operation a soft
+ * check stands in the way of, whose check the form runs on its values as they change: what it
+ * finds is shown at the field of its path and marks its tab, and never stops a save.
  *
  * The submitter takes no function as a prop. What happens after a save is one of its props.
  */
@@ -69,7 +69,7 @@ export function makeSubmitter<
 }: {
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     kinds?: Kinds<Specs>,
-    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
+    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: SoftCheckedCapability<Data, SoftInput>,
 }): [
     (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
@@ -112,7 +112,7 @@ export function makeForm<
 }: {
     dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
-    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith) => AppHref | null,
+    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: AnySoftCheck,
 }): [
     (props: DecidedFormProps<Data, NavigateWith, Result>) => ReactNode,
@@ -242,7 +242,7 @@ export function makeForm<
             }
             const { navigateWith } = props
             const navigateTo = navigateOnSuccess && navigateWith !== undefined
-                ? navigateOnSuccess(values, navigateWith)
+                ? navigateOnSuccess(values, navigateWith, result.data)
                 : null
             timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
             // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.

@@ -2,6 +2,8 @@ import { eventAdminLevel, visibleEvents } from './auth'
 import { eventParamsFieldSchemas, eventSetupDataFieldSchemas, eventSetupFields } from './schemas'
 import { eventSetupChecks } from './setupChecks'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
+import { Require } from '@/auth/authorizer/Require'
+import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { defineContract } from '@/services/serviceContract'
 
 /**
@@ -20,6 +22,7 @@ export const eventContract = defineContract('events', {
         authorizer: eventAdminLevel,
         softCheck: eventSetupChecks,
     },
+    eventNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
     readManyArchivedPage: {
         params: readPageInputSchemaObject(
             eventParamsFieldSchemas.pick({ id: true }),

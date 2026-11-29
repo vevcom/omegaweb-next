@@ -1,117 +1,79 @@
 'use client'
-
 import PageTitleSetter from '@/contexts/PageTitleSetter'
-import NotificationMethodSelector from '@/components/NotificationMethodSelector/NotificationMethodSelector'
-import TextInput from '@/components/UI/TextInput'
-import { SelectNumber } from '@/components/UI/Select'
-import Form from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import {
-    destroyManualNotificationChannelAction,
-    updateManualNotificationChannelAction
-} from '@/services/notifications/channels/manual/actions'
+    DestroyNotificationChannelSubmitter,
+    UpdateNotificationChannelField,
+    UpdateNotificationChannelSubmitter,
+    useUpdateNotificationChannelValue,
+} from '@/app/(omegaweb)/admin/notification-channels/manualNotificationChannelSubmitters'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
-import { configureAction } from '@/services/configureAction'
 import { appHref } from '@/lib/sites/href'
-import { useState } from 'react'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { MailAlias } from '@/prisma-generated-pn-types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 export default function ChannelSettings({
     currentChannel,
     channels,
     mailAliases,
-    capabilities,
 }: {
     currentChannel: ExpandedNotificationChannel,
     channels: ExpandedNotificationChannel[],
     mailAliases: MailAlias[],
-    capabilities: CapabilitiesJsObject<'canUpdate' | 'canDestroy'>,
 }) {
-    const [currentChannelState, setCurrentChannel] = useState(currentChannel)
-
     const selectOptions = findValidParents(currentChannel.id, channels)
 
     return <PageWrapper
     >
-        <PageTitleSetter title={currentChannelState.name} />
         <div className="
             w-full
             [&>p]:[font-weight:lighter] [&>p]:mb-[1rem]
         ">
-            {capabilities.canUpdate.authorized &&
-            <Form
-                action={configureAction(updateManualNotificationChannelAction, {
-                    params: {
-                        id: currentChannelState.id,
-                        availableMethods: currentChannelState.availableMethods,
-                    }
-                })}
+            <UpdateNotificationChannelSubmitter
+                params={{ id: currentChannel.id }}
+                defaultValues={{
+                    name: currentChannel.name,
+                    description: currentChannel.description ?? '',
+                    parentId: currentChannel.parentId,
+                    mailAliasId: currentChannel.mailAliasId,
+                    availableMethods: currentChannel.availableMethods,
+                }}
                 submitText="Lagre"
             >
-                <input type="hidden" name="id" value={currentChannelState.id} />
-
-                <TextInput label="Navn" name="name" defaultValue={currentChannelState.name} onChange={(e) => {
-                    const value = e.target.value
-                    setCurrentChannel({
-                        ...currentChannelState,
-                        name: value,
-                    })
-                }} />
+                <TitleAsTyped />
+                <UpdateNotificationChannelField kind="string" name="name" label="Navn" />
                 <div className="max-w-[350px]">
-                    <TextInput
-                        label="Beskrivelse"
-                        name="description"
-                        defaultValue={currentChannelState.description ?? ''}
-                    />
+                    <UpdateNotificationChannelField kind="string" name="description" label="Beskrivelse" />
                 </div>
 
                 <div className="max-w-[350px]">
-                    <SelectNumber
-                        label="Overordnet kanal"
+                    <UpdateNotificationChannelField
+                        kind="select"
                         name="parentId"
+                        label="Overordnet kanal"
                         options={selectOptions.map(channel => ({ value: channel.id, label: channel.name }))}
-                        value={currentChannelState.parentId}
-                        onChange={id => setCurrentChannel({ ...currentChannelState, parentId: id })}
                     />
                 </div>
 
                 <div className="max-w-[350px]">
-                    <SelectNumber
-                        label="Alias"
+                    <UpdateNotificationChannelField
+                        kind="select"
                         name="mailAliasId"
+                        label="Alias"
                         options={mailAliases.map(alias => ({ value: alias.id, label: alias.address }))}
-                        value={currentChannelState.mailAliasId}
-                        onChange={id => setCurrentChannel({ ...currentChannelState, mailAliasId: id })}
                     />
                 </div>
 
                 <div className="flex flex-row flex-wrap">
-
-                    <NotificationMethodSelector
-                        formPrefix="availableMethods"
-                        title="Tilgjengelige metoder"
-                        methods={currentChannelState.availableMethods}
-                        onChange={(data) => {
-                            setCurrentChannel({
-                                ...currentChannelState,
-                                availableMethods: data,
-                            })
-                        }}
-                    />
+                    <UpdateNotificationChannelField kind="methods" name="availableMethods" label="Tilgjengelige metoder" />
                 </div>
-
-
-            </Form>
-            }
-            {capabilities.canDestroy.authorized &&
-            <Form
+            </UpdateNotificationChannelSubmitter>
+            <DestroyNotificationChannelSubmitter
+                params={{ id: currentChannel.id }}
                 title="Slett kanal"
                 submitText="Slett kanal"
                 submitColor="error"
-                action={configureAction(destroyManualNotificationChannelAction, { params: { id: currentChannel.id } })}
-                navigateOnSuccess={appHref('/admin/notification-channels')}
+                navigateWith={appHref('/admin/notification-channels')}
                 confirmation={{
                     confirm: true,
                     text: `
@@ -120,7 +82,12 @@ export default function ChannelSettings({
                     `
                 }}
             />
-            }
         </div>
     </PageWrapper>
+}
+
+/** The page is titled by the name as it is typed. */
+function TitleAsTyped() {
+    const name = useUpdateNotificationChannelValue('name')
+    return <PageTitleSetter title={name ?? ''} />
 }
