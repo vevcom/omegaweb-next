@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { revueSubGroupContract } from './contract'
 import { revueSubGroupAuth } from './auth'
 import { revueSubGroupSchemas } from './schemas'
 import { groupOperations } from '@/services/groups/operations'
@@ -7,6 +8,8 @@ import {
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
     implementSimpleAddRemoveMembersOperation,
+    ruleDataOfGroup,
+    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { isGroupOfType } from '@/services/groups/groupChecks'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -15,12 +18,12 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import { ServiceError } from '@/services/error'
 import { GroupType } from '@/prisma-generated-pn-types'
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(revueSubGroupContract.groupType, {
     type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        readExpanded: revueSubGroupAuth.readExpanded,
-        readMembers: ({ groupId }) => revueSubGroupAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => revueSubGroupAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: ruleDataOfGroup,
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
@@ -42,11 +45,11 @@ const memberOrdering = implementReorderMembersOperation({
     },
 })
 
-const migration = implementManualMigrationPerGroup({
+const migration = implementManualMigrationPerGroup(revueSubGroupContract.migration, {
     type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        migrateGroup: () => revueSubGroupAuth.migrateGroup,
-        pension: () => revueSubGroupAuth.pension,
+    ruleData: {
+        migrateGroup: {},
+        pension: {},
     },
 })
 

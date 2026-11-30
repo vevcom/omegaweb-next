@@ -4,6 +4,8 @@ import {
     addCommitteeChatSpaceRoomMembersAction,
     createCommitteeChatSpaceRoomAction,
     destroyCommitteeChatSpaceRoomAction,
+    migrateCommitteeAction,
+    pensionCommitteeAction,
     readCommitteeChatSpaceAddableUsersAction,
     removeCommitteeChatSpaceMembersAction,
     removeCommitteeChatSpaceRoomMembersAction,
@@ -12,6 +14,10 @@ import {
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const committeeCapabilities = defineCapabilities(committeeContract, {
+    migration: {
+        migrateGroup: migrateCommitteeAction,
+        pension: pensionCommitteeAction,
+    },
     chatSpace: {
         readAddableUsers: readCommitteeChatSpaceAddableUsersAction,
         addMembers: addCommitteeChatSpaceMembersAction,

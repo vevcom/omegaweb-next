@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { committeeContract } from './contract'
 import { committeeAuth } from './auth'
 import { committeeExpandedIncluder, committeeLogoIncluder } from './constants'
 import { committeeSchemas } from './schemas'
@@ -12,6 +13,8 @@ import {
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
     implementSimpleAddRemoveMembersOperation,
+    ruleDataOfGroup,
+    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
@@ -345,12 +348,12 @@ const reorder = defineOperation({
     },
 })
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(committeeContract.groupType, {
     type: GroupType.COMMITTEE,
-    auth: {
-        readExpanded: committeeAuth.readExpanded,
-        readMembers: ({ groupId }) => committeeAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => committeeAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: ruleDataOfGroup,
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
@@ -372,11 +375,11 @@ const memberOrdering = implementReorderMembersOperation({
     },
 })
 
-const migration = implementManualMigrationPerGroup({
+const migration = implementManualMigrationPerGroup(committeeContract.migration, {
     type: GroupType.COMMITTEE,
-    auth: {
-        migrateGroup: ({ groupId }) => committeeAuth.migrateGroup.data({ groupId }),
-        pension: () => committeeAuth.pension,
+    ruleData: {
+        migrateGroup: ruleDataOfGroup,
+        pension: {},
     },
 })
 

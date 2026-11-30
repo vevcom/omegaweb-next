@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { manualGroupContract } from './contract'
 import { manualGroupAuth } from './auth'
 import { manualGroupSchemas } from './schemas'
 import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
@@ -7,18 +8,20 @@ import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementSimpleAddRemoveMembersOperation,
+    ruleDataOfGroup,
+    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { GroupType } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(manualGroupContract.groupType, {
     type: GroupType.MANUAL_GROUP,
-    auth: {
-        readExpanded: manualGroupAuth.readExpanded,
-        readMembers: ({ groupId }) => manualGroupAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => manualGroupAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: ruleDataOfGroup,
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
@@ -33,11 +36,11 @@ const memberManagement = implementSimpleAddRemoveMembersOperation({
     },
 })
 
-const migration = implementManualMigrationPerGroup({
+const migration = implementManualMigrationPerGroup(manualGroupContract.migration, {
     type: GroupType.MANUAL_GROUP,
-    auth: {
-        migrateGroup: ({ groupId }) => manualGroupAuth.migrateGroup.data({ groupId }),
-        pension: () => manualGroupAuth.pension,
+    ruleData: {
+        migrateGroup: ruleDataOfGroup,
+        pension: {},
     },
 })
 

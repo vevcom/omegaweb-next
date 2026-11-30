@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { interestGroupContract } from './contract'
 import { interestGroupAuth } from './auth'
 import { interestGroupSchemas } from './schemas'
 import { groupOperations } from '@/services/groups/operations'
@@ -9,6 +10,8 @@ import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementSimpleAddRemoveMembersOperation,
+    ruleDataOfGroup,
+    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { GroupType } from '@/prisma-generated-pn-types'
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
@@ -18,12 +21,12 @@ import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(interestGroupContract.groupType, {
     type: GroupType.INTEREST_GROUP,
-    auth: {
-        readExpanded: interestGroupAuth.readExpanded,
-        readMembers: ({ groupId }) => interestGroupAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => interestGroupAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: ruleDataOfGroup,
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
@@ -38,11 +41,11 @@ const memberManagement = implementSimpleAddRemoveMembersOperation({
     },
 })
 
-const migration = implementManualMigrationPerGroup({
+const migration = implementManualMigrationPerGroup(interestGroupContract.migration, {
     type: GroupType.INTEREST_GROUP,
-    auth: {
-        migrateGroup: ({ groupId }) => interestGroupAuth.migrateGroup.data({ groupId }),
-        pension: () => interestGroupAuth.pension,
+    ruleData: {
+        migrateGroup: ruleDataOfGroup,
+        pension: {},
     },
 })
 

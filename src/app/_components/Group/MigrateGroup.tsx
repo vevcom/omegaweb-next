@@ -1,9 +1,12 @@
 'use client'
-import Form from '@/components/Form/Form'
+import { Form } from '@/components/Form/Declared/Form'
 import Checkbox from '@/components/UI/Checkbox'
-import { configureAction } from '@/services/configureAction'
+import { groupMigrationContract } from '@/services/groups/contract'
 import { useState } from 'react'
-import type { MigrateGroupAction } from '@/services/groups/types'
+
+export const [MigrateGroupSubSubmitter, MigrateGroupField] = Form.SubSubmitter({
+    subContract: groupMigrationContract.migrateGroup,
+})
 
 export type MigrateGroupCandidate = {
     userId: number,
@@ -28,11 +31,6 @@ type PropTypes = {
      * The active members of the group's current order - the people who may be carried over.
      */
     candidates: MigrateGroupCandidate[],
-    /**
-     * The migration action of the group type in question. Every group type that migrates one group
-     * at a time exposes the same action shape, which is what this component is written against.
-     */
-    migrateGroupAction: MigrateGroupAction,
 }
 
 /**
@@ -40,15 +38,14 @@ type PropTypes = {
  * making the ones ticked as admin administer it in the new order.
  *
  * Everyone's membership of the old order is deactivated either way; the ticked members additionally
- * get a fresh active membership of the new order. The group type decides who is allowed to do this
- * through the action it injects.
+ * get a fresh active membership of the new order. It is placed inside the submitter of the group
+ * type's implementation of `groupMigrationContract.migrateGroup`, which decides who may do this.
  */
 export default function MigrateGroup({
     groupId,
     groupOrder,
     currentOmegaOrder,
     candidates,
-    migrateGroupAction,
 }: PropTypes) {
     // Keyed by user: present means kept, and the value is whether they administer the new order.
     const [keep, setKeep] = useState<Map<number, boolean>>(new Map())
@@ -132,10 +129,9 @@ export default function MigrateGroup({
                 </p>
             )}
 
-            <Form
-                action={() => configureAction(
-                    migrateGroupAction, { params: { groupId } }
-                )({ data: { keep: kept } })}
+            <MigrateGroupSubSubmitter
+                params={{ groupId }}
+                defaultValues={{ keep: kept }}
                 refreshOnSuccess
                 submitText={`Migrer til orden ${currentOmegaOrder}`}
                 confirmation={{
@@ -144,7 +140,9 @@ export default function MigrateGroup({
                         + `hvorav ${admins.length} admin? `
                         + 'Medlemskapene i forrige orden blir satt inaktive.'
                 }}
-            />
+            >
+                <MigrateGroupField kind="hidden" name="keep" label="Medlemmer som blir med videre" />
+            </MigrateGroupSubSubmitter>
         </div>
     )
 }

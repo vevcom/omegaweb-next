@@ -1,7 +1,12 @@
 import '@ow-server-only'
+import { omegaMembershipGroupContract } from './contract'
 import { omegaMembershipGroupAuth } from './auth'
 import { omegaMembershipGroupSchemas } from './schemas'
-import { implementGroupType, implementStraightAwayMigration } from '@/services/groups/implementGroupType'
+import {
+    implementGroupType,
+    implementStraightAwayMigration,
+    ruleDataOfUser,
+} from '@/services/groups/implementGroupType'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING } from '@/services/groups/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { admissionOperations } from '@/services/admission/operations'
@@ -13,19 +18,19 @@ import logger from '@/lib/logger'
 import { GroupType } from '@/prisma-generated-pn-types'
 import type { OmegaMembershipLevel, Prisma } from '@/prisma-generated-pn-types'
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(omegaMembershipGroupContract.groupType, {
     type: GroupType.OMEGA_MEMBERSHIP_GROUP,
-    auth: {
-        readExpanded: omegaMembershipGroupAuth.readExpanded,
-        readMembers: () => omegaMembershipGroupAuth.readMembers,
-        readMembershipsOfUser: ({ userId }) => omegaMembershipGroupAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: {},
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
-const migration = implementStraightAwayMigration({
+const migration = implementStraightAwayMigration(omegaMembershipGroupContract.migration, {
     type: GroupType.OMEGA_MEMBERSHIP_GROUP,
-    auth: {
-        migrateGroups: omegaMembershipGroupAuth.migrateGroups,
+    ruleData: {
+        migrateGroups: {},
     },
 })
 

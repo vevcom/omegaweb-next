@@ -2,13 +2,13 @@ import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import SimpleTable from '@/components/Table/SimpleTable'
 import { groupTypesConfig } from '@/services/groups/constants'
-import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
-import { classAuth } from '@/services/groups/classes/auth'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
-import { committeeAuth } from '@/services/groups/committees/auth'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
-import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
+import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
+import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
+import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
 import { classOperations } from '@/services/groups/classes/operations'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
@@ -17,6 +17,7 @@ import { interestGroupOperations } from '@/services/groups/interestGroups/operat
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { serverPage } from '@/app/ServerPage'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 // Each group type guards the memberships in it on its own, so the page shows the types the
@@ -24,37 +25,37 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const groupTypes = [
     {
         type: 'OMEGA_MEMBERSHIP_GROUP',
-        authorizer: omegaMembershipGroupAuth.readMembershipsOfUser,
+        capability: omegaMembershipGroupCapabilities.groupType.readMembershipsOfUser,
         readMemberships: omegaMembershipGroupOperations.readMembershipsOfUser,
     },
     {
         type: 'CLASS',
-        authorizer: classAuth.readMembershipsOfUser,
+        capability: classCapabilities.groupType.readMembershipsOfUser,
         readMemberships: classOperations.readMembershipsOfUser,
     },
     {
         type: 'STUDY_PROGRAMME',
-        authorizer: studyProgrammeAuth.readMembershipsOfUser,
+        capability: studyProgrammeCapabilities.groupType.readMembershipsOfUser,
         readMemberships: studyProgrammeOperations.readMembershipsOfUser,
     },
     {
         type: 'COMMITTEE',
-        authorizer: committeeAuth.readMembershipsOfUser,
+        capability: committeeCapabilities.groupType.readMembershipsOfUser,
         readMemberships: committeeOperations.readMembershipsOfUser,
     },
     {
         type: 'INTEREST_GROUP',
-        authorizer: interestGroupAuth.readMembershipsOfUser,
+        capability: interestGroupCapabilities.groupType.readMembershipsOfUser,
         readMemberships: interestGroupOperations.readMembershipsOfUser,
     },
     {
         type: 'MANUAL_GROUP',
-        authorizer: manualGroupAuth.readMembershipsOfUser,
+        capability: manualGroupCapabilities.groupType.readMembershipsOfUser,
         readMemberships: manualGroupOperations.readMembershipsOfUser,
     },
     {
         type: 'REVUE_SUB_GROUP',
-        authorizer: revueSubGroupAuth.readMembershipsOfUser,
+        capability: revueSubGroupCapabilities.groupType.readMembershipsOfUser,
         readMemberships: revueSubGroupOperations.readMembershipsOfUser,
     },
 ] as const
@@ -65,7 +66,9 @@ const { page, generateMetadata } = serverPage({
         const userId = profile.user.id
 
         return Promise.all(groupTypes
-            .filter(({ authorizer }) => authorizer.data({ userId }).auth(session).authorized)
+            .filter(({ capability }) => runCapabilities(session, {
+                canRead: { capability, authorizerData: { userId } },
+            }).canRead.authorized)
             .map(async ({ type, readMemberships }) => ({
                 type,
                 memberships: await readMemberships({ params: { userId } }),

@@ -1,8 +1,12 @@
 import '@ow-server-only'
 import { groupOperations } from './operations'
 import { assertGroupNotPensioned, isGroupOfType } from './groupChecks'
+import { groupStraightAwayMigrationContract, groupTypeContract } from './contract'
+import { defineSubOperation } from '@/services/serviceOperation'
+import type { groupMigrationContract } from './contract'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
-import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { AuthorizerDataConfig, PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { AnySubContractEntry, ImplementedEntry, Rule } from '@/services/serviceContract'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -26,30 +30,63 @@ function ownershipCheckOfType(type: GroupType) {
 }
 
 /**
- * The common operations every group type implements. A group type calls this from its own
- * `operations.ts`, supplies its own authorizers, and spreads the result into its operations object.
+ * The common operations every group type implements, from its implementation of
+ * `groupTypeContract`. Each entry is given the data its rule still needs, as `authorizerData` is
+ * given to an entry's `implement`. A group type spreads the result into its operations object.
  */
-export function implementGroupType({ type, auth }: {
-    type: GroupType,
-    auth: {
-        readExpanded: Authorizer,
-        readMembers: GroupAuthorizerOfGroup,
-        readMembershipsOfUser: (args: { userId: number }) => Authorizer,
+export function implementGroupType<
+    ReadExpandedRule extends Rule,
+    ReadMembersRule extends Rule,
+    ReadMembershipsRule extends Rule,
+    ReadExpandedMark,
+    ReadMembersMark,
+    ReadMembershipsMark,
+>(
+    groupType: {
+        readonly readExpanded: ImplementedEntry<
+            GroupTypeContract['readExpanded'], ReadExpandedMark, ReadExpandedRule, undefined
+        >,
+        readonly readMembers: ImplementedEntry<
+            GroupTypeContract['readMembers'], ReadMembersMark, ReadMembersRule, undefined
+        >,
+        readonly readMembershipsOfUser: ImplementedEntry<
+            GroupTypeContract['readMembershipsOfUser'], ReadMembershipsMark, ReadMembershipsRule, undefined
+        >,
     },
-}) {
+    { type, ruleData }: {
+        type: GroupType,
+        ruleData: {
+            readExpanded: EntryData<GroupTypeContract['readExpanded'], NoInfer<ReadExpandedRule>>,
+            readMembers: EntryData<GroupTypeContract['readMembers'], NoInfer<ReadMembersRule>>,
+            readMembershipsOfUser: EntryData<GroupTypeContract['readMembershipsOfUser'], NoInfer<ReadMembershipsRule>>,
+        },
+    },
+) {
+    const readExpanded = defineSubOperation(groupTypeContract.readExpanded, {
+        operation: ({ prisma }) => groupOperations.readExpandedOfType.internalCall({
+            prisma,
+            operationImplementationFields: { type },
+        }),
+    })
+    const readMembershipsOfUser = defineSubOperation(groupTypeContract.readMembershipsOfUser, {
+        operation: ({ prisma, params }) => groupOperations.readMembershipsOfUserOfType.internalCall({
+            prisma,
+            params,
+            operationImplementationFields: { type },
+        }),
+    })
+
     return {
-        readExpanded: groupOperations.readExpandedOfType.implement({
-            authorizer: () => auth.readExpanded,
+        readExpanded: readExpanded.implement(groupType.readExpanded, {
+            ...ruleData.readExpanded,
             ownershipCheck: () => true,
-            operationImplementationFields: { type },
         }),
-        readMembershipsOfUser: groupOperations.readMembershipsOfUserOfType.implement({
-            authorizer: ({ params }) => auth.readMembershipsOfUser({ userId: params.userId }),
+        readMembershipsOfUser: readMembershipsOfUser.implement(groupType.readMembershipsOfUser, {
+            ...ruleData.readMembershipsOfUser,
             ownershipCheck: () => true,
-            operationImplementationFields: { type },
         }),
-        readMembers: groupOperations.readMembers.implement({
-            authorizer: ({ params }) => auth.readMembers({ groupId: params.groupId }),
+        readMembers: groupOperations.readMembers.implement(groupType.readMembers, {
+            ...ruleData.readMembers,
             ownershipCheck: ownershipCheckOfType(type),
         }),
     } as const
@@ -121,24 +158,38 @@ export function implementReorderMembersOperation({ type, auth }: {
 
 /**
  * Migration for the group types that are migrated one group at a time by a human picking who to
- * keep (committees, interest groups and manual groups). A group of such a type sits at either the
- * current omega order (migrated) or one below it (not yet migrated).
+ * keep (committees, interest groups, manual groups and revue sub groups), from the type's
+ * implementation of `groupMigrationContract`. A group of such a type sits at either the current
+ * omega order (migrated) or one below it (not yet migrated).
  */
-export function implementManualMigrationPerGroup({ type, auth }: {
-    type: GroupType,
-    auth: {
-        migrateGroup: GroupAuthorizerOfGroup,
-        pension: GroupAuthorizerOfGroup,
+export function implementManualMigrationPerGroup<
+    MigrateGroupRule extends Rule,
+    PensionRule extends Rule,
+    MigrateGroupMark,
+    PensionMark,
+>(
+    migration: {
+        readonly migrateGroup: ImplementedEntry<
+            GroupMigrationContract['migrateGroup'], MigrateGroupMark, MigrateGroupRule, undefined
+        >,
+        readonly pension: ImplementedEntry<GroupMigrationContract['pension'], PensionMark, PensionRule, undefined>,
     },
-}) {
+    { type, ruleData }: {
+        type: GroupType,
+        ruleData: {
+            migrateGroup: EntryData<GroupMigrationContract['migrateGroup'], NoInfer<MigrateGroupRule>>,
+            pension: EntryData<GroupMigrationContract['pension'], NoInfer<PensionRule>>,
+        },
+    },
+) {
     return {
-        migrateGroup: groupOperations.migrateGroup.implement({
-            authorizer: ({ params }) => auth.migrateGroup({ groupId: params.groupId }),
+        migrateGroup: groupOperations.migrateGroup.implement(migration.migrateGroup, {
+            ...ruleData.migrateGroup,
             ownershipCheck: ownershipCheckOfType(type),
             beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
-        pension: groupOperations.pension.implement({
-            authorizer: ({ params }) => auth.pension({ groupId: params.groupId }),
+        pension: groupOperations.pension.implement(migration.pension, {
+            ...ruleData.pension,
             ownershipCheck: ownershipCheckOfType(type),
         }),
     } as const
@@ -146,20 +197,52 @@ export function implementManualMigrationPerGroup({ type, auth }: {
 
 /**
  * Migration for the group types that follow omega's order without a human in the loop (omega
- * membership groups, study programmes and classes). Every group of the type is brought up to the
- * current order as soon as omega increments; memberships stay where they are.
+ * membership groups, study programmes and classes), from the type's implementation of
+ * `groupStraightAwayMigrationContract`. Every group of the type is brought up to the current order
+ * as soon as omega increments; memberships stay where they are.
  */
-export function implementStraightAwayMigration({ type, auth }: {
-    type: GroupType,
-    auth: {
-        migrateGroups: Authorizer,
+export function implementStraightAwayMigration<MigrateGroupsRule extends Rule, MigrateGroupsMark>(
+    migration: {
+        readonly migrateGroups: ImplementedEntry<
+            GroupStraightAwayMigrationContract['migrateGroups'], MigrateGroupsMark, MigrateGroupsRule, undefined
+        >,
     },
-}) {
-    return {
-        migrateGroups: groupOperations.migrateStraightAwayOfType.implement({
-            authorizer: () => auth.migrateGroups,
-            ownershipCheck: () => true,
+    { type, ruleData }: {
+        type: GroupType,
+        ruleData: {
+            migrateGroups: EntryData<GroupStraightAwayMigrationContract['migrateGroups'], NoInfer<MigrateGroupsRule>>,
+        },
+    },
+) {
+    const migrateGroups = defineSubOperation(groupStraightAwayMigrationContract.migrateGroups, {
+        operation: ({ prisma }) => groupOperations.migrateStraightAwayOfType.internalCall({
+            prisma,
             operationImplementationFields: { type },
+        }),
+    })
+
+    return {
+        migrateGroups: migrateGroups.implement(migration.migrateGroups, {
+            ...ruleData.migrateGroups,
+            ownershipCheck: () => true,
         }),
     } as const
 }
+
+/** The data each rule of a group type needs, for the rules that are given the group the operation addresses. */
+export const ruleDataOfGroup = {
+    authorizerData: ({ params }: { params: { groupId: number } }) => ({ groupId: params.groupId }),
+}
+
+/** The data each rule of a group type needs, for the rules that are given the user whose memberships are read. */
+export const ruleDataOfUser = {
+    authorizerData: ({ params }: { params: { userId: number } }) => ({ userId: params.userId }),
+}
+
+type GroupTypeContract = typeof groupTypeContract
+type GroupMigrationContract = typeof groupMigrationContract
+type GroupStraightAwayMigrationContract = typeof groupStraightAwayMigrationContract
+
+/** The data an entry's rule still needs, required when it needs some and refused when it needs none. */
+type EntryData<Entry extends AnySubContractEntry, EntryRule extends Rule> =
+    AuthorizerDataConfig<Entry['params'], Entry['data'], EntryRule, false, undefined>

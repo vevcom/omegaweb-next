@@ -1,4 +1,5 @@
 import UpdateCommitteeForm from './UpdateCommitteeForm'
+import { CommitteeMigrateGroupSubmitter, CommitteePensionSubmitter } from './committeeMigrationSubmitters'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
 import ImageUploader from '@/components/Image/ImageUploader'
@@ -10,17 +11,16 @@ import { configureAction } from '@/services/configureAction'
 import {
     addCommitteeMembersAction,
     destroyCommitteeMembershipAction,
-    migrateCommitteeAction,
     removeCommitteeMembersAction,
     reorderCommitteeMembersAction,
     setCommitteeMemberAdminAction,
     setCommitteeMemberTitleAction,
-    pensionCommitteeAction,
     updateCommitteeLogoAction,
 } from '@/services/groups/committees/actions'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { committeeAuth } from '@/services/groups/committees/auth'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -48,14 +48,17 @@ const { page, generateMetadata } = serverPage({
     capabilities: (data) => ({
         canUpdate: committeeAuth.update,
         canEditLogo: committeeAuth.updateLogo.data({ groupId: data.committee.groupId }),
-        canMigrate: committeeAuth.migrateGroup.data({ groupId: data.committee.groupId }),
+        canMigrate: {
+            capability: committeeCapabilities.migration.migrateGroup,
+            authorizerData: { groupId: data.committee.groupId },
+        },
         canAddMembers: committeeAuth.addMembers.data({ groupId: data.committee.groupId }),
         canSetMemberAdmin: committeeAuth.setMemberAdmin.data({ groupId: data.committee.groupId }),
         canSetMemberTitle: committeeAuth.setMemberTitle.data({ groupId: data.committee.groupId }),
         canReorderMembers: committeeAuth.reorderMembers.data({ groupId: data.committee.groupId }),
         canRemoveMembers: committeeAuth.removeMembers.data({ groupId: data.committee.groupId }),
         canDestroyMembership: committeeAuth.destroyMembership.data({ groupId: data.committee.groupId }),
-        canPension: committeeAuth.pension,
+        canPension: { capability: committeeCapabilities.migration.pension },
     }),
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
     render: ({ data, capabilities }) => {
@@ -116,13 +119,14 @@ const { page, generateMetadata } = serverPage({
                 {capabilities.canPension.authorized && (
                     <section className={sectionClassName}>
                         <h3>Pensjonering</h3>
-                        <PensionGroup
-                            groupId={committee.groupId}
-                            groupName={committee.name}
-                            pensioned={committee.group.pensioned}
-                            currentOmegaOrder={currentOrder.order}
-                            pensionGroupAction={pensionCommitteeAction}
-                        />
+                        <CommitteePensionSubmitter>
+                            <PensionGroup
+                                groupId={committee.groupId}
+                                groupName={committee.name}
+                                pensioned={committee.group.pensioned}
+                                currentOmegaOrder={currentOrder.order}
+                            />
+                        </CommitteePensionSubmitter>
                     </section>
                 )}
 
@@ -159,18 +163,19 @@ const { page, generateMetadata } = serverPage({
                 {!committee.group.pensioned && capabilities.canMigrate.authorized && expanded && (
                     <section className={sectionClassName}>
                         <h3>Migrering</h3>
-                        <MigrateGroup
-                            groupId={committee.groupId}
-                            groupOrder={expanded.order}
-                            currentOmegaOrder={currentOrder.order}
-                            candidates={membersOfGroupOrder.map(member => ({
-                                userId: member.userId,
-                                name: `${member.user.firstname} ${member.user.lastname}`,
-                                title: member.title,
-                                admin: member.admin,
-                            }))}
-                            migrateGroupAction={migrateCommitteeAction}
-                        />
+                        <CommitteeMigrateGroupSubmitter authorizerData={{ groupId: committee.groupId }}>
+                            <MigrateGroup
+                                groupId={committee.groupId}
+                                groupOrder={expanded.order}
+                                currentOmegaOrder={currentOrder.order}
+                                candidates={membersOfGroupOrder.map(member => ({
+                                    userId: member.userId,
+                                    name: `${member.user.firstname} ${member.user.lastname}`,
+                                    title: member.title,
+                                    admin: member.admin,
+                                }))}
+                            />
+                        </CommitteeMigrateGroupSubmitter>
                     </section>
                 )}
             </div>
