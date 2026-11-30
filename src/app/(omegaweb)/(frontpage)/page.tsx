@@ -2,7 +2,6 @@ import LoggedInLandingPage from './LoggedIn'
 import LoggedOutLandingPage from './LoggedOut'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { frontpageAuth } from '@/services/frontpage/auth'
 import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
@@ -13,7 +12,7 @@ const { page } = serverPage({
         frontpageVersion: QueryParams.frontpageVersion.decode(searchParams),
     }),
     capabilities: () => ({
-        canEditFrontpageParagraphs: frontpageAuth.cmsParagraphs.updateContent,
+        canEditFrontpageParagraphs: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
         canEditFrontpageImages: {
             capability: frontpageCapabilities.cmsImages.update,
             authorizerData: { linkedImageCollection: null },

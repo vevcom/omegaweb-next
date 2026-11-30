@@ -15,7 +15,6 @@ import { MazeMapLophtet } from '@/components/MazeMap/MazeMap'
 import SocialIcons from '@/components/SocialIcons/SocialIcons'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import { ServerSession } from '@/auth/session/ServerSession'
-import { frontpageAuth } from '@/services/frontpage/auth'
 import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import Footer from '@/components/Footer/Footer'
@@ -37,7 +36,7 @@ export default async function LoggedOutLandingPage() {
             capability: frontpageCapabilities.cmsImages.update,
             authorizerData: { linkedImageCollection: null },
         },
-        canEditSpecialCmsParagraph: frontpageAuth.cmsParagraphs.updateContent,
+        canEditSpecialCmsParagraph: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
         canEditSpecialCmsLink: { capability: frontpageCapabilities.cmsLinks.update },
     })
 

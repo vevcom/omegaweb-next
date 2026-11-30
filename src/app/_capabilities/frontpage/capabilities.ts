@@ -1,8 +1,13 @@
+import {
+    updateSpecialCmsImageFrontpageAction,
+    updateSpecialCmsLinkFrontpageAction,
+    updateSpecialCmsParagraphFrontpageSectionAction,
+} from './actions'
 import { frontpageContract } from '@/services/frontpage/contract'
-import { updateSpecialCmsImageFrontpageAction, updateSpecialCmsLinkFrontpageAction } from '@/services/frontpage/actions'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const frontpageCapabilities = defineCapabilities(frontpageContract, {
+    cmsParagraphs: { updateContent: updateSpecialCmsParagraphFrontpageSectionAction },
     cmsImages: { update: updateSpecialCmsImageFrontpageAction },
     cmsLinks: { update: updateSpecialCmsLinkFrontpageAction },
 })

@@ -38,14 +38,13 @@ export const cmsParagraphOperations = {
         }
     }),
 
-    readSpecial: defineSubOperation({
-        paramsSchema: () => cmsParagraphSchemas.params.readSpecial,
-        operation: () => async ({ params, prisma }) => {
+    readSpecial: defineSubOperation(cmsParagraphContract.read, {
+        operation: async ({ params, prisma }) => {
             const paragraph = await prisma.cmsParagraph.findUnique({ where: { special: params.special } })
             if (paragraph) return paragraph
             logger.error(`Could not find special cms paragraph with special ${params.special} - creating it!`)
             return await createSpecial.internalCall({ params: { special: params.special } })
-        }
+        },
     }),
 
     update: defineSubOperation({

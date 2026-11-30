@@ -1,9 +1,29 @@
-import { careersFrontpageAuth } from './auth'
+import { Require } from '@/auth/authorizer/Require'
+import { cmsImageAuth } from '@/services/cms/images/auth'
 import { cmsImageContract } from '@/services/cms/images/contract'
 import { cmsLinkContract } from '@/services/cms/links/contract'
+import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { defineContract } from '@/services/serviceContract'
 
+const editCareersFrontpage = Require.permission('JOBAD_ADMIN').or().permission('COMMITTEE_ADMIN')
+
 export const careersFrontpageContract = defineContract('careersFrontpage', {
-    cmsImages: cmsImageContract.implement({ authorizers: careersFrontpageAuth.cmsImages }),
-    cmsLinks: cmsLinkContract.implement({ authorizers: careersFrontpageAuth.cmsLinks }),
+    cmsParagraphs: cmsParagraphContract.implement({
+        authorizers: {
+            read: Require.nothing(),
+            updateContent: editCareersFrontpage,
+        },
+    }),
+    cmsImages: cmsImageContract.implement({
+        authorizers: {
+            read: Require.nothing(),
+            update: cmsImageAuth.updateRule(editCareersFrontpage),
+        },
+    }),
+    cmsLinks: cmsLinkContract.implement({
+        authorizers: {
+            read: Require.nothing(),
+            update: editCareersFrontpage,
+        },
+    }),
 })
