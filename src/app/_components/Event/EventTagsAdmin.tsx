@@ -1,12 +1,13 @@
 import EventTag from './EventTag'
+import {
+    CreateEventTagField,
+    CreateEventTagSubmitter,
+    DestroyEventTagSubmitter,
+    UpdateEventTagField,
+    UpdateEventTagSubmitter,
+} from './eventTagSubmitters'
 import { eventLinks } from '@/pageKits/events/links'
-import Form from '@/components/Form/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import TextInput from '@/UI/TextInput'
-import Textarea from '@/UI/Textarea'
-import ColorInput from '@/UI/ColorInput'
-import { destroyEventTagAction, updateEventTagAction, createEventTagAction } from '@/services/events/tags/actions'
-import { configureAction } from '@/services/configureAction'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
@@ -52,13 +53,14 @@ export default function EventTagsAdmin({
                         flex items-center
                         [&_form]:flex
                         max-mobile:[&_form]:flex-col
-                        mobile:[&_form]:items-center mobile:[&_form]:justify-center mobile:[&_form]:gap-[1em]
+                        mobile:[&_form]:grid mobile:[&_form]:grid-cols-2 mobile:[&_form]:w-[30rem]
+                        mobile:[&_form]:items-center mobile:[&_form]:gap-x-[1em]
                     ">
-                        <Form refreshOnSuccess action={createEventTagAction} submitText="Lag">
-                            <TextInput name="name" label="Navn" />
-                            <Textarea name="description" label="Beskrivelse" />
-                            <ColorInput name="color" label="Farge"/>
-                        </Form>
+                        <CreateEventTagSubmitter refreshOnSuccess submitText="Lag">
+                            <CreateEventTagField kind="string" name="name" label="Navn" />
+                            <CreateEventTagField kind="text" name="description" label="Beskrivelse" />
+                            <CreateEventTagField kind="colour" name="color" label="Farge" />
+                        </CreateEventTagSubmitter>
                     </span>
                 )
             }
@@ -93,38 +95,27 @@ export default function EventTagsAdmin({
                                         {capabilities.canUpdateTags.authorized && <span
                                             className="border-b-3 border-base-300"
                                         >
-                                            <Form
+                                            <UpdateEventTagSubmitter
+                                                params={{ id: tag.id }}
+                                                defaultValues={{
+                                                    name: tag.name,
+                                                    description: tag.description,
+                                                    color: { red: tag.colorR, green: tag.colorG, blue: tag.colorB },
+                                                }}
                                                 refreshOnSuccess
-                                                action={configureAction(updateEventTagAction, { params: { id: tag.id } })}
                                                 submitText="Oppdater"
                                             >
-                                                <TextInput
-                                                    name="name"
-                                                    label="Navn"
-                                                    defaultValue={tag.name}
-                                                />
-                                                <Textarea
-                                                    name="description"
-                                                    label="Beskrivelse"
-                                                    defaultValue={tag.description}
-                                                />
-                                                <ColorInput
-                                                    name="color"
-                                                    label="Farge"
-                                                    defaultValueRGB={{
-                                                        red: tag.colorR,
-                                                        green: tag.colorG,
-                                                        blue: tag.colorB
-                                                    }}
-                                                />
-                                            </Form>
+                                                <UpdateEventTagField kind="string" name="name" label="Navn" />
+                                                <UpdateEventTagField kind="text" name="description" label="Beskrivelse" />
+                                                <UpdateEventTagField kind="colour" name="color" label="Farge" />
+                                            </UpdateEventTagSubmitter>
                                         </span>
                                         }
                                         {capabilities.canDestroyTags.authorized && <span>
-                                            <Form
+                                            <DestroyEventTagSubmitter
+                                                params={{ id: tag.id }}
                                                 closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
                                                 refreshOnSuccess
-                                                action={configureAction(destroyEventTagAction, { params: { id: tag.id } })}
                                                 submitColor="error"
                                                 confirmation={{
                                                     confirm: true,

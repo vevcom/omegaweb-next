@@ -1,24 +1,19 @@
 import '@ow-server-only'
-import { eventTagAuth } from './auth'
 import { specialEventTags } from './constants'
-import { eventTagSchemas } from './schemas'
+import { eventTagContract } from './contract'
 import logger from '@/lib/logger'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
 export const eventTagOperations = {
-    read: defineOperation({
-        paramsSchema: eventTagSchemas.params.read,
-        authorizer: () => eventTagAuth.read,
+    read: defineOperation(eventTagContract.read, {
         operation: async ({ prisma, params: { id } }) => await prisma.eventTag.findUniqueOrThrow({
             where: {
                 id
             }
         })
     }),
-    readSpecial: defineOperation({
-        paramsSchema: eventTagSchemas.params.readSpecial,
-        authorizer: () => eventTagAuth.readSpecial,
+    readSpecial: defineOperation(eventTagContract.readSpecial, {
         operation: async ({ prisma, params: { special } }) => {
             const tag = await prisma.eventTag.findUnique({
                 where: {
@@ -37,13 +32,10 @@ export const eventTagOperations = {
             return tag
         }
     }),
-    readAll: defineOperation({
-        authorizer: () => eventTagAuth.readAll,
+    readAll: defineOperation(eventTagContract.readAll, {
         operation: async ({ prisma }) => await prisma.eventTag.findMany()
     }),
-    create: defineOperation({
-        dataSchema: eventTagSchemas.data.create,
-        authorizer: () => eventTagAuth.create,
+    create: defineOperation(eventTagContract.create, {
         operation: async ({ prisma, data: { color, ...data } }) =>
             await prisma.eventTag.create({
                 data: {
@@ -54,10 +46,7 @@ export const eventTagOperations = {
                 }
             })
     }),
-    update: defineOperation({
-        paramsSchema: eventTagSchemas.params.update,
-        dataSchema: eventTagSchemas.data.update,
-        authorizer: () => eventTagAuth.update,
+    update: defineOperation(eventTagContract.update, {
         operation: async ({ prisma, params: { id }, data: { color, ...data } }) => {
             const colorR = color ? color.red : undefined
             const colorG = color ? color.green : undefined
@@ -75,9 +64,7 @@ export const eventTagOperations = {
             })
         }
     }),
-    destroy: defineOperation({
-        paramsSchema: eventTagSchemas.params.destroy,
-        authorizer: () => eventTagAuth.destroy,
+    destroy: defineOperation(eventTagContract.destroy, {
         operation: async ({ prisma, params }) => {
             const tag = await prisma.eventTag.findUniqueOrThrow({
                 where: { id: params.id }

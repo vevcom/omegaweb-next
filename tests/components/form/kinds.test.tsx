@@ -14,19 +14,30 @@ import type { PropTypes as SelectPropTypes } from '@/components/UI/Select'
 import type { JSONContent } from '@tiptap/react'
 import type { ReactElement } from 'react'
 
+// The colour kind reads no more of a change than the value of its target.
+type ColorInputProps = { value?: unknown, onChange?: (event: { target: { value: string } }) => void }
+
 type EditorOptions = {
     content: unknown,
     onCreate?: (created: { editor: { getJSON: () => JSONContent } }) => void,
 }
 
 let mockSelect: SelectPropTypes<string> | undefined
+let mockColorInput: ColorInputProps | undefined
 let mockEditor: EditorOptions | undefined
 
-// The input's own change event needs a DOM, so the select is replaced by one that hands over its props. The kinds
-// are imported after it, since an import at the top is run before it.
+// The input's own change event needs a DOM, so the select and the colour input are replaced by ones that hand over
+// their props. The kinds are imported after them, since an import at the top is run before them.
 jest.mock('../../../src/app/_components/UI/Select', () => ({
     SelectString: (props: SelectPropTypes<string>) => {
         mockSelect = props
+        return null
+    },
+}))
+jest.mock('../../../src/app/_components/UI/ColorInput', () => ({
+    __esModule: true,
+    default: (props: ColorInputProps) => {
+        mockColorInput = props
         return null
     },
 }))
@@ -104,6 +115,42 @@ describe('the select kind', () => {
         renderToStaticMarkup(
             <kinds.select.Component label="Bedriftspresentasjon" field={binding(value, set)} options={options} />
         )
+    }
+})
+
+describe('the colour kind', () => {
+    test('shows the colour it holds as the input writes it, two digits a channel', () => {
+        expect(shownColour({ red: 255, green: 8, blue: 0 })).toBe('#ff0800')
+        expect(shownColour(undefined)).toBe('#000000')
+    })
+
+    test('writes the channels of the colour picked', () => {
+        const set = jest.fn<(value: { red: number, green: number, blue: number } | undefined) => void>()
+        renderToStaticMarkup(<kinds.colour.Component label="Farge" field={binding(undefined, set)} />)
+
+        mockColorInput?.onChange?.({ target: { value: '#0a10ff' } })
+        expect(set.mock.calls).toEqual([[{ red: 10, green: 16, blue: 255 }]])
+    })
+
+    test('untouched, submits black, which the input shows and a FormData form posted', () => {
+        const OwnStoreContext = createContext<FormStore | null>(null)
+        const Field = makeField(OwnStoreContext, kinds)
+        const store = createFormStore(() => [])
+
+        renderToStaticMarkup(
+            <OwnStoreContext.Provider value={store}>
+                <Field kind="colour" name="color" label="Farge" />
+            </OwnStoreContext.Provider>
+        )
+        // A render on the server runs no effect, so the field is mounted as its effect would.
+        store.mount('color', kinds.colour.emptyValue)
+
+        expect(store.startSubmit()).toEqual({ color: { red: 0, green: 0, blue: 0 } })
+    })
+
+    function shownColour(value: unknown) {
+        renderToStaticMarkup(<kinds.colour.Component label="Farge" field={binding(value, jest.fn())} />)
+        return mockColorInput?.value
     }
 })
 
