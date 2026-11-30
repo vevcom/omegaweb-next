@@ -1,6 +1,6 @@
 import { careerLinks } from '@/app/(careers)/links'
 import { companyAuth } from '@/services/careers/companies/auth'
-import { companyUserAuth } from '@/services/careers/companies/users/auth'
+import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { faBuilding, faCog, faUsers } from '@fortawesome/free-solid-svg-icons'
 
@@ -20,7 +20,7 @@ export function companyNavDef(company: { id: number, name: string }) {
             name: 'Brukere',
             href: careerLinks.companyUsers(company),
             icon: faUsers,
-            authorizers: () => [companyUserAuth.readOfCompany.data(ownership)],
+            needsCapabilities: () => [{ capability: companyUserCapabilities.readOfCompany, authorizerData: ownership }],
         },
         {
             key: 'settings',

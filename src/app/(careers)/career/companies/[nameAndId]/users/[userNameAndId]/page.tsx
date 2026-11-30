@@ -3,7 +3,7 @@ import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getComp
 import { careerLinks } from '@/app/(careers)/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
-import { companyUserAuth } from '@/services/careers/companies/users/auth'
+import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { companyUserAuthAuth } from '@/services/careers/companies/users/auth/auth'
 import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
 import { Smorekopp } from '@/services/error'
@@ -30,9 +30,9 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ company, companyUser }, session) => {
         const ownership = { companyId: company.id, companyUserId: companyUser.id }
         return {
-            canUpdate: companyUserAuth.update.data(ownership),
-            canUpdateRole: companyUserAuth.updateRole.data(ownership),
-            canDestroy: companyUserAuth.destroy.data(ownership),
+            canUpdate: { capability: companyUserCapabilities.update, authorizerData: ownership },
+            canUpdateRole: { capability: companyUserCapabilities.updateRole, authorizerData: ownership },
+            canDestroy: { capability: companyUserCapabilities.destroy, authorizerData: ownership },
             canSendPasswordLink: companyUserAuthAuth.sendPasswordLink.data(ownership),
             canChangeEmail: companyUserAuthAuth.registerNewEmail.data({
                 ...ownership,

@@ -1,7 +1,6 @@
 import '@ow-server-only'
-import { companyUserAuth } from './auth'
+import { companyUserContract } from './contract'
 import { companyUserOrdering, companyUserSelection, companyUserWithCompanySelection } from './constants'
-import { companyUserSchemas } from './schemas'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
@@ -32,9 +31,8 @@ async function ownershipOf(prisma: PrismaPossibleTransaction<false>, companyUser
 }
 
 export const companyUserOperations = {
-    readOfCompany: defineOperation({
-        paramsSchema: companyUserSchemas.params.readOfCompany,
-        authorizer: ({ params }) => companyUserAuth.readOfCompany.data({ companyId: params.companyId }),
+    readOfCompany: defineOperation(companyUserContract.readOfCompany, {
+        authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: ({ prisma, params }): Promise<CompanyUserFiltered[]> => prisma.companyUser.findMany({
             where: { companyId: params.companyId },
             orderBy: companyUserOrdering,
@@ -42,9 +40,8 @@ export const companyUserOperations = {
         }),
     }),
 
-    read: defineOperation({
-        paramsSchema: companyUserSchemas.params.read,
-        authorizer: async ({ prisma, params }) => companyUserAuth.read.data(await ownershipOf(prisma, params.id)),
+    read: defineOperation(companyUserContract.read, {
+        authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: ({ prisma, params }): Promise<CompanyUserWithCompany> => prisma.companyUser.findUniqueOrThrow({
             where: { id: params.id },
             select: companyUserWithCompanySelection,
@@ -55,10 +52,8 @@ export const companyUserOperations = {
      * Registers a person as a user of the company. The company user has no password yet, so they
      * are mailed the link to choose one by, which is how they sign in the first time.
      */
-    create: defineOperation({
-        paramsSchema: companyUserSchemas.params.create,
-        dataSchema: companyUserSchemas.data.create,
-        authorizer: ({ params }) => companyUserAuth.create.data({ companyId: params.companyId }),
+    create: defineOperation(companyUserContract.create, {
+        authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params, data }): Promise<CompanyUserFiltered> => {
             const { company, ...companyUser } = await refusingTakenEmail(
                 () => prisma.companyUser.create({
@@ -76,10 +71,8 @@ export const companyUserOperations = {
         },
     }),
 
-    update: defineOperation({
-        paramsSchema: companyUserSchemas.params.update,
-        dataSchema: companyUserSchemas.data.update,
-        authorizer: async ({ prisma, params }) => companyUserAuth.update.data(await ownershipOf(prisma, params.id)),
+    update: defineOperation(companyUserContract.update, {
+        authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
             where: { id: params.id },
             data,
@@ -88,10 +81,8 @@ export const companyUserOperations = {
     }),
 
     /** Whether the company user is an admin of the company, and whether they may act for it at all. */
-    updateRole: defineOperation({
-        paramsSchema: companyUserSchemas.params.updateRole,
-        dataSchema: companyUserSchemas.data.updateRole,
-        authorizer: async ({ prisma, params }) => companyUserAuth.updateRole.data(await ownershipOf(prisma, params.id)),
+    updateRole: defineOperation(companyUserContract.updateRole, {
+        authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
             where: { id: params.id },
             // The role is carried by the session, so a change ends the sessions that carry the old one.
@@ -100,9 +91,8 @@ export const companyUserOperations = {
         }),
     }),
 
-    destroy: defineOperation({
-        paramsSchema: companyUserSchemas.params.destroy,
-        authorizer: async ({ prisma, params }) => companyUserAuth.destroy.data(await ownershipOf(prisma, params.id)),
+    destroy: defineOperation(companyUserContract.destroy, {
+        authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: async ({ prisma, params }) => {
             await prisma.companyUser.delete({ where: { id: params.id } })
         },
