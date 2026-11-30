@@ -16,7 +16,7 @@ import { newsAuth } from '@/services/news/auth'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { dynamicImageAuth } from '@/services/images/dynamic/auth'
-import { cabinArticleAuth } from '@/services/cabin/article/auth'
+import { cabinArticleCapabilities } from '@/capabilities/cabin/article/capabilities'
 import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
 import { userAuth } from '@/services/users/auth'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
@@ -147,7 +147,7 @@ export const navDef = defineNavDef([
         name: 'Hyttebooking',
         href: appHref('/cabin'),
         icon: faHouseChimneyWindow,
-        authorizers: () => [cabinArticleAuth.read],
+        needsCapabilities: () => [{ capability: cabinArticleCapabilities.read }],
     },
     {
         key: 'lockers',

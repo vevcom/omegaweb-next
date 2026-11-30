@@ -17,7 +17,9 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 export function UnstyledSubmitButton({
     children,
     ...attributes
-}: Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'title' | 'aria-label'> & { children: ReactNode }) {
+}: Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'title' | 'aria-label' | 'aria-pressed' | 'autoFocus'> & {
+    children: ReactNode,
+}) {
     const submitter = useSubmitter('Form.UnstyledSubmitButton')
     if (!submitter.rendersForm) {
         throw new Error('Form.UnstyledSubmitButton is inside a form that saves itself, which has no submit.')

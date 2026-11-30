@@ -1,19 +1,8 @@
-import {
-    updateReportArticleAction,
-    updateReportArticleAddSectionAction,
-    updateReportArticleCmsImageAction,
-    updateReportArticleCmsLinkAction,
-    updateReportArticleCmsParagraphAction,
-    updateReportArticleCoverImageAction,
-    updateReportArticleReorderSectionsAction,
-    updateReportArticleSectionAction,
-    updateReportArticleSectionsAddPartAction,
-    updateReportArticleSectionsRemovePartAction
-} from '@/services/report/actions'
+import { ReportArticleEditor } from './reportEditor'
 import { reportOperations } from '@/services/report/operations'
-import SpecialArticle from '@/cms/SpecialArticle/SpecialArticle'
+import Article from '@/cms/Article/Article'
+import { reportCapabilities } from '@/capabilities/report/capabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { reportAuth } from '@/services/report/auth'
 import { serverPage } from '@/app/ServerPage'
 
 // The article's own hero heading. The doubled class (&&) out-ranks PageWrapper's [&_h1] rules on the
@@ -26,30 +15,18 @@ const reportPageClassName = `
 const { page, generateMetadata } = serverPage({
     operation: async () => reportOperations.read({}),
     capabilities: () => ({
-        canEdit: reportAuth.update,
+        canEdit: { capability: reportCapabilities.article.update },
     }),
     metadata: () => ({ title: 'Varsling' }),
     render: ({ data: article, capabilities }) => (
         <PageWrapper transparent hideTitle className={reportPageClassName}>
-            <SpecialArticle
-                islands
-                article={article}
-                capabilities={capabilities}
-                actions={{
-                    update: updateReportArticleAction,
-                    addSection: updateReportArticleAddSectionAction,
-                    reorderSections: updateReportArticleReorderSectionsAction,
-                    coverImage: updateReportArticleCoverImageAction,
-                    articleSections: {
-                        update: updateReportArticleSectionAction,
-                        addPart: updateReportArticleSectionsAddPartAction,
-                        removePart: updateReportArticleSectionsRemovePartAction,
-                        cmsImage: updateReportArticleCmsImageAction,
-                        cmsParagraph: updateReportArticleCmsParagraphAction,
-                        cmsLink: updateReportArticleCmsLinkAction,
-                    }
-                }}
-            />
+            <ReportArticleEditor image={{ authorizerData: { linkedImageCollection: null } }}>
+                <Article
+                    islands
+                    article={article}
+                    capabilities={capabilities}
+                />
+            </ReportArticleEditor>
         </PageWrapper>
     ),
 })

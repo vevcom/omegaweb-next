@@ -30,20 +30,22 @@ export function defineContract<
  * What each sub-operation of a sub-service takes: an entry per sub-operation, with its params
  * schema and its data schema and no rule. An owner implements an entry in its own contract, with
  * its rule and the implementation params only the owner knows, or implements it whole, with a
- * rule for each entry. The name is in the types alone, and tells two sub-contracts of the very
- * same entries apart, so it is a literal, unique among them.
+ * rule for each entry. A key may also hold an entry of another sub-contract, such as the cms image
+ * an article holds as its cover, which keeps that sub-contract's mark, so what an owner implements
+ * there is taken where that sub-contract's entry is. The name is in the types alone, and tells two
+ * sub-contracts of the very same entries apart, so it is a literal, unique among them.
  */
 export function defineSubContract<
     Name extends string,
-    Entries extends Record<string, SubEntryConfig> & KnownSubKeysOnly<Entries> & { implement?: never },
+    Entries extends Record<string, SubEntryConfig | AnySubContractEntry> & KnownSubKeysOnly<Entries> & { implement?: never },
 >(name: string extends Name ? never : Name, entries: Entries): SubContract<Name, Entries> {
-    const subEntries = Object.entries(entries).map(([key, { params, data }]) => [key, {
+    const subEntries = Object.entries(entries).map(([key, config]) => [key, isHeldSubEntry(config) ? config : {
         name: `${name}.${key}`,
-        params,
-        data,
+        params: config.params,
+        data: config.data,
         implement: ({ implementationParams, authorizer }: { implementationParams?: z.ZodTypeAny, authorizer: Rule }) => ({
-            params,
-            data,
+            params: config.params,
+            data: config.data,
             implementationParams,
             authorizer,
         }),
@@ -216,7 +218,9 @@ type KnownKeysOnly<Entries> = {
 }
 
 type KnownSubKeysOnly<Entries> = {
-    [Key in keyof Entries]: { [Part in keyof Entries[Key]]: Part extends keyof SubEntryConfig ? Entries[Key][Part] : never }
+    [Key in keyof Entries]: Entries[Key] extends AnySubContractEntry
+        ? Entries[Key]
+        : { [Part in keyof Entries[Key]]: Part extends keyof SubEntryConfig ? Entries[Key][Part] : never }
 }
 
 type SchemaOf<Config, Part extends 'params' | 'data' | 'implementationParams'> =
@@ -262,11 +266,12 @@ type GroupOfContract<Name extends string, Entries, Key extends string, Group ext
 
 /**
  * Each entry is marked with its key and its sub-contract, as the entries of a contract are, and with
- * its name. `implement` gives the owner's contract for the whole sub-contract, which does not compile
- * until `authorizers` names every entry.
+ * its name, except an entry of another sub-contract, which keeps its own mark. `implement` gives the
+ * owner's contract for the whole sub-contract, which does not compile until `authorizers` names
+ * every entry.
  */
-type SubContract<Name extends string, Entries extends Record<string, SubEntryConfig>> = {
-    readonly [Key in keyof Entries & string]: SubContractEntry<
+type SubContract<Name extends string, Entries extends Record<string, SubEntryConfig | AnySubContractEntry>> = {
+    readonly [Key in keyof Entries & string]: Entries[Key] extends AnySubContractEntry ? Entries[Key] : SubContractEntry<
         SubMarkOf<Name, Entries, Key>,
         SchemaOf<Entries[Key], 'params'>,
         SchemaOf<Entries[Key], 'data'>,
@@ -281,7 +286,7 @@ type SubContract<Name extends string, Entries extends Record<string, SubEntryCon
         authorizers: Authorizers,
     }) => Contract<Name, {
         [Key in keyof Entries & string]: ImplementedEntryConfig<
-            SubMarkOf<Name, Entries, Key>,
+            Entries[Key] extends SubMarked<infer SubMark> ? SubMark : SubMarkOf<Name, Entries, Key>,
             SchemaOf<Entries[Key], 'params'>,
             SchemaOf<Entries[Key], 'data'>,
             Authorizers[Key],
@@ -343,6 +348,13 @@ function namedEntries(name: string, entries: object): object {
         if (!('authorizer' in part)) return [key, namedEntries(`${name}.${key}`, part)]
         return [key, { ...part, name: `${name}.${key}` }]
     }))
+}
+
+/** An entry of another sub-contract held on a key, which alone has `implement`. */
+function isHeldSubEntry(
+    config: SubEntryConfig | AnySubContractEntry,
+): config is AnySubContractEntry & Pick<SubContractEntry<unknown, Schema, Schema>, 'implement'> {
+    return 'implement' in config
 }
 
 function objectOrEmpty(value: unknown): object {

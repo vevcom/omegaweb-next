@@ -292,3 +292,32 @@ const inline = defineContract('inline', {
 })
 // @ts-expect-error The trap: the rule needs no data, and authorizerData is still asked for.
 partOperations.destroy.implement(inline.destroyPart, { ownershipCheck: () => true })
+
+// A sub-contract may hold another sub-contract's entry on a key, which keeps that sub-contract's mark.
+
+const holderContract = defineSubContract('holder', {
+    // The schemas of the part's update, so only the mark tells the two apart.
+    rename: { params: partId, data: text },
+    part: partContract.update,
+})
+const holderOwner = defineContract('holderOwner', {
+    holder: holderContract.implement({
+        implementationParams: ownerId,
+        authorizers: { rename: ownedByUser, part: ownedByUser },
+    }),
+})
+const holderPartCheck = {
+    authorizerData: ({ implementationParams }: { implementationParams: { ownerId: number } }) => ({
+        userId: implementationParams.ownerId,
+    }),
+    ownershipCheck: () => true,
+}
+
+// Taken where the held sub-contract's own entry is.
+partOperations.update.implement(holderOwner.holder.part, holderPartCheck)
+
+// @ts-expect-error The held entry is the part's update, and implements its destroy no more than an update does.
+partOperations.destroy.implement(holderOwner.holder.part, noCheck)
+const holderWithoutData = holderContract.implement({ authorizers: { rename: permitted, part: permitted } })
+// @ts-expect-error The holder's own entry implements none of the part's, though its schemas are the update's.
+partOperations.update.implement(holderWithoutData.rename, noCheck)

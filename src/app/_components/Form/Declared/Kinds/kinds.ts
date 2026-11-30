@@ -4,6 +4,7 @@ import { colourKind } from './ColourKind'
 import { dateKind } from './DateKind'
 import { fileKind } from './FileKind'
 import { hiddenKind } from './HiddenKind'
+import { inPlaceTextKind } from './InPlaceTextKind'
 import { numberKind } from './NumberKind'
 import { orderKind } from './OrderKind'
 import { passwordKind } from './PasswordKind'
@@ -27,4 +28,5 @@ export const kinds = {
     choices: choicesKind,
     hidden: hiddenKind,
     order: orderKind,
+    inPlaceText: inPlaceTextKind,
 }

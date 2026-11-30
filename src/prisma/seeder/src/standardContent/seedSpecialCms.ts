@@ -3,10 +3,6 @@ import { cmsImageOperations } from '@/cms/images/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import { articleOperations } from '@/cms/articles/operations'
-import { newStudentOperations } from '@/services/newStudent/operations'
-import { reportOperations } from '@/services/report/operations'
-import { cabinArticleOperations } from '@/services/cabin/article/operations'
-import { revueFrontpageOperations } from '@/services/revue/frontpage/operations'
 import { buildArticleFromConfig, CMS_PARAGRAPHS_DIR } from '@/seeder/src/buildArticleFromConfig'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
@@ -15,7 +11,6 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import type { ImagesAvailablieForCms } from './seedImages'
 import type { SeedArticleConfig } from '@/seeder/src/buildArticleFromConfig'
-import type { UpdateArticleOperations } from '@/services/cms/articles/implement'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 /**
@@ -80,18 +75,8 @@ const seedSpecialCmsLinkConfig: Record<SpecialCmsLink, SeedCmsLinkConfig> = {
     },
 }
 
-/**
- * Every special article is owned by its own service - the one whose page renders it and whose
- * permissions guard it - so the seeding logic cannot reach for a single shared operations object.
- * Each entry names its owner's update operations instead.
- */
-type SeedSpecialArticleConfig = SeedArticleConfig & {
-    updateOperations: UpdateArticleOperations,
-}
-
-const seedSpecialCmsArticleConfig: Record<SpecialCmsArticle, SeedSpecialArticleConfig> = {
+const seedSpecialCmsArticleConfig: Record<SpecialCmsArticle, SeedArticleConfig> = {
     REPORT_PAGE: {
-        updateOperations: reportOperations.update,
         name: 'Varslingsside',
         coverImage: {
             image: { dynamicImageSeededForCmsName: 'ov' },
@@ -105,7 +90,6 @@ const seedSpecialCmsArticleConfig: Record<SpecialCmsArticle, SeedSpecialArticleC
         ]
     },
     NEW_STUDENT_PAGE: {
-        updateOperations: newStudentOperations.update,
         name: 'Ny student',
         coverImage: {
             image: { dynamicImageSeededForCmsName: 'kappemann' },
@@ -119,7 +103,6 @@ const seedSpecialCmsArticleConfig: Record<SpecialCmsArticle, SeedSpecialArticleC
         ]
     },
     CABIN_PAGE: {
-        updateOperations: cabinArticleOperations.update,
         name: 'Hytta',
         coverImage: {
             image: { dynamicImageSeededForCmsName: 'ov' },
@@ -133,7 +116,6 @@ const seedSpecialCmsArticleConfig: Record<SpecialCmsArticle, SeedSpecialArticleC
         ]
     },
     MAIN_REVUE_INFO: {
-        updateOperations: revueFrontpageOperations.mainRevueInfo.update,
         name: 'Omegarevyen',
         coverImage: {
             image: { dynamicImageSeededForCmsName: 'ov' },
@@ -245,7 +227,7 @@ async function upsertSpecialCmsLink(
 async function upsertSpecialCmsArticle(
     prisma: PrismaClient,
     special: SpecialCmsArticle,
-    article: SeedSpecialArticleConfig
+    article: SeedArticleConfig
 ) {
     return upsert({
         checkExistence: () => prisma.article.findUnique({
@@ -260,43 +242,26 @@ async function upsertSpecialCmsArticle(
 async function createSpecialCmsArticle(
     prisma: PrismaClient,
     special: SpecialCmsArticle,
-    { updateOperations, ...article }: SeedSpecialArticleConfig
+    article: SeedArticleConfig
 ) {
     const createdArticle = await articleOperations.createSpecial.internalCall({
         params: { special }
     })
 
+    // A special article is its owner's, and the seeder needs no owner's rule, so it writes through the cms itself.
     await buildArticleFromConfig({
-        updateName: data => updateOperations.update({
-            implementationParams: undefined,
-            params: { articleId: createdArticle.id },
-            data
-        }),
-        updateCoverImage: data => updateOperations.coverImage({
-            implementationParams: undefined,
+        updateName: data => articleOperations.update.internalCall({ params: { articleId: createdArticle.id }, data }),
+        updateCoverImage: data => cmsImageOperations.update.internalCall({
             params: { cmsImageId: createdArticle.coverImage.id },
-            data
+            data,
         }),
-        addSection: data => updateOperations.addSection({
-            implementationParams: undefined,
-            params: { articleId: createdArticle.id },
-            data
-        }),
-        updateSectionParagraph: (paragraphId, data) => updateOperations.articleSections.cmsParagraph({
-            implementationParams: undefined,
+        addSection: data => articleOperations.addSection.internalCall({ params: { articleId: createdArticle.id }, data }),
+        updateSectionParagraph: (paragraphId, data) => cmsParagraphOperations.updateContent.internalCall({
             params: { paragraphId },
-            data
+            data,
         }),
-        updateSectionImage: (cmsImageId, data) => updateOperations.articleSections.cmsImage({
-            implementationParams: undefined,
-            params: { cmsImageId },
-            data
-        }),
-        updateSectionLink: (linkId, data) => updateOperations.articleSections.cmsLink({
-            implementationParams: undefined,
-            params: { linkId },
-            data
-        }),
+        updateSectionImage: (cmsImageId, data) => cmsImageOperations.update.internalCall({ params: { cmsImageId }, data }),
+        updateSectionLink: (linkId, data) => cmsLinkOperations.update.internalCall({ params: { linkId }, data }),
         article,
         prisma,
     })

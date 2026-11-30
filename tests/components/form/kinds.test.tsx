@@ -42,7 +42,15 @@ type EditorOptions = {
     onCreate?: (created: { editor: { getJSON: () => JSONContent } }) => void,
 }
 
+// The in-place text reads no more of a key press than where its form is.
+type EditableTextProps = {
+    children?: ReactNode,
+    onInput?: (text: string) => void,
+    onEnter?: (event: { currentTarget: { closest: (selector: string) => { requestSubmit: () => void } | null } }) => void,
+}
+
 let mockSelect: SelectPropTypes<string> | undefined
+let mockEditableText: EditableTextProps | undefined
 let mockColorInput: ColorInputProps | undefined
 let mockFileInput: FileInputProps | undefined
 let mockEditor: EditorOptions | undefined
@@ -82,6 +90,13 @@ jest.mock('../../../src/app/_components/UI/FileInput', () => ({
     default: (props: FileInputProps) => {
         mockFileInput = props
         return null
+    },
+}))
+// Typing in place needs a DOM too, so the frame hands over its props and shows the text alone.
+jest.mock('../../../src/app/_components/EditableTextField/EditableTextField', () => ({
+    EditableText: (props: EditableTextProps) => {
+        mockEditableText = props
+        return props.children
     },
 }))
 // The editor needs a DOM too, so it is replaced by one that hands over what it is made with.
@@ -419,6 +434,49 @@ describe('the order kind', () => {
         mockReorderableList?.onReorder([2, 1, 3])
 
         expect(save.mock.calls).toEqual([[{ committeeIds: [2, 1, 3] }]])
+    })
+})
+
+describe('the in-place text kind', () => {
+    test('shows the text it holds in the element it is given', () => {
+        const rendered = renderToStaticMarkup(
+            <kinds.inPlaceText.Component label="Navn" field={binding('Hytta', jest.fn())} as="h1" className="title" />
+        )
+        expect(rendered).toBe('<h1 class="title">Hytta</h1>')
+    })
+
+    test('writes what is typed', () => {
+        const set = jest.fn<(value: string | undefined) => void>()
+        renderToStaticMarkup(<kinds.inPlaceText.Component label="Navn" field={binding('Hytta', set)} />)
+
+        mockEditableText?.onInput?.('Hytta på fjellet')
+        expect(set.mock.calls).toEqual([['Hytta på fjellet']])
+    })
+
+    test('submits its form on Enter once the text is typed in, also the first text typed back after a save', () => {
+        let value = 'Hytta'
+        const field = { ...binding(value, jest.fn()), get value() {
+            return value
+        } }
+        const requestSubmit = jest.fn()
+        const pressEnter = () => mockEditableText?.onEnter?.({
+            currentTarget: { closest: selector => (selector === 'form' ? { requestSubmit } : null) },
+        })
+        const type = (text: string) => {
+            mockEditableText?.onInput?.(text)
+            value = text
+        }
+        renderToStaticMarkup(<kinds.inPlaceText.Component label="Navn" field={field} />)
+
+        pressEnter()
+        expect(requestSubmit).not.toHaveBeenCalled()
+        type('Hytta på fjellet')
+        pressEnter()
+        expect(requestSubmit).toHaveBeenCalledTimes(1)
+        // The save leaves the field as it is, so what it holds is now what is saved.
+        type('Hytta')
+        pressEnter()
+        expect(requestSubmit).toHaveBeenCalledTimes(2)
     })
 })
 
