@@ -8,6 +8,7 @@ import {
     UpdateNotificationChannelValues,
 } from '@/app/(omegaweb)/admin/notification-channels/manualNotificationChannelSubmitters'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
+import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { MailAlias } from '@/prisma-generated-pn-types'
@@ -68,7 +69,18 @@ export default function ChannelSettings({
                 </div>
 
                 <div className="flex flex-row flex-wrap">
-                    <UpdateNotificationChannelField kind="methods" name="availableMethods" label="Tilgjengelige metoder" />
+                    {/* A method the parent does not offer cannot be picked. */}
+                    <UpdateNotificationChannelValues of={['parentId']}>
+                        {([parentId]) => <UpdateNotificationChannelField
+                            kind="methods"
+                            name="availableMethods"
+                            label="Tilgjengelige metoder"
+                            editable={
+                                channels.find(channel => channel.id === parentId)?.availableMethods
+                                    ?? allNotificationMethodsOn
+                            }
+                        />}
+                    </UpdateNotificationChannelValues>
                 </div>
             </UpdateNotificationChannelSubmitter>
             <DestroyNotificationChannelSubmitter

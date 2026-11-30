@@ -21,6 +21,18 @@ export function methodsNotAvailable(
     return notificationMethodsArray.filter(method => methods[method] && !availableMethods[method])
 }
 
+/** `methods` with every method `availableMethods` has off turned off. */
+export function methodsWithin(
+    methods: NotificationMethodGeneral,
+    availableMethods: NotificationMethodGeneral
+): NotificationMethodGeneral {
+    return {
+        email: methods.email && availableMethods.email,
+        emailWeekly: methods.emailWeekly && availableMethods.emailWeekly,
+        push: methods.push && availableMethods.push,
+    }
+}
+
 export function methodsAreEqual(lhs: NotificationMethodGeneral, rhs: NotificationMethodGeneral): boolean {
     return notificationMethodsArray.every(method => lhs[method] === rhs[method])
 }
