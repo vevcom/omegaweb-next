@@ -1,6 +1,7 @@
 'use client'
 import { SubmitterContext } from './submitterContext'
 import { errorRoomClassName } from '@/components/Form/constants'
+import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import { SubmitPending, SubmitSucceeded } from '@/components/UI/SubmitButton'
 import { useContext, useSyncExternalStore } from 'react'
 import type { SubmitterState } from './submitterContext'
@@ -48,13 +49,22 @@ export function ShowSucceeded({ children }: { children?: ReactNode }) {
 /**
  * The error of the form around it that belongs to no field, as the shared button shows it, and nothing
  * while there is none or a submit is under way. With `keepRoom` it keeps the room a field keeps for its
- * error, so nothing moves when one comes.
+ * error, so nothing moves when one comes, and with `errorRoom={false}` it keeps none and the error is
+ * laid over what is below it.
  */
-export function SubmitError({ keepRoom = false, className }: { keepRoom?: boolean, className?: string }) {
+export function SubmitError({ keepRoom = false, errorRoom, className }: {
+    className?: string,
+} & ({ keepRoom?: boolean, errorRoom?: undefined } | { keepRoom?: false, errorRoom: false })) {
     const submitter = useSubmitter('Form.SubmitError')
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
     const generalErrors = useSyncExternalStore(submitter.subscribe, submitter.generalErrors, submitter.generalErrors)
     const message = submitState === 'pending' ? undefined : generalErrors.at(0)?.message
+    if (errorRoom === false) {
+        return <ErrorLaidOverHere role="alert" className={`
+            text-error
+            ${className ?? ''}
+        `}>{message}</ErrorLaidOverHere>
+    }
     if (message === undefined && !keepRoom) return null
     return <p role="alert" className={`
         text-error
@@ -68,3 +78,4 @@ function useSubmitter(part: string): SubmitterState {
     if (!submitter) throw new Error(`${part} is not inside a submitter.`)
     return submitter
 }
+

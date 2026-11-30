@@ -11,6 +11,7 @@ export default function CommitteeOrder({ committees }: PropTypes) {
     return (
         <ReorderCommitteesSubmitter
             autosave
+            errorRoom={false}
             refreshOnSuccess
             defaultValues={{ committeeIds: committees.map(committee => committee.id) }}
         >
@@ -18,6 +19,7 @@ export default function CommitteeOrder({ committees }: PropTypes) {
                 kind="order"
                 name="committeeIds"
                 label="Rekkefølge"
+                errorRoom={false}
                 className="flex flex-col gap-1"
                 itemClassName="flex items-center gap-4 py-2 px-4 bg-base-200"
                 renderItem={(id, { handle, index }) => (

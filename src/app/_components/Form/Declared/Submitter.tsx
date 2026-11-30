@@ -7,6 +7,7 @@ import { makeList } from './List'
 import { makeShow, makeValues } from './Show'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
+import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { PopUpContext } from '@/contexts/PopUp'
@@ -163,6 +164,7 @@ export function makeForm<
             defaultValues,
             autosave,
             disabled,
+            errorRoom,
             saveBar,
             submitButton = true,
             className,
@@ -298,7 +300,12 @@ export function makeForm<
                     <OwnResultContext.Provider value={kept}>
                         <Fragment key={generation}>{children}</Fragment>
                     </OwnResultContext.Provider>
-                    {autosave && generalErrors.length > 0 && (
+                    {autosave && errorRoom === false && (
+                        <ErrorLaidOverHere role="alert" className="text-s text-error">
+                            {generalErrors.at(0)?.message}
+                        </ErrorLaidOverHere>
+                    )}
+                    {autosave && errorRoom !== false && generalErrors.length > 0 && (
                         <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>
                     )}
                     {!autosave && !saveBar && submitButton && ownButton}
@@ -384,7 +391,7 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & Sa
     children?: ReactNode,
 }
 
-/** A form that saves itself has no button to disable. */
+/** A form that saves itself has no button to disable, and may lay its error of no field over what is below it. */
 type SavedBy = {
     /**
      * Saves a second after the last change, and at once when a field is left or the form is taken
@@ -392,10 +399,16 @@ type SavedBy = {
      */
     autosave: true,
     disabled?: undefined,
+    /**
+     * False lays the form's own error that belongs to no field over what is below the form, so
+     * nothing moves when it comes or goes.
+     */
+    errorRoom?: boolean,
 } | {
     autosave?: false,
     /** Its buttons cannot be pressed and Enter in a field does not submit. Why is the page's to say. */
     disabled?: boolean,
+    errorRoom?: undefined,
 }
 
 /** What the bound `navigateOnSuccess` is given beside the values saved, such as the config of the pages it goes to. */

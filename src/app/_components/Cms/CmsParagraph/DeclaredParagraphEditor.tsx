@@ -19,9 +19,16 @@ export function ParagraphEditor({ cmsParagraph }: {
             params={{ paragraphId: cmsParagraph.id }}
             defaultValues={{ markdown: cmsParagraph.contentMd }}
             autosave
+            errorRoom={false}
             refreshOnSuccess
         >
-            <ParagraphField kind="richText" name="markdown" label="Innhold" defaultHtml={cmsParagraph.contentHtml} />
+            <ParagraphField
+                kind="richText"
+                name="markdown"
+                label="Innhold"
+                defaultHtml={cmsParagraph.contentHtml}
+                errorRoom={false}
+            />
             <Form.SaveStatus />
         </ParagraphSubSubmitter>
     )
