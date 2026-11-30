@@ -48,8 +48,8 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
 
 // The result under a sub-submitter is what its entry says.
 
-export const [TagSubSubmitter, , , , , useTagResult] = Form.SubSubmitter({ subContract: tagContract.create })
-export const [RenameTagSubSubmitter, , , , , useRenamedTagResult] = Form.SubSubmitter({
+export const { Submitter: TagSubSubmitter, useResult: useTagResult } = Form.SubSubmitter({ subContract: tagContract.create })
+export const { Submitter: RenameTagSubSubmitter, useResult: useRenamedTagResult } = Form.SubSubmitter({
     subContract: tagContract.rename,
 })
 export const OwnerTagSubmitter = TagSubSubmitter.implement(ownerCapabilities.tag)

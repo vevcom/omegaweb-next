@@ -2,10 +2,10 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 
-export const [CreateCabinProductSubmitter, CreateCabinProductField] = Form.Submitter({
+export const { Submitter: CreateCabinProductSubmitter, Field: CreateCabinProductField } = Form.Submitter({
     capability: cabinProductCapabilities.create,
 })
 
-export const [CreateCabinProductPriceSubmitter, CreateCabinProductPriceField] = Form.Submitter({
+export const { Submitter: CreateCabinProductPriceSubmitter, Field: CreateCabinProductPriceField } = Form.Submitter({
     capability: cabinProductCapabilities.createPrice,
 })

@@ -21,25 +21,33 @@ const roomMemberKinds = {
     ),
 }
 
-export const [SpaceNameSubSubmitter, SpaceNameField] = Form.SubSubmitter({ subContract: chatSpaceNameContract.update })
+export const { Submitter: SpaceNameSubSubmitter, Field: SpaceNameField } = Form.SubSubmitter({
+    subContract: chatSpaceNameContract.update,
+})
 
-export const [CreateRoomSubSubmitter, CreateRoomField] = Form.SubSubmitter({ subContract: chatSpaceContract.createRoom })
+export const { Submitter: CreateRoomSubSubmitter, Field: CreateRoomField } = Form.SubSubmitter({
+    subContract: chatSpaceContract.createRoom,
+})
 
-export const [UpdateRoomSubSubmitter, UpdateRoomField] = Form.SubSubmitter({ subContract: chatSpaceContract.updateRoom })
+export const { Submitter: UpdateRoomSubSubmitter, Field: UpdateRoomField } = Form.SubSubmitter({
+    subContract: chatSpaceContract.updateRoom,
+})
 
-export const [DestroyRoomSubSubmitter] = Form.SubSubmitter({ subContract: chatSpaceContract.destroyRoom })
+export const { Submitter: DestroyRoomSubSubmitter } = Form.SubSubmitter({ subContract: chatSpaceContract.destroyRoom })
 
-export const [AddRoomMembersSubSubmitter, AddRoomMembersField] = Form.SubSubmitter({
+export const { Submitter: AddRoomMembersSubSubmitter, Field: AddRoomMembersField } = Form.SubSubmitter({
     subContract: chatSpaceContract.addRoomMembers,
     kinds: roomMemberKinds,
 })
 
-export const [RemoveRoomMembersSubSubmitter, RemoveRoomMembersField] = Form.SubSubmitter({
+export const { Submitter: RemoveRoomMembersSubSubmitter, Field: RemoveRoomMembersField } = Form.SubSubmitter({
     subContract: chatSpaceContract.removeRoomMembers,
 })
 
-export const [AddMembersSubSubmitter, AddMembersField] = Form.SubSubmitter({ subContract: chatSpaceContract.addMembers })
+export const { Submitter: AddMembersSubSubmitter, Field: AddMembersField } = Form.SubSubmitter({
+    subContract: chatSpaceContract.addMembers,
+})
 
-export const [RemoveMembersSubSubmitter, RemoveMembersField] = Form.SubSubmitter({
+export const { Submitter: RemoveMembersSubSubmitter, Field: RemoveMembersField } = Form.SubSubmitter({
     subContract: chatSpaceContract.removeMembers,
 })

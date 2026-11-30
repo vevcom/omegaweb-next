@@ -2,14 +2,14 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 
-export const [CreateFreezePeriodSubmitter, CreateFreezePeriodField] = Form.Submitter({
+export const { Submitter: CreateFreezePeriodSubmitter, Field: CreateFreezePeriodField } = Form.Submitter({
     capability: dotFreezePeriodCapabilities.create,
 })
 
-export const [UpdateFreezePeriodSubmitter, UpdateFreezePeriodField] = Form.Submitter({
+export const { Submitter: UpdateFreezePeriodSubmitter, Field: UpdateFreezePeriodField } = Form.Submitter({
     capability: dotFreezePeriodCapabilities.update,
 })
 
-export const [DestroyFreezePeriodSubmitter] = Form.Submitter({
+export const { Submitter: DestroyFreezePeriodSubmitter } = Form.Submitter({
     capability: dotFreezePeriodCapabilities.destroy,
 })

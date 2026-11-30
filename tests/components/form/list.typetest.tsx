@@ -28,7 +28,13 @@ const capabilities = defineCapabilities(contract, {
     saveSetup: makeAction(defineOperation(contract.saveSetup, { operation: ({ data }) => data.name })),
 })
 
-export const [SetupSubmitter, SetupField, SetupShow, SetupList, SetupValues] = Form.Submitter({
+export const {
+    Submitter: SetupSubmitter,
+    Field: SetupField,
+    Show: SetupShow,
+    List: SetupList,
+    Values: SetupValues,
+} = Form.Submitter({
     capability: capabilities.saveSetup,
 })
 

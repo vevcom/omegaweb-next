@@ -2,13 +2,10 @@
 import { makeForm, targetKeyOf } from './Submitter'
 import { useSubmission } from '@/hooks/useCapability'
 import { createContext, useContext } from 'react'
-import type { FieldOf } from './Field'
 import type { FormValues } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
 import type { kinds as everyKind } from './Kinds/kinds'
-import type { ListOf } from './List'
-import type { ShowOf, ValuesOf } from './Show'
-import type { FormProps, UseResultOf } from './Submitter'
+import type { FormMembers, FormProps } from './Submitter'
 import type {
     AuthorizerDataInput,
     DecidedCapability,
@@ -44,15 +41,8 @@ export function makeSubSubmitter<
     subContract: SubEntry,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
-}): [
-    SubSubmitter<SubEntry, NavigateWith>,
-    FieldOf<DataOf<SubEntry>, Specs>,
-    ShowOf<DataOf<SubEntry>>,
-    ListOf<DataOf<SubEntry>>,
-    ValuesOf<DataOf<SubEntry>>,
-    UseResultOf<ResultOf<SubEntry>>,
-] {
-    const [DecidedForm, ...members] = makeForm<DataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
+}): { Submitter: SubSubmitter<SubEntry, NavigateWith> } & FormMembers<DataOf<SubEntry>, Specs, ResultOf<SubEntry>> {
+    const { DecidedForm, ...members } = makeForm<DataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
         dataSchema: subContract.data,
         kinds,
         navigateOnSuccess,
@@ -60,7 +50,7 @@ export function makeSubSubmitter<
     // One context for each call, which the submitters its `implement` gives provide and its sub-submitter reads.
     const OwnSubmissionContext = createContext<Submission<SubEntry> | null>(null)
 
-    return [Object.assign(SubSubmitter, { implement }), ...members]
+    return { Submitter: Object.assign(SubSubmitter, { implement }), ...members }
 
     function SubSubmitter(props: SubSubmitterProps<SubEntry, NavigateWith>) {
         const submission = useContext(OwnSubmissionContext)

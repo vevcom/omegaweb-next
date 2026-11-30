@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
 
-export const [MailForwardingSubSubmitter, MailForwardingField] = Form.SubSubmitter({
+export const { Submitter: MailForwardingSubSubmitter, Field: MailForwardingField } = Form.SubSubmitter({
     subContract: mailAddressContract.updateForwarding,
 })
 

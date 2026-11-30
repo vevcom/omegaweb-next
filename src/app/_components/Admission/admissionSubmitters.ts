@@ -2,6 +2,6 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 
-export const [CreateAdmissionTrialSubmitter, CreateAdmissionTrialField] = Form.Submitter({
+export const { Submitter: CreateAdmissionTrialSubmitter, Field: CreateAdmissionTrialField } = Form.Submitter({
     capability: admissionCapabilities.createTrial,
 })

@@ -126,11 +126,14 @@ const restrictedSyntax = [
     {
         selector: "CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]"
             + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
-            + " > VariableDeclarator[id.type='ArrayPattern']:not(:has(RestElement))"
+            + " > VariableDeclarator[id.type='ObjectPattern']"
+            + ':not(:has(> ObjectPattern.id:has(> :matches(RestElement, '
+            + 'Property[value.name=/^(Submitter|Field|Show|List|Values|useResult)$/], '
+            + "Property[value.type!='Identifier']))))"
             + ' > CallExpression.init)',
-        message: 'Bind a submitter, its field and its shown part as named exports of their own, at the '
-            + 'top of a \'use client\' file: export const [FooSubmitter, FooField, FooShow] = '
-            + 'Form.Submitter({ ... }), and the same for Form.SubSubmitter.'
+        message: 'Bind a submitter, its field and its shown part as named exports of their own, each under a '
+            + 'name of the file\'s own, at the top of a \'use client\' file: export const { Submitter: FooSubmitter, '
+            + 'Field: FooField, Show: FooShow } = Form.Submitter({ ... }), and the same for Form.SubSubmitter.'
     },
     {
         selector: "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
@@ -142,6 +145,21 @@ const restrictedSyntax = [
             + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability), '
             + 'or in a sub-service\'s factory that an owner calls so, such as implementFooForms.'
     }
+]
+// A submitter is bound for client components alone, so the file that binds one is a client file. Only src is
+// held to it, since the test fixtures are no modules of the app.
+const notOfClientFile = "Program:not(:has(> ExpressionStatement:first-child[directive='use client']))"
+const submittersInClientFiles = [
+    {
+        selector: `${notOfClientFile} CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]`,
+        message: 'A file that calls Form.Submitter or Form.SubSubmitter starts with \'use client\'.',
+    },
+    {
+        selector: `${notOfClientFile} > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator`
+            + " > CallExpression.init[callee.object.name=/SubSubmitter$/][callee.property.name='implement']",
+        message: 'A file that makes an owner\'s submitter with FooSubSubmitter.implement(capability) at its top '
+            + 'starts with \'use client\'.',
+    },
 ]
 // A capability is opened by the few things made for it: Form.Submitter, useAction, useCapability,
 // serverPage and serverLayout, and the hooks, runCapabilities and the nav that decide its rule.
@@ -1034,7 +1052,7 @@ const eslintConfig = defineConfig([
     {
         files: ['src/**/*.{ts,tsx}'],
         rules: {
-            'no-restricted-syntax': ['error', ...restrictedSyntax, noReachingIntoCapability],
+            'no-restricted-syntax': ['error', ...restrictedSyntax, noReachingIntoCapability, ...submittersInClientFiles],
         },
     },
     {

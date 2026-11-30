@@ -47,9 +47,10 @@ const AUTOSAVE_DELAY = 1000
 
 /**
  * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
- * that is where the schema of the capability can be imported, and gives the submitter, its field,
- * what it shows by the value of a field, its list, what renders by some of its values and the hook
- * that reads what its action gave for the last submit that succeeded, typed by the action. The submitter
+ * that is where the schema of the capability can be imported, and gives an object of the submitter,
+ * `Submitter`, its field, `Field`, what it shows by the value of a field, `Show`, its list, `List`,
+ * what renders by some of its values, `Values`, and the hook that reads what its action gave for the
+ * last submit that succeeded, typed by the action, `useResult`. The submitter
  * is rendered around the fields: it holds the values, checks them with the schema of the
  * capability and submits them to its action. It renders nothing for a user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
@@ -81,22 +82,17 @@ export function makeSubmitter<
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: SoftCheckedCapability<Data, SoftInput>,
-}): [
-    (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
-    FieldOf<Data, Specs>,
-    ShowOf<Data>,
-    ListOf<Data>,
-    ValuesOf<Data>,
-    UseResultOf<Result>,
-] {
-    const [DecidedForm, ...members] = makeForm<Data, Specs, NavigateWith, Result>({
+}): {
+    Submitter: (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
+} & FormMembers<Data, Specs, Result> {
+    const { DecidedForm, ...members } = makeForm<Data, Specs, NavigateWith, Result>({
         dataSchema: capability.data,
         kinds,
         navigateOnSuccess,
         softCheck: softCheck?.softCheck,
     })
 
-    return [Submitter, ...members]
+    return { Submitter, ...members }
 
     function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) {
         const params = 'params' in props ? props.params : undefined
@@ -110,9 +106,8 @@ export function makeSubmitter<
 }
 
 /**
- * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided:
- * the form, its field, what it shows by the value of a field, its list, what renders by some of its
- * values and the hook that reads what the action gave. `dataSchema` is the schema the capability's
+ * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided,
+ * `DecidedForm`, in place of the submitter. `dataSchema` is the schema the capability's
  * data is checked with, and `softCheck` the one its values are checked with softly.
  */
 export function makeForm<
@@ -130,14 +125,9 @@ export function makeForm<
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: AnySoftCheck,
-}): [
-    (props: DecidedFormProps<Data, NavigateWith, Result>) => ReactNode,
-    FieldOf<Data, Specs>,
-    ShowOf<Data>,
-    ListOf<Data>,
-    ValuesOf<Data>,
-    UseResultOf<Result>,
-] {
+}): {
+    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result>) => ReactNode,
+} & FormMembers<Data, Specs, Result> {
     // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
     const OwnResultContext = createContext<Kept<Result> | null>(null)
@@ -146,14 +136,14 @@ export function makeForm<
     // The store holds values by path, which the compiler cannot follow to the schema's input.
     const Values = makeValues(OwnStoreContext) as ValuesOf<Data>
 
-    return [
+    return {
         DecidedForm,
-        makeField(OwnStoreContext, table),
-        makeShow(OwnStoreContext),
-        makeList(OwnStoreContext),
+        Field: makeField(OwnStoreContext, table),
+        Show: makeShow(OwnStoreContext),
+        List: makeList(OwnStoreContext),
         Values,
         useResult,
-    ]
+    }
 
     function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result>) {
         const {
@@ -350,6 +340,15 @@ type SoftCheckedCapability<Data, SoftInput> =
 
 /** Reads what the action gave for the last submit of its form that succeeded, undefined before one has. */
 export type UseResultOf<Result> = () => Result | undefined
+
+/** What `Form.Submitter` and `Form.SubSubmitter` give beside the submitter, each named by whoever takes it. */
+export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
+    Field: FieldOf<Data, Specs>,
+    Show: ShowOf<Data>,
+    List: ListOf<Data>,
+    Values: ValuesOf<Data>,
+    useResult: UseResultOf<Result>,
+}
 
 type Kept<Result> = { result?: Result }
 

@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
 
-export const [ParagraphSubSubmitter, ParagraphField] = Form.SubSubmitter({
+export const { Submitter: ParagraphSubSubmitter, Field: ParagraphField } = Form.SubSubmitter({
     subContract: cmsParagraphContract.updateContent,
 })
 

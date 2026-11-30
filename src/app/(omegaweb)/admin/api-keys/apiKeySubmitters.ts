@@ -5,11 +5,15 @@ import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 
-export const [CreateApiKeySubmitter, CreateApiKeyField, , , , useCreateApiKeyResult] = Form.Submitter({
+export const {
+    Submitter: CreateApiKeySubmitter,
+    Field: CreateApiKeyField,
+    useResult: useCreateApiKeyResult,
+} = Form.Submitter({
     capability: apiKeyCapabilities.create,
 })
 
-export const [UpdateApiKeySubmitter, UpdateApiKeyField] = Form.Submitter({
+export const { Submitter: UpdateApiKeySubmitter, Field: UpdateApiKeyField } = Form.Submitter({
     capability: apiKeyCapabilities.update,
     kinds: apiKeyKinds,
     // The page of a key is named by the key, so an update goes to it by the name saved.
@@ -18,7 +22,7 @@ export const [UpdateApiKeySubmitter, UpdateApiKeyField] = Form.Submitter({
     ),
 })
 
-export const [DestroyApiKeySubmitter] = Form.Submitter({
+export const { Submitter: DestroyApiKeySubmitter } = Form.Submitter({
     capability: apiKeyCapabilities.destroy,
     navigateOnSuccess: (saved, apiKeysHref: AppHref) => apiKeysHref,
 })

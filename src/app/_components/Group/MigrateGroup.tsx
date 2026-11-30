@@ -4,7 +4,7 @@ import Checkbox from '@/components/UI/Checkbox'
 import { groupMigrationContract } from '@/services/groups/contract'
 import { useState } from 'react'
 
-export const [MigrateGroupSubSubmitter, MigrateGroupField] = Form.SubSubmitter({
+export const { Submitter: MigrateGroupSubSubmitter, Field: MigrateGroupField } = Form.SubSubmitter({
     subContract: groupMigrationContract.migrateGroup,
 })
 

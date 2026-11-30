@@ -2,12 +2,12 @@
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
 
-export const [CreateManualGroupSubmitter, CreateManualGroupField] = Form.Submitter({
+export const { Submitter: CreateManualGroupSubmitter, Field: CreateManualGroupField } = Form.Submitter({
     capability: manualGroupCapabilities.create,
 })
 
-export const [UpdateManualGroupSubmitter, UpdateManualGroupField] = Form.Submitter({
+export const { Submitter: UpdateManualGroupSubmitter, Field: UpdateManualGroupField } = Form.Submitter({
     capability: manualGroupCapabilities.update,
 })
 
-export const [DestroyManualGroupSubmitter] = Form.Submitter({ capability: manualGroupCapabilities.destroy })
+export const { Submitter: DestroyManualGroupSubmitter } = Form.Submitter({ capability: manualGroupCapabilities.destroy })

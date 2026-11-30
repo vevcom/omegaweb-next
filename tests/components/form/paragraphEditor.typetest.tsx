@@ -157,9 +157,9 @@ export const refusedBySubSubmitter = <>
 
 // The submitter of an owner's implementation takes its implementation params beside its params.
 
-export const [BioSubmitter, BioField] = Form.Submitter({ capability: ownerCapabilities.updateBio })
-export const [ParagraphSubmitter] = Form.Submitter({ capability: ownerCapabilities.updateParagraph })
-export const [RemoveBioSubmitter] = Form.Submitter({ capability: ownerCapabilities.removeBio })
+export const { Submitter: BioSubmitter, Field: BioField } = Form.Submitter({ capability: ownerCapabilities.updateBio })
+export const { Submitter: ParagraphSubmitter } = Form.Submitter({ capability: ownerCapabilities.updateParagraph })
+export const { Submitter: RemoveBioSubmitter } = Form.Submitter({ capability: ownerCapabilities.removeBio })
 
 export const takenBySubmitters = <>
     <BioSubmitter implementationParams={{ userId: 1 }} params={{ paragraphId: 1 }} authorizerData={{ userId: 1 }} autosave>

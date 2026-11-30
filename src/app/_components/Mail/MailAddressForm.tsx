@@ -2,7 +2,9 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { mailAddressContract } from '@/services/mail/address/contract'
 
-export const [MailAddressSubSubmitter, MailAddressField] = Form.SubSubmitter({ subContract: mailAddressContract.update })
+export const { Submitter: MailAddressSubSubmitter, Field: MailAddressField } = Form.SubSubmitter({
+    subContract: mailAddressContract.update,
+})
 
 type PropTypes = {
     mailAddressId: number,

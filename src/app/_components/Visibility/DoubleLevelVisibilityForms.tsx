@@ -6,12 +6,12 @@ import type { VisibilityWording } from './VisibilityKinds'
 import type { ImplementationParamsInput, ImplementedCapabilities } from '@/hooks/useCapability'
 import type { DoubleLevelVisibilityMatrix, DoubleLevelVisibilityRule } from '@/services/visibility/types'
 
-export const [RegularLevelSubSubmitter, RegularLevelField] = Form.SubSubmitter({
+export const { Submitter: RegularLevelSubSubmitter, Field: RegularLevelField } = Form.SubSubmitter({
     subContract: doubleLevelVisibilityContract.updateRegularLevel,
     kinds: visibilityKinds,
 })
 
-export const [AdminLevelSubSubmitter, AdminLevelField] = Form.SubSubmitter({
+export const { Submitter: AdminLevelSubSubmitter, Field: AdminLevelField } = Form.SubSubmitter({
     subContract: doubleLevelVisibilityContract.updateAdminLevel,
     kinds: visibilityKinds,
 })

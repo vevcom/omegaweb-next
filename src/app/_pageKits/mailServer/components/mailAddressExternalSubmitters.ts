@@ -4,18 +4,18 @@ import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddress
 import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const [CreateMailAddressExternalSubmitter, CreateMailAddressExternalField] = Form.Submitter({
+export const { Submitter: CreateMailAddressExternalSubmitter, Field: CreateMailAddressExternalField } = Form.Submitter({
     capability: mailAddressExternalCapabilities.create,
     navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
         mailServerLinks(config).node('mailaddressExternal', created.id)
     ),
 })
 
-export const [UpdateMailAddressExternalSubmitter, UpdateMailAddressExternalField] = Form.Submitter({
+export const { Submitter: UpdateMailAddressExternalSubmitter, Field: UpdateMailAddressExternalField } = Form.Submitter({
     capability: mailAddressExternalCapabilities.update,
 })
 
-export const [DestroyMailAddressExternalSubmitter] = Form.Submitter({
+export const { Submitter: DestroyMailAddressExternalSubmitter } = Form.Submitter({
     capability: mailAddressExternalCapabilities.destroy,
     navigateOnSuccess: (saved, config: MailServerPagesConfig) => mailServerLinks(config).part('mailaddressExternal'),
 })

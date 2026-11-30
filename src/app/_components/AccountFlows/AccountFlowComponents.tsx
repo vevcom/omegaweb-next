@@ -10,16 +10,25 @@ import type { SiteName } from '@/lib/sites/site'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ReactNode } from 'react'
 
-export const [SendResetPasswordEmailSubSubmitter, SendResetPasswordEmailField, , , , useSentTo] = Form.SubSubmitter({
+export const {
+    Submitter: SendResetPasswordEmailSubSubmitter,
+    Field: SendResetPasswordEmailField,
+    useResult: useSentTo,
+} = Form.SubSubmitter({
     subContract: accountFlowsContract.sendResetPasswordEmail,
 })
 
-export const [ResetPasswordSubSubmitter, ResetPasswordField, , , ChosenValues, useChosen] = Form.SubSubmitter({
+export const {
+    Submitter: ResetPasswordSubSubmitter,
+    Field: ResetPasswordField,
+    Values: ChosenValues,
+    useResult: useChosen,
+} = Form.SubSubmitter({
     subContract: accountFlowsContract.resetPassword,
     navigateOnSuccess: (saved, after: AppHref | null) => after,
 })
 
-export const [VerifyEmailSubSubmitter, , , , , useVerifiedAccount] = Form.SubSubmitter({
+export const { Submitter: VerifyEmailSubSubmitter, useResult: useVerifiedAccount } = Form.SubSubmitter({
     subContract: accountFlowsContract.verifyEmail,
 })
 

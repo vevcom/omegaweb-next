@@ -5,7 +5,7 @@ import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const [CreateMailingListSubmitter, CreateMailingListField] = Form.Submitter({
+export const { Submitter: CreateMailingListSubmitter, Field: CreateMailingListField } = Form.Submitter({
     capability: mailingListCapabilities.create,
     kinds: mailOwnerKinds,
     navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
@@ -13,11 +13,11 @@ export const [CreateMailingListSubmitter, CreateMailingListField] = Form.Submitt
     ),
 })
 
-export const [UpdateMailingListSubmitter, UpdateMailingListField] = Form.Submitter({
+export const { Submitter: UpdateMailingListSubmitter, Field: UpdateMailingListField } = Form.Submitter({
     capability: mailingListCapabilities.update,
 })
 
-export const [DestroyMailingListSubmitter] = Form.Submitter({
+export const { Submitter: DestroyMailingListSubmitter } = Form.Submitter({
     capability: mailingListCapabilities.destroy,
     navigateOnSuccess: (saved, config: MailServerPagesConfig) => mailServerLinks(config).part('mailingList'),
 })

@@ -79,10 +79,12 @@ export function Refused() {
     })
 }
 
-export const [CreateSubmitter, , , , , useCreateResult] = Form.Submitter({ capability: capabilities.create })
+export const { Submitter: CreateSubmitter, useResult: useCreateResult } = Form.Submitter({ capability: capabilities.create })
 
 const noteContract = defineSubContract('actionTestNote', { update: { data: z.object({ text: z.string() }) } })
-export const [NoteSubSubmitter, , , , , useNoteResult] = Form.SubSubmitter({ subContract: noteContract.update })
+export const { Submitter: NoteSubSubmitter, useResult: useNoteResult } = Form.SubSubmitter({
+    subContract: noteContract.update,
+})
 
 export function ShownKey() {
     // What the action gave is typed by the capability, and undefined before a submit has succeeded.

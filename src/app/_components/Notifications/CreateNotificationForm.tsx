@@ -26,14 +26,11 @@ const audienceRequirements = implementVisibilityComponents({
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })
 
-export const [
-    CreateNotificationSubSubmitter,
-    CreateNotificationField,
-    ,
-    ,
-    ,
-    useCreateNotificationResult,
-] = Form.SubSubmitter({
+export const {
+    Submitter: CreateNotificationSubSubmitter,
+    Field: CreateNotificationField,
+    useResult: useCreateNotificationResult,
+} = Form.SubSubmitter({
     subContract: notificationChannelContract.createNotification,
     kinds: {
         ...Form.kinds,

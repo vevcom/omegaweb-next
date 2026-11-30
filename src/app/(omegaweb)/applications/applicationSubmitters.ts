@@ -5,34 +5,34 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 
-export const [CreateApplicationPeriodSubmitter, CreateApplicationPeriodField] = Form.Submitter({
+export const { Submitter: CreateApplicationPeriodSubmitter, Field: CreateApplicationPeriodField } = Form.Submitter({
     capability: applicationPeriodCapabilities.create,
     navigateOnSuccess: periodBySavedName,
 })
 
-export const [UpdateApplicationPeriodSubmitter, UpdateApplicationPeriodField] = Form.Submitter({
+export const { Submitter: UpdateApplicationPeriodSubmitter, Field: UpdateApplicationPeriodField } = Form.Submitter({
     capability: applicationPeriodCapabilities.update,
     navigateOnSuccess: periodBySavedName,
 })
 
-export const [RemoveAllApplicationTextsSubmitter] = Form.Submitter({
+export const { Submitter: RemoveAllApplicationTextsSubmitter } = Form.Submitter({
     capability: applicationPeriodCapabilities.removeAllApplicationTexts,
 })
 
-export const [DestroyApplicationPeriodSubmitter] = Form.Submitter({
+export const { Submitter: DestroyApplicationPeriodSubmitter } = Form.Submitter({
     capability: applicationPeriodCapabilities.destroy,
     navigateOnSuccess: (saved, applicationsHref: AppHref) => applicationsHref,
 })
 
-export const [CreateApplicationSubmitter, CreateApplicationField] = Form.Submitter({
+export const { Submitter: CreateApplicationSubmitter, Field: CreateApplicationField } = Form.Submitter({
     capability: applicationCapabilities.create,
 })
 
-export const [UpdateApplicationSubmitter, UpdateApplicationField] = Form.Submitter({
+export const { Submitter: UpdateApplicationSubmitter, Field: UpdateApplicationField } = Form.Submitter({
     capability: applicationCapabilities.update,
 })
 
-export const [DestroyApplicationSubmitter] = Form.Submitter({
+export const { Submitter: DestroyApplicationSubmitter } = Form.Submitter({
     capability: applicationCapabilities.destroy,
 })
 

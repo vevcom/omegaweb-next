@@ -7,7 +7,7 @@ import type { ImplementationParamsInput, ImplementedCapabilities } from '@/hooks
 import type { ReactNode } from 'react'
 import type { VisibilityMatrix, VisibilityRule } from '@/services/visibility/types'
 
-export const [VisibilitySubSubmitter, VisibilityField] = Form.SubSubmitter({
+export const { Submitter: VisibilitySubSubmitter, Field: VisibilityField } = Form.SubSubmitter({
     subContract: visibilityContract.update,
     kinds: visibilityKinds,
 })

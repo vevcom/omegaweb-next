@@ -49,10 +49,10 @@ const capabilities = defineCapabilities(contract, {
     saveEvent: makeAction(defineOperation(contract.saveEvent, { operation: ({ data }) => data.name })),
 })
 
-export const [NoteSubmitter, NoteField] = Form.Submitter({ capability: capabilities.saveNote })
-export const [CountSubmitter, CountField] = Form.Submitter({ capability: capabilities.saveCount })
-export const [DestroyNoteSubmitter] = Form.Submitter({ capability: capabilities.destroyNote })
-export const [EventSubmitter, EventField, EventShow, , EventValues] = Form.Submitter({
+export const { Submitter: NoteSubmitter, Field: NoteField } = Form.Submitter({ capability: capabilities.saveNote })
+export const { Submitter: CountSubmitter, Field: CountField } = Form.Submitter({ capability: capabilities.saveCount })
+export const { Submitter: DestroyNoteSubmitter } = Form.Submitter({ capability: capabilities.destroyNote })
+export const { Submitter: EventSubmitter, Field: EventField, Show: EventShow, Values: EventValues } = Form.Submitter({
     capability: capabilities.saveEvent,
 })
 
