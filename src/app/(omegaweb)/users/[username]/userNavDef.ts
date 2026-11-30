@@ -2,7 +2,7 @@ import { userAuth } from '@/services/users/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
 import { flairAuth } from '@/services/flairs/auth'
 import { dotAuth } from '@/services/dots/auth'
-import { admissionAuth } from '@/services/admission/auth'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { notificationSubscriptionAuth } from '@/services/notifications/subscription/auth'
 import { classAuth } from '@/services/groups/classes/auth'
@@ -109,9 +109,14 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Medlemsstatus',
             href: appHref(`/users/${username}/membership-status`),
             icon: faIdCard,
-            authorizers: ({ session }) => [
-                admissionAuth.readTrial.data({ userId }),
-                admissionAuth.createTrial.data({ callerId: session.user?.id }),
+            needsCapabilities: ({ session }) => [
+                { capability: admissionCapabilities.readTrial, authorizerData: { userId } },
+                {
+                    capability: admissionCapabilities.createTrial,
+                    authorizerData: session.user ? { callerId: session.user.id } : null,
+                },
+            ],
+            authorizers: () => [
                 omegaMembershipGroupAuth.updateUserLevel,
                 omegaMembershipGroupAuth.updateUserOrder,
             ],

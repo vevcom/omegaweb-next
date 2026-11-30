@@ -1,5 +1,5 @@
 import { userAuth } from '@/services/users/auth'
-import { admissionAuth } from '@/services/admission/auth'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { classAuth } from '@/services/groups/classes/auth'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
@@ -14,7 +14,7 @@ import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { dotAuth } from '@/services/dots/auth'
-import { cabinProductAuth } from '@/services/cabin/product/auth'
+import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
 import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
 import { promoAuth } from '@/services/promo/auth'
@@ -81,8 +81,11 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'admission',
                 name: 'Opptak',
                 href: appHref('/admin/admission'),
-                authorizers: ({ session }) => [
-                    admissionAuth.createTrial.data({ callerId: session.user?.id }),
+                needsCapabilities: ({ session }) => [{
+                    capability: admissionCapabilities.createTrial,
+                    authorizerData: session.user ? { callerId: session.user.id } : null,
+                }],
+                authorizers: () => [
                     omegaMembershipGroupAuth.updateUserLevel,
                     omegaMembershipGroupAuth.updateUserOrder,
                 ],
@@ -268,7 +271,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'cabin-product',
                 name: 'Produkter',
                 href: appHref('/admin/cabin-product'),
-                authorizers: () => [cabinProductAuth.create],
+                needsCapabilities: () => [{ capability: cabinProductCapabilities.create }],
             },
             {
                 key: 'cabin-booking',
