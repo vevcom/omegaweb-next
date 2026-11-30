@@ -1,4 +1,8 @@
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
+import {
+    CommitteeParticipationParagraphSubmitter,
+    CommitteeParticipationVideoLinkSubmitter,
+} from './committeeParticipationCmsSubmitters'
 import PrioritizedCommittees from './PrioritizedCommittees'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
@@ -7,6 +11,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CountDown from '@/components/CountDown/CountDown'
 import BackdropImage from '@/components/BackdropImage/BackdropImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
 import PopUp from '@/components/PopUp/PopUp'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -23,15 +28,10 @@ import {
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
-import {
-    updateCommitteeParticipationParagraphAction,
-    updateCommitteeParticipationVideoLinkAction,
-} from '@/services/applications/committeeParticipation/actions'
-import { committeeParticipationAuth } from '@/services/applications/committeeParticipation/auth'
 import { videoLinkIsSet } from '@/services/applications/committeeParticipation/constants'
+import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
-import { configureAction } from '@/services/configureAction'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -114,12 +114,14 @@ const { page, generateMetadata } = serverPage({
 
         const renderCommitteeCard = (part: CommitteeParticipation, sessionOfRequest: ServerPageSession) => {
             const cmsCapabilities = runCapabilities(sessionOfRequest, {
-                canEditParagraph: committeeParticipationAuth.updateParagraphContent.data({
-                    groupId: part.committee.groupId,
-                }),
-                canEditVideoLink: committeeParticipationAuth.updateVideoLink.data({
-                    groupId: part.committee.groupId,
-                }),
+                canEditParagraph: {
+                    capability: committeeParticipationCapabilities.updateParagraphContent,
+                    authorizerData: { groupId: part.committee.groupId },
+                },
+                canEditVideoLink: {
+                    capability: committeeParticipationCapabilities.updateVideoLink,
+                    authorizerData: { groupId: part.committee.groupId },
+                },
             })
 
             return (<BackdropImage
@@ -139,12 +141,12 @@ const { page, generateMetadata } = serverPage({
                         "
                         capabilities={{ canEdit: cmsCapabilities.canEditParagraph }}
                         cmsParagraph={part.paragraph}
-                        updateCmsParagraphAction={
-                            configureAction(
-                                updateCommitteeParticipationParagraphAction,
-                                { implementationParams: { participationId: part.id } }
-                            )
-                        }
+                        editor={<CommitteeParticipationParagraphSubmitter
+                            implementationParams={{ participationId: part.id }}
+                            authorizerData={{ groupId: part.committee.groupId }}
+                        >
+                            <ParagraphEditor cmsParagraph={part.paragraph} />
+                        </CommitteeParticipationParagraphSubmitter>}
                     />
                     <div className="shrink-0 flex gap-[0.5em] items-center flex-wrap">
                         {
@@ -223,22 +225,21 @@ const { page, generateMetadata } = serverPage({
                         >
                         Les mer
                         </ButtonLink>
-                        <CmsLink
-                            className="
-                                min-w-0! h-auto!
-                                [&>a]:static! [&>a]:w-auto! [&>a]:h-auto!
-                                [&>span]:static! [&>span]:w-auto! [&>span]:h-auto!
-                            "
-                            cmsLink={part.videoLink}
-                            disabled={!videoLinkIsSet(part.videoLink)}
-                            capabilities={{ canEdit: cmsCapabilities.canEditVideoLink }}
-                            updateCmsLinkAction={
-                                configureAction(
-                                    updateCommitteeParticipationVideoLinkAction,
-                                    { implementationParams: { participationId: part.id } }
-                                )
-                            }
-                        />
+                        <CommitteeParticipationVideoLinkSubmitter
+                            implementationParams={{ participationId: part.id }}
+                            authorizerData={{ groupId: part.committee.groupId }}
+                        >
+                            <CmsLink
+                                className="
+                                    min-w-0! h-auto!
+                                    [&>a]:static! [&>a]:w-auto! [&>a]:h-auto!
+                                    [&>span]:static! [&>span]:w-auto! [&>span]:h-auto!
+                                "
+                                cmsLink={part.videoLink}
+                                disabled={!videoLinkIsSet(part.videoLink)}
+                                capabilities={{ canEdit: cmsCapabilities.canEditVideoLink }}
+                            />
+                        </CommitteeParticipationVideoLinkSubmitter>
                     </div>
                 </div>
             </BackdropImage>)
