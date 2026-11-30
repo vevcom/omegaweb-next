@@ -5,6 +5,7 @@ import { BulshitPagingProvider } from '@/contexts/paging/BulshitPaging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { bulshitOperations } from '@/services/bulshit/operations'
 import { bulshitAuth } from '@/services/bulshit/auth'
+import { Require } from '@/auth/authorizer/Require'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageSizeBulshit } from '@/contexts/paging/BulshitPaging'
 
@@ -28,8 +29,8 @@ const { page, generateMetadata } = serverPage({
         null,
         ['UNAUTHORIZED', 'UNAUTHENTICATED']
     ),
-    capabilities: () => ({
-        canCreate: bulshitAuth.createOwn,
+    capabilities: (_, session) => ({
+        canCreate: session.user ? bulshitAuth.create.data({ userId: session.user.id }) : Require.user(),
     }),
     metadata: () => ({ title: 'Bulshit' }),
     render: ({ data: bulshits, capabilities, session }) => (

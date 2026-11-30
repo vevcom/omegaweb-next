@@ -135,7 +135,10 @@ export const navDef = defineNavDef([
         name: 'Bulshit',
         href: appHref('/bulshit'),
         icon: faPoo,
-        authorizers: () => [bulshitAuth.readPage, bulshitAuth.createOwn],
+        authorizers: ({ session }) => [
+            bulshitAuth.readPage,
+            ...(session.user ? [bulshitAuth.create.data({ userId: session.user.id })] : []),
+        ],
     },
     {
         key: 'cabin',
