@@ -14,7 +14,17 @@ import useCapability from '@/hooks/useCapability'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
 import { softIssuesOf } from '@/services/softCheck'
-import { Fragment, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
+import {
+    Fragment,
+    createContext,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore,
+    useTransition,
+} from 'react'
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
@@ -89,7 +99,13 @@ export function makeSubmitter<
     return [Submitter, ...members]
 
     function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) {
-        return <DecidedForm {...props} decided={useCapability(capability, props)} />
+        const params = 'params' in props ? props.params : undefined
+        const implementationParams = 'implementationParams' in props ? props.implementationParams : undefined
+        return <DecidedForm
+            key={targetKeyOf([params, implementationParams])}
+            {...props}
+            decided={useCapability(capability, props)}
+        />
     }
 }
 
@@ -149,6 +165,7 @@ export function makeForm<
             closePopUpOnSuccess,
             defaultValues,
             autosave,
+            disabled,
             saveBar,
             submitButton = true,
             className,
@@ -176,7 +193,10 @@ export function makeForm<
                 ),
             },
         ))
-        const [submitterState] = useState(() => submitterStateOf(store))
+        const submitterState = useMemo(
+            () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor }),
+            [store, disabled, submitColor],
+        )
         const [kept, keep] = useState<Kept<Result>>({})
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
@@ -208,6 +228,7 @@ export function makeForm<
 
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
+            if (disabled) return
             if (autosave) {
                 void store.saveUnsaved()
                 return
@@ -256,7 +277,7 @@ export function makeForm<
             pending={submitState === 'pending'}
             generalErrors={generalErrors}
             className={saveBar ? 'm-0' : undefined}
-            disabled={saveBar && !unsaved && submitState !== 'succeeded'}
+            disabled={disabled || (saveBar && !unsaved && submitState !== 'succeeded')}
         >
             {submitText}
         </SubmitButton>
@@ -333,7 +354,7 @@ export type UseResultOf<Result> = () => Result | undefined
 type Kept<Result> = { result?: Result }
 
 /** What a submitter and a sub-submitter take of the form itself. */
-export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & {
+export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & {
     title?: string,
     submitText?: string,
     submitColor?: Colors,
@@ -346,11 +367,6 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & {
      */
     defaultValues?: Partial<Data>,
     /**
-     * Saves a second after the last change, and at once when a field is left or the form is taken
-     * away. It is read once, when the form is first rendered.
-     */
-    autosave?: boolean,
-    /**
      * Puts the button in a bar at the bottom that says whether anything is unsaved and offers to
      * discard it. The form takes no input while a save and its refresh are under way.
      */
@@ -359,6 +375,20 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & {
     submitButton?: boolean,
     className?: string,
     children?: ReactNode,
+}
+
+/** A form that saves itself has no button to disable. */
+type SavedBy = {
+    /**
+     * Saves a second after the last change, and at once when a field is left or the form is taken
+     * away. It is read once, when the form is first rendered.
+     */
+    autosave: true,
+    disabled?: undefined,
+} | {
+    autosave?: false,
+    /** Its buttons cannot be pressed and Enter in a field does not submit. Why is the page's to say. */
+    disabled?: boolean,
 }
 
 /** What the bound `navigateOnSuccess` is given beside the values saved, such as the config of the pages it goes to. */
@@ -381,18 +411,32 @@ async function saveItself<Data>(
 }
 
 /**
- * Whether the mouse went down on a button that submits this form: its own, a `Form.SubmitButton` or
- * the button of its save bar. With touch the browser sends the same mouse down before it moves the focus.
+ * The key a form is rendered under, so it is made anew when what it submits for changes. It is
+ * compared by value, so params a page builds anew at each render keep the form.
+ */
+export function targetKeyOf(target: unknown[]) {
+    return JSON.stringify(target)
+}
+
+/**
+ * Whether the mouse went down on a button that submits this form, or opens the confirmation that
+ * does: its own, a `Form.SubmitButton` or the button of its save bar. With touch the browser sends
+ * the same mouse down before it moves the focus.
  */
 function pressesSubmit(event: MouseEvent<HTMLFormElement>) {
     const button = event.target instanceof Element ? event.target.closest('button') : null
-    return event.button === 0 && button?.type === 'submit' && button.form === event.currentTarget
+    return event.button === 0
+        && button?.form === event.currentTarget
+        && (button.type === 'submit' || button.dataset.confirmsSubmit !== undefined)
 }
 
-/** The press lasts until the mouse goes up anywhere, which is after the field the press left was left. */
+/**
+ * The press lasts until the mouse goes up anywhere, which is after the field the press left was left.
+ * It is released a moment after, when the click that may follow has submitted or opened the confirmation.
+ */
 function holdUntilReleased(store: FormStore) {
     store.pressSubmit()
-    document.addEventListener('mouseup', store.releaseSubmit, { once: true })
+    document.addEventListener('mouseup', () => setTimeout(store.releaseSubmit), { once: true })
 }
 
 function issuesOf(refused: ActionError): ErrorMessage[] {

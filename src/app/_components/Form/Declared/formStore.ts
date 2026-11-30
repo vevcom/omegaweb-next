@@ -62,6 +62,8 @@ export function createFormStore(
     // After a refused submit the form is checked as its values change, so an error goes when it is put right.
     let refused = false
     let submitPressed = false
+    // The changed fields left while a button that submits was held down, which its release checks.
+    const leftWhilePressed = new Set<string>()
     // Counts the refused submits, so a tab holding a refused field is brought forward by each.
     let refusals = 0
     let saveStatus: SaveStatus = 'untouched'
@@ -189,27 +191,34 @@ export function createFormStore(
         /**
          * Checks a field that is left, once its value has been set, so that passing an untouched
          * field says nothing. After a refused submit every change has already checked it. A field
-         * left by pressing a button that submits the form is not checked, see `pressSubmit`. A form
-         * that saves itself saves at once.
+         * left by pressing a button that submits the form is checked when the press is released, see
+         * `pressSubmit`. A form that saves itself saves at once.
          */
         leave: (path: string) => {
             if (autosave) void saveUnsaved()
-            if (refused || submitPressed || !changed.has(path)) return
-            const issues = check(submittedValues()).filter(issue => fieldOf(issue) === path)
-            setFieldErrors(path, issues.map(issue => namedAt(issue, path)))
+            if (refused || !changed.has(path)) return
+            if (submitPressed) leftWhilePressed.add(path)
+            else checkLeft([path])
         },
 
         /**
-         * A button that submits the form is held down, until `releaseSubmit`. A field left meanwhile
-         * is not checked, so its error does not go or come and move the button from under the
-         * pointer before the click lands. The submit that follows checks every value.
+         * A button that submits the form, or opens the confirmation that does, is held down, until
+         * `releaseSubmit`. A field left meanwhile is not checked, so its error does not go or come and
+         * move the button from under the pointer before the click lands.
          */
         pressSubmit: () => {
             submitPressed = true
         },
 
+        /**
+         * Checks the fields left while the button was held, unless a refused submit has shown every
+         * issue, so a press dragged off the button, which submits nothing, still checks them.
+         */
         releaseSubmit: () => {
             submitPressed = false
+            const left = Array.from(leftWhilePressed)
+            leftWhilePressed.clear()
+            if (!refused) checkLeft(left)
         },
 
         errors: (path: string) => fieldErrors.get(path) ?? NO_ERRORS,
@@ -330,6 +339,15 @@ export function createFormStore(
             checkSoftly()
             changeListeners.forEach(listener => listener())
         },
+    }
+
+    function checkLeft(paths: string[]) {
+        if (paths.length === 0) return
+        const issues = check(submittedValues())
+        paths.forEach(path => setFieldErrors(
+            path,
+            issues.filter(issue => fieldOf(issue) === path).map(issue => namedAt(issue, path)),
+        ))
     }
 
     function unsaved() {

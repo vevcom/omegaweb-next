@@ -89,6 +89,16 @@ export const takenByTheKindsOfValues = <EventSubmitter defaultValues={{ start: n
 // A form with no fields.
 export const takenWithoutFields = <DestroyNoteSubmitter params={{ id: 1 }} submitText="Slett" submitColor="error" />
 
+// A form that cannot be submitted now, and one that saves itself, which has no button to disable.
+export const disabled = <>
+    <DestroyNoteSubmitter params={{ id: 1 }} disabled />
+    <NoteSubmitter autosave disabled={undefined} />
+    {/* @ts-expect-error Disabled beside autosave. */}
+    <NoteSubmitter autosave disabled />
+    {/* @ts-expect-error Disabled beside autosave, also when false. */}
+    <NoteSubmitter autosave disabled={false} />
+</>
+
 export const refused = <>
     {/* @ts-expect-error A misspelt name. */}
     <NoteField kind="string" name="titel" label="Tittel" />

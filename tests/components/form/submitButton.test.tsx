@@ -1,0 +1,131 @@
+import { Session } from '@/auth/session/Session'
+import { createFormStore } from '@/components/Form/Declared/formStore'
+import { ShowLoading, ShowSucceeded, SubmitError, UnstyledSubmitButton } from '@/components/Form/Declared/SubmitParts'
+import { SubmitterContext, submitterStateOf } from '@/components/Form/Declared/submitterContext'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { FormStore } from '@/components/Form/Declared/formStore'
+import type { ReactNode } from 'react'
+
+const mockSignedOut = { loading: false, session: Session.empty() }
+
+// The session and the router are read from providers a page has, so a form here is given them by mocks. What
+// renders a form is imported after them, since an import at the top is run before them.
+jest.mock('../../../src/auth/session/useSession', () => ({ useSession: () => mockSignedOut }))
+jest.mock('../../../src/hooks/useSiteRouter', () => ({
+    __esModule: true,
+    default: () => ({ refresh: jest.fn(), push: jest.fn() }),
+}))
+const loading = Promise.all([import('./resultFixtures'), import('@/components/Form/Declared/Form')])
+let fixtures: Awaited<typeof loading>[0]
+let Form: Awaited<typeof loading>[1]['Form']
+
+beforeAll(async () => {
+    const [loadedFixtures, loadedForm] = await loading
+    fixtures = loadedFixtures
+    Form = loadedForm.Form
+})
+
+describe('a placed submit button', () => {
+    test('takes the submitter\'s colour when given none, and the look it is given', () => {
+        const { CreateSubmitter } = fixtures
+        const ofSubmitter = renderToStaticMarkup(
+            <CreateSubmitter submitButton={false} submitColor="error">
+                <Form.SubmitButton>Slett</Form.SubmitButton>
+            </CreateSubmitter>
+        )
+        const ofItsOwn = renderToStaticMarkup(
+            <CreateSubmitter submitButton={false} submitColor="error">
+                <Form.SubmitButton color="neutral" className="w-auto!">Flytt opp</Form.SubmitButton>
+            </CreateSubmitter>
+        )
+
+        expect(ofSubmitter).toContain('btn-error')
+        expect(ofItsOwn).toContain('btn-neutral')
+        expect(ofItsOwn).toContain('w-auto!')
+        expect(ofItsOwn).not.toContain('btn-error')
+    })
+
+    test('asks its confirmation with a button marked as one that submits', () => {
+        const { CreateSubmitter } = fixtures
+        const rendered = renderToStaticMarkup(
+            <CreateSubmitter submitButton={false}>
+                <Form.SubmitButton confirmation={{ confirm: true, text: 'Sikker?' }}>Slett</Form.SubmitButton>
+            </CreateSubmitter>
+        )
+
+        expect(rendered).toMatch(/<button[^>]*type="button"[^>]*data-confirms-submit="true"[^>]*>Slett<\/button>/)
+    })
+})
+
+describe('a disabled submitter', () => {
+    test('disables its own button, a placed one and the button that opens a confirmation', () => {
+        const { CreateSubmitter } = fixtures
+        const own = renderToStaticMarkup(<CreateSubmitter disabled submitText="Lagre" />)
+        const placed = renderToStaticMarkup(
+            <CreateSubmitter disabled submitButton={false}>
+                <Form.SubmitButton>Lagre</Form.SubmitButton>
+            </CreateSubmitter>
+        )
+        const confirmed = renderToStaticMarkup(
+            <CreateSubmitter disabled submitButton={false}>
+                <Form.SubmitButton confirmation={{ confirm: true }}>Slett</Form.SubmitButton>
+            </CreateSubmitter>
+        )
+
+        expect(own).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
+        expect(placed).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
+        expect(confirmed).toMatch(/<button[^>]*type="button"[^>]*disabled=""[^>]*>Slett<\/button>/)
+        expect(renderToStaticMarkup(<CreateSubmitter submitText="Lagre" />)).not.toContain('disabled=""')
+    })
+})
+
+describe('the unstyled submit button and the parts the shared button shows', () => {
+    test('the button submits the form with no look of its own, and is disabled with the form', () => {
+        const store = createFormStore(() => [])
+        const button = <UnstyledSubmitButton className="arrow" aria-label="Flytt opp">↑</UnstyledSubmitButton>
+
+        expect(renderedUnder(store, button))
+            .toBe('<button type="submit" class="arrow" aria-label="Flytt opp" aria-disabled="false">↑</button>')
+        expect(renderedUnder(store, button, { disabled: true })).toContain('disabled=""')
+        store.startSubmit()
+        expect(renderedUnder(store, button)).toContain('aria-disabled="true"')
+    })
+
+    test('each part shows nothing until the submit has something to show', () => {
+        const store = createFormStore(() => [])
+        const parts = <>
+            <ShowLoading>venter</ShowLoading>
+            <ShowSucceeded>lagret</ShowSucceeded>
+            <SubmitError />
+        </>
+
+        expect(renderedUnder(store, parts)).toBe('')
+        store.startSubmit()
+        expect(renderedUnder(store, parts)).toBe('venter')
+        store.succeed()
+        expect(renderedUnder(store, parts)).toBe('lagret')
+        store.clearSuccess()
+        store.refuse([{ message: 'Noe gikk galt' }])
+        expect(renderedUnder(store, parts)).toBe('<p role="alert" class="text-error">Noe gikk galt</p>')
+    })
+
+    test('without children the wait and the success are as the shared button shows them, and an error may keep room', () => {
+        const store = createFormStore(() => [])
+
+        expect(renderedUnder(store, <SubmitError keepRoom />)).toContain('min-h-[1.15em]')
+        store.startSubmit()
+        expect(renderedUnder(store, <ShowLoading />))
+            .toMatch(/^<div class="[^"]*loader[^"]*"><div><\/div><div><\/div><div><\/div><\/div>$/)
+        store.succeed()
+        expect(renderedUnder(store, <ShowSucceeded />)).toContain('fa-circle-check')
+    })
+})
+
+function renderedUnder(store: FormStore, part: ReactNode, { disabled = false } = {}) {
+    return renderToStaticMarkup(
+        <SubmitterContext.Provider value={submitterStateOf(store, { disabled, submitColor: 'primary' })}>
+            {part}
+        </SubmitterContext.Provider>
+    ).replace(/\s+/g, ' ').replace(/class=" /g, 'class="').replace(/ "/g, '"')
+}

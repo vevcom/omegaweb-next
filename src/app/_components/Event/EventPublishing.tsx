@@ -1,12 +1,12 @@
 'use client'
 import AdminSection from './AdminSection'
+import { SetEventPublishedField, SetEventPublishedSubmitter } from './eventSetupSubmitters'
 import Form from '@/components/Form/Form'
 import { destroyEventAction } from '@/services/events/actions'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventSetupCheckedOf } from '@/services/events/setupDraft'
 import { missingOf } from '@/services/softCheck'
 import { configureAction } from '@/services/configureAction'
-import useAction from '@/hooks/useAction'
 import { eventLinks } from '@/pageKits/events/links'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
@@ -24,7 +24,6 @@ type PropTypes = {
 
 /** Publishing the event once it has what it needs, and deleting it. */
 export default function EventPublishing({ event, access, config, capabilities }: PropTypes) {
-    const setPublished = useAction(eventCapabilities.setPublished, { authorizerData: access })
     const problems = missingOf(eventCapabilities.setPublished.softCheck, eventSetupCheckedOf(event, access.adminVisibility))
 
     return <div className="flex flex-col gap-4 min-w-0">
@@ -42,14 +41,18 @@ export default function EventPublishing({ event, access, config, capabilities }:
                     {problems.map(problem => <li key={problem}>{problem}</li>)}
                 </ul>
             </>}
-            <Form
-                action={() => setPublished.run({ params: { id: event.id }, data: { published: !event.published } })}
+            <SetEventPublishedSubmitter
+                params={{ id: event.id }}
+                authorizerData={access}
+                defaultValues={{ published: !event.published }}
                 refreshOnSuccess
                 submitText={event.published ? 'Avpubliser' : 'Publiser'}
                 submitColor={event.published ? 'error' : 'success'}
                 disabled={!event.published && problems.length > 0}
                 className="w-auto!"
-            />
+            >
+                <SetEventPublishedField kind="hidden" name="published" label="Publisert" />
+            </SetEventPublishedSubmitter>
         </AdminSection>}
 
         {capabilities.canDestroy.authorized && <AdminSection title="Slett arrangementet">

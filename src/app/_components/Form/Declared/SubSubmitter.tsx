@@ -1,5 +1,5 @@
 'use client'
-import { makeForm } from './Submitter'
+import { makeForm, targetKeyOf } from './Submitter'
 import { useSubmission } from '@/hooks/useCapability'
 import { createContext, useContext } from 'react'
 import type { FieldOf } from './Field'
@@ -69,7 +69,7 @@ export function makeSubSubmitter<
                 + 'Wrap it in the submitter an owner makes with its implement.')
         }
         const given: { params?: ParamsOf<SubEntry>, children?: ReactNode } = props
-        return <DecidedForm {...props} decided={submission(given.params)} />
+        return <DecidedForm key={targetKeyOf([given.params])} {...props} decided={submission(given.params)} />
     }
 
     function implement<EntryRule extends Rule, ImplementationParams = never>(
@@ -91,7 +91,9 @@ export function makeSubSubmitter<
                 capability,
                 given,
             )
-            return <OwnSubmissionContext.Provider value={submission}>{given.children}</OwnSubmissionContext.Provider>
+            return <OwnSubmissionContext.Provider key={targetKeyOf([given.implementationParams])} value={submission}>
+                {given.children}
+            </OwnSubmissionContext.Provider>
         }
     }
 }

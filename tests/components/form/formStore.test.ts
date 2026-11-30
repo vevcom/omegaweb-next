@@ -88,9 +88,26 @@ describe('the store of a declared form', () => {
         store.leave('quote')
         expect(store.errors('quote').map(issue => issue.message)).toEqual(['Tomt'])
 
-        store.releaseSubmit()
         expect(store.startSubmit()).toEqual({ quote: 'Det ordner seg' })
+        store.releaseSubmit()
         expect(store.errors('quote')).toEqual([])
+    })
+
+    test('checks a field left by a press of the submit button that is released with no submit', () => {
+        const store = createFormStore(values => (values.quote === '' ? [{ path: ['quote'], message: 'Tomt' }] : []))
+        store.mount('quote', '')
+        store.mount('author', '')
+        store.setValue('quote', '')
+        store.setValue('author', 'Sokrates')
+
+        store.pressSubmit()
+        store.leave('quote')
+        store.leave('author')
+        expect(store.errors('quote')).toEqual([])
+
+        store.releaseSubmit()
+        expect(store.errors('quote').map(issue => issue.message)).toEqual(['Tomt'])
+        expect(store.errors('author')).toEqual([])
     })
 
     test('checks a field left after the press of the submit button is released, as before', () => {
@@ -391,14 +408,14 @@ describe('a form that saves itself', () => {
         expect(store.errors('markdown').map(issue => issue.message)).toEqual(['For lang'])
     })
 
-    test('what its parts are handed is the state of the save and submit, its errors and refusals, and no value', () => {
+    test('its parts are handed the state of its save and submit, errors, refusals, disabled and colour, no value', () => {
         const store = createFormStore(nothingRefused, { markdown: 'hemmelig' })
         store.mount('markdown', '')
 
-        const handed = submitterStateOf(store)
+        const handed = submitterStateOf(store, { disabled: false, submitColor: 'primary' })
 
         expect(Object.keys(handed).sort())
-            .toEqual(['generalErrors', 'refusals', 'saveStatus', 'submitState', 'subscribe'])
+            .toEqual(['disabled', 'generalErrors', 'refusals', 'saveStatus', 'submitColor', 'submitState', 'subscribe'])
         expect(handed.saveStatus()).toBe('untouched')
     })
 })

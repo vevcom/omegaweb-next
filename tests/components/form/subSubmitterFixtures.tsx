@@ -42,6 +42,7 @@ export const [NoteSubSubmitter, NoteField] = Form.SubSubmitter({ subContract: no
 export const [TagSubSubmitter] = Form.SubSubmitter({ subContract: tagContract.update })
 
 export const OwnerNoteSubmitter = NoteSubSubmitter.implement(ownerCapabilities.updateNote)
+export const [OwnNoteSubmitter] = Form.Submitter({ capability: ownerCapabilities.updateNote })
 export const OwnerTagSubmitter = TagSubSubmitter.implement(ownerCapabilities.updateTag)
 
 export function NoteEditor() {

@@ -14,3 +14,7 @@ export const [EventSetupSubmitter, EventSetupField, EventSetupShow, EventSetupLi
         typeof saved.name === 'string' ? eventLinks(config).event({ name: saved.name, id }) : null
     ),
 })
+
+export const [SetEventPublishedSubmitter, SetEventPublishedField] = Form.Submitter({
+    capability: eventCapabilities.setPublished,
+})

@@ -4,6 +4,7 @@ import { useRow } from './rowContext'
 import SaveStatus from './SaveStatus'
 import Section from './Section'
 import SubmitButton from './SubmitButton'
+import { ShowLoading, ShowSucceeded, SubmitError, UnstyledSubmitButton } from './SubmitParts'
 import { makeSubSubmitter } from './SubSubmitter'
 import { makeSubmitter } from './Submitter'
 import Tab from './Tab'
@@ -17,6 +18,8 @@ import Text from './Text'
  * is for a client component inside a row of a list. `Form.SubSubmitter` binds an entry of a
  * sub-contract in the UI of a sub-service, and an owner makes its submitter from it.
  * `Form.SubmitButton` is the button of a submitter given `submitButton={false}`, placed among its children.
+ * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.ShowLoading`,
+ * `Form.ShowSucceeded` and `Form.SubmitError` place what the shared button shows of a submit.
  * `Form.Text` is text among the fields, with the room below it that a field keeps for its error.
  */
 export const Form = {
@@ -24,6 +27,10 @@ export const Form = {
     SubSubmitter: makeSubSubmitter,
     SaveStatus,
     SubmitButton,
+    UnstyledSubmitButton,
+    ShowLoading,
+    ShowSucceeded,
+    SubmitError,
     Section,
     Tab,
     Text,
