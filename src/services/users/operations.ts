@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { userSchemas } from './schemas'
 import { userAuth } from './auth'
+import { userContract } from './contract'
 import {
     maxNumberOfGroupsInFilter,
     standardMembershipSelection,
@@ -266,8 +267,7 @@ export const userOperations = {
      * The users matching a free text query. Every word of the query must occur in some part of
      * the name of the user, so that "ola nor" finds "Ola Nordmann".
      */
-    search: implementSearchOperation({
-        authorizer: () => userAuth.search,
+    search: implementSearchOperation(userContract.search, {
         find: async ({ prisma, query, take }) => {
             const users = await prisma.user.findMany({
                 take,

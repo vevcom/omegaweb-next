@@ -199,6 +199,27 @@ defineContract('ownershipChecked', {
 // @ts-expect-error An implemented entry is no plain operation's, which would run without an ownership check.
 defineOperation(ownerContract.destroyPart, { operation: () => null })
 
+// A sub-operation whose body reads a filter is implemented by an owner whose rule hands that filter.
+
+type PartFilter = { partId: number }
+const partsSeen = Require.permission('OMEGAQUOTES_USE').or().filter((): PartFilter => ({ partId: 1 }))
+const otherPartsSeen = Require.filter(() => ({ name: 'part' }))
+const filteredContract = defineSubContract('filtered', { read: { params: partId } })
+const filteredOwner = defineContract('filteredOwner', {
+    read: filteredContract.read.implement({ authorizer: partsSeen }),
+    readUnfiltered: filteredContract.read.implement({ authorizer: permitted }),
+    readOtherwiseFiltered: filteredContract.read.implement({ authorizer: otherPartsSeen }),
+})
+const filteredRead = defineSubOperation(filteredContract.read, {
+    operation: ({ params }, prismaWhereFilter: PartFilter | undefined) => prismaWhereFilter?.partId ?? params.partId,
+})
+
+filteredRead.implement(filteredOwner.read, { ownershipCheck: () => true })
+// @ts-expect-error The rule hands no filter, so the body would read every part.
+filteredRead.implement(filteredOwner.readUnfiltered, { ownershipCheck: () => true })
+// @ts-expect-error The rule hands a filter of another shape than the body reads.
+filteredRead.implement(filteredOwner.readOtherwiseFiltered, { ownershipCheck: () => true })
+
 // The actions and the capabilities. With implementation params they come first.
 
 const ownerActions = {

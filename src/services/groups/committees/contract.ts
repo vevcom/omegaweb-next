@@ -3,6 +3,7 @@ import { committeeDataFieldSchemas, committeeSchemas } from './schemas'
 import { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
+import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
@@ -41,4 +42,5 @@ export const committeeContract = defineContract('committees', {
             removeRoomMembers: committeeAuth.setChatSpaceRooms,
         },
     }),
+    search: categorySearchContract.search.implement({ authorizer: Require.permission('COMMITTEE_USE') }),
 })

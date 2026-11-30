@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { jobAdAuth } from './auth'
+import { jobAdContract } from './contract'
 import { jobAdSchemas } from './schemas'
 import { activeJobAdOrdering, articleAndCompanyIncluder, simpleArticleAndCompanyIncluder } from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
@@ -117,8 +118,7 @@ export const jobAdOperations = {
         }
     }),
     /** The search for a site's job ad pages: the same matches on both sites, linking to the site's own. */
-    search: implementSearchOperation({
-        authorizer: () => jobAdAuth.search,
+    search: implementSearchOperation(jobAdContract.search, {
         find: ({ prisma, query, take }: SearchFindArgs<undefined, JobAdPagesConfig>) => prisma.jobAd.findMany({
             take,
             where: {

@@ -46,8 +46,7 @@ const readAll = defineOperation({
     }
 })
 
-const search = implementSearchOperation({
-    authorizer: () => committeeAuth.search,
+const search = implementSearchOperation(committeeContract.search, {
     find: async ({ prisma, query, take }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
