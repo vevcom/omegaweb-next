@@ -4,12 +4,10 @@ import BulshitForm from './CreateBulshitForm'
 import { BulshitPagingProvider } from '@/contexts/paging/BulshitPaging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { bulshitOperations } from '@/services/bulshit/operations'
-import { bulshitAuth } from '@/services/bulshit/auth'
-import { Require } from '@/auth/authorizer/Require'
+import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import type { PageSizeBulshit } from '@/contexts/paging/BulshitPaging'
 
-const pageSize: PageSizeBulshit = 20
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
     // Someone who may not read the page still gets it, empty - they may be allowed to create.
@@ -30,7 +28,10 @@ const { page, generateMetadata } = serverPage({
         ['UNAUTHORIZED', 'UNAUTHENTICATED']
     ),
     capabilities: (_, session) => ({
-        canCreate: session.user ? bulshitAuth.create.data({ userId: session.user.id }) : Require.user(),
+        canCreate: {
+            capability: bulshitCapabilities.create,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
     }),
     metadata: () => ({ title: 'Bulshit' }),
     render: ({ data: bulshits, capabilities, session }) => (
