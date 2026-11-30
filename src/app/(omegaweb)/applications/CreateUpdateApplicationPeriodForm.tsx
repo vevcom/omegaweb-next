@@ -4,6 +4,7 @@ import {
     UpdateApplicationPeriodField,
     UpdateApplicationPeriodSubmitter,
 } from './applicationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
@@ -59,7 +60,9 @@ function ApplicationPeriodFields({ Field, committees, period }: {
         <Field kind="date" name="endDate" label="Sluttid" includeTime />
         <Field kind="date" name="endPriorityDate" label="Frist for prioritering" includeTime />
         <h3>Komitéer som deltar i søknadsperioden</h3>
-        {period && <p className="text-error">Fjerner du en komité, slettes alle søknadene til komitéen!</p>}
+        {period && <Form.Text className="text-error">
+            <p>Fjerner du en komité, slettes alle søknadene til komitéen!</p>
+        </Form.Text>}
         <Field
             kind="choices"
             name="participatingCommitteeIds"

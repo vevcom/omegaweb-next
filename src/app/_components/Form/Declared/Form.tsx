@@ -7,6 +7,7 @@ import SubmitButton from './SubmitButton'
 import { makeSubSubmitter } from './SubSubmitter'
 import { makeSubmitter } from './Submitter'
 import Tab from './Tab'
+import Text from './Text'
 
 /**
  * The declared form. `Form.Submitter` binds a capability in a `'use client'` file, and gives the
@@ -16,6 +17,7 @@ import Tab from './Tab'
  * is for a client component inside a row of a list. `Form.SubSubmitter` binds an entry of a
  * sub-contract in the UI of a sub-service, and an owner makes its submitter from it.
  * `Form.SubmitButton` is the button of a submitter given `submitButton={false}`, placed among its children.
+ * `Form.Text` is text among the fields, with the room below it that a field keeps for its error.
  */
 export const Form = {
     Submitter: makeSubmitter,
@@ -24,6 +26,7 @@ export const Form = {
     SubmitButton,
     Section,
     Tab,
+    Text,
     kinds,
     defineKind,
     useRow,

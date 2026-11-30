@@ -26,7 +26,7 @@ export default function MailForwardingForm({ mailAddressId, forwardsToPrivateEma
         submitText="Lagre"
         refreshOnSuccess
     >
-        {children}
+        <Form.Text>{children}</Form.Text>
         <MailForwardingField kind="boolean" slider name="forwardsToPrivateEmail" label="Videresend til privat e-post" />
     </MailForwardingSubSubmitter>
 }

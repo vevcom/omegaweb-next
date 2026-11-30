@@ -1,4 +1,5 @@
 'use client'
+import { errorRoomClassName } from '@/components/Form/constants'
 import { dotClassNames } from '@/components/UI/Tabs'
 import { Children, Fragment, createContext, isValidElement } from 'react'
 import type { ReactNode } from 'react'
@@ -61,7 +62,7 @@ export function FormInputSlot({ input, errors, softIssue, reserveLine = true, pe
             </div>
             <p className={`
                 flex flex-col
-                ${reserveLine ? 'mb-[3px] min-h-[1.15em]' : ''}
+                ${reserveLine ? errorRoomClassName : ''}
                 ${shownSoftly ? 'text-base-content/80' : 'text-error'}
                 ${pending ? 'invisible' : ''}
             `}>
