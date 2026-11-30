@@ -15,9 +15,11 @@ import type { PricePeriod, ReleasePeriod } from '@/prisma-generated-pn-types'
 export default function PageStateWrapper({
     releasePeriods,
     pricePeriods,
+    currentReleasePeriod,
 }: {
-    releasePeriods: ReleasePeriod[],
-    pricePeriods: PricePeriod[],
+    releasePeriods: ReleasePeriod[] | null,
+    pricePeriods: PricePeriod[] | null,
+    currentReleasePeriod: ReleasePeriod | null,
 }) {
     const canCreateReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.create }).authorized
     const canUpdateReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.update }).authorized
@@ -27,9 +29,7 @@ export default function PageStateWrapper({
     const canDestroyPricePeriod = useAuthorizer({ capability: cabinPricePeriodCapabilities.destroy }).authorized
 
     function isPricePeriodReleased(pricePeriod: PricePeriod): boolean {
-        return releasePeriods
-            .filter(period => period.releaseTime <= new Date())
-            .some(period => period.releaseUntil > pricePeriod.validFrom)
+        return currentReleasePeriod !== null && pricePeriod.validFrom <= currentReleasePeriod.releaseUntil
     }
 
     return <>
@@ -44,7 +44,7 @@ export default function PageStateWrapper({
             </PopUp>
         }
 
-        <SimpleTable
+        {releasePeriods && <SimpleTable
             header={[
                 'Slipptidspunkt',
                 'Slipper fram til',
@@ -74,7 +74,7 @@ export default function PageStateWrapper({
                         }}
                     />
             ])}
-        />
+        />}
 
         {canCreatePricePeriod &&
             <PopUp
@@ -86,7 +86,7 @@ export default function PageStateWrapper({
             </PopUp>
         }
 
-        <SimpleTable
+        {pricePeriods && <SimpleTable
             header={[
                 'Startdato',
                 'Endre',
@@ -115,7 +115,7 @@ export default function PageStateWrapper({
                         }}
                     />
             ])}
-        />
+        />}
 
     </>
 }

@@ -9,7 +9,7 @@ const highlight = careerFrontpageHighlightDataFieldSchemas.pick({
     jobAdId: true,
     start: true,
     end: true,
-})
+}).refine(data => data.start < data.end, { message: 'Fremhevingen må starte før den slutter', path: ['end'] })
 
 const id = careerFrontpageHighlightParamsFieldSchemas.pick({
     id: true,

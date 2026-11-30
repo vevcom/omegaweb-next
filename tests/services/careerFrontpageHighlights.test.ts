@@ -116,8 +116,10 @@ describe('career frontpage highlights', () => {
     test('must start before it ends', async () => {
         const event = await createEvent()
         const start = hoursFromNow(1)
-        await expect(createHighlight({ eventId: event.id }, { start, end: start }))
-            .rejects.toThrow(new ServiceError('BAD PARAMETERS', 'Fremhevingen må starte før den slutter'))
+        await expect(createHighlight({ eventId: event.id }, { start, end: start })).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            parseError: { error: { issues: [{ path: ['end'], message: 'Fremhevingen må starte før den slutter' }] } },
+        })
     })
 
     test('is of exactly one of an event and a job ad', async () => {
