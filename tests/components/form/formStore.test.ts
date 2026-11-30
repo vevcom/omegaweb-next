@@ -77,6 +77,33 @@ describe('the store of a declared form', () => {
         expect(store.errors('quote').map(issue => issue.message)).toEqual(['Tomt'])
     })
 
+    test('does not check a field left by pressing the submit button, so its error stays until the submit checks', () => {
+        const store = createFormStore(values => (values.quote === '' ? [{ path: ['quote'], message: 'Tomt' }] : []))
+        store.mount('quote', '')
+        store.setValue('quote', '')
+        store.leave('quote')
+
+        store.setValue('quote', 'Det ordner seg')
+        store.pressSubmit()
+        store.leave('quote')
+        expect(store.errors('quote').map(issue => issue.message)).toEqual(['Tomt'])
+
+        store.releaseSubmit()
+        expect(store.startSubmit()).toEqual({ quote: 'Det ordner seg' })
+        expect(store.errors('quote')).toEqual([])
+    })
+
+    test('checks a field left after the press of the submit button is released, as before', () => {
+        const store = createFormStore(values => (values.quote === '' ? [{ path: ['quote'], message: 'Tomt' }] : []))
+        store.mount('quote', '')
+        store.pressSubmit()
+        store.releaseSubmit()
+
+        store.setValue('quote', '')
+        store.leave('quote')
+        expect(store.errors('quote').map(issue => issue.message)).toEqual(['Tomt'])
+    })
+
     test('starts no second submit while one is under way, or while its success shows', () => {
         const store = createFormStore(nothingRefused)
         store.mount('quote', '')

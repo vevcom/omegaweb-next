@@ -57,6 +57,7 @@ export function createFormStore(
     let generation = 0
     // After a refused submit the form is checked as its values change, so an error goes when it is put right.
     let refused = false
+    let submitPressed = false
     // Counts the refused submits, so a tab holding a refused field is brought forward by each.
     let refusals = 0
     let saveStatus: SaveStatus = 'untouched'
@@ -160,14 +161,28 @@ export function createFormStore(
 
         /**
          * Checks a field that is left, once its value has been set, so that passing an untouched
-         * field says nothing. After a refused submit every change has already checked it. A form
+         * field says nothing. After a refused submit every change has already checked it. A field
+         * left by pressing a button that submits the form is not checked, see `pressSubmit`. A form
          * that saves itself saves at once.
          */
         leave: (path: string) => {
             if (autosave) void saveUnsaved()
-            if (refused || !changed.has(path)) return
+            if (refused || submitPressed || !changed.has(path)) return
             const issues = check(submittedValues()).filter(issue => fieldOf(issue) === path)
             setFieldErrors(path, issues.map(issue => namedAt(issue, path)))
+        },
+
+        /**
+         * A button that submits the form is held down, until `releaseSubmit`. A field left meanwhile
+         * is not checked, so its error does not go or come and move the button from under the
+         * pointer before the click lands. The submit that follows checks every value.
+         */
+        pressSubmit: () => {
+            submitPressed = true
+        },
+
+        releaseSubmit: () => {
+            submitPressed = false
         },
 
         errors: (path: string) => fieldErrors.get(path) ?? NO_ERRORS,

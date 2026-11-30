@@ -28,7 +28,7 @@ import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
 import type { Rule } from '@/services/serviceContract'
 import type { AnySoftCheck, SoftCheck } from '@/services/softCheck'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, MouseEvent, ReactNode } from 'react'
 import type { z } from 'zod'
 
 const POP_UP_CLOSE_TIME = 2000
@@ -263,11 +263,18 @@ export function makeForm<
 
         return (
             <OwnStoreContext.Provider value={store}><SubmitterContext.Provider value={submitterState}>
-                <form className={`
-                    relative w-full
-                    [&>h2]:mb-2
-                    ${className ?? ''}
-                `} onSubmit={submit} inert={Boolean(saveBar) && (submitState === 'pending' || refreshing)}>
+                <form
+                    className={`
+                        relative w-full
+                        [&>h2]:mb-2
+                        ${className ?? ''}
+                    `}
+                    onSubmit={submit}
+                    onMouseDown={event => {
+                        if (pressesSubmit(event)) holdUntilReleased(store)
+                    }}
+                    inert={Boolean(saveBar) && (submitState === 'pending' || refreshing)}
+                >
                     {title && <h2 className="text-base-content">{title}</h2>}
                     <OwnResultContext.Provider value={kept}>
                         <Fragment key={generation}>{children}</Fragment>
@@ -371,6 +378,21 @@ async function saveItself<Data>(
     if (!result.success) return issuesOf(result)
     if (refreshOnSuccess) refresh()
     return []
+}
+
+/**
+ * Whether the mouse went down on a button that submits this form: its own, a `Form.SubmitButton` or
+ * the button of its save bar. With touch the browser sends the same mouse down before it moves the focus.
+ */
+function pressesSubmit(event: MouseEvent<HTMLFormElement>) {
+    const button = event.target instanceof Element ? event.target.closest('button') : null
+    return event.button === 0 && button?.type === 'submit' && button.form === event.currentTarget
+}
+
+/** The press lasts until the mouse goes up anywhere, which is after the field the press left was left. */
+function holdUntilReleased(store: FormStore) {
+    store.pressSubmit()
+    document.addEventListener('mouseup', store.releaseSubmit, { once: true })
 }
 
 function issuesOf(refused: ActionError): ErrorMessage[] {
