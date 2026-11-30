@@ -1,7 +1,7 @@
 import { imageSchemas } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const committeeDataFieldSchemas = z.object({
     name: z.string().max(32).trim().min(1),
     shortName: z.string().max(32).trim().min(1),
     committeeIds: z.number().array(),
@@ -13,7 +13,7 @@ const paramsFieldSchemas = z.object({
     groupId: z.coerce.number(),
 })
 
-const committee = dataFieldSchemas.pick({
+const committee = committeeDataFieldSchemas.pick({
     name: true,
     shortName: true,
 })
@@ -37,7 +37,6 @@ export const committeeSchemas = {
         create: committee.merge(imageSchemas.data.uploadImage.partial()),
         update: committee.partial(),
         updateLogo: imageSchemas.data.uploadImage,
-        reorder: dataFieldSchemas.pick({ committeeIds: true }),
     },
     params: {
         read: z.union([

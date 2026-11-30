@@ -446,6 +446,82 @@ describe('a form that saves itself', () => {
     })
 })
 
+describe('a form that reverts to its defaults on an error', () => {
+    beforeEach(() => {
+        jest.useFakeTimers()
+    })
+    afterEach(() => {
+        jest.useRealTimers()
+    })
+
+    const stale = { message: 'Listen er endret siden den ble lastet inn.' }
+
+    test('a refused submit, by the check or the server, puts back what it started from and shows why', () => {
+        const store = createFormStore(requiresMarkdown, { markdown: 'Start' }, undefined, undefined, true)
+        store.mount('markdown', '')
+
+        store.setValue('markdown', 'Endret')
+        store.startSubmit()
+        store.refuse([stale])
+        expect(store.value('markdown')).toBe('Start')
+        expect(store.unsaved()).toBe(false)
+        expect(store.generalErrors()).toEqual([stale])
+
+        store.setValue('markdown', undefined)
+        expect(store.startSubmit()).toBeUndefined()
+        expect(store.value('markdown')).toBe('Start')
+        expect(store.errors('markdown').map(issue => issue.message)).toEqual(['Påkrevd'])
+    })
+
+    test('a refused save of a form that saves itself puts back what it last saved, or defaults given since', async () => {
+        const server = answeredByHand()
+        const autosave = { delayMs: 1000, save: server.save }
+        const store = createFormStore(nothingRefused, { ids: [1, 2, 3] }, autosave, undefined, true)
+        store.mount('ids', [])
+
+        store.setValue('ids', [2, 1, 3])
+        store.leave('ids')
+        await server.answer([])
+        store.setValue('ids', [3, 2, 1])
+        store.leave('ids')
+        await server.answer([stale])
+        expect(store.value('ids')).toEqual([2, 1, 3])
+        expect(store.generalErrors()).toEqual([stale])
+        expect(store.saveStatus()).toBe('failed')
+
+        store.leave('ids')
+        expect(server.sent).toHaveLength(2)
+
+        store.setValue('ids', [1, 2, 3])
+        store.leave('ids')
+        await server.answer([])
+        store.takeDefaults({ ids: [1, 3] })
+        store.setValue('ids', [3, 1])
+        store.leave('ids')
+        await server.answer([stale])
+        expect(store.value('ids')).toEqual([1, 3])
+        expect(store.unsaved()).toBe(false)
+    })
+
+    test('without it a refused submit or save keeps what was typed', async () => {
+        const submitted = createFormStore(nothingRefused, { markdown: 'Start' })
+        submitted.mount('markdown', '')
+        submitted.setValue('markdown', 'Endret')
+        submitted.startSubmit()
+        submitted.refuse([stale])
+        expect(submitted.value('markdown')).toBe('Endret')
+
+        const server = answeredByHand()
+        const saved = createFormStore(nothingRefused, { markdown: 'Start' }, { delayMs: 1000, save: server.save })
+        saved.mount('markdown', '')
+        saved.setValue('markdown', 'Endret')
+        saved.leave('markdown')
+        await server.answer([stale])
+        expect(saved.value('markdown')).toBe('Endret')
+        expect(saved.generalErrors()).toEqual([stale])
+    })
+})
+
 describe('a form with a soft check', () => {
     const placeChecks = defineSoftCheck<{ location?: string, rooms?: { seats?: number }[] }>({
         location: true,

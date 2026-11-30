@@ -5,6 +5,7 @@ import { dateKind } from './DateKind'
 import { fileKind } from './FileKind'
 import { hiddenKind } from './HiddenKind'
 import { numberKind } from './NumberKind'
+import { orderKind } from './OrderKind'
 import { passwordKind } from './PasswordKind'
 import { richTextKind } from './RichTextKind'
 import { selectKind } from './SelectKind'
@@ -25,4 +26,5 @@ export const kinds = {
     file: fileKind,
     choices: choicesKind,
     hidden: hiddenKind,
+    order: orderKind,
 }

@@ -9,11 +9,13 @@ import {
     readCommitteeChatSpaceAddableUsersAction,
     removeCommitteeChatSpaceMembersAction,
     removeCommitteeChatSpaceRoomMembersAction,
+    reorderCommitteesAction,
     updateCommitteeChatSpaceRoomAction,
 } from '@/services/groups/committees/actions'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const committeeCapabilities = defineCapabilities(committeeContract, {
+    reorder: reorderCommitteesAction,
     migration: {
         migrateGroup: migrateCommitteeAction,
         pension: pensionCommitteeAction,

@@ -59,7 +59,9 @@ const AUTOSAVE_DELAY = 1000
  * `navigateOnSuccess` where to go after a save, from what was saved, the submitter's
  * `navigateWith` and what the action gave. `softCheck` is the capability of the operation a soft
  * check stands in the way of, whose check the form runs on its values as they change: what it
- * finds is shown at the field of its path and marks its tab, and never stops a save.
+ * finds is shown at the field of its path and marks its tab, and never stops a save. With
+ * `revertToDefaultsOnError` a refused save or submit puts back what the form started from or last
+ * saved, and still shows why.
  *
  * The submitter takes no function as a prop. What happens after a save is one of its props.
  */
@@ -77,11 +79,13 @@ export function makeSubmitter<
     kinds,
     navigateOnSuccess,
     softCheck,
+    revertToDefaultsOnError,
 }: {
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: SoftCheckedCapability<Data, SoftInput>,
+    revertToDefaultsOnError?: boolean,
 }): {
     Submitter: (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
 } & FormMembers<Data, Specs, Result> {
@@ -90,6 +94,7 @@ export function makeSubmitter<
         kinds,
         navigateOnSuccess,
         softCheck: softCheck?.softCheck,
+        revertToDefaultsOnError,
     })
 
     return { Submitter, ...members }
@@ -120,11 +125,13 @@ export function makeForm<
     kinds,
     navigateOnSuccess,
     softCheck,
+    revertToDefaultsOnError,
 }: {
     dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: AnySoftCheck,
+    revertToDefaultsOnError?: boolean,
 }): {
     DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result>) => ReactNode,
 } & FormMembers<Data, Specs, Result> {
@@ -182,6 +189,7 @@ export function makeForm<
                     leftBySave(dataSchema, values, startedFrom, softCheck.reads),
                 ),
             },
+            revertToDefaultsOnError,
         ))
         const submitterState = useMemo(
             () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor }),

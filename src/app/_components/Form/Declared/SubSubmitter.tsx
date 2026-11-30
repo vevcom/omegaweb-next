@@ -37,15 +37,18 @@ export function makeSubSubmitter<
     subContract,
     kinds,
     navigateOnSuccess,
+    revertToDefaultsOnError,
 }: {
     subContract: SubEntry,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
+    revertToDefaultsOnError?: boolean,
 }): { Submitter: SubSubmitter<SubEntry, NavigateWith> } & FormMembers<DataOf<SubEntry>, Specs, ResultOf<SubEntry>> {
     const { DecidedForm, ...members } = makeForm<DataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
         dataSchema: subContract.data,
         kinds,
         navigateOnSuccess,
+        revertToDefaultsOnError,
     })
     // One context for each call, which the submitters its `implement` gives provide and its sub-submitter reads.
     const OwnSubmissionContext = createContext<Submission<SubEntry> | null>(null)

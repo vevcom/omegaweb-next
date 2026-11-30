@@ -19,7 +19,9 @@ const NO_SOFT_ISSUES: PlacedSoftIssue[] = []
  * it is read. So a reader set by a change counts as unsaved until it is found to read what the form
  * starts from, by a submit that saved it or by defaults given again. With `softCheck` the values
  * are checked as they change, with what the form started from, and what it finds is shown at the
- * fields and never stands in the way of a submit.
+ * fields and never stands in the way of a submit. With `revertToDefaultsOnError` a refused submit or
+ * save, by the check or by the server, puts back what the form started from or last saved, and
+ * shows why it was refused.
  *
  * A list keeps a key for each of its rows, so that a row is told apart from the rows around it when
  * one above it is taken out. A list written whole gets new keys.
@@ -29,11 +31,14 @@ export function createFormStore(
     defaultValues: FormValues = {},
     autosave?: Autosave,
     softCheck?: SoftChecking,
+    revertToDefaultsOnError = false,
 ) {
     let values = defaultValues
     // What the form started from or last saved, which unsaved is measured against and discard goes back to.
     let starting = defaultValues
     let lastDefaults = defaultValues
+    // What a form that saves itself last saved, since it never moves what it started from. Defaults given since are newer.
+    let savedItself: FormValues | undefined
     // What a field shows without having been given it, by path, with what the form started from there then.
     // It belongs to that start: a save, after which the form starts from what it sent, drops it, and so
     // do defaults given again that hold another value there.
@@ -297,8 +302,7 @@ export function createFormStore(
          */
         succeed: () => {
             refused = false
-            const sentFiles = pathsOfFiles(submitting)
-            starting = sentFiles.reduce((made, path) => withPath(made, path, undefined), submitting)
+            starting = withoutFiles(submitting)
             shownAtStart.clear()
             dropFilesSent(submitting)
             Array.from(changedReaders.entries())
@@ -337,6 +341,7 @@ export function createFormStore(
                 return
             }
             starting = defaults
+            savedItself = undefined
             Array.from(shownAtStart.entries())
                 .filter(([path, { from }]) => !samePathValue(readPath(starting, path), from))
                 .forEach(([path]) => shownAtStart.delete(path))
@@ -401,11 +406,13 @@ export function createFormStore(
      * Saves the values of a form that saves itself, when there is a change it has not saved or a
      * save that failed. One save is under way at a time. Asked while one is, it reads the values
      * then, and sends them once that save has answered, unless a later change has replaced them.
-     * A failed save is tried again by the next change or leave, and by nothing else.
+     * A failed save is tried again by the next change or leave, and by nothing else, unless the
+     * form reverted, which left nothing to try again.
      */
     async function saveUnsaved() {
         clearTimeout(saveTimer)
-        if (!autosave || (saveStatus !== 'unsaved' && saveStatus !== 'failed')) return
+        const retries = saveStatus === 'failed' && !revertToDefaultsOnError
+        if (!autosave || (saveStatus !== 'unsaved' && !retries)) return
         if (saving) {
             queued = { values: submittedValues(), changes }
             return
@@ -416,6 +423,7 @@ export function createFormStore(
     async function save(send: Autosave['save'], submitted: FormValues, savedChanges: number) {
         const issues = check(submitted)
         if (issues.length > 0) {
+            revertIfAsked()
             refused = true
             showIssues(issues)
             setSaveStatus('failed')
@@ -433,7 +441,10 @@ export function createFormStore(
         } finally {
             saving = false
         }
-        if (refusal.length === 0) dropFilesSent(submitted)
+        if (refusal.length === 0) {
+            savedItself = withoutFiles({ ...savedItself ?? starting, ...submitted })
+            dropFilesSent(submitted)
+        }
         if (changes !== savedChanges) {
             setSaveStatus('unsaved')
             const next = queued
@@ -441,9 +452,16 @@ export function createFormStore(
             if (next) await save(send, next.values, next.changes)
             return
         }
-        refused = refusal.length > 0
+        const failed = refusal.length > 0
+        if (failed) revertIfAsked()
+        refused = failed
         showIssues(refusal)
-        setSaveStatus(refused ? 'failed' : 'saved')
+        setSaveStatus(failed ? 'failed' : 'saved')
+    }
+
+    /** Puts back what the form started from or last saved, when it reverts on a refusal. */
+    function revertIfAsked() {
+        if (revertToDefaultsOnError) startOver(savedItself ?? starting)
     }
 
     /**
@@ -509,6 +527,7 @@ export function createFormStore(
     function startOver(from: FormValues) {
         values = from
         starting = from
+        savedItself = undefined
         shownAtStart.clear()
         readers.clear()
         changedReaders.clear()
@@ -532,6 +551,7 @@ export function createFormStore(
     }
 
     function refuse(issues: ErrorMessage[]) {
+        revertIfAsked()
         refused = true
         refusals += 1
         showIssues(issues)
@@ -678,6 +698,11 @@ function isAtOrBelow(path: string, above: string) {
 
 function isBelow(path: string, above: string) {
     return path.startsWith(`${above}.`)
+}
+
+/** The values with no file, since an input cannot be given one again. */
+function withoutFiles(values: FormValues) {
+    return pathsOfFiles(values).reduce((made, path) => withPath(made, path, undefined), values)
 }
 
 function holdsParentOf(values: FormValues, path: string) {

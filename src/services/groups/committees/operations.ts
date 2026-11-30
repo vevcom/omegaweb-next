@@ -331,9 +331,7 @@ const update = defineOperation({
  * Sets the order committees are listed in. Pensioned committees are listed apart from the rest, so
  * they are left out of the list and keep their positions.
  */
-const reorder = defineOperation({
-    authorizer: () => committeeAuth.reorder,
-    dataSchema: committeeSchemas.data.reorder,
+const reorder = defineOperation(committeeContract.reorder, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
         const committees = await prisma.committee.findMany({

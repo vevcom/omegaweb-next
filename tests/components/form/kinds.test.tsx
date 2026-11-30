@@ -13,6 +13,7 @@ import { Component, createContext, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { z } from 'zod'
 import type { FormStore, FormValues } from '@/components/Form/Declared/formStore'
+import type { ErrorMessage } from '@/services/error'
 import type { PropTypes as SelectPropTypes } from '@/components/UI/Select'
 import type { JSONContent } from '@tiptap/react'
 import type React from 'react'
@@ -29,6 +30,13 @@ type Hooks = {
     useEffect: (run: () => void, dependencies: unknown[]) => void,
 }
 
+// The order kind hands the reorderable list what it holds, and takes the order of a drop through `onReorder`.
+type ReorderableListProps = {
+    items: number[],
+    onReorder: (ids: number[]) => void,
+    renderItem: (id: number, extras: { handle: ReactNode, index: number }) => ReactNode,
+}
+
 type EditorOptions = {
     content: unknown,
     onCreate?: (created: { editor: { getJSON: () => JSONContent } }) => void,
@@ -38,6 +46,7 @@ let mockSelect: SelectPropTypes<string> | undefined
 let mockColorInput: ColorInputProps | undefined
 let mockFileInput: FileInputProps | undefined
 let mockEditor: EditorOptions | undefined
+let mockReorderableList: ReorderableListProps | undefined
 let mockHooks: Hooks | undefined
 
 // A render on the server keeps no state between renders and runs no effect, so the file kind is rendered by
@@ -82,6 +91,14 @@ jest.mock('@tiptap/react', () => ({
         return null
     },
     EditorContent: () => null,
+}))
+// Dragging needs a DOM, so the list is replaced by one that hands over its props.
+jest.mock('../../../src/app/_components/UI/ReorderableList', () => ({
+    __esModule: true,
+    default: (props: ReorderableListProps) => {
+        mockReorderableList = props
+        return null
+    },
 }))
 const loadingKinds = import('@/components/Form/Declared/Kinds/kinds')
 let kinds: Awaited<typeof loadingKinds>['kinds']
@@ -368,6 +385,41 @@ describe('the rich text kind', () => {
         await new Promise(resolve => setTimeout(resolve))
         renderToStaticMarkup(element)
     }
+})
+
+describe('the order kind', () => {
+    const renderItem = (id: number) => <span>{id}</span>
+
+    test('hands the list the ids in the order the form holds them, and none for a value that is no list', () => {
+        renderToStaticMarkup(
+            <kinds.order.Component label="Rekkefølge" field={binding([3, 1, 2], jest.fn())} renderItem={renderItem} />
+        )
+        expect(mockReorderableList?.items).toEqual([3, 1, 2])
+        expect(mockReorderableList?.renderItem).toBe(renderItem)
+
+        renderToStaticMarkup(
+            <kinds.order.Component label="Rekkefølge" field={binding(undefined, jest.fn())} renderItem={renderItem} />
+        )
+        expect(mockReorderableList?.items).toEqual([])
+    })
+
+    test('in a form that saves itself, saves the order of a drop at once and not a second after it', () => {
+        const OwnStoreContext = createContext<FormStore | null>(null)
+        const Field = makeField(OwnStoreContext, kinds)
+        const save = jest.fn<(values: FormValues) => Promise<ErrorMessage[]>>(() => Promise.resolve([]))
+        const store = createFormStore(() => [], { committeeIds: [1, 2, 3] }, { delayMs: 1000, save })
+
+        renderToStaticMarkup(
+            <OwnStoreContext.Provider value={store}>
+                <Field kind="order" name="committeeIds" label="Rekkefølge" renderItem={renderItem} />
+            </OwnStoreContext.Provider>
+        )
+        // A render on the server runs no effect, so the field is mounted as its effect would.
+        store.mount('committeeIds', kinds.order.emptyValue)
+        mockReorderableList?.onReorder([2, 1, 3])
+
+        expect(save.mock.calls).toEqual([[{ committeeIds: [2, 1, 3] }]])
+    })
 })
 
 /** What a date input in a FormData form posts of a pick, read as the server reads it in UTC. */

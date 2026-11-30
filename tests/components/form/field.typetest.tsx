@@ -37,6 +37,7 @@ const contract = defineContract('contract', {
             hostId: z.number().int().nullable(),
             seats: z.number(),
             type: z.enum(['OPEN', 'CLOSED']),
+            hostIds: z.array(z.number()),
         }),
         authorizer: Require.nothing(),
     },
@@ -84,6 +85,7 @@ export const takenByTheKindsOfValues = <EventSubmitter defaultValues={{ start: n
     />
     <EventField kind="select" name="type" label="Type" options={[{ value: 'OPEN', label: 'Åpen' }]} />
     <EventField kind="select" name="name" label="Navn" options={[{ value: 'Bedpres', label: 'Bedpres' }]} />
+    <EventField kind="order" name="hostIds" label="Verter" renderItem={id => id} />
 </EventSubmitter>
 
 // A form with no fields.
@@ -153,6 +155,8 @@ export const refusedByTheKindsOfValues = <>
     <EventField kind="boolean" name="published" label="Publisert" includeTime />
     {/* @ts-expect-error A default value of the wrong type: the schema takes a date there. */}
     <EventSubmitter defaultValues={{ start: '2026-03-01' }} />
+    {/* @ts-expect-error An order on a key that takes one number and not a list of them. */}
+    <EventField kind="order" name="seats" label="Plasser" renderItem={id => id} />
 </>
 
 export const shownByAValue = <EventSubmitter>
