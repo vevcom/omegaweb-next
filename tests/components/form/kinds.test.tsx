@@ -211,5 +211,13 @@ function renderedBoolean(value: boolean | undefined) {
 }
 
 function binding<Writes>(value: unknown, set: (value: Writes | undefined) => void) {
-    return { name: 'field', value, set, setReader: jest.fn(), startFromReader: jest.fn(), leave: jest.fn() }
+    return {
+        name: 'field',
+        value,
+        set,
+        setReader: jest.fn(),
+        startFromReader: jest.fn(),
+        setShown: jest.fn(),
+        leave: jest.fn(),
+    }
 }

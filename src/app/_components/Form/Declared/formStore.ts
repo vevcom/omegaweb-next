@@ -34,6 +34,10 @@ export function createFormStore(
     // What the form started from or last saved, which unsaved is measured against and discard goes back to.
     let starting = defaultValues
     let lastDefaults = defaultValues
+    // What a field shows without having been given it, by path, with what the form started from there then.
+    // It belongs to that start: a save, after which the form starts from what it sent, drops it, and so
+    // do defaults given again that hold another value there.
+    const shownAtStart = new Map<string, { from: unknown, shown: unknown }>()
     const readers = new Map<string, () => unknown>()
     // The paths of the readers set by a change, each with the count of changes it was set at.
     const changedReaders = new Map<string, number>()
@@ -118,6 +122,29 @@ export function createFormStore(
         /** Sets what a field starts from as a reader, which is no change, such as the markdown of an editor's html. */
         startFromReader: (path: string, read: () => unknown) => {
             readers.set(path, read)
+        },
+
+        /**
+         * Sets the value a field shows without having been given it, such as the first option of a
+         * select that holds none of its options. Where the form holds nothing there yet, or holds no
+         * change it has not saved, it marks nothing unsaved and saves nothing, and leaves what the
+         * form started from as it was, for what reads it. Otherwise it follows a change, such as of
+         * the value the options are made from, and is a change too, so discard puts back what the
+         * form started from.
+         */
+        setShown: (path: string, value: unknown) => {
+            if (!holdsParentOf(values, path)) return
+            const nothingYet = readValue(path) === undefined && readPath(starting, path) === undefined
+            // A form that saves itself never moves what it started from, so what is unsaved is what it has not yet saved.
+            const followsChange = autosave ? saveStatus === 'unsaved' || saveStatus === 'saving' : unsaved()
+            if (!nothingYet && followsChange) {
+                write(path, value)
+                change(path)
+                return
+            }
+            write(path, value)
+            shownAtStart.set(path, { from: readPath(starting, path), shown: value })
+            checkSoftly()
         },
 
         /** The keys of the rows of a list, in their order. They stay the same until rows are added, taken out or moved. */
@@ -259,6 +286,7 @@ export function createFormStore(
         succeed: () => {
             refused = false
             starting = submitting
+            shownAtStart.clear()
             Array.from(changedReaders.entries())
                 .filter(([, setAt]) => setAt <= submittingChanges)
                 .forEach(([path]) => settleReader(path, readPath(submitting, path)))
@@ -295,6 +323,9 @@ export function createFormStore(
                 return
             }
             starting = defaults
+            Array.from(shownAtStart.entries())
+                .filter(([path, { from }]) => !samePathValue(readPath(starting, path), from))
+                .forEach(([path]) => shownAtStart.delete(path))
             settleReadersHolding(defaults)
             checkSoftly()
             changeListeners.forEach(listener => listener())
@@ -302,7 +333,15 @@ export function createFormStore(
     }
 
     function unsaved() {
-        return changedReaders.size > 0 || !samePathValue(values, starting)
+        return changedReaders.size > 0 || !samePathValue(values, startingAsShown())
+    }
+
+    /** What the form started from, with what a field shows there while it still holds it, so it holds no change there. */
+    function startingAsShown() {
+        return Array.from(shownAtStart.entries()).reduce((shown, [path, { shown: value }]) => {
+            const stillShown = samePathValue(readPath(values, path), value)
+            return holdsParentOf(shown, path) && stillShown ? withPath(shown, path, value) : shown
+        }, starting)
     }
 
     /** What a changed reader reads is held as its value, which is no longer unsaved. */
@@ -430,6 +469,7 @@ export function createFormStore(
     function startOver(from: FormValues) {
         values = from
         starting = from
+        shownAtStart.clear()
         readers.clear()
         changedReaders.clear()
         listKeys.clear()

@@ -20,6 +20,8 @@ export function defineKind<Spec extends KindSpec>(
  * A kind whose empty value is `undefined` sets that when its input is emptied. `setReader` sets a
  * value that is costly to make, which the form then makes only when it reads it, and
  * `startFromReader` sets such a value as what the field starts from, which marks nothing unsaved.
+ * `setShown` sets what the input shows without having been given it, which is no change while the
+ * form holds nothing there or no change it has not saved, and a change otherwise.
  */
 export type FieldBinding<Writes> = {
     name: string,
@@ -27,6 +29,7 @@ export type FieldBinding<Writes> = {
     set: (value: Writes | undefined) => void,
     setReader: (read: () => Writes) => void,
     startFromReader: (read: () => Writes) => void,
+    setShown: (value: Writes) => void,
     leave: () => void,
 }
 

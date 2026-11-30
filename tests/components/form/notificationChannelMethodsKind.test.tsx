@@ -78,6 +78,7 @@ function renderedWith(
         set: value => store.setValue(path, value),
         setReader: read => store.setReader(path, read),
         startFromReader: read => store.startFromReader(path, read),
+        setShown: shown => store.setShown(path, shown),
         leave: () => store.leave(path),
     }, editable, start)
 }

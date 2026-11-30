@@ -15,6 +15,11 @@ export default function EventPaymentFields({ ledgerAccount, ledgerAccounts }: {
     /** The group accounts the session may link the event to. */
     ledgerAccounts: Account[],
 }) {
+    // The linked account is offered also when the session may not link it, so the select keeps it.
+    const accounts = ledgerAccount && !ledgerAccounts.some(account => account.id === ledgerAccount.id)
+        ? [ledgerAccount, ...ledgerAccounts]
+        : ledgerAccounts
+
     return <EventSetupValues of={['variants']}>{([variants = []]) => {
         if (variants.length === 0) {
             return <p className="m-0 text-base-content/80">
@@ -34,7 +39,7 @@ export default function EventPaymentFields({ ledgerAccount, ledgerAccounts }: {
                     label="Konto pengene går til"
                     options={[
                         { value: null, label: 'Velg konto' },
-                        ...ledgerAccounts.map(account => ({ value: account.id, label: accountName(account) })),
+                        ...accounts.map(account => ({ value: account.id, label: accountName(account) })),
                     ]}
                 />
                 : <div>

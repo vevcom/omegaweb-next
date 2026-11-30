@@ -108,6 +108,7 @@ function useStoredValue(store: FormStore, path: string, emptyValue: unknown) {
         set: (next: unknown) => store.setValue(path, next),
         setReader: (read: () => unknown) => store.setReader(path, read),
         startFromReader: (read: () => unknown) => store.startFromReader(path, read),
+        setShown: (shown: unknown) => store.setShown(path, shown),
         leave: () => store.leave(path),
     }
 }

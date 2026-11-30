@@ -18,15 +18,12 @@ type PropTypes = {
 }
 
 export default function UpdateLockerReservationForm({ reservation, groupOptions }: PropTypes) {
-    // A group the user has left is not offered, so the form starts at the user's own, as a select whose value is gone does.
-    const groupId = groupOptions.some(option => option.value === reservation.groupId) ? reservation.groupId : null
-
     return (
         <UpdateLockerReservationSubmitter
             params={{ id: reservation.id }}
             authorizerData={{ userId: reservation.userId, groupId: null }}
             defaultValues={{
-                groupId,
+                groupId: reservation.groupId,
                 indefiniteDate: reservation.endDate === null,
                 endDate: reservation.endDate ?? undefined,
             }}
