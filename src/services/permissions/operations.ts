@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { permissionsAuth } from './auth'
-import { permissionSchemas } from './schemas'
+import { permissionContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
@@ -10,15 +9,13 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 
 export const permissionOperations = {
-    readDefaultPermissions: defineOperation({
-        authorizer: () => permissionsAuth.readDefaultPermissions,
+    readDefaultPermissions: defineOperation(permissionContract.readDefaultPermissions, {
         operation: async ({ prisma }) =>
             (await prisma.defaultPermission.findMany()).map(perm => perm.permission)
     }),
 
-    readPermissionsOfUser: defineOperation({
-        authorizer: ({ params }) => permissionsAuth.readPermissionsOfUser.data({ userId: params.userId }),
-        paramsSchema: permissionSchemas.params.readPermissionsOfUser,
+    readPermissionsOfUser: defineOperation(permissionContract.readPermissionsOfUser, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const [defaultPermissions, groupPermissions] = await Promise.all([
                 permissionOperations.readDefaultPermissions({}),
@@ -47,9 +44,7 @@ export const permissionOperations = {
         }
     }),
 
-    readPermissionsOfGroup: defineOperation({
-        authorizer: () => permissionsAuth.readPermissionsOfGroup,
-        paramsSchema: permissionSchemas.params.readPermissionsOfGroup,
+    readPermissionsOfGroup: defineOperation(permissionContract.readPermissionsOfGroup, {
         operation: async ({ prisma, params }) => (await prisma.groupPermission.findMany({
             where: {
                 groupId: params.groupId
@@ -57,8 +52,7 @@ export const permissionOperations = {
         })).map(permission => permission.permission)
     }),
 
-    readPermissionMatrix: defineOperation({
-        authorizer: () => permissionsAuth.readPermissionMatrix,
+    readPermissionMatrix: defineOperation(permissionContract.readPermissionMatrix, {
         operation: async ({ prisma }) => {
             const groupsPermission = await prisma.group.findMany({
                 include: {
@@ -75,9 +69,7 @@ export const permissionOperations = {
         }
     }),
 
-    updateDefaultPermissions: defineOperation({
-        authorizer: () => permissionsAuth.updateDefaultPermissions,
-        dataSchema: permissionSchemas.data.updateDefaultPermissions,
+    updateDefaultPermissions: defineOperation(permissionContract.updateDefaultPermissions, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             await prisma.defaultPermission.deleteMany({
@@ -102,10 +94,7 @@ export const permissionOperations = {
         }
     }),
 
-    updateGroupPermission: defineOperation({
-        authorizer: () => permissionsAuth.updateGroupPermission,
-        paramsSchema: permissionSchemas.params.updateGroupPermission,
-        dataSchema: permissionSchemas.data.updateGroupPermission,
+    updateGroupPermission: defineOperation(permissionContract.updateGroupPermission, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             if (data.value) {

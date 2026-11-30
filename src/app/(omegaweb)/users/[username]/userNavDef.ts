@@ -1,5 +1,4 @@
 import { userAuth } from '@/services/users/auth'
-import { permissionsAuth } from '@/services/permissions/auth'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { dotAuth } from '@/services/dots/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
@@ -18,6 +17,7 @@ import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capa
 import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
+import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -195,7 +195,10 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Tilganger',
             href: appHref(`/users/${username}/permissions`),
             icon: faKey,
-            authorizers: () => [permissionsAuth.readPermissionsOfUser.data({ userId })],
+            needsCapabilities: () => [{
+                capability: permissionCapabilities.readPermissionsOfUser,
+                authorizerData: { userId },
+            }],
         },
         {
             key: 'flairs',
