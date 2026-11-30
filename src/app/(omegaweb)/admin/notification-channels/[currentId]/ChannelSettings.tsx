@@ -5,7 +5,7 @@ import {
     DestroyNotificationChannelSubmitter,
     UpdateNotificationChannelField,
     UpdateNotificationChannelSubmitter,
-    useUpdateNotificationChannelValue,
+    UpdateNotificationChannelValues,
 } from '@/app/(omegaweb)/admin/notification-channels/manualNotificationChannelSubmitters'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
 import { appHref } from '@/lib/sites/href'
@@ -40,7 +40,10 @@ export default function ChannelSettings({
                 }}
                 submitText="Lagre"
             >
-                <TitleAsTyped />
+                {/* The page is titled by the name as it is typed. */}
+                <UpdateNotificationChannelValues of={['name']}>
+                    {([name]) => <PageTitleSetter title={name ?? ''} />}
+                </UpdateNotificationChannelValues>
                 <UpdateNotificationChannelField kind="string" name="name" label="Navn" />
                 <div className="max-w-[350px]">
                     <UpdateNotificationChannelField kind="string" name="description" label="Beskrivelse" />
@@ -84,10 +87,4 @@ export default function ChannelSettings({
             />
         </div>
     </PageWrapper>
-}
-
-/** The page is titled by the name as it is typed. */
-function TitleAsTyped() {
-    const name = useUpdateNotificationChannelValue('name')
-    return <PageTitleSetter title={name ?? ''} />
 }

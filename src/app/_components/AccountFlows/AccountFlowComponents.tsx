@@ -14,7 +14,7 @@ export const [SendResetPasswordEmailSubSubmitter, SendResetPasswordEmailField, ,
     subContract: accountFlowsContract.sendResetPasswordEmail,
 })
 
-export const [ResetPasswordSubSubmitter, ResetPasswordField, , , useChosenValue, useChosen] = Form.SubSubmitter({
+export const [ResetPasswordSubSubmitter, ResetPasswordField, , , ChosenValues, useChosen] = Form.SubSubmitter({
     subContract: accountFlowsContract.resetPassword,
     navigateOnSuccess: (saved, after: AppHref | null) => after,
 })
@@ -63,7 +63,13 @@ export function implementAccountFlowComponents<Mount extends object = object>({
             >
                 <ResetPasswordField kind="password" name="password" label="Passord" />
                 <ResetPasswordField kind="password" name="confirmPassword" label="Bekreft passord" />
-                {'signIn' in afterPasswordChosen && <SignInWhenChosen email={props.email} signingIn={afterPasswordChosen} />}
+                {'signIn' in afterPasswordChosen && <ChosenValues of={['password']} saved>
+                    {([password]) => <SignInWhenChosen
+                        email={props.email}
+                        password={password}
+                        signingIn={afterPasswordChosen}
+                    />}
+                </ChosenValues>}
             </ResetPasswordSubSubmitter>
         </ResetPasswordSubmitter>
     }
@@ -127,9 +133,12 @@ function SentTo() {
 }
 
 /** Once the password is saved, signs in with the link's email and the password saved, and loads where that leads. */
-function SignInWhenChosen({ email, signingIn }: { email: string | null, signingIn: SignInAfterPasswordChosen }) {
+function SignInWhenChosen({ email, password, signingIn }: {
+    email: string | null,
+    password: string | undefined,
+    signingIn: SignInAfterPasswordChosen,
+}) {
     const chosen = useChosen()
-    const password = useChosenValue('password', { saved: true })
     const domainContext = useDomainContext()
     const signedInAfter = useRef<typeof chosen>(undefined)
 

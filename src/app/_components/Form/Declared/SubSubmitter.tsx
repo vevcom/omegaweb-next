@@ -7,7 +7,7 @@ import type { FormValues } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
 import type { kinds as everyKind } from './Kinds/kinds'
 import type { ListOf } from './List'
-import type { ShowOf, UseValueOf } from './Show'
+import type { ShowOf, ValuesOf } from './Show'
 import type { FormProps, UseResultOf } from './Submitter'
 import type {
     AuthorizerDataInput,
@@ -49,7 +49,7 @@ export function makeSubSubmitter<
     FieldOf<DataOf<SubEntry>, Specs>,
     ShowOf<DataOf<SubEntry>>,
     ListOf<DataOf<SubEntry>>,
-    UseValueOf<DataOf<SubEntry>>,
+    ValuesOf<DataOf<SubEntry>>,
     UseResultOf<ResultOf<SubEntry>>,
 ] {
     const [DecidedForm, ...members] = makeForm<DataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({

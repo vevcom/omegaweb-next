@@ -3,7 +3,7 @@ import { EventAccessOfSessions, EventQuotaVisibilities, EventSeenBy } from './Ev
 import EventPaymentFields from './EventPaymentFields'
 import EventRegistrationFields from './EventRegistrationFields'
 import EventTagComponent from './EventTag'
-import { EventSetupField, EventSetupSubmitter, useEventSetupValue } from './eventSetupSubmitters'
+import { EventSetupField, EventSetupSubmitter, EventSetupValues } from './eventSetupSubmitters'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { Form } from '@/components/Form/Declared/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
@@ -193,21 +193,24 @@ export default function EventSetupForm({
 
 /** What who sees and administrates the event, as the form has it, gives. */
 function ShownAccess({ access, part }: { access: EventAccess, part: 'seenBy' | 'quotas' | 'sessions' }) {
-    const canBeViewedBy = useEventSetupValue('canBeViewedBy') ?? access.canBeViewedBy
-    const adminRequirements = useEventSetupValue('adminRequirements') ?? access.adminVisibility.requirements
-    const variants = useEventSetupValue('variants') ?? []
-    const shown = {
-        ...access,
-        canBeViewedBy,
-        // The save refuses an empty editor, so until then no one is shown as administrating.
-        adminVisibility: { requirements: adminRequirements.length > 0 ? adminRequirements : [{ conditions: [] }] },
-        quotaVisibilities: variants.flatMap(variant => variant.quotas.map(quota => ({
-            requirements: quota.visibilityRequirements ?? [],
-        }))),
-    }
-    if (part === 'seenBy') return <EventSeenBy access={shown} />
-    if (part === 'quotas') return <EventQuotaVisibilities variants={variants} />
-    return <EventAccessOfSessions access={shown} />
+    return <EventSetupValues of={['canBeViewedBy', 'adminRequirements', 'variants']}>{([
+        canBeViewedBy = access.canBeViewedBy,
+        adminRequirements = access.adminVisibility.requirements,
+        variants = [],
+    ]) => {
+        const shown = {
+            ...access,
+            canBeViewedBy,
+            // The save refuses an empty editor, so until then no one is shown as administrating.
+            adminVisibility: { requirements: adminRequirements.length > 0 ? adminRequirements : [{ conditions: [] }] },
+            quotaVisibilities: variants.flatMap(variant => variant.quotas.map(quota => ({
+                requirements: quota.visibilityRequirements ?? [],
+            }))),
+        }
+        if (part === 'seenBy') return <EventSeenBy access={shown} />
+        if (part === 'quotas') return <EventQuotaVisibilities variants={variants} />
+        return <EventAccessOfSessions access={shown} />
+    }}</EventSetupValues>
 }
 
 function registrationCountsOf(variants: PropTypes['event']['variants']): RegistrationCounts {

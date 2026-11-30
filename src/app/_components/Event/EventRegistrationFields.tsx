@@ -3,7 +3,7 @@ import AdminSection from './AdminSection'
 import { eventQuotaVisibility } from './eventVisibility'
 import EventQuotaBar from './EventQuotaBar'
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
-import { EventSetupField, EventSetupList, EventSetupShow, useEventSetupValue } from './eventSetupSubmitters'
+import { EventSetupField, EventSetupList, EventSetupShow, EventSetupValues } from './eventSetupSubmitters'
 import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { Form } from '@/components/Form/Declared/Form'
 import Button from '@/components/UI/Button'
@@ -20,30 +20,31 @@ export default function EventRegistrationFields({ eventStart, counts }: {
     eventStart: Date,
     counts: RegistrationCounts,
 }) {
-    const variants = useEventSetupValue('variants') ?? []
-    const shape = shapeOf(variants)
+    return <EventSetupValues of={['variants']}>{([variants = []]) => {
+        const shape = shapeOf(variants)
 
-    return <div className="flex flex-col gap-4 min-w-0 pb-4">
-        <EventSetupField
-            kind="registrationShape"
-            name="variants"
-            label="Påmelding"
-            eventStart={eventStart}
-            counts={counts}
-        />
+        return <div className="flex flex-col gap-4 min-w-0 pb-4">
+            <EventSetupField
+                kind="registrationShape"
+                name="variants"
+                label="Påmelding"
+                eventStart={eventStart}
+                counts={counts}
+            />
 
-        {shape === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}
+            {shape === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}
 
-        <EventSetupList
-            name="variants"
-            namedBy="name"
-            className="flex flex-col gap-4"
-            addText={variants.length > 1 ? 'Legg til variant' : undefined}
-            newRow={newVariantSetup(`Variant ${variants.length + 1}`, eventStart, variants.at(0))}
-        >
-            <VariantRegistration counts={counts} quotasAdded={shape === 'QUOTAS'} />
-        </EventSetupList>
-    </div>
+            <EventSetupList
+                name="variants"
+                namedBy="name"
+                className="flex flex-col gap-4"
+                addText={variants.length > 1 ? 'Legg til variant' : undefined}
+                newRow={newVariantSetup(`Variant ${variants.length + 1}`, eventStart, variants.at(0))}
+            >
+                <VariantRegistration counts={counts} quotasAdded={shape === 'QUOTAS'} />
+            </EventSetupList>
+        </div>
+    }}</EventSetupValues>
 }
 
 /** A variant's name, its period and its quotas. Its name is asked for only where there are several. */
@@ -53,144 +54,160 @@ function VariantRegistration({ counts, quotasAdded }: {
     quotasAdded: boolean,
 }) {
     const { count, remove } = Form.useRow()
-    const id = useEventSetupValue('variants.id')
-    const quotas = useEventSetupValue('variants.quotas') ?? []
-    const several = count > 1
-    const registered = hasRegistrants(id, counts)
-    const waiting = id === undefined ? 0 : counts.variants[id]?.waiting ?? 0
-    let addLabel = quotasAdded ? 'Legg til kvote' : undefined
-    if (several) addLabel = quotas.length > 1 ? 'Legg til kvote' : 'Del varianten i kvoter'
 
-    return <AdminSection>
-        {several && <div className="flex items-center gap-2">
-            <div className="flex-1">
+    return <EventSetupValues of={['variants.id', 'variants.quotas']}>{([id, quotas = []]) => {
+        const several = count > 1
+        const registered = hasRegistrants(id, counts)
+        const waiting = id === undefined ? 0 : counts.variants[id]?.waiting ?? 0
+        let addLabel = quotasAdded ? 'Legg til kvote' : undefined
+        if (several) addLabel = quotas.length > 1 ? 'Legg til kvote' : 'Del varianten i kvoter'
+
+        return <AdminSection>
+            {several && <div className="flex items-center gap-2">
+                <div className="flex-1">
+                    <EventSetupField
+                        kind="string"
+                        name="variants.name"
+                        label="Navn på varianten"
+                        className="max-w-none! mt-0!"
+                    />
+                </div>
+                <Button
+                    type="button"
+                    variant="text"
+                    color="error"
+                    title={registered ? 'Varianten har påmeldte' : undefined}
+                    disabled={registered}
+                    onClick={remove}
+                >
+                    Fjern varianten
+                </Button>
+            </div>}
+            <div className="
+                grid grid-cols-2 gap-x-4
+                max-mobile:grid-cols-1
+            ">
                 <EventSetupField
-                    kind="string"
-                    name="variants.name"
-                    label="Navn på varianten"
-                    className="max-w-none! mt-0!"
+                    kind="date"
+                    name="variants.registrationStart"
+                    label="Påmelding åpner"
+                    includeTime
+                    required
+                />
+                <EventSetupField
+                    kind="date"
+                    name="variants.registrationEnd"
+                    label="Påmelding stenger"
+                    includeTime
+                    required
                 />
             </div>
-            <Button
-                type="button"
-                variant="text"
-                color="error"
-                title={registered ? 'Varianten har påmeldte' : undefined}
-                disabled={registered}
-                onClick={remove}
-            >
-                Fjern varianten
-            </Button>
-        </div>}
-        <div className="
-            grid grid-cols-2 gap-x-4
-            max-mobile:grid-cols-1
-        ">
-            <EventSetupField kind="date" name="variants.registrationStart" label="Påmelding åpner" includeTime required />
-            <EventSetupField kind="date" name="variants.registrationEnd" label="Påmelding stenger" includeTime required />
-        </div>
-        <EventSetupField
-            kind="string"
-            name="variants.description"
-            label="Kort info over påmeldingen, for eksempel når de skal møte"
-            maxLength={120}
-            className="max-w-none! mt-0!"
-        />
-        {/* The order places are given out in, from the first quota down to the waiting list. A quota is dragged. */}
-        <div className="flex flex-col gap-3">
-            <EventSetupList
-                name="variants.quotas"
-                reorderable
-                addText={addLabel}
-                newRow={newQuotaSetup(`Kvote ${quotas.length + 1}`)}
-                after={<EventSetupShow field="waitingList" is={true}>
-                    <p className={flowStepClassName}>↓ Når alt er fullt</p>
-                    <div className="flex items-center justify-between gap-2 p-3 rounded-inner bg-base-100">
-                        <h4 className="m-0">Venteliste</h4>
-                        <span className="tabular-nums">{waiting} venter</span>
-                    </div>
-                </EventSetupShow>}
-            >
-                <QuotaRow counts={counts} />
-            </EventSetupList>
-        </div>
-    </AdminSection>
+            <EventSetupField
+                kind="string"
+                name="variants.description"
+                label="Kort info over påmeldingen, for eksempel når de skal møte"
+                maxLength={120}
+                className="max-w-none! mt-0!"
+            />
+            {/* The order places are given out in, from the first quota down to the waiting list. A quota is dragged. */}
+            <div className="flex flex-col gap-3">
+                <EventSetupList
+                    name="variants.quotas"
+                    reorderable
+                    addText={addLabel}
+                    newRow={newQuotaSetup(`Kvote ${quotas.length + 1}`)}
+                    after={<EventSetupShow field="waitingList" is={true}>
+                        <p className={flowStepClassName}>↓ Når alt er fullt</p>
+                        <div className="flex items-center justify-between gap-2 p-3 rounded-inner bg-base-100">
+                            <h4 className="m-0">Venteliste</h4>
+                            <span className="tabular-nums">{waiting} venter</span>
+                        </div>
+                    </EventSetupShow>}
+                >
+                    <QuotaRow counts={counts} />
+                </EventSetupList>
+            </div>
+        </AdminSection>
+    }}</EventSetupValues>
 }
 
 function QuotaRow({ counts }: { counts: RegistrationCounts }) {
     const { index, count, remove, handle } = Form.useRow()
-    const id = useEventSetupValue('variants.quotas.id')
-    const places = useEventSetupValue('variants.quotas.places')
-    const requirements = useEventSetupValue('variants.quotas.visibilityRequirements') ?? []
     const [editingWho, setEditingWho] = useState(false)
-    const registrations = id === undefined ? 0 : counts.quotas[id] ?? 0
-    const several = count > 1
-    const over = places === undefined ? 0 : registrations - places
 
-    return <>
-        {index > 0 && <p className={flowStepClassName}>↓ Fylles deretter</p>}
-        <section className="flex flex-col gap-2 p-3 rounded-inner bg-base-100">
-            <div className="flex flex-wrap items-center gap-2">
-                {several && handle}
-                {several && <span className="
-                    grid place-items-center size-6 shrink-0 rounded-full bg-primary text-primary-content text-s font-bold
-                ">{index + 1}</span>}
-                {several
-                    ? <div className="flex-1 min-w-40">
-                        <EventSetupField
-                            kind="string"
-                            name="variants.quotas.name"
-                            label="Navn på kvoten"
-                            className="max-w-none! mt-0!"
-                        />
+    return <EventSetupValues of={['variants.quotas.id', 'variants.quotas.places', 'variants.quotas.visibilityRequirements']}>
+        {([id, places, requirements = []]) => {
+            const registrations = id === undefined ? 0 : counts.quotas[id] ?? 0
+            const several = count > 1
+            const over = places === undefined ? 0 : registrations - places
+
+            return <>
+                {index > 0 && <p className={flowStepClassName}>↓ Fylles deretter</p>}
+                <section className="flex flex-col gap-2 p-3 rounded-inner bg-base-100">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {several && handle}
+                        {several && <span className="
+                            grid place-items-center size-6 shrink-0 rounded-full bg-primary text-primary-content text-s
+                            font-bold
+                        ">{index + 1}</span>}
+                        {several
+                            ? <div className="flex-1 min-w-40">
+                                <EventSetupField
+                                    kind="string"
+                                    name="variants.quotas.name"
+                                    label="Navn på kvoten"
+                                    className="max-w-none! mt-0!"
+                                />
+                            </div>
+                            : <span className="flex-1">Antall plasser</span>}
+                        <div className="w-28">
+                            <EventSetupField
+                                kind="number"
+                                name="variants.quotas.places"
+                                label="Plasser"
+                                min={0}
+                                className="w-28! mt-0!"
+                            />
+                        </div>
                     </div>
-                    : <span className="flex-1">Antall plasser</span>}
-                <div className="w-28">
-                    <EventSetupField
-                        kind="number"
-                        name="variants.quotas.places"
-                        label="Plasser"
-                        min={0}
-                        className="w-28! mt-0!"
-                    />
-                </div>
-            </div>
-            <EventQuotaBar taken={registrations} places={places ?? 0} />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-s">
-                <span className="text-base-content/80">
-                    {registrations} påmeldt.{' '}
-                    <eventQuotaVisibility.Description visibility={{ requirements }} />
-                </span>
-                <div className="flex items-center gap-3">
-                    <Button
-                        type="button"
-                        variant="text"
-                        aria-expanded={editingWho}
-                        onClick={() => setEditingWho(!editingWho)}
-                    >
-                        {editingWho ? 'Lukk' : 'Endre hvem'}
-                    </Button>
-                    {several && <Button
-                        type="button"
-                        variant="text"
-                        color="error"
-                        aria-label="Fjern kvoten"
-                        title={registrations > 0 ? 'Kvoten har påmeldte' : undefined}
-                        disabled={registrations > 0}
-                        onClick={remove}
-                    >
-                        Fjern
-                    </Button>}
-                </div>
-            </div>
-            {over > 0 && <p className="m-0 text-s text-warning">
-                Når du lagrer, flyttes {over} til neste kvote de kan melde seg på, eller til ventelisten.
-            </p>}
-            {editingWho && <EventSetupField
-                kind="quotaVisibility"
-                name="variants.quotas.visibilityRequirements"
-                label="Hvem kan melde seg på"
-            />}
-        </section>
-    </>
+                    <EventQuotaBar taken={registrations} places={places ?? 0} />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-s">
+                        <span className="text-base-content/80">
+                            {registrations} påmeldt.{' '}
+                            <eventQuotaVisibility.Description visibility={{ requirements }} />
+                        </span>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                type="button"
+                                variant="text"
+                                aria-expanded={editingWho}
+                                onClick={() => setEditingWho(!editingWho)}
+                            >
+                                {editingWho ? 'Lukk' : 'Endre hvem'}
+                            </Button>
+                            {several && <Button
+                                type="button"
+                                variant="text"
+                                color="error"
+                                aria-label="Fjern kvoten"
+                                title={registrations > 0 ? 'Kvoten har påmeldte' : undefined}
+                                disabled={registrations > 0}
+                                onClick={remove}
+                            >
+                                Fjern
+                            </Button>}
+                        </div>
+                    </div>
+                    {over > 0 && <p className="m-0 text-s text-warning">
+                        Når du lagrer, flyttes {over} til neste kvote de kan melde seg på, eller til ventelisten.
+                    </p>}
+                    {editingWho && <EventSetupField
+                        kind="quotaVisibility"
+                        name="variants.quotas.visibilityRequirements"
+                        label="Hvem kan melde seg på"
+                    />}
+                </section>
+            </>
+        }}
+    </EventSetupValues>
 }

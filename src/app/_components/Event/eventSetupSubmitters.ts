@@ -5,7 +5,7 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventLinks } from '@/pageKits/events/links'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
-export const [EventSetupSubmitter, EventSetupField, EventSetupShow, EventSetupList, useEventSetupValue] = Form.Submitter({
+export const [EventSetupSubmitter, EventSetupField, EventSetupShow, EventSetupList, EventSetupValues] = Form.Submitter({
     capability: eventCapabilities.saveSetup,
     softCheck: eventCapabilities.setPublished,
     kinds: eventSetupKinds,

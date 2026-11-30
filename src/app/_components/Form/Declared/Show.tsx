@@ -1,7 +1,7 @@
 'use client'
 import { useOwnStore, useStoreValue } from './Field'
-import { useResolvedPath } from './rowContext'
-import { useSyncExternalStore } from 'react'
+import { useResolvedPath, useResolvedPaths } from './rowContext'
+import { useMemo, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
 import type { PathsOf, ValueAt } from './pathTypes'
 import type { Context, ReactNode } from 'react'
@@ -32,24 +32,61 @@ export type ShowOf<Input> = <Name extends PathsOf<Input>>(props: {
 }) => ReactNode
 
 /**
- * The value of a name of one submitter as it changes, for a client component under it that shows
- * more than a part shown or hidden. Inside a row the name is resolved to that row. With `saved` it
- * is the value as the form's last submit saved it, and what it started from before one, so a part
- * that acts on a save acts on what was sent and not on what was typed since. A form that saves
- * itself has no submit, and gives what it started from.
+ * What a function of some values of one submitter renders, for a client component under it that
+ * shows more than a part shown or hidden: `of` is the names, and the function is given their values
+ * in that order. Inside a row each name is resolved to that row. It renders again when one of the
+ * named values changes, and for a change of no other field. With `saved` the values are as the
+ * form's last submit saved them, and what it started from before one, so a part that acts on a save
+ * acts on what was sent and not on what was typed since. A form that saves itself has no submit,
+ * and gives what it started from.
  */
-export function makeUseValue(OwnStoreContext: Context<FormStore | null>) {
-    return function useValue(name: string, { saved = false }: { saved?: boolean } = {}): unknown {
-        const store = useOwnStore(OwnStoreContext, `The value of "${name}"`)
-        const path = useResolvedPath(name)
-        const current = useStoreValue(store, path)
-        const readSaved = () => store.savedValue(path)
-        const kept = useSyncExternalStore(store.subscribeToChanges, readSaved, readSaved)
-        return saved ? kept : current
+export function makeValues(OwnStoreContext: Context<FormStore | null>) {
+    return function Values({ of, saved = false, children }: AnyValuesProps) {
+        const store = useOwnStore(OwnStoreContext, `The values of ${of.map(name => `"${name}"`).join(', ')}`)
+        // The names are given anew each render, so the reading is kept by the paths they stand for.
+        const paths = useResolvedPaths(of).join('\n')
+        const reading = useMemo(() => valuesReading(store, paths.split('\n'), saved), [store, paths, saved])
+        const values = useSyncExternalStore(reading.subscribe, reading.read, reading.read)
+        return children(values)
     }
 }
 
-export type UseValueOf<Input> = <Name extends PathsOf<Input>>(
-    name: Name,
-    options?: { saved?: boolean },
-) => ValueAt<Input, Name> | undefined
+/**
+ * The values of a schema by their names: `of` is names of the schema's input, and the function is
+ * given the value at each, typed as the schema takes it there, in the order of the names.
+ */
+export type ValuesOf<Input> = <const Names extends readonly PathsOf<Input>[]>(props: {
+    of: Names,
+    saved?: boolean,
+    children: (values: { [Index in keyof Names]: ValueAt<Input, Names[Index] & string> | undefined }) => ReactNode,
+}) => ReactNode
+
+/**
+ * One subscription to the values at some paths, whose snapshot is the same array until one of
+ * them changes, so a change elsewhere renders nothing again.
+ */
+export function valuesReading(store: FormStore, paths: readonly string[], saved: boolean) {
+    let last: unknown[] | undefined
+    const readOne = (path: string) => (saved ? store.savedValue(path) : store.value(path))
+
+    return {
+        subscribe: (listener: () => void) => {
+            // A field that mounts with its empty value changes what the form started from, and notifies that field alone.
+            const unsubscribes = paths.map(path => store.subscribeToField(path, listener))
+            if (saved) unsubscribes.push(store.subscribeToChanges(listener))
+            return () => unsubscribes.forEach(unsubscribe => unsubscribe())
+        },
+        read: () => {
+            const next = paths.map(readOne)
+            if (last?.length === next.length && next.every((value, index) => Object.is(value, last?.[index]))) return last
+            last = next
+            return next
+        },
+    }
+}
+
+type AnyValuesProps = {
+    of: readonly string[],
+    saved?: boolean,
+    children: (values: unknown[]) => ReactNode,
+}

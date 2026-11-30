@@ -28,7 +28,7 @@ const capabilities = defineCapabilities(contract, {
     saveSetup: makeAction(defineOperation(contract.saveSetup, { operation: ({ data }) => data.name })),
 })
 
-export const [SetupSubmitter, SetupField, SetupShow, SetupList, useSetupValue] = Form.Submitter({
+export const [SetupSubmitter, SetupField, SetupShow, SetupList, SetupValues] = Form.Submitter({
     capability: capabilities.saveSetup,
 })
 
@@ -50,11 +50,24 @@ export const declared = <SetupSubmitter>
     <SetupShow field="variants.name" is="VIP"><p>VIP</p></SetupShow>
 </SetupSubmitter>
 
-export function useRead() {
-    const places: number | undefined = useSetupValue('variants.quotas.places')
-    const variants = useSetupValue('variants')
-    return { places, variants }
-}
+/** A row's own value is read by its path with no index, and typed as the row's schema takes it. */
+export const read = <SetupSubmitter>
+    <SetupList name="variants">
+        <SetupList name="variants.quotas">
+            <SetupValues of={['variants.quotas.places', 'variants.name']}>
+                {([places, name]) => {
+                    const held: [number | undefined, string | undefined] = [places, name]
+                    // @ts-expect-error A quota's places are a number, and may be left out.
+                    const required: number = places
+                    return `${held.join()}${required}`
+                }}
+            </SetupValues>
+            {/* @ts-expect-error A name the row's schema lacks. */}
+            <SetupValues of={['variants.quotas.plasser']}>{() => null}</SetupValues>
+        </SetupList>
+    </SetupList>
+    <SetupValues of={['variants']}>{([variants = []]) => variants.map(variant => variant.name).join()}</SetupValues>
+</SetupSubmitter>
 
 export const refused = <SetupSubmitter>
     {/* @ts-expect-error A row's field whose name is not in the row's schema. */}
@@ -74,9 +87,6 @@ export const refused = <SetupSubmitter>
     {/* @ts-expect-error A row's name given with an index. */}
     <SetupField kind="string" name="variants.0.name" label="Navn" />
 </SetupSubmitter>
-
-// @ts-expect-error A value read by a name the schema lacks.
-export const useMisread = () => useSetupValue('variants.quotas.plasser')
 
 // The form holds its values by name, so a kind narrows its value before it reads it.
 export const narrowingKind = Form.defineKind<{ writes: number[], props: Record<never, never> }>([], ({ field }) => {

@@ -1,5 +1,6 @@
 import { createFormStore } from '@/components/Form/Declared/formStore'
-import { makeShow, makeUseValue } from '@/components/Form/Declared/Show'
+import { makeShow, makeValues, valuesReading } from '@/components/Form/Declared/Show'
+import { RowContext } from '@/components/Form/Declared/rowContext'
 import { describe, expect, test } from '@jest/globals'
 import { createContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -9,7 +10,7 @@ const nothingRefused = () => []
 
 const OwnStoreContext = createContext<FormStore | null>(null)
 const Show = makeShow(OwnStoreContext)
-const useValue = makeUseValue(OwnStoreContext)
+const Values = makeValues(OwnStoreContext)
 
 describe('a part shown by the value of a field', () => {
     test('is shown while the field holds the value, and not otherwise', () => {
@@ -42,7 +43,77 @@ describe('a part shown by the value of a field', () => {
     })
 })
 
-describe('a value read under a submitter', () => {
+describe('values read under a submitter', () => {
+    test('are given to the function in the order of their names, inside a row that row\'s', () => {
+        const store = createFormStore(nothingRefused, {
+            name: 'Julebord',
+            variants: [{ name: 'Medlem', places: 40 }, { name: 'Gjest', places: 10 }],
+        })
+        const second = { list: 'variants', path: 'variants.1' }
+        const rendered = renderToStaticMarkup(
+            <OwnStoreContext.Provider value={store}>
+                <RowContext.Provider value={{ rows: [second], index: 1, count: 2, remove: () => {}, handle: null }}>
+                    <Values of={['variants.places', 'name', 'variants.name']}>
+                        {values => <p>{values.join(', ')}</p>}
+                    </Values>
+                </RowContext.Provider>
+            </OwnStoreContext.Provider>
+        )
+        expect(rendered).toBe('<p>10, Julebord, Gjest</p>')
+    })
+
+    test('are read again for a change of one of them, and for a change of no other field', () => {
+        const store = createFormStore(nothingRefused, { name: 'Julebord', place: 'Lophtet', variants: [{ name: 'Medlem' }] })
+        const reading = valuesReading(store, ['name', 'variants.0.name'], false)
+        let notified = 0
+        reading.subscribe(() => {
+            notified += 1
+        })
+        const first = reading.read()
+        expect(first).toEqual(['Julebord', 'Medlem'])
+
+        store.setValue('place', 'Kjellern')
+        expect(notified).toBe(0)
+        expect(reading.read()).toBe(first)
+
+        store.setValue('variants.0.name', 'Gjest')
+        expect(notified).toBe(1)
+        expect(reading.read()).toEqual(['Julebord', 'Gjest'])
+
+        store.setValue('variants', [{ name: 'Alle' }])
+        expect(notified).toBe(2)
+        expect(reading.read()).toEqual(['Julebord', 'Alle'])
+    })
+
+    test('keep the same array while none of them changes, so a notice that changes nothing renders nothing again', () => {
+        const store = createFormStore(nothingRefused, { name: 'Julebord', place: 'Lophtet' })
+        const reading = valuesReading(store, ['name'], true)
+        let notified = 0
+        reading.subscribe(() => {
+            notified += 1
+        })
+        const first = reading.read()
+
+        store.setValue('place', 'Kjellern')
+        store.setValue('name', 'Sommerfest')
+        expect(notified).toBeGreaterThan(0)
+        expect(reading.read()).toBe(first)
+    })
+
+    test('as last saved are read again when a field mounts with its empty value where the defaults had none', () => {
+        const store = createFormStore(nothingRefused, {})
+        const reading = valuesReading(store, ['password'], true)
+        let notified = 0
+        reading.subscribe(() => {
+            notified += 1
+        })
+        expect(reading.read()).toEqual([undefined])
+
+        store.mount('password', '')
+        expect(notified).toBe(1)
+        expect(reading.read()).toEqual([''])
+    })
+
     test('as it was last saved is what was sent, and not what was typed while the save was under way', () => {
         const store = createFormStore(nothingRefused, { password: '' })
         store.mount('password', '')
@@ -77,9 +148,10 @@ function renderedPassword(store: FormStore) {
 }
 
 function Password() {
-    const typed = useValue('password')
-    const saved = useValue('password', { saved: true })
-    return <><p>{String(typed)}</p><p>{String(saved)}</p></>
+    return <>
+        <Values of={['password']}>{([typed]) => <p>{String(typed)}</p>}</Values>
+        <Values of={['password']} saved>{([saved]) => <p>{String(saved)}</p>}</Values>
+    </>
 }
 
 function renderedEndDate(store: FormStore) {

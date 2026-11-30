@@ -52,7 +52,7 @@ const capabilities = defineCapabilities(contract, {
 export const [NoteSubmitter, NoteField] = Form.Submitter({ capability: capabilities.saveNote })
 export const [CountSubmitter, CountField] = Form.Submitter({ capability: capabilities.saveCount })
 export const [DestroyNoteSubmitter] = Form.Submitter({ capability: capabilities.destroyNote })
-export const [EventSubmitter, EventField, EventShow, , useEventValue] = Form.Submitter({
+export const [EventSubmitter, EventField, EventShow, , EventValues] = Form.Submitter({
     capability: capabilities.saveEvent,
 })
 
@@ -164,16 +164,37 @@ export const refusedToShow = <>
     <EventShow field="count" is={2}>To</EventShow>
 </>
 
-/** A value as it was last saved is typed as the value as it changes. */
-export function useReadValues() {
-    const name: string | undefined = useEventValue('name')
-    const savedName: string | undefined = useEventValue('name', { saved: true })
-    const savedEnd: Date | null | undefined = useEventValue('end', { saved: true })
-    // @ts-expect-error The saved value of a key that takes a date is no string.
-    const savedStart: string | undefined = useEventValue('start', { saved: true })
-    // @ts-expect-error A name the schema lacks.
-    useEventValue('nme', { saved: true })
-    // @ts-expect-error An option the hook does not take.
-    useEventValue('name', { sent: true })
-    return { name, savedName, savedEnd, savedStart }
-}
+/** The values of some names, each typed as the schema takes it there, in the order of the names. */
+export const readValues = <EventSubmitter>
+    <EventValues of={['name', 'end', 'published']}>
+        {values => {
+            expectTrue<Equal<typeof values, readonly [string | undefined, Date | null | undefined, boolean | undefined]>>()
+            return values.join()
+        }}
+    </EventValues>
+    {/* As it was last saved, typed as the value as it changes. */}
+    <EventValues of={['end', 'start']} saved>
+        {values => {
+            expectTrue<Equal<typeof values, readonly [Date | null | undefined, Date | undefined]>>()
+            return values.join()
+        }}
+    </EventValues>
+    <EventValues of={['seats']}>
+        {([seats]) => {
+            // @ts-expect-error A key that takes a number gives no string.
+            const asText: string | undefined = seats
+            return asText
+        }}
+    </EventValues>
+    {/* @ts-expect-error A name the schema lacks. */}
+    <EventValues of={['name', 'nme']}>{() => null}</EventValues>
+    {/* @ts-expect-error A prop the component does not take. */}
+    <EventValues of={['name']} sent>{() => null}</EventValues>
+    {/* @ts-expect-error A function that takes more values than are named. */}
+    <EventValues of={['name']}>{([name, start]) => `${name}${String(start)}`}</EventValues>
+</EventSubmitter>
+
+type Equal<Left, Right> =
+    (<Probe>() => Probe extends Left ? 1 : 2) extends (<Probe>() => Probe extends Right ? 1 : 2) ? true : false
+
+function expectTrue<Check extends true>(): Check | void {}

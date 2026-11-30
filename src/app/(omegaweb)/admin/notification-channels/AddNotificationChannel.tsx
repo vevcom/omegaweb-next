@@ -2,7 +2,7 @@
 import {
     CreateNotificationChannelField,
     CreateNotificationChannelSubmitter,
-    useCreateNotificationChannelValue,
+    CreateNotificationChannelValues,
 } from './manualNotificationChannelSubmitters'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { appHref } from '@/lib/sites/href'
@@ -30,17 +30,14 @@ export default function AddNotificationChannel({ channels }: PropTypes) {
             label="Overordnet kanal"
             options={channels.map(channel => ({ value: channel.id, label: channel.name }))}
         />
-        <AvailableMethods channels={channels} />
+        {/* A method the parent does not offer cannot be picked. */}
+        <CreateNotificationChannelValues of={['parentId']}>
+            {([parentId]) => <CreateNotificationChannelField
+                kind="methods"
+                name="availableMethods"
+                label="Tilgjengelige metoder"
+                editable={channels.find(channel => channel.id === parentId)?.availableMethods ?? allNotificationMethodsOn}
+            />}
+        </CreateNotificationChannelValues>
     </CreateNotificationChannelSubmitter>
-}
-
-/** A method the parent does not offer cannot be picked. */
-function AvailableMethods({ channels }: PropTypes) {
-    const parentId = useCreateNotificationChannelValue('parentId')
-    return <CreateNotificationChannelField
-        kind="methods"
-        name="availableMethods"
-        label="Tilgjengelige metoder"
-        editable={channels.find(channel => channel.id === parentId)?.availableMethods ?? allNotificationMethodsOn}
-    />
 }

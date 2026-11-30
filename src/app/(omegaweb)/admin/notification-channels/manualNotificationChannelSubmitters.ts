@@ -10,7 +10,7 @@ export const [
     CreateNotificationChannelField,
     ,
     ,
-    useCreateNotificationChannelValue,
+    CreateNotificationChannelValues,
 ] = Form.Submitter({
     capability: manualNotificationChannelCapabilities.create,
     kinds: notificationChannelKinds,
@@ -22,7 +22,7 @@ export const [
     UpdateNotificationChannelField,
     ,
     ,
-    useUpdateNotificationChannelValue,
+    UpdateNotificationChannelValues,
 ] = Form.Submitter({
     capability: manualNotificationChannelCapabilities.update,
     kinds: notificationChannelKinds,

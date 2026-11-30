@@ -4,7 +4,7 @@ import { makeField } from './Field'
 import { GENERAL_ERROR, createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
-import { makeShow, makeUseValue } from './Show'
+import { makeShow, makeValues } from './Show'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import Button from '@/components/UI/Button'
@@ -19,7 +19,7 @@ import type { FieldOf } from './Field'
 import type { FormStore, FormValues } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
 import type { ListOf } from './List'
-import type { ShowOf, UseValueOf } from './Show'
+import type { ShowOf, ValuesOf } from './Show'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { CallableCapability, CapabilityInput, DecidedCapability } from '@/hooks/useCapability'
@@ -38,8 +38,8 @@ const AUTOSAVE_DELAY = 1000
 /**
  * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
  * that is where the schema of the capability can be imported, and gives the submitter, its field,
- * what it shows by the value of a field, its list, the hook that reads a value and the hook that
- * reads what its action gave for the last submit that succeeded, typed by the action. The submitter
+ * what it shows by the value of a field, its list, what renders by some of its values and the hook
+ * that reads what its action gave for the last submit that succeeded, typed by the action. The submitter
  * is rendered around the fields: it holds the values, checks them with the schema of the
  * capability and submits them to its action. It renders nothing for a user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
@@ -76,7 +76,7 @@ export function makeSubmitter<
     FieldOf<Data, Specs>,
     ShowOf<Data>,
     ListOf<Data>,
-    UseValueOf<Data>,
+    ValuesOf<Data>,
     UseResultOf<Result>,
 ] {
     const [DecidedForm, ...members] = makeForm<Data, Specs, NavigateWith, Result>({
@@ -95,8 +95,8 @@ export function makeSubmitter<
 
 /**
  * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided:
- * the form, its field, what it shows by the value of a field, its list, the hook that reads a
- * value and the one that reads what the action gave. `dataSchema` is the schema the capability's
+ * the form, its field, what it shows by the value of a field, its list, what renders by some of its
+ * values and the hook that reads what the action gave. `dataSchema` is the schema the capability's
  * data is checked with, and `softCheck` the one its values are checked with softly.
  */
 export function makeForm<
@@ -119,7 +119,7 @@ export function makeForm<
     FieldOf<Data, Specs>,
     ShowOf<Data>,
     ListOf<Data>,
-    UseValueOf<Data>,
+    ValuesOf<Data>,
     UseResultOf<Result>,
 ] {
     // One context for each call, so that what is made here reads the store of the submitter made here.
@@ -128,14 +128,14 @@ export function makeForm<
     // A table left out is every kind, which is the default of `Specs`.
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
     // The store holds values by path, which the compiler cannot follow to the schema's input.
-    const useValue = makeUseValue(OwnStoreContext) as UseValueOf<Data>
+    const Values = makeValues(OwnStoreContext) as ValuesOf<Data>
 
     return [
         DecidedForm,
         makeField(OwnStoreContext, table),
         makeShow(OwnStoreContext),
         makeList(OwnStoreContext),
-        useValue,
+        Values,
         useResult,
     ]
 
