@@ -3,11 +3,6 @@
 import { specialImagePanelOperations } from './operations'
 import { makeAction } from '@/services/serverAction'
 
-export const readFlairImagesCollectionAction =
-    makeAction(specialImagePanelOperations.FLAIRIMAGES.readCollection)
-export const readImagesPageInFlairImagesCollectionAction =
-    makeAction(specialImagePanelOperations.FLAIRIMAGES.readPageOfImagesInCollection)
-
 export const readOmbulCoversCollectionAction =
     makeAction(specialImagePanelOperations.OMBULCOVERS.readCollection)
 export const readImagesPageInOmbulCoversCollectionAction =
@@ -27,11 +22,6 @@ export const readStandardImagesCollectionAction =
     makeAction(specialImagePanelOperations.STANDARDIMAGES.readCollection)
 export const readImagesPageInStandardImagesCollectionAction =
     makeAction(specialImagePanelOperations.STANDARDIMAGES.readPageOfImagesInCollection)
-
-export const readCareerTeamImagesCollectionAction =
-    makeAction(specialImagePanelOperations.CAREERTEAMIMAGES.readCollection)
-export const readImagesPageInCareerTeamImagesCollectionAction =
-    makeAction(specialImagePanelOperations.CAREERTEAMIMAGES.readPageOfImagesInCollection)
 
 export const readCompanyLogosCollectionAction =
     makeAction(specialImagePanelOperations.COMPANYLOGOS.readCollection)

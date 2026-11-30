@@ -1,10 +1,10 @@
-import { flairImagesImagePanelAuth } from '@/services/flairs/auth'
+import { flairAuth } from '@/services/flairs/auth'
 import { ombulCoversImagePanelAuth } from '@/services/ombul/auth'
 import { committeeLogosImagePanelAuth } from '@/services/groups/committees/auth'
 import { profileImagesImagePanelAuth } from '@/services/users/auth'
 import { standardImagesImagePanelAuth } from '@/services/images/standard/auth'
 import { promoAuth } from '@/services/promo/auth'
-import { careerTeamImagesImagePanelAuth } from '@/services/careers/team/persons/auth'
+import { careersTeamPersonAuth } from '@/services/careers/team/persons/auth'
 import { companyLogosImagePanelAuth } from '@/services/careers/companies/auth'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
@@ -14,12 +14,12 @@ import type { SpecialCollection } from '@/prisma-generated-pn-types'
  * the contract form is the rule of its `readCollection`.
  */
 export const specialImagePanelAuth = {
-    FLAIRIMAGES: flairImagesImagePanelAuth,
+    FLAIRIMAGES: flairAuth.imageCollection.readCollection,
     OMBULCOVERS: ombulCoversImagePanelAuth,
     COMMITTEELOGOS: committeeLogosImagePanelAuth,
     PROFILEIMAGES: profileImagesImagePanelAuth,
     STANDARDIMAGES: standardImagesImagePanelAuth,
     PROMOIMAGES: promoAuth.imageCollection.readCollection,
-    CAREERTEAMIMAGES: careerTeamImagesImagePanelAuth,
+    CAREERTEAMIMAGES: careersTeamPersonAuth.imageCollection.readCollection,
     COMPANYLOGOS: companyLogosImagePanelAuth,
 } as const satisfies Record<SpecialCollection, unknown>

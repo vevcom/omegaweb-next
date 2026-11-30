@@ -1,12 +1,11 @@
 import '@ow-server-only'
-import { careerTeamImagesImagePanelAuth } from './auth'
+import { careersTeamPersonContract } from './contract'
 import { implementSpecialCollection } from '@/services/images/subservice/special/implement'
 import { rasterExtensions } from '@/services/images/subservice/constants'
 
-export const careerTeamImageCollection = implementSpecialCollection({
+export const careerTeamImageCollection = implementSpecialCollection(careersTeamPersonContract.imageCollection, {
     special: 'CAREERTEAMIMAGES',
     allowedExtensions: rasterExtensions,
-    imagePanelAuth: careerTeamImagesImagePanelAuth,
     config: {
         name: 'Karriereteamet',
         description: 'Portretter av teamet på karrieresidene. Hvert bilde tilhører nøyaktig én person.',

@@ -1,6 +1,6 @@
 import { userAuth } from '@/services/users/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
-import { flairAuth } from '@/services/flairs/auth'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { dotAuth } from '@/services/dots/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
@@ -202,7 +202,7 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Kapper',
             href: appHref(`/users/${username}/flairs`),
             icon: faHatWizard,
-            authorizers: () => [flairAuth.assignToUser],
+            needsCapabilities: () => [{ capability: flairCapabilities.assignToUser }],
         },
     ])
 

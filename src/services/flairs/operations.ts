@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { flairAuth } from './auth'
-import { flairSchemas } from './schemas'
+import { flairContract } from './contract'
 import { flairImageCollection } from './flairImageCollection'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -9,9 +8,7 @@ import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const flairOperations = {
-    create: defineOperation({
-        authorizer: () => flairAuth.create,
-        dataSchema: flairSchemas.data.create,
+    create: defineOperation(flairContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const image = await flairImageCollection.internal.uploadImage.internalCall({ prisma, data })
@@ -33,10 +30,7 @@ export const flairOperations = {
             })
         }
     }),
-    update: defineOperation({
-        authorizer: () => flairAuth.update,
-        dataSchema: flairSchemas.data.update,
-        paramsSchema: flairSchemas.params.update,
+    update: defineOperation(flairContract.update, {
         operation: ({ prisma, params, data }) =>
             prisma.flair.update({
                 where: {
@@ -50,10 +44,7 @@ export const flairOperations = {
                 }
             })
     }),
-    updateImage: defineOperation({
-        authorizer: () => flairAuth.updateImage,
-        paramsSchema: flairSchemas.params.updateImage,
-        dataSchema: flairSchemas.data.updateImage,
+    updateImage: defineOperation(flairContract.updateImage, {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
@@ -83,9 +74,7 @@ export const flairOperations = {
             return newImage
         }
     }),
-    read: defineOperation({
-        authorizer: () => flairAuth.read,
-        paramsSchema: flairSchemas.params.read,
+    read: defineOperation(flairContract.read, {
         operation: async ({ prisma, params: { flairId } }) =>
             await prisma.flair.findUniqueOrThrow({
                 where: {
@@ -96,8 +85,7 @@ export const flairOperations = {
                 }
             })
     }),
-    readAll: defineOperation({
-        authorizer: () => flairAuth.readAll,
+    readAll: defineOperation(flairContract.readAll, {
         operation: async ({ prisma }) => await prisma.flair.findMany({
             include: {
                 image: { include: expandedImageIncluder }
@@ -105,9 +93,8 @@ export const flairOperations = {
             orderBy: { rank: 'asc' }
         })
     }),
-    readUserFlairs: defineOperation({
-        authorizer: ({ params }) => flairAuth.readUserFlairs.data({ userId: params.userId }),
-        paramsSchema: flairSchemas.params.readUserFlairs,
+    readUserFlairs: defineOperation(flairContract.readUserFlairs, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params: { userId } }) =>
             await prisma.user.findUniqueOrThrow({
                 where: {
@@ -122,9 +109,7 @@ export const flairOperations = {
                 }
             }).then(user => user.flairs)
     }),
-    assignToUser: defineOperation({
-        authorizer: () => flairAuth.assignToUser,
-        paramsSchema: flairSchemas.params.assignToUser,
+    assignToUser: defineOperation(flairContract.assignToUser, {
         operation: async ({ prisma, params }) =>
             await prisma.flair.update({
                 where: {
@@ -139,9 +124,7 @@ export const flairOperations = {
                 }
             }),
     }),
-    unAssignToUser: defineOperation({
-        authorizer: () => flairAuth.unAssignToUser,
-        paramsSchema: flairSchemas.params.unAssignToUser,
+    unAssignToUser: defineOperation(flairContract.unAssignToUser, {
         operation: async ({ prisma, params }) =>
             await prisma.flair.update({
                 where: {
@@ -156,9 +139,7 @@ export const flairOperations = {
                 }
             }),
     }),
-    destroy: defineOperation({
-        authorizer: () => flairAuth.destroy,
-        paramsSchema: flairSchemas.params.destroy,
+    destroy: defineOperation(flairContract.destroy, {
         transaction: 'OPENS',
         operation: async ({ prisma, params: { flairId } }) => {
             await prisma.$transaction(async tx => {
@@ -188,19 +169,16 @@ export const flairOperations = {
         }
     }),
     /** Moves a flair one step towards rank 1, the flair shown first. */
-    increaseRank: defineOperation({
-        authorizer: () => flairAuth.increaseRank,
-        paramsSchema: flairSchemas.params.increaseRank,
+    increaseRank: defineOperation(flairContract.increaseRank, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params: { flairId } }) => moveRank(prisma, flairId, 'UP'),
     }),
     /** Moves a flair one step away from rank 1. */
-    decreaseRank: defineOperation({
-        authorizer: () => flairAuth.decreaseRank,
-        paramsSchema: flairSchemas.params.decreaseRank,
+    decreaseRank: defineOperation(flairContract.decreaseRank, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params: { flairId } }) => moveRank(prisma, flairId, 'DOWN'),
     }),
+    imageCollection: flairImageCollection,
 } as const
 
 /**

@@ -1,8 +1,6 @@
 'use client'
-import { increaseFlairRankAction, decreaseFlairRankAction } from '@/services/flairs/actions'
-import { configureAction } from '@/services/configureAction'
-import { flairAuth } from '@/services/flairs/auth'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
+import useAction from '@/hooks/useAction'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { useState } from 'react'
@@ -106,8 +104,8 @@ export default function FlairTable({ rows }: PropTypes) {
     const [order, setOrder] = useState(rows)
     const [prevRows, setPrevRows] = useState(rows)
     const router = useSiteRouter()
-    const canIncreaseFlairRank = useAuthorizer({ authorizer: flairAuth.increaseRank }).authorized
-    const canDecreaseFlairRank = useAuthorizer({ authorizer: flairAuth.decreaseRank }).authorized
+    const increaseRank = useAction(flairCapabilities.increaseRank, {})
+    const decreaseRank = useAction(flairCapabilities.decreaseRank, {})
 
     if (prevRows !== rows) {
         setPrevRows(rows)
@@ -120,9 +118,9 @@ export default function FlairTable({ rows }: PropTypes) {
         const steps = originalIndex - newIndex
         if (originalIndex === -1 || steps === 0) return
 
-        const rankAction = steps > 0 ? increaseFlairRankAction : decreaseFlairRankAction
+        const { run } = steps > 0 ? increaseRank : decreaseRank
         for (let step = 0; step < Math.abs(steps); step++) {
-            await configureAction(rankAction, { params: { flairId } })()
+            await run({ params: { flairId } })
         }
         router.refresh()
     }
@@ -157,7 +155,7 @@ export default function FlairTable({ rows }: PropTypes) {
                         key={row.id}
                         row={row}
                         index={index}
-                        canReorder={canIncreaseFlairRank && canDecreaseFlairRank}
+                        canReorder={increaseRank.authorized && decreaseRank.authorized}
                         onDragEnd={commitOrder}
                     />
                 ))}

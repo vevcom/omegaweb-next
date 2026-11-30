@@ -17,7 +17,6 @@ import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilit
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
 import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
 import { licenseAuth } from '@/services/licenses/auth'
-import { flairAuth } from '@/services/flairs/auth'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
@@ -28,6 +27,7 @@ import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeri
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
 import {
@@ -320,9 +320,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'flairs',
                 name: 'Flairs',
                 href: appHref('/admin/flairs'),
-                authorizers: () => [
-                    flairAuth.create,
-                    flairAuth.update,
+                needsCapabilities: () => [
+                    { capability: flairCapabilities.create },
+                    { capability: flairCapabilities.update },
                 ],
             },
             {

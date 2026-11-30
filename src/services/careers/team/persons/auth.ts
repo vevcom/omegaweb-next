@@ -1,12 +1,9 @@
 import { Require } from '@/auth/authorizer/Require'
-import { editCareersTeam } from '@/services/careers/team/auth'
-
-export const careerTeamImagesImagePanelAuth = Require.permission('IMAGE_ADMIN')
 
 export const careersTeamPersonAuth = {
-    create: editCareersTeam,
-    update: editCareersTeam,
-    move: editCareersTeam,
-    destroy: editCareersTeam,
-    updateImage: editCareersTeam,
+    // Kept here, since cms images read who administrates the collection when one of its images is linked.
+    imageCollection: {
+        readCollection: Require.permission('IMAGE_ADMIN'),
+        readPageOfImagesInCollection: Require.permission('IMAGE_ADMIN'),
+    },
 } as const
