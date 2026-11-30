@@ -434,14 +434,24 @@ describe('a form that saves itself', () => {
         expect(store.errors('markdown').map(issue => issue.message)).toEqual(['For lang'])
     })
 
-    test('its parts are handed the state of its save and submit, errors, refusals, disabled and colour, no value', () => {
+    test('its parts are handed the state of its save and submit, errors, refusals, disabled, colour and whether it '
+        + 'renders a form, no value', () => {
         const store = createFormStore(nothingRefused, { markdown: 'hemmelig' })
         store.mount('markdown', '')
 
-        const handed = submitterStateOf(store, { disabled: false, submitColor: 'primary' })
+        const handed = submitterStateOf(store, { disabled: false, submitColor: 'primary', rendersForm: true })
 
         expect(Object.keys(handed).sort())
-            .toEqual(['disabled', 'generalErrors', 'refusals', 'saveStatus', 'submitColor', 'submitState', 'subscribe'])
+            .toEqual([
+                'disabled',
+                'generalErrors',
+                'refusals',
+                'rendersForm',
+                'saveStatus',
+                'submitColor',
+                'submitState',
+                'subscribe',
+            ])
         expect(handed.saveStatus()).toBe('untouched')
     })
 })

@@ -55,8 +55,9 @@ const AUTOSAVE_DELAY = 1000
  * is rendered around the fields: it holds the values, checks them with the schema of the
  * capability and submits them to its action. It renders nothing for a user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
- * it, the submitter is a button that calls the action. With `autosave` it has no button and saves
- * itself. `kinds` is the table of kinds its field takes, `Form.kinds` when left out, and
+ * it, the submitter is a button that calls the action. With `autosave` it has no button, saves
+ * itself and renders no `<form>`, so it may hold other submitters, which one with a button may not.
+ * `kinds` is the table of kinds its field takes, `Form.kinds` when left out, and
  * `navigateOnSuccess` where to go after a save, from what was saved, the submitter's
  * `navigateWith` and what the action gave. `softCheck` is the capability of the operation a soft
  * check stands in the way of, whose check the form runs on its values as they change: what it
@@ -171,7 +172,7 @@ export function makeForm<
             children,
         } = props
         const { decided } = props
-        const insideAnother = useContext(SubmitterContext) !== null
+        const insideAnother = useContext(SubmitterContext)?.rendersForm ?? false
         const { refresh, push } = useSiteRouter()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
@@ -194,8 +195,8 @@ export function makeForm<
             revertToDefaultsOnError,
         ))
         const submitterState = useMemo(
-            () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor }),
-            [store, disabled, submitColor],
+            () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor, rendersForm: !autosave }),
+            [store, disabled, submitColor, autosave],
         )
         const [kept, keep] = useState<Kept<Result>>({})
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
@@ -221,18 +222,15 @@ export function makeForm<
         useEffect(() => () => void store.saveUnsaved(), [store])
 
         if (insideAnother) {
-            throw new Error('A submitter is inside another submitter. The browser submits a form inside a form '
-                + 'itself, which reloads the page and loses every value, so render the two beside each other.')
+            throw new Error('A submitter is inside another submitter that has a button. The browser submits a form '
+                + 'inside a form itself, which reloads the page and loses every value, so render the two beside each '
+                + 'other, or make the outer one save itself.')
         }
         if (!decided.authorized) return null
 
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
             if (disabled) return
-            if (autosave) {
-                void store.saveUnsaved()
-                return
-            }
             const values = store.startSubmit()
             if (values === undefined) return
 
@@ -282,33 +280,49 @@ export function makeForm<
             {submitText}
         </SubmitButton>
 
+        const formClassName = `
+            relative w-full
+            [&>h2]:mb-2
+            ${className ?? ''}
+        `
+        const content = <>
+            {title && <h2 className="text-base-content">{title}</h2>}
+            <OwnResultContext.Provider value={kept}>
+                <Fragment key={generation}>{children}</Fragment>
+            </OwnResultContext.Provider>
+        </>
+
+        // A form that saves itself has no button and nothing to submit, so it needs no <form> and may hold other forms.
+        if (autosave) {
+            return (
+                <OwnStoreContext.Provider value={store}><SubmitterContext.Provider value={submitterState}>
+                    <div className={formClassName}>
+                        {content}
+                        {errorRoom === false && (
+                            <ErrorLaidOverHere role="alert" className="text-s text-error">
+                                {generalErrors.at(0)?.message}
+                            </ErrorLaidOverHere>
+                        )}
+                        {errorRoom !== false && generalErrors.length > 0 && (
+                            <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>
+                        )}
+                    </div>
+                </SubmitterContext.Provider></OwnStoreContext.Provider>
+            )
+        }
+
         return (
             <OwnStoreContext.Provider value={store}><SubmitterContext.Provider value={submitterState}>
                 <form
-                    className={`
-                        relative w-full
-                        [&>h2]:mb-2
-                        ${className ?? ''}
-                    `}
+                    className={formClassName}
                     onSubmit={submit}
                     onMouseDown={event => {
                         if (pressesSubmit(event)) holdUntilReleased(store)
                     }}
                     inert={Boolean(saveBar) && (submitState === 'pending' || refreshing)}
                 >
-                    {title && <h2 className="text-base-content">{title}</h2>}
-                    <OwnResultContext.Provider value={kept}>
-                        <Fragment key={generation}>{children}</Fragment>
-                    </OwnResultContext.Provider>
-                    {autosave && errorRoom === false && (
-                        <ErrorLaidOverHere role="alert" className="text-s text-error">
-                            {generalErrors.at(0)?.message}
-                        </ErrorLaidOverHere>
-                    )}
-                    {autosave && errorRoom !== false && generalErrors.length > 0 && (
-                        <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>
-                    )}
-                    {!autosave && !saveBar && submitButton && ownButton}
+                    {content}
+                    {!saveBar && submitButton && ownButton}
                     {saveBar && <div className="
                         sticky -bottom-1 z-2 flex items-start justify-between gap-3 mt-auto pt-3 pb-1 border-t
                         border-base-300 bg-base-100
@@ -391,14 +405,19 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & Sa
     children?: ReactNode,
 }
 
-/** A form that saves itself has no button to disable, and may lay its error of no field over what is below it. */
+/**
+ * A form that saves itself has no button to disable or to put in a bar, and may lay its error of no
+ * field over what is below it.
+ */
 type SavedBy = {
     /**
      * Saves a second after the last change, and at once when a field is left or the form is taken
-     * away. It is read once, when the form is first rendered.
+     * away. It is read once, when the form is first rendered. It renders no `<form>`, so it may hold
+     * other submitters, and Enter in a field does not save it.
      */
     autosave: true,
     disabled?: undefined,
+    saveBar?: undefined,
     /**
      * False lays the form's own error that belongs to no field over what is below the form, so
      * nothing moves when it comes or goes.

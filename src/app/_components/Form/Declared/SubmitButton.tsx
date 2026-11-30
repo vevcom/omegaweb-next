@@ -19,6 +19,9 @@ export default function SubmitButton({ children, color, className, confirmation 
 }) {
     const submitter = useContext(SubmitterContext)
     if (!submitter) throw new Error('Form.SubmitButton is not inside a submitter.')
+    if (!submitter.rendersForm) {
+        throw new Error('Form.SubmitButton is inside a form that saves itself, which has no submit.')
+    }
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
     const generalErrors = useSyncExternalStore(submitter.subscribe, submitter.generalErrors, submitter.generalErrors)
 

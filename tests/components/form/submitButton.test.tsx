@@ -56,6 +56,17 @@ describe('a placed submit button', () => {
 
         expect(rendered).toMatch(/<button[^>]*type="button"[^>]*data-confirms-submit="true"[^>]*>Slett<\/button>/)
     })
+
+    test('is refused inside a form that saves itself, which renders no form for it to submit', () => {
+        const { CreateSubmitter } = fixtures
+
+        expect(() => renderToStaticMarkup(
+            <CreateSubmitter autosave><Form.SubmitButton>Lagre</Form.SubmitButton></CreateSubmitter>
+        )).toThrow('Form.SubmitButton is inside a form that saves itself')
+        expect(() => renderToStaticMarkup(
+            <CreateSubmitter autosave><Form.UnstyledSubmitButton>↑</Form.UnstyledSubmitButton></CreateSubmitter>
+        )).toThrow('Form.UnstyledSubmitButton is inside a form that saves itself')
+    })
 })
 
 describe('a disabled submitter', () => {
@@ -124,7 +135,7 @@ describe('the unstyled submit button and the parts the shared button shows', () 
 
 function renderedUnder(store: FormStore, part: ReactNode, { disabled = false } = {}) {
     return renderToStaticMarkup(
-        <SubmitterContext.Provider value={submitterStateOf(store, { disabled, submitColor: 'primary' })}>
+        <SubmitterContext.Provider value={submitterStateOf(store, { disabled, submitColor: 'primary', rendersForm: true })}>
             {part}
         </SubmitterContext.Provider>
     ).replace(/\s+/g, ' ').replace(/class=" /g, 'class="').replace(/ "/g, '"')

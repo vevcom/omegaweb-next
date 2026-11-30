@@ -19,6 +19,9 @@ export function UnstyledSubmitButton({
     ...attributes
 }: Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'title' | 'aria-label'> & { children: ReactNode }) {
     const submitter = useSubmitter('Form.UnstyledSubmitButton')
+    if (!submitter.rendersForm) {
+        throw new Error('Form.UnstyledSubmitButton is inside a form that saves itself, which has no submit.')
+    }
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
 
     // Disabled only by the form, since a button disabled while it submits takes the focus from whoever pressed it.
