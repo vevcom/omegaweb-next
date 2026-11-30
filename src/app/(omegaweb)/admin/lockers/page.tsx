@@ -5,7 +5,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import SimpleTable from '@/components/Table/SimpleTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
-import { lockerAuth } from '@/services/lockers/auth'
+import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
@@ -17,7 +17,7 @@ const { page, generateMetadata } = serverPage({
         return lockerLocationOperations.readAll({})
     },
     capabilities: () => ({
-        canCreateLocker: lockerAuth.create,
+        canCreateLocker: { capability: lockerCapabilities.create },
         canCreateLockerLocation: { capability: lockerLocationCapabilities.create },
         canUpdateLockerLocation: { capability: lockerLocationCapabilities.update },
         canDestroyLockerLocation: { capability: lockerLocationCapabilities.destroy },

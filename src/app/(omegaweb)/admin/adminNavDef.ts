@@ -19,7 +19,7 @@ import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
 import { promoAuth } from '@/services/promo/auth'
 import { licenseAuth } from '@/services/licenses/auth'
 import { flairAuth } from '@/services/flairs/auth'
-import { lockerAuth } from '@/services/lockers/auth'
+import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
 import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
@@ -329,8 +329,10 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'lockers',
                 name: 'Skap',
                 href: appHref('/admin/lockers'),
-                authorizers: () => [lockerAuth.create],
-                needsCapabilities: () => [{ capability: lockerLocationCapabilities.create }],
+                needsCapabilities: () => [
+                    { capability: lockerCapabilities.create },
+                    { capability: lockerLocationCapabilities.create },
+                ],
             },
             {
                 key: 'components',

@@ -3,16 +3,14 @@ import CreateLockerReservationForm from './CreateLockerReservationForm'
 import UpdateLockerReservationForm from './UpdateLockerReservationForm'
 import UpdateLockerForm from './UpdateLockerForm'
 import { DeactivateLockerReservationSubmitter } from './lockerReservationSubmitters'
+import { DestroyLockerSubmitter } from '@/app/(omegaweb)/lockers/lockerSubmitters'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
-import Form from '@/components/Form/Form'
 import { lockerOperations } from '@/services/lockers/operations'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
-import { lockerAuth } from '@/services/lockers/auth'
-import { destroyLockerAction } from '@/services/lockers/actions'
 import { groupOperations } from '@/services/groups/operations'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
-import { configureAction } from '@/services/configureAction'
+import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -77,8 +75,8 @@ const { page, generateMetadata } = serverPage({
                 capability: lockerReservationCapabilities.update,
                 authorizerData: reservation ? { userId: reservation.user.id, groupId: null } : null,
             },
-            canUpdateLocker: lockerAuth.update,
-            canDestroyLocker: lockerAuth.destroy,
+            canUpdateLocker: { capability: lockerCapabilities.update },
+            canDestroyLocker: { capability: lockerCapabilities.destroy },
             canDeactivateReservation: {
                 capability: lockerReservationCapabilities.deactivate,
                 authorizerData: reservation ? { userId: reservation.user.id } : null,
@@ -179,12 +177,12 @@ const { page, generateMetadata } = serverPage({
                             {capabilities.canDestroyLocker.authorized && (reservation ? (
                                 <p className="mt-4 text-base-content/80">Skapet er reservert. Frigi det før det slettes.</p>
                             ) : (
-                                <Form
+                                <DestroyLockerSubmitter
+                                    params={{ id: lockerId }}
                                     className="mt-4"
                                     submitText="Slett skapet"
                                     submitColor="error"
-                                    navigateOnSuccess={appHref('/lockers')}
-                                    action={configureAction(destroyLockerAction, { params: { id: lockerId } })}
+                                    navigateWith={appHref('/lockers')}
                                     confirmation={{
                                         confirm: true,
                                         text: `Er du sikker på at du vil slette skap ${lockerId}? ` +

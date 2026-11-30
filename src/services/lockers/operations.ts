@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { lockerReservationIncluder } from './constants'
-import { lockersSchemas } from './schemas'
-import { lockerAuth } from './auth'
+import { lockerContract } from './contract'
 import { lockerReservationOperations } from './reservations/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
@@ -15,9 +14,7 @@ export const lockerOperations = {
      *
      * @returns The newly created locker object.
      */
-    create: defineOperation({
-        authorizer: () => lockerAuth.create,
-        dataSchema: lockersSchemas.data.create,
+    create: defineOperation(lockerContract.create, {
         operation: async ({ prisma, data }) => await prisma.locker.create({
             data,
         })
@@ -30,9 +27,7 @@ export const lockerOperations = {
      *
      * @returns The locker object.
      */
-    read: defineOperation({
-        authorizer: () => lockerAuth.read,
-        paramsSchema: lockersSchemas.params.read,
+    read: defineOperation(lockerContract.read, {
         operation: async ({ prisma, params: { id } }) => {
             await lockerReservationOperations.deactivateExpiredReservations.internalCall({
                 prisma,
@@ -55,9 +50,7 @@ export const lockerOperations = {
      *
      * @returns A list of locker objects.
      */
-    readPage: defineOperation({
-        authorizer: () => lockerAuth.readPage,
-        paramsSchema: lockersSchemas.params.readPage,
+    readPage: defineOperation(lockerContract.readPage, {
         operation: async ({ prisma, params }) => {
             await lockerReservationOperations.deactivateExpiredReservations.internalCall({ prisma, params: {} })
 
@@ -80,10 +73,7 @@ export const lockerOperations = {
      *
      * @returns The updated locker object.
      */
-    update: defineOperation({
-        authorizer: () => lockerAuth.update,
-        paramsSchema: lockersSchemas.params.update,
-        dataSchema: lockersSchemas.data.update,
+    update: defineOperation(lockerContract.update, {
         operation: async ({ prisma, params, data }) => prisma.locker.update({
             where: {
                 id: params.id,
@@ -101,9 +91,7 @@ export const lockerOperations = {
      *
      * @param id - The locker to delete.
      */
-    destroy: defineOperation({
-        authorizer: () => lockerAuth.destroy,
-        paramsSchema: lockersSchemas.params.destroy,
+    destroy: defineOperation(lockerContract.destroy, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             await lockerReservationOperations.deactivateExpiredReservations.internalCall({

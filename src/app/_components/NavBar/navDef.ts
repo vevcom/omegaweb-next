@@ -20,8 +20,8 @@ import { cabinArticleAuth } from '@/services/cabin/article/auth'
 import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
 import { userAuth } from '@/services/users/auth'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
+import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
-import { lockerAuth } from '@/services/lockers/auth'
 import { shopAuth } from '@/services/shop/shop/auth'
 import { adminNavItemHref } from '@/components/NavBar/adminNavItemHref'
 import { Require } from '@/auth/authorizer/Require'
@@ -154,7 +154,7 @@ export const navDef = defineNavDef([
         name: 'Skap',
         href: appHref('/lockers'),
         icon: faLock,
-        authorizers: () => [lockerAuth.readPage],
+        needsCapabilities: () => [{ capability: lockerCapabilities.readPage }],
     },
     {
         key: 'images',
