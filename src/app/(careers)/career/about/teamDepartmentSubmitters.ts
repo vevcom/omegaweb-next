@@ -10,6 +10,10 @@ export const { Submitter: UpdateTeamDepartmentSubmitter, Field: UpdateTeamDepart
     capability: careersTeamCapabilities.updateDepartment,
 })
 
+export const { Submitter: MoveTeamDepartmentSubmitter, Field: MoveTeamDepartmentField } = Form.Submitter({
+    capability: careersTeamCapabilities.moveDepartment,
+})
+
 export const { Submitter: DestroyTeamDepartmentSubmitter } = Form.Submitter({
     capability: careersTeamCapabilities.destroyDepartment,
 })

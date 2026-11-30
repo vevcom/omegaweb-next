@@ -111,13 +111,13 @@ function MoveButton({ personId, direction, disabled, label, icon }: {
             disabled={disabled}
             submitButton={false}
             refreshOnSuccess
-            className="flex w-auto!"
+            className="flex flex-col w-auto!"
         >
             <MoveTeamPersonField kind="hidden" name="direction" label="Retning" />
             <Form.UnstyledSubmitButton className={controlClassName} aria-label={label}>
                 <FontAwesomeIcon icon={icon} />
             </Form.UnstyledSubmitButton>
-            <Form.SubmitError className="absolute top-full left-0 mt-1 w-max text-s" />
+            <Form.SubmitError errorRoom={false} />
         </MoveTeamPersonSubmitter>
     )
 }
