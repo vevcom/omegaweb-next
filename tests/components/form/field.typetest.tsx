@@ -38,6 +38,10 @@ const contract = defineContract('contract', {
             seats: z.number(),
             type: z.enum(['OPEN', 'CLOSED']),
             hostIds: z.array(z.number()),
+            tagIds: z.number().array(),
+            audiences: z.enum(['STUDENTS', 'ALUMNI']).array(),
+            openDays: z.date().array(),
+            flags: z.boolean().array(),
         }),
         authorizer: Require.nothing(),
     },
@@ -86,6 +90,9 @@ export const takenByTheKindsOfValues = <EventSubmitter defaultValues={{ start: n
     <EventField kind="select" name="type" label="Type" options={[{ value: 'OPEN', label: 'Åpen' }]} />
     <EventField kind="select" name="name" label="Navn" options={[{ value: 'Bedpres', label: 'Bedpres' }]} />
     <EventField kind="order" name="hostIds" label="Verter" renderItem={id => id} />
+    <EventField kind="choices" name="tagIds" label="Tagger" options={[{ value: 3, label: <b>Bedpres</b> }]} />
+    {/* Choices fit a list of words too. */}
+    <EventField kind="choices" name="audiences" label="Publikum" options={[{ value: 'ALUMNI', label: 'Alumni' }]} />
 </EventSubmitter>
 
 // A form with no fields.
@@ -151,6 +158,16 @@ export const refusedByTheKindsOfValues = <>
     <EventField kind="select" name="hostId" label="Vert" options={[{ value: '3', label: 'Vevcom' }]} />
     {/* @ts-expect-error A select with no options. */}
     <EventField kind="select" name="hostId" label="Vert" />
+    {/* @ts-expect-error Choices on a key that takes one word and not a list. */}
+    <EventField kind="choices" name="type" label="Type" options={[{ value: 'OPEN', label: 'Åpen' }]} />
+    {/* @ts-expect-error A choice the key does not take: the schema takes a list of two words there. */}
+    <EventField kind="choices" name="audiences" label="Publikum" options={[{ value: 'STAFF', label: 'Ansatte' }]} />
+    {/* @ts-expect-error A word for a key that takes a list of numbers. */}
+    <EventField kind="choices" name="tagIds" label="Tagger" options={[{ value: '3', label: 'Bedpres' }]} />
+    {/* @ts-expect-error Choices on a list of dates, even with no options: a box writes words or numbers. */}
+    <EventField kind="choices" name="openDays" label="Åpne dager" options={[]} />
+    {/* @ts-expect-error Choices on a list of yes and no, even with no options. */}
+    <EventField kind="choices" name="flags" label="Flagg" options={[]} />
     {/* @ts-expect-error A prop of another kind: a boolean field has no time. */}
     <EventField kind="boolean" name="published" label="Publisert" includeTime />
     {/* @ts-expect-error A default value of the wrong type: the schema takes a date there. */}

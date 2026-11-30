@@ -2,20 +2,23 @@
 import { defineKind } from './kind'
 import Checkbox from '@/components/UI/Checkbox'
 import Slider from '@/components/UI/Slider'
+import type { FieldBinding } from './kind'
 
-export const booleanKind = defineKind<{ writes: boolean, props: { slider?: boolean } }>(
-    false,
-    ({ label, field, slider }) => (slider
-        ? <Slider
-            label={label}
-            checked={field.value === true}
-            onChange={event => field.set(event.target.checked)}
-            onBlur={field.leave}
-        />
-        : <Checkbox
-            label={label}
-            checked={field.value === true}
-            onChange={event => field.set(event.target.checked)}
-            onBlur={field.leave}
-        />),
-)
+/**
+ * A box, or a slider. A tick is a whole edit, so it leaves the field, and a form that saves itself
+ * saves it at once.
+ */
+export const booleanKind = defineKind<{ writes: boolean, props: { slider?: boolean } }>(false, BooleanInput)
+
+function BooleanInput({ label, field, slider }: { label: string, field: FieldBinding<boolean>, slider?: boolean }) {
+    const input = {
+        label,
+        checked: field.value === true,
+        onChange: (event: { target: { checked: boolean } }) => {
+            field.set(event.target.checked)
+            field.leave()
+        },
+        onBlur: field.leave,
+    }
+    return slider ? <Slider {...input} /> : <Checkbox {...input} />
+}

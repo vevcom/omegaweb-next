@@ -15,6 +15,8 @@ import { z } from 'zod'
 import type { FormStore, FormValues } from '@/components/Form/Declared/formStore'
 import type { ErrorMessage } from '@/services/error'
 import type { PropTypes as SelectPropTypes } from '@/components/UI/Select'
+import type Checkbox from '@/components/UI/Checkbox'
+import type Slider from '@/components/UI/Slider'
 import type { JSONContent } from '@tiptap/react'
 import type React from 'react'
 import type { ComponentType, FunctionComponent, ReactElement, ReactNode } from 'react'
@@ -48,6 +50,8 @@ type EditableTextProps = {
     onInput?: (text: string) => void,
     onEnter?: (event: { currentTarget: { closest: (selector: string) => { requestSubmit: () => void } | null } }) => void,
 }
+/** What the tests read of a box, with a change typed as what the kinds read of it. */
+type HandedBox = { checked?: boolean, disabled?: boolean, onChange?: (event: { target: { checked: boolean } }) => void }
 
 let mockSelect: SelectPropTypes<string> | undefined
 let mockEditableText: EditableTextProps | undefined
@@ -56,6 +60,8 @@ let mockFileInput: FileInputProps | undefined
 let mockEditor: EditorOptions | undefined
 let mockReorderableList: ReorderableListProps | undefined
 let mockHooks: Hooks | undefined
+let mockCheckboxes: HandedBox[] = []
+let mockSlider: HandedBox | undefined
 
 // A render on the server keeps no state between renders and runs no effect, so the file kind is rendered by
 // `renderedAsInPage`, whose hooks stand in for React's while it renders.
@@ -99,6 +105,27 @@ jest.mock('../../../src/app/_components/EditableTextField/EditableTextField', ()
         return props.children
     },
 }))
+// A box's change event needs a DOM too, so each box hands over its props and is rendered as it is.
+jest.mock('../../../src/app/_components/UI/Checkbox', () => {
+    const actual = jest.requireActual<{ default: typeof Checkbox }>('../../../src/app/_components/UI/Checkbox')
+    return {
+        __esModule: true,
+        default: (props: HandedBox) => {
+            mockCheckboxes.push(props)
+            return actual.default(props)
+        },
+    }
+})
+jest.mock('../../../src/app/_components/UI/Slider', () => {
+    const actual = jest.requireActual<{ default: typeof Slider }>('../../../src/app/_components/UI/Slider')
+    return {
+        __esModule: true,
+        default: (props: HandedBox & { label: string }) => {
+            mockSlider = props
+            return actual.default(props)
+        },
+    }
+})
 // The editor needs a DOM too, so it is replaced by one that hands over what it is made with.
 jest.mock('@tiptap/react', () => ({
     useEditor: (options: EditorOptions) => {
@@ -147,6 +174,31 @@ describe('the boolean kind', () => {
         expect(renderedBoolean(false)).not.toContain('checked=""')
         expect(renderedBoolean(undefined)).not.toContain('checked=""')
     })
+
+    test('in a form that saves itself, saves a tick at once and not a second after it, as a box and as a slider', () => {
+        expect(savedOfTick(false)).toEqual([[{ visible: true }]])
+        expect(savedOfTick(true)).toEqual([[{ visible: true }]])
+    })
+
+    function savedOfTick(slider: boolean) {
+        const OwnStoreContext = createContext<FormStore | null>(null)
+        const Field = makeField(OwnStoreContext, kinds)
+        const save = jest.fn<(values: FormValues) => Promise<ErrorMessage[]>>(() => Promise.resolve([]))
+        const store = createFormStore(() => [], { visible: false }, { delayMs: 1000, save })
+
+        mockCheckboxes = []
+        mockSlider = undefined
+        renderToStaticMarkup(
+            <OwnStoreContext.Provider value={store}>
+                <Field kind="boolean" name="visible" label="Synlig" slider={slider} />
+            </OwnStoreContext.Provider>
+        )
+        // A render on the server runs no effect, so the field is mounted as its effect would.
+        store.mount('visible', kinds.boolean.emptyValue)
+        const input = slider ? mockSlider : mockCheckboxes[0]
+        input?.onChange?.({ target: { checked: true } })
+        return save.mock.calls
+    }
 })
 
 describe('the select kind', () => {
@@ -358,6 +410,36 @@ describe('the file kind', () => {
             }
             rendering = false
         }
+    }
+})
+
+describe('the choices kind', () => {
+    const options = [
+        { value: 'OMBUL_USE', label: 'Les ombul' },
+        { value: 'JOBAD_USE', label: 'Les jobbannonser' },
+        { value: 'USERS_ADMIN', label: 'Brukeradministrator', disabled: true },
+    ]
+
+    test('ticks the words it holds', () => {
+        expect(renderChoices(['JOBAD_USE'], jest.fn()).match(/checked=""/g)).toHaveLength(1)
+        expect(mockCheckboxes.map(box => box.checked)).toEqual([false, true, false])
+        expect(mockCheckboxes.map(box => box.disabled)).toEqual([undefined, undefined, true])
+    })
+
+    test('writes the words ticked, keeping the others it holds', () => {
+        const set = jest.fn<(value: (string | number)[] | undefined) => void>()
+        renderChoices(['JOBAD_USE'], set)
+
+        mockCheckboxes[0].onChange?.({ target: { checked: true } })
+        mockCheckboxes[1].onChange?.({ target: { checked: false } })
+        expect(set.mock.calls).toEqual([[['JOBAD_USE', 'OMBUL_USE']], [[]]])
+    })
+
+    function renderChoices(value: unknown, set: (value: (string | number)[] | undefined) => void) {
+        mockCheckboxes = []
+        return renderToStaticMarkup(
+            <kinds.choices.Component label="Tilganger" field={binding(value, set)} options={options} />
+        )
     }
 })
 
