@@ -15,7 +15,6 @@ import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventVariantOperations } from '@/services/events/variants/operations'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
-import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { activeMembersOf } from 'tests/utils'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { NotificationMethods } from '@/services/notifications/types'
@@ -305,12 +304,13 @@ describe('subscriptions resolve through the channels above', () => {
 
     beforeAll(async () => {
         const rootId = await readRootChannelId()
+        const noWeekly = { email: true, emailWeekly: false, push: true }
         const child = await manualNotificationChannelOperations.create({
             data: {
                 name: 'test-inherit-child',
                 description: '',
                 parentId: rootId,
-                availableMethods: { email: true, emailWeekly: false, push: true },
+                availableMethods: noWeekly,
             },
             bypassAuth: true,
         })
@@ -319,7 +319,7 @@ describe('subscriptions resolve through the channels above', () => {
                 name: 'test-inherit-grandchild',
                 description: '',
                 parentId: child.id,
-                availableMethods: allNotificationMethodsOn,
+                availableMethods: noWeekly,
             },
             bypassAuth: true,
         })

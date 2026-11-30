@@ -1,12 +1,24 @@
 import { notificationMethodsArray } from '@/services/notifications/constants'
-import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
+import type {
+    ExpandedNotificationChannel,
+    NotificationMethodGeneral,
+    NotificationMethods,
+} from '@/services/notifications/types'
 
 /** Whether every method on in `methods` is on in `availableMethods` too. */
 export function validateMethods(
     availableMethods: NotificationMethodGeneral,
     methods: NotificationMethodGeneral
 ): boolean {
-    return notificationMethodsArray.every(method => availableMethods[method] || !methods[method])
+    return methodsNotAvailable(availableMethods, methods).length === 0
+}
+
+/** The methods on in `methods` that are off in `availableMethods`. */
+export function methodsNotAvailable(
+    availableMethods: NotificationMethodGeneral,
+    methods: NotificationMethodGeneral
+): NotificationMethods[] {
+    return notificationMethodsArray.filter(method => methods[method] && !availableMethods[method])
 }
 
 export function methodsAreEqual(lhs: NotificationMethodGeneral, rhs: NotificationMethodGeneral): boolean {
