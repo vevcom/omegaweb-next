@@ -69,17 +69,20 @@ export default function ChannelSettings({
                 </div>
 
                 <div className="flex flex-row flex-wrap">
-                    {/* A method the parent does not offer cannot be picked. */}
-                    <UpdateNotificationChannelValues of={['parentId']}>
-                        {([parentId]) => <UpdateNotificationChannelField
-                            kind="methods"
-                            name="availableMethods"
-                            label="Tilgjengelige metoder"
-                            editable={
-                                channels.find(channel => channel.id === parentId)?.availableMethods
-                                    ?? allNotificationMethodsOn
-                            }
-                        />}
+                    {/* A method the parent does not offer cannot be picked, but one saved under it is kept. */}
+                    <UpdateNotificationChannelValues of={['parentId', 'availableMethods']} saved>
+                        {([savedParentId, savedMethods]) => <UpdateNotificationChannelValues of={['parentId']}>
+                            {([parentId]) => <UpdateNotificationChannelField
+                                kind="methods"
+                                name="availableMethods"
+                                label="Tilgjengelige metoder"
+                                editable={
+                                    channels.find(channel => channel.id === parentId)?.availableMethods
+                                        ?? allNotificationMethodsOn
+                                }
+                                kept={parentId === savedParentId ? savedMethods : undefined}
+                            />}
+                        </UpdateNotificationChannelValues>}
                     </UpdateNotificationChannelValues>
                 </div>
             </UpdateNotificationChannelSubmitter>

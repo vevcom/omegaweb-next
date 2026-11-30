@@ -298,6 +298,19 @@ describe('a manual channel offers only what its parent offers', () => {
             .resolves.toMatchObject({ parentId: manualParent.id, availableMethods: emailOnly })
     })
 
+    test('a channel saved offering more than its parent, with a manual child offering the extra, is renamed', async () => {
+        const parent = await create('test-rule-email-only', (await readRoot()).id, emailOnly)
+        const channel = await create('test-rule-old-middle', parent.id, emailOnly)
+        const saved = { email: true, emailWeekly: false, push: true }
+        await savedBeforeTheRule(channel, saved)
+        const child = await create('test-rule-old-child-push', channel.id, { email: false, emailWeekly: false, push: true })
+
+        await expect(update(channel, { name: 'test-rule-old-middle-renamed', availableMethods: saved }))
+            .resolves.toMatchObject({ name: 'test-rule-old-middle-renamed', parentId: parent.id, availableMethods: saved })
+        await expect(update(channel, { availableMethods: emailOnly }))
+            .rejects.toEqual(refusedNaming(`«${child.name}» \\(push-varsel\\)`))
+    })
+
     test("a special channel and an event's take their methods from config, under no such rule", async () => {
         const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
         await prisma.notificationMethod.update({ where: { id: special.availableMethodsId }, data: allNotificationMethodsOn })
