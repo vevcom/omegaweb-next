@@ -1,10 +1,8 @@
 'use client'
-import { useCreateApiKeyResult } from './apiKeySubmitters'
-import { PopUpContext } from '@/contexts/PopUp'
-import { useContext, useEffect, useState } from 'react'
+import { CreateApiKeyResult } from './apiKeySubmitters'
+import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCopy } from '@fortawesome/free-solid-svg-icons'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Color = 'red' | 'green' | null
 
@@ -13,25 +11,18 @@ const copySuccessColorClass = {
     green: 'text-success',
 }
 
-/**
- * The key the create form around it was given, which is shown this once, beside the form. The pop-up closes
- * 20 seconds after.
- */
-export default function ShownApiKey({ popUpKey }: { popUpKey: PopUpKeyType }) {
-    const apiKeyToShow = useCreateApiKeyResult()?.key
+/** The key the create form around it was given, which is shown this once, beside the form. */
+export default function ShownApiKey() {
+    return <CreateApiKeyResult>
+        {created => <ApiKey apiKeyToShow={created?.key} />}
+    </CreateApiKeyResult>
+}
+
+function ApiKey({ apiKeyToShow }: { apiKeyToShow: string | undefined }) {
     const [copySuccess, setCopySuccess_] = useState<{
         color: Color
         message: string | null
     }>({ color: null, message: null })
-    const removePopUp = useContext(PopUpContext)?.remove
-
-    useEffect(() => {
-        if (!apiKeyToShow) return undefined
-        const timer = setTimeout(() => {
-            removePopUp?.(popUpKey)
-        }, 20_000)
-        return () => clearTimeout(timer)
-    }, [apiKeyToShow, removePopUp, popUpKey])
 
     const setCopySuccess = (message: string | null, color: Color) => {
         setCopySuccess_({

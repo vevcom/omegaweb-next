@@ -8,7 +8,7 @@ import type { AppHref } from '@/lib/sites/href'
 export const {
     Submitter: CreateApiKeySubmitter,
     Field: CreateApiKeyField,
-    useResult: useCreateApiKeyResult,
+    Result: CreateApiKeyResult,
 } = Form.Submitter({
     capability: apiKeyCapabilities.create,
 })

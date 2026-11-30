@@ -29,7 +29,7 @@ const audienceRequirements = implementVisibilityComponents({
 export const {
     Submitter: CreateNotificationSubSubmitter,
     Field: CreateNotificationField,
-    useResult: useCreateNotificationResult,
+    Result: CreateNotificationResult,
 } = Form.SubSubmitter({
     subContract: notificationChannelContract.createNotification,
     kinds: {
@@ -113,13 +113,12 @@ export default function CreateNotificationForm({
             </table>
         </Form.Text>
         <Form.SubmitButton>Send varsel</Form.SubmitButton>
-        <Sent />
+        <CreateNotificationResult>
+            {sent => sent !== undefined && <p>
+                Varslingen er lagt til i køen. Det kan ta ganske lang tid før alle får varselet.
+            </p>}
+        </CreateNotificationResult>
     </CreateNotificationSubSubmitter>
-}
-
-function Sent() {
-    if (useCreateNotificationResult() === undefined) return null
-    return <p>Varslingen er lagt til i køen. Det kan ta ganske lang tid før alle får varselet.</p>
 }
 
 function requirementsOf(audience: unknown) {

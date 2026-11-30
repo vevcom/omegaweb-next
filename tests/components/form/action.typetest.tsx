@@ -79,21 +79,32 @@ export function Refused() {
     })
 }
 
-export const { Submitter: CreateSubmitter, useResult: useCreateResult } = Form.Submitter({ capability: capabilities.create })
+export const { Submitter: CreateSubmitter, Result: CreateResult } = Form.Submitter({ capability: capabilities.create })
 
 const noteContract = defineSubContract('actionTestNote', { update: { data: z.object({ text: z.string() }) } })
-export const { Submitter: NoteSubSubmitter, useResult: useNoteResult } = Form.SubSubmitter({
+export const { Submitter: NoteSubSubmitter, Result: NoteResult } = Form.SubSubmitter({
     subContract: noteContract.update,
 })
 
 export function ShownKey() {
-    // What the action gave is typed by the capability, and undefined before a submit has succeeded.
-    const key: string | undefined = useCreateResult()?.key
-    // @ts-expect-error A key the action's result lacks.
-    void useCreateResult()?.id
-    // @ts-expect-error It may be undefined, before a submit has succeeded.
-    void useCreateResult().key
-    // @ts-expect-error This entry does not say what its operation returns, so the sub-submitter's is unknown.
-    void useNoteResult().text
-    return key
+    return <>
+        <CreateResult>
+            {created => {
+                // What the action gave is typed by the capability, and undefined before a submit has succeeded.
+                const key: string | undefined = created?.key
+                // @ts-expect-error A key the action's result lacks.
+                void created?.id
+                // @ts-expect-error It may be undefined, before a submit has succeeded.
+                void created.key
+                return key
+            }}
+        </CreateResult>
+        <NoteResult>
+            {note => {
+                // @ts-expect-error This entry does not say what its operation returns, so the sub-submitter's is unknown.
+                void note.text
+                return null
+            }}
+        </NoteResult>
+    </>
 }

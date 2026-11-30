@@ -18,7 +18,7 @@ beforeAll(async () => {
     fixtures = await loadingFixtures
 })
 
-describe('the result hook of a submitter', () => {
+describe('what a submitter\'s action gave, shown by its result', () => {
     test('gives undefined inside its form before any submit', () => {
         const { CreateSubmitter, ResultReader } = fixtures
         const rendered = renderToStaticMarkup(
@@ -31,7 +31,7 @@ describe('the result hook of a submitter', () => {
 
     test('throws outside its form', () => {
         const { ResultReader } = fixtures
-        expect(() => renderToStaticMarkup(<ResultReader />)).toThrow('is used outside that form')
+        expect(() => renderToStaticMarkup(<ResultReader />)).toThrow('is read outside that form')
     })
 
     test('throws under another submitter\'s form', () => {
@@ -40,6 +40,16 @@ describe('the result hook of a submitter', () => {
             <RenameSubmitter>
                 <ResultReader />
             </RenameSubmitter>
-        )).toThrow('is used outside that form')
+        )).toThrow('is read outside that form')
     })
+})
+
+test('the hook, kept for the sign-in after a chosen password, reads the same: nothing before any submit', () => {
+    const { CreateSubmitter, HookReader } = fixtures
+    const rendered = renderToStaticMarkup(
+        <CreateSubmitter>
+            <HookReader />
+        </CreateSubmitter>
+    )
+    expect(rendered).toContain('nothing yet')
 })

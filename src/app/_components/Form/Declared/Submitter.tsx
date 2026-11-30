@@ -50,9 +50,9 @@ const AUTOSAVE_DELAY = 1000
  * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
  * that is where the schema of the capability can be imported, and gives an object of the submitter,
  * `Submitter`, its field, `Field`, what it shows by the value of a field, `Show`, its list, `List`,
- * what renders by some of its values, `Values`, and the hook that reads what its action gave for the
- * last submit that succeeded, typed by the action, `useResult`. The submitter
- * is rendered around the fields: it holds the values, checks them with the schema of the
+ * what renders by some of its values, `Values`, what renders by what its action gave for the last
+ * submit that succeeded, typed by the action, `Result`, and the hook that reads it, `useResult`. The
+ * submitter is rendered around the fields: it holds the values, checks them with the schema of the
  * capability and submits them to its action. It renders nothing for a user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
  * it, the submitter is a button that calls the action. With `autosave` it has no button, saves
@@ -151,6 +151,7 @@ export function makeForm<
         Show: makeShow(OwnStoreContext),
         List: makeList(OwnStoreContext),
         Values,
+        Result,
         useResult,
     }
 
@@ -162,6 +163,7 @@ export function makeForm<
             confirmation,
             refreshOnSuccess,
             closePopUpOnSuccess,
+            closePopUpDelayMs = POP_UP_CLOSE_TIME,
             defaultValues,
             autosave,
             disabled,
@@ -210,6 +212,7 @@ export function makeForm<
         const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
         // What is still to happen after a save belongs to this form, and a pop-up may be opened again before it has.
         const refreshOwed = useRef(false)
+        const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
         useEffect(() => {
             const pending = timers.current
             return () => {
@@ -253,11 +256,14 @@ export function makeForm<
                 // A refresh may take the form away, and with it the check mark and the focus, so in a
                 // pop-up it waits for the close. It is no longer owed by then, so the unmount adds none.
                 refreshOwed.current = Boolean(refreshOnSuccess)
-                timers.current.add(setTimeout(() => {
+                // A success before the pop-up has closed gives it the whole delay again.
+                clearTimeout(closing.current)
+                closing.current = setTimeout(() => {
                     refreshOwed.current = false
                     refreshIfAsked()
                     popUp?.remove(closePopUpOnSuccess)
-                }, POP_UP_CLOSE_TIME))
+                }, closePopUpDelayMs)
+                timers.current.add(closing.current)
             }
             const { navigateWith } = props
             const navigateTo = navigateOnSuccess && navigateWith !== undefined
@@ -342,9 +348,13 @@ export function makeForm<
         )
     }
 
+    function Result({ children }: { children: (result: Result | undefined) => ReactNode }) {
+        return children(useResult())
+    }
+
     function useResult(): Result | undefined {
         const shown = useContext(OwnResultContext)
-        if (!shown) throw new Error('The hook that reads what a form\'s action gave is used outside that form.')
+        if (!shown) throw new Error('What a form\'s action gave is read outside that form.')
         return shown.result
     }
 }
@@ -367,6 +377,12 @@ type SoftCheckedCapability<Data, SoftInput> =
         ? [Pick<Data, keyof SoftInput & keyof Data>] extends [SoftInput] ? unknown : never
         : never)
 
+/**
+ * What a function of what the action gave for the last submit of its form that succeeded renders,
+ * given undefined before one has. It is for showing what came back, and runs no effect on it.
+ */
+export type ResultShownOf<Result> = (props: { children: (result: Result | undefined) => ReactNode }) => ReactNode
+
 /** Reads what the action gave for the last submit of its form that succeeded, undefined before one has. */
 export type UseResultOf<Result> = () => Result | undefined
 
@@ -376,6 +392,7 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
     Show: ShowOf<Data>,
     List: ListOf<Data>,
     Values: ValuesOf<Data>,
+    Result: ResultShownOf<Result>,
     useResult: UseResultOf<Result>,
 }
 
@@ -389,6 +406,8 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & Sa
     confirmation?: Confirmation,
     refreshOnSuccess?: boolean,
     closePopUpOnSuccess?: PopUpKeyType,
+    /** How long after a success the pop-up of `closePopUpOnSuccess` closes, two seconds when left out. */
+    closePopUpDelayMs?: number,
     /**
      * What the fields start as. Given again with other values, such as by a page refreshed after a
      * save, they are taken when nothing is unsaved, and are otherwise what discard puts back.

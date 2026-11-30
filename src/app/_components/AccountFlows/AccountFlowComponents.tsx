@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 export const {
     Submitter: SendResetPasswordEmailSubSubmitter,
     Field: SendResetPasswordEmailField,
-    useResult: useSentTo,
+    Result: SendResetPasswordEmailResult,
 } = Form.SubSubmitter({
     subContract: accountFlowsContract.sendResetPasswordEmail,
 })
@@ -28,7 +28,7 @@ export const {
     navigateOnSuccess: (saved, after: AppHref | null) => after,
 })
 
-export const { Submitter: VerifyEmailSubSubmitter, useResult: useVerifiedAccount } = Form.SubSubmitter({
+export const { Submitter: VerifyEmailSubSubmitter, Result: VerifyEmailResult } = Form.SubSubmitter({
     subContract: accountFlowsContract.verifyEmail,
 })
 
@@ -54,7 +54,11 @@ export function implementAccountFlowComponents<Mount extends object = object>({
             <SendResetPasswordEmailSubSubmitter params={{ site: site(mount) }} title="Glemt passord" submitButton={false}>
                 <SendResetPasswordEmailField kind="string" name="email" label="E-post" />
                 <Form.SubmitButton>Send e-post</Form.SubmitButton>
-                <SentTo />
+                <SendResetPasswordEmailResult>
+                    {email => <p>{email === undefined ? '' : `
+                        Hvis e-posten finnes i databasen, har vi sendt en e-post til ${email} med instruksjoner for
+                        å nullstille passordet. Det kan ta noen minutter før den kommer fram.`}</p>}
+                </SendResetPasswordEmailResult>
             </SendResetPasswordEmailSubSubmitter>
         </SendResetPasswordEmailSubmitter>
     }
@@ -83,26 +87,21 @@ export function implementAccountFlowComponents<Mount extends object = object>({
         </ResetPasswordSubmitter>
     }
 
+    /** The form until the email is verified, and then what the kind shows of the account, in its place. */
     function VerifyEmail(props: { token: string } & Mount) {
         return <VerifyEmailSubmitter>
             <VerifyEmailSubSubmitter params={{ token: props.token }} submitButton={false}>
-                <VerifyOrVerified {...props} />
+                <VerifyEmailResult>
+                    {account => (account === undefined
+                        ? <>
+                            <h2 className="text-base-content">Bekreft e-postadressen din</h2>
+                            <Form.SubmitButton>Bekreft</Form.SubmitButton>
+                        </>
+                        : <EmailVerified {...props} account={account} />
+                    )}
+                </VerifyEmailResult>
             </VerifyEmailSubSubmitter>
         </VerifyEmailSubmitter>
-    }
-
-    /** The form until the email is verified, and then what the kind shows of the account, in its place. */
-    function VerifyOrVerified(props: { token: string } & Mount) {
-        const account = useVerifiedAccount()
-
-        if (account === undefined) {
-            return <>
-                <h2 className="text-base-content">Bekreft e-postadressen din</h2>
-                <Form.SubmitButton>Bekreft</Form.SubmitButton>
-            </>
-        }
-
-        return <EmailVerified {...props} account={account} />
     }
 
     return { SendResetPasswordEmailForm, ResetPasswordForm, VerifyEmail } as const
@@ -131,14 +130,6 @@ type SignInAfterPasswordChosen = {
     signedIn: AppHref,
     /** Also where to go when the link carries no email to sign in with. */
     signInFailed: AppHref,
-}
-
-function SentTo() {
-    const email = useSentTo()
-
-    return <p>{email === undefined ? '' : `
-        Hvis e-posten finnes i databasen, har vi sendt en e-post til ${email} med instruksjoner for
-        å nullstille passordet. Det kan ta noen minutter før den kommer fram.`}</p>
 }
 
 /** Once the password is saved, signs in with the link's email and the password saved, and loads where that leads. */

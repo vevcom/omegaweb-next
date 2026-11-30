@@ -48,8 +48,8 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
 
 // The result under a sub-submitter is what its entry says.
 
-export const { Submitter: TagSubSubmitter, useResult: useTagResult } = Form.SubSubmitter({ subContract: tagContract.create })
-export const { Submitter: RenameTagSubSubmitter, useResult: useRenamedTagResult } = Form.SubSubmitter({
+export const { Submitter: TagSubSubmitter, Result: TagResult } = Form.SubSubmitter({ subContract: tagContract.create })
+export const { Submitter: RenameTagSubSubmitter, Result: RenamedTagResult } = Form.SubSubmitter({
     subContract: tagContract.rename,
 })
 export const OwnerTagSubmitter = TagSubSubmitter.implement(ownerCapabilities.tag)
@@ -62,12 +62,23 @@ declare const givingAString: Omit<typeof ownerCapabilities.tag, 'action'> & {
 export const MisgivingTagSubmitter = TagSubSubmitter.implement(givingAString)
 
 export function ShownTag() {
-    const tag: { id: number, name: string } | undefined = useTagResult()
-    // @ts-expect-error What the operation gives beyond what its entry says is not read.
-    void useTagResult()?.createdAt
-    // @ts-expect-error It may be undefined, before a submit has succeeded.
-    void useTagResult().id
-    // @ts-expect-error A result read where the entry says nothing of it.
-    void useRenamedTagResult()?.length
-    return tag?.name
+    return <>
+        <TagResult>
+            {created => {
+                const tag: { id: number, name: string } | undefined = created
+                // @ts-expect-error What the operation gives beyond what its entry says is not read.
+                void created?.createdAt
+                // @ts-expect-error It may be undefined, before a submit has succeeded.
+                void created.id
+                return tag?.name
+            }}
+        </TagResult>
+        <RenamedTagResult>
+            {renamed => {
+                // @ts-expect-error A result read where the entry says nothing of it.
+                void renamed?.length
+                return null
+            }}
+        </RenamedTagResult>
+    </>
 }
