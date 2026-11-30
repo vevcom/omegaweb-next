@@ -1,12 +1,11 @@
 import '@ow-server-only'
-import { promoImagesImagePanelAuth } from './auth'
+import { promoContract } from './contract'
 import { implementSpecialCollection } from '@/services/images/subservice/special/implement'
 import { allowedExtensions } from '@/services/images/subservice/constants'
 
-export const promoImageCollection = implementSpecialCollection({
+export const promoImageCollection = implementSpecialCollection(promoContract.imageCollection, {
     special: 'PROMOIMAGES',
     allowedExtensions,
-    imagePanelAuth: promoImagesImagePanelAuth,
     config: {
         name: 'Promobilder',
         description: 'Bakgrunnsbilder til promoene på forsiden. Hvert bilde tilhører nøyaktig én promo.',

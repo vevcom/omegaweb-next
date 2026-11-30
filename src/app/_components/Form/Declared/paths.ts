@@ -30,6 +30,13 @@ export function samePathValue(one: unknown, other: unknown): boolean {
     return Object.is(one, other)
 }
 
+/** The paths at which the values hold a file. */
+export function pathsOfFiles(values: unknown, path?: string): string[] {
+    if (values instanceof File) return path === undefined ? [] : [path]
+    if (!isContainer(values) || values instanceof Date) return []
+    return Object.entries(values).flatMap(([key, held]) => pathsOfFiles(held, path === undefined ? key : `${path}.${key}`))
+}
+
 function withRest(held: unknown, rest: string[], value: unknown): unknown {
     const [key, ...further] = rest
     const inner = isContainer(held) ? held[key] : undefined

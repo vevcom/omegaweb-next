@@ -28,11 +28,6 @@ export const readStandardImagesCollectionAction =
 export const readImagesPageInStandardImagesCollectionAction =
     makeAction(specialImagePanelOperations.STANDARDIMAGES.readPageOfImagesInCollection)
 
-export const readPromoImagesCollectionAction =
-    makeAction(specialImagePanelOperations.PROMOIMAGES.readCollection)
-export const readImagesPageInPromoImagesCollectionAction =
-    makeAction(specialImagePanelOperations.PROMOIMAGES.readPageOfImagesInCollection)
-
 export const readCareerTeamImagesCollectionAction =
     makeAction(specialImagePanelOperations.CAREERTEAMIMAGES.readCollection)
 export const readImagesPageInCareerTeamImagesCollectionAction =

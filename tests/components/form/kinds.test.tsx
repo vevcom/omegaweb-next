@@ -5,17 +5,29 @@
  */
 import { makeField } from '@/components/Form/Declared/Field'
 import { createFormStore } from '@/components/Form/Declared/formStore'
+import { checkValues } from '@/components/Form/Declared/checkValues'
+import { imageFileSchema } from '@/services/images/subservice/schemas'
 import { dateFromUtcInputValue, dateOfInputValue, utcInputValue } from '@/lib/dates/dateInputValue'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
-import { createContext } from 'react'
+import { Component, createContext, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import { z } from 'zod'
+import type { FormStore, FormValues } from '@/components/Form/Declared/formStore'
 import type { PropTypes as SelectPropTypes } from '@/components/UI/Select'
 import type { JSONContent } from '@tiptap/react'
-import type { ReactElement } from 'react'
+import type React from 'react'
+import type { ComponentType, FunctionComponent, ReactElement, ReactNode } from 'react'
 
 // The colour kind reads no more of a change than the value of its target.
 type ColorInputProps = { value?: unknown, onChange?: (event: { target: { value: string } }) => void }
+
+// The file kind reads no more of a change than the files of its target.
+type FileInputProps = { onChange?: (event: { target: { files: File[] | null } }) => void }
+
+type Hooks = {
+    useState: (initial: unknown) => [unknown, (next: unknown) => void],
+    useEffect: (run: () => void, dependencies: unknown[]) => void,
+}
 
 type EditorOptions = {
     content: unknown,
@@ -24,7 +36,22 @@ type EditorOptions = {
 
 let mockSelect: SelectPropTypes<string> | undefined
 let mockColorInput: ColorInputProps | undefined
+let mockFileInput: FileInputProps | undefined
 let mockEditor: EditorOptions | undefined
+let mockHooks: Hooks | undefined
+
+// A render on the server keeps no state between renders and runs no effect, so the file kind is rendered by
+// `renderedAsInPage`, whose hooks stand in for React's while it renders.
+jest.mock('react', () => {
+    const actual = jest.requireActual<typeof React>('react')
+    return {
+        ...actual,
+        useState: (initial: unknown) => (mockHooks ? mockHooks.useState(initial) : actual.useState(initial)),
+        useEffect: (run: () => void, dependencies?: unknown[]) => (
+            mockHooks ? mockHooks.useEffect(run, dependencies ?? []) : actual.useEffect(run, dependencies)
+        ),
+    }
+})
 
 // The input's own change event needs a DOM, so the select and the colour input are replaced by ones that hand over
 // their props. The kinds are imported after them, since an import at the top is run before them.
@@ -38,6 +65,13 @@ jest.mock('../../../src/app/_components/UI/ColorInput', () => ({
     __esModule: true,
     default: (props: ColorInputProps) => {
         mockColorInput = props
+        return null
+    },
+}))
+jest.mock('../../../src/app/_components/UI/FileInput', () => ({
+    __esModule: true,
+    default: (props: FileInputProps) => {
+        mockFileInput = props
         return null
     },
 }))
@@ -154,6 +188,147 @@ describe('the colour kind', () => {
     }
 })
 
+describe('the file kind', () => {
+    const picture = new File(['bilde'], 'promo.png', { type: 'image/png' })
+    const requiresPicture = (values: FormValues) => checkValues(z.object({ imageFile: imageFileSchema }), values)
+
+    test('writes the file picked, and nothing when the pick is taken back', () => {
+        const set = jest.fn<(value: File | undefined) => void>()
+        renderToStaticMarkup(<kinds.file.Component label="Bilde" field={binding(undefined, set)} />)
+
+        mockFileInput?.onChange?.({ target: { files: [picture] } })
+        mockFileInput?.onChange?.({ target: { files: [] } })
+        expect(set.mock.calls).toEqual([[picture], [undefined]])
+    })
+
+    test('untouched, refuses a form whose schema requires the file', () => {
+        const store = createFormStore(requiresPicture)
+        store.mount('imageFile', kinds.file.emptyValue)
+
+        expect(store.startSubmit()).toBeUndefined()
+        expect(store.errors('imageFile').map(issue => issue.message)).toEqual([
+            'Filtypen må være en av png, jpeg, heic, avif, webp, svg',
+        ])
+    })
+
+    test('is empty after a save that keeps the form, unless another file was picked while it was sent', () => {
+        const store = createFormStore(requiresPicture)
+        store.mount('imageFile', kinds.file.emptyValue)
+
+        store.setValue('imageFile', picture)
+        expect(store.startSubmit()).toEqual({ imageFile: picture })
+        store.succeed()
+        expect(store.value('imageFile')).toBeUndefined()
+        expect(store.unsaved()).toBe(false)
+
+        const next = new File(['neste'], 'neste.png', { type: 'image/png' })
+        store.clearSuccess()
+        store.setValue('imageFile', picture)
+        store.startSubmit()
+        store.setValue('imageFile', next)
+        store.succeed()
+        expect(store.value('imageFile')).toBe(next)
+        expect(store.unsaved()).toBe(true)
+    })
+
+    test('keeps its input while the form holds the file it picked, and mounts it anew when the form drops it', () => {
+        const store = createFormStore(requiresPicture)
+        store.mount('imageFile', kinds.file.emptyValue)
+        const field = renderedAsInPage(store, 'imageFile')
+        const mountedFirst = field.key()
+
+        field.pick(picture)
+        expect(store.value('imageFile')).toBe(picture)
+        expect(field.key()).toBe(mountedFirst)
+
+        store.startSubmit()
+        store.succeed()
+        expect(field.key()).not.toBe(mountedFirst)
+    })
+
+    test('empties a file the form holds that it did not pick, as when it is shown again after it was hidden', () => {
+        const store = createFormStore(requiresPicture)
+        store.mount('imageFile', kinds.file.emptyValue)
+        const hidden = renderedAsInPage(store, 'imageFile')
+        hidden.pick(picture)
+        hidden.unmount()
+
+        renderedAsInPage(store, 'imageFile')
+        expect(store.value('imageFile')).toBeUndefined()
+    })
+
+    /**
+     * The field as a page renders it: its state is kept between renders, a render that sets it is rendered again
+     * before anything is committed, and after a commit each effect whose dependencies changed is run. It is rendered
+     * again when the form notifies its path, until it unmounts, and once for all that a pick sets, as React renders
+     * once for an event. `key` is what its input is mounted under.
+     */
+    function renderedAsInPage(store: FormStore, path: string) {
+        const picker = called(kinds.file.Component)
+        const states = new Map<number, unknown>()
+        const committedDependencies = new Map<number, unknown[]>()
+        let effects: { at: number, dependencies: unknown[], run?: () => void }[] = []
+        let hook = 0
+        let stale = true
+        let rendering = false
+        let picking = false
+        let element: ReactNode = null
+        const hooks: Hooks = {
+            useState: initial => {
+                const at = hook++
+                if (!states.has(at)) states.set(at, initial)
+                return [states.get(at), next => {
+                    states.set(at, next)
+                    update()
+                }]
+            },
+            useEffect: (run, dependencies) => {
+                const at = hook++
+                const committed = committedDependencies.get(at)
+                const unchanged = committed?.length === dependencies.length
+                    && dependencies.every((dependency, index) => Object.is(dependency, committed[index]))
+                effects.push({ at, dependencies, run: unchanged ? undefined : run })
+            },
+        }
+        render()
+        const unsubscribe = store.subscribeToField(path, update)
+
+        return {
+            key: () => (isValidElement(element) ? element.key : null),
+            pick: (file: File) => {
+                picking = true
+                mockFileInput?.onChange?.({ target: { files: [file] } })
+                picking = false
+                render()
+            },
+            unmount: unsubscribe,
+        }
+
+        function update() {
+            stale = true
+            if (!rendering && !picking) render()
+        }
+
+        function render() {
+            rendering = true
+            while (stale) {
+                stale = false
+                hook = 0
+                effects = []
+                mockHooks = hooks
+                const rendered = picker({ label: 'Bilde', field: bindingOf(store, path) })
+                mockHooks = undefined
+                if (stale) continue
+                element = isValidElement(rendered) ? rendered : null
+                renderToStaticMarkup(element)
+                effects.forEach(({ at, dependencies }) => committedDependencies.set(at, dependencies))
+                effects.forEach(({ run }) => run?.())
+            }
+            rendering = false
+        }
+    }
+})
+
 describe('the rich text kind', () => {
     const html = '<p>Ledelsen har <strong>ansvaret</strong> for alt.</p>'
     // What tiptap reads of the html, which needs a DOM.
@@ -208,6 +383,28 @@ function renderedDate(value: Date | undefined, includeTime: boolean) {
 
 function renderedBoolean(value: boolean | undefined) {
     return renderToStaticMarkup(<kinds.boolean.Component label="Kopier" field={binding(value, jest.fn())} />)
+}
+
+function bindingOf(store: FormStore, path: string) {
+    return {
+        name: path,
+        value: store.value(path),
+        set: (value: unknown) => store.setValue(path, value),
+        setReader: (read: () => unknown) => store.setReader(path, read),
+        startFromReader: (read: () => unknown) => store.startFromReader(path, read),
+        setShown: (value: unknown) => store.setShown(path, value),
+        leave: () => store.leave(path),
+    }
+}
+
+/** The component as React renders a function component, by calling it. */
+function called<Props>(component: ComponentType<Props>) {
+    if (isFunctionComponent(component)) return component
+    throw new Error('A class component is not rendered by calling it')
+}
+
+function isFunctionComponent<Props>(component: ComponentType<Props>): component is FunctionComponent<Props> {
+    return !(component.prototype instanceof Component)
 }
 
 function binding<Writes>(value: unknown, set: (value: Writes | undefined) => void) {

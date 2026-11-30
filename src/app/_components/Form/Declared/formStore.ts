@@ -1,4 +1,4 @@
-import { readPath, samePathValue, withPath } from './paths'
+import { pathsOfFiles, readPath, samePathValue, withPath } from './paths'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { ErrorMessage } from '@/services/error'
 import type { SoftIssue } from '@/services/softCheck'
@@ -291,11 +291,16 @@ export function createFormStore(
 
         refuse,
 
-        /** What was submitted is what the form now starts from. */
+        /**
+         * What was submitted is what the form now starts from, but for the files sent, which an input
+         * cannot be given again: those it holds no more, unless another has been picked meanwhile.
+         */
         succeed: () => {
             refused = false
-            starting = submitting
+            const sentFiles = pathsOfFiles(submitting)
+            starting = sentFiles.reduce((made, path) => withPath(made, path, undefined), submitting)
             shownAtStart.clear()
+            dropFilesSent(submitting)
             Array.from(changedReaders.entries())
                 .filter(([, setAt]) => setAt <= submittingChanges)
                 .forEach(([path]) => settleReader(path, readPath(submitting, path)))
@@ -428,6 +433,7 @@ export function createFormStore(
         } finally {
             saving = false
         }
+        if (refusal.length === 0) dropFilesSent(submitted)
         if (changes !== savedChanges) {
             setSaveStatus('unsaved')
             const next = queued
@@ -438,6 +444,22 @@ export function createFormStore(
         refused = refusal.length > 0
         showIssues(refusal)
         setSaveStatus(refused ? 'failed' : 'saved')
+    }
+
+    /**
+     * The files saved are held no more, since an input cannot be given one again, and a save asked for
+     * meanwhile does not send them again, unless another has been picked since.
+     */
+    function dropFilesSent(sent: FormValues) {
+        pathsOfFiles(sent).forEach(path => {
+            const file = readPath(sent, path)
+            if (queued && readPath(queued.values, path) === file) {
+                queued = { ...queued, values: withPath(queued.values, path, undefined) }
+            }
+            if (readPath(values, path) !== file) return
+            values = withPath(values, path, undefined)
+            notify(path)
+        })
     }
 
     function readValue(path: string) {

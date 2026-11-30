@@ -2,6 +2,7 @@ import { booleanKind } from './BooleanKind'
 import { choicesKind } from './ChoicesKind'
 import { colourKind } from './ColourKind'
 import { dateKind } from './DateKind'
+import { fileKind } from './FileKind'
 import { hiddenKind } from './HiddenKind'
 import { numberKind } from './NumberKind'
 import { passwordKind } from './PasswordKind'
@@ -21,6 +22,7 @@ export const kinds = {
     select: selectKind,
     richText: richTextKind,
     colour: colourKind,
+    file: fileKind,
     choices: choicesKind,
     hidden: hiddenKind,
 }

@@ -3,14 +3,15 @@ import { ombulCoversImagePanelAuth } from '@/services/ombul/auth'
 import { committeeLogosImagePanelAuth } from '@/services/groups/committees/auth'
 import { profileImagesImagePanelAuth } from '@/services/users/auth'
 import { standardImagesImagePanelAuth } from '@/services/images/standard/auth'
-import { promoImagesImagePanelAuth } from '@/services/promo/auth'
+import { promoAuth } from '@/services/promo/auth'
 import { careerTeamImagesImagePanelAuth } from '@/services/careers/team/persons/auth'
 import { companyLogosImagePanelAuth } from '@/services/careers/companies/auth'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
 /**
  * The panel auth of each special collection, keyed by the collection: whether the session may see
- * its image panel, and administrates the collection when linking an image from it.
+ * its image panel, and administrates the collection when linking an image from it. That of an owner in
+ * the contract form is the rule of its `readCollection`.
  */
 export const specialImagePanelAuth = {
     FLAIRIMAGES: flairImagesImagePanelAuth,
@@ -18,7 +19,7 @@ export const specialImagePanelAuth = {
     COMMITTEELOGOS: committeeLogosImagePanelAuth,
     PROFILEIMAGES: profileImagesImagePanelAuth,
     STANDARDIMAGES: standardImagesImagePanelAuth,
-    PROMOIMAGES: promoImagesImagePanelAuth,
+    PROMOIMAGES: promoAuth.imageCollection.readCollection,
     CAREERTEAMIMAGES: careerTeamImagesImagePanelAuth,
     COMPANYLOGOS: companyLogosImagePanelAuth,
 } as const satisfies Record<SpecialCollection, unknown>

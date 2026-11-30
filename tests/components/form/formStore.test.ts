@@ -392,6 +392,32 @@ describe('a form that saves itself', () => {
         expect(store.value('markdown')).toBe('Endret av en annen bruker.')
     })
 
+    test('a file saved is held no more, nor sent by a save asked for meanwhile, unless another was picked', async () => {
+        const server = answeredByHand()
+        const store = createFormStore(nothingRefused, {}, { delayMs: 1000, save: server.save })
+        store.mount('name', '')
+        store.mount('imageFile', undefined)
+        const picture = new File(['bilde'], 'flair.png', { type: 'image/png' })
+        const next = new File(['neste'], 'neste.png', { type: 'image/png' })
+
+        store.setValue('imageFile', picture)
+        store.leave('imageFile')
+        store.setValue('name', 'Gull')
+        await jest.advanceTimersByTimeAsync(1000)
+        await server.answer([])
+        expect(server.sent).toEqual([{ name: '', imageFile: picture }, { name: 'Gull', imageFile: undefined }])
+        expect(store.value('imageFile')).toBeUndefined()
+
+        await server.answer([])
+        store.setValue('imageFile', picture)
+        store.leave('imageFile')
+        store.setValue('imageFile', next)
+        await server.answer([])
+        expect(store.value('imageFile')).toBe(next)
+        await jest.advanceTimersByTimeAsync(1000)
+        expect(server.sent.at(-1)).toEqual({ name: 'Gull', imageFile: next })
+    })
+
     test('values the schema refuses are not sent, and the save has failed', async () => {
         const server = answeredByHand()
         const tooLong = (values: FormValues) => (
