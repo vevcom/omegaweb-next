@@ -196,7 +196,6 @@ export const eventSchemas = {
         }),
     },
     params: {
-        adminVisibility: eventId,
         read: eventId,
         readStatistics: eventId,
         readManyCurrent: eventParamsFieldSchemas.pick({
