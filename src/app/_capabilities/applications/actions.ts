@@ -7,3 +7,5 @@ export const createApplicationAction = makeAction(applicationOperations.create)
 export const destroyApplicationAction = makeAction(applicationOperations.destroy)
 
 export const updateApplicationAction = makeAction(applicationOperations.update)
+
+export const prioritizeApplicationsAction = makeAction(applicationOperations.prioritize)

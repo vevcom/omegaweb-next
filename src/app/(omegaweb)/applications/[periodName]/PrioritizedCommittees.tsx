@@ -1,13 +1,10 @@
 'use client'
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
-import { applicationCapabilities } from '@/capabilities/applications/capabilities'
-import useAction from '@/hooks/useAction'
-import useSiteRouter from '@/hooks/useSiteRouter'
-import { Reorder, useDragControls } from 'framer-motion'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faGripVertical } from '@fortawesome/free-solid-svg-icons'
-import { useCallback, useState } from 'react'
-import type { PointerEvent, ReactNode } from 'react'
+import {
+    PrioritizeApplicationsField,
+    PrioritizeApplicationsSubmitter,
+} from '@/app/(omegaweb)/applications/applicationSubmitters'
+import type { ReactNode } from 'react'
 
 export type PrioritizedCommittee = {
     /** The id of the committee's participation in this period - what an application points at. */
@@ -15,136 +12,59 @@ export type PrioritizedCommittee = {
     card: ReactNode,
 }
 
-type ItemPropTypes = {
-    item: PrioritizedCommittee,
-    priority: number,
-    canReorder: boolean,
-    onDragEnd: (committeeParticipationId: number) => void,
-}
-
-function PrioritizedCommittee({ item, priority, canReorder, onDragEnd }: ItemPropTypes) {
-    const dragControls = useDragControls()
-
-    const startDrag = (event: PointerEvent) => dragControls.start(event)
-
-    return (
-        <Reorder.Item
-            as="div"
-            value={item}
-            dragListener={false}
-            dragControls={dragControls}
-            onDragEnd={() => onDragEnd(item.committeeParticipationId)}
-            whileDrag={{ scale: 1.01, boxShadow: '0 8px 20px rgba(0, 0, 0, 0.35)' }}
-            className={`
-                ${committeeCardClassName}
-                relative
-            `}
-        >
-            <div className="flex-[0_0_auto] w-[3em] flex flex-col items-center gap-[0.5em]">
-                {/* The priority comes from the position in the list rather than from the server
-                    so that the numbers follow along while the card is being dragged. */}
-                <span className="
-                    shrink-0 rounded-full bg-primary text-primary-content size-[3em] grid place-items-center font-bold
-                ">{priority}</span>
-                {canReorder && (
-                    <span className="
-                        flex items-center justify-center size-6 rounded-[var(--gap)] text-base-content/80 cursor-grab
-                        touch-none select-none transition-colors duration-300
-                        hover:bg-base-300 hover:text-base-content
-                        active:cursor-grabbing
-                    " onPointerDown={startDrag}>
-                        <FontAwesomeIcon icon={faGripVertical} />
-                    </span>
-                )}
-            </div>
-            <div className={committeeCardBodyClassName}>
-                {item.card}
-            </div>
-        </Reorder.Item>
-    )
-}
-
 type PropTypes = {
     items: PrioritizedCommittee[],
     userId: number,
+    periodId: number,
 }
 
 /**
- * The committees the user has applied to, ordered by priority and reorderable by dragging the
- * handle - the same interaction as the flair admin table.
+ * The committees the user has applied to, ordered by priority, as a form that saves the order dragged
+ * into place by each card's handle. Each card holds forms of its own.
  * @param items - The applied-to committees in priority order, with their rendered cards
  * @param userId - The user whose priorities are being reordered
+ * @param periodId - The period the applications are in
  */
-export default function PrioritizedCommittees({ items, userId }: PropTypes) {
-    const [order, setOrder] = useState(items)
-    const [prevItems, setPrevItems] = useState(items)
-    const [error, setError] = useState<string | null>(null)
-    const router = useSiteRouter()
-    const { authorized: canReorder, run: updateApplication } = useAction(
-        applicationCapabilities.update, { authorizerData: { userId } }
-    )
-
-    if (prevItems !== items) {
-        setPrevItems(items)
-        setOrder(items)
-    }
-
-    const handleShowError = useCallback((message: string) => {
-        setError(message)
-        setTimeout(() => setError(null), 3000)
-    }, [])
-
-    const commitOrder = useCallback(async (committeeParticipationId: number) => {
-        const originalIndex = items.findIndex(
-            item => item.committeeParticipationId === committeeParticipationId
-        )
-        const newIndex = order.findIndex(
-            item => item.committeeParticipationId === committeeParticipationId
-        )
-        const steps = originalIndex - newIndex
-        if (originalIndex === -1 || steps === 0) return
-
-        // The action only swaps an application with its neighbour, so a drag across several
-        // positions is committed one step at a time - the same as the flair rank actions.
-        const direction = steps > 0 ? 'UP' : 'DOWN'
-        for (let step = 0; step < Math.abs(steps); step++) {
-            const res = await updateApplication({
-                params: { userId, committeeParticipationId },
-                data: { priority: direction },
-            })
-            if (!res.success) {
-                handleShowError(
-                    res.error?.length ?
-                        res.error.map(issue => issue.message).join(' ') :
-                        'Noe gikk galt under omprioriteringen.'
-                )
-                break
-            }
-        }
-        // Also on failure, so that a partially applied drag falls back to the stored order.
-        router.refresh()
-    }, [items, order, userId, router, handleShowError, updateApplication])
+export default function PrioritizedCommittees({ items, userId, periodId }: PropTypes) {
+    const cards = new Map(items.map(item => [item.committeeParticipationId, item.card]))
+    const committeeParticipationIds = items.map(item => item.committeeParticipationId)
 
     return (
-        <>
-            <Reorder.Group
-                as="div"
-                axis="y"
-                values={order}
-                onReorder={setOrder}
+        <PrioritizeApplicationsSubmitter
+            params={{ userId, periodId }}
+            authorizerData={{ userId }}
+            autosave
+            errorRoom={false}
+            refreshOnSuccess
+            defaultValues={{ committeeParticipationIds }}
+        >
+            <PrioritizeApplicationsField
+                kind="order"
+                name="committeeParticipationIds"
+                label="Prioritering"
+                errorRoom={false}
                 className="flex flex-col gap-2"
-            >
-                {order.map((item, index) => (
-                    <PrioritizedCommittee
-                        key={item.committeeParticipationId}
-                        item={item}
-                        priority={index + 1}
-                        canReorder={canReorder}
-                        onDragEnd={commitOrder}
-                    />
-                ))}
-            </Reorder.Group>
-            {error && <i className="text-error">{error}</i>}
-        </>
+                itemClassName={committeeCardClassName}
+                renderItem={(committeeParticipationId, { handle, index }) => (
+                    <PrioritizedCommittee card={cards.get(committeeParticipationId)} priority={index + 1} handle={handle} />
+                )}
+            />
+        </PrioritizeApplicationsSubmitter>
     )
+}
+
+function PrioritizedCommittee({ card, priority, handle }: { card: ReactNode, priority: number, handle: ReactNode }) {
+    return <>
+        <div className="flex-[0_0_auto] w-[3em] flex flex-col items-center gap-[0.5em]">
+            {/* The priority comes from the position in the list rather than from the server
+                so that the numbers follow along while the card is being dragged. */}
+            <span className="
+                shrink-0 rounded-full bg-primary text-primary-content size-[3em] grid place-items-center font-bold
+            ">{priority}</span>
+            {handle}
+        </div>
+        <div className={committeeCardBodyClassName}>
+            {card}
+        </div>
+    </>
 }

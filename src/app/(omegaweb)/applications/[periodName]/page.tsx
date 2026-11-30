@@ -358,6 +358,7 @@ const { page, generateMetadata } = serverPage({
                             userId !== undefined && appliedTo.length > 0 && (
                                 <PrioritizedCommittees
                                     userId={userId}
+                                    periodId={period.id}
                                     items={appliedTo.map(part => ({
                                         committeeParticipationId: part.id,
                                         card: renderCommitteeCard(part, session),

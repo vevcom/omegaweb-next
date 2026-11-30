@@ -36,6 +36,11 @@ export const { Submitter: DestroyApplicationSubmitter } = Form.Submitter({
     capability: applicationCapabilities.destroy,
 })
 
+export const { Submitter: PrioritizeApplicationsSubmitter, Field: PrioritizeApplicationsField } = Form.Submitter({
+    capability: applicationCapabilities.prioritize,
+    revertToDefaultsOnError: true,
+})
+
 /** The page of a period is named by the period, so a save goes to it by the name saved. */
 function periodBySavedName(saved: Record<string, unknown>, applicationsHref: AppHref) {
     return typeof saved.name === 'string' ? appHref(`${applicationsHref}/${encodeURIComponent(saved.name)}`) : null

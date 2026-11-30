@@ -6,7 +6,7 @@ export const applicationDataFieldSchemas = z.object({
     ).max(
         1000, { message: 'Søknadsteksten kan ikke være lengre enn 1000 tegn.' }
     ),
-    priority: z.literal('UP').or(z.literal('DOWN'))
+    committeeParticipationIds: z.array(z.number()),
 })
 
 export const applicationParamsFieldSchemas = z.object({

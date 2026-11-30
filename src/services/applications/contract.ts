@@ -30,8 +30,17 @@ export const applicationContract = defineContract('applications', {
         params: application,
         data: applicationDataFieldSchemas.pick({
             text: true,
-            priority: true
-        }).partial(),
+        }).partial().strict({ message: 'Siden er eldre enn tjenesten. Last inn siden på nytt og prøv igjen.' }),
+        authorizer: applicantOrApplicationAdmin,
+    },
+    prioritize: {
+        params: applicationParamsFieldSchemas.pick({
+            userId: true,
+            periodId: true,
+        }),
+        data: applicationDataFieldSchemas.pick({
+            committeeParticipationIds: true,
+        }),
         authorizer: applicantOrApplicationAdmin,
     },
     destroy: {
