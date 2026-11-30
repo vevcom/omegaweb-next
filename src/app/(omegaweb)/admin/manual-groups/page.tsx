@@ -2,7 +2,7 @@ import ManualGroupForm from './ManualGroupForm'
 import DestroyManualGroup from './DestroyManualGroup'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import PopUp from '@/components/PopUp/PopUp'
@@ -25,9 +25,9 @@ const { page, generateMetadata } = serverPage({
         return { manualGroups, expandedGroups, currentOrder }
     },
     capabilities: () => ({
-        canCreateManualGroup: manualGroupAuth.create,
-        canUpdateManualGroup: manualGroupAuth.update,
-        canDestroyManualGroup: manualGroupAuth.destroy,
+        canCreateManualGroup: { capability: manualGroupCapabilities.create },
+        canUpdateManualGroup: { capability: manualGroupCapabilities.update },
+        canDestroyManualGroup: { capability: manualGroupCapabilities.destroy },
     }),
     metadata: () => ({ title: 'Andre grupper' }),
     render: ({ data, capabilities }) => {
