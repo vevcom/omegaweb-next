@@ -1,6 +1,8 @@
 import { interestGroupAuth } from './auth'
 import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
+import { Require } from '@/auth/authorizer/Require'
+import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { defineContract } from '@/services/serviceContract'
 
 export const interestGroupContract = defineContract('interestGroups', {
@@ -15,6 +17,12 @@ export const interestGroupContract = defineContract('interestGroups', {
         authorizers: {
             migrateGroup: interestGroupAuth.migrateGroup,
             pension: interestGroupAuth.pension,
+        },
+    }),
+    cmsParagraphs: cmsParagraphContract.implement({
+        authorizers: {
+            read: Require.permission('INTEREST_GROUP_USE'),
+            updateContent: Require.permission('INTEREST_GROUP_ADMIN'),
         },
     }),
 })

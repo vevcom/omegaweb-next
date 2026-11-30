@@ -1,5 +1,9 @@
 import { interestGroupContract } from '@/services/groups/interestGroups/contract'
-import { migrateInterestGroupAction, pensionInterestGroupAction } from '@/services/groups/interestGroups/actions'
+import {
+    migrateInterestGroupAction,
+    pensionInterestGroupAction,
+    updateSpecialCmsParagraphContentGeneralInfoAction,
+} from '@/services/groups/interestGroups/actions'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const interestGroupCapabilities = defineCapabilities(interestGroupContract, {
@@ -7,4 +11,5 @@ export const interestGroupCapabilities = defineCapabilities(interestGroupContrac
         migrateGroup: migrateInterestGroupAction,
         pension: pensionInterestGroupAction,
     },
+    cmsParagraphs: { updateContent: updateSpecialCmsParagraphContentGeneralInfoAction },
 })
