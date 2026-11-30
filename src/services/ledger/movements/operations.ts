@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { ledgerMovementAuth } from './auth'
-import { ledgerMovementSchemas } from './schemas'
+import { ledgerMovementContract } from './contract'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { resolveAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -34,13 +33,12 @@ export const ledgerMovementOperations = {
      *
      * @return The created transaction representing the deposit operation.
      */
-    createDeposit: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerMovementAuth.createDeposit.data({
+    createDeposit: defineOperation(ledgerMovementContract.createDeposit, {
+        authorizerData: async ({ params, prisma }) => ({
             callerId: params.paidById,
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.ledgerAccountId })],
         }),
         transaction: 'OPENS',
-        paramsSchema: ledgerMovementSchemas.params.createDeposit,
         operation: async ({ prisma, params }) => {
             const created = await prisma.$transaction(async tx => {
                 const paymentParams = {
@@ -89,11 +87,10 @@ export const ledgerMovementOperations = {
      *
      * @returns The created transaction representing the payout operation.
      */
-    createPayout: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerMovementAuth.createPayout.data({
+    createPayout: defineOperation(ledgerMovementContract.createPayout, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.ledgerAccountId })],
         }),
-        paramsSchema: ledgerMovementSchemas.params.createPayout,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const payment = await paymentOperations.createManual({

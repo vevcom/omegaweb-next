@@ -1,6 +1,5 @@
 'use server'
-
-import { ledgerMovementOperations } from './operations'
+import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const createDepositAction = makeAction(ledgerMovementOperations.createDeposit)

@@ -4,12 +4,15 @@ import LedgerTransactionModal from './LedgerTransactionModal'
 import NumberInput from '@/components/UI/NumberInput'
 import { convertAmount } from '@/lib/currency/convert'
 import { STRIPE_MINIMUM_PAYMENT_AMOUNT } from '@/services/ledger/payments/constants'
-import { createDepositAction } from '@/services/ledger/movements/actions'
+import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
+import useAction from '@/hooks/useAction'
 import { useState } from 'react'
 import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'
+import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
 type Props = {
     ledgerAccountId: number,
+    ownership: LedgerAccountOwnership,
     /** The user depositing, who pays at the checkout. */
     paidById: number,
     customerSessionClientSecret?: string,
@@ -18,10 +21,14 @@ type Props = {
 
 export default function DepositModal({
     ledgerAccountId,
+    ownership,
     paidById,
     customerSessionClientSecret,
     availablePaymentMethods,
 }: Props) {
+    const createDeposit = useAction(ledgerMovementCapabilities.createDeposit, {
+        authorizerData: { accounts: [ownership], callerId: paidById },
+    })
     const [funds, setFunds] = useState(STRIPE_MINIMUM_PAYMENT_AMOUNT)
 
     return <LedgerTransactionModal
@@ -34,7 +41,7 @@ export default function DepositModal({
         availablePaymentMethods={availablePaymentMethods ?? ['STRIPE', 'MANUAL']}
         customerSessionClientSecret={customerSessionClientSecret}
         refreshOnSuccess
-        onSubmitAction={({ paymentMethod, manualFees, description }) => createDepositAction({
+        onSubmitAction={({ paymentMethod, manualFees, description }) => createDeposit.run({
             params: {
                 ledgerAccountId,
                 paidById,

@@ -72,12 +72,13 @@ export default async function LedgerAccountOverview({
                 mayDeposit && depositorId !== undefined &&
                 <DepositModal
                     ledgerAccountId={ledgerAccount.id}
+                    ownership={ledgerAccount.ownership}
                     paidById={depositorId}
                     customerSessionClientSecret={customerSessionClientSecret}
                     availablePaymentMethods={depositPaymentMethods}
                 />
             }
-            { mayPayout && <PayoutModal ledgerAccountId={ledgerAccount.id} /> }
+            { mayPayout && <PayoutModal ledgerAccountId={ledgerAccount.id} ownership={ledgerAccount.ownership} /> }
             {
                 capabilities.canFreeze.authorized &&
                 <LedgerAccountFreezeButton ledgerAccount={ledgerAccount} className="ml-auto" />

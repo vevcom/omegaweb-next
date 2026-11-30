@@ -4,7 +4,7 @@ import LedgerAccountTransactionSummary from '@/components/Ledger/Accounts/Ledger
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
-import { ledgerMovementAuth } from '@/services/ledger/movements/auth'
+import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
@@ -19,11 +19,14 @@ const { page, generateMetadata } = serverPage({
         return { ledgerAccount, userId: profile.user.id, username: profile.user.username }
     },
     capabilities: (data, session) => ({
-        canDeposit: ledgerMovementAuth.createDeposit.data({
-            accounts: [data.ledgerAccount.ownership],
-            callerId: session.user?.id,
-        }),
-        canPayout: ledgerMovementAuth.createPayout.data({ accounts: [data.ledgerAccount.ownership] }),
+        canDeposit: {
+            capability: ledgerMovementCapabilities.createDeposit,
+            authorizerData: { accounts: [data.ledgerAccount.ownership], callerId: session.user?.id },
+        },
+        canPayout: {
+            capability: ledgerMovementCapabilities.createPayout,
+            authorizerData: { accounts: [data.ledgerAccount.ownership] },
+        },
         canPayManually: { capability: paymentCapabilities.createManual },
         canSeeFees: Require.permission('LEDGER_ADMIN'),
         // Unfreezing takes more than freezing, so the rule follows the state the button changes.
