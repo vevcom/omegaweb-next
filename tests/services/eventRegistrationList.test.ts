@@ -15,6 +15,7 @@ async function setUp(key: string) {
         data: { groupType: 'MANUAL_GROUP', order, manualGroup: { create: { name: key, shortName: key } } },
     })
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Badstue',
             location: 'Lophtet',

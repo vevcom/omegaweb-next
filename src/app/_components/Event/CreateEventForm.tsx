@@ -29,7 +29,7 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
     return <Form
         title="Nytt arrangement"
         className="min-w-[min(80vw,28rem)]"
-        action={createEventAction}
+        action={formData => createEventAction({ params: { createdById: creatorId ?? undefined } }, formData)}
         submitText="Opprett utkast"
         navigateOnSuccess={data => links.event(data)}
     >
@@ -43,7 +43,6 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
             ]}
             defaultValue={defaultHostCommitteeId ?? 'NULL'}
         />}
-        {creatorId !== null && <input type="hidden" name="createdById" value={creatorId} />}
         {lockedTag && <input type="hidden" name="tagIds" value={lockedTag.id} />}
     </Form>
 }

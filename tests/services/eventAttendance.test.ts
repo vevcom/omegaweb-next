@@ -29,6 +29,7 @@ const registrationsOf = (eventId: number) => ({
 
 async function createTestEvent(name: string, places = 10) {
     return eventOperations.create({
+        params: {},
         data: {
             name,
             location: 'Omegakjelleren',

@@ -48,6 +48,7 @@ beforeAll(async () => {
 
 async function createEvent(name: string) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name,
             location: 'Lophtet',

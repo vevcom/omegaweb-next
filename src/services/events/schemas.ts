@@ -21,8 +21,6 @@ const dataFieldSchemas = z.object({
     // The account a paid event is paid into. Linked apart from the rest of the event (see
     // connectToLedgerAccount), since linking an account takes access to that account.
     ledgerAccountId: z.coerce.number().int(),
-    // The user creating the event, who administrates a draft with no host.
-    createdById: z.coerce.number().int(),
 
     // The first variant and quota of a new event, when it takes registration. Later ones, and
     // changes to these, go through the variant and quota services.
@@ -105,6 +103,8 @@ export const eventParamsFieldSchemas = z.object({
     eventId: z.number(),
     name: z.string().trim().max(searchMaxLength).optional(),
     tags: z.array(z.string()).nullable(),
+    // The user creating the event, who administrates a draft with no host.
+    createdById: z.number().int().optional(),
 })
 
 const waitingListRefiner = (data: {
@@ -168,7 +168,6 @@ export const eventSchemas = {
             requeueUnpaidRegistrations: true,
             quotaVisibilityRequirements: true,
             visibilityAdminRequirements: true,
-            createdById: true,
         })
             .partial({
                 location: true,
@@ -179,7 +178,6 @@ export const eventSchemas = {
                 waitingList: true,
                 takesRegistration: true,
                 visibilityAdminRequirements: true,
-                createdById: true,
             })
             .refine(waitingListRefiner, waitingListMessage)
             .refine(bindingRegistrationRefiner, bindingRegistrationMessage),
@@ -196,6 +194,9 @@ export const eventSchemas = {
         }),
     },
     params: {
+        create: eventParamsFieldSchemas.pick({
+            createdById: true,
+        }),
         read: eventId,
         readStatistics: eventId,
         readManyCurrent: eventParamsFieldSchemas.pick({

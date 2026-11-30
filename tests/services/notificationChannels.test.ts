@@ -345,6 +345,7 @@ describe('the channels an event owns', () => {
 
     beforeAll(async () => {
         const event = await eventOperations.create({
+            params: {},
             data: {
                 name: 'Event with channels',
                 location: 'Here',

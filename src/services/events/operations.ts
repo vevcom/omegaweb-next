@@ -293,10 +293,11 @@ export const eventOperations = {
     }),
 
     create: defineOperation({
+        paramsSchema: eventSchemas.params.create,
         dataSchema: eventSchemas.data.create,
-        authorizer: ({ data }) => eventAuth.create.data({ callerId: data.createdById }),
+        authorizer: ({ params }) => eventAuth.create.data({ callerId: params.createdById }),
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const eventStart = data.eventStart ?? new Date(Date.now() + UNSET_EVENT_TIME_OFFSET_MS)
             const eventEnd = data.eventEnd ?? eventStart
             if (eventStart > eventEnd) {
@@ -306,7 +307,7 @@ export const eventOperations = {
                 throw new ServiceError('BAD PARAMETERS', 'Kan ikke ta betaling uten påmelding')
             }
 
-            if (!data.visibilityAdminRequirements && !data.hostedByCommitteeId && data.createdById === undefined) {
+            if (!data.visibilityAdminRequirements && !data.hostedByCommitteeId && params.createdById === undefined) {
                 throw new ServiceError('BAD PARAMETERS', 'Velg hvem som arrangerer eller kan administrere arrangementet')
             }
             const adminRequirements = data.visibilityAdminRequirements
@@ -351,7 +352,7 @@ export const eventOperations = {
                     waitingList: data.waitingList ?? false,
                     bindingRegistration: data.bindingRegistration,
                     allowRegistrationInMultipleVariants: data.allowRegistrationInMultipleVariants,
-                    createdById: data.createdById,
+                    createdById: params.createdById,
                     cmsParagraphId: cmsParagraph.id,
                     coverImageId: cmsImage.id,
                     visibilityAdminId: visibilityAdmin.id,

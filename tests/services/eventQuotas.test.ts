@@ -84,6 +84,7 @@ async function createEvent(
     } = {},
 ) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Kvotearrangement',
             location: 'Lophtet',

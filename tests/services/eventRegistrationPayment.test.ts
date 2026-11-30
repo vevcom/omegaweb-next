@@ -85,6 +85,7 @@ async function createPaidEvent({ ledgerAccountId }: { ledgerAccountId?: number }
         paymentEnd: new Date(now.getTime() + 24 * HOUR),
     }
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Betalt testarrangement',
             location: 'Lophtet',

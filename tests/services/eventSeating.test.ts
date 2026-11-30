@@ -13,6 +13,7 @@ const soon = new Date(Date.now() + 24 * HOUR)
 
 async function setUp(key: string) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Julebord',
             location: 'Lophtet',

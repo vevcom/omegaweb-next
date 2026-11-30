@@ -71,8 +71,8 @@ export default function EventTagsAdmin({
                 [&_li:hover]:z-2
             ">
                 {
-                    eventTags.map((tag, index) => (
-                        <li key={index} >
+                    eventTags.map(tag => (
+                        <li key={tag.id} >
                             <SiteLink
                                 className={
                                     selectedTags.map(tagItem => tagItem.name).includes(tag.name) ? `

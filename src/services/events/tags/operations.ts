@@ -33,7 +33,7 @@ export const eventTagOperations = {
         }
     }),
     readAll: defineOperation(eventTagContract.readAll, {
-        operation: async ({ prisma }) => await prisma.eventTag.findMany()
+        operation: async ({ prisma }) => await prisma.eventTag.findMany({ orderBy: { id: 'asc' } })
     }),
     create: defineOperation(eventTagContract.create, {
         operation: async ({ prisma, data: { color, ...data } }) =>

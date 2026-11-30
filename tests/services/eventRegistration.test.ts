@@ -83,6 +83,7 @@ async function createEvent({
     registrationEnd?: Date,
 }) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Testarrangement',
             location: 'Lophtet',
@@ -164,6 +165,7 @@ async function createCommittee(shortName: string) {
 /** A paid event, open for registration and payment right now, hosted by a committee. */
 async function createPaidEvent({ committeeId, ledgerAccountId }: { committeeId: number, ledgerAccountId: number }) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Betalt testarrangement',
             location: 'Lophtet',
@@ -508,6 +510,7 @@ describe('binding registration', () => {
 
     test('an event cannot have binding registration without registration', async () => {
         await expect(eventOperations.create({
+            params: {},
             data: {
                 name: 'Testarrangement uten påmelding',
                 location: 'Lophtet',

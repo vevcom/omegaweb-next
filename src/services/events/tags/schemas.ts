@@ -3,7 +3,7 @@ import { SpecialEventTags } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const eventTagDataFieldSchemas = z.object({
-    name: z.string().min(3, 'Navn må ha minst 3 tegn').max(30, 'Navn kan ha maks 30 tegn').trim(),
+    name: z.string().trim().min(3, 'Navn må ha minst 3 tegn').max(30, 'Navn kan ha maks 30 tegn'),
     description: z.string().max(200, 'Beskrivelse kan ha maks 200 tegn').trim(),
     color: Zpn.rgbColor(),
 })
