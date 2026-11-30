@@ -10,8 +10,8 @@ import HorizontalSelector from '@/components/UI/HorizontalSelector'
 import { displayAmount, convertAmount } from '@/lib/currency/convert'
 import { createActionError } from '@/services/actionError'
 import useAuthorizer from '@/hooks/useAuthorizer'
-import { paymentAuth } from '@/services/ledger/payments/auth'
-import { readLedgerTransactionStateByPaymentAction } from '@/services/ledger/transactions/actions'
+import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
+import { readLedgerTransactionStateByPaymentAction } from '@/capabilities/ledger/transactions/actions'
 import { lazy, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PopUpKeyType } from '@/contexts/PopUp'
@@ -32,6 +32,8 @@ const SETTLE_TIMEOUT_MS = 10_000
  * will still settle it later. This is not so clean, but works for now.
  */
 async function waitForSettledTransaction(paymentId: number) {
+    // Called as the action alone: the rule's data is the accounts of the transaction, which only
+    // the server knows, so it is the server that decides it.
     const deadline = Date.now() + SETTLE_TIMEOUT_MS
     while (Date.now() < deadline) {
         const result = await readLedgerTransactionStateByPaymentAction({ params: { paymentId } })
@@ -98,9 +100,7 @@ export default function LedgerTransactionModal({
     refreshOnSuccess,
     onSubmitAction,
 }: Props) {
-    const canPayManually = useAuthorizer({
-        authorizer: paymentAuth.create({ provider: 'MANUAL' })
-    }).authorized
+    const canPayManually = useAuthorizer({ capability: paymentCapabilities.createManual }).authorized
 
     // MANUAL is only ever a legitimate choice when it's offered alongside a real alternative (i.e.
     // as a deliberate bypass of the normal payment flow) and the payment rule allows it - enforced

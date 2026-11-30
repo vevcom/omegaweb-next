@@ -13,7 +13,7 @@ const { page, generateMetadata } = serverPage({
     },
     render: ({ data: ledgerAccount }) => (
         <Card className="overflow-x-auto">
-            <TransactionList accountId={ledgerAccount.id} />
+            <TransactionList accountId={ledgerAccount.id} ownership={ledgerAccount.ownership} />
         </Card>
     ),
 })

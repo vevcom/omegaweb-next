@@ -812,16 +812,15 @@ export const eventRegistrationOperations = {
                 }
 
                 if (shortfall > 0) {
-                    payment = await paymentOperations.create({
-                        params: {
-                            provider: params.provider!,
-                            funds: shortfall,
-                            manualFees: params.manualFees,
-                            descriptionLong: `Betaling for påmelding til ${event.name}`,
-                            descriptionShort: 'Arrangement',
-                        },
-                        prisma: tx,
-                    })
+                    const paymentParams = {
+                        funds: shortfall,
+                        manualFees: params.manualFees,
+                        descriptionLong: `Betaling for påmelding til ${event.name}`,
+                        descriptionShort: 'Arrangement',
+                    }
+                    payment = params.provider === 'MANUAL'
+                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
+                        : await paymentOperations.create({ params: paymentParams, prisma: tx })
                 }
 
                 // Outer authorizer (eventRegistrationAuth.createPayment) already covers

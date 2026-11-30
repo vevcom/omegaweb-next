@@ -3,7 +3,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
 // Admin-only throughout. `create`'s real callers always pass bypassAuth - this is a safety net
-// for any other caller, the same convention ledgerTransactionAuth.advance/initiate use.
+// for any other caller, the same convention the ledger transactions' advance and initiate use.
 export const manualReviewContract = defineContract('ledgerManualReviews', {
     create: {
         params: manualReviewParamsFieldSchemas.pick({
