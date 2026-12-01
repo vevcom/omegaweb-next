@@ -1,6 +1,7 @@
-import { eventAdminLevel } from './auth'
+import { eventAdminLevel, visibleEvents } from './auth'
 import { eventParamsFieldSchemas, eventSetupDataFieldSchemas, eventSetupFields } from './schemas'
 import { eventSetupChecks } from './setupChecks'
+import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract } from '@/services/serviceContract'
 
 /**
@@ -18,5 +19,12 @@ export const eventContract = defineContract('events', {
         data: eventSetupDataFieldSchemas.pick({ published: true }),
         authorizer: eventAdminLevel,
         softCheck: eventSetupChecks,
+    },
+    readManyArchivedPage: {
+        params: readPageInputSchemaObject(
+            eventParamsFieldSchemas.pick({ id: true }),
+            eventParamsFieldSchemas.pick({ name: true, tags: true }),
+        ),
+        authorizer: visibleEvents,
     },
 })

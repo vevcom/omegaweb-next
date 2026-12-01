@@ -97,7 +97,7 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
 }
 
 /** `eventsSeenBy` as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
-const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
+export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
 
 export const eventAuth = {
     // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
@@ -110,7 +110,6 @@ export const eventAuth = {
     read: canSeeEvent,
     readStatistics: eventAdminLevel,
     readManyCurrent: visibleEvents,
-    readManyArchivedPage: visibleEvents,
     search: visibleEvents,
 
     update: eventAdminLevel,
