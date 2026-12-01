@@ -2,7 +2,10 @@
 
 import { pagingStateAfterFetch } from '@/lib/paging/pagingStateAfterFetch'
 import { createActionError } from '@/services/actionError'
-import React, { createContext, useState, useEffect, useCallback, useEffectEvent, useRef } from 'react'
+import useAction from '@/hooks/useAction'
+import React, { createContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
+import type { AuthorizerDataInput, CallableCapability } from '@/hooks/useCapability'
+import type { Rule } from '@/services/serviceContract'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { ReadPageInput, Page, PagingState } from '@/lib/paging/types'
 import type { Context as ReactContextType } from 'react'
@@ -30,54 +33,116 @@ export type PagingProviderProps<Data, Cursor, PageSize extends number, FetcherDe
 
 export type GeneratePagingProviderProps<Data, Cursor, PageSize extends number, FetcherDetails> = {
     fetcher: ({ paging }: { paging: ReadPageInput<PageSize, Cursor, FetcherDetails> }) => Promise<ActionReturn<Data[]>>,
-    getCursor: ({ lastElement, fetchedCount }: { lastElement: Data, fetchedCount: number }) => Cursor,
+    getCursor: CursorGetter<Data, Cursor>,
 }
 
 /**
- * Generates a paging provider. Should be used in conjunction with generatePagingContext.
+ * The capability of a read of one page: it takes the paging and nothing else, and gives the rows.
+ * The cursor is what its schema takes besides the `null` of the first page.
+ */
+export type PagingCapability<Data, Cursor, Details, EntryRule extends Rule> = CallableCapability<
+    { paging: { page: Page<number, NonNullable<Cursor>> } & DetailsPart<Details> },
+    never,
+    EntryRule,
+    never,
+    Data[]
+>
+
+/** Details a schema takes as `undefined` it may leave out, as zod does with such a key. */
+type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details } : { details: Details }
+
+/**
+ * Generates a paging context and the provider that holds its pages, bound at the top of a
+ * `'use client'` file, as a submitter is:
  *
- * Example usage:
  * ```
- * import { generatePaging } from './PagingGenerator'
- * import { readItemsPageAction } from '@/services/items/actions'
- * import type { Item, ItemCursor } from '@/services/items/types'
- *
- * export type PageSizeItems = 20
- *
- * export const [ItemPagingContext, ItemPagingProvider] = generatePaging<
- *     Item,
- *     ItemCursor,
- *     PageSizeItems
- * >({
- *     fetcher: async ({ paging }) => await readItemsPageAction(paging),
+ * export const [ItemPagingContext, ItemPagingProvider] = generatePaging({
+ *     capability: itemCapabilities.readPage,
  *     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
  * })
  * ```
  *
- * @param fetcher The function that fetches the data.
- * @param getCursor A function that returns the cursor after fetching data.
- * It is provided the last element fetched and the number of elements fetched.
- * In the case no data is fetched the function will not be called and the cursor will be unchanged.
- * @returns A tuple containing the paging context and a react component that provides the paging context.
+ * The provider reads each page through the capability with `useAction`, so the rule is decided for
+ * the session as a submitter decides it, with `authorizerData` when the rule needs data. While the
+ * session loads no page is asked for. Once it has loaded, a page the rule refuses is not asked for
+ * either, and the refusal is the pager's error, as the server's was. The rows, the cursor and the
+ * details are those of the capability.
+ *
+ * `getCursor` is given the last element fetched and the number fetched. When nothing is fetched it
+ * is not called and the cursor is unchanged.
+ *
+ * A service not yet in the contract form gives a `fetcher` around its action in place of the
+ * capability.
  */
-export function generatePaging<Data, Cursor, PageSize extends number = number, FetcherDetails = undefined>({
-    fetcher,
-    getCursor,
-}: GeneratePagingProviderProps<Data, Cursor, PageSize, FetcherDetails>
+export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(config: {
+    capability: PagingCapability<Data, Cursor, Details, EntryRule>,
+    getCursor: CursorGetter<Data, NonNullable<Cursor>>,
+}): Paging<Data, NonNullable<Cursor>, number, Details, AuthorizerDataInput<EntryRule>>
+export function generatePaging<Data, Cursor, PageSize extends number = number, FetcherDetails = undefined>(
+    config: GeneratePagingProviderProps<Data, Cursor, PageSize, FetcherDetails>,
+): Paging<Data, Cursor, PageSize, FetcherDetails, object>
+export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(
+    config:
+        | {
+            capability: PagingCapability<Data, Cursor, Details, EntryRule>,
+            getCursor: CursorGetter<Data, NonNullable<Cursor>>,
+        }
+        | GeneratePagingProviderProps<Data, NonNullable<Cursor>, number, Details>,
 ) {
+    if ('fetcher' in config) {
+        const { fetcher } = config
+        const reader: Reader<Data, NonNullable<Cursor>, number, Details> = {
+            sessionLoading: false,
+            read: paging => fetcher({ paging }),
+        }
+        return pagingOf(() => reader, config.getCursor)
+    }
+    const { capability } = config
+    function useCapabilityReader(input: AuthorizerDataInput<EntryRule>): Reader<Data, NonNullable<Cursor>, number, Details> {
+        const { sessionLoading, run } = useAction(capability, input)
+        const read = useCallback(
+            (paging: ReadPageInput<number, NonNullable<Cursor>, Details>) => run({ params: { paging } }),
+            [run],
+        )
+        return useMemo(() => ({ sessionLoading, read }), [sessionLoading, read])
+    }
+    return pagingOf(useCapabilityReader, config.getCursor)
+}
+
+type CursorGetter<Data, Cursor> = ({ lastElement, fetchedCount }: { lastElement: Data, fetchedCount: number }) => Cursor
+
+type Paging<Data, Cursor, PageSize extends number, Details, ReaderInput> = readonly [
+    PagingContext<Data, Cursor, PageSize, Details>,
+    (props: PagingProviderProps<Data, Cursor, PageSize, Details> & ReaderInput) => React.JSX.Element,
+]
+
+/** How the provider reads a page, and whether the session it reads for is still loading. */
+type Reader<Data, Cursor, PageSize extends number, Details> = {
+    sessionLoading: boolean,
+    read: (paging: ReadPageInput<PageSize, Cursor, Details>) => Promise<ActionReturn<Data[]>>,
+}
+
+/** The context and the provider, given a hook the provider calls for its reader with its props. */
+function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
+    useReader: (input: ReaderInput) => Reader<Data, Cursor, PageSize, Details>,
+    getCursor: CursorGetter<Data, Cursor>,
+): Paging<Data, Cursor, PageSize, Details, ReaderInput> {
     const getCursorAfterFetch = (data: Data[]) => {
         if (!data.length) return null
         return getCursor({ lastElement: data[data.length - 1], fetchedCount: data.length })
     }
 
-    const Context = createContext<PagingData<Data, Cursor, PageSize, FetcherDetails> | null>(null)
+    const Context = createContext<PagingData<Data, Cursor, PageSize, Details> | null>(null)
 
-    function Provider({
-        serverRenderedData,
-        startPage,
-        children,
-        details: startDetails,
-    }: PagingProviderProps<Data, Cursor, PageSize, FetcherDetails>) {
+    function Provider(props: PagingProviderProps<Data, Cursor, PageSize, Details> & ReaderInput) {
+        const {
+            serverRenderedData,
+            startPage,
+            children,
+            details: startDetails,
+        } = props
+        const reader = useReader(props)
+
         const generateStartState = useCallback((): PagingState<Data, Cursor, PageSize> => {
             const cursor = getCursorAfterFetch(serverRenderedData)
             const page: Page<PageSize, Cursor> = cursor ? {
@@ -97,7 +162,7 @@ export function generatePaging<Data, Cursor, PageSize extends number = number, F
         }, [serverRenderedData, startPage])
 
         const [state, setState] = useState<PagingState<Data, Cursor, PageSize>>(generateStartState())
-        const [details, setDetails] = useState<FetcherDetails>(startDetails)
+        const [details, setDetails] = useState<Details>(startDetails)
         const [loading, setLoading] = useState<boolean>(false)
         const detailsOfState = useRef(details)
         // Bumped by every reset, so a page asked for before a reset is dropped when it arrives.
@@ -124,19 +189,18 @@ export function generatePaging<Data, Cursor, PageSize extends number = number, F
         }, [startDetails])
 
         const fetchPageAfter = useCallback(async (fromState: PagingState<Data, Cursor, PageSize>) => {
+            if (reader.sessionLoading) return []
             const resetCountAtRequest = resetCount.current
             setLoading(true)
-            const result = await fetcher({
-                paging: {
-                    details,
-                    page: fromState.page,
-                }
+            const result = await reader.read({
+                details,
+                page: fromState.page,
             }).catch(() => createActionError('UNKNOWN ERROR'))
             if (resetCountAtRequest !== resetCount.current) return []
             setLoading(false)
             setState(prevState => pagingStateAfterFetch(prevState, result, getCursorAfterFetch))
             return result.success ? result.data : []
-        }, [details])
+        }, [details, reader])
 
         const loadMore = useCallback(async () => {
             if (state.allLoaded || state.errorCode || loading) return []
@@ -164,5 +228,5 @@ export function generatePaging<Data, Cursor, PageSize extends number = number, F
         )
     }
 
-    return [Context, Provider] as const
+    return [Context, Provider]
 }

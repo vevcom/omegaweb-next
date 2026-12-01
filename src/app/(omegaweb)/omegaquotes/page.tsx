@@ -4,12 +4,10 @@ import CreateOmegaquoteForm from './CreateOmegaquoteForm'
 import { OmegaquotePagingProvider } from '@/contexts/paging/OmegaquotesPaging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
-import { omegaQuotesAuth } from '@/services/omegaquotes/auth'
-import { Require } from '@/auth/authorizer/Require'
+import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { serverPage } from '@/app/ServerPage'
-import type { PageSizeOmegaquote } from '@/contexts/paging/OmegaquotesPaging'
 
-const pageSize: PageSizeOmegaquote = 20
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
     operation: async () => omegaquoteOperations.readPage({
@@ -25,7 +23,10 @@ const { page, generateMetadata } = serverPage({
         }
     }),
     capabilities: (_, session) => ({
-        canCreate: session.user ? omegaQuotesAuth.create.data({ userId: session.user.id }) : Require.user(),
+        canCreate: {
+            capability: omegaquoteCapabilities.create,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
     }),
     metadata: () => ({ title: 'Omegaquotes' }),
     render: ({ data: quotes, capabilities }) => (

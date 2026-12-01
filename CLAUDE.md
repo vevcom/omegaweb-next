@@ -117,7 +117,7 @@ const update = defineOperation({
 export const updateFooAction = makeAction(fooOperations.update)
 ```
 
-A service is written in one of two forms while the services are moved from the one above to the contract form. In the contract form an operation is declared once, as an entry of `contract.ts`, and its operation, its action and what the frontend imports are made from that entry. Its actions and capabilities are not in the service: they are how the frontend reaches it, as an API route is, and live under `src/app/_capabilities/`, in a tree that mirrors `src/services/`.
+A service is written in one of two forms while the services are moved from the one above to the contract form. In the contract form an operation is declared once, as an entry of `contract.ts`, and its operation, its action and what the frontend imports are made from that entry. Its actions and capabilities are not in the service: they are how the frontend reaches it, as an API route is, and live under `src/app/_capabilities/`, in a tree that mirrors `src/services/`. See `src/services/omegaquotes/` and `src/app/_capabilities/omegaquotes/`.
 
 **Contract form:**
 ```typescript
@@ -157,6 +157,7 @@ export const fooCapabilities = defineCapabilities(fooContract, {
 ```
 
 - **`defineContract(name, entries)`**, from `src/services/serviceContract.ts`, takes the contract's name and an entry per operation: its `params` schema and its `data` schema, each left out when the operation takes none, and `authorizer`, its rule. `contract.ts` imports nothing of the server, so the browser can import it too.
+- **The name** is the service's, such as `'omegaquotes'` or `'applicationPeriods'`, and marks each entry in the types, so it follows to the operation, the action and the capability made from the entry. It is what tells two contracts of the very same entries apart, since a rule's type does not hold its permission, so it is a literal, and the compiler refuses a plain `string`, and unique among the contracts, which `tests/services/contractNames.test.ts` holds it to. The mark holds it invariant, so a contract named by a union or a pattern takes the actions of no contract its name covers. At run time each entry holds `name`, the contract's name and its key, as `omegaquotes.create`, and an entry on a key that holds a whole contract the path through that key, as `news.visibility.updateRegularLevel`, by which a message names it. Nothing looks a contract up by its name.
 - **A soft check** is a second schema on the entry of the operation it stands in the way of, `softCheck`, made with `defineSoftCheck<Input>({ key: true, ... }, check)` from `src/services/softCheck.ts`, which names every key of its input, and an entry and a form take no other schema as one. Its findings never refuse a value: each has a level, `missing`, which stands in the way of that operation, or `warning`, allowed but rarely meant, carried in the zod issue's `params`, and a path, the field where it is put right. It takes whatever is held at each key, so it runs on whatever a form holds, and its input is the values of the form it is shown in, which the operation reads from what is stored. An issue it did not flag counts as `missing`, so a check that cannot run never lets its operation through.
 - **`defineOperation(entry, { authorizerData?, operation })`** makes the operation of an entry. Its schemas and its rule are the entry's, so it cannot run another rule than its own. `authorizerData` returns the data the rule still needs, and may read the database. Leaving it out is a type error when the rule needs data, and so is giving it when the rule needs none. It may return more than the rule needs, but never a `session`. `transaction` is the flag of the other form, and gives `operation` the client it says.
 - **`defineCapabilities(contract, actions)`** joins the contract with its actions, by key. An action made from another entry, from another contract or from no entry is a type error, also when the two contracts' entries are the very same. The result has every key of the contract, each with `params`, `data`, `authorizer` and `action`, which is `undefined` for an operation given no action.
@@ -199,13 +200,18 @@ Each service domain follows a standard file layout. See `src/services/omegaquote
 
 ```
 src/services/[domain]/
-├── actions.ts      # 'use server': makeAction() wrappers, one per operation
-├── auth.ts         # Authorizer definitions: `Require` chains, shared with the frontend
 ├── constants.ts    # Domain constants and config values: env vars, field selections
+├── contract.ts     # defineContract(): the schemas and the rule of each operation
 ├── operations.ts   # defineOperation() calls, exported as `{ ... } as const`
-├── schemas.ts      # Plain Zod schemas: `fooSchemas.data` and `fooSchemas.params`, keyed by operation
+├── schemas.ts      # Plain Zod schemas: the field objects the contract picks from
 └── types.ts        # TypeScript types specific to this domain, if needed
+
+src/app/_capabilities/[domain]/
+├── actions.ts      # 'use server': makeAction() wrappers, one per operation
+└── capabilities.ts # defineCapabilities(): the contract joined with its actions, for the frontend
 ```
+
+A service not yet moved to the contract form has no `contract.ts` and no `capabilities.ts`, except one that has some of its operations in the contract form before it is moved itself: an implementation of a sub-contract in the contract form, or a read a paging context reads through, see [Paging](#paging). Its `contract.ts` and `capabilities.ts` hold those keys alone, and its `capabilities.ts` takes the actions from the service's own `actions.ts`. Its `actions.ts` is in the service's own folder, its rules are in `auth.ts`, as `Require` chains shared with the frontend, and its `schemas.ts` also exports `fooSchemas.data` and `fooSchemas.params`, keyed by operation. See [Service Layer Pattern](#service-layer-pattern).
 
 Rules:
 - **`constants.ts`**: not `ConfigVars.ts` or any other name
@@ -517,19 +523,41 @@ import { someAuth } from '@/services/some/auth'
 const canDoThing = useAuthorizer({ authorizer: someAuth.operation.data({ userId }) }).authorized
 ```
 
+For a service in the contract form it takes the capability whole, with the data its rule needs: `useAuthorizer({ capability: someCapabilities.operation, authorizerData: { userId } })`, and `useEditMode` the same.
+
+`useCapability` from `@/hooks/useCapability` decides a whole capability: whether the user may, by its rule, and its action with the params bound, and the implementation params for an owner's implementation of a sub-operation.
+
+`useAction` from `@/hooks/useAction` is how a client component calls an action that is no submit, such as a read on a timer. It decides the capability's rule as a submitter does, with the data the rule needs, and gives `{ authorized, sessionLoading, run }`. `run` is given the params and data of one call, sends nothing while the user may not and answers as the server would refuse, `UNAUTHENTICATED` when no one is signed in and `UNAUTHORIZED` otherwise, and `sessionLoading` tells a refusal while the session loads from one that stands. It checks the data with the capability's schema as a form does, and gives what the action gave. The capability of an owner's implementation of a sub-operation is given its `implementationParams` once, beside `authorizerData`, as an owner's submitter is, for a sub-service's factory that reads through its owner, as `SpaceAdmin`'s reads those who can be added.
+
 Never do this manually in client components:
 ```typescript
 const session = useSession()
 const canDoThing = !session.loading && someAuth.operation.data({ userId }).auth(session.session).authorized
 ```
 
+### Paging
+
+A list that loads more as it is scrolled is a paging context, made once at the top of a `'use client'` file in `src/contexts/paging/` with `generatePaging`, which gives the context and its provider. A service in the contract form gives the capability of its page read, whose params are `readPageInputSchemaObject(cursor, details)` and nothing else, as `src/contexts/paging/OmegaquotesPaging.tsx` does:
+
+```typescript
+export const [FooPagingContext, FooPagingProvider] = generatePaging({
+    capability: fooCapabilities.readPage,
+    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+})
+```
+
+- The provider reads each page with `useAction`, so it decides the rule as a submitter does, with `authorizerData` as a prop of the provider when the rule needs data. It asks for no page while the session loads, nor for one the rule refuses, whose refusal is then the pager's error, as the server's would be. The rows, the cursor and the details are typed from the capability.
+- The page reads the first page with the operation and gives it as `serverRenderedData`, with `startPage` and `details`. A client component reads the context with `EndlessScroll` and changes the details with `setDetails`.
+- A service not yet in the contract form gives a `fetcher` around its action in place of the capability: `fetcher: ({ paging }) => readFooPageAction({ params: { paging } })`.
+
 ### Capabilities
 
-What the user may do on a page is declared as capabilities: `can[Something]` keys mapped to authorizers, run against the session into `AuthResult`s. The types and helpers live in `src/auth/authorizer/capabilities.ts`.
+What the user may do on a page is declared as capabilities: `can[Something]` keys, each mapped to an operation's capability with the data its rule needs, or to a bare rule for a service not in the contract form, decided for the session into `AuthResult`s. The types and helpers live in `src/auth/authorizer/capabilities.ts`. A `capabilities.ts` under `src/app/_capabilities/` holds what a service declares for each of its operations, and a page hands one of them whole, as in `canCreate: { capability: fooCapabilities.create, authorizerData: { userId } }`.
 
-- Pages and layouts declare capabilities in `serverPage`/`serverLayout`'s `capabilities: (data, session) => ({ canEdit: fooAuth.update.data({ ... }) })`, and read them in `render` as `capabilities.canEdit.authorized`. A rule that needs the session's own user takes the `session` argument, for example `session.user ? fooAuth.create.data({ userId: session.user.id }) : Require.user()`. Don't run `.auth(session)` inline in `render`.
+- Pages and layouts declare capabilities in `serverPage`/`serverLayout`'s `capabilities: (data, session) => ({ canEdit: { capability: fooCapabilities.update, authorizerData: { ... } } })`, and read them in `render` as `capabilities.canEdit.authorized`. `authorizerData` takes what `useCapability` takes: it is required when the rule needs data and refused when it needs none, and the compiler holds it to the capability's own rule. `params` and `implementationParams` are refused, since only the rule is decided. A rule that needs the session's own user takes the `session` argument, and a page that may have no user gives `null`, which refuses the capability with the status the session gives, as `UNAUTHENTICATED` to a visitor: `authorizerData: session.user ? { userId: session.user.id } : null`. A service not in the contract form is given as a bare rule, `canEdit: fooAuth.update.data({ ... })`, until it is moved. Don't run `.auth(session)` inline in `render`.
 - Server components take one `capabilities: Capabilities<'canEdit' | 'canDestroy'>` prop and read `capabilities.canEdit.authorized`. Never destructure it, and never take `session` to run authorizers in the component, and never take a boolean per ability. A parent passes its own object on when the keys match, as in `capabilities={capabilities}`. It maps them otherwise, as in `capabilities={{ canEdit: capabilities.canEditParagraph }}`. It builds them per item of a list with `runCapabilities(session, { ... })`.
-- Client components choose. They run the rule themselves with `useAuthorizer`/`useEditMode({ authorizer })` when they know it; the parent passes the ids the rule needs, such as `groupId`. Or they take `capabilities: CapabilitiesJsObject<'canEdit'>` when the rule belongs to whoever renders them, such as the CMS editors, where whether a paragraph may be edited is the owning service's rule. The server side hands those over with `capabilitiesToJsObject(capabilities)`, since an `AuthResult` is a class instance and cannot cross to the client as it is.
+- A nav item (`defineNavDef`, `defineGroupedNavDef` in `src/lib/navDef/`) declares what its page needs as `needsCapabilities: () => [{ capability: fooCapabilities.readMany }]`, a list of requests as a `can…` key takes them, each held by the compiler to its own capability's rule, also in a list of several capabilities. A service not in the contract form is given under `authorizers`, as bare rules, which is deprecated and goes when the services are moved. An item may have both, and is for whoever passes any rule of either, which is what the nav shows and what `authorize` and `authorizeAny` guard its page with. Both keys are functions of a context of the database, for a rule that needs data from it, and the session, for a rule that is told who calls, which takes the signed-in user's id as a page does: `authorizerData: session.user ? { userId: session.user.id } : null`. A nav def gives its items' requests and rules for a session with `needsCapabilities(session)` and `authorizers(session)`, for an item of another nav that leads to it.
+- Client components choose. They run the rule themselves with `useAuthorizer`/`useEditMode({ authorizer })`, or `({ capability, authorizerData })` for a service in the contract form, when they know it; the parent passes the ids the rule needs, such as `groupId`. Or they take `capabilities: CapabilitiesJsObject<'canEdit'>` when the rule belongs to whoever renders them, such as the CMS editors, where whether a paragraph may be edited is the owning service's rule. The server side hands those over with `capabilitiesToJsObject(capabilities)`, since an `AuthResult` is a class instance and cannot cross to the client as it is.
 
 ### Operation Naming Conventions
 

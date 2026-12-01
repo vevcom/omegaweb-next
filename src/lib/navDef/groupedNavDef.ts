@@ -1,5 +1,5 @@
 import { defineNavDef } from './navDef'
-import type { NavItem, NavLink } from './navDef'
+import type { CheckedNavItems, NavDef, NavItem, NavLink } from './navDef'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 
@@ -22,7 +22,14 @@ export type NavGroupLinks<Item extends NavItem = NavItem> = {
     links: NavLink<Item>[],
 }
 
-type GroupedNavDef<Item extends NavItem> = Omit<ReturnType<typeof defineNavDef<Item>>, 'visible'> & {
+/** The groups of a nav, with the items of each held as `defineNavDef` holds them. */
+type CheckedNavGroups<Groups> = {
+    [Index in keyof Groups]: Groups[Index] extends { items: infer Items }
+        ? { header: NavGroupHeader, items: CheckedNavItems<Items, GroupedNavItem> }
+        : NavGroup
+}
+
+type GroupedNavDef<Item extends NavItem> = Omit<NavDef<Item>, 'visible'> & {
     /** The groups with only the items the session may open, leaving out groups with none left. */
     visible(session: SessionMaybeUser): Promise<NavGroupLinks<Item>[]>,
 }
@@ -31,9 +38,9 @@ type GroupedNavDef<Item extends NavItem> = Omit<ReturnType<typeof defineNavDef<I
  * A nav from its groups, in the order they are shown. It works as `defineNavDef` does over the items
  * of all the groups, except that `visible` keeps them in their groups.
  */
-export function defineGroupedNavDef<const Group extends NavGroup>(
-    groups: readonly Group[],
-): GroupedNavDef<Group['items'][number] & { icon: IconDefinition }>
+export function defineGroupedNavDef<const Groups extends readonly NavGroup[]>(
+    groups: Groups & CheckedNavGroups<Groups>,
+): GroupedNavDef<Groups[number]['items'][number] & { icon: IconDefinition }>
 export function defineGroupedNavDef(groups: readonly NavGroup[]): GroupedNavDef<NavItem> {
     const groupsWithIcons = groups.map(group => ({
         header: group.header,
