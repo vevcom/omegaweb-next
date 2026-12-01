@@ -12,7 +12,6 @@ import {
     DynamicImageCollectionPagingContext
 } from '@/contexts/paging/DynamicImageCollectionPaging'
 import useEditMode from '@/hooks/useEditMode'
-import PopUpProvider from '@/contexts/PopUp'
 import { useSpecialCollections } from '@/contexts/ClientData'
 import { specialImagePanels } from '@/components/Image/ImagePanel/specialImagePanels'
 import { readImagesPageInDynamicCollectionAction } from '@/services/images/dynamic/actions'
@@ -131,109 +130,107 @@ export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabil
             showButtonContent={<EditOverlay />}
             showButtonClass="w-full h-full absolute top-0 left-0 border-none bg-transparent"
         >
-            <PopUpProvider>
+            <div className="
+                grid
+                mobile:w-[calc(97vw-140px)] mobile:h-[calc(97vh-140px)] mobile:grid-cols-[auto_1fr]
+                mobile:grid-rows-[1fr_auto] mobile:gap-[1em]
+                max-mobile:w-full max-mobile:grid-cols-1 max-mobile:grid-rows-[1fr_auto_auto] max-mobile:h-[75svh]
+                max-mobile:overflow-y-hidden
+            ">
                 <div className="
-                    grid
-                    mobile:w-[calc(97vw-140px)] mobile:h-[calc(97vh-140px)] mobile:grid-cols-[auto_1fr]
-                    mobile:grid-rows-[1fr_auto] mobile:gap-[1em]
-                    max-mobile:w-full max-mobile:grid-cols-1 max-mobile:grid-rows-[1fr_auto_auto] max-mobile:h-[75svh]
-                    max-mobile:overflow-y-hidden
+                    layer rounded-round p-2 col-[1/2] row-[1/2]
+                    max-mobile:hidden
                 ">
-                    <div className="
-                        layer rounded-round p-2 col-[1/2] row-[1/2]
-                        max-mobile:hidden
-                    ">
-                        <div className="max-w-[150px] overflow-hidden">
-                            <h2>Endre bilde</h2>
-                            <div>
-                                <p>Navn: {cmsImage.name}</p>
-                                <i>ID: {cmsImage.id}</i>
-                            </div>
-                        </div>
-                        <ChangeImage
-                            currentImage={cmsImage.image}
-                            selectedImage={selectedImage}
-                            cmsImageId={cmsImage.id}
-                            updateCmsImageAction={updateCmsImageAction}
-                        />
-                    </div>
-                    {hasNewSelection && selectedImage && (
-                        <ChangeImageForm
-                            className="
-                                row-[3/4]
-                                mobile:hidden
-                            "
-                            cmsImageId={cmsImage.id}
-                            selectedImage={selectedImage}
-                            updateCmsImageAction={updateCmsImageAction}
-                        />
-                    )}
-                    <div className="
-                        col-[2/3] row-[1/2] bg-base-100 overflow-scroll max-w-full w-full round
-                        [&>*]:isolate
-                        max-mobile:col-[1/2] max-mobile:my-[1em] max-mobile:mx-0
-                    ">
-                        {readPageOfImagesInCollectionAction ? (
-                            <ImagePanel
-                                readPageOfImagesInCollectionAction={readPageOfImagesInCollectionAction}
-                                pageSize={imagePageSize}
-                                selectionActive
-                                onSelectedImageChange={setSelectedImage}
-                                defaultSelectedImage={cmsImage.image ?? undefined}
-                            />
-                        ) : (
-                            <p>Velg en samling for å se bildene i den</p>
-                        )}
-                    </div>
-                    <div className="col-[1/3] row-[2/3] layer flex flex-col max-w-full p-4 rounded-round">
-                        <p className="
-                            flex items-start gap-2 mb-2 max-w-[90ch] text-s text-base-content/80
-                            [&>svg]:mt-[0.25em] [&>svg]:shrink-0
-                        ">
-                            <FontAwesomeIcon icon={faInfo} />
-                            <span>
-                                Du ser bare bildesamlingene du administrerer. Merk at bildet du
-                                velger blir synlig for alle som kan se siden det brukes på - også
-                                for de som ikke har tilgang til samlingen bildet ligger i.
-                            </span>
-                        </p>
-                        <div className="
-                            flex max-w-full overflow-x-scroll min-h-[calc(14vmin+70px+5vmin)] items-center
-                            [&>*:last-child:not([data-collection])]:min-w-[calc(14vmin+70px)]
-                            [&>*:last-child:not([data-collection])]:h-[calc(14vmin+70px)]
-                            [&>*:last-child:not([data-collection])]:border
-                            [&>*:last-child:not([data-collection])]:border-base-300
-                            [&>*:last-child:not([data-collection])]:flex [&>*:last-child:not([data-collection])]:relative
-                            [&>*:last-child:not([data-collection])]:round
-                        ">
-                            {renderSpecialCollections()}
-                            <DynamicImageCollectionPagingProvider
-                                startPage={{
-                                    pageSize: 12,
-                                    page: 0,
-                                }}
-                                details={collectionPagingDetails}
-                                serverRenderedData={[]}
-                            >
-                                <EndlessScroll
-                                    pagingContext={DynamicImageCollectionPagingContext}
-                                    renderer={renderCollection}
-                                />
-                            </DynamicImageCollectionPagingProvider>
+                    <div className="max-w-[150px] overflow-hidden">
+                        <h2>Endre bilde</h2>
+                        <div>
+                            <p>Navn: {cmsImage.name}</p>
+                            <i>ID: {cmsImage.id}</i>
                         </div>
                     </div>
-                    <ButtonLink
-                        className="
-                            absolute w-[10em]
-                            mobile:-top-[2%] mobile:-right-[2%]
-                            max-mobile:top-[2%] max-mobile:left-[2%]
-                        "
-                        href={appHref('/image-collections/')}
-                    >
-                        Gå til bilder
-                    </ButtonLink>
+                    <ChangeImage
+                        currentImage={cmsImage.image}
+                        selectedImage={selectedImage}
+                        cmsImageId={cmsImage.id}
+                        updateCmsImageAction={updateCmsImageAction}
+                    />
                 </div>
-            </PopUpProvider>
+                {hasNewSelection && selectedImage && (
+                    <ChangeImageForm
+                        className="
+                            row-[3/4]
+                            mobile:hidden
+                        "
+                        cmsImageId={cmsImage.id}
+                        selectedImage={selectedImage}
+                        updateCmsImageAction={updateCmsImageAction}
+                    />
+                )}
+                <div className="
+                    col-[2/3] row-[1/2] bg-base-100 overflow-scroll max-w-full w-full round
+                    [&>*]:isolate
+                    max-mobile:col-[1/2] max-mobile:my-[1em] max-mobile:mx-0
+                ">
+                    {readPageOfImagesInCollectionAction ? (
+                        <ImagePanel
+                            readPageOfImagesInCollectionAction={readPageOfImagesInCollectionAction}
+                            pageSize={imagePageSize}
+                            selectionActive
+                            onSelectedImageChange={setSelectedImage}
+                            defaultSelectedImage={cmsImage.image ?? undefined}
+                        />
+                    ) : (
+                        <p>Velg en samling for å se bildene i den</p>
+                    )}
+                </div>
+                <div className="col-[1/3] row-[2/3] layer flex flex-col max-w-full p-4 rounded-round">
+                    <p className="
+                        flex items-start gap-2 mb-2 max-w-[90ch] text-s text-base-content/80
+                        [&>svg]:mt-[0.25em] [&>svg]:shrink-0
+                    ">
+                        <FontAwesomeIcon icon={faInfo} />
+                        <span>
+                            Du ser bare bildesamlingene du administrerer. Merk at bildet du
+                            velger blir synlig for alle som kan se siden det brukes på - også
+                            for de som ikke har tilgang til samlingen bildet ligger i.
+                        </span>
+                    </p>
+                    <div className="
+                        flex max-w-full overflow-x-scroll min-h-[calc(14vmin+70px+5vmin)] items-center
+                        [&>*:last-child:not([data-collection])]:min-w-[calc(14vmin+70px)]
+                        [&>*:last-child:not([data-collection])]:h-[calc(14vmin+70px)]
+                        [&>*:last-child:not([data-collection])]:border
+                        [&>*:last-child:not([data-collection])]:border-base-300
+                        [&>*:last-child:not([data-collection])]:flex [&>*:last-child:not([data-collection])]:relative
+                        [&>*:last-child:not([data-collection])]:round
+                    ">
+                        {renderSpecialCollections()}
+                        <DynamicImageCollectionPagingProvider
+                            startPage={{
+                                pageSize: 12,
+                                page: 0,
+                            }}
+                            details={collectionPagingDetails}
+                            serverRenderedData={[]}
+                        >
+                            <EndlessScroll
+                                pagingContext={DynamicImageCollectionPagingContext}
+                                renderer={renderCollection}
+                            />
+                        </DynamicImageCollectionPagingProvider>
+                    </div>
+                </div>
+                <ButtonLink
+                    className="
+                        absolute w-[10em]
+                        mobile:-top-[2%] mobile:-right-[2%]
+                        max-mobile:top-[2%] max-mobile:left-[2%]
+                    "
+                    href={appHref('/image-collections/')}
+                >
+                    Gå til bilder
+                </ButtonLink>
+            </div>
         </PopUp>
     )
 }
