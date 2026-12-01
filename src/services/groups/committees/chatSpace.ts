@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { committeeAuth } from './auth'
+import { committeeContract } from './contract'
 import { committeeSchemas } from './schemas'
 import { implementChatSpaces } from '@/services/chat/spaces/implement'
 import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
@@ -7,19 +8,28 @@ import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-const implemented = implementChatSpaces({
+const ofCommittee = {
+    authorizerData: ({ implementationParams }: { implementationParams: { groupId: number } }) => implementationParams,
+}
+
+const implemented = implementChatSpaces(committeeContract.chatSpace, {
     purpose: 'COMMITTEE',
-    implementationParamsSchema: committeeSchemas.params.chatSpace,
-    authorizers: {
-        read: ({ implementationParams }) => committeeAuth.readChatSpace.data(implementationParams),
-        // The space is named for its committee, so nobody renames it on its own.
-        update: () => committeeAuth.update,
-        destroy: ({ implementationParams }) => committeeAuth.destroyChatSpace.data(implementationParams),
-        setMembers: ({ implementationParams }) => committeeAuth.setChatSpaceMembers.data(implementationParams),
-        setRooms: ({ implementationParams }) => committeeAuth.setChatSpaceRooms.data(implementationParams),
+    ownershipCheck: async ({ prisma, params, implementationParams }) =>
+        (await readLiveChatSpaceId(prisma, implementationParams.groupId)) === params.spaceId,
+    ruleData: {
+        read: ofCommittee,
+        readMembers: ofCommittee,
+        readRooms: ofCommittee,
+        destroy: ofCommittee,
+        readAddableUsers: ofCommittee,
+        addMembers: ofCommittee,
+        removeMembers: ofCommittee,
+        createRoom: ofCommittee,
+        updateRoom: ofCommittee,
+        destroyRoom: ofCommittee,
+        addRoomMembers: ofCommittee,
+        removeRoomMembers: ofCommittee,
     },
-    ownershipCheck: async ({ prisma, spaceId, implementationParams }) =>
-        (await readLiveChatSpaceId(prisma, implementationParams.groupId)) === spaceId,
 })
 
 async function readLiveChatSpaceId(prisma: PrismaPossibleTransaction<false>, groupId: number): Promise<number | null> {
