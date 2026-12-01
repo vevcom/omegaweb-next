@@ -229,6 +229,7 @@ export function implementVisibilityOperations<
         }),
     })
     const update = defineSubOperation(visibilityContract.update, {
+        transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => {
             if (emptyMeans === 'REFUSED' && data.requirements.length === 0) {
                 throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
@@ -263,9 +264,11 @@ type ImplementedVisibility<ImplementationParamsSchema extends z.ZodType<unknown>
 
 const doubleLevelVisibilityOperations = {
     updateRegularLevel: defineSubOperation(doubleLevelVisibilityContract.updateRegularLevel, {
+        transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => visibilityOperations.update.internalCall({ prisma, params, data }),
     }),
     updateAdminLevel: defineSubOperation(doubleLevelVisibilityContract.updateAdminLevel, {
+        transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => {
             if (data.requirements.length === 0) {
                 throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')

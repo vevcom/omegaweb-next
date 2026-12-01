@@ -285,6 +285,10 @@ expectTrue<Equal<
     Action<string, undefined, typeof partId, typeof text>
 >>()
 
+// An action that takes only implementation params takes them under the key the action reads them by.
+declare const ownedOnly: Action<string, typeof ownerId, undefined, undefined>
+void ownedOnly({ implementationParams: { ownerId: 1 } })
+
 // Not caught: a rule with a check of its own written inside `implement` reads its data as `any`,
 // and authorizerData is then asked for. Declared as a const first, it needs none.
 const inline = defineContract('inline', {

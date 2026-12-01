@@ -8,8 +8,9 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
+import { isPrismaClient } from '@/services/serviceOperation'
 import { testSession } from 'tests/utils'
-import { beforeAll, beforeEach, describe, expect, test } from '@jest/globals'
+import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -53,6 +54,7 @@ const implementedDoubleLevelVisibility = implementDoubleLevelVisibilityOperation
 )
 
 let currentOrder: number
+const clientsReadWith: PrismaPossibleTransaction<false>[] = []
 let groupOne: number
 let groupTwo: number
 
@@ -643,11 +645,36 @@ describe.each([
     })
 })
 
+describe('the double level visibility implemented from the sub-contract', () => {
+    test.each(['updateRegularLevel', 'updateAdminLevel'] as const)(
+        '%s reads for its rule and its ownership check in the transaction it writes in',
+        async level => {
+            const pair = await createVisibilityPair()
+            const write = jest.spyOn(visibilityOperations.update, 'internalCall')
+            clientsReadWith.length = 0
+
+            await implementedDoubleLevelVisibility[level]({
+                implementationParams: pair,
+                params: { visibilityId: level === 'updateRegularLevel' ? pair.regularId : pair.adminId },
+                data: activeIn(groupOne),
+                session: Session.empty(),
+            })
+            const writtenWith = write.mock.calls[0][0].prisma
+            write.mockRestore()
+
+            expect(clientsReadWith).toHaveLength(2)
+            expect(clientsReadWith.some(isPrismaClient)).toBe(false)
+            expect(new Set([...clientsReadWith, writtenWith]).size).toBe(1)
+        },
+    )
+})
+
 async function readPair({ prisma: client, implementationParams, include }: {
     prisma: PrismaPossibleTransaction<false>,
     implementationParams: { regularId: number, adminId: number },
     include: typeof visibilityIncluder,
 }) {
+    clientsReadWith.push(client)
     const [regularLevel, adminLevel] = await Promise.all([
         client.visibility.findUniqueOrThrow({ where: { id: implementationParams.regularId }, include }),
         client.visibility.findUniqueOrThrow({ where: { id: implementationParams.adminId }, include }),
