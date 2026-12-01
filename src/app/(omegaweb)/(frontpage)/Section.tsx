@@ -1,11 +1,7 @@
+import { FrontpageImageSubmitter, FrontpageLinkSubmitter, FrontpageParagraphSubmitter } from './frontpageCmsSubmitters'
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
-import {
-    updateSpecialCmsImageFrontpageAction,
-    updateSpecialCmsLinkFrontpageAction,
-    updateSpecialCmsParagraphFrontpageSectionAction
-} from '@/services/frontpage/actions'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import type {
@@ -55,13 +51,14 @@ async function Section({
             max-mobile:row-start-2 max-mobile:row-end-3 max-mobile:min-w-full max-mobile:max-h-[50vh]
             max-mobile:max-w-screen
         ">
-            <SpecialCmsImage
-                capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
-                special={specialCmsImage}
-                width={imgWidth}
-                readSpecialCmsImage={frontpageOperations.cmsImages.read}
-                updateCmsImageAction={updateSpecialCmsImageFrontpageAction}
-            />
+            <FrontpageImageSubmitter authorizerData={{ linkedImageCollection: null }}>
+                <SpecialCmsImage
+                    capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
+                    special={specialCmsImage}
+                    width={imgWidth}
+                    readSpecialCmsImage={frontpageOperations.cmsImages.read}
+                />
+            </FrontpageImageSubmitter>
         </div>
     )
     return (
@@ -80,20 +77,22 @@ async function Section({
                 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-2
                 [&_p]:text-m [&_p]:leading-[1.7em] [&_p]:mb-2
             ">
-                <SpecialCmsParagraph
-                    capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraph }}
-                    className={position === 'right' ? '[&_:is(h1,h2,h3,h4,h5,h6,p,i)]:text-base-content' : ''}
-                    special={specialCmsParagraph}
-                    readSpecialCmsParagraph={frontpageOperations.cmsParagraphs.read}
-                    updateCmsParagraphAction={updateSpecialCmsParagraphFrontpageSectionAction}
-                />
-                {cmsLink && (
-                    <CmsLink
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
-                        className="w-30 h-14!"
-                        cmsLink={cmsLink}
-                        updateCmsLinkAction={updateSpecialCmsLinkFrontpageAction}
+                <FrontpageParagraphSubmitter>
+                    <SpecialCmsParagraph
+                        capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraph }}
+                        className={position === 'right' ? '[&_:is(h1,h2,h3,h4,h5,h6,p,i)]:text-base-content' : ''}
+                        special={specialCmsParagraph}
+                        readSpecialCmsParagraph={frontpageOperations.cmsParagraphs.read}
                     />
+                </FrontpageParagraphSubmitter>
+                {cmsLink && (
+                    <FrontpageLinkSubmitter>
+                        <CmsLink
+                            capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
+                            className="w-30 h-14!"
+                            cmsLink={cmsLink}
+                        />
+                    </FrontpageLinkSubmitter>
                 )}
                 {children}
             </div>

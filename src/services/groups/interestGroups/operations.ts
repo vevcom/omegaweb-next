@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { interestGroupContract } from './contract'
 import { interestGroupAuth } from './auth'
 import { interestGroupSchemas } from './schemas'
 import { groupOperations } from '@/services/groups/operations'
@@ -198,9 +199,8 @@ export const interestGroupOperations = {
         }
     }),
 
-    generalInfo: implementSpecialCmsParagraphs({
+    generalInfo: implementSpecialCmsParagraphs(interestGroupContract.cmsParagraphs, {
         specials: ['INTEREST_GROUP_GENERAL_INFO'],
-        authorizers: interestGroupAuth.generalInfo,
     }),
 
     articleSection,

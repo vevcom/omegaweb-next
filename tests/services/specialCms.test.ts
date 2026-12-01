@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { frontpageOperations } from '@/services/frontpage/operations'
+import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { reportOperations } from '@/services/report/operations'
 import { newStudentOperations } from '@/services/newStudent/operations'
 import { editorContentToMarkdown } from '@/lib/markdown/editorMarkdown'
@@ -8,6 +9,7 @@ import { paragraphMarkdownLimits } from '@/services/cms/paragraphs/constants'
 import { createImageInCollectionAdministratedBy } from 'tests/imageCollections'
 import { describe, expect, test } from '@jest/globals'
 import type { JSONContent } from '@tiptap/react'
+import type { Permission } from '@/prisma-generated-pn-types'
 
 /**
  * The special paragraphs, cms images and links a service owns come from the implementSpecialCms
@@ -185,6 +187,25 @@ describe('special cms parts of an owner', () => {
 
         await expect(frontpageOperations.cmsImages.update({
             params: { cmsImageId: image.id },
+            data: { name: 'nope' },
+            session: visitor,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(frontpageOperations.cmsLinks.update({
+            params: { linkId: link.id },
+            data: { text: 'nope' },
+            session: visitor,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(frontpageOperations.cmsImages.read({
+            params: { special: 'CAREER_ABOUT' },
+            session: admin,
+        })).rejects.toMatchObject({ errorCode: 'DISSALLOWED' })
+        await expect(frontpageOperations.cmsLinks.read({
+            params: { special: 'CAREER_CONTACT' },
+            session: admin,
+        })).rejects.toMatchObject({ errorCode: 'DISSALLOWED' })
+
+        await expect(frontpageOperations.cmsImages.update({
+            params: { cmsImageId: image.id },
             data: { name: 'nytt navn' },
             session: admin,
         })).resolves.toMatchObject({ name: 'nytt navn' })
@@ -216,23 +237,40 @@ describe('special cms parts of an owner', () => {
         })).rejects.toMatchObject({ errorCode: 'DISSALLOWED' })
     })
 
-    test('an image is linked in only by someone who administrates its collection', async () => {
-        const cmsImage = await frontpageOperations.cmsImages.read({ params: { special: 'FRONTPAGE_4' }, session: visitor })
-        const imageId = await createImageInCollectionAdministratedBy('forside-samling')
-        const linkImage = (session: typeof admin) => frontpageOperations.cmsImages.update({
+    const imageOwners = [
+        {
+            owner: 'the frontpage',
+            images: frontpageOperations.cmsImages,
+            special: 'FRONTPAGE_4',
+            permission: 'FRONTPAGE_ADMIN',
+        },
+        {
+            owner: 'the careers frontpage',
+            images: careersFrontpageOperations.cmsImages,
+            special: 'CAREER_ABOUT',
+            permission: 'JOBAD_ADMIN',
+        },
+    ] as const
+    test.each(imageOwners)('an image is linked into $owner\'s only by someone who administrates its collection', async ({
+        images, special, permission,
+    }) => {
+        const cmsImage = await images.read({ params: { special }, session: visitor })
+        const imageId = await createImageInCollectionAdministratedBy(`samling-${special}`)
+        const linkImage = (permissions: Permission[]) => images.update({
             params: { cmsImageId: cmsImage.id },
             data: { imageId },
-            session,
+            session: Session.fromJsObject({ user: null, permissions, memberships: [] }),
         })
 
-        await expect(linkImage(admin))
-            .rejects.toMatchObject({ errors: [{ message: 'Du kan bare bruke bilder fra samlinger du administrerer' }] })
-        const imageAdmin = Session.fromJsObject({
-            user: null,
-            permissions: ['FRONTPAGE_ADMIN', 'IMAGE_ADMIN'],
-            memberships: [],
+        await expect(linkImage([permission])).rejects.toMatchObject({
+            errorCode: 'UNAUTHENTICATED',
+            errors: [{ message: 'Du kan bare bruke bilder fra samlinger du administrerer' }],
         })
-        await expect(linkImage(imageAdmin)).resolves.toMatchObject({ imageId })
+        expect(await prisma.cmsImage.findUniqueOrThrow({ where: { id: cmsImage.id } })).toMatchObject({
+            imageId: cmsImage.imageId,
+        })
+        await expect(linkImage(['IMAGE_ADMIN'])).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(linkImage([permission, 'IMAGE_ADMIN'])).resolves.toMatchObject({ imageId })
     })
 })
 
