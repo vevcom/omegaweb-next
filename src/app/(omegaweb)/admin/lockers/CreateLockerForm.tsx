@@ -1,9 +1,10 @@
 'use client'
-import { createLockerAction } from '@/services/lockers/actions'
-import Form from '@/components/Form/Form'
-import { SelectString } from '@/components/UI/Select'
-import NumberInput from '@/components/UI/NumberInput'
-import { useLockerLocationOptions } from '@/app/(omegaweb)/lockers/useLockerLocationOptions'
+import LockerLocationFields from '@/app/(omegaweb)/lockers/LockerLocationFields'
+import {
+    CreateLockerField,
+    CreateLockerShow,
+    CreateLockerSubmitter,
+} from '@/app/(omegaweb)/lockers/lockerSubmitters'
 
 type PropTypes = {
     locations: {
@@ -13,37 +14,19 @@ type PropTypes = {
 }
 
 export default function CreateLockerForm({ locations }: PropTypes) {
-    const { building, setBuilding, buildingOptions, floorOptions } = useLockerLocationOptions(locations)
-
-    if (buildingOptions.length === 0) {
+    if (locations.length === 0) {
         return <p>Opprett en skaplokasjon før du oppretter skap.</p>
     }
 
     return (
-        <Form
+        <CreateLockerSubmitter
             title="Nytt skap"
             submitText="Opprett"
-            action={createLockerAction}
             refreshOnSuccess
             closePopUpOnSuccess="create_locker"
         >
-            <SelectString
-                label="Bygning"
-                name="building"
-                value={building}
-                onChange={setBuilding}
-                options={buildingOptions}
-            />
-            <SelectString
-                label="Etasje"
-                name="floor"
-                options={floorOptions}
-            />
-            <NumberInput
-                label="Skapnummer"
-                name="id"
-                min="0"
-            />
-        </Form>
+            <LockerLocationFields Field={CreateLockerField} Show={CreateLockerShow} locations={locations} />
+            <CreateLockerField kind="number" name="id" label="Skapnummer" min={0} />
+        </CreateLockerSubmitter>
     )
 }

@@ -602,7 +602,7 @@ A long form is split with `Tabs` and `FormTab`: the one `Form` holds every value
 
 #### The declared form
 
-A form of a service in the contract form is declared, with `Form` from `@/components/Form/Declared/Form`. A capability is bound in one file, which gives the form's submitter and its field, and the form is written with those two in any component, also one the server renders.
+A form of a service in the contract form is declared, with `Form` from `@/components/Form/Declared/Form`. A capability is bound in one file, which gives the form's submitter and its field, and the form is written with those two in any component, also one the server renders. See `src/app/(omegaweb)/omegaquotes/` and `src/app/(omegaweb)/admin/lockers/`.
 
 ```tsx
 // fooSubmitters.ts, beside the components that use it

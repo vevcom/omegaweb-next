@@ -3,17 +3,17 @@ import LockerList from './LockerList'
 import LockerScanner from './LockerScanner'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { LockerPagingProvider } from '@/contexts/paging/LockerPaging'
-import { lockerAuth } from '@/services/lockers/auth'
+import { lockerOperations } from '@/services/lockers/operations'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
+
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
-    // The list is fetched by the client, so the page checks the rule of that read itself.
-    operation: ({ session }: PageOperationArgs) => {
-        lockerAuth.readPage.auth(session).requireAuthorized()
-    },
+    operation: () => lockerOperations.readPage({
+        params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
+    }),
     metadata: () => ({ title: 'Skap' }),
-    render: () => (
+    render: ({ data: lockers }) => (
         <PageWrapper headerItem={
             <div className="flex justify-between items-end flex-wrap w-full gap-2">
                 <LockerIdForm />
@@ -21,12 +21,13 @@ const { page, generateMetadata } = serverPage({
             </div>
         }>
             <LockerPagingProvider
+                // EndlessScroll renders the first page too, from the server's rows and the cursor after them.
                 startPage={{
-                    pageSize: 20,
+                    pageSize,
                     page: 0
                 }}
                 details={undefined}
-                serverRenderedData={[]}
+                serverRenderedData={lockers}
             >
                 <LockerList />
             </LockerPagingProvider>

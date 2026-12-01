@@ -1,5 +1,5 @@
 'use server'
-import { cabinProductOperations } from './operations'
+import { cabinProductOperations } from '@/services/cabin/product/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const createCabinProductAction = makeAction(cabinProductOperations.create)
