@@ -7,7 +7,6 @@ import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroup
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { manualChatSpaceAuth } from '@/services/manualChat/auth'
-import { permissionsAuth } from '@/services/permissions/auth'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
@@ -28,6 +27,7 @@ import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/c
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
+import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
 import {
@@ -173,13 +173,13 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'group-permissions',
                 name: 'Gruppetilganger',
                 href: appHref('/admin/group-permissions'),
-                authorizers: () => [permissionsAuth.updateGroupPermission],
+                needsCapabilities: () => [{ capability: permissionCapabilities.updateGroupPermission }],
             },
             {
                 key: 'default-permissions',
                 name: 'Standardtilganger',
                 href: appHref('/admin/default-permissions'),
-                authorizers: () => [permissionsAuth.updateDefaultPermissions],
+                needsCapabilities: () => [{ capability: permissionCapabilities.updateDefaultPermissions }],
             },
             {
                 key: 'api-keys',
