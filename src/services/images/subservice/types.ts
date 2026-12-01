@@ -2,6 +2,8 @@ import type { imageSchemas } from '@/services/images/subservice/schemas'
 import type { ActionFromSubServiceOperation } from '@/services/actionTypes'
 import type { SubServiceOperation } from '@/services/serviceOperation'
 import type { Image, ImageCollection, ProcessedImageFiles } from '@/prisma-generated-pn-types'
+import type { RequireBuilder } from '@/auth/authorizer/Require'
+import type { UserGuaranteeOption } from '@/auth/session/Session'
 
 /**
  * The action type for uploading/updating an image.
@@ -31,3 +33,6 @@ export type ExpandedImageCollection = ImageCollection & {
     coverImage: ExpandedImage | null,
     numberOfImages: number,
 }
+
+/** The rule of an entry of a special collection, which needs no data, since the collection is its owner's. */
+export type SpecialCollectionRule = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>

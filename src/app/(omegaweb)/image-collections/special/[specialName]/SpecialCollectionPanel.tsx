@@ -1,9 +1,6 @@
 'use client'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
-import { specialImagePanels } from '@/components/Image/ImagePanel/specialImagePanels'
-import { useCallback } from 'react'
-import type { ImagePanelCursor } from '@/components/Image/ImagePanel/ImagePanel'
-import type { Page } from '@/lib/paging/types'
+import { useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
 const pageSize = 30
@@ -14,19 +11,17 @@ type PropTypes = {
 
 /**
  * The client bridge between the server rendered special collection page and the ImagePanel: binds
- * the special collection into its own service's pager with a stable identity. Special collections
+ * the special collection into its own service's pager with a stable identity, once the session has
+ * loaded, since a read of an owner in the contract form is refused until then. Special collections
  * are browsed only - no selection and no administration here.
  */
 export default function SpecialCollectionPanel({ special }: PropTypes) {
-    const readPageOfImagesInCollectionAction = useCallback(
-        (page: Page<typeof pageSize, ImagePanelCursor>) =>
-            specialImagePanels[special].readPageOfImagesInCollectionAction({ params: { paging: { page } } }),
-        [special]
-    )
+    const { sessionLoading, panels } = useSpecialImagePanels()
+    if (sessionLoading) return null
 
     return (
         <ImagePanel
-            readPageOfImagesInCollectionAction={readPageOfImagesInCollectionAction}
+            readPageOfImagesInCollectionAction={panels[special].readPageOfImagesInCollection}
             pageSize={pageSize}
             withImageDisplay
         />
