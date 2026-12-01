@@ -37,6 +37,8 @@ export function createFormStore(
     // What the form started from or last saved, which unsaved is measured against and discard goes back to.
     let starting = defaultValues
     let lastDefaults = defaultValues
+    // What the soft check takes the form to have started from: after a save, what the save left, not what it sent.
+    let softStartedFrom = defaultValues
     // What a form that saves itself last saved, since it never moves what it started from. Defaults given since are newer.
     let savedItself: FormValues | undefined
     // What a field shows without having been given it, by path, with what the form started from there then.
@@ -44,6 +46,8 @@ export function createFormStore(
     // do defaults given again that hold another value there.
     const shownAtStart = new Map<string, { from: unknown, shown: unknown }>()
     const readers = new Map<string, () => unknown>()
+    // Counts the readers set at a name the soft check reads, since a reader changes no value it can compare.
+    let softReaderChanges = 0
     // The paths of the readers set by a change, each with the count of changes it was set at.
     const changedReaders = new Map<string, number>()
     const listKeys = new Map<string, number[]>()
@@ -81,6 +85,9 @@ export function createFormStore(
     // What the soft check found in the values it was last run on, each placed at the mounted field it names.
     let softChecked: FormValues | undefined
     let softCheckedFrom: FormValues | undefined
+    let softCheckedReaderChanges = 0
+    // What each reader at a name the soft check reads made, so a change elsewhere does not make it again.
+    const softReads = new WeakMap<() => unknown, unknown>()
     let softFound: PlacedSoftIssue[] = []
     const softIssues = new Map<string, PlacedSoftIssue[]>()
 
@@ -97,6 +104,9 @@ export function createFormStore(
                 values = withPath(values, path, emptyValue)
                 if (holdsParentOf(starting, path) && readPath(starting, path) === undefined) {
                     starting = withPath(starting, path, emptyValue)
+                }
+                if (holdsParentOf(softStartedFrom, path) && readPath(softStartedFrom, path) === undefined) {
+                    softStartedFrom = withPath(softStartedFrom, path, emptyValue)
                 }
                 notify(path)
             }
@@ -123,12 +133,16 @@ export function createFormStore(
         setReader: (path: string, read: () => unknown) => {
             readers.set(path, read)
             changedReaders.set(path, changes + 1)
+            if (softChecks(path)) softReaderChanges += 1
             change(path)
         },
 
         /** Sets what a field starts from as a reader, which is no change, such as the markdown of an editor's html. */
         startFromReader: (path: string, read: () => unknown) => {
             readers.set(path, read)
+            if (!softChecks(path)) return
+            softReaderChanges += 1
+            checkSoftly()
         },
 
         /**
@@ -231,8 +245,7 @@ export function createFormStore(
         /** What the soft check found that is shown at the field of this path. */
         softIssues: (path: string) => softIssues.get(path) ?? NO_SOFT_ISSUES,
 
-        /** Whether the soft check reads the value at this path, and so speaks for the field there. */
-        softChecks: (path: string) => softCheck?.keys.includes(path.split('.')[0]) ?? false,
+        softChecks,
 
         subscribeToField: (path: string, listener: Listener) => {
             const pathListeners = listeners.get(path) ?? new Set<Listener>()
@@ -309,6 +322,7 @@ export function createFormStore(
         succeed: () => {
             refused = false
             starting = withoutFiles(submitting)
+            if (softCheck) softStartedFrom = softCheck.settle(starting, softStartedFrom)
             shownAtStart.clear()
             dropFilesSent(submitting)
             Array.from(changedReaders.entries())
@@ -324,7 +338,7 @@ export function createFormStore(
         },
 
         /** Puts back what the form started from or last saved. */
-        discard: () => startOver(starting),
+        discard: () => startOver(starting, softStartedFrom),
 
         /**
          * Takes default values given again, such as those of a page refreshed after a save, when
@@ -348,6 +362,7 @@ export function createFormStore(
                 return
             }
             starting = defaults
+            softStartedFrom = defaults
             savedItself = undefined
             Array.from(shownAtStart.entries())
                 .filter(([path, { from }]) => !samePathValue(readPath(starting, path), from))
@@ -374,6 +389,11 @@ export function createFormStore(
 
     function unsaved() {
         return changedReaders.size > 0 || !samePathValue(values, startingAsShown())
+    }
+
+    /** Whether the soft check reads the value at this path, and so speaks for the field there. */
+    function softChecks(path: string) {
+        return softCheck?.keys.includes(path.split('.')[0]) ?? false
     }
 
     /** What the form started from, with what a field shows there while it still holds it, so it holds no change there. */
@@ -473,7 +493,7 @@ export function createFormStore(
 
     /** Puts back what the form started from or last saved, when it reverts on a refusal. */
     function revertIfAsked() {
-        if (revertToDefaultsOnError) startOver(savedItself ?? starting)
+        if (revertToDefaultsOnError) startOver(savedItself ?? starting, savedItself ?? softStartedFrom)
     }
 
     /**
@@ -522,7 +542,7 @@ export function createFormStore(
 
     /**
      * Puts the rows of a list in the order of `order`, their old places, and drops those it leaves
-     * out, with their keys, their errors and what of them was changed.
+     * out, with their keys, their errors, their readers and what of them was changed.
      */
     function reorder(path: string, order: number[]) {
         const rows = readList(path)
@@ -531,14 +551,18 @@ export function createFormStore(
         listKeys.set(path, order.map(position => keys[position]))
         moveBelow(listKeys, path, order)
         moveBelow(fieldErrors, path, order)
+        moveBelow(readers, path, order)
+        moveBelow(changedReaders, path, order)
         movePathsBelow(changed, path, order)
         notify(path)
         change(path)
     }
 
-    function startOver(from: FormValues) {
+    /** Starts over from `from`, with `softFrom` as what the soft check takes it to have started from. */
+    function startOver(from: FormValues, softFrom = from) {
         values = from
         starting = from
+        softStartedFrom = softFrom
         savedItself = undefined
         shownAtStart.clear()
         readers.clear()
@@ -617,15 +641,20 @@ export function createFormStore(
 
     /**
      * Runs the soft check on the values as they are held, every one and not only those of a mounted
-     * field, when they or what the form started from have changed since it last ran, and places what
-     * it found at the fields mounted now.
+     * field, with what the readers at the names it reads make, when they or what the form started
+     * from have changed since it last ran, and places what it found at the fields mounted now.
      */
     function checkSoftly() {
         if (!softCheck) return
-        if (softChecked !== values || softCheckedFrom !== starting) {
+        const readerChanged = softCheckedReaderChanges !== softReaderChanges
+        if (softChecked !== values || softCheckedFrom !== softStartedFrom || readerChanged) {
             softChecked = values
-            softCheckedFrom = starting
-            softFound = softCheck.issues(values, starting).map((issue, order) => ({ ...issue, order }))
+            softCheckedFrom = softStartedFrom
+            softCheckedReaderChanges = softReaderChanges
+            const read = Array.from(readers.entries())
+                .filter(([path]) => softChecks(path))
+                .reduce((made, [path, reader]) => withPath(made, path, softRead(reader)), values)
+            softFound = softCheck.issues(read, softStartedFrom).map((issue, order) => ({ ...issue, order }))
         }
         const byField = new Map<string, PlacedSoftIssue[]>()
         softFound.forEach(issue => {
@@ -640,6 +669,11 @@ export function createFormStore(
             else softIssues.delete(path)
             notifyPath(path)
         })
+    }
+
+    function softRead(reader: () => unknown) {
+        if (!softReads.has(reader)) softReads.set(reader, reader())
+        return softReads.get(reader)
     }
 
     // Errors that say the same keep their array, so what shows them is not rendered again.
@@ -690,11 +724,12 @@ export type Autosave = {
 
 /**
  * A check of the values, with what the form started from, whose findings never refuse them: `keys`
- * are the names it reads.
+ * are the names it reads. `settle` gives what a save of `sent` left saved, from what was saved before it.
  */
 export type SoftChecking = {
     keys: readonly string[],
     issues: (values: FormValues, startedFrom: FormValues) => SoftIssue[],
+    settle: (sent: FormValues, before: FormValues) => FormValues,
 }
 
 /** What a soft check found, with its place among the findings, so that they are listed in the check's order. */

@@ -562,7 +562,23 @@ describe('a form with a soft check', () => {
     const storeOf = (defaults: FormValues) => createFormStore(nothingRefused, defaults, undefined, {
         keys: placeChecks.reads,
         issues: values => softIssuesOf(placeChecks, values),
+        settle: sent => sent,
     })
+    const leftBySave = (values: FormValues, startedFrom: FormValues) => (
+        values.account === null ? { ...values, account: startedFrom.account } : values
+    )
+    const noAccount = { path: ['account'], message: 'Velg en konto', level: 'missing' as const }
+    const accountStoreOf = (defaults: FormValues, revertToDefaultsOnError = false) => createFormStore(
+        nothingRefused,
+        defaults,
+        undefined,
+        {
+            keys: ['account'],
+            issues: (values, startedFrom) => (leftBySave(values, startedFrom).account ? [] : [noAccount]),
+            settle: leftBySave,
+        },
+        revertToDefaultsOnError,
+    )
     const shown = (store: ReturnType<typeof storeOf>, path: string) => store.softIssues(path).map(issue => (
         [issue.level, issue.message]
     ))
@@ -602,6 +618,7 @@ describe('a form with a soft check', () => {
         const store = createFormStore(nothingRefused, { location: '' }, undefined, {
             keys: ['location'],
             issues: startedFrom,
+            settle: sent => sent,
         })
         store.mount('location', '')
         expect(store.softIssues('location').map(issue => issue.message)).toEqual(['Sett et sted'])
@@ -610,6 +627,93 @@ describe('a form with a soft check', () => {
         store.setValue('location', '')
         expect(startedFrom).toHaveBeenLastCalledWith({ location: '' }, { location: 'Lophtet' })
         expect(store.softIssues('location')).toEqual([])
+    })
+
+    test('after a save, takes a value the save reads as no change as what the form started from there', () => {
+        const store = accountStoreOf({ account: 12 })
+        store.mount('account', null)
+        store.setValue('account', null)
+        expect(store.softIssues('account')).toEqual([])
+
+        store.startSubmit()
+        store.succeed()
+        expect(store.softIssues('account')).toEqual([])
+        expect(store.unsaved()).toBe(false)
+    })
+
+    test('keeps what a save left as what the form started from when it reverts or discards to what it saved', () => {
+        const store = accountStoreOf({ account: 12, name: '' }, true)
+        store.mount('account', null)
+        store.mount('name', '')
+        store.setValue('account', null)
+        store.startSubmit()
+        store.succeed()
+        store.clearSuccess()
+
+        store.setValue('name', 'Fest')
+        store.refuse([{ message: 'Nei' }])
+        expect(store.softIssues('account')).toEqual([])
+
+        store.setValue('name', 'Fest')
+        store.discard()
+        expect(store.softIssues('account')).toEqual([])
+    })
+
+    test('takes defaults given while something is unsaved as what the form started from', () => {
+        const store = accountStoreOf({ account: null, name: '' })
+        store.mount('account', null)
+        store.mount('name', '')
+        expect(store.softIssues('account').map(issue => issue.message)).toEqual(['Velg en konto'])
+
+        store.setValue('name', 'Fest')
+        store.takeDefaults({ account: 12, name: '' })
+        expect(store.softIssues('account')).toEqual([])
+    })
+
+    test('takes the empty value a field mounts with as what the form started from there', () => {
+        const checked: FormValues[][] = []
+        const store = createFormStore(nothingRefused, {}, undefined, {
+            keys: ['location'],
+            issues: (values, startedFrom) => {
+                checked.push([values, startedFrom])
+                return []
+            },
+            settle: sent => sent,
+        })
+        store.mount('location', '')
+        expect(checked.at(-1)).toEqual([{ location: '' }, { location: '' }])
+    })
+
+    test('checks a field it reads that a reader sets by what the reader makes, and makes no other reader', () => {
+        const store = storeOf({ location: '' })
+        store.mount('location', '')
+        store.mount('name', '')
+        expect(shown(store, 'location')).toEqual([['missing', 'Sett et sted']])
+
+        store.setReader('location', () => 'Lophtet')
+        expect(shown(store, 'location')).toEqual([])
+        const unread = jest.fn(() => 'Sommerfest')
+        store.setReader('name', unread)
+        store.setValue('location', 'Kjellern')
+        expect(unread).not.toHaveBeenCalled()
+
+        const started = storeOf({})
+        started.mount('location', '')
+        started.startFromReader('location', () => 'Lophtet')
+        expect(shown(started, 'location')).toEqual([])
+    })
+
+    test('makes a reader at a name it reads once, and not again for a change of another field', () => {
+        const store = storeOf({ location: '' })
+        store.mount('location', '')
+        store.mount('name', '')
+        const read = jest.fn(() => 'Lophtet')
+        store.setReader('location', read)
+
+        store.setValue('name', 'Fest')
+        store.setValue('name', 'Sommerfest')
+        expect(read).toHaveBeenCalledTimes(1)
+        expect(shown(store, 'location')).toEqual([])
     })
 
     test('speaks for the fields whose names it reads, and gives its findings in the order it found them', () => {

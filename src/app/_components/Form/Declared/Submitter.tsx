@@ -198,6 +198,7 @@ export function makeForm<
                     softCheck,
                     leftBySave(dataSchema, values, startedFrom, softCheck.reads),
                 ),
+                settle: (sent, before) => leftBySave(dataSchema, sent, before, softCheck.reads),
             },
             revertToDefaultsOnError,
         ))

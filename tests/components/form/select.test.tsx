@@ -55,6 +55,7 @@ describe('a select of a declared form', () => {
                 startedFromSeen.push(startedFrom.accountId)
                 return []
             },
+            settle: sent => sent,
         })
         renderSelect(store, 'accountId', [{ value: null, label: 'Velg konto' }, { value: 7, label: 'Konto 7' }])
 

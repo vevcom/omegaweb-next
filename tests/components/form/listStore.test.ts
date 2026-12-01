@@ -122,6 +122,25 @@ describe('a list in the store of a declared form', () => {
         expect(store.errors('variants.0.name')).toEqual([])
     })
 
+    test('moves a reader with its row, and drops it with a row taken out', () => {
+        const store = createFormStore(nothingRefused, defaults())
+        store.mount('variants', [], 'own')
+        store.setReader('variants.1.name', () => 'Gull')
+
+        store.moveRows('variants', [...store.keys('variants')].reverse())
+        expect([store.value('variants.0.name'), store.value('variants.1.name')]).toEqual(['Gull', 'Vanlig'])
+        store.startSubmit()
+        store.succeed()
+        store.clearSuccess()
+        expect(store.savedValue('variants.0.name')).toBe('Gull')
+
+        store.setReader('variants.1.name', () => 'Sølv')
+        store.removeRow('variants', 1)
+        expect(store.startSubmit()).toEqual({ variants: [{ ...defaults().variants[1], name: 'Gull' }] })
+        store.succeed()
+        expect(store.unsaved()).toBe(false)
+    })
+
     test('sends a list whole, with what no field shows', () => {
         const store = createFormStore(nothingRefused, defaults())
         store.mount('variants', [], 'own')
