@@ -10,9 +10,9 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
-import { mailAliasAuth } from '@/services/mail/alias/auth'
-import { mailingListAuth } from '@/services/mail/list/auth'
-import { mailAddressExternalAuth } from '@/services/mail/mailAddressExternal/auth'
+import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
+import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
+import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddressExternal/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { DomainContext } from '@/lib/sites/context'
@@ -25,10 +25,16 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 // Whether the create form is offered. Who the creator makes the owners is checked when they submit,
 // so an empty matrix, which passes everyone, asks about the permissions alone.
-const createAuth = {
-    alias: () => mailAliasAuth.create.data({ ownerVisibility: { requirements: [] } }),
-    mailingList: () => mailingListAuth.create.data({ ownerVisibility: { requirements: [] } }),
-    mailaddressExternal: () => mailAddressExternalAuth.create,
+const createCapability = {
+    alias: () => ({
+        capability: mailAliasCapabilities.create,
+        authorizerData: { ownerVisibility: { requirements: [] } },
+    }),
+    mailingList: () => ({
+        capability: mailingListCapabilities.create,
+        authorizerData: { ownerVisibility: { requirements: [] } },
+    }),
+    mailaddressExternal: () => ({ capability: mailAddressExternalCapabilities.create }),
 } as const
 
 /**
@@ -76,7 +82,7 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
             }
         },
         capabilities: ({ part }) => ({
-            canCreate: createAuth[part](),
+            canCreate: createCapability[part](),
         }),
         metadata: ({ part }) => ({ title: mailServerParts[part].title }),
         render: ({ data: { part, items, onlyOwned, domains, defaultDomain }, capabilities }) => <PageWrapper>

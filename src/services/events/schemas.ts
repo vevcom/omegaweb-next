@@ -197,7 +197,6 @@ export const eventSchemas = {
         create: eventParamsFieldSchemas.pick({
             createdById: true,
         }),
-        adminVisibility: eventId,
         read: eventId,
         readStatistics: eventId,
         readManyCurrent: eventParamsFieldSchemas.pick({

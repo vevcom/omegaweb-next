@@ -1,9 +1,8 @@
 'use client'
 import { implementVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
 import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
-import { configureAction } from '@/services/configureAction'
-import { updateMailAliasVisibilityAction } from '@/services/mail/alias/actions'
-import { updateMailingListVisibilityAction } from '@/services/mail/list/actions'
+import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
+import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 
 const verb = 'ser og kobler dette'
 
@@ -15,14 +14,14 @@ export const newMailOwners = implementVisibilityComponents({
 })
 
 // The owners of one that exists are not emptied, so these offer no one in their place.
-export const mailAliasOwners = implementVisibilityComponents<{ id: number }>({
+export const mailAliasOwners = implementVisibilityComponents({
     verb,
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
-    update: implementationParams => configureAction(updateMailAliasVisibilityAction, { implementationParams }),
+    capabilities: mailAliasCapabilities.visibility,
 })
 
-export const mailingListOwners = implementVisibilityComponents<{ id: number }>({
+export const mailingListOwners = implementVisibilityComponents({
     verb,
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
-    update: implementationParams => configureAction(updateMailingListVisibilityAction, { implementationParams }),
+    capabilities: mailingListCapabilities.visibility,
 })

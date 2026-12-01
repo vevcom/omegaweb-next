@@ -105,8 +105,6 @@ export const eventAuth = {
     // written down, as `callerId`, is the session's user, or none for a session without one.
     create: Require.allOf(Require.permission('EVENT_ADMIN').or().permission('EVENT_CREATE'), Require.callerIdOrNone()),
 
-    readAdminVisibility: canSeeEvent,
-
     read: canSeeEvent,
     readStatistics: eventAdminLevel,
     readManyCurrent: visibleEvents,
