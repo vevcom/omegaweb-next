@@ -1,20 +1,20 @@
 import FlairTable from './FlairTable'
+import {
+    CreateFlairField,
+    CreateFlairSubmitter,
+    UpdateFlairImageField,
+    UpdateFlairImageSubmitter,
+} from './flairSubmitters'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import { createFlairAction, updateFlairImageAction } from '@/services/flairs/actions'
 import { flairOperations } from '@/services/flairs/operations'
-import { flairAuth } from '@/services/flairs/auth'
+import { licenseOperations } from '@/services/licenses/operations'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import Form from '@/components/Form/Form'
-import ColorInput from '@/components/UI/ColorInput'
-import TextInput from '@/components/UI/TextInput'
-import FileInput from '@/components/UI/FileInput'
-import LicenseChooser from '@/components/LicenseChooser/LicenseChooser'
+import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import Flair from '@/components/Flair/Flair'
-import ImageUploader from '@/components/Image/ImageUploader'
 import PopUp from '@/components/PopUp/PopUp'
-import { configureAction } from '@/services/configureAction'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { appHref } from '@/lib/sites/href'
 import type { FlairRow } from './FlairTable'
@@ -23,14 +23,15 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('flairs', session)
-        return flairOperations.readAll({})
+        const [flairs, licenses] = await Promise.all([flairOperations.readAll({}), licenseOperations.readAll({})])
+        return { flairs, licenses }
     },
     capabilities: () => ({
-        canCreateFlair: flairAuth.create,
-        canUpdateFlairImage: flairAuth.updateImage,
+        canCreateFlair: { capability: flairCapabilities.create },
+        canUpdateFlairImage: { capability: flairCapabilities.updateImage },
     }),
     metadata: () => ({ title: 'Administrer flairs' }),
-    render: ({ data: flairs, capabilities }) => {
+    render: ({ data: { flairs, licenses }, capabilities }) => {
         const rows: FlairRow[] = [...flairs].sort((one, two) => one.rank - two.rank).map(flair => ({
             id: flair.id,
             image: <>
@@ -45,15 +46,25 @@ const { page, generateMetadata } = serverPage({
                         className: 'block mt-[0.5em]! whitespace-nowrap max-mobile:whitespace-normal',
                     })}
                 >
-                    <ImageUploader
+                    <UpdateFlairImageSubmitter
+                        params={{ flairId: flair.id }}
                         title={`Endre bilde for ${flair.name}`}
+                        submitText="Last opp"
                         refreshOnSuccess
                         closePopUpOnSuccess={`EditFlairImage${flair.id}`}
-                        uploadImageAction={configureAction(
-                            updateFlairImageAction,
-                            { params: { flairId: flair.id } }
-                        )}
-                    />
+                        defaultValues={{ imageLicenseId: null }}
+                    >
+                        <UpdateFlairImageField kind="string" name="imageName" label="Navn" />
+                        <UpdateFlairImageField kind="string" name="imageAlt" label="Alternativ tekst" />
+                        <UpdateFlairImageField kind="string" name="imageCredit" label="Kreditert" />
+                        <UpdateFlairImageField
+                            kind="select"
+                            name="imageLicenseId"
+                            label="Lisens"
+                            options={licenseOptions(licenses)}
+                        />
+                        <UpdateFlairImageField kind="file" name="imageFile" label="Fil" />
+                    </UpdateFlairImageSubmitter>
                 </PopUp>
                 }
             </>,
@@ -65,20 +76,25 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper headerItem={capabilities.canCreateFlair.authorized &&
                 <AddHeaderItemPopUp popUpKey="CreateFlair">
-                    <Form
+                    <CreateFlairSubmitter
                         title="Opprett ny flair"
                         submitText="Opprett flair"
-                        action={createFlairAction}
                         closePopUpOnSuccess="CreateFlair"
                         refreshOnSuccess
+                        defaultValues={{ imageLicenseId: null }}
                     >
-                        <TextInput label="Navn" name="name" />
-                        <ColorInput label="Farge" name="color" />
-                        <FileInput label="Bilde" name="imageFile" color="primary" />
-                        <TextInput label="Alternativ tekst for bilde" name="imageAlt" />
-                        <TextInput label="Kreditert" name="imageCredit" />
-                        <LicenseChooser name="imageLicenseId" />
-                    </Form>
+                        <CreateFlairField kind="string" name="name" label="Navn" />
+                        <CreateFlairField kind="colour" name="color" label="Farge" />
+                        <CreateFlairField kind="file" name="imageFile" label="Bilde" />
+                        <CreateFlairField kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
+                        <CreateFlairField kind="string" name="imageCredit" label="Kreditert" />
+                        <CreateFlairField
+                            kind="select"
+                            name="imageLicenseId"
+                            label="Lisens"
+                            options={licenseOptions(licenses)}
+                        />
+                    </CreateFlairSubmitter>
                 </AddHeaderItemPopUp>
             }>
                 <p>

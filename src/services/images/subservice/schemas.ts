@@ -63,6 +63,14 @@ export const imageDataFieldSchemas = z.object({
     imageCredit: z.string().optional(),
 })
 
+/**
+ * The fields of an image as a declared form writes them, where the license is picked in a select and
+ * no license is null. The upload parses them again with its own schema, which changes neither.
+ */
+export const declaredImageDataFieldSchemas = imageDataFieldSchemas.extend({
+    imageLicenseId: z.number().int().nullable().optional(),
+})
+
 const paramsFieldSchemas = z.object({
     collectionId: z.number(),
     collectionName: z.string(),

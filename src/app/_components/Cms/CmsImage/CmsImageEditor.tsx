@@ -12,8 +12,7 @@ import {
     DynamicImageCollectionPagingContext
 } from '@/contexts/paging/DynamicImageCollectionPaging'
 import useEditMode from '@/hooks/useEditMode'
-import { useSpecialCollections } from '@/contexts/ClientData'
-import { specialImagePanels } from '@/components/Image/ImagePanel/specialImagePanels'
+import { useSpecialCollections, useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import { readImagesPageInDynamicCollectionAction } from '@/services/images/dynamic/actions'
 import { appHref } from '@/lib/sites/href'
 import { useMemo, useState } from 'react'
@@ -51,25 +50,22 @@ export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabil
     const [selectedImage, setSelectedImage] = useState<ExpandedImage | null>(cmsImage.image)
 
     const specialCollectionsResult = useSpecialCollections()
+    const { panels } = useSpecialImagePanels()
 
     // The pager for the chosen collection, one stable identity per collection - the panel resets
     // and refetches when it changes. Special collections cannot be paged through the dynamic
     // action (it refuses them by ownership), so ids matching a special collection get that
     // service's own pager instead. Until the special collections have loaded such an id would
     // briefly resolve to the dynamic pager and error - the recompute on load corrects it.
+    const specialCollections = specialCollectionsResult.status === 'success'
+        ? specialCollectionsResult.specialCollections
+        : []
+    const special = specialCollections.find(collection => collection.id === currentCollectionId)?.special
+    const readPageOfSpecialCollection = special ? panels[special].readPageOfImagesInCollection : null
     const readPageOfImagesInCollectionAction = useMemo(
         (): ReadPageOfImagesInCollectionAction<typeof imagePageSize> | null => {
             if (currentCollectionId === null) return null
-            const specialCollections = specialCollectionsResult.status === 'success'
-                ? specialCollectionsResult.specialCollections
-                : []
-            const special = specialCollections.find(
-                collection => collection.id === currentCollectionId
-            )?.special
-            if (special) {
-                const readPageAction = specialImagePanels[special].readPageOfImagesInCollectionAction
-                return page => readPageAction({ params: { paging: { page } } })
-            }
+            if (readPageOfSpecialCollection) return readPageOfSpecialCollection
             return page => readImagesPageInDynamicCollectionAction({
                 params: {
                     paging: { page },
@@ -77,7 +73,7 @@ export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabil
                 },
             })
         },
-        [currentCollectionId, specialCollectionsResult]
+        [currentCollectionId, readPageOfSpecialCollection]
     )
 
     const isCollectionActive = (collection: { id: number }) => (

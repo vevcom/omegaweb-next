@@ -46,6 +46,7 @@ const subContracts = [
     '@/services/mail/traversal/contract',
     '@/services/cms/images/contract',
     '@/cms/images/contract',
+    '@/services/images/subservice/special/contract',
     '@/services/cms/links/contract',
     '@/cms/links/contract',
     '@/services/cms/paragraphs/contract',

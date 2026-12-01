@@ -1,15 +1,11 @@
-import { createPromoAction } from '@/services/promo/actions'
+import { CreatePromoField, CreatePromoSubmitter } from './promoSubmitters'
 import { promoOperations } from '@/services/promo/operations'
-import { promoAuth } from '@/services/promo/auth'
+import { licenseOperations } from '@/services/licenses/operations'
+import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import Textarea from '@/components/UI/Textarea'
-import DateInput from '@/components/UI/DateInput'
-import FileInput from '@/components/UI/FileInput'
-import LicenseChooser from '@/components/LicenseChooser/LicenseChooser'
+import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import SimpleTable from '@/components/Table/SimpleTable'
 import Image from '@/components/Image/Image'
 import DateDisplay from '@/components/Date/Date'
@@ -20,35 +16,41 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('promo', session)
-        return promoOperations.readAll({})
+        const [promos, licenses] = await Promise.all([promoOperations.readAll({}), licenseOperations.readAll({})])
+        return { promos, licenses }
     },
     capabilities: () => ({
-        canCreatePromo: promoAuth.create,
+        canCreatePromo: { capability: promoCapabilities.create },
     }),
     metadata: () => ({ title: 'Administrer promo' }),
-    render: ({ data: promos, capabilities }) => {
+    render: ({ data: { promos, licenses }, capabilities }) => {
         const now = new Date()
 
         return (
             <PageWrapper headerItem={capabilities.canCreatePromo.authorized &&
                 <AddHeaderItemPopUp popUpKey="CreatePromo">
-                    <Form
+                    <CreatePromoSubmitter
                         title="Opprett ny promo"
                         submitText="Opprett promo"
-                        action={createPromoAction}
                         closePopUpOnSuccess="CreatePromo"
                         refreshOnSuccess
+                        defaultValues={{ imageLicenseId: null }}
                     >
-                        <TextInput label="Tittel" name="title" />
-                        <Textarea label="Tekst" name="text" />
-                        <TextInput label="Lenke" name="link" />
-                        <DateInput label="Fra" name="startDate" includeTime />
-                        <DateInput label="Til" name="endDate" includeTime />
-                        <FileInput label="Bakgrunnsbilde" name="imageFile" color="primary" />
-                        <TextInput label="Alternativ tekst for bilde" name="imageAlt" />
-                        <TextInput label="Kreditert" name="imageCredit" />
-                        <LicenseChooser name="imageLicenseId" />
-                    </Form>
+                        <CreatePromoField kind="string" name="title" label="Tittel" />
+                        <CreatePromoField kind="text" name="text" label="Tekst" />
+                        <CreatePromoField kind="string" name="link" label="Lenke" />
+                        <CreatePromoField kind="date" name="startDate" label="Fra" includeTime />
+                        <CreatePromoField kind="date" name="endDate" label="Til" includeTime />
+                        <CreatePromoField kind="file" name="imageFile" label="Bakgrunnsbilde" />
+                        <CreatePromoField kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
+                        <CreatePromoField kind="string" name="imageCredit" label="Kreditert" />
+                        <CreatePromoField
+                            kind="select"
+                            name="imageLicenseId"
+                            label="Lisens"
+                            options={licenseOptions(licenses)}
+                        />
+                    </CreatePromoSubmitter>
                 </AddHeaderItemPopUp>
             }>
                 <p>
