@@ -60,9 +60,7 @@ export type Action<
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
-                    implementationParamsSchema: {
-                        implementationParamsSchema: z.input<ImplementationParamsSchema>
-                    },
+                    implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                 ) => Promise<ActionReturn<Return>>
             )
         )

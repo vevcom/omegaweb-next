@@ -117,13 +117,58 @@ const update = defineOperation({
 export const updateFooAction = makeAction(fooOperations.update)
 ```
 
+A service is written in one of two forms while the services are moved from the one above to the contract form. In the contract form an operation is declared once, as an entry of `contract.ts`, and its operation, its action and what the frontend imports are made from that entry. Its actions and capabilities are not in the service: they are how the frontend reaches it, as an API route is, and live under `src/app/_capabilities/`, in a tree that mirrors `src/services/`.
+
+**Contract form:**
+```typescript
+// schemas.ts
+export const fooDataFieldSchemas = z.object({ name: z.string().trim().min(2).max(40) })
+export const fooParamsFieldSchemas = z.object({ id: z.number() })
+
+// contract.ts
+export const fooContract = defineContract('foo', {
+  update: {
+    params: fooParamsFieldSchemas.pick({ id: true }),
+    data: fooDataFieldSchemas.pick({ name: true }),
+    authorizer: Require.permission('FOO_ADMIN').or().userId(),
+  },
+})
+
+// operations.ts
+export const fooOperations = {
+  update: defineOperation(fooContract.update, {
+    authorizerData: async ({ params, prisma }) => {
+      const foo = await prisma.foo.findUniqueOrThrow({ where: { id: params.id }, select: { ownerId: true } })
+      return { userId: foo.ownerId }
+    },
+    operation: async ({ params, data, prisma }) => {
+      // Business logic here
+    },
+  }),
+} as const
+
+// src/app/_capabilities/foo/actions.ts
+export const updateFooAction = makeAction(fooOperations.update)
+
+// src/app/_capabilities/foo/capabilities.ts
+export const fooCapabilities = defineCapabilities(fooContract, {
+  update: updateFooAction,
+})
+```
+
+- **`defineContract(name, entries)`**, from `src/services/serviceContract.ts`, takes the contract's name and an entry per operation: its `params` schema and its `data` schema, each left out when the operation takes none, and `authorizer`, its rule. `contract.ts` imports nothing of the server, so the browser can import it too.
+- **A soft check** is a second schema on the entry of the operation it stands in the way of, `softCheck`, made with `defineSoftCheck<Input>({ key: true, ... }, check)` from `src/services/softCheck.ts`, which names every key of its input, and an entry and a form take no other schema as one. Its findings never refuse a value: each has a level, `missing`, which stands in the way of that operation, or `warning`, allowed but rarely meant, carried in the zod issue's `params`, and a path, the field where it is put right. It takes whatever is held at each key, so it runs on whatever a form holds, and its input is the values of the form it is shown in, which the operation reads from what is stored. An issue it did not flag counts as `missing`, so a check that cannot run never lets its operation through.
+- **`defineOperation(entry, { authorizerData?, operation })`** makes the operation of an entry. Its schemas and its rule are the entry's, so it cannot run another rule than its own. `authorizerData` returns the data the rule still needs, and may read the database. Leaving it out is a type error when the rule needs data, and so is giving it when the rule needs none. It may return more than the rule needs, but never a `session`. `transaction` is the flag of the other form, and gives `operation` the client it says.
+- **`defineCapabilities(contract, actions)`** joins the contract with its actions, by key. An action made from another entry, from another contract or from no entry is a type error, also when the two contracts' entries are the very same. The result has every key of the contract, each with `params`, `data`, `authorizer` and `action`, which is `undefined` for an operation given no action.
+- A service's `contract.ts` is imported by the service's own files and by its capabilities file under `_capabilities`, and by nothing else, except a sub-contract, which the contracts that implement it import too. See [Sub-operations, ownership checks and internal calls](#sub-operations-ownership-checks-and-internal-calls).
+
 ### Authorizers
 
-Rules are written once in a service's `auth.ts` as `Require` chains. The same rule runs on the server, inside the operation, and on the frontend, with `useAuthorizer`. `operations.ts` only supplies data to a rule with `.data({...})`. It never builds a `Require` chain itself.
+Rules are written once as `Require` chains, in a service's `auth.ts` or in the entries of its `contract.ts`. The same rule runs on the server, inside the operation, and on the frontend, with `useAuthorizer`. `operations.ts` only supplies data to a rule, with `.data({...})` or through `authorizerData`. It never builds a `Require` chain itself.
 
 - **Conditions:** `.permission('X')`, `.user()`, and `.userField()` take no extra data. `.userId()` needs `{ userId }`. `.callerId()` needs `{ callerId }`, the id of the user an operation is told it is called by, which must be the logged-in user's. `.callerIdOrNone()` is the same where the operation is open to a session with no user, which then gives none, so it is ANDed with a rule that grants and never stands alone in a branch; `.callerCompanyUserIdOrNone()` is that for a company user. `.groupAdmin()` needs `{ groupId }`. `.companyUser()` takes none, `.companyUserId()` needs `{ companyUserId }`, and `.companyMember()` and `.companyAdmin()` need `{ companyId }`; see [Company users](#company-users). `.levelOfDoubleVisibility({ level })` needs `{ visibility }`. `.ownership<Data>(check)` and `.custom<Data>(check)` let the caller define the check. `.visibilityFilter()` attaches a Prisma `where` filter to a list query instead of denying it. `.nothing()` means the operation has no access rule.
 - **Combining:** conditions in a chain are ANDed; `.or()` starts a new OR'd group. `.anyOf(...)` and `.allOf(...)` combine already-built chains. `chain.allOf(extra)` only extends the last group of `chain`; use `Require.allOf(chain, extra)` to require `extra` on every branch.
-- **Data:** a chain that needs data, such as `userId` or `groupId`, is a type error until `.data({...})` has supplied all of it. Rules that need data from the database fetch it in the operation's `authorizer`. The authorizer may be async and receives `prisma`; it then calls `.data()`.
+- **Data:** a chain that needs data, such as `userId` or `groupId`, is a type error until `.data({...})` has supplied all of it. Rules that need data from the database fetch it in the operation's `authorizer`. The authorizer may be async and receives `prisma`; it then calls `.data()`. An operation made from a contract entry returns the data from `authorizerData` instead. A `session` among the data is never used: a rule checks the session it is run for.
 
 ### Sub-operations, ownership checks and internal calls
 
@@ -132,6 +177,7 @@ Rules are written once in a service's `auth.ts` as `Require` chains. The same ru
   - `authorizer`: may this user act on the owning resource?
   - `ownershipCheck`: does the sub-resource actually belong to the owning resource? For example, is the paragraph the career page's special paragraph? Returning false rejects the call. This is resource-to-resource integrity, not user permission.
   - `beforeRun`: optional extra checks that run after both and may throw.
+- **A sub-contract** is the contract form of a sub-service: `defineSubContract(name, entries)` in its `contract.ts` holds an entry per sub-operation, with its `params` and `data` schemas and no rule. The name is in the types alone and tells two sub-contracts of the very same entries apart, so it is unique among the sub-contracts, such as the sub-service's own name: the compiler refuses a name that is not a string literal, and a test refuses one given twice. An entry whose result the UI of its sub-service reads says what its operation returns, in the types alone, as `returns: returns<string>()`. The sub-operation is made from its entry with `defineSubOperation(entry, { operation })`, and an operation that returns another shape than its entry says is a type error. An operation that reads the filter of its owner's rule types its second argument, as `prismaWhereFilter: Prisma.EventWhereInput | undefined`, and an owner whose rule hands another filter, or none, is then a type error; one that reads none is handed none in its types, whatever the rule hands. It takes `transaction`, short of `'OPENS'`, since an owner's operation may be called inside a transaction. An owner implements the entry in its own contract with `subEntry.implement({ implementationParams?, authorizer })`, which adds its rule and, when it has them, its implementation params, and makes its operation from that entry with `subOperation.implement(ownerEntry, { authorizerData?, ownershipCheck, beforeRun? })`, where `beforeRun` runs after the rule and the ownership check, as in the form below. So the owner's operation runs its entry's rule, and `authorizerData` is required, refused and checked as for a plain operation, and is given the implementation params too. An entry implemented from another sub-entry, a plain entry and an implemented entry given to `defineOperation` are type errors. The sub-operation still takes `.implement({ authorizer, ownershipCheck })` beside it, for the owners not yet moved. A rule given to `subEntry.implement` is a const, as every rule in an `auth.ts` is, since one written there with a check of its own, such as `Require.filter(...)`, loses the type of its data.
 - What a sub-resource requires whoever owns it is in every implementer's authorizer, through a helper of the sub-service the implementer wraps its own rule with: linking an image into a cms image takes administrating the image's collection, so every implementer of `cmsImageOperations.update` returns `cmsImageAuth.update(itsRule, linkedImageCollection)`.
 - **`.internalCall({ params, data, ... })`** runs a sub-operation from server code with no authorizer and no ownership check. Use it only for calls from other operations or server code that has already authorized the user.
 - A service's own writes that only its server code calls are sub-operations too, grouped under `internal` in its operations object, next to the authorized operations at the top level. For example `eventQuotaOperations.internal.create` and `eventNotificationOperations.internal.createChannels`. A plain function that writes to the database is not used for this.
@@ -164,9 +210,10 @@ src/services/[domain]/
 Rules:
 - **`constants.ts`**: not `ConfigVars.ts` or any other name
 - **`operations.ts`**: the exported object must end with `as const`
-- **`schemas.ts`**: holds every `dataSchema` and `paramsSchema` the service's operations use. See [Operation Naming Conventions](#operation-naming-conventions). None are defined inline in `operations.ts`.
+- **`schemas.ts`**: holds every `dataSchema` and `paramsSchema` the service's operations use, or in the contract form the field objects its entries pick from. See [Operation Naming Conventions](#operation-naming-conventions). No schema is defined inline in `operations.ts`.
+- **`contract.ts`**: imported only by the files of its own service, as `./contract`, and by its capabilities file. A new sub-contract is added to `subContracts` in `eslint.config.ts`.
 - **`actions.ts`**: must have `'use server'` at the top; only calls `makeAction()`
-- Sub-domains, such as `mail/alias/`, follow the same layout within their subfolder
+- Sub-domains, such as `mail/alias/`, follow the same layout within their subfolder, also under `_capabilities`
 
 ### Background Workers
 
@@ -252,6 +299,7 @@ A company user is a person who acts for a company on the career site. It is an a
 The project uses extensive TypeScript path aliases. See `tsconfig.json`:
 - `@/lib/*` → `src/lib/*`
 - `@/components/*` → `src/app/_components/*`
+- `@/capabilities/*` → `src/app/_capabilities/*`
 - `@/services/*` → `src/services/*`
 - `@/prisma-pn-client-instance` → `src/prisma/client.ts`
 - `@/prisma-generated-pn-client` → `generated/pn-prisma/client.ts`
@@ -264,6 +312,7 @@ src/
 ├── app/                    # Next.js app directory: pages, routes, layouts
 │   ├── layout.tsx          # The document and the shared providers, no navigation or theme
 │   ├── _components/        # Shared React components
+│   ├── _capabilities/      # Actions and capabilities of the services in the contract form, in a tree that mirrors services/
 │   ├── api/                # API routes, e.g. NextAuth
 │   ├── (omegaweb)/         # Omega's site: its navigation and the user's theme
 │   │   ├── admin/          # Admin pages
@@ -382,7 +431,7 @@ reach for a stronger one "just in case" once a simpler one already works.
 
 ### Calling Services from the Frontend
 
-**IMPORTANT**: client components (`'use client'`) must NEVER import from `operations.ts`. They call server actions from `actions.ts`. Operations are server-only: they build on `serviceOperation.ts`, which imports `'@ow-server-only'`.
+**IMPORTANT**: client components (`'use client'`) must NEVER import from `operations.ts`. They call server actions from `actions.ts`, which is in the service's folder, or for a service in the contract form in `src/app/_capabilities/[domain]/`, where `capabilities.ts` beside it holds each action with its rule. Operations are server-only: they build on `serviceOperation.ts`, which imports `'@ow-server-only'`.
 
 Server components do the opposite: pages, layouts and other server components import from `operations.ts` and call operations directly, not through actions. A read action exists only when a client component needs it, so don't add one for a page.
 
@@ -484,12 +533,12 @@ What the user may do on a page is declared as capabilities: `can[Something]` key
 
 ### Operation Naming Conventions
 
-For every `defineOperation()` call, the operation key must align with its schema and authorizer keys:
+In the contract form an operation is made from the entry of its own key, as in `update: defineOperation(fooContract.update, { ... })`, and its schemas and its rule are that entry's. For every `defineOperation({ ... })` call in the other form, the operation key must align with its schema and authorizer keys:
 
 - `dataSchema` comes from `fooSchemas.data` and `paramsSchema` from `fooSchemas.params`, one `fooSchemas` object exported from `schemas.ts`. The key must match the operation name exactly. For example, operation `destroyFoo` uses `fooSchemas.data.destroyFoo` and `fooSchemas.params.destroyFoo`, not `fooSchemas.data.createFoo`. The `implementationParamsSchema` of an implemented sub-operation goes in `fooSchemas.params` too, under the key of the operation it implements. Sub-operations whose schemas are built from implementation fields are the exception: those stay in `defineSubOperation`. A service with no data schemas has no `data` key, and vice versa.
 - `authorizer` must reference the same operation name. For example, `fooAuth.destroyFoo`, not `fooAuth.createFoo`.
 
-Data and params are different kinds of input and have separate field objects in `schemas.ts`: `fooSchemas.data` picks from `dataFieldSchemas`, what a user writes, trimmed, length-checked and form-coerced, and `fooSchemas.params` picks from `paramsFieldSchemas`, what identifies the thing acted on, such as ids, names used as keys, or cursors. Params have looser rules, since a lookup that finds nothing is a NOT FOUND, not a validation error. A field such as `name` may appear in both with different rules; never pick a params schema from `dataFieldSchemas` or the other way round. When operations share the same shape, define a shared variable and reference it from each key:
+Data and params are different kinds of input and have separate field objects in `schemas.ts`: `fooSchemas.data` picks from `dataFieldSchemas`, what a user writes, trimmed, length-checked and form-coerced, and `fooSchemas.params` picks from `paramsFieldSchemas`, what identifies the thing acted on, such as ids, names used as keys, or cursors. In the contract form an entry's `data` and `params` pick from the same two field objects, exported as `fooDataFieldSchemas` and `fooParamsFieldSchemas`. Params have looser rules, since a lookup that finds nothing is a NOT FOUND, not a validation error. A field such as `name` may appear in both with different rules; never pick a params schema from `dataFieldSchemas` or the other way round. When operations share the same shape, define a shared variable and reference it from each key:
 
 ```typescript
 // schemas.ts
