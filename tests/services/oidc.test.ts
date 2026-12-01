@@ -2,11 +2,12 @@ import { oidcOperations } from '@/services/auth/oidc/operations'
 import { isPostLogoutRedirectUri, oidcClientOf } from '@/services/auth/oidc/clients'
 import { discoveryDocument } from '@/services/auth/oidc/discovery'
 import {
-    OIDC_CHAT_SCOPE, OIDC_CLAIMS, OIDC_MAIL_SCOPE, OIDC_SCOPES, oidcScopes, scopesFor, userClaims,
+    OIDC_CHAT_SCOPE, OIDC_CLAIMS, OIDC_GROUPS_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES, oidcScopes, scopesFor, userClaims,
 } from '@/services/auth/oidc/scopes'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from '@/services/auth/oidc/tokens'
 import { GET as userinfo } from '@/app/api/oidc/userinfo/route'
 import { userOperations } from '@/services/users/operations'
+import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailOperations } from '@/services/mail/operations'
@@ -32,6 +33,9 @@ const WEBMAIL_CLIENT = 'mail.omegaweb.localhost'
 const CHAT_AUTH = 'http://account.chat.localhost:8091'
 const CHAT_CLIENT = 'account.chat.localhost'
 const CHAT_REDIRECT_URI = `${CHAT_AUTH}/upstream/callback/000000000000000000000VEVEN`
+// The external client of .env.default: the host of its callback is the client.
+const EXTERNAL_CLIENT = 'external.localhost'
+const EXTERNAL_REDIRECT_URI = 'http://external.localhost:8092/auth/callback'
 
 const hashOf = (value: string) => createHash('sha256').update(value).digest('base64url')
 
@@ -85,6 +89,16 @@ const exchange = (code: string, verifier: string, overrides: { clientId?: string
 
 const refused = (call: Promise<unknown>, errorCode: string) => expect(call).rejects.toMatchObject({ errorCode })
 
+const testGroupIds: number[] = []
+
+async function createGroupWith(userId: number, active: boolean) {
+    const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+    const group = await prisma.group.create({ data: { groupType: 'MANUAL_GROUP', order } })
+    testGroupIds.push(group.id)
+    await prisma.membership.create({ data: { userId, groupId: group.id, admin: false, active, order } })
+    return group
+}
+
 /** An alias whose one mailing list the user is on, so the user receives its mail. */
 async function createAliasReceivedBy(userId: number, localPart: string) {
     const alias = await aliasOperations.create({
@@ -108,6 +122,7 @@ afterEach(async () => {
     await prisma.mailAddress.deleteMany({ where: { address: { startsWith: 'test-oidc-' } } })
     await prisma.mailingList.deleteMany({ where: { name: { startsWith: 'test-oidc-' } } })
     await prisma.user.deleteMany({ where: { username: { startsWith: 'test-oidc-' } } })
+    await prisma.group.deleteMany({ where: { id: { in: testGroupIds.splice(0) } } })
 })
 
 describe('the OpenID Connect provider', () => {
@@ -195,6 +210,30 @@ describe('the OpenID Connect provider', () => {
             .toMatchObject([{ localpart: 'test-oidc-chat-scope' }])
         await expect(userClaims(actor.user.id, ['openid', OIDC_CHAT_SCOPE]))
             .resolves.toEqual({ chat_localpart: 'test-oidc-chat-scope' })
+    })
+
+    test('tells an external client the groups the user is an active member of, and no other client', async () => {
+        const actor = await createUser('groups-scope')
+        const current = await createGroupWith(actor.user.id, true)
+        await createGroupWith(actor.user.id, false)
+
+        const forSite = pkce()
+        const { code: siteCode } = await issue(actor, forSite.challenge, { scope: `openid ${OIDC_GROUPS_SCOPE}` })
+        await expect(exchange(siteCode, forSite.verifier)).resolves.toMatchObject({ scopes: ['openid'] })
+
+        const external = { clientId: EXTERNAL_CLIENT, redirectUri: EXTERNAL_REDIRECT_URI }
+        const { verifier, challenge } = pkce()
+        const elsewhere = { ...external, redirectUri: `${EXTERNAL_REDIRECT_URI}/more` }
+        await refused(issue(actor, challenge, elsewhere), 'BAD PARAMETERS')
+        const scope = `openid ${OIDC_GROUPS_SCOPE} ${OIDC_MAIL_SCOPE}`
+        const { code } = await issue(actor, challenge, { ...external, scope })
+        const tokens = await oidcOperations.token({
+            data: { grantType: 'authorization_code', ...external, code, codeVerifier: verifier },
+        })
+        expect(tokens.scope).toBe(`openid ${OIDC_GROUPS_SCOPE}`)
+        expect(decode(tokens.id_token)).toMatchObject({ aud: EXTERNAL_CLIENT, groups: [String(current.id)] })
+        expect(scopesFor('external')).toEqual(['openid', 'profile', 'email', OIDC_GROUPS_SCOPE])
+        expect(oidcClientOf('other.localhost')).toBeNull()
     })
 
     test('gives no chat account for a request it refuses', async () => {
@@ -449,11 +488,11 @@ describe('the OpenID Connect provider', () => {
             code_challenge_methods_supported: ['S256'],
             id_token_signing_alg_values_supported: ['ES256'],
         })
-        // The scopes and the claims it lists are the table's: the mail scope so the webmail asks for it, and groups.
+        // The scopes and the claims it lists are the table's: the mail scope so the webmail asks for it, and the groups.
         expect(discoveryDocument().scopes_supported).toEqual(OIDC_SCOPES)
         expect(discoveryDocument().claims_supported).toEqual(OIDC_CLAIMS)
-        expect(OIDC_SCOPES).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE, OIDC_CHAT_SCOPE])
+        expect(OIDC_SCOPES).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE, OIDC_CHAT_SCOPE, OIDC_GROUPS_SCOPE])
         expect(OIDC_CLAIMS).toEqual(['sub', ...Object.values(oidcScopes).flatMap(scope => Object.keys(scope.claims))])
-        expect(OIDC_CLAIMS).not.toContain('groups')
+        expect(OIDC_CLAIMS).toContain('groups')
     })
 })

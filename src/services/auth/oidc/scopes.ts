@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { userOperations } from '@/services/users/operations'
 import { chatUserOperations } from '@/services/chat/users/operations'
+import { groupOperations } from '@/services/groups/operations'
 import type { UserFiltered } from '@/services/users/types'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -14,14 +15,20 @@ export const OIDC_MAIL_SCOPE = 'urn:ietf:params:oauth:scope:mail'
 /** The scope the chat's sign in asks for, to be told who the user is on the chat. */
 export const OIDC_CHAT_SCOPE = 'chat'
 
+/** The scope an external client asks for, to be told which groups the user is in. */
+export const OIDC_GROUPS_SCOPE = 'groups'
+
 /** What a claim says: a string, or a list, as `groups` is. */
 export type ClaimValue = string | string[]
 
 /** How a claim is read for the user the token is about. */
 type ClaimResolver = (user: UserFiltered) => Awaitable<ClaimValue>
 
-/** The kinds of client the provider has, see clients.ts: the sites' domains, the webmail, and the chat's sign in. */
-export type OidcClientKind = 'site' | 'webmail' | 'chat'
+/**
+ * The kinds of client the provider has, see clients.ts: the sites' domains, the webmail, the chat's
+ * sign in, and the external clients, which are services outside this repo.
+ */
+export type OidcClientKind = 'site' | 'webmail' | 'chat' | 'external'
 
 type OidcScopeDefinition = {
     /** The clients that may be given the scope. One asking for a scope it may not have is not given it. */
@@ -30,7 +37,7 @@ type OidcScopeDefinition = {
     claims: Record<string, ClaimResolver>,
 }
 
-const EVERY_CLIENT = ['site', 'webmail', 'chat'] as const
+const EVERY_CLIENT = ['site', 'webmail', 'chat', 'external'] as const
 
 /**
  * The scopes a client may ask for: who may have each, the claims it gives and how each is read.
@@ -73,6 +80,22 @@ export const oidcScopes = {
         claims: {
             chat_localpart: async user =>
                 (await chatUserOperations.read({ params: { userId: user.id }, bypassAuth: true })).localpart,
+        },
+    },
+    /**
+     * The groups the user is an active member of, by id, since a group's name may change. The client
+     * decides what a group may do there. A token holds them as they were when it was made, so a
+     * client that keeps a session of its own past the token's life keeps a member who has left.
+     */
+    [OIDC_GROUPS_SCOPE]: {
+        clients: ['external'],
+        claims: {
+            groups: async user => {
+                const memberships = await groupOperations.readMembershipsOfUserOfAllTypes.internalCall({
+                    params: { userId: user.id, order: 'ACTIVE' },
+                })
+                return Array.from(new Set(memberships.map(membership => String(membership.groupId))))
+            },
         },
     },
 } as const satisfies Record<string, OidcScopeDefinition>

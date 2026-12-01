@@ -39,6 +39,17 @@ const WEBMAIL_CALLBACK_PATH = /^\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\/auth\/callba
  */
 const CHAT_CALLBACK_PATH = /^\/upstream\/callback\/[0-9A-HJKMNP-TV-Z]{26}$/
 
+/**
+ * Where the external clients take the code back, from OIDC_EXTERNAL_REDIRECT_URIS, separated by
+ * commas or spaces. They are services outside this repo, each named by the host of its callback,
+ * and the provider knows nothing else of them, so a callback is taken as it is written there.
+ */
+const externalRedirectUris = (process.env.OIDC_EXTERNAL_REDIRECT_URIS ?? '').split(/[\s,]+/).filter(Boolean).map(uri => {
+    const url = URL.parse(uri)
+    if (!url) throw new Error(`OIDC_EXTERNAL_REDIRECT_URIS holds what is not a url: ${uri}`)
+    return { uri, host: url.hostname }
+})
+
 /** Whether `uri` is a path of `origin` that `path` takes, with nothing after it. */
 const isCallbackOf = (origin: string, path: RegExp) => (uri: string) => {
     const url = URL.parse(uri)
@@ -51,8 +62,8 @@ const isCallbackOf = (origin: string, path: RegExp) => (uri: string) => {
 
 /**
  * The clients of the provider: every domain of a site in sites.json, which signs its visitors in
- * through the provider and takes the code back at its SSO callback, and the webmail and the chat's
- * sign in, which do the same at their callbacks. They are public clients, which prove themselves
+ * through the provider and takes the code back at its SSO callback, and the webmail, the chat's
+ * sign in and the external clients, which do the same at their callbacks. They are public clients, which prove themselves
  * with PKCE rather than a secret.
  */
 export function oidcClientOf(clientId: string): OidcClient | null {
@@ -60,6 +71,8 @@ export function oidcClientOf(clientId: string): OidcClient | null {
     if (webmail?.id === clientId) return webmail
     const chat = chatClient()
     if (chat?.id === clientId) return chat
+    const external = externalClient(clientId)
+    if (external) return external
 
     const domain = DomainContext.domainOfHost(clientId)
     if (!domain) return null
@@ -104,6 +117,23 @@ function chatClient(): OidcClient | null {
         site: Site.root,
         rendersSite: site => site.isRoot,
         beforeCode: userId => chatUserOperations.optIn({ params: { userId } }),
+    }
+}
+
+/**
+ * An external service as a client, named by the host of its callbacks, and the one kind told the
+ * user's groups. Null for a host with no callback. It has no site of its own.
+ */
+function externalClient(clientId: string): OidcClient | null {
+    const redirectUris = externalRedirectUris.filter(({ host }) => host === clientId).map(({ uri }) => uri)
+    if (!redirectUris.length) return null
+    return {
+        id: clientId,
+        kind: 'external',
+        acceptsRedirectUri: uri => redirectUris.includes(uri),
+        scopes: scopesFor('external'),
+        site: Site.root,
+        rendersSite: site => site.isRoot,
     }
 }
 

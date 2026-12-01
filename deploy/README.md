@@ -45,6 +45,11 @@ An overlay includes `base` and fills in what it leaves open:
   client id it signs users in through the provider with. Left unset, the provider knows no chat.
   The chat's own settings for this are documented in chat-infrastructure. `CHAT_CLIENT_URL` is the
   origin of the chat client, which a user's chat page links to. Left unset, nothing links to it.
+- **External clients.** `OIDC_EXTERNAL_REDIRECT_URIS` is the callbacks of the services outside this
+  repo that sign users in through the provider, separated by commas, each written exactly as the
+  service sends it. The host of a callback is the service's client id, and such a client alone may
+  ask for the scope `groups`, the ids of the groups the user is an active member of. Left unset,
+  there are none.
 - **Hearing from the chat.** `CHAT_HS_TOKEN` is the token the homeserver signs what it sends the
   app with, a secret the chat has too. The homeserver is told where the app is in its own config,
   as the app's address inside the cluster followed by `/api/chat/appservice`: the app answers there
