@@ -10,6 +10,7 @@ import {
     addArticleToCategoryAction,
 } from '@/services/articleCategories/actions'
 import { articleCategoryAuth } from '@/services/articleCategories/auth'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { configureAction } from '@/services/configureAction'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
@@ -36,10 +37,12 @@ export default function EditCategory({ category }: PropTypes) {
         authorizer: articleCategoryAuth.destroy
     }).authorized
     const canUpdateRegularLevel = useAuthorizer({
-        authorizer: articleCategoryAuth.updateRegularLevel.data({ visibility: category.visibility })
+        capability: articleCategoryCapabilities.visibility.updateRegularLevel,
+        authorizerData: { visibility: category.visibility },
     }).authorized
     const canUpdateAdminLevel = useAuthorizer({
-        authorizer: articleCategoryAuth.updateAdminLevel.data({ visibility: category.visibility })
+        capability: articleCategoryCapabilities.visibility.updateAdminLevel,
+        authorizerData: { visibility: category.visibility },
     }).authorized
 
     const handleSuccessDestroy = () => {
@@ -109,7 +112,7 @@ export default function EditCategory({ category }: PropTypes) {
                             <articleCategoryVisibility.Forms
                                 doubleLevelVisibility={category.visibility}
                                 visibilityIds={{ regular: category.visibilityRegularId, admin: category.visibilityAdminId }}
-                                params={{ id: category.id }}
+                                implementationParams={{ id: category.id }}
                             />
                         </div>
                     </PopUp>
