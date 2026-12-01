@@ -1,0 +1,22 @@
+import { booleanKind } from './BooleanKind'
+import { choicesKind } from './ChoicesKind'
+import { dateKind } from './DateKind'
+import { hiddenKind } from './HiddenKind'
+import { numberKind } from './NumberKind'
+import { passwordKind } from './PasswordKind'
+import { selectKind } from './SelectKind'
+import { stringKind } from './StringKind'
+import { textKind } from './TextKind'
+
+/** Every kind of field. A kind is a file in this folder and a line here. */
+export const kinds = {
+    string: stringKind,
+    password: passwordKind,
+    text: textKind,
+    number: numberKind,
+    boolean: booleanKind,
+    date: dateKind,
+    select: selectKind,
+    choices: choicesKind,
+    hidden: hiddenKind,
+}
