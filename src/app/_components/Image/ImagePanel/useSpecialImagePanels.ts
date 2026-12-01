@@ -5,6 +5,7 @@ import { useSpecialCollectionsCache } from '@/contexts/ClientData'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
+import { standardImageCollectionCapabilities } from '@/capabilities/images/standard/capabilities'
 import { specialImagePanelAuth } from '@/services/images/specialPanels/auth'
 import {
     readOmbulCoversCollectionAction,
@@ -13,8 +14,6 @@ import {
     readImagesPageInCommitteeLogosCollectionAction,
     readProfileImagesCollectionAction,
     readImagesPageInProfileImagesCollectionAction,
-    readStandardImagesCollectionAction,
-    readImagesPageInStandardImagesCollectionAction,
     readCompanyLogosCollectionAction,
     readImagesPageInCompanyLogosCollectionAction,
 } from '@/services/images/specialPanels/actions'
@@ -38,14 +37,15 @@ export function useSpecialImagePanels(): { sessionLoading: boolean, panels: Reco
     const flairImages = useOwnedPanel(flairCapabilities.imageCollection)
     const promoImages = useOwnedPanel(promoCapabilities.imageCollection)
     const careerTeamImages = useOwnedPanel(careersTeamPersonCapabilities.imageCollection)
+    const standardImages = useOwnedPanel(standardImageCollectionCapabilities.imageCollection)
     return {
-        sessionLoading: [flairImages, promoImages, careerTeamImages].some(owned => owned.sessionLoading),
+        sessionLoading: [flairImages, promoImages, careerTeamImages, standardImages].some(owned => owned.sessionLoading),
         panels: {
             FLAIRIMAGES: flairImages.panel,
             OMBULCOVERS: useUnmovedPanel('OMBULCOVERS'),
             COMMITTEELOGOS: useUnmovedPanel('COMMITTEELOGOS'),
             PROFILEIMAGES: useUnmovedPanel('PROFILEIMAGES'),
-            STANDARDIMAGES: useUnmovedPanel('STANDARDIMAGES'),
+            STANDARDIMAGES: standardImages.panel,
             PROMOIMAGES: promoImages.panel,
             CAREERTEAMIMAGES: careerTeamImages.panel,
             COMPANYLOGOS: useUnmovedPanel('COMPANYLOGOS'),
@@ -78,7 +78,7 @@ type SpecialCollectionCapabilities = ImplementedCapabilities<
     SpecialCollectionRule
 >
 
-type UnmovedCollection = Exclude<SpecialCollection, 'FLAIRIMAGES' | 'PROMOIMAGES' | 'CAREERTEAMIMAGES'>
+type UnmovedCollection = Exclude<SpecialCollection, 'FLAIRIMAGES' | 'PROMOIMAGES' | 'CAREERTEAMIMAGES' | 'STANDARDIMAGES'>
 
 const unmovedReads = {
     OMBULCOVERS: {
@@ -96,12 +96,6 @@ const unmovedReads = {
     PROFILEIMAGES: {
         readCollection: readProfileImagesCollectionAction,
         readPageOfImagesInCollection: page => readImagesPageInProfileImagesCollectionAction({
-            params: { paging: { page } },
-        }),
-    },
-    STANDARDIMAGES: {
-        readCollection: readStandardImagesCollectionAction,
-        readPageOfImagesInCollection: page => readImagesPageInStandardImagesCollectionAction({
             params: { paging: { page } },
         }),
     },

@@ -1,6 +1,7 @@
 'use client'
 import { SelectNumberPossibleNULL } from '@/UI/Select'
-import { readAllLicensesAction } from '@/services/licenses/actions'
+import { licenseCapabilities } from '@/capabilities/licenses/capabilities'
+import useAction from '@/hooks/useAction'
 import useActionCall from '@/hooks/useActionCall'
 import { useCallback, useState } from 'react'
 
@@ -15,7 +16,8 @@ type PropTypes = {
  * @returns A component to choose a license
  */
 export default function LicenseChooser({ defaultLicenseName, name = 'licenseId' }: PropTypes) {
-    const action = useCallback(() => readAllLicensesAction(), [])
+    const { run: readAll } = useAction(licenseCapabilities.readAll, {})
+    const action = useCallback(() => readAll({}), [readAll])
     const { data } = useActionCall(action)
 
     const [chosenLicenseId, setChosenLicenseId] = useState<number | 'NULL' | null>(null)
