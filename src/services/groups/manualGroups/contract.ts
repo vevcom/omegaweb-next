@@ -1,0 +1,51 @@
+import { adminOrGroupAdmin, manualGroupAuth } from './auth'
+import { manualGroupDataFieldSchemas, manualGroupParamsFieldSchemas } from './schemas'
+import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
+import { Require } from '@/auth/authorizer/Require'
+import { defineContract } from '@/services/serviceContract'
+
+const manualGroup = manualGroupDataFieldSchemas.pick({
+    name: true,
+    shortName: true,
+})
+
+const manualGroupId = manualGroupParamsFieldSchemas.pick({
+    id: true,
+})
+
+export const manualGroupContract = defineContract('manualGroups', {
+    create: {
+        data: manualGroup,
+        authorizer: Require.permission('MANUAL_GROUP_ADMIN'),
+    },
+    read: {
+        params: manualGroupId,
+        authorizer: Require.permission('MANUAL_GROUP_USE'),
+    },
+    readMany: {
+        authorizer: Require.permission('MANUAL_GROUP_USE'),
+    },
+    update: {
+        params: manualGroupId,
+        data: manualGroup.partial(),
+        authorizer: Require.permission('MANUAL_GROUP_ADMIN'),
+    },
+    destroy: {
+        params: manualGroupId,
+        authorizer: Require.permission('MANUAL_GROUP_ADMIN'),
+    },
+    groupType: groupTypeContract.implement({
+        authorizers: {
+            readExpanded: manualGroupAuth.readExpanded,
+            readMembers: requireReadManagedGroupMembers('MANUAL_GROUP_USE'),
+            readMembershipsOfUser: requireReadMembershipsOfUser('MANUAL_GROUP_USE'),
+        },
+    }),
+    migration: groupMigrationContract.implement({
+        authorizers: {
+            migrateGroup: adminOrGroupAdmin,
+            pension: Require.permission('MANUAL_GROUP_ADMIN'),
+        },
+    }),
+})

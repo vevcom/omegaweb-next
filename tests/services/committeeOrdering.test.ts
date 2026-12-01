@@ -2,6 +2,8 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { committeeOperations } from '@/services/groups/committees/operations'
+import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { userPrivateSelection } from '@/services/users/constants'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
 const session = Session.fromJsObject({
@@ -23,6 +25,7 @@ async function createCommittee(shortName: string) {
 
 async function createUsers(prefix: string, count: number) {
     return Promise.all(Array.from({ length: count }, (_, index) => prisma.user.create({
+        select: userPrivateSelection,
         data: {
             username: `ordering-${prefix}-${index}`,
             email: `ordering-${prefix}-${index}@omega.ntnu.no`,
@@ -120,5 +123,43 @@ describe('ordering committee members', () => {
         })
         await expect(stale).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(await readUserIds()).toEqual(reordered)
+    })
+
+    test('the members are ordered by COMMITTEE_ADMIN or an admin of the committee, given each member once', async () => {
+        const committee = await createCommittee('medlemsregel')
+        const other = await createCommittee('medlemsregel-annen')
+        const [leader, member, outsider] = await createUsers('regel', 3)
+        await committeeOperations.addMembers({
+            params: { groupId: committee.groupId },
+            data: { users: [{ userId: leader.id, admin: true }, { userId: member.id, admin: false }] },
+            session,
+        })
+        await committeeOperations.addMembers({
+            params: { groupId: other.groupId },
+            data: { users: [{ userId: outsider.id, admin: false }] },
+            session,
+        })
+        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const reorder = (userIds: number[], asWho = session) => committeeOperations.reorderMembers({
+            params: { groupId: committee.groupId },
+            data: { userIds },
+            session: asWho,
+        })
+        const adminOf = (user: typeof leader, admin: boolean) => Session.fromJsObject({
+            user,
+            permissions: ['COMMITTEE_USE'],
+            memberships: [{ groupId: committee.groupId, admin, active: true, order }],
+        })
+
+        await expect(reorder([member.id, leader.id], adminOf(member, false))).rejects.toThrow(Smorekopp)
+        await expect(reorder([member.id, leader.id], Session.empty())).rejects.toThrow(Smorekopp)
+        for (const wrong of [[member.id, member.id], [member.id, outsider.id], [member.id, leader.id, 999999]]) {
+            await expect(reorder(wrong)).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        }
+        await reorder([member.id, leader.id], adminOf(leader, true))
+        expect((await committeeOperations.readMembers({
+            params: { groupId: committee.groupId },
+            bypassAuth: true,
+        })).map(membership => membership.userId)).toEqual([member.id, leader.id])
     })
 })
