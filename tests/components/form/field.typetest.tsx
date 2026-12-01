@@ -37,6 +37,7 @@ const contract = defineContract('contract', {
             hostId: z.number().int().nullable(),
             seats: z.number(),
             type: z.enum(['OPEN', 'CLOSED']),
+            hostIds: z.array(z.number()),
             tagIds: z.number().array(),
             audiences: z.enum(['STUDENTS', 'ALUMNI']).array(),
             openDays: z.date().array(),
@@ -88,6 +89,7 @@ export const takenByTheKindsOfValues = <EventSubmitter defaultValues={{ start: n
     />
     <EventField kind="select" name="type" label="Type" options={[{ value: 'OPEN', label: 'Åpen' }]} />
     <EventField kind="select" name="name" label="Navn" options={[{ value: 'Bedpres', label: 'Bedpres' }]} />
+    <EventField kind="order" name="hostIds" label="Verter" renderItem={id => id} />
     <EventField kind="choices" name="tagIds" label="Tagger" options={[{ value: 3, label: <b>Bedpres</b> }]} />
     {/* Choices fit a list of words too. */}
     <EventField kind="choices" name="audiences" label="Publikum" options={[{ value: 'ALUMNI', label: 'Alumni' }]} />
@@ -170,6 +172,8 @@ export const refusedByTheKindsOfValues = <>
     <EventField kind="boolean" name="published" label="Publisert" includeTime />
     {/* @ts-expect-error A default value of the wrong type: the schema takes a date there. */}
     <EventSubmitter defaultValues={{ start: '2026-03-01' }} />
+    {/* @ts-expect-error An order on a key that takes one number and not a list of them. */}
+    <EventField kind="order" name="seats" label="Plasser" renderItem={id => id} />
 </>
 
 export const shownByAValue = <EventSubmitter>

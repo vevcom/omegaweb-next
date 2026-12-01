@@ -2,7 +2,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import useAction from '@/hooks/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
-import { defineCapabilities, defineContract } from '@/services/serviceContract'
+import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
 
@@ -85,6 +85,11 @@ export const {
     Step: CreateStep,
 } = Form.Submitter({ capability: capabilities.create })
 
+const noteContract = defineSubContract('actionTestNote', { update: { data: z.object({ text: z.string() }) } })
+export const { Submitter: NoteSubSubmitter, Result: NoteResult, Step: NoteStep } = Form.SubSubmitter({
+    subContract: noteContract.update,
+})
+
 export function ShownKey() {
     return <>
         <CreateResult>
@@ -98,6 +103,13 @@ export function ShownKey() {
                 return key
             }}
         </CreateResult>
+        <NoteResult>
+            {note => {
+                // @ts-expect-error This entry does not say what its operation returns, so the sub-submitter's is unknown.
+                void note.text
+                return null
+            }}
+        </NoteResult>
     </>
 }
 
@@ -125,5 +137,13 @@ export function Steps() {
         <CreateStep beforeSave={() => true} />
         {/* @ts-expect-error A step before the save is given the values sent, and not what the action gave. */}
         <CreateStep beforeSave={(created: { key: string }) => created.key} />
+        <NoteStep
+            afterSave={(note, sent) => {
+                // @ts-expect-error This entry does not say what its operation returns, so the step is given unknown.
+                void note.text
+                const text: string = sent.text
+                return text === '' ? 'Notatet er tomt' : undefined
+            }}
+        />
     </>
 }
