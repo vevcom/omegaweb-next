@@ -20,8 +20,8 @@ import { cabinArticleAuth } from '@/services/cabin/article/auth'
 import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
 import { userAuth } from '@/services/users/auth'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
+import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 import { applicationPeriodAuth } from '@/services/applications/periods/auth'
-import { bulshitAuth } from '@/services/bulshit/auth'
 import { shopAuth } from '@/services/shop/shop/auth'
 import { adminNavItemHref } from '@/components/NavBar/adminNavItemHref'
 import { Require } from '@/auth/authorizer/Require'
@@ -135,7 +135,12 @@ export const navDef = defineNavDef([
         name: 'Bulshit',
         href: appHref('/bulshit'),
         icon: faPoo,
-        authorizers: () => [bulshitAuth.readPage, bulshitAuth.createOwn],
+        needsCapabilities: ({ session }) => [
+            { capability: bulshitCapabilities.readPage },
+            ...(session.user
+                ? [{ capability: bulshitCapabilities.create, authorizerData: { userId: session.user.id } }]
+                : []),
+        ],
     },
     {
         key: 'cabin',

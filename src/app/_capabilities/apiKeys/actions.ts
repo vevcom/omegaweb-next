@@ -1,7 +1,6 @@
 'use server'
-
-import { makeAction } from '@/services/serverAction'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
+import { makeAction } from '@/services/serverAction'
 
 export const createApiKeyAction = makeAction(apiKeyOperations.create)
 

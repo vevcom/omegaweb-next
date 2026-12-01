@@ -1,15 +1,12 @@
 import '@ow-server-only'
-import { bulshitAuth } from './auth'
-import { bulshitSchemas } from './schemas'
+import { bulshitContract } from './contract'
 import { bulshitFilterSelection } from './constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const bulshitOperations = {
-    create: defineOperation({
-        authorizer: ({ params }) => bulshitAuth.create.data({ userId: params.bulshitPosterId }),
-        dataSchema: bulshitSchemas.data.create,
-        paramsSchema: bulshitSchemas.params.create,
+    create: defineOperation(bulshitContract.create, {
+        authorizerData: ({ params }) => ({ userId: params.bulshitPosterId }),
         operation: async ({ prisma, data, params }) => {
             await prisma.bulshit.create({
                 data: {
@@ -23,9 +20,7 @@ export const bulshitOperations = {
             })
         }
     }),
-    readPage: defineOperation({
-        paramsSchema: bulshitSchemas.params.readPage,
-        authorizer: () => bulshitAuth.readPage,
+    readPage: defineOperation(bulshitContract.readPage, {
         operation: async ({ prisma, params }) =>
             prisma.bulshit.findMany({
                 // `timestamp` alone is not a total order - the dev seed gives a whole batch the
