@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { newsSchemas } from './schemas'
+import { newsContract } from './contract'
 import {
     defaultNewsArticleOldCutoff,
     newsArticleOrdering,
@@ -16,16 +17,7 @@ import { implementArticleOperations } from '@/cms/articles/implement'
 import { implementSearchOperation } from '@/services/search/implement'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
-const visibility = implementDoubleLevelVisibilityOperations({
-    implementationParamsSchema: newsSchemas.params.visibility,
-    authorizers: {
-        readDoubleLevelMatrix: ({ doubleLevelMatrix }) =>
-            newsAuth.readDoubleLevelMatrix.data({ visibility: doubleLevelMatrix }),
-        updateRegularLevel: ({ doubleLevelMatrix }) =>
-            newsAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix }),
-        updateAdminLevel: ({ doubleLevelMatrix }) =>
-            newsAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix })
-    },
+const visibility = implementDoubleLevelVisibilityOperations(newsContract.visibility, {
     readDoubleLevel: async ({ prisma, implementationParams, include }) => {
         const news = await prisma.newsArticle.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -131,9 +123,7 @@ export const newsOperations = {
             return news.map(withCoverImage)
         }
     }),
-    readOldPage: defineOperation({
-        paramsSchema: newsSchemas.params.readOldPage,
-        authorizer: () => newsAuth.readOldPage,
+    readOldPage: defineOperation(newsContract.readOldPage, {
         operation: async ({ prisma, params }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {

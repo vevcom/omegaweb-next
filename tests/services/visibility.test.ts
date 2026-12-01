@@ -7,10 +7,14 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
+import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
+import { isPrismaClient } from '@/services/serviceOperation'
 import { testSession } from 'tests/utils'
-import { beforeAll, beforeEach, describe, expect, test } from '@jest/globals'
+import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
 import type { MembershipFiltered } from '@/services/groups/types'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { visibilityIncluder } from '@/services/visibility/implement'
 import type { DoubleLevelVisibilityMatrix, VisibilityCondition, VisibilityMatrix } from '@/services/visibility/types'
 
 /**
@@ -33,16 +37,24 @@ const testDoubleLevelVisibility = implementDoubleLevelVisibilityOperations({
         updateAdminLevel: ({ doubleLevelMatrix }) =>
             Require.levelOfDoubleVisibility({ level: 'ADMIN' }).data({ visibility: doubleLevelMatrix }),
     },
-    readDoubleLevel: async ({ prisma: client, implementationParams, include }) => {
-        const [regularLevel, adminLevel] = await Promise.all([
-            client.visibility.findUniqueOrThrow({ where: { id: implementationParams.regularId }, include }),
-            client.visibility.findUniqueOrThrow({ where: { id: implementationParams.adminId }, include }),
-        ])
-        return { regularLevel, adminLevel }
-    },
+    readDoubleLevel: readPair,
 })
 
+/** The same, implemented whole from `doubleLevelVisibilityContract`, as an owner in the contract form implements it. */
+const implementedDoubleLevelVisibility = implementDoubleLevelVisibilityOperations(
+    doubleLevelVisibilityContract.implement({
+        implementationParams: z.object({ regularId: z.number(), adminId: z.number() }),
+        authorizers: {
+            readDoubleLevelMatrix: Require.levelOfDoubleVisibility({ level: 'REGULAR' }),
+            updateRegularLevel: Require.levelOfDoubleVisibility({ level: 'ADMIN' }),
+            updateAdminLevel: Require.levelOfDoubleVisibility({ level: 'ADMIN' }),
+        },
+    }),
+    { readDoubleLevel: readPair },
+)
+
 let currentOrder: number
+const clientsReadWith: PrismaPossibleTransaction<false>[] = []
 let groupOne: number
 let groupTwo: number
 
@@ -412,7 +424,10 @@ describe('visibility operations', () => {
     })
 })
 
-describe('double level visibility implementation', () => {
+describe.each([
+    ['of before', testDoubleLevelVisibility],
+    ['implemented from the sub-contract', implementedDoubleLevelVisibility],
+])('double level visibility implementation %s', (_form, implementation) => {
     let pair: { regularId: number, adminId: number }
 
     beforeEach(async () => {
@@ -421,14 +436,14 @@ describe('double level visibility implementation', () => {
 
     describe('reading the matrix', () => {
         test('both levels are read back as matrices', async () => {
-            await testDoubleLevelVisibility.updateAdminLevel({
+            await implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
 
-            const matrix = await testDoubleLevelVisibility.readDoubleLevelMatrix({
+            const matrix = await implementation.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupOne),
             })
@@ -440,12 +455,12 @@ describe('double level visibility implementation', () => {
         test('reading requires the regular level', async () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne) })
 
-            await expect(testDoubleLevelVisibility.readDoubleLevelMatrix({
+            await expect(implementation.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupTwo),
             })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-            await expect(testDoubleLevelVisibility.readDoubleLevelMatrix({
+            await expect(implementation.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupOne),
             })).resolves.toBeDefined()
@@ -454,7 +469,7 @@ describe('double level visibility implementation', () => {
         test('the admin level reads too, without being named by the regular level', async () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne), adminLevel: activeIn(groupTwo) })
 
-            await expect(testDoubleLevelVisibility.readDoubleLevelMatrix({
+            await expect(implementation.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupTwo),
             })).resolves.toBeDefined()
@@ -463,7 +478,7 @@ describe('double level visibility implementation', () => {
 
     describe('authorization of updates', () => {
         test('an empty admin level lets anyone administrate', async () => {
-            await testDoubleLevelVisibility.updateAdminLevel({
+            await implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
@@ -474,21 +489,21 @@ describe('double level visibility implementation', () => {
         })
 
         test('once set, only sessions satisfying the admin level may update either level', async () => {
-            await testDoubleLevelVisibility.updateAdminLevel({
+            await implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
 
-            await expect(testDoubleLevelVisibility.updateRegularLevel({
+            await expect(implementation.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: { requirements: [] },
                 session: sessionInGroups(groupTwo),
             })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-            await expect(testDoubleLevelVisibility.updateAdminLevel({
+            await expect(implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupTwo),
@@ -500,14 +515,14 @@ describe('double level visibility implementation', () => {
         })
 
         test('a session satisfying the admin level may update the admin level', async () => {
-            await testDoubleLevelVisibility.updateAdminLevel({
+            await implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
 
-            await testDoubleLevelVisibility.updateAdminLevel({
+            await implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupTwo),
@@ -520,7 +535,7 @@ describe('double level visibility implementation', () => {
 
     describe('ownership check', () => {
         test('updateRegularLevel refuses a visibility id that is not the regular level', async () => {
-            await expect(testDoubleLevelVisibility.updateRegularLevel({
+            await expect(implementation.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
@@ -529,7 +544,7 @@ describe('double level visibility implementation', () => {
         })
 
         test('updateAdminLevel refuses a visibility id that is not the admin level', async () => {
-            await expect(testDoubleLevelVisibility.updateAdminLevel({
+            await expect(implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupOne),
@@ -540,7 +555,7 @@ describe('double level visibility implementation', () => {
         test('a visibility belonging to another pair is refused', async () => {
             const otherPair = await createVisibilityPair()
 
-            await expect(testDoubleLevelVisibility.updateRegularLevel({
+            await expect(implementation.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: otherPair.regularId },
                 data: activeIn(groupOne),
@@ -549,9 +564,18 @@ describe('double level visibility implementation', () => {
         })
     })
 
+    test('the admin level is never emptied, so someone may always administrate', async () => {
+        await expect(implementation.updateAdminLevel({
+            implementationParams: pair,
+            params: { visibilityId: pair.adminId },
+            data: { requirements: [] },
+            session: Session.empty(),
+        })).rejects.toThrow(new Smorekopp('BAD DATA'))
+    })
+
     describe('the levels are set independently of each other', () => {
         test('the regular level may be narrowed while the admin level is still empty', async () => {
-            await testDoubleLevelVisibility.updateRegularLevel({
+            await implementation.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupOne),
@@ -564,7 +588,7 @@ describe('double level visibility implementation', () => {
         test('narrowing the regular level away from the admin level keeps the administrators reading', async () => {
             await arrangeLevels(pair, { adminLevel: activeIn(groupOne) })
 
-            await testDoubleLevelVisibility.updateRegularLevel({
+            await implementation.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupTwo),
@@ -572,7 +596,7 @@ describe('double level visibility implementation', () => {
             })
 
             expect(await readStoredMatrix(pair.regularId)).toEqual(activeIn(groupTwo))
-            await expect(testDoubleLevelVisibility.readDoubleLevelMatrix({
+            await expect(implementation.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupOne),
             })).resolves.toBeDefined()
@@ -581,7 +605,7 @@ describe('double level visibility implementation', () => {
         test('the admin level may name a group the regular level does not', async () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne), adminLevel: activeIn(groupOne) })
 
-            await testDoubleLevelVisibility.updateAdminLevel({
+            await implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupTwo),
@@ -589,27 +613,27 @@ describe('double level visibility implementation', () => {
             })
 
             expect(await readStoredMatrix(pair.adminId)).toEqual(activeIn(groupTwo))
-            await expect(testDoubleLevelVisibility.readDoubleLevelMatrix({
+            await expect(implementation.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupTwo),
             })).resolves.toBeDefined()
         })
 
         test('widening the regular level is always allowed', async () => {
-            await testDoubleLevelVisibility.updateAdminLevel({
+            await implementation.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
-            await testDoubleLevelVisibility.updateRegularLevel({
+            await implementation.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupOne),
                 session: sessionInGroups(groupOne),
             })
 
-            await testDoubleLevelVisibility.updateRegularLevel({
+            await implementation.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: { requirements: [] },
@@ -620,3 +644,40 @@ describe('double level visibility implementation', () => {
         })
     })
 })
+
+describe('the double level visibility implemented from the sub-contract', () => {
+    test.each(['updateRegularLevel', 'updateAdminLevel'] as const)(
+        '%s reads for its rule and its ownership check in the transaction it writes in',
+        async level => {
+            const pair = await createVisibilityPair()
+            const write = jest.spyOn(visibilityOperations.update, 'internalCall')
+            clientsReadWith.length = 0
+
+            await implementedDoubleLevelVisibility[level]({
+                implementationParams: pair,
+                params: { visibilityId: level === 'updateRegularLevel' ? pair.regularId : pair.adminId },
+                data: activeIn(groupOne),
+                session: Session.empty(),
+            })
+            const writtenWith = write.mock.calls[0][0].prisma
+            write.mockRestore()
+
+            expect(clientsReadWith).toHaveLength(2)
+            expect(clientsReadWith.some(isPrismaClient)).toBe(false)
+            expect(new Set([...clientsReadWith, writtenWith]).size).toBe(1)
+        },
+    )
+})
+
+async function readPair({ prisma: client, implementationParams, include }: {
+    prisma: PrismaPossibleTransaction<false>,
+    implementationParams: { regularId: number, adminId: number },
+    include: typeof visibilityIncluder,
+}) {
+    clientsReadWith.push(client)
+    const [regularLevel, adminLevel] = await Promise.all([
+        client.visibility.findUniqueOrThrow({ where: { id: implementationParams.regularId }, include }),
+        client.visibility.findUniqueOrThrow({ where: { id: implementationParams.adminId }, include }),
+    ])
+    return { regularLevel, adminLevel }
+}

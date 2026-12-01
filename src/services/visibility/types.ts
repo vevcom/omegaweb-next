@@ -1,4 +1,6 @@
 import type { visibilityOperations } from './operations'
+import type { RequireBuilder } from '@/auth/authorizer/Require'
+import type { UserGuaranteeOption } from '@/auth/session/Session'
 import type { ActionFromSubServiceOperation } from '@/services/actionTypes'
 
 /**
@@ -38,3 +40,14 @@ export type DoubleLevel = 'REGULAR' | 'ADMIN'
  * to be bound.
  */
 export type UpdateVisibilityAction = ActionFromSubServiceOperation<typeof visibilityOperations.update>
+
+/**
+ * A rule of an owner's double level visibility. It is given the matrix of both levels, which the
+ * factory reads, and may need less.
+ */
+export type DoubleLevelVisibilityRule = RequireBuilder<
+    { visibility: DoubleLevelVisibilityMatrix },
+    never,
+    UserGuaranteeOption,
+    UserGuaranteeOption
+>
