@@ -2,16 +2,18 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { articleContract } from '@/cms/articles/contract'
 import { appHref } from '@/lib/sites/href'
+import { renameVevenUriInPath } from '@/lib/urlEncoding'
 
 /**
- * The name, edited in place. The address holds the name on some pages, so once it is saved the page
- * goes to the address with the new name, and stays where it is on a page whose address holds none.
+ * The name, edited in place. On some pages the address ends in the article's name and id, so once it
+ * is saved the page goes to the address of the new name, and stays where it is on a page whose
+ * address ends in none.
  */
 export const { Submitter: ArticleNameSubSubmitter, Field: ArticleNameField, Values: ArticleNameValues } = Form.SubSubmitter({
     subContract: articleContract.update,
-    navigateOnSuccess: (_, { path, name }: { path: string, name: string }, article) => {
-        const renamed = path.replace(encodeURIComponent(name), encodeURIComponent(article.name))
-        return renamed === path ? null : appHref(renamed)
+    navigateOnSuccess: (_, path: string, article) => {
+        const renamed = renameVevenUriInPath(path, article.name, article.id)
+        return renamed === null || renamed === path ? null : appHref(renamed)
     },
 })
 

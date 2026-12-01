@@ -21,7 +21,7 @@ export default function ArticleName({ article, capabilities }: {
         <ArticleNameSubSubmitter
             params={{ articleId: article.id }}
             defaultValues={{ name: article.name }}
-            navigateWith={{ path, name: article.name }}
+            navigateWith={path}
             submitButton={false}
             className="w-auto!"
         >
