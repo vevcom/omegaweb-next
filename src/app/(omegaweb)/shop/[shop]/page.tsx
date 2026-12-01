@@ -13,7 +13,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { purchaseAuth } from '@/services/shop/purchase/auth'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { shopAuth } from '@/services/shop/shop/auth'
+import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -23,7 +23,7 @@ const { page, generateMetadata } = serverPage({
         // The products to connect and the accounts feed the controls of those who administer the
         // shop, so they are loaded for no one else. Each falls back to empty rather than taking
         // the page down.
-        const administers = administersShop(shop.visibility).auth(session).authorized
+        const administers = administersShop(session, shop.visibility)
         const [unconnectedProducts, ledgerAccounts] = administers
             ? await Promise.all([
                 withFallback(shopOperations.readProductsToConnect({ params: { shopId: shop.id } }), []),
@@ -40,21 +40,24 @@ const { page, generateMetadata } = serverPage({
             ledgerAccounts,
         }
     },
-    capabilities: (data, session) => ({
-        purchase: session.user
-            ? purchaseAuth.create.data({ userId: session.user.id, visibility: data.shop.visibility })
-            : Require.user(),
-        updateShop: shopAuth.update.data({ visibility: data.shop.visibility }),
-        updateRegularLevel: shopAuth.updateRegularLevel.data({ visibility: data.shop.visibility }),
-        updateAdminLevel: shopAuth.updateAdminLevel.data({ visibility: data.shop.visibility }),
-        connectToLedgerAccount: shopAuth.connectToLedgerAccount.data({
-            visibility: data.shop.visibility,
-            accounts: data.ledgerAccounts.map(account => account.ownership),
-        }),
-        createProduct: shopAuth.createProduct.data({ visibility: data.shop.visibility }),
-        addProduct: shopAuth.connectProduct.data({ visibility: data.shop.visibility }),
-        updateProduct: shopAuth.updateProduct.data({ visibility: data.shop.visibility }),
-    }),
+    capabilities: (data, session) => {
+        const authorizerData = { visibility: data.shop.visibility }
+        return {
+            purchase: session.user
+                ? purchaseAuth.create.data({ userId: session.user.id, visibility: data.shop.visibility })
+                : Require.user(),
+            updateShop: { capability: shopCapabilities.update, authorizerData },
+            updateRegularLevel: { capability: shopCapabilities.visibility.updateRegularLevel, authorizerData },
+            updateAdminLevel: { capability: shopCapabilities.visibility.updateAdminLevel, authorizerData },
+            connectToLedgerAccount: {
+                capability: shopCapabilities.connectToLedgerAccount,
+                authorizerData: { ...authorizerData, accounts: data.ledgerAccounts.map(account => account.ownership) },
+            },
+            createProduct: { capability: shopCapabilities.createProduct, authorizerData },
+            addProduct: { capability: shopCapabilities.connectProduct, authorizerData },
+            updateProduct: { capability: shopCapabilities.updateProduct, authorizerData },
+        }
+    },
     metadata: (data) => ({ title: data.shop.name }),
     render: ({ data: { shop, userId, unconnectedProducts, ledgerAccounts }, allowed }) => (
         <PageWrapper
@@ -63,7 +66,7 @@ const { page, generateMetadata } = serverPage({
                     {(allowed.addProduct.authorized || allowed.createProduct.authorized) && (
                         <AddHeaderItemPopUp popUpKey="addProductToShop" label="Produkt">
                             {allowed.addProduct.authorized && (
-                                <FindProductForm shopId={shop.id} products={unconnectedProducts} />
+                                <FindProductForm shop={shop} products={unconnectedProducts} />
                             )}
                             {allowed.createProduct.authorized && (
                                 <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
@@ -84,11 +87,7 @@ const { page, generateMetadata } = serverPage({
                                         ? (shop.ledgerAccount.name ?? `Konto ${shop.ledgerAccount.id}`)
                                         : 'ingen. Kjøp fungerer ikke før butikken er knyttet til en konto.'}
                                 </p>
-                                <ConnectShopToLedgerForm
-                                    shopId={shop.id}
-                                    currentLedgerAccountId={shop.ledgerAccountId}
-                                    ledgerAccounts={ledgerAccounts}
-                                />
+                                <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
                             </>}
                             <ShopVisibilityAdmin shop={shop} />
                         </SettingsHeaderItemPopUp>

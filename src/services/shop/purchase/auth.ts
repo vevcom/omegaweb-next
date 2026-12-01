@@ -1,6 +1,6 @@
 import { Require } from '@/auth/authorizer/Require'
 import { checkDoubleLevelVisibility } from '@/auth/visibility/checkVisibility'
-import { shopAuth } from '@/services/shop/shop/auth'
+import { shopRegularLevel } from '@/services/shop/shop/auth'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 
@@ -9,7 +9,7 @@ const chargesOthers = Require.permission('PURCHASE_ADMIN')
 
 export const purchaseAuth = {
     // Buying for yourself, in a shop you can see. Needs `{ userId, visibility }` via `.data()`.
-    create: Require.allOf(Require.userId(), shopAuth.read),
+    create: Require.allOf(Require.userId(), shopRegularLevel),
 
     // The kiosk charges the owner of the card, so it is the owner, not the kiosk, who must be
     // allowed to buy in the shop: their memberships are held to the shop's regular level. Needs

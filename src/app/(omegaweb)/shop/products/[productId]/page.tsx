@@ -3,9 +3,8 @@ import CmsImage from '@/cms/CmsImage/CmsImage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
-import { productAuth } from '@/services/shop/product/auth'
-import { updateProductCmsImageAction } from '@/services/shop/product/actions'
-import { configureAction } from '@/services/configureAction'
+import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
+import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -18,29 +17,33 @@ const { page, generateMetadata } = serverPage({
         productOperations.read({ params: { productId: Number(params.productId) } }),
     capabilities: () => ({
         // The catalogue is SHOP_ADMIN's, which bypasses the shop level the rule otherwise takes.
-        updateProduct: productAuth.update.data({ visibility: EMPTY_VISIBILITY }),
-        editImage: productAuth.updateCmsImage.data({ visibility: EMPTY_VISIBILITY }),
+        updateProduct: { capability: productCapabilities.update, authorizerData: { visibility: EMPTY_VISIBILITY } },
+        editImage: {
+            capability: productCapabilities.updateCmsImage,
+            authorizerData: { visibility: EMPTY_VISIBILITY, linkedImageCollection: null },
+        },
     }),
     metadata: (product) => ({ title: product.name }),
     render: ({ data: product, allowed }) => (
         <PageWrapper>
             <div className="mb-6 flex flex-wrap items-start gap-6">
                 <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-base-300">
-                    <CmsImage
-                        cmsImage={product.image}
-                        updateCmsImageAction={configureAction(
-                            updateProductCmsImageAction,
-                            { implementationParams: { productId: product.id } },
-                        )}
-                        allowed={{ edit: allowed.editImage }}
-                        width={400}
-                        alt={product.name}
-                        className="
-                            block! size-full
-                            [&_div]:size-full
-                            [&_img]:size-full [&_img]:object-cover
-                        "
-                    />
+                    <ProductImageSubmitter
+                        implementationParams={{ productId: product.id }}
+                        authorizerData={{ visibility: EMPTY_VISIBILITY, linkedImageCollection: null }}
+                    >
+                        <CmsImage
+                            cmsImage={product.image}
+                            allowed={{ edit: allowed.editImage }}
+                            width={400}
+                            alt={product.name}
+                            className="
+                                block! size-full
+                                [&_div]:size-full
+                                [&_img]:size-full [&_img]:object-cover
+                            "
+                        />
+                    </ProductImageSubmitter>
                 </div>
                 <div className="min-w-[260px] flex-1">
                     {product.description && <p className="mt-0 text-m text-base-content/80">{product.description}</p>}
