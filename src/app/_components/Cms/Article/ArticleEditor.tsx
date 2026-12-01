@@ -1,6 +1,6 @@
 'use client'
 import { ArticleEditorContext } from './articleEditorContext'
-import { AddSectionSubSubmitter, ArticleNameSubSubmitter } from './articleSubSubmitters'
+import { AddSectionSubSubmitter, ArticleNameSubSubmitter, ReorderSectionsSubSubmitter } from './articleSubSubmitters'
 import {
     AddPartSubSubmitter,
     RemovePartSubSubmitter,
@@ -9,7 +9,6 @@ import {
 import { ImageSubSubmitter } from '@/cms/CmsImage/imageSubSubmitter'
 import { LinkSubSubmitter } from '@/cms/CmsLink/linkSubSubmitter'
 import { ParagraphSubSubmitter } from '@/cms/CmsParagraph/DeclaredParagraphEditor'
-import useAction from '@/hooks/useAction'
 import { useCallback, useMemo } from 'react'
 import type { articleContract } from '@/cms/articles/contract'
 import type { articleSectionContract } from '@/cms/articleSections/contract'
@@ -31,6 +30,7 @@ export function implementArticleEditor<EntryRule extends Rule, ImageRule extends
 }) {
     const NameSubmitter = ArticleNameSubSubmitter.implement(capabilities.article.update)
     const AddSectionSubmitter = AddSectionSubSubmitter.implement(capabilities.article.addSection)
+    const ReorderSectionsSubmitter = ReorderSectionsSubSubmitter.implement(capabilities.article.reorderSections)
     const CoverImageSubmitter = ImageSubSubmitter.implement(capabilities.article.coverImage)
     const SectionUpdateSubmitter = SectionUpdateSubSubmitter.implement(capabilities.articleSections.update)
     const AddPartSubmitter = AddPartSubSubmitter.implement(capabilities.articleSections.addPart)
@@ -41,36 +41,31 @@ export function implementArticleEditor<EntryRule extends Rule, ImageRule extends
 
     function ArticleEditor(props: ArticleEditorProps<EntryRule, ImageRule, ImplementationParams>) {
         const { children, image } = props
-        // The one save of the article not through a submitter, until a form that saves itself no longer
-        // rebuilds what an order field holds.
-        const { run } = useAction(capabilities.article.reorderSections, props)
-        const reorderSections = useCallback(
-            (articleId: number, sectionIds: number[]) => run({ params: { articleId }, data: { sectionIds } }),
-            [run],
-        )
         const aroundCoverImage = useCallback(
             (coverImage: ReactNode) => <CoverImageSubmitter {...props} {...image}>{coverImage}</CoverImageSubmitter>,
             [props, image],
         )
-        const editor = useMemo(() => ({ aroundCoverImage, reorderSections }), [aroundCoverImage, reorderSections])
+        const editor = useMemo(() => ({ aroundCoverImage }), [aroundCoverImage])
 
         return <NameSubmitter {...props}>
             <AddSectionSubmitter {...props}>
-                <SectionUpdateSubmitter {...props}>
-                    <AddPartSubmitter {...props}>
-                        <RemovePartSubmitter {...props}>
-                            <ParagraphSubmitter {...props}>
-                                <SectionImageSubmitter {...props} {...image}>
-                                    <LinkSubmitter {...props}>
-                                        <ArticleEditorContext.Provider value={editor}>
-                                            {children}
-                                        </ArticleEditorContext.Provider>
-                                    </LinkSubmitter>
-                                </SectionImageSubmitter>
-                            </ParagraphSubmitter>
-                        </RemovePartSubmitter>
-                    </AddPartSubmitter>
-                </SectionUpdateSubmitter>
+                <ReorderSectionsSubmitter {...props}>
+                    <SectionUpdateSubmitter {...props}>
+                        <AddPartSubmitter {...props}>
+                            <RemovePartSubmitter {...props}>
+                                <ParagraphSubmitter {...props}>
+                                    <SectionImageSubmitter {...props} {...image}>
+                                        <LinkSubmitter {...props}>
+                                            <ArticleEditorContext.Provider value={editor}>
+                                                {children}
+                                            </ArticleEditorContext.Provider>
+                                        </LinkSubmitter>
+                                    </SectionImageSubmitter>
+                                </ParagraphSubmitter>
+                            </RemovePartSubmitter>
+                        </AddPartSubmitter>
+                    </SectionUpdateSubmitter>
+                </ReorderSectionsSubmitter>
             </AddSectionSubmitter>
         </NameSubmitter>
     }

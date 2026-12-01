@@ -1,6 +1,10 @@
 'use client'
-import { ArticleEditorContext } from './articleEditorContext'
-import { AddSectionField, AddSectionSubSubmitter } from './articleSubSubmitters'
+import {
+    AddSectionField,
+    AddSectionSubSubmitter,
+    ReorderSectionsField,
+    ReorderSectionsSubSubmitter,
+} from './articleSubSubmitters'
 import useEditMode from '@/hooks/useEditMode'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import ReorderableList from '@/components/UI/ReorderableList'
@@ -9,7 +13,6 @@ import { SectionHandleContext } from '@/cms/ArticleSection/sectionHandleContext'
 import { maxSections } from '@/cms/articles/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
-import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { ConfiguredAction } from '@/services/actionTypes'
 import type { AddSectionToArticleAction, ReorderArticleSectionsAction } from '@/cms/articles/types'
@@ -52,7 +55,6 @@ export default function ReorderableSections({
     capabilities,
 }: PropTypes) {
     const editable = useEditMode({ authResult: capabilities.canEdit })
-    const editor = useContext(ArticleEditorContext)
     const { refresh } = useSiteRouter()
 
     if (!editable) {
@@ -104,23 +106,45 @@ export default function ReorderableSections({
         </div>
     )
 
-    const saveOrder = (sectionIds: number[]) => {
-        if (actions) return actions.reorderArticleSections({ data: { sectionIds } })
-        if (!editor) throw new Error('The sections of an article are reordered inside its owner\'s article editor.')
-        return editor.reorderSections(articleId, sectionIds)
+    const sectionWithInserter = (section: { id: number, node: ReactNode } | undefined, handle: ReactNode) => (
+        section && <>
+            <SectionHandleContext.Provider value={handle}>{section.node}</SectionHandleContext.Provider>
+            {inserter(section.id)}
+        </>
+    )
+    const fullText = full && <p className="text-center text-s text-base-content/80">Maks {maxSections} seksjoner er nådd.</p>
+
+    if (actions) {
+        return <>
+            {inserter(null)}
+            <ReorderableList
+                items={sections}
+                getId={section => section.id}
+                saveOrder={sectionIds => actions.reorderArticleSections({ data: { sectionIds } })}
+                renderItem={(section, { handle }) => sectionWithInserter(section, handle)}
+            />
+            {fullText}
+        </>
     }
 
+    const byId = new Map(sections.map(section => [section.id, section]))
     return <>
         {inserter(null)}
-        <ReorderableList
-            items={sections}
-            getId={section => section.id}
-            saveOrder={saveOrder}
-            renderItem={(section, { handle }) => <>
-                <SectionHandleContext.Provider value={handle}>{section.node}</SectionHandleContext.Provider>
-                {inserter(section.id)}
-            </>}
-        />
-        {full && <p className="text-center text-s text-base-content/80">Maks {maxSections} seksjoner er nådd.</p>}
+        <ReorderSectionsSubSubmitter
+            params={{ articleId }}
+            autosave
+            errorRoom={false}
+            refreshOnSuccess
+            defaultValues={{ sectionIds: sections.map(section => section.id) }}
+        >
+            <ReorderSectionsField
+                kind="order"
+                name="sectionIds"
+                label="Rekkefølge"
+                errorRoom={false}
+                renderItem={(id, { handle }) => sectionWithInserter(byId.get(id), handle)}
+            />
+        </ReorderSectionsSubSubmitter>
+        {fullText}
     </>
 }

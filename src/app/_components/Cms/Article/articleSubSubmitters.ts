@@ -17,6 +17,12 @@ export const { Submitter: ArticleNameSubSubmitter, Field: ArticleNameField, Valu
     },
 })
 
+/** The order of the sections, dragged into place and saved whole, which a refused drag puts back. */
+export const { Submitter: ReorderSectionsSubSubmitter, Field: ReorderSectionsField } = Form.SubSubmitter({
+    subContract: articleContract.reorderSections,
+    revertToDefaultsOnError: true,
+})
+
 /** A section added where its button stands, with the parts it starts with. */
 export const { Submitter: AddSectionSubSubmitter, Field: AddSectionField } = Form.SubSubmitter({
     subContract: articleContract.addSection,

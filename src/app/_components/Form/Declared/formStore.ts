@@ -323,7 +323,8 @@ export function createFormStore(
         /**
          * Takes default values given again, such as those of a page refreshed after a save, when
          * they differ from the last ones. With nothing unsaved the form starts over from them, and
-         * otherwise they are what discard puts back. A reader that reads what they hold, also when
+         * so does a form that saves itself which has saved what it holds, and otherwise they are
+         * what discard puts back. A reader that reads what they hold, also when
          * they are the same as the last ones, is then no longer unsaved, so the next defaults may
          * start the form over.
          */
@@ -346,6 +347,11 @@ export function createFormStore(
                 .filter(([path, { from }]) => !samePathValue(readPath(starting, path), from))
                 .forEach(([path]) => shownAtStart.delete(path))
             settleReadersHolding(defaults)
+            // What a form that saves itself has saved, and not changed since, is older than defaults given after it.
+            if (autosave && saveStatus === 'saved' && unsaved()) {
+                startOver(defaults)
+                return
+            }
             checkSoftly()
             changeListeners.forEach(listener => listener())
         },

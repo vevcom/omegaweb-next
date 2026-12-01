@@ -206,6 +206,23 @@ describe('a form that saves itself', () => {
         expect(server.sent).toHaveLength(2)
     })
 
+    test('starts over from defaults given after it saved, which hold what was changed elsewhere meanwhile', async () => {
+        const server = answeredByHand()
+        const store = createFormStore(nothingRefused, { ids: [1, 2, 3, 4] }, { delayMs: 1000, save: server.save })
+        store.mount('ids', [])
+
+        store.setValue('ids', [2, 1, 3, 4])
+        store.leave('ids')
+        await server.answer([])
+        store.takeDefaults({ ids: [2, 1, 3] })
+        expect(store.value('ids')).toEqual([2, 1, 3])
+        expect(store.unsaved()).toBe(false)
+
+        store.setValue('ids', [1, 2, 3])
+        store.leave('ids')
+        expect(server.sent.at(-1)).toEqual({ ids: [1, 2, 3] })
+    })
+
     test('an answer to a save of older values does not speak for newer ones', async () => {
         const server = answeredByHand()
         const store = createFormStore(nothingRefused, {}, { delayMs: 1000, save: server.save })
