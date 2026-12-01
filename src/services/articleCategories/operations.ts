@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { articleCategoryAuth } from './auth'
+import { articleCategoryContract } from './contract'
 import { articleCategorySchemas } from './schemas'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -16,16 +17,7 @@ const coverImageSelection = {
     },
 } as const
 
-const visibility = implementDoubleLevelVisibilityOperations({
-    implementationParamsSchema: articleCategorySchemas.params.visibility,
-    authorizers: {
-        readDoubleLevelMatrix: ({ doubleLevelMatrix }) =>
-            articleCategoryAuth.readDoubleLevelMatrix.data({ visibility: doubleLevelMatrix }),
-        updateRegularLevel: ({ doubleLevelMatrix }) =>
-            articleCategoryAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix }),
-        updateAdminLevel: ({ doubleLevelMatrix }) =>
-            articleCategoryAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix })
-    },
+const visibility = implementDoubleLevelVisibilityOperations(articleCategoryContract.visibility, {
     readDoubleLevel: async ({ prisma, implementationParams, include }) => {
         const category = await prisma.articleCategory.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -52,15 +44,14 @@ async function readDoubleLevelMatrixByName(prisma: PrismaPossibleTransaction<fal
     return visibility.internal.readDoubleLevelMatrix.internalCall({ params: { id }, prisma })
 }
 
-const article = implementArticleOperations({
+const article = implementArticleOperations(articleCategoryContract, {
     maxNameLength: 30,
-    authorizer: async ({ implementationParams, prisma }) => articleCategoryAuth.updateArticle.data({
+    ruleData: async ({ implementationParams, prisma }) => ({
         visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
             params: { id: implementationParams.articleCategoryId },
             prisma
         })
     }),
-    implementationParamsSchema: articleCategorySchemas.params.article,
     ownedArticles: ({ implementationParams, prisma }) => prisma.article.findMany({
         where: {
             articleCategoryId: implementationParams.articleCategoryId
