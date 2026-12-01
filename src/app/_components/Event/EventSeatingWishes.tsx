@@ -13,7 +13,11 @@ import type { OwnSeating } from '@/services/events/seating/types'
 const NONE = 0
 
 /** What a guest sees of the seating: their table once it is published, and until then who they wish for. */
-export default function EventSeatingWishes({ eventId, seating }: { eventId: number, seating: OwnSeating }) {
+export default function EventSeatingWishes({ eventId, userId, seating }: {
+    eventId: number,
+    userId: number,
+    seating: OwnSeating,
+}) {
     const [wishes, setWishes] = useState(
         Array.from({ length: MAX_WISHES }, (_, index) => seating.wishes[index] ?? NONE)
     )
@@ -62,7 +66,7 @@ export default function EventSeatingWishes({ eventId, seating }: { eventId: numb
     }
 
     return <Form
-        action={configureAction(updateEventSeatingWishesAction, { params: { id: eventId } })}
+        action={configureAction(updateEventSeatingWishesAction, { params: { id: eventId, userId } })}
         submitText="Lagre ønskene"
         className="flex flex-col gap-1"
     >

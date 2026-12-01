@@ -13,6 +13,7 @@ const soon = new Date(Date.now() + 24 * HOUR)
 
 async function setUp(key: string) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Julebord',
             location: 'Lophtet',
@@ -68,43 +69,51 @@ async function setUp(key: string) {
         permissions: [],
         memberships: [],
     })
-    return { params: { id: event.id }, first, second, third, waiting, sessionOf, extraQuotaId: variant.quotas[1].id }
+    const guestOf = (index: number) => ({ params: { id: event.id, userId: users[index].id }, session: sessionOf(index) })
+    const extraQuotaId = variant.quotas[1].id
+    return { params: { id: event.id }, first, second, third, waiting, sessionOf, guestOf, extraQuotaId }
 }
 
 const expectRefused = (promise: Promise<unknown>) => expect(promise).rejects.toBeInstanceOf(Smorekopp)
 
 describe('wishes', () => {
     test('are kept in the order given, and replaced by the next ones', async () => {
-        const { params, first, second, third, sessionOf } = await setUp('seat-wish')
+        const { params, first, second, third, guestOf } = await setUp('seat-wish')
         await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
-        const session = sessionOf(0)
+        const guest = guestOf(0)
 
-        await eventSeatingOperations.updateWishes({ params, data: { wishes: [third.id, second.id] }, session })
-        await eventSeatingOperations.updateWishes({ params, data: { wishes: [second.id, third.id] }, session })
+        await eventSeatingOperations.updateWishes({ ...guest, data: { wishes: [third.id, second.id] } })
+        await eventSeatingOperations.updateWishes({ ...guest, data: { wishes: [second.id, third.id] } })
 
-        const own = await eventSeatingOperations.readOwn({ params, session })
+        const own = await eventSeatingOperations.readOwn(guest)
         expect(own?.wishes).toEqual([second.id, third.id])
         expect(own?.options.map(({ id }) => id)).not.toContain(first.id)
     })
 
     test('cannot be for yourself or someone without a place', async () => {
-        const { params, first, waiting, sessionOf } = await setUp('seat-refuse')
+        const { params, first, waiting, guestOf } = await setUp('seat-refuse')
         await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
 
-        const update = (id: number) => eventSeatingOperations.updateWishes({
-            params,
-            data: { wishes: [id] },
-            session: sessionOf(0),
-        })
+        const update = (id: number) => eventSeatingOperations.updateWishes({ ...guestOf(0), data: { wishes: [id] } })
         await expectRefused(update(first.id))
         await expectRefused(update(waiting.id))
     })
 
+    test('are only your own', async () => {
+        const { params, second, guestOf, sessionOf } = await setUp('seat-other')
+        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
+        const asSomeoneElse = { params: guestOf(0).params, session: sessionOf(2) }
+
+        await expect(eventSeatingOperations.readOwn(asSomeoneElse)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(eventSeatingOperations.updateWishes({ ...asSomeoneElse, data: { wishes: [second.id] } }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
+
     test('need a place and an open deadline', async () => {
-        const { params, second, sessionOf } = await setUp('seat-closed')
+        const { params, second, guestOf } = await setUp('seat-closed')
         const data = { wishes: [second.id] }
 
-        const update = (index: number) => eventSeatingOperations.updateWishes({ params, data, session: sessionOf(index) })
+        const update = (index: number) => eventSeatingOperations.updateWishes({ ...guestOf(index), data })
 
         await expectRefused(update(0))
 
@@ -116,10 +125,10 @@ describe('wishes', () => {
     })
 
     test('stop counting for someone who has lost their place', async () => {
-        const { params, second, third, sessionOf } = await setUp('seat-stale')
+        const { params, second, third, guestOf } = await setUp('seat-stale')
         await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
-        const session = sessionOf(0)
-        await eventSeatingOperations.updateWishes({ params, data: { wishes: [second.id, third.id] }, session })
+        const guest = guestOf(0)
+        await eventSeatingOperations.updateWishes({ ...guest, data: { wishes: [second.id, third.id] } })
 
         const { variantId } = await prisma.eventQuota.findUniqueOrThrow({ where: { id: second.quotaId ?? 0 } })
         await prisma.eventRegistration.update({
@@ -127,7 +136,7 @@ describe('wishes', () => {
             data: { state: 'WAITING_LIST', quotaId: null, waitingListVariantId: variantId },
         })
 
-        expect((await eventSeatingOperations.readOwn({ params, session }))?.wishes).toEqual([third.id])
+        expect((await eventSeatingOperations.readOwn(guest))?.wishes).toEqual([third.id])
         const board = await eventSeatingOperations.readBoard({ params, bypassAuth: true })
         expect(Object.values(board.wishes).flat()).not.toContain(second.id)
     })
@@ -146,7 +155,7 @@ test('opening the wishes and publishing leave the version of the setup form alon
 
 describe('the plan', () => {
     test('is hidden from guests until it is published', async () => {
-        const { params, first, second, third, sessionOf } = await setUp('seat-plan')
+        const { params, first, second, third, guestOf } = await setUp('seat-plan')
         await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
         await eventSeatingOperations.savePlan({
             params,
@@ -162,11 +171,11 @@ describe('the plan', () => {
             bypassAuth: true,
         })
 
-        const unpublished = await eventSeatingOperations.readOwn({ params, session: sessionOf(0) })
+        const unpublished = await eventSeatingOperations.readOwn(guestOf(0))
         expect(unpublished).toMatchObject({ table: null, published: false })
 
         await eventSeatingOperations.setPublished({ params, data: { published: true }, bypassAuth: true })
-        const own = await eventSeatingOperations.readOwn({ params, session: sessionOf(0) })
+        const own = await eventSeatingOperations.readOwn(guestOf(0))
         expect(own?.table).toEqual({ number: 2, seats: ['first Testesen', 'second Testesen'], ownSeat: 0 })
         expect(own?.published).toBe(true)
 
@@ -210,13 +219,13 @@ describe('the plan', () => {
     })
 
     test('follows someone in several variants when the registration they sit on is removed', async () => {
-        const { params, first, second, sessionOf, extraQuotaId } = await setUp('seat-heir')
+        const { params, first, second, guestOf, extraQuotaId } = await setUp('seat-heir')
         const other = await prisma.eventRegistration.create({
             data: { state: 'IN_QUOTA', quotaId: extraQuotaId, userId: first.userId },
         })
         await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
-        await eventSeatingOperations.updateWishes({ params, data: { wishes: [second.id] }, session: sessionOf(0) })
-        await eventSeatingOperations.updateWishes({ params, data: { wishes: [first.id] }, session: sessionOf(1) })
+        await eventSeatingOperations.updateWishes({ ...guestOf(0), data: { wishes: [second.id] } })
+        await eventSeatingOperations.updateWishes({ ...guestOf(1), data: { wishes: [first.id] } })
         await eventSeatingOperations.savePlan({
             params,
             data: {

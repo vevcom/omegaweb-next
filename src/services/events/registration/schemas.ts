@@ -29,6 +29,7 @@ const paramsFieldSchemas = z.object({
     manualFees: z.coerce.number().nonnegative().default(0),
     description: z.string().optional(),
     specialTag: z.nativeEnum(SpecialEventTags).optional(),
+    paidById: z.number().optional(),
 })
 
 /**
@@ -121,8 +122,10 @@ export const eventRegistrationSchemas = {
         readNotAttended: eventId,
         createDot: eventId,
         createDotsForNonattendingUsers: eventId,
+        resolveVariant: eventAndVariant,
         createPayment: paramsFieldSchemas.pick({
             userId: true,
+            paidById: true,
             eventId: true,
             provider: true,
             amountFromBalance: true,

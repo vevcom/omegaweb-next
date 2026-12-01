@@ -223,20 +223,32 @@ describe('changing the email of a company user', () => {
         recordSentMail()
 
         await expect(companyUserAuthOperations.registerNewEmail({
-            params: { id: companyUser.id },
+            params: { id: companyUser.id, changedByCompanyUserId: companyUser.id },
             data: { email: 'epost-selv-ny@example.com' },
             session: self,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         await expect(companyUserAuthOperations.registerNewEmail({
-            params: { id: companyUser.id },
+            params: { id: companyUser.id, changedByCompanyUserId: companyUser.id },
             data: { email: 'epost-selv-ny@example.com', currentPassword: 'feil-passord-som-er-langt' },
             session: self,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         await expect(companyUserAuthOperations.registerNewEmail({
-            params: { id: companyUser.id },
+            params: { id: companyUser.id, changedByCompanyUserId: companyUser.id },
             data: { email: 'epost-selv-ny@example.com', currentPassword: PASSWORD },
             session: self,
         })).resolves.toEqual({ verified: false, email: 'epost-selv-ny@example.com' })
+    })
+
+    test('a company user cannot say someone else is changing their email, to skip the password', async () => {
+        const companyUser = await createWithPassword('epost-utgir@example.com')
+        const self = Session.fromToken(await companySessionTokenOf(companyUser.id))
+        recordSentMail()
+
+        await expect(companyUserAuthOperations.registerNewEmail({
+            params: { id: companyUser.id },
+            data: { email: 'epost-utgir-ny@example.com' },
+            session: self,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
     })
 
     test('an email another company user has is refused before any mail is sent', async () => {

@@ -31,8 +31,9 @@ export const cabinBookingAuth = {
     // CABIN_ADMIN. Provider/account-ownership rules are not this operation's business -
     // paymentOperations.create and ledgerTransactionOperations.create already own those.
     //
-    // Needs `{ booking, providedSecret }` supplied via `.data()`.
-    createPayment: requireBookingAccess('CABIN_ADMIN'),
+    // The one paying, as `callerId`, is the session's user, or none for a visitor. Needs
+    // `{ booking, providedSecret, callerId }` supplied via `.data()`.
+    createPayment: Require.allOf(requireBookingAccess('CABIN_ADMIN'), Require.callerIdOrNone()),
 
     // Only the holder of a reservation gives it up. Needs `{ booking, providedSecret }` supplied
     // via `.data()`.

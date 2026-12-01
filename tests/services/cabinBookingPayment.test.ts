@@ -1,7 +1,9 @@
+import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma/client'
 import { stripe } from '@/lib/stripe'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
+import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 
 const dayMs = 24 * 60 * 60 * 1000
@@ -63,6 +65,24 @@ function releaseReservation(booking: { id: number, secret: string }) {
 /** The error an operation is refused with. */
 function refusal(message: string) {
     return { errorCode: 'BAD PARAMETERS', errors: [{ message: expect.stringContaining(message) }] }
+}
+
+/** The refusal of a caller who names another as the one paying, which the rule of the caller gives. */
+function callerRefusal(errorCode: 'UNAUTHENTICATED' | 'UNAUTHORIZED') {
+    return { errorCode, errors: [{ message: expect.stringContaining('Du har ikke tilgang til denne ressursen') }] }
+}
+
+function createUser(username: string) {
+    return userOperations.create({
+        data: {
+            email: `${username}@omega.ntnu.no`,
+            firstname: 'Hytte',
+            lastname: 'Betaler',
+            username,
+            emailVerified: new Date().toISOString(),
+        },
+        bypassAuth: true,
+    })
 }
 
 async function readBookingState(bookingId: number) {
@@ -153,5 +173,23 @@ describe('cabin booking payment and release', () => {
         expect(read.booking).not.toHaveProperty('notes')
         expect(read.booking).not.toHaveProperty('tenantNotes')
         expect(read.booking).toMatchObject({ numberOfMembers: 1, numberOfNonMembers: 0, totalPrice: 100_00 })
+    })
+
+    test('the one paying for a booking is the session\'s user, or no one for a visitor', async () => {
+        const booking = await createReservation(new Date('2030-07-10'))
+        const payer = await createUser('cabinpayer')
+        const other = await createUser('cabinpayerother')
+        const visitor = Session.fromJsObject({ user: null, permissions: ['LEDGER_USE'], memberships: [] })
+        const signedIn = Session.fromJsObject({ user: payer, permissions: ['LEDGER_USE'], memberships: [] })
+        const pay = (session: typeof visitor, paidById?: number) => cabinBookingOperations.createPayment({
+            params: { bookingId: booking.id, secret: booking.secret, provider: 'STRIPE', paidById },
+            session,
+        })
+
+        await expect(pay(visitor, payer.id)).rejects.toMatchObject(callerRefusal('UNAUTHENTICATED'))
+        await expect(pay(signedIn, other.id)).rejects.toMatchObject(callerRefusal('UNAUTHORIZED'))
+        await expect(pay(signedIn)).rejects.toMatchObject(callerRefusal('UNAUTHORIZED'))
+
+        await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 0 })
     })
 })

@@ -2,6 +2,7 @@
 import { readDefaultPermissionsAction } from '@/services/permissions/actions'
 import { readAllStandardImagesAction } from '@/services/images/standard/actions'
 import { readExpandedGroupsOfAllTypesAction } from '@/services/groups/actions'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { specialImagePanels } from '@/components/Image/ImagePanel/specialImagePanels'
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import type { ErrorCode } from '@/services/error'
@@ -109,14 +110,14 @@ export default function ClientDataProvider({
         if (groupsInFlight.current) return
         groupsInFlight.current = true
         setGroups({ status: 'loading' })
-        const res = await readExpandedGroupsOfAllTypesAction()
+        const res = await readExpandedGroupsOfAllTypesAction({ params: { groupTypes: groupTypesReadBy(session) } })
         setGroups(
             res.success
                 ? { status: 'success', groups: res.data }
                 : { status: 'error', errorCode: res.errorCode }
         )
         groupsInFlight.current = false
-    }, [])
+    }, [session])
 
     const specialCollectionsInFlight = useRef(false)
     const loadSpecialCollections = useCallback(async () => {

@@ -27,14 +27,17 @@ const { page, generateMetadata } = serverPage({
         if (companyUser.companyId !== company.id) throw new Smorekopp('NOT FOUND')
         return { company, companyUser }
     },
-    capabilities: ({ company, companyUser }) => {
+    capabilities: ({ company, companyUser }, session) => {
         const ownership = { companyId: company.id, companyUserId: companyUser.id }
         return {
             canUpdate: companyUserAuth.update.data(ownership),
             canUpdateRole: companyUserAuth.updateRole.data(ownership),
             canDestroy: companyUserAuth.destroy.data(ownership),
             canSendPasswordLink: companyUserAuthAuth.sendPasswordLink.data(ownership),
-            canChangeEmail: companyUserAuthAuth.registerNewEmail.data(ownership),
+            canChangeEmail: companyUserAuthAuth.registerNewEmail.data({
+                ...ownership,
+                callerCompanyUserId: session.companyUser?.id,
+            }),
         }
     },
     metadata: ({ companyUser }) => ({ title: `${companyUser.firstname} ${companyUser.lastname}` }),
@@ -77,7 +80,7 @@ const { page, generateMetadata } = serverPage({
                         companyUser={companyUser}
                         capabilities={capabilitiesToJsObject(capabilities)}
                         usersHref={careerLinks.companyUsers(company)}
-                        isSelf={session.companyUser?.id === companyUser.id}
+                        viewerId={session.companyUser?.id}
                     />
                 </section>
             )}

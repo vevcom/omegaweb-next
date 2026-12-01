@@ -28,13 +28,14 @@ type PropTypes = {
     >,
     /** The list of the company's users, which is where to go when this one is removed. */
     usersHref: AppHref,
-    /** Whether the viewer is this company user, who gives their password to change their email. */
-    isSelf: boolean,
+    /** The company user viewing, if one is. This company user gives their password to change their email. */
+    viewerId: number | undefined,
 }
 
 /** The forms for changing a company user. */
-export default function CompanyUserSettings({ companyUser, capabilities, usersHref, isSelf }: PropTypes) {
+export default function CompanyUserSettings({ companyUser, capabilities, usersHref, viewerId }: PropTypes) {
     const params = { params: { id: companyUser.id } }
+    const isSelf = viewerId === companyUser.id
     const [sentTo, setSentTo] = useState<string | null>(null)
     const [emailFeedback, setEmailFeedback] = useState<string | null>(null)
 
@@ -68,7 +69,9 @@ export default function CompanyUserSettings({ companyUser, capabilities, usersHr
             {capabilities.canChangeEmail.authorized && (
                 <Form
                     title="E-post"
-                    action={configureAction(registerNewCompanyUserEmailAction, params)}
+                    action={configureAction(registerNewCompanyUserEmailAction, {
+                        params: { id: companyUser.id, changedByCompanyUserId: viewerId },
+                    })}
                     successCallback={(result: { verified: boolean, email: string }) => setEmailFeedback(result.verified
                         ? 'E-postadressen er allerede bekreftet.'
                         : `Vi har sendt en e-post til ${result.email} med en lenke for å bekrefte adressen. `

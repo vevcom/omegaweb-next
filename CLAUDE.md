@@ -77,6 +77,7 @@ The codebase uses a ServiceOperation pattern for all business logic. Services li
 - **ServiceOperation**: core abstraction defined in `src/services/serviceOperation.ts`. All business logic is wrapped in ServiceOperations.
 - **Server Actions**: client-callable functions created by wrapping ServiceOperations with `makeAction()` from `src/services/serverAction.ts`.
 - **Authorization**: every ServiceOperation has an authorizer built with the `Require` chain from `src/auth/authorizer/Require.ts`. See [Authorizers](#authorizers).
+- **The session is the authorizer's.** An operation's body is not handed the session, so it sees nothing of who asks but the filter its authorizer may hand it, which `.visibilityFilter()` makes from the session. Under `src/services/` only `serverAction.ts` may import `ServerSession` or NextAuth's `getServerSession`, and nothing may import `@/app/ServerPage`, which reads the session for a page, and only the log of the Prisma client may import `getContext`: eslint refuses the rest. A body that needs to know of the caller, such as the id of the user who registers or pays, takes it as a param, and the authorizer checks it against the session: `.userId()` or `.callerId()` where a user is required, `.callerIdOrNone()` where the caller may also be a visitor.
 - **Transaction Management**: the `transaction` flag says how a ServiceOperation relates to database transactions. `'OPENS'` means it opens its own: transactions cannot be nested, so the type system and runtime validation prevent calling such an operation from within an existing transaction. `'RUNS_IN'` runs it in the caller's transaction when there is one, and in one of its own otherwise, for an operation of several writes that belong together. `'NONE'`, the default, runs on whatever client it is given.
 
 **Pattern example:**
@@ -107,7 +108,7 @@ const update = defineOperation({
     const foo = await prisma.foo.findUniqueOrThrow({ where: { id: params.id }, select: { ownerId: true } })
     return fooAuth.update.data({ userId: foo.ownerId })
   },
-  operation: async ({ params, data, session, prisma }) => {
+  operation: async ({ params, data, prisma }) => {
     // Business logic here
   }
 })
@@ -120,7 +121,7 @@ export const updateFooAction = makeAction(fooOperations.update)
 
 Rules are written once in a service's `auth.ts` as `Require` chains. The same rule runs on the server, inside the operation, and on the frontend, with `useAuthorizer`. `operations.ts` only supplies data to a rule with `.data({...})`. It never builds a `Require` chain itself.
 
-- **Conditions:** `.permission('X')`, `.user()`, and `.userField()` take no extra data. `.userId()` needs `{ userId }`. `.groupAdmin()` needs `{ groupId }`. `.companyUser()` takes none, `.companyUserId()` needs `{ companyUserId }`, and `.companyMember()` and `.companyAdmin()` need `{ companyId }`; see [Company users](#company-users). `.levelOfDoubleVisibility({ level })` needs `{ visibility }`. `.ownership<Data>(check)` and `.custom<Data>(check)` let the caller define the check. `.visibilityFilter()` attaches a Prisma `where` filter to a list query instead of denying it. `.nothing()` means the operation has no access rule.
+- **Conditions:** `.permission('X')`, `.user()`, and `.userField()` take no extra data. `.userId()` needs `{ userId }`. `.callerId()` needs `{ callerId }`, the id of the user an operation is told it is called by, which must be the logged-in user's. `.callerIdOrNone()` is the same where the operation is open to a session with no user, which then gives none, so it is ANDed with a rule that grants and never stands alone in a branch; `.callerCompanyUserIdOrNone()` is that for a company user. `.groupAdmin()` needs `{ groupId }`. `.companyUser()` takes none, `.companyUserId()` needs `{ companyUserId }`, and `.companyMember()` and `.companyAdmin()` need `{ companyId }`; see [Company users](#company-users). `.levelOfDoubleVisibility({ level })` needs `{ visibility }`. `.ownership<Data>(check)` and `.custom<Data>(check)` let the caller define the check. `.visibilityFilter()` attaches a Prisma `where` filter to a list query instead of denying it. `.nothing()` means the operation has no access rule.
 - **Combining:** conditions in a chain are ANDed; `.or()` starts a new OR'd group. `.anyOf(...)` and `.allOf(...)` combine already-built chains. `chain.allOf(extra)` only extends the last group of `chain`; use `Require.allOf(chain, extra)` to require `extra` on every branch.
 - **Data:** a chain that needs data, such as `userId` or `groupId`, is a type error until `.data({...})` has supplied all of it. Rules that need data from the database fetch it in the operation's `authorizer`. The authorizer may be async and receives `prisma`; it then calls `.data()`.
 
@@ -131,6 +132,7 @@ Rules are written once in a service's `auth.ts` as `Require` chains. The same ru
   - `authorizer`: may this user act on the owning resource?
   - `ownershipCheck`: does the sub-resource actually belong to the owning resource? For example, is the paragraph the career page's special paragraph? Returning false rejects the call. This is resource-to-resource integrity, not user permission.
   - `beforeRun`: optional extra checks that run after both and may throw.
+- What a sub-resource requires whoever owns it is in every implementer's authorizer, through a helper of the sub-service the implementer wraps its own rule with: linking an image into a cms image takes administrating the image's collection, so every implementer of `cmsImageOperations.update` returns `cmsImageAuth.update(itsRule, linkedImageCollection)`.
 - **`.internalCall({ params, data, ... })`** runs a sub-operation from server code with no authorizer and no ownership check. Use it only for calls from other operations or server code that has already authorized the user.
 - A service's own writes that only its server code calls are sub-operations too, grouped under `internal` in its operations object, next to the authorized operations at the top level. For example `eventQuotaOperations.internal.create` and `eventNotificationOperations.internal.createChannels`. A plain function that writes to the database is not used for this.
 - A change that spans several services is one authorized operation that opens the transaction and calls each service's own operations in it, as `eventOperations.saveSetup` does for an event with its variants, quotas, administrators and ledger account. It does not write the other services' rows itself.

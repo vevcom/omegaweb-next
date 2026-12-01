@@ -66,6 +66,7 @@ beforeAll(async () => {
     })
 
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Exposure test',
             location: 'Here',

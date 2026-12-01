@@ -9,6 +9,8 @@ const paramsFieldSchemas = z.object({
     provider: z.nativeEnum(PaymentProvider),
     manualFees: z.number().optional(),
     bankAccountNumber: z.string().optional(),
+    // The user paying, at the checkout, whose Stripe customer the payment is made as. None for a visitor.
+    paidById: z.number().optional(),
 })
 
 const payment = paramsFieldSchemas.pick({
@@ -25,7 +27,7 @@ export const paymentSchemas = {
             manualFees: true,
             bankAccountNumber: true,
         }),
-        initiate: payment,
+        initiate: paramsFieldSchemas.pick({ paymentId: true, paidById: true }),
         cancel: payment,
     },
 }

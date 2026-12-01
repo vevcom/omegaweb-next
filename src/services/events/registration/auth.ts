@@ -17,6 +17,7 @@ export const canRegister = Require.anyOf(
  */
 export const canRegisterSelf = Require.allOf(canRegister, Require.user())
 
+const registerSelf = Require.allOf(canRegister, Require.userId())
 const eventAdminAsUser = Require.allOf(eventAdminLevel, Require.userId())
 const userIdOrEventAdmin = Require.permission('EVENT_ADMIN').or().userId()
 
@@ -41,10 +42,21 @@ const registrationOfUser = ({ userId, access }: { userId: number | null, access:
 
 export const eventRegistrationAuth = {
     /**
-     * Registering yourself takes a quota of the event. Registering as an administrator - anyone,
-     * into any quota, outside the registration period, past their dots - takes its admin level.
+     * Registering yourself takes a quota of the variant, whose visibilities are `variantQuotaVisibilities`.
+     * The event's rule is one check before it, so one who passes that and no quota of the variant is
+     * told only of the quotas. Registering as an administrator - anyone, into any quota, outside the
+     * registration period, past their dots - takes its admin level.
      */
-    create: Require.allOf(canRegister, Require.userId()),
+    create: Require.allOf(
+        Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => {
+            const result = registerSelf.data(data).auth(session)
+            return result.authorized ? { success: true } : { success: false, errorMessage: result.getErrorMessage }
+        }),
+        Require.anyVisibility({
+            key: 'variantQuotaVisibilities',
+            errorMessage: 'Ingen av kvotene på arrangementet er åpne for deg.',
+        }),
+    ),
     createAsAdmin: eventAdminLevel,
     createGuest: eventAdminLevel,
 
@@ -82,5 +94,7 @@ export const eventRegistrationAuth = {
     // "register yourself or someone else", wrong for "spend someone else's ledger balance").
     // Provider/account-ownership rules are not this operation's business - paymentOperations.create
     // and ledgerTransactionOperations.create already own those.
-    createPayment: userIdOrEventAdmin,
+    // The one paying, as `callerId`, is the session's user, or none without one. Needs
+    // `{ userId, callerId }` via `.data()`.
+    createPayment: Require.allOf(userIdOrEventAdmin, Require.callerIdOrNone()),
 } as const

@@ -108,9 +108,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Medlemsstatus',
             href: appHref(`/users/${username}/membership-status`),
             icon: faIdCard,
-            authorizers: () => [
+            authorizers: ({ session }) => [
                 admissionAuth.readTrial.data({ userId }),
-                admissionAuth.createTrial,
+                admissionAuth.createTrial.data({ callerId: session.user?.id }),
                 omegaMembershipGroupAuth.updateUserLevel,
                 omegaMembershipGroupAuth.updateUserOrder,
             ],

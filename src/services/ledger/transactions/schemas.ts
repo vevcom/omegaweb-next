@@ -18,6 +18,7 @@ const paramsFieldSchemas = z.object({
     eventRegistrationId: z.number().optional(),
     bookingId: z.number().optional(),
     purchaseId: z.number().optional(),
+    paidById: z.number().optional(),
 })
 
 const transaction = paramsFieldSchemas.pick({
@@ -29,7 +30,7 @@ export const ledgerTransactionSchemas = {
         read: transaction,
         readStateByPayment: paramsFieldSchemas.pick({ paymentId: true }).required(),
         cancel: transaction,
-        initiate: transaction,
+        initiate: paramsFieldSchemas.pick({ id: true, paidById: true }),
         readPage: readPageInputSchemaObject(
             paramsFieldSchemas.pick({
                 id: true,

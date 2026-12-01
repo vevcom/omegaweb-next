@@ -7,6 +7,7 @@ const dataFieldSchemas = z.object({
 
 const paramsFieldSchemas = z.object({
     userId: z.coerce.number(),
+    registeredById: z.coerce.number(),
     admission: z.nativeEnum(Admission),
 })
 
@@ -25,6 +26,7 @@ export const admissionSchemas = {
         userCompletedTrials: userId,
         createTrial: paramsFieldSchemas.pick({
             admission: true,
+            registeredById: true,
         }),
     },
 }
