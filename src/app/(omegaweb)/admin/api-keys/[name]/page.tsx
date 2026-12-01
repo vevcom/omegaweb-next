@@ -1,16 +1,12 @@
-import UpdateApiKeyForm from './UpdateApiKeyForm'
-import { destroyApiKeyAction } from '@/services/apiKeys/actions'
+import {
+    DestroyApiKeySubmitter,
+    UpdateApiKeyField,
+    UpdateApiKeySubmitter,
+} from '@/app/(omegaweb)/admin/api-keys/apiKeySubmitters'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
-import { apiKeyAuth } from '@/services/apiKeys/auth'
+import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import Form from '@/components/Form/Form'
-import DateInput from '@/components/UI/DateInput'
-import TextInput from '@/components/UI/TextInput'
-import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
-import Slider from '@/components/UI/Slider'
 import Date from '@/app/_components/Date/Date'
-import Checkbox from '@/app/_components/UI/Checkbox'
-import { configureAction } from '@/services/configureAction'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -19,8 +15,8 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ name: string }>) =>
         apiKeyOperations.read({ params: { name: decodeURIComponent(params.name) } }),
     capabilities: () => ({
-        canUpdateApiKey: apiKeyAuth.update,
-        canDestroyApiKey: apiKeyAuth.destroy,
+        canUpdateApiKey: { capability: apiKeyCapabilities.update },
+        canDestroyApiKey: { capability: apiKeyCapabilities.destroy },
     }),
     metadata: () => ({ title: 'API-nøkkel' }),
     render: ({ data: apiKey, capabilities }) => (
@@ -37,36 +33,35 @@ const { page, generateMetadata } = serverPage({
                 <div className="mt-[1em] pt-[1em] border-t-[.3em] border-base-300">
                     <h2>Endre nøkkelen</h2>
                     {capabilities.canUpdateApiKey.authorized &&
-                    <UpdateApiKeyForm id={apiKey.id}>
-                        <TextInput name="name" label="Navn" defaultValue={apiKey.name} />
-                        <Slider label="Aktiv" name="active" defaultChecked={apiKey.active} />
-                        <DateInput
-                            includeTime
-                            name="expiresAt"
-                            label="Utløpsdato"
-                            defaultValue={apiKey.expiresAt ?? undefined}
-                        />
-                        <DisplayAllPermissions renderBesidePermission={permission => (
-                            <Checkbox
-                                name="permissions"
-                                value={permission}
-                                defaultChecked={apiKey.permissions.includes(permission)}
-                            />
-                        )}
-                        />
-                    </UpdateApiKeyForm>
+                    <UpdateApiKeySubmitter
+                        params={{ id: apiKey.id }}
+                        defaultValues={{
+                            name: apiKey.name,
+                            active: apiKey.active,
+                            expiresAt: apiKey.expiresAt ?? undefined,
+                            permissions: apiKey.permissions,
+                        }}
+                        submitText="Oppdater"
+                        refreshOnSuccess
+                        navigateWith={appHref('/admin/api-keys')}
+                    >
+                        <UpdateApiKeyField kind="string" name="name" label="Navn" />
+                        <UpdateApiKeyField kind="boolean" slider name="active" label="Aktiv" />
+                        <UpdateApiKeyField kind="date" includeTime name="expiresAt" label="Utløpsdato" />
+                        <UpdateApiKeyField kind="permissions" name="permissions" label="Tillatelser" />
+                    </UpdateApiKeySubmitter>
                     }
                     {capabilities.canDestroyApiKey.authorized &&
-                    <Form
+                    <DestroyApiKeySubmitter
+                        params={{ id: apiKey.id }}
                         submitText="Slett nøkkel"
-                        action={configureAction(destroyApiKeyAction, { params: { id: apiKey.id } })}
                         confirmation={{
                             text: 'Er du sikker på at du vil slette denne nøkkelen? ' +
                                 'Vi anbefaler heller å deaktivere den.',
                             confirm: true,
                         }}
                         submitColor="error"
-                        navigateOnSuccess={appHref('/admin/api-keys')}
+                        navigateWith={appHref('/admin/api-keys')}
                     />
                     }
                 </div>

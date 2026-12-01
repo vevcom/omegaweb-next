@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { omegaIdAuth } from './auth'
-import { omegaIdSchemas } from './schemas'
+import { omegaIdContract } from './contract'
 import { JWT_PUBLIC_KEY, OmegaIdExpiryTime } from './constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { generateJWT } from '@/jwt/jwt'
@@ -8,14 +7,12 @@ import { readPemEnvBase64 } from '@/jwt/readPemEnvBase64'
 import { ServiceError } from '@/services/error'
 
 export const omegaIdOperations = {
-    generate: defineOperation({
-        authorizer: ({ params }) => omegaIdAuth.generate.data({ userId: params.userId }),
-        paramsSchema: omegaIdSchemas.params.generate,
+    generate: defineOperation(omegaIdContract.generate, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: ({ params }) =>
             generateJWT('omegaid', { sub: params.userId }, OmegaIdExpiryTime),
     }),
-    readPublicKey: defineOperation({
-        authorizer: () => omegaIdAuth.readPublicKey,
+    readPublicKey: defineOperation(omegaIdContract.readPublicKey, {
         operation: () => {
             if (!JWT_PUBLIC_KEY) {
                 throw new ServiceError('INVALID CONFIGURATION', 'The JWT_PUBLIC_KEY must be set')

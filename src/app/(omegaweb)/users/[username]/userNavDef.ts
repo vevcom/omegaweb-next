@@ -2,7 +2,7 @@ import { userAuth } from '@/services/users/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
 import { flairAuth } from '@/services/flairs/auth'
 import { dotAuth } from '@/services/dots/auth'
-import { admissionAuth } from '@/services/admission/auth'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { notificationSubscriptionAuth } from '@/services/notifications/subscription/auth'
 import { classAuth } from '@/services/groups/classes/auth'
@@ -11,8 +11,8 @@ import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
-import { omegaIdAuth } from '@/services/omegaid/auth'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
+import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
 import { mailAliasAuth } from '@/services/mail/alias/auth'
 import { chatUserAuth } from '@/services/chat/users/auth'
 import { Require } from '@/auth/authorizer/Require'
@@ -68,7 +68,7 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Omega-ID',
             href: appHref(`/users/${username}/omegaid`),
             icon: faQrcode,
-            authorizers: () => [omegaIdAuth.generate.data({ userId })],
+            needsCapabilities: () => [{ capability: omegaIdCapabilities.generate, authorizerData: { userId } }],
         },
         {
             key: 'registrations',
@@ -108,9 +108,14 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Medlemsstatus',
             href: appHref(`/users/${username}/membership-status`),
             icon: faIdCard,
-            authorizers: ({ session }) => [
-                admissionAuth.readTrial.data({ userId }),
-                admissionAuth.createTrial.data({ callerId: session.user?.id }),
+            needsCapabilities: ({ session }) => [
+                { capability: admissionCapabilities.readTrial, authorizerData: { userId } },
+                {
+                    capability: admissionCapabilities.createTrial,
+                    authorizerData: session.user ? { callerId: session.user.id } : null,
+                },
+            ],
+            authorizers: () => [
                 omegaMembershipGroupAuth.updateUserLevel,
                 omegaMembershipGroupAuth.updateUserOrder,
             ],
