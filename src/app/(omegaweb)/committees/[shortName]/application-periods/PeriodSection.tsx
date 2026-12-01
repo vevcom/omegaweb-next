@@ -2,10 +2,10 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faLink } from '@fortawesome/free-solid-svg-icons'
-import type { readAllCommitteeParticipationAction } from '@/services/applications/committeeParticipation/actions'
+import type { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 
 export type CommitteeParticipationPeriodType =
-    Pick<Awaited<ReturnType<typeof readAllCommitteeParticipationAction>> & { success: true }, 'data'>['data'][number]
+    Awaited<ReturnType<typeof committeeParticipationOperations.readAll>>[number]
 
 
 export function PeriodSection({ period, shortName }: { period: CommitteeParticipationPeriodType, shortName: string }) {
