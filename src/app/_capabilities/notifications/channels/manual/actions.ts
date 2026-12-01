@@ -1,6 +1,6 @@
 'use server'
-import { makeAction } from '@/services/serverAction'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
+import { makeAction } from '@/services/serverAction'
 
 export const createManualNotificationChannelAction = makeAction(manualNotificationChannelOperations.create)
 export const updateManualNotificationChannelAction = makeAction(manualNotificationChannelOperations.update)

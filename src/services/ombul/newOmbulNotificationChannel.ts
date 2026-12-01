@@ -1,14 +1,18 @@
 import '@ow-server-only'
+import { ombulContract } from './contract'
 import { implementSpecialNotificationChannel } from '@/services/notifications/channels/implementSpecial'
-import { rootNotificationChannel } from '@/services/notifications/channels/rootNotificationChannel'
+import { rootNotificationChannel } from '@/services/notifications/channels/special/rootNotificationChannel'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 
-export const newOmbulNotificationChannel = implementSpecialNotificationChannel({
-    special: 'NEW_OMBUL',
-    parent: rootNotificationChannel,
-    config: {
-        name: 'Ny ombul',
-        description: 'Varsling når det kommer ny ombul',
-        availableMethods: allNotificationMethodsOn,
+export const newOmbulNotificationChannel = implementSpecialNotificationChannel(
+    ombulContract.newOmbulNotificationChannel,
+    {
+        special: 'NEW_OMBUL',
+        parent: rootNotificationChannel,
+        config: {
+            name: 'Ny ombul',
+            description: 'Varsling når det kommer ny ombul',
+            availableMethods: allNotificationMethodsOn,
+        },
     },
-})
+)

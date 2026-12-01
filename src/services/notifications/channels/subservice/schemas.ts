@@ -1,7 +1,6 @@
 import { internalPathMessage, isInternalPath } from '@/lib/fields/safeLink'
-import { Zpn } from '@/lib/fields/zpn'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
-import { Permission } from '@/prisma-generated-pn-types'
+import { Permission } from '@/prisma-generated-pn/enums'
 import { z } from 'zod'
 
 export const notificationMethodSchema = z.object({
@@ -20,8 +19,9 @@ const audienceFieldSchemas = z.object({
 export const notificationChannelDataFieldSchemas = z.object({
     name: z.string().min(2),
     description: z.string(),
-    parentId: z.coerce.number().min(1),
-    mailAliasId: z.coerce.number().min(1),
+    parentId: z.number().min(1),
+    mailAliasId: z.number().min(1),
+    availableMethods: notificationMethodSchema,
     title: z.string().min(2),
     message: z.string().min(10),
     url: z.string().trim().max(2048)
@@ -29,28 +29,24 @@ export const notificationChannelDataFieldSchemas = z.object({
         .transform(url => url || undefined)
         .optional(),
     // Who the notification is for, on top of being subscribed to its channel. Each given part narrows it.
-    audience: Zpn.json({
-        label: 'Mottakere',
-        schema: z.union([
-            audienceFieldSchemas.extend({
-                visibilityId: z.number().optional(),
-                requirements: z.undefined().optional(),
-            }),
-            audienceFieldSchemas.extend({
-                visibilityId: z.undefined().optional(),
-                requirements: visibilityRequirementsSchema.refine(
-                    requirements => requirements.every(requirement => requirement.conditions.length > 0),
-                    'Hvert krav til mottakerne må ha minst én gruppe',
-                ),
-            }),
-        ]),
-    }).optional(),
+    audience: z.union([
+        audienceFieldSchemas.extend({
+            visibilityId: z.number().optional(),
+            requirements: z.undefined().optional(),
+        }),
+        audienceFieldSchemas.extend({
+            visibilityId: z.undefined().optional(),
+            requirements: visibilityRequirementsSchema.refine(
+                requirements => requirements.every(requirement => requirement.conditions.length > 0),
+                'Hvert krav til mottakerne må ha minst én gruppe',
+            ),
+        }),
+    ]).optional(),
 })
 
 const paramsFieldSchemas = z.object({
     id: z.number(),
-    channelId: z.coerce.number().min(1),
-    availableMethods: notificationMethodSchema,
+    channelId: z.number().min(1),
 })
 
 const dataFieldSchemas = notificationChannelDataFieldSchemas
@@ -61,6 +57,7 @@ export const notificationChannelSchemas = {
             name: true,
             description: true,
             parentId: true,
+            availableMethods: true,
         }),
         createAsConfigured: dataFieldSchemas.pick({ name: true }).extend({
             parentId: dataFieldSchemas.shape.parentId.optional(),
@@ -70,6 +67,7 @@ export const notificationChannelSchemas = {
             description: true,
             parentId: true,
             mailAliasId: true,
+            availableMethods: true,
         }),
         createNotification: dataFieldSchemas.pick({
             title: true,
@@ -79,12 +77,8 @@ export const notificationChannelSchemas = {
         }),
     },
     params: {
-        create: paramsFieldSchemas.pick({
-            availableMethods: true,
-        }),
         update: paramsFieldSchemas.pick({
             id: true,
-            availableMethods: true,
         }),
         destroy: paramsFieldSchemas.pick({
             id: true,
