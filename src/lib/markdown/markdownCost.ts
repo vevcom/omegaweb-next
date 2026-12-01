@@ -37,23 +37,27 @@ export function costlyMarkdownIssue(markdown: string, limits: MarkdownLimits): s
         return `Teksten har for mange linjer: den kan ha høyst ${limits.lines}. Del den opp i flere avsnitt.`
     }
     let linesInBlock = 0
-    let openFence: string | undefined
+    let openFence: { fence: string, quotes: number } | undefined
     for (const line of lines) {
         if (/^[ \t]*$/.test(line)) {
             linesInBlock = 0
+            if (openFence?.quotes) openFence = undefined
             continue
         }
         if (++linesInBlock > limits.linesInBlock) {
             return `Et avsnitt, en liste eller et sitat har for mange linjer: høyst ${limits.linesInBlock}. `
                 + 'Del det opp i flere avsnitt, eller avslutt listen og begynn en ny.'
         }
-        // What a fenced code block holds is its text, and opens no list or quote.
-        if (openFence) {
-            const closing = closingFence.exec(line)?.[1]
-            if (closing?.startsWith(openFence)) openFence = undefined
+        // What a fenced code block holds is its text, and opens no list or quote. A line without the quotes the
+        // fence was opened in, also a blank one, ends their quote and so the fence.
+        const quoteEnds = quoteMarkerEnds(line)
+        if (openFence && quoteEnds.length > openFence.quotes) {
+            const closing = closingFence.exec(line.slice(quoteEnds[openFence.quotes]))?.[1]
+            if (closing?.startsWith(openFence.fence)) openFence = undefined
             continue
         }
-        openFence = openingFence.exec(line)?.[1]
+        const fence = openingFence.exec(line.slice(quoteEnds[quoteEnds.length - 1]))?.[1]
+        openFence = fence ? { fence, quotes: quoteEnds.length - 1 } : undefined
         if (openFence || thematicBreak.test(line)) continue
         const { indentation, markers } = containerPrefix(line)
         if (markers && (markers + Math.floor(indentation / 2) > limits.depth || markers > limits.markersOnLine)) {
@@ -62,6 +66,29 @@ export function costlyMarkdownIssue(markdown: string, limits: MarkdownLimits): s
         }
     }
     return null
+}
+
+/**
+ * Where a line's text begins after none, one and each further quote marker it starts with. A quote marker is `>`
+ * after at most three spaces, with the one space after it.
+ */
+function quoteMarkerEnds(line: string) {
+    const ends = [0]
+    let position = 0
+    let spaces = 0
+    while (position < line.length) {
+        if (line[position] === ' ' && spaces < 3) {
+            spaces++
+            position++
+        } else if (line[position] === '>') {
+            position += line[position + 1] === ' ' ? 2 : 1
+            ends.push(position)
+            spaces = 0
+        } else {
+            break
+        }
+    }
+    return ends
 }
 
 /** The whitespace and the markers of lists and quotes a line starts with, which say how deep it nests. */

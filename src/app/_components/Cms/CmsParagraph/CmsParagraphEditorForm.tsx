@@ -1,5 +1,6 @@
 'use client'
 import { configureAction } from '@/services/configureAction'
+import { createActionError } from '@/services/actionError'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import RichTextInput from '@/components/UI/RichTextInput'
 import SaveStatusIcon from '@/components/UI/SaveStatusIcon'
@@ -35,7 +36,7 @@ export default function CmsParagraphEditorForm({ cmsParagraph, className, update
     const save = async (markdown: string) => {
         const thisSave = ++latestSave.current
         setStatus('saving')
-        const result = await action({ data: { markdown } })
+        const result = await action({ data: { markdown } }).catch(() => createActionError('UNKNOWN ERROR'))
         if (thisSave !== latestSave.current) return
         setStatus(result.success ? 'saved' : 'failed')
         if (!result.success) setRefusal(result.error?.[0]?.message ?? 'Kunne ikke lagre')

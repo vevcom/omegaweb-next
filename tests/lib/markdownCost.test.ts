@@ -1,3 +1,4 @@
+import { editorContentToMarkdown } from '@/lib/markdown/editorMarkdown'
 import { costlyMarkdownIssue } from '@/lib/markdown/markdownCost'
 import { paragraphMarkdownLimits as limits } from '@/services/cms/paragraphs/constants'
 import { describe, expect, test } from '@jest/globals'
@@ -36,6 +37,17 @@ describe('the limits of a paragraph\'s markdown', () => {
         expect(costlyMarkdownIssue(`\`\`\` a\`b\n${quoted}`, limits)).toEqual(expect.any(String))
     })
 
+    test('a fenced code block in a quote holds text, and ends with its fence or its quote', () => {
+        const quoted = `${'> '.repeat(limits.markersOnLine + 1)}svar`
+        expect(costlyMarkdownIssue(`> \`\`\`\n> ${quoted}\n> \`\`\``, limits)).toBeNull()
+        expect(costlyMarkdownIssue(`> > ~~~\n> > ${quoted}\n> > ~~~`, limits)).toBeNull()
+        expect(costlyMarkdownIssue(`> \`\`\`\n> kode\n> \`\`\`\n> ${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`> \`\`\`\n> kode\n\n${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`> > \`\`\`\n> kode\n${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`> \`\`\`\n- ${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`>     \`\`\`\n> ${quoted}`, limits)).toEqual(expect.any(String))
+    })
+
     test('a tab indents to the next fourth column', () => {
         expect(costlyMarkdownIssue(`${'\t'.repeat(7)}- a`, limits)).toBeNull()
         expect(costlyMarkdownIssue(`${'\t'.repeat(8)}- a`, limits)).toEqual(expect.any(String))
@@ -60,6 +72,10 @@ const honest: Record<string, string> = {
     'a quote four deep, as an e-mail thread pasted in': lines(20, () => `> > > > ${sentence}`).join('\n\n'),
     'a list in three quotes': lines(20, () => `> > > - ${sentence}`).join('\n\n'),
     'a code block of JSON nested eight deep': `\`\`\`\n${json(8)}\n\`\`\``,
+    'a code block in a quote, as the editor writes it, holding a thread five deep':
+        editorContentToMarkdown({ type: 'doc', content: [{ type: 'blockquote', content: [{
+            type: 'codeBlock', content: [{ type: 'text', text: lines(5, () => `> > > > > ${sentence}`).join('\n') }],
+        }] }] }),
     'a quote in a quote in a quote': lines(30, () => `> ${sentence}\n>\n> > ${sentence}\n> >\n> > > ${sentence}`)
         .join('\n\n'),
     'a code block of 300 lines indented eight spaces':
