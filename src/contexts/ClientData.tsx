@@ -1,6 +1,6 @@
 'use client'
 import { readDefaultPermissionsAction } from '@/capabilities/permissions/actions'
-import { readAllStandardImagesAction } from '@/services/images/standard/actions'
+import { readAllStandardImagesAction } from '@/capabilities/images/standard/actions'
 import { readExpandedGroupsOfAllTypesAction } from '@/services/groups/actions'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'

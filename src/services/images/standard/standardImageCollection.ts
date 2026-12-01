@@ -1,11 +1,10 @@
 import '@ow-server-only'
-import { standardImagesImagePanelAuth } from './auth'
+import { standardImageCollectionContract } from './contract'
 import { implementSpecialCollection } from '@/services/images/subservice/special/implement'
 import { allowedExtensions } from '@/services/images/subservice/constants'
 
-export const standardImageCollection = implementSpecialCollection({
+export const standardImageCollection = implementSpecialCollection(standardImageCollectionContract.imageCollection, {
     special: 'STANDARDIMAGES',
-    imagePanelAuth: standardImagesImagePanelAuth,
     allowedExtensions,
     config: {
         name: 'Standardbilder',

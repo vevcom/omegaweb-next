@@ -14,7 +14,7 @@ import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities
 import { dotAuth } from '@/services/dots/auth'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
-import { licenseAuth } from '@/services/licenses/auth'
+import { licenseCapabilities } from '@/capabilities/licenses/capabilities'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
@@ -311,9 +311,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'licenses',
                 name: 'Lisenser',
                 href: appHref('/admin/licenses'),
-                authorizers: () => [
-                    licenseAuth.create,
-                    licenseAuth.update,
+                needsCapabilities: () => [
+                    { capability: licenseCapabilities.create },
+                    { capability: licenseCapabilities.update },
                 ],
             },
             {
