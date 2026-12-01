@@ -130,5 +130,4 @@ export type AddGroupMembersAction = ActionFromSubServiceOperation<typeof groupOp
 export type RemoveGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.removeMembers>
 export type SetGroupMemberAdminAction = ActionFromSubServiceOperation<typeof groupOperations.setMemberAdmin>
 export type SetGroupMemberTitleAction = ActionFromSubServiceOperation<typeof groupOperations.setMemberTitle>
-export type ReorderGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.reorderMembers>
 export type DestroyGroupMembershipAction = ActionFromSubServiceOperation<typeof groupOperations.destroyMembership>

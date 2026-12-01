@@ -3,7 +3,7 @@ import { groupOperations } from './operations'
 import { assertGroupNotPensioned, isGroupOfType } from './groupChecks'
 import { groupStraightAwayMigrationContract, groupTypeContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
-import type { groupMigrationContract } from './contract'
+import type { groupMembersOrderContract, groupMigrationContract } from './contract'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { AuthorizerDataConfig, PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { AnySubContractEntry, ImplementedEntry, Rule } from '@/services/serviceContract'
@@ -139,17 +139,20 @@ export function implementSimpleAddRemoveMembersOperation({ type, auth }: {
 
 /**
  * Opt-in ordering of a group's members, for the group types whose members are listed in an order
- * someone chose.
+ * someone chose, from the type's implementation of `groupMembersOrderContract.reorderMembers`.
  */
-export function implementReorderMembersOperation({ type, auth }: {
-    type: GroupType,
-    auth: {
-        reorderMembers: GroupAuthorizerOfGroup,
+export function implementReorderMembersOperation<ReorderMembersRule extends Rule, ReorderMembersMark>(
+    reorderMembers: ImplementedEntry<
+        GroupMembersOrderContract['reorderMembers'], ReorderMembersMark, ReorderMembersRule, undefined
+    >,
+    { type, ruleData }: {
+        type: GroupType,
+        ruleData: EntryData<GroupMembersOrderContract['reorderMembers'], NoInfer<ReorderMembersRule>>,
     },
-}) {
+) {
     return {
-        reorderMembers: groupOperations.reorderMembers.implement({
-            authorizer: ({ params }) => auth.reorderMembers({ groupId: params.groupId }),
+        reorderMembers: groupOperations.reorderMembers.implement(reorderMembers, {
+            ...ruleData,
             ownershipCheck: ownershipCheckOfType(type),
             beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
@@ -241,6 +244,7 @@ export const ruleDataOfUser = {
 
 type GroupTypeContract = typeof groupTypeContract
 type GroupMigrationContract = typeof groupMigrationContract
+type GroupMembersOrderContract = typeof groupMembersOrderContract
 type GroupStraightAwayMigrationContract = typeof groupStraightAwayMigrationContract
 
 /** The data an entry's rule still needs, required when it needs some and refused when it needs none. */

@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { assertGroupValidity } from './assertGroupValidity'
 import { isGroupPensioned } from './groupChecks'
 import { groupSchemas } from './schemas'
-import { groupMigrationContract, groupTypeContract } from './contract'
+import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from './contract'
 import {
     groupMembershipIncluder,
     groupsExpandedIncluder,
@@ -270,11 +270,9 @@ export const groupOperations = {
      * Sets the order the memberships of the given order, or of the group's current one, are listed
      * in. The list must hold every member `readMembers` lists for that order, inactive ones included.
      */
-    reorderMembers: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.reorderMembers,
-        dataSchema: () => groupSchemas.data.reorderMembers,
+    reorderMembers: defineSubOperation(groupMembersOrderContract.reorderMembers, {
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 

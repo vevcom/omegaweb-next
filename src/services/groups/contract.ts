@@ -17,6 +17,11 @@ export const groupMigrationContract = defineSubContract('groupMigration', {
     pension: { params: groupSchemas.params.pension, data: groupSchemas.data.pension },
 })
 
+/** The order a group's members are listed in, for a type whose members are listed in an order someone chose. */
+export const groupMembersOrderContract = defineSubContract('groupMembersOrder', {
+    reorderMembers: { params: groupSchemas.params.reorderMembers, data: groupSchemas.data.reorderMembers },
+})
+
 /** The migration of a group type whose groups all follow Omega's order at once. */
 export const groupStraightAwayMigrationContract = defineSubContract('groupStraightAwayMigration', {
     migrateGroups: {},

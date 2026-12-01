@@ -38,11 +38,9 @@ const memberManagement = implementSimpleAddRemoveMembersOperation({
     },
 })
 
-const memberOrdering = implementReorderMembersOperation({
+const memberOrdering = implementReorderMembersOperation(revueSubGroupContract.reorderMembers, {
     type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        reorderMembers: ({ groupId }) => revueSubGroupAuth.reorderMembers.data({ groupId }),
-    },
+    ruleData: ruleDataOfGroup,
 })
 
 const migration = implementManualMigrationPerGroup(revueSubGroupContract.migration, {

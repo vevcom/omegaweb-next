@@ -1,5 +1,5 @@
 import { revueSubGroupAuth } from './auth'
-import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
@@ -12,6 +12,7 @@ export const revueSubGroupContract = defineContract('revueSubGroups', {
             readMembershipsOfUser: requireReadMembershipsOfUser('USERS_USE'),
         },
     }),
+    reorderMembers: groupMembersOrderContract.reorderMembers.implement({ authorizer: revueSubGroupAuth.reorderMembers }),
     migration: groupMigrationContract.implement({
         authorizers: {
             migrateGroup: Require.permission('REVUE_ADMIN'),

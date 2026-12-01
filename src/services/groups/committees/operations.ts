@@ -365,11 +365,9 @@ const memberManagement = implementSimpleAddRemoveMembersOperation({
     },
 })
 
-const memberOrdering = implementReorderMembersOperation({
+const memberOrdering = implementReorderMembersOperation(committeeContract.reorderMembers, {
     type: GroupType.COMMITTEE,
-    auth: {
-        reorderMembers: ({ groupId }) => committeeAuth.reorderMembers.data({ groupId }),
-    },
+    ruleData: ruleDataOfGroup,
 })
 
 const migration = implementManualMigrationPerGroup(committeeContract.migration, {

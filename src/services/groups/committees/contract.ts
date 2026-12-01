@@ -1,7 +1,7 @@
 import { adminOrGroupAdmin, committeeAuth } from './auth'
 import { committeeDataFieldSchemas, committeeSchemas } from './schemas'
 import { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
-import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
@@ -19,6 +19,7 @@ export const committeeContract = defineContract('committees', {
             readMembershipsOfUser: requireReadMembershipsOfUser('COMMITTEE_USE'),
         },
     }),
+    reorderMembers: groupMembersOrderContract.reorderMembers.implement({ authorizer: committeeAuth.reorderMembers }),
     migration: groupMigrationContract.implement({
         authorizers: {
             migrateGroup: adminOrGroupAdmin,

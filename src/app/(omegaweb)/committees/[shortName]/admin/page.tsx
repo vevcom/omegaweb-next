@@ -1,5 +1,6 @@
 import UpdateCommitteeForm from './UpdateCommitteeForm'
 import { CommitteeMigrateGroupSubmitter, CommitteePensionSubmitter } from './committeeMigrationSubmitters'
+import { CommitteeReorderMembersSubmitter } from './committeeMembersOrderSubmitter'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
 import ImageUploader from '@/components/Image/ImageUploader'
@@ -12,7 +13,6 @@ import {
     addCommitteeMembersAction,
     destroyCommitteeMembershipAction,
     removeCommitteeMembersAction,
-    reorderCommitteeMembersAction,
     setCommitteeMemberAdminAction,
     setCommitteeMemberTitleAction,
     updateCommitteeLogoAction,
@@ -55,7 +55,10 @@ const { page, generateMetadata } = serverPage({
         canAddMembers: committeeAuth.addMembers.data({ groupId: data.committee.groupId }),
         canSetMemberAdmin: committeeAuth.setMemberAdmin.data({ groupId: data.committee.groupId }),
         canSetMemberTitle: committeeAuth.setMemberTitle.data({ groupId: data.committee.groupId }),
-        canReorderMembers: committeeAuth.reorderMembers.data({ groupId: data.committee.groupId }),
+        canReorderMembers: {
+            capability: committeeCapabilities.reorderMembers,
+            authorizerData: { groupId: data.committee.groupId },
+        },
         canRemoveMembers: committeeAuth.removeMembers.data({ groupId: data.committee.groupId }),
         canDestroyMembership: committeeAuth.destroyMembership.data({ groupId: data.committee.groupId }),
         canPension: { capability: committeeCapabilities.migration.pension },
@@ -134,29 +137,29 @@ const { page, generateMetadata } = serverPage({
                     && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
                     <section className={sectionClassName}>
                         <h3>Medlemmer</h3>
-                        <ManageGroupMembers
-                            groupId={committee.groupId}
-                            groupOrder={expanded.order}
-                            orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                capabilities.canAddMembers.authorized ? addCommitteeMembersAction : undefined
-                            }
-                            setMemberAdminAction={
-                                capabilities.canSetMemberAdmin.authorized ? setCommitteeMemberAdminAction : undefined
-                            }
-                            setMemberTitleAction={
-                                capabilities.canSetMemberTitle.authorized ? setCommitteeMemberTitleAction : undefined
-                            }
-                            removeMembersAction={
-                                capabilities.canRemoveMembers.authorized ? removeCommitteeMembersAction : undefined
-                            }
-                            reorderMembersAction={
-                                capabilities.canReorderMembers.authorized ? reorderCommitteeMembersAction : undefined
-                            }
-                            destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized ? destroyCommitteeMembershipAction : undefined
-                            }
-                        />
+                        <CommitteeReorderMembersSubmitter authorizerData={{ groupId: committee.groupId }}>
+                            <ManageGroupMembers
+                                groupId={committee.groupId}
+                                groupOrder={expanded.order}
+                                orders={groupMembersByOrder(members, expanded.order)}
+                                addMembersAction={
+                                    capabilities.canAddMembers.authorized ? addCommitteeMembersAction : undefined
+                                }
+                                setMemberAdminAction={
+                                    capabilities.canSetMemberAdmin.authorized ? setCommitteeMemberAdminAction : undefined
+                                }
+                                setMemberTitleAction={
+                                    capabilities.canSetMemberTitle.authorized ? setCommitteeMemberTitleAction : undefined
+                                }
+                                removeMembersAction={
+                                    capabilities.canRemoveMembers.authorized ? removeCommitteeMembersAction : undefined
+                                }
+                                reordersMembers={capabilities.canReorderMembers.authorized}
+                                destroyMembershipAction={capabilities.canDestroyMembership.authorized
+                                    ? destroyCommitteeMembershipAction
+                                    : undefined}
+                            />
+                        </CommitteeReorderMembersSubmitter>
                     </section>
                 )}
 
