@@ -117,6 +117,13 @@ export namespace Zpn {
         value => value.toLowerCase()
     )
 
+    /** A colour as the colour kind of a declared form writes it, each channel from 0 to 255. */
+    export const rgbColor = () => z.object({
+        red: z.number().int().min(0).max(255),
+        green: z.number().int().min(0).max(255),
+        blue: z.number().int().min(0).max(255),
+    })
+
     export const colorInput = () => hexColor().transform(
         value => ({
             red: parseInt(value.slice(1, 3), 16),
