@@ -19,9 +19,9 @@ import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { cabinArticleAuth } from '@/services/cabin/article/auth'
 import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
 import { userAuth } from '@/services/users/auth'
+import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
-import { applicationPeriodAuth } from '@/services/applications/periods/auth'
 import { shopAuth } from '@/services/shop/shop/auth'
 import { adminNavItemHref } from '@/components/NavBar/adminNavItemHref'
 import { Require } from '@/auth/authorizer/Require'
@@ -168,7 +168,7 @@ export const navDef = defineNavDef([
         name: 'Søknadsperioder',
         href: appHref('/applications'),
         icon: faIdCard,
-        authorizers: () => [applicationPeriodAuth.readAll],
+        needsCapabilities: () => [{ capability: applicationPeriodCapabilities.readAll }],
     },
     {
         key: 'revue',

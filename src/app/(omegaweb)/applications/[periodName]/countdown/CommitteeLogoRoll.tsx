@@ -2,7 +2,8 @@
 import styles from './CommitteeLogoRoll.module.scss'
 import Image from '@/components/Image/Image'
 import useInterval from '@/hooks/useInterval'
-import { readNumberOfApplicationsAction } from '@/services/applications/periods/actions'
+import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
+import useAction from '@/hooks/useAction'
 import { useRef, useState } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -31,9 +32,10 @@ export default function CommitteeLogoRoll({ committees, periodName }: PropTypes)
     const [currentCommitteeIndexes, setCurrentCommitteeIndexes] = useState(initialIndexes())
 
     const [applicationCount, setApplicationCount] = useState(0)
+    const { run: readNumberOfApplications } = useAction(applicationPeriodCapabilities.readNumberOfApplications, {})
 
     useInterval(async () => {
-        const res = await readNumberOfApplicationsAction({ params: { name: periodName } })
+        const res = await readNumberOfApplications({ params: { name: periodName } })
         if (!res.success) return
         setApplicationCount(res.data)
     }, 2000)
