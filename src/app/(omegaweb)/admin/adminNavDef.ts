@@ -11,8 +11,8 @@ import { manualChatSpaceAuth } from '@/services/manualChat/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
-import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
 import { dotAuth } from '@/services/dots/auth'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
@@ -196,16 +196,16 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'notification-channels',
                 name: 'Varslingskanaler',
                 href: appHref('/admin/notification-channels'),
-                authorizers: () => [
-                    manualNotificationChannelAuth.create,
-                    manualNotificationChannelAuth.update,
+                needsCapabilities: () => [
+                    { capability: manualNotificationChannelCapabilities.create },
+                    { capability: manualNotificationChannelCapabilities.update },
                 ],
             },
             {
                 key: 'send-notification',
                 name: 'Send varsel',
                 href: appHref('/admin/send-notification'),
-                authorizers: () => [manualNotificationChannelAuth.createNotification],
+                needsCapabilities: () => [{ capability: manualNotificationChannelCapabilities.createNotification }],
             },
         ],
     },

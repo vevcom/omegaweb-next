@@ -3,7 +3,7 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
 import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
-import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
+import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
@@ -56,7 +56,7 @@ const { page, generateMetadata } = serverPage({
         return [...special, ...manual]
     },
     capabilities: () => ({
-        canCreateChannel: manualNotificationChannelAuth.create,
+        canCreateChannel: { capability: manualNotificationChannelCapabilities.create },
     }),
     metadata: () => ({ title: 'Varslingskanaler' }),
     render: ({ data: channels, capabilities }) => {

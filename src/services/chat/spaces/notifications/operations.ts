@@ -1,5 +1,4 @@
 import '@ow-server-only'
-import { chatSpaceNotificationAuth } from './auth'
 import { chatSpaceNotificationSchemas } from './schemas'
 import {
     chatSpaceAllChannelMethods,
@@ -94,10 +93,6 @@ function implementForSpaces(
     return implementNotificationChannelsForPurpose({
         purpose,
         channels: channelsConfig,
-        authorizers: {
-            readMany: () => chatSpaceNotificationAuth.readManyChannels,
-            createNotification: () => chatSpaceNotificationAuth.createNotification,
-        },
         ownershipCheck: async ({ prisma, channelId }) =>
             await prisma.chatSpace.count({ where: { [channelKey]: channelId } }) > 0,
     })
