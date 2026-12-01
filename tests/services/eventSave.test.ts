@@ -236,6 +236,45 @@ describe('saving an event with its registration', () => {
         expect((await variantsOf(id))[0].price).toBe(10000)
     })
 
+    test('saves a variant that takes no payment without a price or a period, whatever its hidden fields hold', async () => {
+        const id = await createEvent('Skjult betaling')
+        // As the form holds the fields of a payment turned on, made invalid and turned off again. An
+        // emptied date is no instant, which reaches the server as null.
+        const hiddenPayment = { price: -5, paymentStart: new Date(NaN), paymentEnd: null }
+
+        await save(id, {
+            variants: [{ name: 'Påmelding', ...period, ...hiddenPayment, quotas: [{ name: 'Alle', places: 5, ...open }] }],
+        })
+
+        expect((await variantsOf(id))[0]).toMatchObject({
+            takesPayment: false, price: null, paymentStart: null, paymentEnd: null,
+        })
+    })
+
+    test('refuses a negative price or an emptied payment date of a variant that takes payment', async () => {
+        const id = await createEvent('Ugyldig betaling')
+        const paid = {
+            name: 'Påmelding',
+            ...period,
+            takesPayment: true,
+            price: 100,
+            paymentStart: period.registrationStart,
+            paymentEnd: period.registrationEnd,
+            quotas: [{ name: 'Alle', places: 5, ...open }],
+        }
+        const refusedAt = (key: string, message: string) => ({
+            parseError: { error: { issues: [{ path: ['variants', 0, key], message }] } },
+        })
+
+        await expect(save(id, { variants: [{ ...paid, price: -5 }] }))
+            .rejects.toMatchObject(refusedAt('price', 'Prisen kan ikke være negativ'))
+        await expect(save(id, { variants: [{ ...paid, paymentStart: new Date(NaN) }] }))
+            .rejects.toMatchObject(refusedAt('paymentStart', 'Betalingsstart er ugyldig'))
+        await expect(save(id, { variants: [{ ...paid, paymentEnd: null }] }))
+            .rejects.toMatchObject(refusedAt('paymentEnd', 'Betalingsslutt er ugyldig'))
+        expect(await variantsOf(id)).toHaveLength(0)
+    })
+
     test('refuses an emptied start or end, and keeps them', async () => {
         const id = await createEvent('Tømt tid')
         const before = await prisma.event.findUniqueOrThrow({ where: { id } })

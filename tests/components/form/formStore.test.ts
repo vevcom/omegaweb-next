@@ -135,6 +135,17 @@ describe('the store of a declared form', () => {
         expect(store.startSubmit()).toEqual({ quote: '' })
     })
 
+    test('a date that is no instant, which an emptied date field holds, is saved as any value is', () => {
+        const store = createFormStore(nothingRefused, { paymentStart: new Date('2026-12-01T12:00:00Z') })
+        store.mount('paymentStart', undefined)
+        store.setValue('paymentStart', new Date(NaN))
+        expect(store.unsaved()).toBe(true)
+
+        store.startSubmit()
+        store.succeed()
+        expect(store.unsaved()).toBe(false)
+    })
+
     test('a reader typed in keeps what is typed when other defaults are given, and discard puts them back', () => {
         const store = createFormStore(requiresMarkdown, { markdown: 'Start' })
         store.mount('markdown', '')

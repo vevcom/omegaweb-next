@@ -17,9 +17,12 @@ export function withPath<Values extends Record<string, unknown>>(
     return { ...values, [key]: rest.length === 0 ? value : withRest(held, rest, value) }
 }
 
-/** Whether two values hold the same, dates as the instants they are, and a key left out as one set to nothing. */
+/**
+ * Whether two values hold the same, dates as the instants they are, two that are no instant alike, and
+ * a key left out as one set to nothing.
+ */
 export function samePathValue(one: unknown, other: unknown): boolean {
-    if (one instanceof Date && other instanceof Date) return one.getTime() === other.getTime()
+    if (one instanceof Date && other instanceof Date) return Object.is(one.getTime(), other.getTime())
     if (Array.isArray(one) && Array.isArray(other)) {
         return one.length === other.length && one.every((item, index) => samePathValue(item, other[index]))
     }
