@@ -169,8 +169,7 @@ describe('reading', () => {
         })).resolves.toMatchObject({ id: category.id })
 
         await expect(articleCategoryOperations.readArticleInCategory({
-            implementationParams: { articleCategoryName: category.name },
-            params: { articleId: article.id },
+            params: { articleCategoryName: category.name, articleId: article.id },
             session: Session.empty(),
         })).resolves.toMatchObject({ id: article.id })
     })
@@ -190,16 +189,25 @@ describe('reading', () => {
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         await expect(articleCategoryOperations.readArticleInCategory({
-            implementationParams: { articleCategoryName: category.name },
-            params: { articleId: article.id },
+            params: { articleCategoryName: category.name, articleId: article.id },
             session: sessionInGroups(groupTwo),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         await expect(articleCategoryOperations.readArticleInCategory({
-            implementationParams: { articleCategoryName: category.name },
-            params: { articleId: article.id },
+            params: { articleCategoryName: category.name, articleId: article.id },
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+    })
+
+    test('an article is read only through its own category', async () => {
+        const category = await createCategory()
+        const other = await createCategory({ regularLevel: activeIn(groupTwo) })
+        const article = await addArticle(other.id)
+
+        await expect(articleCategoryOperations.readArticleInCategory({
+            params: { articleCategoryName: category.name, articleId: article.id },
+            session: Session.empty(),
+        })).rejects.toThrow(new Smorekopp('DISSALLOWED'))
     })
 
     test('read returns both levels, for the pages to authorize their editing controls with', async () => {
@@ -286,8 +294,7 @@ describe('changing a category and its articles', () => {
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         await expect(articleCategoryOperations.removeArticleFromCategory({
-            implementationParams: { articleCategoryId: category.id },
-            params: { articleId: article.id },
+            params: { articleCategoryId: category.id, articleId: article.id },
             session,
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
@@ -353,8 +360,7 @@ describe('changing a category and its articles', () => {
         })).rejects.toThrow(Smorekopp)
 
         await expect(articleCategoryOperations.removeArticleFromCategory({
-            implementationParams: { articleCategoryId: administrated.id },
-            params: { articleId: article.id },
+            params: { articleCategoryId: administrated.id, articleId: article.id },
             session: sessionInGroups(groupOne),
         })).rejects.toThrow(new Smorekopp('DISSALLOWED'))
 

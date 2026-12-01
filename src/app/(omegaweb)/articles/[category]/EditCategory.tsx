@@ -1,77 +1,58 @@
 import { articleCategoryVisibility } from '@/app/(omegaweb)/articles/articleCategoryVisibility'
-import Form from '@/components/Form/Form'
-import PopUp from '@/components/PopUp/PopUp'
-import Textarea from '@/components/UI/Textarea'
-import TextInput from '@/components/UI/TextInput'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import {
-    updateArticleCategoryAction,
-    destroyArticleCategoryAction,
-    addArticleToCategoryAction,
-} from '@/services/articleCategories/actions'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
-import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
-import { configureAction } from '@/services/configureAction'
+    AddArticleToCategorySubmitter,
+    DestroyArticleCategorySubmitter,
+    UpdateArticleCategoryField,
+    UpdateArticleCategoryStep,
+    UpdateArticleCategorySubmitter,
+} from '@/app/(omegaweb)/articles/articleCategorySubmitters'
+import PopUp from '@/components/PopUp/PopUp'
+import useAuthorizer from '@/hooks/useAuthorizer'
 import useSiteRouter from '@/hooks/useSiteRouter'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCog } from '@fortawesome/free-solid-svg-icons'
-import type {
-    ExpandedArticleCategory,
-    ExpandedArticleCategoryWithVisibility
-} from '@/services/articleCategories/types'
+import type { ExpandedArticleCategoryWithVisibility } from '@/services/articleCategories/types'
 
 type PropTypes = {
     category: ExpandedArticleCategoryWithVisibility
 }
 
 export default function EditCategory({ category }: PropTypes) {
-    const { refresh, push } = useSiteRouter()
+    const { push, refresh } = useSiteRouter()
+    const authorizerData = { visibility: category.visibility }
+    // These decide the list items and the pop-up around the forms, which render nothing for one who may not.
     const canAddArticle = useAuthorizer({
-        authorizer: articleCategoryAuth.addArticleToCategory.data({ visibility: category.visibility })
+        capability: articleCategoryCapabilities.addArticleToCategory,
+        authorizerData,
     }).authorized
     const canUpdate = useAuthorizer({
-        authorizer: articleCategoryAuth.update.data({ visibility: category.visibility })
+        capability: articleCategoryCapabilities.update,
+        authorizerData,
     }).authorized
     const canDestroy = useAuthorizer({
-        authorizer: articleCategoryAuth.destroy
+        capability: articleCategoryCapabilities.destroy,
     }).authorized
     const canUpdateRegularLevel = useAuthorizer({
         capability: articleCategoryCapabilities.visibility.updateRegularLevel,
-        authorizerData: { visibility: category.visibility },
+        authorizerData,
     }).authorized
     const canUpdateAdminLevel = useAuthorizer({
         capability: articleCategoryCapabilities.visibility.updateAdminLevel,
-        authorizerData: { visibility: category.visibility },
+        authorizerData,
     }).authorized
-
-    const handleSuccessDestroy = () => {
-        push(appHref('/articles'))
-        refresh()
-    }
-
-    const handleSuccessUpdate = (data: ExpandedArticleCategory) => {
-        push(appHref(`/articles/${data.name}`))
-        refresh()
-    }
-
-    const updateCategory = configureAction(
-        updateArticleCategoryAction,
-        { params: { id: category.id } }
-    )
 
     return (
         <>
             {
                 canAddArticle && (
                     <li>
-                        <Form
-                            action={configureAction(
-                                addArticleToCategoryAction,
-                                { params: { id: category.id } }
-                            )}
-                            successCallback={refresh}
+                        <AddArticleToCategorySubmitter
+                            params={{ id: category.id }}
+                            authorizerData={authorizerData}
                             submitText="Lag ny artikkel"
+                            refreshOnSuccess
                         />
                     </li>
                 )
@@ -90,24 +71,26 @@ export default function EditCategory({ category }: PropTypes) {
                             <FontAwesomeIcon icon={faCog} />
                         }
                     >
-                        {
-                            canUpdate && (
-                                <Form
-                                    className="w-[50vw]"
-                                    action={updateCategory}
-                                    successCallback={handleSuccessUpdate}
-                                    submitText="Oppdater"
-                                >
-                                    <TextInput label="Navn" name="name" defaultValue={category.name} />
-                                    <Textarea
-                                        label="Beskrivelse"
-                                        name="description"
-                                        defaultValue={category.description || ''}
-                                        className="min-h-[150px]"
-                                    />
-                                </Form>
-                            )
-                        }
+                        <UpdateArticleCategorySubmitter
+                            className="w-[50vw]"
+                            params={{ id: category.id }}
+                            authorizerData={authorizerData}
+                            defaultValues={{ name: category.name, description: category.description || '' }}
+                            submitText="Oppdater"
+                        >
+                            {/* A page under the old name is gone, and one under the same name is read again. */}
+                            <UpdateArticleCategoryStep afterSave={updated => {
+                                push(appHref(`/articles/${updated.name}`))
+                                refresh()
+                            }} />
+                            <UpdateArticleCategoryField kind="string" name="name" label="Navn" />
+                            <UpdateArticleCategoryField
+                                kind="text"
+                                name="description"
+                                label="Beskrivelse"
+                                className="min-h-[150px]"
+                            />
+                        </UpdateArticleCategorySubmitter>
                         <div className="flex flex-col gap-4 mt-[1em]">
                             <articleCategoryVisibility.Forms
                                 doubleLevelVisibility={category.visibility}
@@ -121,12 +104,9 @@ export default function EditCategory({ category }: PropTypes) {
             {
                 canDestroy && (
                     <li>
-                        <Form
-                            action={configureAction(
-                                destroyArticleCategoryAction,
-                                { params: { id: category.id } }
-                            )}
-                            successCallback={handleSuccessDestroy}
+                        <DestroyArticleCategorySubmitter
+                            params={{ id: category.id }}
+                            navigateWith={appHref('/articles')}
                             submitText="Slett kategori"
                             submitColor="error"
                             confirmation={{

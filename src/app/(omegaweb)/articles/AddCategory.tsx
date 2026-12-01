@@ -1,28 +1,26 @@
 'use client'
 import { articleCategoryVisibility } from './articleCategoryVisibility'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import Textarea from '@/components/UI/Textarea'
-import { createArticleCategoryAction } from '@/services/articleCategories/actions'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { CreateArticleCategoryField, CreateArticleCategorySubmitter } from './articleCategorySubmitters'
 
 export default function AddCategory() {
-    const { refresh } = useSiteRouter()
-
     return (
-        <Form
-            action={createArticleCategoryAction}
-            className="min-w-[50vw]"
-            successCallback={refresh}
-        >
-            <TextInput label="Navn" name="name" />
-            <Textarea className="min-h-[100px]" label="Beskrivelse" name="description" />
+        <CreateArticleCategorySubmitter className="min-w-[50vw]" refreshOnSuccess>
+            <CreateArticleCategoryField kind="string" name="name" label="Navn" />
+            <CreateArticleCategoryField kind="text" name="description" label="Beskrivelse" className="min-h-[100px]" />
             <div className="flex flex-col gap-[0.5rem]">
                 <h3>{articleCategoryVisibility.admin.heading}</h3>
-                <articleCategoryVisibility.admin.Field name="visibilityAdminRequirements" />
+                <CreateArticleCategoryField
+                    kind="adminVisibility"
+                    name="visibilityAdminRequirements"
+                    label={articleCategoryVisibility.admin.heading}
+                />
                 <h3>{articleCategoryVisibility.regular.heading}</h3>
-                <articleCategoryVisibility.regular.Field name="visibilityRegularRequirements" />
+                <CreateArticleCategoryField
+                    kind="regularVisibility"
+                    name="visibilityRegularRequirements"
+                    label={articleCategoryVisibility.regular.heading}
+                />
             </div>
-        </Form>
+        </CreateArticleCategorySubmitter>
     )
 }
