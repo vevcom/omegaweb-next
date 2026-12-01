@@ -117,11 +117,11 @@ function SetupForm({
         if (result.success || !result.error) return result
         return { ...result, error: nameVariantInErrors(result.error, variantsFromForm(formData)) }
     }
-    const { reportDots } = useTabs()
+    const { reportDot } = useTabs()
 
     const checkSetup = (values: FormData) => {
         const setup = eventSetupFromForm(values, { ...event, adminVisibility: access.adminVisibility })
-        reportDots(setupStatuses(eventSetupChecks(setup), tabOfPart))
+        Object.entries(setupStatuses(eventSetupChecks(setup), tabOfPart)).forEach(([tab, dot]) => reportDot(tab, dot))
         setWaitingList(values.getAll('waitingList').includes('on'))
         setShown({ canBeViewedBy: setup.canBeViewedBy, adminRequirements: setup.adminVisibility.requirements })
     }

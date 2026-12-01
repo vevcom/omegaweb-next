@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 
 export type TabDot = { level: 'ok' | 'warning' | 'missing', label: string }
 
-const dotClassNames: Record<TabDot['level'], string> = {
+export const dotClassNames: Record<TabDot['level'], string> = {
     ok: 'bg-success',
     warning: 'bg-warning',
     missing: 'bg-error',
@@ -19,7 +19,8 @@ type TabsContextType = {
      */
     show: (tab: string) => void,
     reportErrors: (tab: string, hasErrors: boolean) => void,
-    reportDots: (dots: Record<string, TabDot>) => void,
+    /** Gives a tab a dot of how it stands while its content changes, or takes it away with none. */
+    reportDot: (tab: string, dot: TabDot | undefined) => void,
 }
 
 const TabsContext = createContext<TabsContextType | null>(null)
@@ -74,8 +75,12 @@ export default function Tabs({ tabs, label, children }: {
         })
     }, [])
 
-    const reportDots = useCallback((dots: Record<string, TabDot>) => {
-        setReportedDots(current => (JSON.stringify(current) === JSON.stringify(dots) ? current : dots))
+    const reportDot = useCallback((tab: string, dot: TabDot | undefined) => {
+        setReportedDots(current => {
+            if (current[tab]?.level === dot?.level && current[tab]?.label === dot?.label) return current
+            const others = Object.fromEntries(Object.entries(current).filter(([key]) => key !== tab))
+            return dot ? { ...others, [tab]: dot } : others
+        })
     }, [])
 
     return <div className="
@@ -122,7 +127,7 @@ export default function Tabs({ tabs, label, children }: {
                 </button>
             })}
         </div>
-        <TabsContext.Provider value={{ active, show, reportErrors, reportDots }}>
+        <TabsContext.Provider value={{ active, show, reportErrors, reportDot }}>
             <div className="min-w-0 min-h-0 overflow-y-auto p-1">
                 {children}
             </div>

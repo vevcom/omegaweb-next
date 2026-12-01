@@ -1,7 +1,15 @@
 'use client'
-import { Children, Fragment, createContext, isValidElement } from 'react'
-import type { ReactNode } from 'react'
+import { errorRoomClassName } from '@/components/Form/constants'
+import { dotClassNames } from '@/components/UI/Tabs'
+import { Children, Fragment, createContext, isValidElement, useId } from 'react'
+import type { AriaRole, ReactNode } from 'react'
 import type { ErrorMessage } from '@/services/error'
+import type { SoftIssue } from '@/services/softCheck'
+
+const softLevelWords: Record<SoftIssue['level'], string> = {
+    missing: 'Mangler:',
+    warning: 'Advarsel:',
+}
 
 type FormContextType = {
     inputErrors: Partial<Record<string, ErrorMessage[]>>,
@@ -33,23 +41,130 @@ export function inputName(child: ReactNode): string | undefined {
     return undefined
 }
 
-/** One input of a Form, with the room for its errors below it. */
-export function FormInputSlot({ input, errors, pending }: {
+/**
+ * One input of a Form, with the room for its errors below it, which an input that shows nothing
+ * takes only when there is something to show. With `errorRoom` false it keeps no room, and what it
+ * shows is laid over what is below the input. Without an error it shows what a soft check found at
+ * it, muted and after a dot of its level, which a screen reader is told in words, so it is not read
+ * as a refusal.
+ */
+export function FormInputSlot({ input, errors, softIssue, reserveLine = true, errorRoom = true, pending }: {
     input: ReactNode,
     errors: ErrorMessage[],
+    softIssue?: Pick<SoftIssue, 'level' | 'message'>,
+    reserveLine?: boolean,
+    errorRoom?: boolean,
     pending: boolean,
 }) {
+    const shownSoftly = errors.length === 0 ? softIssue : undefined
+    const shown = shownSoftly ? <span className="flex items-center gap-2">
+        <span aria-hidden className={`
+            size-2.5 shrink-0 rounded-full
+            ${dotClassNames[shownSoftly.level]}
+        `} />
+        <span className="sr-only">{softLevelWords[shownSoftly.level]}</span>
+        {shownSoftly.message}
+    </span> : errors[0]?.message
+    const shownClassName = `
+        ${shownSoftly ? 'text-base-content/80' : 'text-error'}
+        ${pending ? 'invisible' : ''}
+    `
+
+    if (!errorRoom) return <InputWithErrorLaidOver input={input} className={shownClassName}>{shown}</InputWithErrorLaidOver>
     return (
         <span>
             <div>
                 {input}
             </div>
             <p className={`
-                text-error flex flex-col min-h-[1.15em] mb-[3px]
-                ${pending ? 'invisible' : ''}
+                flex flex-col
+                ${reserveLine ? errorRoomClassName : ''}
+                ${shownClassName}
             `}>
-                {errors[0]?.message}
+                {shown}
             </p>
         </span>
     )
+}
+
+function InputWithErrorLaidOver({ input, className, children }: {
+    input: ReactNode,
+    className: string,
+    children: ReactNode,
+}) {
+    const anchorName = useAnchorName()
+    return (
+        <span className="relative block">
+            <div style={{ anchorName }}>
+                {input}
+            </div>
+            <LaidOverError anchorName={anchorName} className={`
+                flex flex-col
+                ${className}
+            `}>
+                {children}
+            </LaidOverError>
+        </span>
+    )
+}
+
+/**
+ * An error laid over what is below the place it stands in, which takes no room, for an error that
+ * belongs to no field.
+ */
+export function ErrorLaidOverHere({ role, className, children }: {
+    role?: AriaRole,
+    className?: string,
+    children: ReactNode,
+}) {
+    const anchorName = useAnchorName()
+    return (
+        <span className="relative block">
+            <span className="block" style={{ anchorName }} />
+            <LaidOverError anchorName={anchorName} role={role} className={className}>{children}</LaidOverError>
+        </span>
+    )
+}
+
+/**
+ * What a piece given `errorRoom={false}` shows in place of its room: laid over what is below its
+ * anchor, as wide as the anchor or a little wider, on a background, so nothing moves when it comes or
+ * goes, and clicks pass through it. Where the browser has anchor positioning it is fixed to the
+ * anchor, so a pop-up or a table that scrolls does not cut it off, unless a transform, a filter or a
+ * containment stands between, and it turns above the anchor where there is no room below. Elsewhere
+ * the anchor's declarations are dropped, and it stands right below the anchor inside the piece, which
+ * is `relative`, where what scrolls may cut it off.
+ */
+function LaidOverError({ anchorName, role, className, children }: {
+    anchorName: string,
+    role?: AriaRole,
+    className?: string,
+    children: ReactNode,
+}) {
+    return (
+        <p
+            role={role}
+            className={`
+                absolute top-full left-0 z-3 m-0 w-max max-w-[max(100%,16rem)] px-2 py-0.5 rounded-sm bg-base-100
+                shadow-md pointer-events-none
+                empty:hidden
+                supports-[anchor-name:--a]:fixed supports-[anchor-name:--a]:w-auto
+                ${className ?? ''}
+            `}
+            style={{
+                positionAnchor: anchorName,
+                top: 'anchor(bottom)',
+                left: 'anchor(left)',
+                maxWidth: 'max(anchor-size(width), 16rem)',
+                positionTryFallbacks: 'flip-block',
+            }}
+        >
+            {children}
+        </p>
+    )
+}
+
+/** A name for an anchor that no other piece on the page has. */
+function useAnchorName() {
+    return `--error-room${useId()}`
 }

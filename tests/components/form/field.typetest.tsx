@@ -1,0 +1,227 @@
+import { Form } from '@/components/Form/Declared/Form'
+import { Require } from '@/auth/authorizer/Require'
+import { makeAction } from '@/services/serverAction'
+import { defineCapabilities, defineContract } from '@/services/serviceContract'
+import { defineOperation } from '@/services/serviceOperation'
+import { z } from 'zod'
+
+// Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
+// `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
+
+const contract = defineContract('contract', {
+    saveNote: {
+        data: z.object({
+            title: z.string(),
+            note: z.string().optional(),
+            nickname: z.string().nullable(),
+            count: z.number(),
+            type: z.enum(['OPEN', 'CLOSED']),
+        }),
+        authorizer: Require.nothing(),
+    },
+    saveCount: {
+        data: z.object({ count: z.number(), unit: z.string() }),
+        authorizer: Require.nothing(),
+    },
+    destroyNote: {
+        params: z.object({ id: z.number() }),
+        authorizer: Require.nothing(),
+    },
+    saveEvent: {
+        data: z.object({
+            name: z.string(),
+            start: z.date(),
+            end: z.date().nullable(),
+            deadline: z.date().optional(),
+            published: z.boolean(),
+            hostId: z.number().int().nullable(),
+            seats: z.number(),
+            type: z.enum(['OPEN', 'CLOSED']),
+            tagIds: z.number().array(),
+            audiences: z.enum(['STUDENTS', 'ALUMNI']).array(),
+            openDays: z.date().array(),
+            flags: z.boolean().array(),
+        }),
+        authorizer: Require.nothing(),
+    },
+})
+
+const capabilities = defineCapabilities(contract, {
+    saveNote: makeAction(defineOperation(contract.saveNote, { operation: ({ data }) => data.title })),
+    saveCount: makeAction(defineOperation(contract.saveCount, { operation: ({ data }) => data.count })),
+    destroyNote: makeAction(defineOperation(contract.destroyNote, { operation: ({ params }) => params.id })),
+    saveEvent: makeAction(defineOperation(contract.saveEvent, { operation: ({ data }) => data.name })),
+})
+
+export const { Submitter: NoteSubmitter, Field: NoteField } = Form.Submitter({ capability: capabilities.saveNote })
+export const { Submitter: CountSubmitter, Field: CountField } = Form.Submitter({ capability: capabilities.saveCount })
+export const { Submitter: DestroyNoteSubmitter } = Form.Submitter({ capability: capabilities.destroyNote })
+export const { Submitter: EventSubmitter, Field: EventField, Show: EventShow, Values: EventValues } = Form.Submitter({
+    capability: capabilities.saveEvent,
+})
+
+export const taken = <NoteSubmitter
+    submitText="Lagre"
+    submitColor="neutral"
+    confirmation={{ confirm: true, text: 'Sikker?' }}
+    defaultValues={{ title: 'Tittel', nickname: null, count: 2 }}
+>
+    <NoteField kind="string" name="title" label="Tittel" className="w-full" />
+    <NoteField kind="text" name="title" label="Tittel" placeholder="Tittel" />
+    {/* A key that may be left out and a key that may be null take a string, so a string field fits them. */}
+    <NoteField kind="string" name="note" label="Notat" />
+    <NoteField kind="text" name="nickname" label="Kallenavn" />
+    <NoteField kind="number" name="count" label="Antall" />
+    <CountField kind="string" name="unit" label="Enhet" />
+</NoteSubmitter>
+
+export const takenByTheKindsOfValues = <EventSubmitter defaultValues={{ start: new Date(), hostId: null }}>
+    <EventField kind="date" name="start" label="Start" includeTime />
+    {/* A date that may be none takes a date. */}
+    <EventField kind="date" name="end" label="Slutt" />
+    <EventField kind="boolean" name="published" label="Publisert" />
+    <EventField
+        kind="select"
+        name="hostId"
+        label="Vert"
+        options={[{ value: null, label: 'Ingen' }, { value: 3, label: 'Vevcom' }]}
+    />
+    <EventField kind="select" name="type" label="Type" options={[{ value: 'OPEN', label: 'Åpen' }]} />
+    <EventField kind="select" name="name" label="Navn" options={[{ value: 'Bedpres', label: 'Bedpres' }]} />
+    <EventField kind="choices" name="tagIds" label="Tagger" options={[{ value: 3, label: <b>Bedpres</b> }]} />
+    {/* Choices fit a list of words too. */}
+    <EventField kind="choices" name="audiences" label="Publikum" options={[{ value: 'ALUMNI', label: 'Alumni' }]} />
+</EventSubmitter>
+
+// A form with no fields.
+export const takenWithoutFields = <DestroyNoteSubmitter params={{ id: 1 }} submitText="Slett" submitColor="error" />
+
+// A form that cannot be submitted now, and one that saves itself, which has no button to disable.
+export const disabled = <>
+    <DestroyNoteSubmitter params={{ id: 1 }} disabled />
+    <NoteSubmitter autosave disabled={undefined} />
+    {/* @ts-expect-error Disabled beside autosave. */}
+    <NoteSubmitter autosave disabled />
+    {/* @ts-expect-error Disabled beside autosave, also when false. */}
+    <NoteSubmitter autosave disabled={false} />
+</>
+
+export const refused = <>
+    {/* @ts-expect-error A misspelt name. */}
+    <NoteField kind="string" name="titel" label="Tittel" />
+    {/* @ts-expect-error A name of the wrong kind: the schema takes a number there, and the field writes a string. */}
+    <NoteField kind="string" name="count" label="Antall" />
+    {/* @ts-expect-error A name of the wrong kind: the schema takes two words there, and not any string. */}
+    <NoteField kind="text" name="type" label="Type" />
+    {/* @ts-expect-error A prop of another kind: a string field has no placeholder. */}
+    <NoteField kind="string" name="title" label="Tittel" placeholder="Tittel" />
+    {/* @ts-expect-error A name of the wrong kind: the schema takes a string there, and the field writes a number. */}
+    <NoteField kind="number" name="title" label="Tittel" />
+    {/* @ts-expect-error A kind the table lacks. */}
+    <NoteField kind="color" name="title" label="Tittel" />
+    {/* @ts-expect-error The name of another form's schema. */}
+    <CountField kind="string" name="title" label="Tittel" />
+    {/* @ts-expect-error A default value of the wrong type: the schema takes a number there. */}
+    <NoteSubmitter defaultValues={{ count: '2' }} />
+    {/* @ts-expect-error A default value under a name the schema lacks. */}
+    <NoteSubmitter defaultValues={{ titel: 'Tittel' }} />
+    {/* @ts-expect-error A default value for a form whose capability takes no data. */}
+    <DestroyNoteSubmitter params={{ id: 1 }} defaultValues={{}} />
+    {/* @ts-expect-error A color the submit button lacks. */}
+    <NoteSubmitter submitColor="red" />
+</>
+
+export const refusedByTheKindsOfValues = <>
+    {/* @ts-expect-error A date field on a key that takes a string. */}
+    <EventField kind="date" name="name" label="Navn" />
+    {/* @ts-expect-error A string field on a key that takes a date. */}
+    <EventField kind="string" name="start" label="Start" />
+    {/* @ts-expect-error A boolean field on a key that takes a string. */}
+    <EventField kind="boolean" name="name" label="Navn" />
+    {/* @ts-expect-error A number field on a key that takes a boolean. */}
+    <EventField kind="number" name="published" label="Publisert" />
+    {/* @ts-expect-error A select on a key that takes a boolean, which is no word, number or none. */}
+    <EventField kind="select" name="published" label="Publisert" options={[]} />
+    {/* @ts-expect-error A select on a key that takes a date: no option can hold one. */}
+    <EventField kind="select" name="start" label="Start" options={[{ value: new Date(), label: 'Nå' }]} />
+    {/* @ts-expect-error A select on a key that takes a date, also with no option. */}
+    <EventField kind="select" name="start" label="Start" options={[]} />
+    {/* @ts-expect-error A select on a key that may be left out and otherwise takes a date. */}
+    <EventField kind="select" name="deadline" label="Frist" options={[]} />
+    {/* @ts-expect-error An option the key does not take: the schema takes two words there. */}
+    <EventField kind="select" name="type" label="Type" options={[{ value: 'DRAFT', label: 'Utkast' }]} />
+    {/* @ts-expect-error An option of none for a key that takes a number and not none. */}
+    <EventField kind="select" name="seats" label="Plasser" options={[{ value: null, label: 'Ingen' }]} />
+    {/* @ts-expect-error A word for a key that takes a number. */}
+    <EventField kind="select" name="hostId" label="Vert" options={[{ value: '3', label: 'Vevcom' }]} />
+    {/* @ts-expect-error A select with no options. */}
+    <EventField kind="select" name="hostId" label="Vert" />
+    {/* @ts-expect-error Choices on a key that takes one word and not a list. */}
+    <EventField kind="choices" name="type" label="Type" options={[{ value: 'OPEN', label: 'Åpen' }]} />
+    {/* @ts-expect-error A choice the key does not take: the schema takes a list of two words there. */}
+    <EventField kind="choices" name="audiences" label="Publikum" options={[{ value: 'STAFF', label: 'Ansatte' }]} />
+    {/* @ts-expect-error A word for a key that takes a list of numbers. */}
+    <EventField kind="choices" name="tagIds" label="Tagger" options={[{ value: '3', label: 'Bedpres' }]} />
+    {/* @ts-expect-error Choices on a list of dates, even with no options: a box writes words or numbers. */}
+    <EventField kind="choices" name="openDays" label="Åpne dager" options={[]} />
+    {/* @ts-expect-error Choices on a list of yes and no, even with no options. */}
+    <EventField kind="choices" name="flags" label="Flagg" options={[]} />
+    {/* @ts-expect-error A prop of another kind: a boolean field has no time. */}
+    <EventField kind="boolean" name="published" label="Publisert" includeTime />
+    {/* @ts-expect-error A default value of the wrong type: the schema takes a date there. */}
+    <EventSubmitter defaultValues={{ start: '2026-03-01' }} />
+</>
+
+export const shownByAValue = <EventSubmitter>
+    <EventShow field="published" is={true}><EventField kind="date" name="end" label="Slutt" /></EventShow>
+    <EventShow field="type" is="OPEN">Åpen</EventShow>
+    <EventShow field="hostId" is={null}>Ingen vert</EventShow>
+</EventSubmitter>
+
+export const refusedToShow = <>
+    {/* @ts-expect-error A field the schema lacks. */}
+    <EventShow field="publishd" is={true}>Publisert</EventShow>
+    {/* @ts-expect-error A value the field cannot hold: the schema takes a boolean there. */}
+    <EventShow field="published" is="on">Publisert</EventShow>
+    {/* @ts-expect-error A value the field cannot hold: the schema takes two words there. */}
+    <EventShow field="type" is="DRAFT">Utkast</EventShow>
+    {/* @ts-expect-error A date, which is compared by what it is and not by when, so no date is ever the field's. */}
+    <EventShow field="start" is={new Date()}>Start</EventShow>
+    {/* @ts-expect-error The field of another form's schema. */}
+    <EventShow field="count" is={2}>To</EventShow>
+</>
+
+/** The values of some names, each typed as the schema takes it there, in the order of the names. */
+export const readValues = <EventSubmitter>
+    <EventValues of={['name', 'end', 'published']}>
+        {values => {
+            expectTrue<Equal<typeof values, readonly [string | undefined, Date | null | undefined, boolean | undefined]>>()
+            return values.join()
+        }}
+    </EventValues>
+    {/* As it was last saved, typed as the value as it changes. */}
+    <EventValues of={['end', 'start']} saved>
+        {values => {
+            expectTrue<Equal<typeof values, readonly [Date | null | undefined, Date | undefined]>>()
+            return values.join()
+        }}
+    </EventValues>
+    <EventValues of={['seats']}>
+        {([seats]) => {
+            // @ts-expect-error A key that takes a number gives no string.
+            const asText: string | undefined = seats
+            return asText
+        }}
+    </EventValues>
+    {/* @ts-expect-error A name the schema lacks. */}
+    <EventValues of={['name', 'nme']}>{() => null}</EventValues>
+    {/* @ts-expect-error A prop the component does not take. */}
+    <EventValues of={['name']} sent>{() => null}</EventValues>
+    {/* @ts-expect-error A function that takes more values than are named. */}
+    <EventValues of={['name']}>{([name, start]) => `${name}${String(start)}`}</EventValues>
+</EventSubmitter>
+
+type Equal<Left, Right> =
+    (<Probe>() => Probe extends Left ? 1 : 2) extends (<Probe>() => Probe extends Right ? 1 : 2) ? true : false
+
+function expectTrue<Check extends true>(): Check | void {}
