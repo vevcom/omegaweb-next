@@ -7,6 +7,7 @@ import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchCategories } from '@/services/search/constants'
 import useSiteRouter from '@/hooks/useSiteRouter'
+import useAction from '@/hooks/useAction'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { isAppPath } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -16,7 +17,9 @@ import type { ChangeEvent, Dispatch, KeyboardEvent, ReactNode, SetStateAction } 
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { SearchCategory } from '@/services/search/constants'
-import type { SearchAllAction, SearchSection as ResultSection } from '@/services/search/types'
+import type { SearchSection as ResultSection } from '@/services/search/types'
+import type { SearchRule, searchContract } from '@/services/search/contract'
+import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { AppHref, ExternalHref } from '@/lib/sites/href'
 
 type Category = 'all' | 'navigation' | SearchCategory
@@ -55,8 +58,8 @@ export type GlobalSearchProps = {
 }
 
 type GlobalSearchConfig = {
-    /** The site's `searchAll` action, which decides which categories the search spans. */
-    action: SearchAllAction,
+    /** The site's capability of `searchAll`, whose implementation decides which categories the search spans. */
+    capability: ImplementedCapability<typeof searchContract.searchAll, SearchRule>,
     /** What the search box says before anything is typed, naming what the site's search finds. */
     placeholder: string,
 }
@@ -67,7 +70,7 @@ const kbdClassName = `
 `
 
 /**
- * The global search of a site, built on the site's own `searchAll` action: the provider holding
+ * The global search of a site, built on the site's own `searchAll`: the provider holding
  * whether the popup is open, the hook reading it, the button opening it, and the popup itself. A
  * site defines its set once in a client module and renders the provider and the popup in its
  * layout, so the search is only ever bound to the action of the site it is on.
@@ -76,7 +79,7 @@ const kbdClassName = `
  * searches the site's navigation and every searchable category at once, grouped into tabs the user
  * can cycle through with Tab/Shift+Tab and browse with the arrow keys.
  */
-export function defineGlobalSearch({ action, placeholder }: GlobalSearchConfig) {
+export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConfig) {
     const GlobalSearchContext = createContext<{
         isOpen: boolean,
         setIsOpen: Dispatch<SetStateAction<boolean>>,
@@ -140,6 +143,7 @@ export function defineGlobalSearch({ action, placeholder }: GlobalSearchConfig) 
         const inputRef = useRef<HTMLInputElement>(null)
         const tabsRef = useRef<HTMLDivElement>(null)
         const router = useSiteRouter()
+        const { sessionLoading, run: searchAll } = useAction(capability, {})
         const updateDebouncedQuery = useDebounce((value: string) => setDebouncedQuery(value), 300)
 
         const close = () => {
@@ -175,12 +179,13 @@ export function defineGlobalSearch({ action, placeholder }: GlobalSearchConfig) 
         }, [category])
 
         useEffect(() => {
-            if (!debouncedQuery) return undefined
+            // Asked again once the session has loaded, since nothing is sent before.
+            if (!debouncedQuery || sessionLoading) return undefined
 
             let cancelled = false
             const searchCategory = category === 'all' || category === 'navigation' ? undefined : category
 
-            void action({ params: { query: debouncedQuery, category: searchCategory } }).then(result => {
+            void searchAll({ params: { query: debouncedQuery, category: searchCategory } }).then(result => {
                 if (cancelled) return
                 setResultSections(result.success ? result.data : [])
                 setLoading(false)
@@ -189,7 +194,7 @@ export function defineGlobalSearch({ action, placeholder }: GlobalSearchConfig) 
             return () => {
                 cancelled = true
             }
-        }, [debouncedQuery, category])
+        }, [debouncedQuery, category, sessionLoading, searchAll])
 
         const trimmedQuery = query.trim().toLowerCase()
 

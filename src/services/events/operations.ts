@@ -449,11 +449,10 @@ export const eventOperations = {
     /**
      * The events matching a free text query, the most recent ones first. Both past and coming
      * events are searched, and only the events the session may see at all - the very same
-     * visibility rule as the lists of current and archived events above.
+     * visibility rule as the lists of current and archived events above. For a site's event pages,
+     * under a locked tag only the events carrying it, linking to those pages.
      */
-    /** The search for a site's event pages: under a locked tag only the events carrying it, linking to those pages. */
-    search: implementSearchOperation({
-        authorizer: () => eventAuth.search,
+    search: implementSearchOperation(eventContract.search, {
         find: ({
             prisma, query, take, prismaWhereFilter, config
         }: SearchFindArgs<Prisma.EventWhereInput, EventPagesConfig>) => prisma.event.findMany({

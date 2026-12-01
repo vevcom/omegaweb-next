@@ -15,7 +15,6 @@ export const userAuth = {
     readPage: Require.permission('USERS_USE'),
     readUnarchivedPage: Require.permission('USERS_ADMIN'),
     readArchivedPage: Require.permission('USERS_ADMIN'),
-    search: Require.permission('USERS_USE'),
     create: Require.permission('USERS_ADMIN'),
     // A card is connected by the user it belongs to, who scanned it themselves.
     connectStudentCard: Require.userId(),
