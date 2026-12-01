@@ -1,5 +1,5 @@
 'use client'
-import { readDefaultPermissionsAction } from '@/services/permissions/actions'
+import { readDefaultPermissionsAction } from '@/capabilities/permissions/actions'
 import { readAllStandardImagesAction } from '@/services/images/standard/actions'
 import { readExpandedGroupsOfAllTypesAction } from '@/services/groups/actions'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'

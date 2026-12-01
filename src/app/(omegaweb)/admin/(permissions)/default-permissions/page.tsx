@@ -1,9 +1,9 @@
-import { updateDefaultPermissionsAction } from '@/services/permissions/actions'
+import { UpdateDefaultPermissionsField, UpdateDefaultPermissionsSubmitter } from './defaultPermissionsSubmitters'
 import { permissionOperations } from '@/services/permissions/operations'
-import { permissionsAuth } from '@/services/permissions/auth'
 import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
-import Form from '@/components/Form/Form'
+import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
+import Checkbox from '@/components/UI/Checkbox'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -16,7 +16,7 @@ const { page, generateMetadata } = serverPage({
         return permissionOperations.readDefaultPermissions({})
     },
     capabilities: () => ({
-        canUpdateDefaultPermissions: permissionsAuth.updateDefaultPermissions,
+        canUpdateDefaultPermissions: { capability: permissionCapabilities.updateDefaultPermissions },
     }),
     metadata: () => ({ title: 'Standardtilganger' }),
     render: ({ data: defaultPermissions, capabilities }) => (
@@ -24,28 +24,26 @@ const { page, generateMetadata } = serverPage({
             <h1 className="text-base-content">Standardtilganger</h1>
             <i>Dette er tilganger alle har på nettsiden, uavhengig av innlogging og gruppetilhørighet.</i>
             {capabilities.canUpdateDefaultPermissions.authorized &&
-            <Form submitText="Lagre" action={updateDefaultPermissionsAction}>
-                <DisplayAllPermissions renderBesidePermission={
-                    permission => (
-                        <label>
-                            <input
-                                type="checkbox"
-                                name="permissions"
-                                value={permission}
-                                defaultChecked={defaultPermissions.includes(permission)}
-                                disabled={!allowedAsDefault.includes(permission)}
-                                title={allowedAsDefault.includes(permission)
-                                    ? undefined
-                                    : 'Denne tilgangen kan ikke være en standardtilgang'}
-                            />
-                        </label>
-                    )
-                }
-                />
-            </Form>
+            <UpdateDefaultPermissionsSubmitter submitText="Lagre" defaultValues={{
+                permissions: defaultPermissions.filter(permission => allowedAsDefault.includes(permission)),
+            }}>
+                <DisplayAllPermissions renderBesidePermission={permission => (allowedAsDefault.includes(permission)
+                    ? <UpdateDefaultPermissionsField
+                        kind="choices"
+                        name="permissions"
+                        label={permission}
+                        errorRoom={false}
+                        options={[{ value: permission, label: null }]}
+                    />
+                    : <Checkbox
+                        disabled
+                        defaultChecked={defaultPermissions.includes(permission)}
+                        title="Denne tilgangen kan ikke være en standardtilgang"
+                    />
+                )} />
+            </UpdateDefaultPermissionsSubmitter>
             }
         </>
-
     ),
 })
 
