@@ -40,8 +40,6 @@ export type PropTypes<ReturnType> = Omit<FormType, 'action' | 'children'> & {
      * saved is back: what is typed meanwhile would be in neither.
      */
     saveBar?: boolean,
-    /** Told what the form would submit, on mount and on every change. */
-    onValuesChange?: (values: FormData) => void,
 }
 /**
  * The names of the inputs among the children that have room for their errors, those inside sections
@@ -76,7 +74,6 @@ export default function Form<GiveActionReturn>({
     disabled,
     secondarySubmit,
     saveBar,
-    onValuesChange,
     onInput: onInputOfCaller,
     onChange: onChangeOfCaller,
     ...props
@@ -95,8 +92,7 @@ export default function Form<GiveActionReturn>({
     const formRef = useRef<HTMLFormElement>(null)
     const { dirty, markSaved, onInput: checkUnsavedInput, onChange: checkUnsavedChange } = useUnsavedChanges(
         formRef,
-        Boolean(saveBar) || onValuesChange !== undefined,
-        onValuesChange,
+        Boolean(saveBar),
     )
     const onInput = (event: React.InputEvent<HTMLFormElement>) => {
         checkUnsavedInput(event)

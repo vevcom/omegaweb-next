@@ -1,6 +1,6 @@
 import { changeEventSetup, removeQuota, removeVariant, setQuotaPlaces, setQuotaRequirements } from 'tests/eventSetup'
 import { Session } from '@/auth/session/Session'
-import { newQuotaDraft, newVariantDraft } from '@/services/events/setupDraft'
+import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { ServiceError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -295,7 +295,7 @@ describe('refilling places', () => {
 
         await changeEventSetup(eventId, ([variant]) => {
             variant.quotas.push({
-                ...newQuotaDraft('Gruppe én', variant.quotas, activeIn(groupOne).requirements),
+                ...newQuotaSetup('Gruppe én', activeIn(groupOne).requirements),
                 places: 1,
             })
         })
@@ -569,7 +569,7 @@ describe('administrating variants and quotas', () => {
 
         await expect(setQuotaPlaces(quota.id, 2, sessionOf(member))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
         await expect(changeEventSetup(eventId, variants => {
-            variants.push(newVariantDraft('Ny', new Date(Date.now() + HOUR), variants))
+            variants.push(newVariantSetup('Ny', new Date(Date.now() + HOUR)))
         }, sessionOf(member))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
 
         await setQuotaPlaces(quota.id, 2, sessionOf(organiser))

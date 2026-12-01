@@ -54,21 +54,6 @@ const dataFieldSchemas = z.object({
     published: Zpn.checkboxOrBoolean({ label: 'Publisert' }),
     notifyAboutChange: Zpn.checkboxOrBoolean({ label: 'Varsle de påmeldte' }).default(false),
 
-    // What the form on the event's page holds besides the event's own fields. See saveSetup.
-    variants: Zpn.json({
-        label: 'Påmelding',
-        schema: eventVariantSetupFormSchema,
-    }),
-    adminRequirements: Zpn.json({
-        label: 'Hvem kan administrere',
-        schema: visibilityRequirementsSchema.min(1, 'Du må velge hvem som kan administrere arrangementet'),
-    }),
-    // The form sends 'NULL' while no account is picked, which leaves the link as it is.
-    ledgerAccountSelection: z.literal('NULL').transform(() => undefined).or(z.coerce.number().int()),
-    // The `updatedAt` of the event as the form was filled in from it. A save based on an event that
-    // has since been saved by someone else is refused, so that it cannot undo what they saved.
-    basedOnUpdatedAt: Zpn.date({ label: 'Sist lagret' }),
-
     // Created with an empty admin visibility the event would be administrable by anyone until
     // someone narrowed it. A requirement with no conditions can never be satisfied, and so means
     // no one but those bypassing with EVENT_ADMIN.
@@ -76,6 +61,33 @@ const dataFieldSchemas = z.object({
         label: 'Hvem kan administrere',
         schema: visibilityRequirementsSchema.min(1, 'Du må velge hvem som kan administrere arrangementet'),
     }),
+})
+
+// Missing, not a date and a date that is no instant, which an emptied required date field writes, are told alike.
+const setupDate = (label: string) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
+
+/**
+ * The fields of the form on the event's page, as the values of a declared form. See saveSetup.
+ * Its other fields are the event's own, which other forms still post as a `FormData`.
+ */
+export const eventSetupDataFieldSchemas = dataFieldSchemas.extend({
+    locationMap: locationMapSchema.nullable().optional(),
+    eventStart: setupDate('Starttid'),
+    eventEnd: setupDate('Sluttid'),
+    hostedByCommitteeId: z.number().int().nullable().optional(),
+    waitingList: z.boolean(),
+    bindingRegistration: z.boolean().default(false),
+    allowRegistrationInMultipleVariants: z.boolean().default(false),
+    tagIds: z.array(z.number().int()),
+    notifyAboutChange: z.boolean().default(false),
+    // What the form holds besides the event's own fields.
+    variants: eventVariantSetupFormSchema,
+    adminRequirements: visibilityRequirementsSchema.min(1, 'Du må velge hvem som kan administrere arrangementet'),
+    // None while no account is picked, which leaves the link as it is.
+    ledgerAccountSelection: z.number().int().nullable().transform(id => id ?? undefined),
+    // The `updatedAt` of the event as the form was filled in from it. A save based on an event that
+    // has since been saved by someone else is refused, so that it cannot undo what they saved.
+    basedOnUpdatedAt: setupDate('Sist lagret'),
 })
 
 /**
@@ -125,6 +137,15 @@ const eventFields = {
     allowRegistrationInMultipleVariants: true,
 } as const
 
+export const eventSetupFields = {
+    ...eventFields,
+    notifyAboutChange: true,
+    variants: true,
+    adminRequirements: true,
+    ledgerAccountSelection: true,
+    basedOnUpdatedAt: true,
+} as const
+
 const eventId = eventParamsFieldSchemas.pick({
     id: true,
 })
@@ -169,17 +190,6 @@ export const eventSchemas = {
             ...eventFields,
             notifyAboutChange: true,
         }).partial(),
-        saveSetup: dataFieldSchemas.pick({
-            ...eventFields,
-            notifyAboutChange: true,
-            variants: true,
-            adminRequirements: true,
-            ledgerAccountSelection: true,
-            basedOnUpdatedAt: true,
-        }).partial(),
-        setPublished: dataFieldSchemas.pick({
-            published: true,
-        }),
         connectToLedgerAccount: dataFieldSchemas.pick({
             ledgerAccountId: true,
         }),
@@ -206,9 +216,7 @@ export const eventSchemas = {
         ),
         update: eventId,
         updateFields: eventId,
-        saveSetup: eventId,
         updateCmsCoverImage: eventImplementationId,
-        setPublished: eventId,
         connectToLedgerAccount: eventId,
         destroy: eventId,
         updateParagraphContent: eventImplementationId,
