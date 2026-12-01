@@ -542,10 +542,14 @@ async function saveItself<Data>(
 
 /**
  * The key a form is rendered under, so it is made anew when what it submits for changes. It is
- * compared by value, so params a page builds anew at each render keep the form.
+ * compared by value, whatever the order of the keys, so params a page builds anew at each render keep the form.
  */
 export function targetKeyOf(target: unknown[]) {
-    return JSON.stringify(target)
+    return JSON.stringify(target, (_, value: unknown) => (
+        typeof value === 'object' && value !== null && !Array.isArray(value)
+            ? Object.fromEntries(Object.entries(value).sort(([one], [other]) => (one < other ? -1 : 1)))
+            : value
+    ))
 }
 
 /**

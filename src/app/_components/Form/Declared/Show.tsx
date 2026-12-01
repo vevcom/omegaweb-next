@@ -44,8 +44,8 @@ export function makeValues(OwnStoreContext: Context<FormStore | null>) {
     return function Values({ of, saved = false, children }: AnyValuesProps) {
         const store = useOwnStore(OwnStoreContext, `The values of ${of.map(name => `"${name}"`).join(', ')}`)
         // The names are given anew each render, so the reading is kept by the paths they stand for.
-        const paths = useResolvedPaths(of).join('\n')
-        const reading = useMemo(() => valuesReading(store, paths.split('\n'), saved), [store, paths, saved])
+        const paths = JSON.stringify(useResolvedPaths(of))
+        const reading = useMemo(() => valuesReading(store, parsedPaths(paths), saved), [store, paths, saved])
         const values = useSyncExternalStore(reading.subscribe, reading.read, reading.read)
         return children(values)
     }
@@ -83,6 +83,11 @@ export function valuesReading(store: FormStore, paths: readonly string[], saved:
             return next
         },
     }
+}
+
+function parsedPaths(paths: string) {
+    const parsed: unknown = JSON.parse(paths)
+    return Array.isArray(parsed) ? parsed.filter((path): path is string => typeof path === 'string') : []
 }
 
 type AnyValuesProps = {

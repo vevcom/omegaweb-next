@@ -14,10 +14,13 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
 const loadingFixtures = import('./subSubmitterFixtures')
+const loadingSubmitter = import('@/components/Form/Declared/Submitter')
 let fixtures: Awaited<typeof loadingFixtures>
+let submitter: Awaited<typeof loadingSubmitter>
 
 beforeAll(async () => {
     fixtures = await loadingFixtures
+    submitter = await loadingSubmitter
 })
 
 // React makes a component anew when the key it is rendered under changes, and keeps it while the key stays.
@@ -51,6 +54,15 @@ describe('a form is made anew when what it submits for changes', () => {
         expect(subKeyFor(2)).not.toBe(subKeyFor(1))
         expect(ownerKeyFor(1)).toBe(ownerKeyFor(1))
         expect(ownerKeyFor(2)).not.toBe(ownerKeyFor(1))
+    })
+
+    test('the same params written with their keys in another order keep the form', () => {
+        const { targetKeyOf } = submitter
+        const params = { id: 1, parent: { groupId: 2, order: 3 } }
+        const reordered = { parent: { order: 3, groupId: 2 }, id: 1 }
+
+        expect(targetKeyOf([reordered, undefined])).toBe(targetKeyOf([params, undefined]))
+        expect(targetKeyOf([{ ...reordered, id: 2 }, undefined])).not.toBe(targetKeyOf([params, undefined]))
     })
 })
 

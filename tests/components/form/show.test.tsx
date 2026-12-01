@@ -62,6 +62,16 @@ describe('values read under a submitter', () => {
         expect(rendered).toBe('<p>10, Julebord, Gjest</p>')
     })
 
+    test('are none for no names', () => {
+        const store = createFormStore(nothingRefused, { name: 'Julebord' })
+        const rendered = renderToStaticMarkup(
+            <OwnStoreContext.Provider value={store}>
+                <Values of={[]}>{values => <p>{values.length}</p>}</Values>
+            </OwnStoreContext.Provider>
+        )
+        expect(rendered).toBe('<p>0</p>')
+    })
+
     test('are read again for a change of one of them, and for a change of no other field', () => {
         const store = createFormStore(nothingRefused, { name: 'Julebord', place: 'Lophtet', variants: [{ name: 'Medlem' }] })
         const reading = valuesReading(store, ['name', 'variants.0.name'], false)

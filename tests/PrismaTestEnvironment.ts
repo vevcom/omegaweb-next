@@ -36,11 +36,11 @@ export default class PrismaTestEnvironment extends NodeEnvironment {
     }
 
     async teardown() {
-        await withAdminClient(client => client.query(`DROP DATABASE IF EXISTS "${this.database}" WITH (FORCE)`))
         if (this.timezone) {
             if (this.hostTimezone === undefined) Reflect.deleteProperty(process.env, 'TZ')
             else process.env.TZ = this.hostTimezone
         }
+        await withAdminClient(client => client.query(`DROP DATABASE IF EXISTS "${this.database}" WITH (FORCE)`))
 
         return super.teardown()
     }
