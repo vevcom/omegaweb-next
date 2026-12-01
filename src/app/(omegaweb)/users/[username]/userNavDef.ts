@@ -3,7 +3,6 @@ import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { dotAuth } from '@/services/dots/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
-import { notificationSubscriptionAuth } from '@/services/notifications/subscription/auth'
 import { classAuth } from '@/services/groups/classes/auth'
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
@@ -18,6 +17,7 @@ import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMem
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
+import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -178,9 +178,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Varslinger',
             href: appHref(`/users/${username}/notifications`),
             icon: faPaperPlane,
-            authorizers: () => [
-                notificationSubscriptionAuth.read.data({ userId }),
-                notificationSubscriptionAuth.update.data({ userId }),
+            needsCapabilities: () => [
+                { capability: notificationSubscriptionCapabilities.read, authorizerData: { userId } },
+                { capability: notificationSubscriptionCapabilities.update, authorizerData: { userId } },
             ],
         },
         {

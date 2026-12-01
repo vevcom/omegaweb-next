@@ -2,7 +2,7 @@
 import { treeConnectorClassName } from './constants'
 import Form from '@/components/Form/Form'
 import NotificationMethodCheckboxes from '@/components/NotificationMethodSelector/NotificationMethodCheckboxes'
-import { updateNotificationSubscriptionAction } from '@/services/notifications/subscription/actions'
+import { updateNotificationSubscriptionAction } from '@/capabilities/notifications/subscription/actions'
 import { configureAction } from '@/services/configureAction'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
 
