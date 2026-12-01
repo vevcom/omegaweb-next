@@ -1,7 +1,12 @@
 import '@ow-server-only'
+import { classContract } from './contract'
 import { classAuth } from './auth'
 import { classSchemas } from './schemas'
-import { implementGroupType, implementStraightAwayMigration } from '@/services/groups/implementGroupType'
+import {
+    implementGroupType,
+    implementStraightAwayMigration,
+    ruleDataOfUser,
+} from '@/services/groups/implementGroupType'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
@@ -19,19 +24,19 @@ function nextClassLevel(level: ClassLevel): ClassLevel | null {
     return CLASS_LEVEL_ORDERING[nextIndex] ?? null
 }
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(classContract.groupType, {
     type: GroupType.CLASS,
-    auth: {
-        readExpanded: classAuth.readExpanded,
-        readMembers: () => classAuth.readMembers,
-        readMembershipsOfUser: ({ userId }) => classAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: {},
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
-const migration = implementStraightAwayMigration({
+const migration = implementStraightAwayMigration(classContract.migration, {
     type: GroupType.CLASS,
-    auth: {
-        migrateGroups: classAuth.migrateGroups,
+    ruleData: {
+        migrateGroups: {},
     },
 })
 

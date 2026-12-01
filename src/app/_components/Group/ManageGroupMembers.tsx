@@ -1,4 +1,5 @@
 'use client'
+import { ReorderGroupMembersField, ReorderGroupMembersSubSubmitter } from './reorderGroupMembersSubSubmitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import Form from '@/components/Form/Form'
 import PopUp from '@/components/PopUp/PopUp'
@@ -7,7 +8,6 @@ import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
 import UserList from '@/components/User/UserList/UserList'
-import ReorderableList from '@/components/UI/ReorderableList'
 import { configureAction } from '@/services/configureAction'
 import UsersSelectionProvider, { UsersSelectionContext } from '@/contexts/UsersSelection'
 import { UserPagingProvider } from '@/contexts/paging/UserPaging'
@@ -18,7 +18,6 @@ import type {
     AddGroupMembersAction,
     DestroyGroupMembershipAction,
     RemoveGroupMembersAction,
-    ReorderGroupMembersAction,
     SetGroupMemberAdminAction,
     SetGroupMemberTitleAction,
 } from '@/services/groups/types'
@@ -68,8 +67,11 @@ type PropTypes = {
     removeMembersAction?: RemoveGroupMembersAction,
     setMemberAdminAction?: SetGroupMemberAdminAction,
     setMemberTitleAction?: SetGroupMemberTitleAction,
-    /** Given, the members can be dragged into the order they are listed in. */
-    reorderMembersAction?: ReorderGroupMembersAction,
+    /**
+     * The members can be dragged into the order they are listed in, saved by the group type's submitter of
+     * `ReorderGroupMembersSubSubmitter` placed around this.
+     */
+    reordersMembers?: boolean,
     /** Given, any membership can be deleted for good, at every order. */
     destroyMembershipAction?: DestroyGroupMembershipAction,
     /** The group's own order lists its active members, with a switch to show the inactive ones too. */
@@ -130,7 +132,7 @@ export default function ManageGroupMembers({
     removeMembersAction,
     setMemberAdminAction,
     setMemberTitleAction,
-    reorderMembersAction,
+    reordersMembers = false,
     destroyMembershipAction,
     hidesInactiveByDefault = false,
     keepsEarlierOrdersActive = false,
@@ -160,6 +162,8 @@ export default function ManageGroupMembers({
         () => (hidesInactive ? membersOfOrder.filter(member => member.active) : membersOfOrder),
         [membersOfOrder, hidesInactive],
     )
+    const shownUserIds = useMemo(() => members.map(member => member.userId), [members])
+    const membersById = new Map(membersOfOrder.map(member => [member.userId, member]))
 
     // Removing and deleting share a column, so a row needs no more width for the one than for the other.
     const takesOut = Boolean(removeMembersAction) || Boolean(destroyMembershipAction)
@@ -167,7 +171,7 @@ export default function ManageGroupMembers({
     // against the same track list. The actions that are not offered at all drop their column rather
     // than leaving a gap.
     const memberColumns = [
-        ...(reorderMembersAction ? [{ track: '1.5rem', minRem: 1.5 }] : []),
+        ...(reordersMembers ? [{ track: '1.5rem', minRem: 1.5 }] : []),
         { track: 'minmax(6rem, 1fr)', minRem: 6 },
         setMemberTitleAction ? { track: '20rem', minRem: 20 } : { track: 'minmax(6rem, 1fr)', minRem: 6 },
         { track: '9rem', minRem: 9 },
@@ -357,27 +361,38 @@ export default function ManageGroupMembers({
                         grid grid-cols-(--member-columns) items-center gap-4 px-4 text-base-content/80 text-s
                         ${stacking.header}
                     `} style={columnStyle}>
-                        {reorderMembersAction && <span />}
+                        {reordersMembers && <span />}
                         <span>Navn</span>
                         <span>Tittel</span>
                         <span>Status</span>
                         {setMemberAdminAction && <span />}
                         {takesOut && <span />}
                     </div>
-                    {reorderMembersAction ? (
+                    {reordersMembers ? (
                         // Remounted per order, since the title inputs are uncontrolled.
-                        <ReorderableList
+                        <ReorderGroupMembersSubSubmitter
                             key={selectedOrder}
-                            items={members}
-                            getId={member => member.userId}
-                            saveOrder={shownUserIds => configureAction(
-                                reorderMembersAction, { params: { groupId, order: selectedOrder } }
-                            )({ data: { userIds: withHiddenInPlace(membersOfOrder, members, shownUserIds) } })}
-                            className="flex flex-col gap-1"
-                            itemClassName={memberRowClassName}
-                            itemStyle={columnStyle}
-                            renderItem={(member, { handle }) => <>{handle}{memberCells(member)}</>}
-                        />
+                            params={{ groupId, order: selectedOrder }}
+                            autosave
+                            errorRoom={false}
+                            refreshOnSuccess
+                            defaultValues={{ userIds: membersOfOrder.map(member => member.userId) }}
+                        >
+                            <ReorderGroupMembersField
+                                kind="order"
+                                name="userIds"
+                                label="Rekkefølge"
+                                errorRoom={false}
+                                shown={shownUserIds}
+                                className="flex flex-col gap-1"
+                                itemClassName={memberRowClassName}
+                                itemStyle={columnStyle}
+                                renderItem={(userId, { handle }) => {
+                                    const member = membersById.get(userId)
+                                    return member && <>{handle}{memberCells(member)}</>
+                                }}
+                            />
+                        </ReorderGroupMembersSubSubmitter>
                     ) : members.map(member => (
                         // Keyed by order as well as user: the title input is uncontrolled, so a row
                         // React reuses across an order change would keep the value it already has
@@ -458,17 +473,6 @@ function destroyConfirmation(member: ManageGroupMembersMember, order: number) {
         : 'Det er inaktivt og står i gruppens historikk.'
     return `Slette medlemskapet til ${member.name} i orden ${order} for godt? ${kept} `
         + '«Slett» er for et medlemskap som aldri skulle vært der, og kan ikke angres.'
-}
-
-/** The whole order's members, with those shown in their new order and those hidden kept in their places. */
-function withHiddenInPlace(
-    all: ManageGroupMembersMember[],
-    shown: ManageGroupMembersMember[],
-    shownUserIds: number[],
-) {
-    const shownIds = new Set(shown.map(member => member.userId))
-    let next = 0
-    return all.map(member => (shownIds.has(member.userId) ? shownUserIds[next++] : member.userId))
 }
 
 function stackingFor(rowMinRem: number) {

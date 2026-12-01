@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { assertGroupValidity } from './assertGroupValidity'
 import { isGroupPensioned } from './groupChecks'
 import { groupSchemas } from './schemas'
+import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from './contract'
 import {
     groupMembershipIncluder,
     groupsExpandedIncluder,
@@ -76,9 +77,8 @@ export const groupOperations = {
         }
     }),
 
-    readMembers: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.readMembers,
-        operation: () => async ({ prisma, params }) => {
+    readMembers: defineSubOperation(groupTypeContract.readMembers, {
+        operation: async ({ prisma, params }) => {
             const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
@@ -270,11 +270,9 @@ export const groupOperations = {
      * Sets the order the memberships of the given order, or of the group's current one, are listed
      * in. The list must hold every member `readMembers` lists for that order, inactive ones included.
      */
-    reorderMembers: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.reorderMembers,
-        dataSchema: () => groupSchemas.data.reorderMembers,
+    reorderMembers: defineSubOperation(groupMembersOrderContract.reorderMembers, {
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
@@ -305,11 +303,9 @@ export const groupOperations = {
      *
      * Only the group types that are migrated by hand implement it, so only those can be pensioned.
      */
-    pension: defineSubOperation({
+    pension: defineSubOperation(groupMigrationContract.pension, {
         transaction: 'RUNS_IN',
-        paramsSchema: () => groupSchemas.params.pension,
-        dataSchema: () => groupSchemas.data.pension,
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
 
             if (!data.pensioned && !await isGroupPensioned(prisma, params.groupId)) {
@@ -356,11 +352,9 @@ export const groupOperations = {
      *
      * After this the group holds no active memberships below its own order.
      */
-    migrateGroup: defineSubOperation({
+    migrateGroup: defineSubOperation(groupMigrationContract.migrateGroup, {
         transaction: 'RUNS_IN',
-        paramsSchema: () => groupSchemas.params.migrateGroup,
-        dataSchema: () => groupSchemas.data.migrateGroup,
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
             const { order: groupOrder } = await readGroupOrderAndType(prisma, params.groupId)
 

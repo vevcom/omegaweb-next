@@ -1,4 +1,5 @@
 'use client'
+import { RevueSubGroupReorderMembersSubmitter } from './revueSubGroupMembersOrderSubmitter'
 import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import {
@@ -6,11 +7,11 @@ import {
     destroyRevueSubGroupMembershipAction,
     readRevueSubGroupAddableUsersAction,
     removeRevueSubGroupMembersAction,
-    reorderRevueSubGroupMembersAction,
     setRevueSubGroupMemberAdminAction,
     setRevueSubGroupMemberTitleAction,
 } from '@/services/groups/revueSubGroups/actions'
 import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
+import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
 
 type PropTypes = {
@@ -30,20 +31,25 @@ export default function ManageRevueSubGroupMembers({ groupId, groupOrder, orders
     const canRemoveMembers = useAuthorizer({ authorizer: revueSubGroupAuth.removeMembers.data({ groupId }) })
     const canSetMemberAdmin = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberAdmin.data({ groupId }) })
     const canSetMemberTitle = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberTitle.data({ groupId }) })
-    const canReorderMembers = useAuthorizer({ authorizer: revueSubGroupAuth.reorderMembers.data({ groupId }) })
+    const canReorderMembers = useAuthorizer({
+        capability: revueSubGroupCapabilities.reorderMembers,
+        authorizerData: { groupId },
+    })
     const canDestroyMembership = useAuthorizer({ authorizer: revueSubGroupAuth.destroyMembership.data({ groupId }) })
 
-    return <ManageGroupMembers
-        groupId={groupId}
-        groupOrder={groupOrder}
-        orders={orders}
-        addMembersAction={canAddMembers.authorized ? addRevueSubGroupMembersAction : undefined}
-        readAddableUsers={canReadAddableUsers.authorized ? readRevueSubGroupAddableUsersAction : undefined}
-        removeMembersAction={canRemoveMembers.authorized ? removeRevueSubGroupMembersAction : undefined}
-        setMemberAdminAction={canSetMemberAdmin.authorized ? setRevueSubGroupMemberAdminAction : undefined}
-        setMemberTitleAction={canSetMemberTitle.authorized ? setRevueSubGroupMemberTitleAction : undefined}
-        reorderMembersAction={canReorderMembers.authorized ? reorderRevueSubGroupMembersAction : undefined}
-        destroyMembershipAction={canDestroyMembership.authorized ? destroyRevueSubGroupMembershipAction : undefined}
-        hidesInactiveByDefault
-    />
+    return <RevueSubGroupReorderMembersSubmitter authorizerData={{ groupId }}>
+        <ManageGroupMembers
+            groupId={groupId}
+            groupOrder={groupOrder}
+            orders={orders}
+            addMembersAction={canAddMembers.authorized ? addRevueSubGroupMembersAction : undefined}
+            readAddableUsers={canReadAddableUsers.authorized ? readRevueSubGroupAddableUsersAction : undefined}
+            removeMembersAction={canRemoveMembers.authorized ? removeRevueSubGroupMembersAction : undefined}
+            setMemberAdminAction={canSetMemberAdmin.authorized ? setRevueSubGroupMemberAdminAction : undefined}
+            setMemberTitleAction={canSetMemberTitle.authorized ? setRevueSubGroupMemberTitleAction : undefined}
+            reordersMembers={canReorderMembers.authorized}
+            destroyMembershipAction={canDestroyMembership.authorized ? destroyRevueSubGroupMembershipAction : undefined}
+            hidesInactiveByDefault
+        />
+    </RevueSubGroupReorderMembersSubmitter>
 }

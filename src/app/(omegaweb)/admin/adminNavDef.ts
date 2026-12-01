@@ -5,7 +5,6 @@ import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { manualChatSpaceAuth } from '@/services/manualChat/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
@@ -23,6 +22,7 @@ import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
 import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
@@ -147,9 +147,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'manual-groups',
                 name: 'Andre grupper',
                 href: appHref('/admin/manual-groups'),
-                authorizers: () => [
-                    manualGroupAuth.create,
-                    manualGroupAuth.update,
+                needsCapabilities: () => [
+                    { capability: manualGroupCapabilities.create },
+                    { capability: manualGroupCapabilities.update },
                 ],
             },
             {

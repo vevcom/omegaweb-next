@@ -1,15 +1,15 @@
+import { ManualGroupMigrateGroupSubmitter, ManualGroupPensionSubmitter } from './manualGroupMigrationSubmitters'
 import {
     destroyManualGroupMembershipAction,
     addManualGroupMembersAction,
-    migrateManualGroupAction,
     removeManualGroupMembersAction,
     setManualGroupMemberAdminAction,
     setManualGroupMemberTitleAction,
-    pensionManualGroupAction,
 } from '@/services/groups/manualGroups/actions'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import MigrateGroup from '@/components/Group/MigrateGroup'
@@ -20,20 +20,18 @@ import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ id: string }>) => {
+    operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
         const id = Number(params.id)
         if (!Number.isInteger(id)) notFound()
 
         const manualGroup = await manualGroupOperations.read({ params: { id } })
 
-        // The page reads the group's members, so it guards on `readMembers` rather than `read`:
-        // `MANUAL_GROUP_READ` is a default permission, held by a visitor with no session at all.
-        manualGroupAuth.readMembers.data({ groupId: manualGroup.groupId })
-            .auth(session).requireAuthorized()
+        // The page reads the group's members, so it is guarded by `readMembers` rather than `read`:
+        // `MANUAL_GROUP_USE` is a default permission, held by a visitor with no session at all.
+        const members = await manualGroupOperations.readMembers({ params: { groupId: manualGroup.groupId } })
 
-        const [expandedGroups, members, currentOrder] = await Promise.all([
+        const [expandedGroups, currentOrder] = await Promise.all([
             manualGroupOperations.readExpanded({}),
-            manualGroupOperations.readMembers({ params: { groupId: manualGroup.groupId } }),
             omegaOrderOperations.readCurrent({}),
         ])
 
@@ -43,13 +41,16 @@ const { page, generateMetadata } = serverPage({
         return { manualGroup, expanded, members, currentOrder }
     },
     capabilities: (data) => ({
-        canMigrate: manualGroupAuth.migrateGroup.data({ groupId: data.manualGroup.groupId }),
+        canMigrate: {
+            capability: manualGroupCapabilities.migration.migrateGroup,
+            authorizerData: { groupId: data.manualGroup.groupId },
+        },
         canAddMembers: manualGroupAuth.addMembers.data({ groupId: data.manualGroup.groupId }),
         canSetMemberAdmin: manualGroupAuth.setMemberAdmin.data({ groupId: data.manualGroup.groupId }),
         canSetMemberTitle: manualGroupAuth.setMemberTitle.data({
             groupId: data.manualGroup.groupId,
         }),
-        canPension: manualGroupAuth.pension,
+        canPension: { capability: manualGroupCapabilities.migration.pension },
         canRemoveMembers: manualGroupAuth.removeMembers.data({ groupId: data.manualGroup.groupId }),
         canDestroyMembership: manualGroupAuth.destroyMembership.data({ groupId: data.manualGroup.groupId }),
     }),
@@ -74,13 +75,14 @@ const { page, generateMetadata } = serverPage({
                     {capabilities.canPension.authorized && (
                         <div className="[&_h2]:mb-2">
                             <h2>Pensjonering</h2>
-                            <PensionGroup
-                                groupId={manualGroup.groupId}
-                                groupName={manualGroup.name}
-                                pensioned={manualGroup.group.pensioned}
-                                currentOmegaOrder={currentOrder.order}
-                                pensionGroupAction={pensionManualGroupAction}
-                            />
+                            <ManualGroupPensionSubmitter>
+                                <PensionGroup
+                                    groupId={manualGroup.groupId}
+                                    groupName={manualGroup.name}
+                                    pensioned={manualGroup.group.pensioned}
+                                    currentOmegaOrder={currentOrder.order}
+                                />
+                            </ManualGroupPensionSubmitter>
                         </div>
                     )}
 
@@ -116,18 +118,19 @@ const { page, generateMetadata } = serverPage({
                     {!manualGroup.group.pensioned && capabilities.canMigrate.authorized && (
                         <div className="[&_h2]:mb-2">
                             <h2>Migrering</h2>
-                            <MigrateGroup
-                                groupId={manualGroup.groupId}
-                                groupOrder={expanded.order}
-                                currentOmegaOrder={currentOrder.order}
-                                candidates={membersOfGroupOrder.map(member => ({
-                                    userId: member.userId,
-                                    name: `${member.user.firstname} ${member.user.lastname}`,
-                                    title: member.title,
-                                    admin: member.admin,
-                                }))}
-                                migrateGroupAction={migrateManualGroupAction}
-                            />
+                            <ManualGroupMigrateGroupSubmitter authorizerData={{ groupId: manualGroup.groupId }}>
+                                <MigrateGroup
+                                    groupId={manualGroup.groupId}
+                                    groupOrder={expanded.order}
+                                    currentOmegaOrder={currentOrder.order}
+                                    candidates={membersOfGroupOrder.map(member => ({
+                                        userId: member.userId,
+                                        name: `${member.user.firstname} ${member.user.lastname}`,
+                                        title: member.title,
+                                        admin: member.admin,
+                                    }))}
+                                />
+                            </ManualGroupMigrateGroupSubmitter>
                         </div>
                     )}
                 </div>

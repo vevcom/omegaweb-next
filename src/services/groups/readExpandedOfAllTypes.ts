@@ -10,7 +10,7 @@ import { revueSubGroupOperations } from './revueSubGroups/operations'
 import { studyProgrammeOperations } from './studyProgrammes/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { GroupType } from '@/prisma-generated-pn-types'
-import type { ExpandedGroupsOfAllTypes } from './types'
+import type { ExpandedGroup, ExpandedGroupsOfAllTypes } from './types'
 
 /**
  * Each group type's own expanded read. This is the only place that knows about every group type at
@@ -25,7 +25,7 @@ const groupTypeExpandedReads = {
     OMEGA_MEMBERSHIP_GROUP: omegaMembershipGroupOperations.readExpanded,
     STUDY_PROGRAMME: studyProgrammeOperations.readExpanded,
     REVUE_SUB_GROUP: revueSubGroupOperations.readExpanded,
-} as const satisfies Record<GroupType, typeof committeeOperations.readExpanded>
+} as const satisfies Record<GroupType, (args: { bypassAuth: true }) => Promise<ExpandedGroup[]>>
 
 /**
  * Reads the expanded groups of the group types asked for, which the caller may read each of: a

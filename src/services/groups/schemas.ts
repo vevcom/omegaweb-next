@@ -89,8 +89,9 @@ export const groupSchemas = {
             userId: true,
             title: true,
         }),
-        reorderMembers: dataFieldSchemas.pick({
-            userIds: true,
+        // Not picked, since `userIds` above is the coercing one that removeMembers still posts as a form.
+        reorderMembers: z.object({
+            userIds: z.array(z.number()),
         }),
         pension: dataFieldSchemas.pick({
             pensioned: true,
