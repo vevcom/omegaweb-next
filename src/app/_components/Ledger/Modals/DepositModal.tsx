@@ -45,9 +45,8 @@ export default function DepositModal({
         customerSessionClientSecret={customerSessionClientSecret}
         refreshOnSuccess
         onSubmitAction={({ paymentMethod, manualFees, description }) => createDeposit.run({
-            params: { ledgerAccountId },
+            params: { ledgerAccountId, paidById },
             data: {
-                paidById,
                 funds,
                 provider: paymentMethod!,
                 manualFees: manualFees ?? 0,

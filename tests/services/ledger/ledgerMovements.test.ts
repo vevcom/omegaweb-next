@@ -98,8 +98,8 @@ describe('creating deposits', () => {
 
     const deposit = (ledgerAccountId: number, session: SessionMaybeUser, funds = DEPOSIT, description?: string) =>
         ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId },
-            data: { paidById: session.user?.id, provider: 'STRIPE', funds, description },
+            params: { ledgerAccountId, paidById: session.user?.id },
+            data: { provider: 'STRIPE', funds, description },
             session,
         })
 
@@ -156,9 +156,8 @@ describe('creating deposits', () => {
 
         const byStripe = await deposit(owner.accountId, adminSession, DEPOSIT, 'Via Stripe')
         const byHand = await ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId: owner.accountId },
+            params: { ledgerAccountId: owner.accountId, paidById: admin.userId },
             data: {
-                paidById: admin.userId,
                 provider: 'MANUAL',
                 funds: DEPOSIT,
                 description: 'Kontant',

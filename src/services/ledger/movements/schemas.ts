@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 export const ledgerMovementParamsFieldSchemas = z.object({
     ledgerAccountId: z.number(),
+    paidById: z.number().optional(),
 })
 
 export const ledgerMovementDataFieldSchemas = z.object({
@@ -16,15 +17,11 @@ export const ledgerMovementDataFieldSchemas = z.object({
     // For every other provider the transaction's description is left unset so that it falls back to
     // a translated purpose label instead (see LedgerTransactionRow).
     description: z.string().optional(),
-    paidById: z.number().optional(),
 })
 
-const movementParams = ledgerMovementParamsFieldSchemas.pick({ ledgerAccountId: true })
-
-export const depositParams = movementParams
+export const depositParams = ledgerMovementParamsFieldSchemas.pick({ ledgerAccountId: true, paidById: true })
 
 export const depositData = ledgerMovementDataFieldSchemas.pick({
-    paidById: true,
     provider: true,
     funds: true,
     manualFees: true,
@@ -34,7 +31,7 @@ export const depositData = ledgerMovementDataFieldSchemas.pick({
     `Innskudd med kort må være minst ${displayAmount(STRIPE_MINIMUM_PAYMENT_AMOUNT, false)}.`
 )
 
-export const payoutParams = movementParams
+export const payoutParams = ledgerMovementParamsFieldSchemas.pick({ ledgerAccountId: true })
 
 export const payoutData = ledgerMovementDataFieldSchemas.pick({
     fees: true,
