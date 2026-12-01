@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { shopSchemas } from './schemas'
-import { shopAuth } from './auth'
+import { shopContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { resolveAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -8,17 +7,9 @@ import { cmsImageOperations } from '@/cms/images/operations'
 import { productImageIncluder } from '@/services/shop/product/constants'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import type { ExtendedShop } from './types'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
-const visibility = implementDoubleLevelVisibilityOperations({
-    implementationParamsSchema: shopSchemas.params.visibility,
-    authorizers: {
-        readDoubleLevelMatrix: ({ doubleLevelMatrix }) =>
-            shopAuth.readDoubleLevelMatrix.data({ visibility: doubleLevelMatrix }),
-        updateRegularLevel: ({ doubleLevelMatrix }) =>
-            shopAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix }),
-        updateAdminLevel: ({ doubleLevelMatrix }) =>
-            shopAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix }),
-    },
+const visibility = implementDoubleLevelVisibilityOperations(shopContract.visibility, {
     readDoubleLevel: async ({ prisma, implementationParams, include }) => {
         const shop = await prisma.shop.findUniqueOrThrow({
             where: { id: implementationParams.shopId },
@@ -37,9 +28,7 @@ const visibility = implementDoubleLevelVisibilityOperations({
 export const shopOperations = {
     visibility,
 
-    create: defineOperation({
-        dataSchema: shopSchemas.data.create,
-        authorizer: () => shopAuth.create,
+    create: defineOperation(shopContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const visibilityRegular = await visibility.internal.create.internalCall({
@@ -62,8 +51,7 @@ export const shopOperations = {
         },
     }),
 
-    readMany: defineOperation({
-        authorizer: () => shopAuth.readMany,
+    readMany: defineOperation(shopContract.readMany, {
         operation: ({ prisma }, prismaWhereFilter) => prisma.shop.findMany({ where: prismaWhereFilter }),
     }),
 
@@ -71,11 +59,8 @@ export const shopOperations = {
      * Returns the shop with its products and both of its visibility levels, so its pages can
      * decide which controls to show.
      */
-    read: defineOperation({
-        authorizer: async ({ params, prisma }) => shopAuth.read.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma }),
-        }),
-        paramsSchema: shopSchemas.params.read,
+    read: defineOperation(shopContract.read, {
+        authorizerData: ({ params, prisma }) => shopRuleData(prisma, params.shopId),
         operation: async ({ prisma, params }): Promise<ExtendedShop> => {
             const { ShopProduct, ...shop } = await prisma.shop.findUniqueOrThrow({
                 where: {
@@ -113,12 +98,8 @@ export const shopOperations = {
      * Renames or re-describes a shop. Its visibility and the account it pays into have operations
      * of their own.
      */
-    update: defineOperation({
-        authorizer: async ({ params, prisma }) => shopAuth.update.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma }),
-        }),
-        paramsSchema: shopSchemas.params.update,
-        dataSchema: shopSchemas.data.update,
+    update: defineOperation(shopContract.update, {
+        authorizerData: ({ params, prisma }) => shopRuleData(prisma, params.shopId),
         operation: async ({ prisma, params, data }) => prisma.shop.update({
             where: { id: params.shopId },
             data: {
@@ -134,13 +115,11 @@ export const shopOperations = {
      * @param params.shopId - The shop to link
      * @param data.ledgerAccountId - The account to credit
      */
-    connectToLedgerAccount: defineOperation({
-        authorizer: async ({ params, data, prisma }) => shopAuth.connectToLedgerAccount.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma }),
+    connectToLedgerAccount: defineOperation(shopContract.connectToLedgerAccount, {
+        authorizerData: async ({ params, data, prisma }) => ({
+            ...await shopRuleData(prisma, params.shopId),
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
         }),
-        paramsSchema: shopSchemas.params.connectToLedgerAccount,
-        dataSchema: shopSchemas.data.connectToLedgerAccount,
         operation: async ({ prisma, params, data }) => {
             const account = await prisma.ledgerAccount.findUniqueOrThrow({
                 where: { id: data.ledgerAccountId },
@@ -161,12 +140,8 @@ export const shopOperations = {
      * Creates a product and puts it on sale in the shop in the same write. The price it is sold
      * for becomes the product's suggested price, for the next shop to connect it.
      */
-    createProduct: defineOperation({
-        authorizer: async ({ params, prisma }) => shopAuth.createProduct.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma }),
-        }),
-        paramsSchema: shopSchemas.params.createProduct,
-        dataSchema: shopSchemas.data.createProduct,
+    createProduct: defineOperation(shopContract.createProduct, {
+        authorizerData: ({ params, prisma }) => shopRuleData(prisma, params.shopId),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data: { price, ...product } }) => {
             const image = await cmsImageOperations.create.internalCall({
@@ -191,12 +166,8 @@ export const shopOperations = {
      * Puts a product that already exists on sale in the shop, at the given price or, without
      * one, at the product's suggested price.
      */
-    connectProduct: defineOperation({
-        authorizer: async ({ params, prisma }) => shopAuth.connectProduct.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma }),
-        }),
-        paramsSchema: shopSchemas.params.connectProduct,
-        dataSchema: shopSchemas.data.connectProduct,
+    connectProduct: defineOperation(shopContract.connectProduct, {
+        authorizerData: ({ params, prisma }) => shopRuleData(prisma, params.shopId),
         operation: async ({ prisma, params, data }) => {
             const product = await prisma.product.findUniqueOrThrow({
                 where: { id: data.productId },
@@ -218,15 +189,8 @@ export const shopOperations = {
     }),
 
     /** Changes the price of a product in the shop, and whether it is on sale there. */
-    updateProduct: defineOperation({
-        authorizer: async ({ params, prisma }) => shopAuth.updateProduct.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
-                params: { shopId: params.shopId },
-                prisma,
-            }),
-        }),
-        paramsSchema: shopSchemas.params.updateProduct,
-        dataSchema: shopSchemas.data.updateProduct,
+    updateProduct: defineOperation(shopContract.updateProduct, {
+        authorizerData: ({ params, prisma }) => shopRuleData(prisma, params.shopId),
         operation: async ({ prisma, params, data }) => prisma.shopProduct.update({
             where: {
                 shopId_productId: {
@@ -239,14 +203,18 @@ export const shopOperations = {
     }),
 
     /** The products of the catalogue the shop does not sell yet, for its administrators to pick from. */
-    readProductsToConnect: defineOperation({
-        authorizer: async ({ params, prisma }) => shopAuth.readProductsToConnect.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma }),
-        }),
-        paramsSchema: shopSchemas.params.readProductsToConnect,
+    readProductsToConnect: defineOperation(shopContract.readProductsToConnect, {
+        authorizerData: ({ params, prisma }) => shopRuleData(prisma, params.shopId),
         operation: async ({ prisma, params }) => prisma.product.findMany({
             where: { ShopProduct: { none: { shopId: params.shopId } } },
             orderBy: { name: 'asc' },
         }),
     }),
 } as const
+
+/** The data of either level's rule: the matrix of both levels of the shop. */
+async function shopRuleData(prisma: Prisma.TransactionClient, shopId: number) {
+    return {
+        visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params: { shopId }, prisma }),
+    }
+}

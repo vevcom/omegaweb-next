@@ -8,7 +8,7 @@ export default function ShopVisibilityAdmin({ shop }: { shop: ExtendedShop }) {
         <shopVisibility.Forms
             doubleLevelVisibility={shop.visibility}
             visibilityIds={{ regular: shop.visibilityRegularId, admin: shop.visibilityAdminId }}
-            params={{ shopId: shop.id }}
+            implementationParams={{ shopId: shop.id }}
         />
     </div>
 }

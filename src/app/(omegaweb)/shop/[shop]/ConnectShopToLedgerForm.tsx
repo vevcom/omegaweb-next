@@ -1,35 +1,34 @@
 'use client'
-import { connectShopToLedgerAccountAction } from '@/services/shop/shop/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
+import { ConnectShopToLedgerField, ConnectShopToLedgerSubmitter } from '@/app/(omegaweb)/shop/shopSubmitters'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
+import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
+import type { ExtendedShop } from '@/services/shop/shop/types'
 
 export default function ConnectShopToLedgerForm({
-    shopId,
-    currentLedgerAccountId,
+    shop,
     ledgerAccounts,
 }: {
-    shopId: number,
-    currentLedgerAccountId: number | null,
-    ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[],
+    shop: Pick<ExtendedShop, 'id' | 'ledgerAccountId' | 'visibility'>,
+    ledgerAccounts: (Pick<LedgerAccount, 'id' | 'name'> & { ownership: LedgerAccountOwnership })[],
 }) {
     if (ledgerAccounts.length === 0) return <p>Du har ingen gruppekontoer å knytte butikken til.</p>
 
-    return <Form
-        action={configureAction(connectShopToLedgerAccountAction, { params: { shopId } })}
+    return <ConnectShopToLedgerSubmitter
+        params={{ shopId: shop.id }}
+        authorizerData={{ visibility: shop.visibility, accounts: ledgerAccounts.map(account => account.ownership) }}
+        defaultValues={shop.ledgerAccountId === null ? {} : { ledgerAccountId: shop.ledgerAccountId }}
         submitText="Knytt til konto"
         refreshOnSuccess
         closePopUpOnSuccess="shopSettings"
     >
-        <SelectNumber
+        <ConnectShopToLedgerField
+            kind="select"
             name="ledgerAccountId"
             label="Konto"
-            defaultValue={currentLedgerAccountId ?? undefined}
             options={ledgerAccounts.map(account => ({
                 label: account.name ?? `Konto ${account.id}`,
                 value: account.id,
             }))}
         />
-    </Form>
+    </ConnectShopToLedgerSubmitter>
 }

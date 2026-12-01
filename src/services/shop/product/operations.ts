@@ -1,11 +1,9 @@
 import '@ow-server-only'
-import { productAuth } from './auth'
-import { productSchemas } from './schemas'
+import { productContract } from './contract'
 import { productImageIncluder } from './constants'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { cmsImageAuth } from '@/cms/images/auth'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import type { ExtendedProduct } from './types'
@@ -14,9 +12,7 @@ import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 
 export const productOperations = {
     /** Creates a product in the catalogue. A shop creates products on sale through its own operation. */
-    create: defineOperation({
-        authorizer: () => productAuth.create,
-        dataSchema: productSchemas.data.create,
+    create: defineOperation(productContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const image = await cmsImageOperations.create.internalCall({
@@ -33,17 +29,14 @@ export const productOperations = {
         },
     }),
 
-    readMany: defineOperation({
-        authorizer: () => productAuth.readMany,
+    readMany: defineOperation(productContract.readMany, {
         operation: async ({ prisma }) => prisma.product.findMany({
             orderBy: { name: 'asc' },
             include: productImageIncluder,
         }),
     }),
 
-    read: defineOperation({
-        authorizer: () => productAuth.read,
-        paramsSchema: productSchemas.params.read,
+    read: defineOperation(productContract.read, {
         operation: async ({ prisma, params }) => prisma.product.findUniqueOrThrow({
             where: {
                 id: params.productId,
@@ -63,9 +56,7 @@ export const productOperations = {
      * The product behind a barcode as one shop sells it, for the kiosk. A product the shop does
      * not sell, or has taken off sale, is NOT FOUND there even though it exists.
      */
-    readByBarCode: defineOperation({
-        authorizer: () => productAuth.readByBarCode,
-        paramsSchema: productSchemas.params.readByBarCode,
+    readByBarCode: defineOperation(productContract.readByBarCode, {
         operation: async ({ prisma, params }): Promise<ExtendedProduct> => {
             const product = await prisma.product.findUnique({
                 where: {
@@ -100,12 +91,10 @@ export const productOperations = {
     }),
 
     /** Changes what a product is. Its price and whether it is on sale are changed from each shop. */
-    update: defineOperation({
-        authorizer: async ({ params, prisma }) => productAuth.update.data({
+    update: defineOperation(productContract.update, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await soleShopVisibility(prisma, params.productId),
         }),
-        paramsSchema: productSchemas.params.update,
-        dataSchema: productSchemas.data.update,
         operation: async ({ prisma, params, data }) => prisma.product.update({
             where: {
                 id: params.productId,
@@ -115,14 +104,14 @@ export const productOperations = {
     }),
 
     /** Changes the product's photo, for those who may change the product. */
-    updateCmsImage: cmsImageOperations.update.implement({
-        implementationParamsSchema: productSchemas.params.updateCmsImage,
-        authorizer: async ({ implementationParams, prisma, data }) => cmsImageAuth.update(
-            productAuth.updateCmsImage.data({
-                visibility: await soleShopVisibility(prisma, implementationParams.productId),
+    updateCmsImage: cmsImageOperations.update.implement(productContract.updateCmsImage, {
+        authorizerData: async ({ implementationParams, prisma, data }) => ({
+            visibility: await soleShopVisibility(prisma, implementationParams.productId),
+            linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+                prisma,
+                params: { imageId: data.imageId },
             }),
-            await cmsImageOperations.readCollectionOfLinkedImage.internalCall({ prisma, params: { imageId: data.imageId } }),
-        ),
+        }),
         ownershipCheck: async ({ implementationParams, params, prisma }) =>
             (await prisma.product.findUniqueOrThrow({
                 where: { id: implementationParams.productId },
