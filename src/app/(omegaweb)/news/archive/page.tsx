@@ -8,9 +8,8 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { PageSizeOldNews } from '@/contexts/paging/OldNewsPaging'
 
-const pageSize: PageSizeOldNews = 20
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
     operation: async () => newsOperations.readOldPage({
