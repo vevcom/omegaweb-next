@@ -66,12 +66,8 @@ export const flairContract = defineContract('flairs', {
         params: flairId,
         authorizer: Require.permission('FLAIR_ADMIN'),
     },
-    increaseRank: {
-        params: flairId,
-        authorizer: Require.permission('FLAIR_ADMIN'),
-    },
-    decreaseRank: {
-        params: flairId,
+    reorder: {
+        data: flairDataFieldSchemas.pick({ flairIds: true }),
         authorizer: Require.permission('FLAIR_ADMIN'),
     },
     imageCollection: specialCollectionContract.implement({ authorizers: flairAuth.imageCollection }),

@@ -2,9 +2,9 @@ import '@ow-server-only'
 import { flairContract } from './contract'
 import { flairImageCollection } from './flairImageCollection'
 import { defineOperation } from '@/services/serviceOperation'
-import { ServiceError } from '@/services/error'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
+import { applyReordering } from '@/lib/reordering'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const flairOperations = {
@@ -168,15 +168,17 @@ export const flairOperations = {
             })
         }
     }),
-    /** Moves a flair one step towards rank 1, the flair shown first. */
-    increaseRank: defineOperation(flairContract.increaseRank, {
+    /** Gives the flairs their ranks from first to last, given every flair's id once. */
+    reorder: defineOperation(flairContract.reorder, {
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, params: { flairId } }) => moveRank(prisma, flairId, 'UP'),
-    }),
-    /** Moves a flair one step away from rank 1. */
-    decreaseRank: defineOperation(flairContract.decreaseRank, {
-        transaction: 'RUNS_IN',
-        operation: async ({ prisma, params: { flairId } }) => moveRank(prisma, flairId, 'DOWN'),
+        operation: async ({ prisma, data: { flairIds } }) => {
+            await lockRanks(prisma)
+            const flairs = await prisma.flair.findMany({ select: { id: true } })
+            const setRank = (id: number, rank: number) => prisma.flair.update({ where: { id }, data: { rank } })
+            // By way of the negatives, since the rank is unique and no flair can take one another still holds.
+            await applyReordering(flairIds, flairs.map(flair => flair.id), (id, position) => setRank(id, -(position + 1)))
+            await Promise.all(flairIds.map((id, position) => setRank(id, position + 1)))
+        },
     }),
     imageCollection: flairImageCollection,
 } as const
@@ -187,33 +189,4 @@ export const flairOperations = {
  */
 async function lockRanks(tx: Prisma.TransactionClient) {
     await takeAdvisoryLock(tx, 'flairRanks')
-}
-
-/**
- * Swaps the rank of a flair with its neighbour: towards rank 1 for 'UP', away from it for 'DOWN'.
- * Rank 0 is never a real rank, so it holds one of them while the two trade places.
- */
-async function moveRank(prisma: Prisma.TransactionClient, flairId: number, direction: 'UP' | 'DOWN') {
-    await lockRanks(prisma)
-    const flair = await prisma.flair.findUniqueOrThrow({
-        where: { id: flairId }
-    })
-    const neighbour = await prisma.flair.findFirst({
-        where: {
-            rank: direction === 'UP' ? { lt: flair.rank } : { gt: flair.rank },
-        },
-        orderBy: {
-            rank: direction === 'UP' ? 'desc' : 'asc',
-        },
-    })
-    if (!neighbour) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            direction === 'UP' ? 'Flairen er allerede øverst.' : 'Flairen er allerede nederst.'
-        )
-    }
-
-    await prisma.flair.update({ where: { id: neighbour.id }, data: { rank: 0 } })
-    await prisma.flair.update({ where: { id: flair.id }, data: { rank: neighbour.rank } })
-    await prisma.flair.update({ where: { id: neighbour.id }, data: { rank: flair.rank } })
 }

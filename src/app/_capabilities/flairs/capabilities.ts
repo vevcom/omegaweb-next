@@ -1,11 +1,10 @@
 import {
     assignFlairToUserAction,
     createFlairAction,
-    decreaseFlairRankAction,
     destroyFlairAction,
-    increaseFlairRankAction,
     readFlairImageCollectionAction,
     readPageOfImagesInFlairImageCollectionAction,
+    reorderFlairsAction,
     unAssignFlairToUserAction,
     updateFlairAction,
     updateFlairImageAction,
@@ -20,8 +19,7 @@ export const flairCapabilities = defineCapabilities(flairContract, {
     destroy: destroyFlairAction,
     assignToUser: assignFlairToUserAction,
     unAssignToUser: unAssignFlairToUserAction,
-    increaseRank: increaseFlairRankAction,
-    decreaseRank: decreaseFlairRankAction,
+    reorder: reorderFlairsAction,
     imageCollection: {
         readCollection: readFlairImageCollectionAction,
         readPageOfImagesInCollection: readPageOfImagesInFlairImageCollectionAction,

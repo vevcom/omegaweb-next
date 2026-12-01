@@ -10,8 +10,7 @@ export const destroyFlairAction = makeAction(flairOperations.destroy)
 export const assignFlairToUserAction = makeAction(flairOperations.assignToUser)
 export const unAssignFlairToUserAction = makeAction(flairOperations.unAssignToUser)
 
-export const increaseFlairRankAction = makeAction(flairOperations.increaseRank)
-export const decreaseFlairRankAction = makeAction(flairOperations.decreaseRank)
+export const reorderFlairsAction = makeAction(flairOperations.reorder)
 
 export const readFlairImageCollectionAction = makeAction(flairOperations.imageCollection.readCollection)
 export const readPageOfImagesInFlairImageCollectionAction =

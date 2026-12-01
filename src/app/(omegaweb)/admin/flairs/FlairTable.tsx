@@ -1,13 +1,9 @@
 'use client'
-import { flairCapabilities } from '@/capabilities/flairs/capabilities'
-import useAction from '@/hooks/useAction'
+import { ReorderFlairsField, ReorderFlairsSubmitter } from './flairSubmitters'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import useSiteRouter from '@/hooks/useSiteRouter'
-import { useState } from 'react'
-import { Reorder, useDragControls } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faArrowUpRightFromSquare, faGripVertical } from '@fortawesome/free-solid-svg-icons'
-import type { PointerEvent, ReactNode } from 'react'
+import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons'
+import type { ReactNode } from 'react'
 import type { AppHref } from '@/lib/sites/href'
 
 export type FlairRow = {
@@ -40,90 +36,16 @@ const columnClass = {
     `,
 }
 
-type RowPropTypes = {
-    row: FlairRow,
-    index: number,
-    canReorder: boolean,
-    onDragEnd: (flairId: number) => void,
-}
-
-function FlairTableRow({ row, index, canReorder, onDragEnd }: RowPropTypes) {
-    const dragControls = useDragControls()
-
-    const startDrag = (event: PointerEvent) => dragControls.start(event)
-
-    return (
-        <Reorder.Item
-            as="div"
-            role="row"
-            value={row}
-            dragListener={false}
-            dragControls={dragControls}
-            onDragEnd={() => onDragEnd(row.id)}
-            whileDrag={{ scale: 1.01, boxShadow: '0 8px 20px rgba(0, 0, 0, 0.35)' }}
-            className="
-                relative flex items-center gap-2 bg-base-200 py-3 px-4 transition-[background-color] duration-300
-                even:bg-[color-mix(in_srgb,var(--color-base-200),white_3%)]
-                hover:bg-base-300
-            "
-        >
-            <span className={columnClass.colHandle} role="cell">
-                {canReorder &&
-                <span
-                    className="
-                        flex items-center justify-center size-6 rounded-[var(--gap)] text-base-content/80 cursor-grab
-                        touch-none select-none transition-colors duration-300
-                        hover:bg-base-300 hover:text-base-content
-                        active:cursor-grabbing
-                    "
-                    onPointerDown={startDrag}
-                >
-                    <FontAwesomeIcon icon={faGripVertical} />
-                </span>
-                }
-            </span>
-            <span className={columnClass.colImage} role="cell">{row.image}</span>
-            <span className={columnClass.colName} role="cell">{row.name}</span>
-            <span className={columnClass.colColor} role="cell" style={row.colorStyle}></span>
-            <span className={columnClass.colRank} role="cell">{index + 1}</span>
-            <span className={columnClass.colLink} role="cell">
-                <SiteLink href={row.editHref}>
-                    <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
-                    <span className="max-mobile:sr-only">Rediger</span>
-                </SiteLink>
-            </span>
-        </Reorder.Item>
-    )
-}
-
 type PropTypes = {
     rows: FlairRow[],
 }
 
+/**
+ * The flairs in rank order, as a form that saves the order dragged into place by each row's handle.
+ * Each row holds forms of its own.
+ */
 export default function FlairTable({ rows }: PropTypes) {
-    const [order, setOrder] = useState(rows)
-    const [prevRows, setPrevRows] = useState(rows)
-    const router = useSiteRouter()
-    const increaseRank = useAction(flairCapabilities.increaseRank, {})
-    const decreaseRank = useAction(flairCapabilities.decreaseRank, {})
-
-    if (prevRows !== rows) {
-        setPrevRows(rows)
-        setOrder(rows)
-    }
-
-    const commitOrder = async (flairId: number) => {
-        const originalIndex = rows.findIndex(row => row.id === flairId)
-        const newIndex = order.findIndex(row => row.id === flairId)
-        const steps = originalIndex - newIndex
-        if (originalIndex === -1 || steps === 0) return
-
-        const { run } = steps > 0 ? increaseRank : decreaseRank
-        for (let step = 0; step < Math.abs(steps); step++) {
-            await run({ params: { flairId } })
-        }
-        router.refresh()
-    }
+    const rowsById = new Map(rows.map(row => [row.id, row]))
 
     return (
         <div
@@ -142,24 +64,47 @@ export default function FlairTable({ rows }: PropTypes) {
                 <span className={columnClass.colRank} role="columnheader">Rangering</span>
                 <span className={columnClass.colLink} role="columnheader">Lenke</span>
             </div>
-            <Reorder.Group
-                as="div"
-                axis="y"
-                role="rowgroup"
-                values={order}
-                onReorder={setOrder}
-                className="flex flex-col"
+            <ReorderFlairsSubmitter
+                autosave
+                errorRoom={false}
+                refreshOnSuccess
+                defaultValues={{ flairIds: rows.map(row => row.id) }}
             >
-                {order.map((row, index) => (
-                    <FlairTableRow
-                        key={row.id}
-                        row={row}
-                        index={index}
-                        canReorder={increaseRank.authorized && decreaseRank.authorized}
-                        onDragEnd={commitOrder}
-                    />
-                ))}
-            </Reorder.Group>
+                <ReorderFlairsField
+                    kind="order"
+                    name="flairIds"
+                    label="Rangering"
+                    errorRoom={false}
+                    className="flex flex-col"
+                    itemClassName="
+                        bg-base-200 py-3 px-4 transition-[background-color] duration-300
+                        even:bg-[color-mix(in_srgb,var(--color-base-200),white_3%)]
+                        hover:bg-base-300
+                    "
+                    renderItem={(id, { handle, index }) => {
+                        const row = rowsById.get(id)
+                        return row && <FlairTableRow row={row} rank={index + 1} handle={handle} />
+                    }}
+                />
+            </ReorderFlairsSubmitter>
+        </div>
+    )
+}
+
+function FlairTableRow({ row, rank, handle }: { row: FlairRow, rank: number, handle: ReactNode }) {
+    return (
+        <div className="flex items-center gap-2" role="row">
+            <span className={columnClass.colHandle} role="cell">{handle}</span>
+            <span className={columnClass.colImage} role="cell">{row.image}</span>
+            <span className={columnClass.colName} role="cell">{row.name}</span>
+            <span className={columnClass.colColor} role="cell" style={row.colorStyle}></span>
+            <span className={columnClass.colRank} role="cell">{rank}</span>
+            <span className={columnClass.colLink} role="cell">
+                <SiteLink href={row.editHref}>
+                    <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
+                    <span className="max-mobile:sr-only">Rediger</span>
+                </SiteLink>
+            </span>
         </div>
     )
 }

@@ -5,6 +5,7 @@ import { z } from 'zod'
 export const flairDataFieldSchemas = z.object({
     name: z.string().min(2, 'Minimum lengde er 2 tegn').max(50, 'Maks lengde er 50 tegn'),
     color: Zpn.rgbColor(),
+    flairIds: z.array(z.number()),
 }).merge(declaredImageDataFieldSchemas.pick({
     imageName: true,
     imageAlt: true,

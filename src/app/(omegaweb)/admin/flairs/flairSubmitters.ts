@@ -15,6 +15,11 @@ export const { Submitter: UpdateFlairImageSubmitter, Field: UpdateFlairImageFiel
     capability: flairCapabilities.updateImage,
 })
 
+export const { Submitter: ReorderFlairsSubmitter, Field: ReorderFlairsField } = Form.Submitter({
+    capability: flairCapabilities.reorder,
+    revertToDefaultsOnError: true,
+})
+
 export const { Submitter: DestroyFlairSubmitter } = Form.Submitter({
     capability: flairCapabilities.destroy,
     navigateOnSuccess: (saved, flairsHref: AppHref) => flairsHref,
