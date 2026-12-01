@@ -1,5 +1,5 @@
 import { testSession, activeMembersOf } from 'tests/utils'
-import { toVariantDrafts, variantsToPost } from '@/services/events/setupDraft'
+import { variantSetupsOf } from '@/services/events/setupDraft'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
@@ -189,7 +189,7 @@ describe('saving an event with its registration', () => {
 
         await save(id, { variants: [{ ...variant, description: 'Møt opp kl. 17:00' }] })
         const { variants } = await eventOperations.read({ params: { id }, bypassAuth: true })
-        expect(toVariantDrafts(variants)[0].description).toBe('Møt opp kl. 17:00')
+        expect(variantSetupsOf(variants)[0].description).toBe('Møt opp kl. 17:00')
 
         await save(id, { variants: [{ ...variant, id: variants[0].id, description: '  ' }] })
         const after = await eventOperations.read({ params: { id }, bypassAuth: true })
@@ -212,10 +212,10 @@ describe('saving an event with its registration', () => {
         })
 
         const { variants } = await eventOperations.read({ params: { id }, bypassAuth: true })
-        expect(toVariantDrafts(variants)[0].requeueUnpaidRegistrations).toBe(true)
+        expect(variantSetupsOf(variants)[0].requeueUnpaidRegistrations).toBe(true)
     })
 
-    test('refuses a price emptied in the form for a variant that takes payment, and keeps the price', async () => {
+    test('refuses no price for a variant that takes payment, and keeps the price', async () => {
         const id = await createEvent('Tømt pris')
         const paid = {
             name: 'Påmelding',
@@ -228,16 +228,64 @@ describe('saving an event with its registration', () => {
         }
         await save(id, { variants: [paid] })
         const { variants } = await eventOperations.read({ params: { id }, bypassAuth: true })
-        const [draft] = toVariantDrafts(variants)
+        const [setup] = variantSetupsOf(variants)
 
-        // As the form posts a variant whose price field was emptied.
-        const emptied = variantsToPost([{ ...draft, price: undefined }])
-        expect(emptied[0].price).toBe(0)
-        await expect(save(id, { variants: emptied })).rejects.toThrow(Smorekopp)
+        await expect(save(id, { variants: [{ ...setup, price: 0 }] })).rejects.toThrow(Smorekopp)
+        // As the form holds a price field that was emptied.
+        await expect(save(id, { variants: [{ ...setup, price: undefined }] })).rejects.toThrow(Smorekopp)
         expect((await variantsOf(id))[0].price).toBe(10000)
+    })
 
-        // A variant that takes no payment has no price to post.
-        expect(variantsToPost([{ ...draft, takesPayment: false, price: undefined }])[0].price).toBeUndefined()
+    test('saves a variant that takes no payment without a price or a period, whatever its hidden fields hold', async () => {
+        const id = await createEvent('Skjult betaling')
+        // As the form holds the fields of a payment turned on, made invalid and turned off again. An
+        // emptied date is no instant, which reaches the server as null.
+        const hiddenPayment = { price: -5, paymentStart: new Date(NaN), paymentEnd: null }
+
+        await save(id, {
+            variants: [{ name: 'Påmelding', ...period, ...hiddenPayment, quotas: [{ name: 'Alle', places: 5, ...open }] }],
+        })
+
+        expect((await variantsOf(id))[0]).toMatchObject({
+            takesPayment: false, price: null, paymentStart: null, paymentEnd: null,
+        })
+    })
+
+    test('refuses a negative price or an emptied payment date of a variant that takes payment', async () => {
+        const id = await createEvent('Ugyldig betaling')
+        const paid = {
+            name: 'Påmelding',
+            ...period,
+            takesPayment: true,
+            price: 100,
+            paymentStart: period.registrationStart,
+            paymentEnd: period.registrationEnd,
+            quotas: [{ name: 'Alle', places: 5, ...open }],
+        }
+        const refusedAt = (key: string, message: string) => ({
+            parseError: { error: { issues: [{ path: ['variants', 0, key], message }] } },
+        })
+
+        await expect(save(id, { variants: [{ ...paid, price: -5 }] }))
+            .rejects.toMatchObject(refusedAt('price', 'Prisen kan ikke være negativ'))
+        await expect(save(id, { variants: [{ ...paid, paymentStart: new Date(NaN) }] }))
+            .rejects.toMatchObject(refusedAt('paymentStart', 'Betalingsstart er ugyldig'))
+        await expect(save(id, { variants: [{ ...paid, paymentEnd: null }] }))
+            .rejects.toMatchObject(refusedAt('paymentEnd', 'Betalingsslutt er ugyldig'))
+        expect(await variantsOf(id)).toHaveLength(0)
+    })
+
+    test('refuses an emptied start or end, and keeps them', async () => {
+        const id = await createEvent('Tømt tid')
+        const before = await prisma.event.findUniqueOrThrow({ where: { id } })
+
+        // As a required date field writes one that was emptied.
+        await expect(save(id, { eventStart: new Date(NaN) })).rejects.toThrow(Smorekopp)
+        await expect(save(id, { eventEnd: new Date(NaN) })).rejects.toThrow(Smorekopp)
+        expect(await prisma.event.findUniqueOrThrow({ where: { id } })).toMatchObject({
+            eventStart: before.eventStart,
+            eventEnd: before.eventEnd,
+        })
     })
 
     test('judges who sees the event by the quotas the same save leaves it with', async () => {
@@ -404,15 +452,13 @@ describe('a save based on the event as it was', () => {
         expect(await updatedAtOf(eventId)).toEqual(afterAdministrators)
     })
 
-    test('is read from the form as the date it posts', async () => {
+    test('is read from the form as the date it sends', async () => {
         const eventId = await createEvent('Fra skjemaet')
-        const formData = new FormData()
-        formData.append('name', 'Navn fra skjemaet')
-        formData.append('basedOnUpdatedAt', (await updatedAtOf(eventId)).toISOString())
+        const data = { name: 'Navn fra skjemaet', basedOnUpdatedAt: await updatedAtOf(eventId) }
 
-        await expect(eventOperations.saveSetup({ params: { id: eventId }, data: formData, bypassAuth: true }))
+        await expect(eventOperations.saveSetup({ params: { id: eventId }, data, bypassAuth: true }))
             .resolves.toMatchObject({ name: 'Navn fra skjemaet' })
-        await expect(eventOperations.saveSetup({ params: { id: eventId }, data: formData, bypassAuth: true }))
+        await expect(eventOperations.saveSetup({ params: { id: eventId }, data, bypassAuth: true }))
             .rejects.toThrow(Smorekopp)
     })
 })
@@ -492,10 +538,8 @@ describe('who administrates, and the account', () => {
 
     test('an account left unpicked leaves the link as it is', async () => {
         const eventId = await createEvent('Konto står')
-        const formData = new FormData()
-        formData.append('ledgerAccountSelection', 'NULL')
-
-        await expect(eventOperations.saveSetup({ params: { id: eventId }, data: formData, bypassAuth: true }))
+        const data = { ledgerAccountSelection: null }
+        await expect(eventOperations.saveSetup({ params: { id: eventId }, data, bypassAuth: true }))
             .resolves.toMatchObject({ ledgerAccountId: null })
     })
 })

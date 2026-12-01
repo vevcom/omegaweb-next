@@ -2,20 +2,25 @@
 
 import Button from '@/components/UI/Button'
 import EventLocationMap from '@/components/Event/EventLocationMap'
-import JsonFieldInput from '@/components/Form/JsonFieldInput'
 import TextInput from '@/components/UI/TextInput'
 import NumberInput from '@/components/UI/NumberInput'
 import Dropdown from '@/components/UI/Dropdown'
 import { readLocationMap } from '@/lib/maps/locationMap'
 import { useState } from 'react'
-import type { LocationMap } from '@/lib/maps/locationMap'
+import type { LocationMap, locationMapSchema } from '@/lib/maps/locationMap'
+import type { z } from 'zod'
+
+/** What the input gives as the map: its schema checks it, so coordinates not typed yet are given as no number. */
+export type LocationMapInput = z.input<typeof locationMapSchema> | null
 
 type PropTypes = {
     name: string,
     defaultValue?: unknown,
+    onChange: (locationMap: LocationMapInput) => void,
 }
 
-export default function EventLocationInput({ name, defaultValue }: PropTypes) {
+/** The map of an event's place, chosen from MazeMap or by coordinates, with a preview. It starts from `defaultValue`. */
+export default function EventLocationInput({ name, defaultValue, onChange }: PropTypes) {
     const initialLocation = readLocationMap(defaultValue)
     const initial = {
         provider: initialLocation?.provider ?? 'NONE',
@@ -28,24 +33,10 @@ export default function EventLocationInput({ name, defaultValue }: PropTypes) {
     const [mazeMapUrl, setMazeMapUrl] = useState(initial.mazeMapUrl)
     const [latitude, setLatitude] = useState(initial.latitude)
     const [longitude, setLongitude] = useState(initial.longitude)
-    const reset = () => {
-        setPreview(initialLocation)
-        setProvider(initial.provider)
-        setMazeMapUrl(initial.mazeMapUrl)
-        setLatitude(initial.latitude)
-        setLongitude(initial.longitude)
-    }
-    let locationMap: unknown = null
-    if (provider === 'MAZEMAP') locationMap = { provider, url: mazeMapUrl }
-    if (provider === 'OPENSTREETMAP') {
-        locationMap = {
-            provider,
-            latitude: latitude.trim() ? Number(latitude) : null,
-            longitude: longitude.trim() ? Number(longitude) : null,
-        }
-    }
+    const draft = { provider, mazeMapUrl, latitude, longitude }
+    const change = (changes: Partial<typeof draft>) => onChange(locationMapOf({ ...draft, ...changes }))
 
-    const validLocation = readLocationMap(locationMap)
+    const validLocation = readLocationMap(locationMapOf(draft))
 
     return <fieldset
         className="
@@ -60,6 +51,7 @@ export default function EventLocationInput({ name, defaultValue }: PropTypes) {
             onChange={value => {
                 setProvider(value)
                 setPreview(null)
+                change({ provider: value })
             }}
             options={[
                 { value: 'NONE', label: 'Uten kart' },
@@ -75,7 +67,10 @@ export default function EventLocationInput({ name, defaultValue }: PropTypes) {
                 aria-label="MazeMap-lenke"
                 required
                 value={mazeMapUrl}
-                onChange={event => setMazeMapUrl(event.target.value)}
+                onChange={event => {
+                    setMazeMapUrl(event.target.value)
+                    change({ mazeMapUrl: event.target.value })
+                }}
             />
         </>}
         {provider === 'OPENSTREETMAP' && <>
@@ -95,7 +90,10 @@ export default function EventLocationInput({ name, defaultValue }: PropTypes) {
                     step="any"
                     required
                     value={latitude}
-                    onChange={event => setLatitude(event.target.value)}
+                    onChange={event => {
+                        setLatitude(event.target.value)
+                        change({ latitude: event.target.value })
+                    }}
                 />
                 <NumberInput
                     name={`${name}Longitude`}
@@ -106,11 +104,13 @@ export default function EventLocationInput({ name, defaultValue }: PropTypes) {
                     step="any"
                     required
                     value={longitude}
-                    onChange={event => setLongitude(event.target.value)}
+                    onChange={event => {
+                        setLongitude(event.target.value)
+                        change({ longitude: event.target.value })
+                    }}
                 />
             </div>
         </>}
-        <JsonFieldInput name={name} value={locationMap} onReset={reset} />
         {provider !== 'NONE' && <Button
             type="button"
             color="neutral"
@@ -121,4 +121,20 @@ export default function EventLocationInput({ name, defaultValue }: PropTypes) {
         </Button>}
         <EventLocationMap locationMap={preview} height="250px" />
     </fieldset>
+}
+
+function locationMapOf({ provider, mazeMapUrl, latitude, longitude }: {
+    provider: string,
+    mazeMapUrl: string,
+    latitude: string,
+    longitude: string,
+}): LocationMapInput {
+    if (provider === 'MAZEMAP') return { provider, url: mazeMapUrl }
+    if (provider !== 'OPENSTREETMAP') return null
+    return { provider, latitude: coordinateOf(latitude), longitude: coordinateOf(longitude) }
+}
+
+// A coordinate not typed is no number, which the schema refuses.
+function coordinateOf(typed: string) {
+    return typed.trim() ? Number(typed) : NaN
 }

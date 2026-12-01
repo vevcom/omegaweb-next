@@ -33,11 +33,15 @@ const quotaFieldsWithVisibility = {
     visibilityRequirements: true,
 } as const
 
-// A quota as a save of the whole variant gives it. One without an id is new.
-const quotaSetup = dataFieldSchemas.pick(quotaFieldsWithVisibility).extend({
+// A quota as a save of the whole variant gives it, as the values of a declared form. One without an id is new.
+const quotaSetup = dataFieldSchemas.pick({ name: true }).extend({
     id: z.number().int().optional(),
-    places: dataFieldSchemas.shape.places.optional()
+    places: z.number({ invalid_type_error: 'Antall plasser må være et tall' })
+        .int('Antall plasser må være et helt tall')
+        .min(0, 'Antall plasser kan ikke være negativt')
+        .optional()
         .refine((places): places is number => places !== undefined, 'Antall plasser må fylles ut'),
+    visibilityRequirements: visibilityRequirementsSchema.default([]),
 })
 
 const quotaId = paramsFieldSchemas.pick({

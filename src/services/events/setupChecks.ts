@@ -1,0 +1,95 @@
+import { hasNoAdministrators } from './auth'
+import { defineSoftCheck } from '@/services/softCheck'
+import type { EventCanView } from '@/prisma-generated-pn-types'
+import type { VisibilityRequirement } from '@/services/visibility/types'
+
+/**
+ * Everything to point out about how an event is set up, as the form on its page holds it, which is
+ * the soft check of publishing it: what is `missing` stands in the way of publishing. Each finding
+ * is put on the field where it is put right.
+ */
+export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
+    location: true,
+    eventStart: true,
+    eventEnd: true,
+    canBeViewedBy: true,
+    ledgerAccountSelection: true,
+    variants: true,
+    adminRequirements: true,
+}, (setup, flag) => {
+    const variants = setup.variants ?? []
+    const { eventStart, eventEnd } = setup
+    if (!eventStart || !eventEnd || hasNoTime({ eventStart, eventEnd }) || eventStart > eventEnd) {
+        flag('missing', ['eventEnd'], 'Sett når arrangementet starter og slutter.')
+    }
+    if (!setup.location?.trim()) flag('missing', ['location'], 'Sett hvor arrangementet er.')
+    if (setup.canBeViewedBy === 'CAN_REGISTER' && !variants.some(variant => variant.quotas.length > 0)) {
+        flag('missing', ['canBeViewedBy'], 'Bare de som kan melde seg på ser arrangementet, men det har ingen kvoter.')
+    }
+    if (hasNoAdministrators({ requirements: setup.adminRequirements ?? [] })) {
+        flag('missing', ['adminRequirements'], 'Velg hvem som kan administrere arrangementet.')
+    }
+    if (variants.some(variant => variant.takesPayment) && typeof setup.ledgerAccountSelection !== 'number') {
+        flag('missing', ['ledgerAccountSelection'], 'Arrangementet tar betaling, men er ikke knyttet til en konto.')
+    }
+
+    variants.forEach((variant, index) => {
+        const name = variants.length > 1 ? `${variant.name}: ` : ''
+        if (!variant.registrationStart || !variant.registrationEnd) {
+            const unset = variant.registrationStart ? 'registrationEnd' : 'registrationStart'
+            flag('missing', ['variants', index, unset], `${name}Påmeldingsperioden må settes.`)
+        } else if (variant.registrationStart >= variant.registrationEnd) {
+            flag('missing', ['variants', index, 'registrationEnd'], `${name}Påmeldingen slutter før den starter.`)
+        } else if (eventStart && variant.registrationEnd > eventStart) {
+            flag('warning', ['variants', index, 'registrationEnd'],
+                `${name}Påmeldingen slutter etter at arrangementet har startet.`)
+        }
+        if (variant.quotas.every(quota => !quota.places)) {
+            flag('warning', ['variants', index, 'quotas', 0, 'places'], `${name}Ingen plasser er satt.`)
+        }
+        if (!variant.takesPayment) return
+        if (!variant.price) flag('missing', ['variants', index, 'price'], `${name}Prisen mangler.`)
+        if (!variant.paymentStart || !variant.paymentEnd) {
+            const unset = variant.paymentStart ? 'paymentEnd' : 'paymentStart'
+            flag('missing', ['variants', index, unset], `${name}Betalingsperioden må settes.`)
+        } else if (variant.paymentStart >= variant.paymentEnd) {
+            flag('missing', ['variants', index, 'paymentEnd'], `${name}Betalingen slutter før den starter.`)
+        } else if (variant.registrationEnd && variant.paymentEnd < variant.registrationEnd) {
+            flag('warning', ['variants', index, 'paymentEnd'], `${name}Betalingsfristen er før påmeldingen stenger.`)
+        }
+    })
+})
+
+/**
+ * What the soft check of publishing an event reads of it, as the form on its page holds it, and the
+ * account as a save would leave it.
+ */
+export type EventSetupChecked = {
+    location?: string | null,
+    eventStart?: Date,
+    eventEnd?: Date,
+    canBeViewedBy?: EventCanView,
+    ledgerAccountSelection?: number | null,
+    variants?: VariantSetupChecked[],
+    adminRequirements?: VisibilityRequirement[],
+}
+
+/**
+ * A new event is given a start and an end at the same instant, since the database requires both.
+ * Until they are set apart it has no time.
+ */
+export function hasNoTime(event: { eventStart: Date, eventEnd: Date }) {
+    return event.eventStart.getTime() === event.eventEnd.getTime()
+}
+
+/** A variant as the checks read it. A date the form has emptied is null or no instant, and the price is in kroner. */
+type VariantSetupChecked = {
+    name: string,
+    registrationStart?: Date | null,
+    registrationEnd?: Date | null,
+    takesPayment?: boolean,
+    price?: number | null,
+    paymentStart?: Date | null,
+    paymentEnd?: Date | null,
+    quotas: { places?: number | null }[],
+}
