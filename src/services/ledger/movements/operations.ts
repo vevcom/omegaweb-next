@@ -67,7 +67,7 @@ export const ledgerMovementOperations = {
                 return { transaction, payment }
             })
 
-            // Returns the live clientSecret for LedgerTransactionModal. If starting the payment
+            // Returns the live clientSecret for the deposit's card payment. If starting the payment
             // fails, initiate cancels the deposit.
             const resolvedPayment = await ledgerTransactionOperations.initiate({
                 params: { id: created.transaction.id, paidById: params.paidById },
