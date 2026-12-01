@@ -1,7 +1,6 @@
 import type { SearchCategory } from './constants'
 import type { z } from 'zod'
-import type { searchSchemas } from './schemas'
-import type { Action } from '@/services/actionTypes'
+import type { categorySearchContract } from './contract'
 import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -27,7 +26,7 @@ export type SearchSection = {
 
 /** The `search` operation of a category, as `implementSearchOperation` shapes it. */
 export type SearchProvider = (
-    args: { params: z.input<typeof searchSchemas.params.search> }
+    args: { params: z.input<typeof categorySearchContract.search.params> }
 ) => Promise<SearchReturn<unknown>>
 
 /**
@@ -37,6 +36,3 @@ export type SearchProvider = (
 export type SearchAllFields = {
     providers: Partial<Record<SearchCategory, SearchProvider>>,
 }
-
-/** A site's `searchAll` action, which the global search takes whichever site it is on. */
-export type SearchAllAction = Action<SearchSection[], undefined, typeof searchSchemas.params.searchAll, undefined>

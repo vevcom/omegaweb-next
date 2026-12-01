@@ -1,10 +1,10 @@
 'use client'
 import { defineGlobalSearch } from '@/components/GlobalSearch/GlobalSearch'
-import { omegawebSearchAllAction } from '@/services/omegawebSearch/actions'
+import { omegawebSearchCapabilities } from '@/capabilities/omegawebSearch/capabilities'
 
 /** The global search of Omega's site, on its own `searchAll`, which spans every category. */
 const omegaGlobalSearch = defineGlobalSearch({
-    action: omegawebSearchAllAction,
+    capability: omegawebSearchCapabilities.searchAll,
     placeholder: 'Søk etter brukere, arrangementer, komitéer, nyheter og sider...',
 })
 

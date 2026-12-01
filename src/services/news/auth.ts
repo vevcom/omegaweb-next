@@ -45,5 +45,4 @@ export const newsAuth = {
         isPublished(false).allOf(adminLevel),
     ),
     readCurrent: visibleNews,
-    search: visibleNews,
 } as const
