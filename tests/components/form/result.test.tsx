@@ -43,13 +43,3 @@ describe('what a submitter\'s action gave, shown by its result', () => {
         )).toThrow('is read outside that form')
     })
 })
-
-test('the hook, kept for the sign-in after a chosen password, reads the same: nothing before any submit', () => {
-    const { CreateSubmitter, HookReader } = fixtures
-    const rendered = renderToStaticMarkup(
-        <CreateSubmitter>
-            <HookReader />
-        </CreateSubmitter>
-    )
-    expect(rendered).toContain('nothing yet')
-})

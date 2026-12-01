@@ -2,7 +2,6 @@
 import { Form } from '@/components/Form/Declared/Form'
 import useDomainContext from '@/hooks/useDomainContext'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
-import { useEffect, useRef } from 'react'
 import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { AccountFlowRule, VerifiedAccount } from '@/services/accountFlows/contract'
 import type { AppHref } from '@/lib/sites/href'
@@ -21,8 +20,7 @@ export const {
 export const {
     Submitter: ResetPasswordSubSubmitter,
     Field: ResetPasswordField,
-    Values: ChosenValues,
-    useResult: useChosen,
+    Step: ResetPasswordStep,
 } = Form.SubSubmitter({
     subContract: accountFlowsContract.resetPassword,
     navigateOnSuccess: (saved, after: AppHref | null) => after,
@@ -76,13 +74,10 @@ export function implementAccountFlowComponents<Mount extends object = object>({
             >
                 <ResetPasswordField kind="password" name="password" label="Passord" />
                 <ResetPasswordField kind="password" name="confirmPassword" label="Bekreft passord" />
-                {'signIn' in afterPasswordChosen && <ChosenValues of={['password']} saved>
-                    {([password]) => <SignInWhenChosen
-                        email={props.email}
-                        password={password}
-                        signingIn={afterPasswordChosen}
-                    />}
-                </ChosenValues>}
+                {'signIn' in afterPasswordChosen && <SignInWhenChosen
+                    email={props.email}
+                    signingIn={afterPasswordChosen}
+                />}
             </ResetPasswordSubSubmitter>
         </ResetPasswordSubmitter>
     }
@@ -132,25 +127,20 @@ type SignInAfterPasswordChosen = {
     signInFailed: AppHref,
 }
 
-/** Once the password is saved, signs in with the link's email and the password saved, and loads where that leads. */
-function SignInWhenChosen({ email, password, signingIn }: {
+/**
+ * Once the password is saved, signs in with the link's email and the password saved, and loads where that
+ * leads. It never refuses, since the password is saved by then.
+ */
+function SignInWhenChosen({ email, signingIn }: {
     email: string | null,
-    password: string | undefined,
     signingIn: SignInAfterPasswordChosen,
 }) {
-    const chosen = useChosen()
     const domainContext = useDomainContext()
-    const signedInAfter = useRef<typeof chosen>(undefined)
-
-    useEffect(() => {
-        if (chosen === undefined || signedInAfter.current === chosen) return
-        signedInAfter.current = chosen
-        void (async () => {
-            const signedIn = email !== null && typeof password === 'string' && await signingIn.signIn(email, password)
+    return <ResetPasswordStep
+        afterSave={async (account, { password }) => {
+            const signedIn = email !== null && await signingIn.signIn(email, password)
             // A full load, so every server component renders with the new session.
             window.location.href = domainContext.resolveHref(signedIn ? signingIn.signedIn : signingIn.signInFailed)
-        })()
-    }, [chosen, password, email, signingIn, domainContext])
-
-    return null
+        }}
+    />
 }

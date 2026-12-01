@@ -51,10 +51,10 @@ const AUTOSAVE_DELAY = 1000
  * that is where the schema of the capability can be imported, and gives an object of the submitter,
  * `Submitter`, its field, `Field`, what it shows by the value of a field, `Show`, its list, `List`,
  * what renders by some of its values, `Values`, what renders by what its action gave for the last
- * submit that succeeded, typed by the action, `Result`, the hook that reads it, `useResult`, and what
- * the submitter runs and awaits around its save, `Step`. The submitter is rendered around the
- * fields: it holds the values, checks them with the schema of the capability and submits them to
- * its action. It renders nothing for a user who may not submit.
+ * submit that succeeded, typed by the action, `Result`, and what the submitter runs and awaits
+ * around its save, `Step`. The submitter is rendered around the fields: it holds the values, checks
+ * them with the schema of the capability and submits them to its action. It renders nothing for a
+ * user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
  * it, the submitter is a button that calls the action. With `autosave` it has no button, saves
  * itself and renders no `<form>`, so it may hold other submitters, which one with a button may not.
@@ -157,7 +157,6 @@ export function makeForm<
         List: makeList(OwnStoreContext),
         Values,
         Result,
-        useResult,
         Step,
     }
 
@@ -348,13 +347,9 @@ export function makeForm<
     }
 
     function Result({ children }: { children: (result: Result | undefined) => ReactNode }) {
-        return children(useResult())
-    }
-
-    function useResult(): Result | undefined {
         const shown = useContext(OwnResultContext)
         if (!shown) throw new Error('What a form\'s action gave is read outside that form.')
-        return shown.result
+        return children(shown.result)
     }
 
     function Step(props: StepProps<Data, Result>) {
@@ -462,9 +457,6 @@ type Steps<Data, Result> = Set<MountedStep<Data, Result>>
 
 type MountedStep<Data, Result> = { current: StepProps<Data, Result> }
 
-/** Reads what the action gave for the last submit of its form that succeeded, undefined before one has. */
-export type UseResultOf<Result> = () => Result | undefined
-
 /** What `Form.Submitter` and `Form.SubSubmitter` give beside the submitter, each named by whoever takes it. */
 export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
     Field: FieldOf<Data, Specs>,
@@ -472,7 +464,6 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
     List: ListOf<Data>,
     Values: ValuesOf<Data>,
     Result: ResultShownOf<Result>,
-    useResult: UseResultOf<Result>,
     Step: StepOf<Data, Result>,
 }
 

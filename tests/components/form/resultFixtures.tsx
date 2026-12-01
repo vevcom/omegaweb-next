@@ -19,15 +19,10 @@ const capabilities = defineCapabilities(contract, {
 export const {
     Submitter: CreateSubmitter,
     Result: CreateResult,
-    useResult: useCreateResult,
     Step: CreateStep,
 } = Form.Submitter({ capability: capabilities.create })
 export const { Submitter: RenameSubmitter } = Form.Submitter({ capability: capabilities.rename })
 
 export function ResultReader() {
     return <CreateResult>{created => <p>{created === undefined ? 'nothing yet' : created.key}</p>}</CreateResult>
-}
-
-export function HookReader() {
-    return <p>{useCreateResult() === undefined ? 'nothing yet' : 'something'}</p>
 }

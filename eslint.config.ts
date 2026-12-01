@@ -135,7 +135,7 @@ const restrictedSyntax = [
             + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
             + " > VariableDeclarator[id.type='ObjectPattern']"
             + ':not(:has(> ObjectPattern.id:has(> :matches(RestElement, '
-            + 'Property[value.name=/^(Submitter|Field|Show|List|Values|Result|useResult|Step)$/], '
+            + 'Property[value.name=/^(Submitter|Field|Show|List|Values|Result|Step)$/], '
             + "Property[value.type!='Identifier']))))"
             + ' > CallExpression.init)',
         message: 'Bind a submitter, its field and its shown part as named exports of their own, each under a '
