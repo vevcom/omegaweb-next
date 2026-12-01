@@ -2,6 +2,7 @@ import LedgerAccountGroupList from './LedgerAccountGroupList'
 import AddGroupToLedgerAccount from './AddGroupToLedgerAccount'
 import Card from '@/components/UI/Card'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { withPageSession } from '@/app/ServerPage'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
@@ -13,7 +14,9 @@ type Props = {
 }
 
 export default async function LedgerAccountGroupsCard({ ledgerAccountId, groupIds, capabilities }: Props) {
-    const allGroups = flattenExpandedGroups(await withPageSession(() => readExpandedOfAllTypes({})))
+    const allGroups = flattenExpandedGroups(await withPageSession(session => (
+        readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+    )))
     const currentGroups = allGroups.filter(group => groupIds.includes(group.id))
     const availableGroups = allGroups.filter(group => !groupIds.includes(group.id))
 

@@ -25,6 +25,7 @@ const daysAgo = (days: number) => new Date(Date.now() - days * DAY)
 
 const createPastEvent = async (name: string, eventStart: Date) => {
     const event = await eventOperations.create({
+        params: {},
         data: { name, hostedByCommitteeId: committeeId },
         session: creator,
     })

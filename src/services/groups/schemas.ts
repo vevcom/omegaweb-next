@@ -1,4 +1,5 @@
 import { Zpn } from '@/lib/fields/zpn'
+import { GroupType } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 import { zfd } from 'zod-form-data'
 import type { MembershipSelectorType } from './types'
@@ -50,6 +51,7 @@ const paramsFieldSchemas = z.object({
         groupId: z.number(),
         admin: z.boolean(),
     })),
+    groupTypes: z.array(z.nativeEnum(GroupType)),
 })
 
 const group = paramsFieldSchemas.pick({
@@ -98,6 +100,7 @@ export const groupSchemas = {
         }),
     },
     params: {
+        readExpandedOfAllTypes: paramsFieldSchemas.pick({ groupTypes: true }),
         readMembershipsOfUserOfType: user,
         readMembers: paramsFieldSchemas.pick({
             groupId: true,

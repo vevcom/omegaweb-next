@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { articleSectionOperations } from './operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsImageOperations } from '@/cms/images/operations'
+import { cmsImageAuth } from '@/cms/images/auth'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import type { articleSectionSchemas } from './schemas'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
@@ -115,7 +116,13 @@ export function implementUpdateArticleSectionOperations<
         }),
         cmsImage: cmsImageOperations.update.implement({
             implementationParamsSchema,
-            authorizer,
+            authorizer: async (args) => cmsImageAuth.update(
+                await authorizer(args),
+                await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+                    prisma: args.prisma,
+                    params: { imageId: args.data.imageId },
+                }),
+            ),
             beforeRun,
             ownershipCheck: async (args) => {
                 const { cmsImageIds } = await getOwnedIds(args)

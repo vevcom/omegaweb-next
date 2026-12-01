@@ -28,6 +28,7 @@ beforeAll(async () => {
 })
 
 const createDraft = (name: string) => eventOperations.create({
+    params: {},
     data: { name, hostedByCommitteeId: committeeId },
     session: creator,
 })
@@ -70,7 +71,7 @@ describe('creating an event from a name', () => {
         formData.append('name', 'Fra skjemaet')
         formData.append('hostedByCommitteeId', String(committeeId))
 
-        await expect(eventOperations.create({ data: formData, session: creator }))
+        await expect(eventOperations.create({ params: {}, data: formData, session: creator }))
             .resolves.toMatchObject({ name: 'Fra skjemaet', hostedByCommitteeId: committeeId, waitingList: false })
     })
 
@@ -81,7 +82,7 @@ describe('creating an event from a name', () => {
     })
 
     test('is refused with no user or host to administrate it', async () => {
-        await expect(eventOperations.create({ data: { name: 'Ingen admin' }, session: creator }))
+        await expect(eventOperations.create({ params: {}, data: { name: 'Ingen admin' }, session: creator }))
             .rejects.toThrow(Smorekopp)
     })
 })
@@ -99,9 +100,24 @@ describe('a draft with no host', () => {
             bypassAuth: true,
         })
         const session = Session.fromJsObject({ user, permissions: ['EVENT_CREATE'], memberships: [] })
-        const event = await eventOperations.create({ data: { name: 'Uten vert' }, session })
-        return { event, session }
+        const event = await eventOperations.create({
+            params: { createdById: user.id },
+            data: { name: 'Uten vert' },
+            session,
+        })
+        return { event, session, user }
     }
+
+    test('cannot name someone else as its creator', async () => {
+        const { session } = await createByUser('draftimpostor')
+        const { user: victim } = await createByUser('draftvictim')
+
+        await expect(eventOperations.create({
+            params: { createdById: victim.id },
+            data: { name: 'I andres navn' },
+            session,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
 
     test('is its creator\'s alone', async () => {
         const { event, session } = await createByUser('draftcreator')

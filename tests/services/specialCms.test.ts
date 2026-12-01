@@ -5,6 +5,7 @@ import { reportOperations } from '@/services/report/operations'
 import { newStudentOperations } from '@/services/newStudent/operations'
 import { editorContentToMarkdown } from '@/lib/markdown/editorMarkdown'
 import { paragraphMarkdownLimits } from '@/services/cms/paragraphs/constants'
+import { createImageInCollectionAdministratedBy } from 'tests/imageCollections'
 import { describe, expect, test } from '@jest/globals'
 import type { JSONContent } from '@tiptap/react'
 
@@ -213,6 +214,25 @@ describe('special cms parts of an owner', () => {
             data: { text: 'taken over' },
             session: admin,
         })).rejects.toMatchObject({ errorCode: 'DISSALLOWED' })
+    })
+
+    test('an image is linked in only by someone who administrates its collection', async () => {
+        const cmsImage = await frontpageOperations.cmsImages.read({ params: { special: 'FRONTPAGE_4' }, session: visitor })
+        const imageId = await createImageInCollectionAdministratedBy('forside-samling')
+        const linkImage = (session: typeof admin) => frontpageOperations.cmsImages.update({
+            params: { cmsImageId: cmsImage.id },
+            data: { imageId },
+            session,
+        })
+
+        await expect(linkImage(admin))
+            .rejects.toMatchObject({ errors: [{ message: 'Du kan bare bruke bilder fra samlinger du administrerer' }] })
+        const imageAdmin = Session.fromJsObject({
+            user: null,
+            permissions: ['FRONTPAGE_ADMIN', 'IMAGE_ADMIN'],
+            memberships: [],
+        })
+        await expect(linkImage(imageAdmin)).resolves.toMatchObject({ imageId })
     })
 })
 

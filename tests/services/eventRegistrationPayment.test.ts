@@ -85,6 +85,7 @@ async function createPaidEvent({ ledgerAccountId }: { ledgerAccountId?: number }
         paymentEnd: new Date(now.getTime() + 24 * HOUR),
     }
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Betalt testarrangement',
             location: 'Lophtet',
@@ -170,7 +171,7 @@ describe('paying for an event', () => {
         })
 
         await expect(eventRegistrationOperations.createPayment({
-            params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
             session: payerSessionOf(payer),
         })).rejects.toThrow(new Smorekopp('SERVER ERROR'))
     })
@@ -198,7 +199,7 @@ describe('paying for an event', () => {
         const committeeBalanceBefore = await balanceOf(committeeAccountId)
 
         const { payment } = await eventRegistrationOperations.createPayment({
-            params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
             session: payerSessionOf(payer),
         })
 
@@ -230,7 +231,7 @@ describe('paying for an event', () => {
         }
 
         const pay = (payer: UserFiltered, eventId: number) => eventRegistrationOperations.createPayment({
-            params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
             session: payerSessionOf(payer),
         })
         const deadlineOf = async (payer: UserFiltered, eventId: number) => (await eventRegistrationOperations.readOfUser({
@@ -418,7 +419,7 @@ describe('paying for an event', () => {
                 data: { paymentEnd: new Date(Date.now() + HOUR) },
             })
             await eventRegistrationOperations.createPayment({
-                params: { userId: seated.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                params: { userId: seated.id, paidById: seated.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
                 session: payerSessionOf(seated),
             })
             await prisma.eventVariant.updateMany({
@@ -519,7 +520,7 @@ describe('paying for an event', () => {
             const { payer, eventId, registration } = await createRegistered('eventpayraceunregister')
             const account = await ledgerAccountOperations.read({ params: { userId: payer.id }, bypassAuth: true })
             await eventRegistrationOperations.createPayment({
-                params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
                 session: payerSessionOf(payer),
             })
             const where = { eventRegistrationId: registration.id }
@@ -545,7 +546,7 @@ describe('paying for an event', () => {
             await expect(whileLocked(
                 registration.id,
                 () => eventRegistrationOperations.createPayment({
-                    params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                    params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
                     session: payerSessionOf(payer),
                 }),
                 tx => tx.eventRegistration.update({

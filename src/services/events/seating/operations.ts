@@ -44,14 +44,17 @@ export const eventSeatingOperations = {
     readOwn: defineOperation({
         paramsSchema: eventSeatingSchemas.params.readOwn,
         authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.readOwn.data(await readEventAccess(prisma, params.id))
+            eventSeatingAuth.readOwn.data({
+                ...await readEventAccess(prisma, params.id),
+                userId: params.userId,
+            })
         ),
-        operation: async ({ prisma, params, session }): Promise<OwnSeating | null> => {
+        operation: async ({ prisma, params }): Promise<OwnSeating | null> => {
             const { wishesEnd, publishedAt } = await readSeating(prisma, params.id)
             if (!wishesEnd && !publishedAt) return null
 
             const registrations = await readSeatedRegistrations(prisma, params.id)
-            const own = registrations.find(registration => registration.userId === session.user?.id)
+            const own = registrations.find(registration => registration.userId === params.userId)
             if (!own) return null
 
             const plan = planOf(await readTables(prisma, params.id), registrations)
@@ -75,17 +78,20 @@ export const eventSeatingOperations = {
         paramsSchema: eventSeatingSchemas.params.updateWishes,
         dataSchema: eventSeatingSchemas.data.updateWishes,
         authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.updateWishes.data(await readEventAccess(prisma, params.id))
+            eventSeatingAuth.updateWishes.data({
+                ...await readEventAccess(prisma, params.id),
+                userId: params.userId,
+            })
         ),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data, session }) => {
+        operation: async ({ prisma, params, data }) => {
             const { wishesEnd } = await readSeating(prisma, params.id)
             if (!wishesEnd || wishesEnd < new Date()) {
                 throw new ServiceError('BAD PARAMETERS', 'Fristen for å sende ønsker er ute')
             }
 
             const registrations = await readSeatedRegistrations(prisma, params.id)
-            const own = registrations.find(registration => registration.userId === session.user?.id)
+            const own = registrations.find(registration => registration.userId === params.userId)
             if (!own) throw new ServiceError('BAD PARAMETERS', 'Bare de med plass på arrangementet kan sende ønsker')
 
             const options = registrations.filter(registration => registration.id !== own.id).map(({ id }) => id)

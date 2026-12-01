@@ -409,6 +409,7 @@ export const cabinBookingOperations = {
             return cabinBookingAuth.createPayment.data({
                 booking: booking ?? { userId: null, secret: '' },
                 providedSecret: params.secret,
+                callerId: params.paidById,
             })
         },
         transaction: 'OPENS',
@@ -507,7 +508,7 @@ export const cabinBookingOperations = {
             // initiate cancels the attempt, so the booking can be paid for again.
             return {
                 payment: await ledgerTransactionOperations.initiate({
-                    params: { id: transaction.id },
+                    params: { id: transaction.id, paidById: params.paidById },
                     bypassAuth: true,
                 }),
             }

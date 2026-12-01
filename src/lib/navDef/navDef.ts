@@ -11,11 +11,13 @@ export type NavAuthorizer = Authorizer<UserRequiredOutOpt, object | undefined>
 
 /**
  * What an item builds its authorizers with: the database, for a rule that needs data from it, such
- * as the owner matrices of every mailing list. The same as an operation's authorizer gets, so an
- * item supplies a rule its data the way the operation of the page does.
+ * as the owner matrices of every mailing list, and the session, for a rule that is told who calls,
+ * such as `Require.callerId()`. An item supplies a rule its data the way the operation of the page
+ * and its caller do.
  */
 export type NavAuthorizerContext = {
     prisma: PrismaPossibleTransaction<false>,
+    session: SessionMaybeUser,
 }
 
 export type NavItem = {
@@ -56,17 +58,15 @@ export type AppNavLink = NavLink<NavItem & { href: AppHref }>
 export function defineNavDef<const Item extends NavItem>(items: readonly Item[]) {
     type Key = Item['key']
 
-    const context: NavAuthorizerContext = { prisma }
-
-    async function authorizers({ except }: { except?: Key } = {}): Promise<NavAuthorizer[]> {
+    async function authorizers(session: SessionMaybeUser, { except }: { except?: Key } = {}): Promise<NavAuthorizer[]> {
         const ofItems = await Promise.all(items
             .filter(item => item.key !== except)
-            .map(async item => item.authorizers(context)))
+            .map(async item => item.authorizers({ prisma, session })))
         return ofItems.flat()
     }
 
     async function opens(item: Item, session: SessionMaybeUser): Promise<boolean> {
-        const itemAuthorizers = await item.authorizers(context)
+        const itemAuthorizers = await item.authorizers({ prisma, session })
         return itemAuthorizers.some(authorizer => authorizer.auth(session).authorized)
     }
 
@@ -107,12 +107,12 @@ export function defineNavDef<const Item extends NavItem>(items: readonly Item[])
          * @throws A service error when the session passes none of them.
          */
         async authorize(key: Key, session: SessionMaybeUser): Promise<void> {
-            requireAny(await itemOf(key).authorizers(context), session)
+            requireAny(await itemOf(key).authorizers({ prisma, session }), session)
         },
 
         /** Guards a page that anyone with any item of the nav to open may see. */
         async authorizeAny(session: SessionMaybeUser): Promise<void> {
-            requireAny(await authorizers(), session)
+            requireAny(await authorizers(session), session)
         },
     }
 }

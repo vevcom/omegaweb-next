@@ -48,14 +48,14 @@ export function eventsPage(config: EventPagesConfig) {
 
             return { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId }
         },
-        capabilities: () => ({
+        capabilities: (data, session) => ({
             canUpdateTags: eventTagAuth.update,
             canCreateTags: eventTagAuth.create,
             canDestroyTags: eventTagAuth.destroy,
-            canCreate: eventAuth.create,
+            canCreate: eventAuth.create.data({ callerId: session.user?.id }),
         }),
         metadata: () => ({ title: config.titles.current }),
-        render: ({ data, capabilities }) => {
+        render: ({ data, capabilities, session }) => {
             const { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId } = data
             const pickedTags = eventTags.filter(tag => pickedTagNames?.includes(tag.name))
             const noEvents = search ? (
@@ -104,6 +104,7 @@ export function eventsPage(config: EventPagesConfig) {
                                     <div className="min-w-[50vw] grid place-content-center">
                                         <CreateEventForm
                                             config={config}
+                                            creatorId={session.user?.id ?? null}
                                             eventTags={eventTags}
                                             committees={committees}
                                             defaultHostCommitteeId={defaultHostCommitteeId}
