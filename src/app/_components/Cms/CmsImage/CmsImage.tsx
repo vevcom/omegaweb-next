@@ -9,7 +9,8 @@ import type React from 'react'
 
 export type PropTypes = Omit<ImagePropTypes, 'className' | 'image' | 'children'> & {
     cmsImage: ExpandedCmsImage,
-    updateCmsImageAction: UpdateCmsImageAction,
+    /** The owner's action, for an owner not in the contract form. Left out, an owner's submitter around the image saves. */
+    updateCmsImageAction?: UpdateCmsImageAction,
     capabilities: Capabilities<'canEdit'>
     children?: React.ReactNode
     className?: string

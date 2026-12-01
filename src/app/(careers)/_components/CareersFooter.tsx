@@ -1,12 +1,10 @@
 import CareersWordmark from './CareersWordmark'
+import { CareersFrontpageLinkSubmitter } from './careersFrontpageCmsSubmitters'
 import { careerLinks } from '@/app/(careers)/links'
 import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
-import {
-    updateCareersFrontpageSpecialCmsLinkAction,
-} from '@/services/careers/frontpage/actions'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -59,17 +57,18 @@ export default function CareersFooter({ capabilities, showOmegaLink, showCompany
                 </div>
                 <div>
                     <h3 className={headingClassName}>Kontakt</h3>
-                    <SpecialCmsLink
-                        special="CAREER_CONTACT"
-                        className={`
-                            ${cmsLinkTextClassName}
-                            [&>a]:text-white/80 [&>a]:text-m [&>a]:font-normal
-                            [&>a:hover]:text-white
-                        `}
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
-                        readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
-                        updateCmsLinkAction={updateCareersFrontpageSpecialCmsLinkAction}
-                    />
+                    <CareersFrontpageLinkSubmitter>
+                        <SpecialCmsLink
+                            special="CAREER_CONTACT"
+                            className={`
+                                ${cmsLinkTextClassName}
+                                [&>a]:text-white/80 [&>a]:text-m [&>a]:font-normal
+                                [&>a:hover]:text-white
+                            `}
+                            capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
+                            readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
+                        />
+                    </CareersFrontpageLinkSubmitter>
                 </div>
                 <div>
                     <h3 className={headingClassName}>Adresse</h3>

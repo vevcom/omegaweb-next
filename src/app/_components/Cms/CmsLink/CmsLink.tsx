@@ -13,7 +13,8 @@ export type PropTypes = {
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
     disabled?: boolean
-    updateCmsLinkAction: UpdateCmsLinkAction
+    /** The owner's action, for an owner not in the contract form. Left out, an owner's submitter around the link saves. */
+    updateCmsLinkAction?: UpdateCmsLinkAction
     capabilities: Capabilities<'canEdit'>
 }
 

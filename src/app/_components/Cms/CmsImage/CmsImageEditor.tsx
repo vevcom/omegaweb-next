@@ -33,7 +33,7 @@ type PropTypes = {
     cmsImage: CmsImage & {
         image: ExpandedImage | null
     },
-    updateCmsImageAction: UpdateCmsImageAction
+    updateCmsImageAction?: UpdateCmsImageAction
     capabilities: CapabilitiesJsObject<'canEdit'>
 }
 

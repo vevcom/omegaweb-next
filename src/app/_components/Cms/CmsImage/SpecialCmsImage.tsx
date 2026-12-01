@@ -4,13 +4,14 @@ import type { SpecialCmsImage as SpecialCmsImageT } from '@/prisma-generated-pn-
 import type { PropTypes as CmsImageProps } from './CmsImage'
 import type { ReadSpecialCmsImage } from '@/cms/images/types'
 
-export type PropTypes = Omit<CmsImageProps, 'cmsImage'> & {
+export type PropTypes = Omit<CmsImageProps, 'cmsImage' | 'updateCmsImageAction'> & {
     special: SpecialCmsImageT,
     readSpecialCmsImage: ReadSpecialCmsImage
 }
 
 /**
- * Reads a special cms image and renders it with the standard CmsImage. A server component.
+ * Reads a special cms image and renders it with the standard CmsImage. A server component,
+ * placed inside the owner's submitter, which saves its editor.
  * @param special - the special cms image to read
  * @param readSpecialCmsImage - the read operation of the service that owns the cms image
  */

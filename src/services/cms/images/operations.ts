@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { cmsImageContract } from './contract'
 import { cmsImageSchemas } from './schemas'
 import { cmsImageIncluder } from './constants'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -41,9 +42,8 @@ export const cmsImageOperations = {
     create,
     createSpecial,
 
-    readSpecial: defineSubOperation({
-        paramsSchema: () => cmsImageSchemas.params.readSpecial,
-        operation: () => async ({ prisma, params }) => {
+    readSpecial: defineSubOperation(cmsImageContract.read, {
+        operation: async ({ prisma, params }) => {
             const image = await prisma.cmsImage.findUnique({
                 where: {
                     special: params.special
@@ -53,13 +53,11 @@ export const cmsImageOperations = {
             if (image) return image
             logger.error(`Could not find special cms image with special ${params.special} - creating it!`)
             return createSpecial.internalCall({ params: { special: params.special } })
-        }
+        },
     }),
 
-    update: defineSubOperation({
-        paramsSchema: () => cmsImageSchemas.params.update,
-        dataSchema: () => cmsImageSchemas.data.update,
-        operation: () => async ({ prisma, params, data: { imageId, ...data } }) => (
+    update: defineSubOperation(cmsImageContract.update, {
+        operation: async ({ prisma, params, data: { imageId, ...data } }) => (
             prisma.cmsImage.update({
                 where: {
                     id: params.cmsImageId,

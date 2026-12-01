@@ -2,8 +2,7 @@ import LoggedInLandingPage from './LoggedIn'
 import LoggedOutLandingPage from './LoggedOut'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { frontpageAuth } from '@/services/frontpage/auth'
-import { Require } from '@/auth/authorizer/Require'
+import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -13,10 +12,11 @@ const { page } = serverPage({
         frontpageVersion: QueryParams.frontpageVersion.decode(searchParams),
     }),
     capabilities: () => ({
-        canEditFrontpage: Require.anyOf(
-            frontpageAuth.cmsParagraphs.updateContent,
-            frontpageAuth.cmsImages.update,
-        ),
+        canEditFrontpageParagraphs: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
+        canEditFrontpageImages: {
+            capability: frontpageCapabilities.cmsImages.update,
+            authorizerData: { linkedImageCollection: null },
+        },
     }),
     render: ({ data: { frontpageVersion }, capabilities, session }) => {
         if (!session.user) {
@@ -39,7 +39,10 @@ const { page } = serverPage({
                 return (
                     <div className="relative">
                         {
-                            capabilities.canEditFrontpage.authorized && (
+                            (
+                                capabilities.canEditFrontpageParagraphs.authorized
+                                || capabilities.canEditFrontpageImages.authorized
+                            ) && (
                                 <ButtonLink color="neutral" className="absolute top-2 right-2 z-2"
                                     href={appHref(`/?${QueryParams.frontpageVersion.encodeUrl('logged-out')}`)}
                                 >

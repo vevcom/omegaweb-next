@@ -1,4 +1,5 @@
 'use client'
+import { LinkField, LinkSubSubmitter } from './linkSubSubmitter'
 import TextInput from '@/components/UI/TextInput'
 import EditOverlay from '@/cms/EditOverlay'
 import useEditMode from '@/hooks/useEditMode'
@@ -12,7 +13,7 @@ import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     cmsLink: CmsLink
-    updateCmsLinkAction: UpdateCmsLinkAction
+    updateCmsLinkAction?: UpdateCmsLinkAction
     capabilities: CapabilitiesJsObject<'canEdit'>
 }
 
@@ -28,19 +29,31 @@ export default function CmsLinkEditor({ cmsLink, updateCmsLinkAction, capabiliti
             showButtonContent={
                 <EditOverlay />
             }>
-            <Form
-                action={
-                    configureAction(
-                        updateCmsLinkAction,
-                        { params: { linkId: cmsLink.id } }
-                    )
-                }
-                submitText="Endre lenke"
-                successCallback={refresh}
-            >
-                <TextInput defaultValue={cmsLink.text} name="text" label="Tekst" />
-                <TextInput defaultValue={cmsLink.url} name="url" label="URL" />
-            </Form>
+            {updateCmsLinkAction ? (
+                <Form
+                    action={
+                        configureAction(
+                            updateCmsLinkAction,
+                            { params: { linkId: cmsLink.id } }
+                        )
+                    }
+                    submitText="Endre lenke"
+                    successCallback={refresh}
+                >
+                    <TextInput defaultValue={cmsLink.text} name="text" label="Tekst" />
+                    <TextInput defaultValue={cmsLink.url} name="url" label="URL" />
+                </Form>
+            ) : (
+                <LinkSubSubmitter
+                    params={{ linkId: cmsLink.id }}
+                    defaultValues={{ text: cmsLink.text, url: cmsLink.url }}
+                    submitText="Endre lenke"
+                    refreshOnSuccess
+                >
+                    <LinkField kind="string" name="text" label="Tekst" />
+                    <LinkField kind="string" name="url" label="URL" />
+                </LinkSubSubmitter>
+            )}
         </PopUp>
 
     )

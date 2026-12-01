@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { cmsLinkContract } from './contract'
 import { cmsLinkSchemas } from './schemas'
 import { defineSubOperation } from '@/services/serviceOperation'
 import logger from '@/lib/logger'
@@ -45,28 +46,25 @@ export const cmsLinkOperations = {
         }
     }),
 
-    update: defineSubOperation({
-        paramsSchema: () => cmsLinkSchemas.params.update,
-        dataSchema: () => cmsLinkSchemas.data.update,
-        operation: () => ({ prisma, params, data }) =>
+    update: defineSubOperation(cmsLinkContract.update, {
+        operation: ({ prisma, params, data }) =>
             prisma.cmsLink.update({
                 where: {
                     id: params.linkId
                 },
                 data
-            })
+            }),
     }),
 
-    readSpecial: defineSubOperation({
-        paramsSchema: () => cmsLinkSchemas.params.readSpecial,
-        operation: () => async ({ prisma, params: { special } }) => {
+    readSpecial: defineSubOperation(cmsLinkContract.read, {
+        operation: async ({ prisma, params: { special } }) => {
             const cmsLink = await prisma.cmsLink.findUnique({
                 where: { special }
             })
             if (cmsLink) return cmsLink
             logger.error(`Could not find special cms link with special ${special} - creating it!`)
             return await createSpecial.internalCall({ params: { special } })
-        }
+        },
     }),
 
     /**
