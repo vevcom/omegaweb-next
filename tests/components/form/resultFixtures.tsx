@@ -20,6 +20,7 @@ export const {
     Submitter: CreateSubmitter,
     Result: CreateResult,
     useResult: useCreateResult,
+    Step: CreateStep,
 } = Form.Submitter({ capability: capabilities.create })
 export const { Submitter: RenameSubmitter } = Form.Submitter({ capability: capabilities.rename })
 

@@ -79,10 +79,14 @@ export function Refused() {
     })
 }
 
-export const { Submitter: CreateSubmitter, Result: CreateResult } = Form.Submitter({ capability: capabilities.create })
+export const {
+    Submitter: CreateSubmitter,
+    Result: CreateResult,
+    Step: CreateStep,
+} = Form.Submitter({ capability: capabilities.create })
 
 const noteContract = defineSubContract('actionTestNote', { update: { data: z.object({ text: z.string() }) } })
-export const { Submitter: NoteSubSubmitter, Result: NoteResult } = Form.SubSubmitter({
+export const { Submitter: NoteSubSubmitter, Result: NoteResult, Step: NoteStep } = Form.SubSubmitter({
     subContract: noteContract.update,
 })
 
@@ -106,5 +110,40 @@ export function ShownKey() {
                 return null
             }}
         </NoteResult>
+    </>
+}
+
+export function Steps() {
+    return <>
+        <CreateStep
+            beforeSave={sent => {
+                // What is sent, as the action's data takes it.
+                const name: string = sent.name
+                // @ts-expect-error A key the data lacks.
+                void sent.id
+                return name === '' ? 'Navnet er tomt' : undefined
+            }}
+            afterSave={(created, sent) => {
+                // What the action gave, which is there, since a step after the save runs once it has succeeded.
+                const key: string = created.key
+                // @ts-expect-error A key the action's result lacks.
+                void created.id
+                // @ts-expect-error The name sent is words, and no number.
+                const length: number = sent.name
+                return key === '' || length === 0 ? 'Nøkkelen er tom' : undefined
+            }}
+        />
+        {/* @ts-expect-error A step refuses with a message, and gives nothing else. */}
+        <CreateStep beforeSave={() => true} />
+        {/* @ts-expect-error A step before the save is given the values sent, and not what the action gave. */}
+        <CreateStep beforeSave={(created: { key: string }) => created.key} />
+        <NoteStep
+            afterSave={(note, sent) => {
+                // @ts-expect-error This entry does not say what its operation returns, so the step is given unknown.
+                void note.text
+                const text: string = sent.text
+                return text === '' ? 'Notatet er tomt' : undefined
+            }}
+        />
     </>
 }

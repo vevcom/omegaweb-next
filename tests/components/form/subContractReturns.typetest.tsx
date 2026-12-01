@@ -48,7 +48,11 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
 
 // The result under a sub-submitter is what its entry says.
 
-export const { Submitter: TagSubSubmitter, Result: TagResult } = Form.SubSubmitter({ subContract: tagContract.create })
+export const {
+    Submitter: TagSubSubmitter,
+    Result: TagResult,
+    Step: TagStep,
+} = Form.SubSubmitter({ subContract: tagContract.create })
 export const { Submitter: RenameTagSubSubmitter, Result: RenamedTagResult } = Form.SubSubmitter({
     subContract: tagContract.rename,
 })
@@ -81,4 +85,19 @@ export function ShownTag() {
             }}
         </RenamedTagResult>
     </>
+}
+
+export function TagSteps() {
+    return <TagStep
+        afterSave={async (created, sent) => {
+            const tag: { id: number, name: string } = created
+            // @ts-expect-error What the operation gives beyond what its entry says is not read.
+            void created.createdAt
+            // What was sent is what the entry's data takes.
+            const name: string = sent.name
+            // @ts-expect-error A key the entry's data lacks.
+            void sent.id
+            await Promise.resolve([tag, name])
+        }}
+    />
 }

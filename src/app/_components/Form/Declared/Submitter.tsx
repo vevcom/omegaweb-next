@@ -1,6 +1,6 @@
 'use client'
 import { checkValues, leftBySave } from './checkValues'
-import { makeField } from './Field'
+import { makeField, useOwnStore } from './Field'
 import { GENERAL_ERROR, createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
@@ -36,6 +36,7 @@ import type { CallableCapability, CapabilityInput, DecidedCapability } from '@/h
 import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
+import type { Awaitable } from '@/lib/awaitable'
 import type { Rule } from '@/services/serviceContract'
 import type { AnySoftCheck, SoftCheck } from '@/services/softCheck'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
@@ -50,9 +51,10 @@ const AUTOSAVE_DELAY = 1000
  * that is where the schema of the capability can be imported, and gives an object of the submitter,
  * `Submitter`, its field, `Field`, what it shows by the value of a field, `Show`, its list, `List`,
  * what renders by some of its values, `Values`, what renders by what its action gave for the last
- * submit that succeeded, typed by the action, `Result`, and the hook that reads it, `useResult`. The
- * submitter is rendered around the fields: it holds the values, checks them with the schema of the
- * capability and submits them to its action. It renders nothing for a user who may not submit.
+ * submit that succeeded, typed by the action, `Result`, the hook that reads it, `useResult`, and what
+ * the submitter runs and awaits around its save, `Step`. The submitter is rendered around the
+ * fields: it holds the values, checks them with the schema of the capability and submits them to
+ * its action. It renders nothing for a user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
  * it, the submitter is a button that calls the action. With `autosave` it has no button, saves
  * itself and renders no `<form>`, so it may hold other submitters, which one with a button may not.
@@ -66,7 +68,8 @@ const AUTOSAVE_DELAY = 1000
  * anew only the input of each uncontrolled kind and the rows of each list, so what else it holds,
  * such as the forms in the items of an order, keeps its state.
  *
- * The submitter takes no function as a prop. What happens after a save is one of its props.
+ * The submitter takes no function as a prop. What happens after a save is one of its props, and
+ * what none of them covers is a `Step`.
  */
 export function makeSubmitter<
     Params = never,
@@ -141,6 +144,7 @@ export function makeForm<
     // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
     const OwnResultContext = createContext<Kept<Result> | null>(null)
+    const OwnStepsContext = createContext<Steps<Data, Result> | null>(null)
     // A table left out is every kind, which is the default of `Specs`.
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
     // The store holds values by path, which the compiler cannot follow to the schema's input.
@@ -154,6 +158,7 @@ export function makeForm<
         Values,
         Result,
         useResult,
+        Step,
     }
 
     function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result>) {
@@ -202,6 +207,7 @@ export function makeForm<
             [store, disabled, submitColor, autosave],
         )
         const [kept, keep] = useState<Kept<Result>>({})
+        const [steps] = useState<Steps<Data, Result>>(() => new Set())
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
         const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
@@ -234,17 +240,10 @@ export function makeForm<
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
             if (disabled) return
-            const values = store.startSubmit()
-            if (values === undefined) return
+            const saved = await saveThroughSteps(store, steps, values => send(decided, values))
+            if (!saved) return
 
-            const result = await send(decided, values)
-            if (!result.success) {
-                store.refuse(issuesOf(result))
-                return
-            }
-
-            store.succeed()
-            keep({ result: result.data })
+            keep({ result: saved.result })
             const refreshIfAsked = () => {
                 if (!refreshOnSuccess) return
                 if (saveBar) startRefresh(refresh)
@@ -267,7 +266,7 @@ export function makeForm<
             }
             const { navigateWith } = props
             const navigateTo = navigateOnSuccess && navigateWith !== undefined
-                ? navigateOnSuccess(values, navigateWith, result.data)
+                ? navigateOnSuccess(saved.values, navigateWith, saved.result)
                 : null
             timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
             // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
@@ -293,7 +292,9 @@ export function makeForm<
         `
         const content = <>
             {title && <h2 className="text-base-content">{title}</h2>}
-            <OwnResultContext.Provider value={kept}>{children}</OwnResultContext.Provider>
+            <OwnResultContext.Provider value={kept}>
+                <OwnStepsContext.Provider value={autosave ? null : steps}>{children}</OwnStepsContext.Provider>
+            </OwnResultContext.Provider>
         </>
 
         // A form that saves itself has no button and nothing to submit, so it needs no <form> and may hold other forms.
@@ -355,6 +356,63 @@ export function makeForm<
         if (!shown) throw new Error('What a form\'s action gave is read outside that form.')
         return shown.result
     }
+
+    function Step(props: StepProps<Data, Result>) {
+        useOwnStore(OwnStoreContext, 'A step')
+        const steps = useContext(OwnStepsContext)
+        // Read when the step runs, so a step given new functions needs no memoising.
+        const latest = useRef(props)
+        useEffect(() => {
+            latest.current = props
+        })
+        useEffect(() => {
+            steps?.add(latest)
+            return () => {
+                steps?.delete(latest)
+            }
+        }, [steps])
+        if (!steps) throw new Error('A step is inside a form that saves itself, which runs none.')
+        return null
+    }
+}
+
+/**
+ * Submits the values once they pass the check, around the steps of the form: each `beforeSave`, the
+ * action and each `afterSave`, the steps in the order they were mounted and each awaited, and each
+ * given the values sent. A step that refuses stops the rest, and its message is the form's error,
+ * which after the save puts nothing back. The form counts as saved, and gives what was sent and what
+ * the action gave, only once every step has let it through. The submit is under way until then, so a
+ * second one sends nothing.
+ */
+export async function saveThroughSteps<Data extends FormValues, Result>(
+    store: FormStore,
+    steps: Steps<Data, Result>,
+    sendValues: (values: Data) => Promise<ActionReturn<Result>>,
+): Promise<{ values: Data, result: Result } | undefined> {
+    const submitted = store.startSubmit()
+    if (submitted === undefined) return undefined
+    const values = takenBySchema<Data>(submitted)
+    // A step mounted while the submit is under way runs from the next, so none runs half of one.
+    const ofThisSubmit = Array.from(steps)
+
+    const refusedBefore = await runSteps(ofThisSubmit, steps, step => step.beforeSave?.(values))
+    if (refusedBefore !== undefined) {
+        store.refuse([{ message: refusedBefore }])
+        return undefined
+    }
+    const result = await sendValues(values)
+    if (!result.success) {
+        store.refuse(issuesOf(result))
+        return undefined
+    }
+    const refusedAfter = await runSteps(ofThisSubmit, steps, step => step.afterSave?.(result.data, values))
+    if (refusedAfter !== undefined) {
+        store.refuseSaved([{ message: refusedAfter }])
+        return undefined
+    }
+
+    store.succeed()
+    return { values, result: result.data }
 }
 
 type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith> =
@@ -381,6 +439,29 @@ type SoftCheckedCapability<Data, SoftInput> =
  */
 export type ResultShownOf<Result> = (props: { children: (result: Result | undefined) => ReactNode }) => ReactNode
 
+/**
+ * What a submitter runs and awaits around its save, placed inside its form. `beforeSave` runs once
+ * the values have passed the check, before the action is called, and `afterSave` once the action has
+ * succeeded, given what it gave. Each is given the values sent, as the action's data takes them,
+ * which what is typed while the save is under way does not change. Each refuses by giving a message,
+ * which is the form's error, and lets the save go on by giving nothing. A refusal before sends
+ * nothing, and one after leaves the form unsaved with the values as sent, also with
+ * `revertToDefaultsOnError`, and with no success, result, refresh, close or navigation. A submit runs
+ * the steps mounted when it starts. The form waits for each, so a step must settle: resolve, refuse
+ * or throw. It renders nothing, and throws in a form that saves itself.
+ */
+export type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
+
+type StepProps<Data, Result> = {
+    beforeSave?: (values: Data) => Awaitable<string | void>,
+    afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
+}
+
+/** The steps a form has mounted, in the order they were, each with the functions it was last given. */
+type Steps<Data, Result> = Set<MountedStep<Data, Result>>
+
+type MountedStep<Data, Result> = { current: StepProps<Data, Result> }
+
 /** Reads what the action gave for the last submit of its form that succeeded, undefined before one has. */
 export type UseResultOf<Result> = () => Result | undefined
 
@@ -392,6 +473,7 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
     Values: ValuesOf<Data>,
     Result: ResultShownOf<Result>,
     useResult: UseResultOf<Result>,
+    Step: StepOf<Data, Result>,
 }
 
 type Kept<Result> = { result?: Result }
@@ -460,7 +542,7 @@ async function saveItself<Data>(
     },
     values: FormValues,
 ): Promise<ErrorMessage[]> {
-    const result = await send(decided, values)
+    const result = await send(decided, takenBySchema<Data>(values))
     if (!result.success) return issuesOf(result)
     if (refreshOnSuccess) refresh()
     return []
@@ -495,19 +577,42 @@ function holdUntilReleased(store: FormStore) {
     document.addEventListener('mouseup', () => setTimeout(store.releaseSubmit), { once: true })
 }
 
+/** The message of the first step that refuses, a step that throws refusing as an action that throws does. */
+async function runSteps<Data, Result>(
+    ofThisSubmit: MountedStep<Data, Result>[],
+    mounted: Steps<Data, Result>,
+    run: (step: StepProps<Data, Result>) => Awaitable<string | void>,
+): Promise<string | undefined> {
+    for (const step of ofThisSubmit) {
+        // A step taken away while an earlier one ran is no longer run.
+        if (!mounted.has(step)) continue
+        try {
+            const refusal = await run(step.current)
+            if (typeof refusal === 'string') return refusal
+        } catch {
+            return GENERAL_ERROR
+        }
+    }
+    return undefined
+}
+
 function issuesOf(refused: ActionError): ErrorMessage[] {
     return refused.error?.length ? refused.error : [{ message: GENERAL_ERROR }]
+}
+
+/** Values the check has let through, which the schema has taken, as the compiler cannot follow from a parse. */
+function takenBySchema<Data>(values: FormValues): Data {
+    return values as Data
 }
 
 /** An action that throws and does not return, as one whose request is cut off does, is refused as any other. */
 async function send<Data, Result>(
     decided: DecidedCapability<Data, Result>,
-    values: FormValues,
+    values: Data,
 ): Promise<ActionReturn<Result>> {
     try {
         if (decided.data === undefined) return await decided.action()
-        // The schema has taken the values, which the compiler cannot follow from a parse.
-        return await decided.action({ data: values as Data })
+        return await decided.action({ data: values })
     } catch {
         return createActionError('UNKNOWN ERROR')
     }

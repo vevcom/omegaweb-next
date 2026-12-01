@@ -297,6 +297,12 @@ export function createFormStore(
         refuse,
 
         /**
+         * Refuses a submit the server has saved, which never puts back what the form started from, since
+         * the values are what is saved.
+         */
+        refuseSaved: (issues: ErrorMessage[]) => refuse(issues, { revert: false }),
+
+        /**
          * What was submitted is what the form now starts from, but for the files sent, which an input
          * cannot be given again: those it holds no more, unless another has been picked meanwhile.
          */
@@ -556,8 +562,8 @@ export function createFormStore(
         return Object.fromEntries(sent.map(key => [key, read[key]]))
     }
 
-    function refuse(issues: ErrorMessage[]) {
-        revertIfAsked()
+    function refuse(issues: ErrorMessage[], { revert } = { revert: true }) {
+        if (revert) revertIfAsked()
         refused = true
         refusals += 1
         showIssues(issues)
