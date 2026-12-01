@@ -13,8 +13,8 @@ import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
+import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
 import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
-import { chatUserAuth } from '@/services/chat/users/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -92,7 +92,7 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Chat',
             href: appHref(`/users/${username}/chat`),
             icon: faComments,
-            authorizers: () => [chatUserAuth.readSpaces.data({ userId })],
+            needsCapabilities: () => [{ capability: chatUserCapabilities.readSpaces, authorizerData: { userId } }],
         },
         {
             key: 'account',

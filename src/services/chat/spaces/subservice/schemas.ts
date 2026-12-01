@@ -1,12 +1,10 @@
-import { Zpn } from '@/lib/fields/zpn'
 import { userSchemas } from '@/services/users/schemas'
 import { z } from 'zod'
-import { zfd } from 'zod-form-data'
 
 export const chatSpaceDataFieldSchemas = z.object({
     name: z.string().trim().min(1).max(50),
-    userIds: zfd.repeatable(z.coerce.number().array()),
-    isPrivate: Zpn.checkboxOrBoolean({ label: 'Privat' }),
+    userIds: z.number().array(),
+    isPrivate: z.boolean(),
 })
 
 const paramsFieldSchemas = z.object({

@@ -1,24 +1,60 @@
 import { createChatSpace } from 'tests/chatSpaces'
-import { implementChatSpaces } from '@/services/chat/spaces/implement'
+import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
+import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
+import { defineContract } from '@/services/serviceContract'
 import { Require } from '@/auth/authorizer/Require'
 import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
+const anyUser = Require.user()
+
 /** A service that owns the MANUAL spaces named "Mine", and lets any user at them. */
-const mySpaces = implementChatSpaces({
-    purpose: 'MANUAL',
-    authorizers: {
-        read: () => Require.user(),
-        update: () => Require.user(),
-        destroy: () => Require.user(),
-        setMembers: () => Require.user(),
-        setRooms: () => Require.user(),
-    },
-    ownershipCheck: async ({ prisma: client, spaceId }) =>
-        (await client.chatSpace.findUniqueOrThrow({ where: { id: spaceId } })).name.startsWith('Mine'),
+const mineContract = defineContract('mine', {
+    chatSpace: chatSpaceContract.implement({
+        authorizers: {
+            read: anyUser,
+            readMembers: anyUser,
+            readRooms: anyUser,
+            destroy: anyUser,
+            readAddableUsers: anyUser,
+            addMembers: anyUser,
+            removeMembers: anyUser,
+            createRoom: anyUser,
+            updateRoom: anyUser,
+            destroyRoom: anyUser,
+            addRoomMembers: anyUser,
+            removeRoomMembers: anyUser,
+        },
+    }),
+    chatSpaceName: chatSpaceNameContract.implement({ authorizers: { update: anyUser } }),
 })
+
+const spacesOfMine = implementChatSpaces(mineContract.chatSpace, {
+    purpose: 'MANUAL',
+    ownershipCheck: async ({ prisma: client, params }) =>
+        (await client.chatSpace.findUniqueOrThrow({ where: { id: params.spaceId } })).name.startsWith('Mine'),
+    ruleData: {
+        read: {},
+        readMembers: {},
+        readRooms: {},
+        destroy: {},
+        readAddableUsers: {},
+        addMembers: {},
+        removeMembers: {},
+        createRoom: {},
+        updateRoom: {},
+        destroyRoom: {},
+        addRoomMembers: {},
+        removeRoomMembers: {},
+    },
+})
+
+const mySpaces = {
+    ...spacesOfMine,
+    ...implementChatSpaceName(mineContract.chatSpaceName, { ownsSpace: spacesOfMine.ownsSpace, ruleData: {} }),
+}
 
 async function createUser(username: string, { chatAccount = true } = {}) {
     const created = await prisma.user.create({
