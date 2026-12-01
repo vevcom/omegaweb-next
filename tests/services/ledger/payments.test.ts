@@ -79,7 +79,8 @@ const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculate
 /** A Stripe deposit that has been sent to Stripe and is waiting for the webhook. */
 async function startStripeDeposit(ledgerAccountId: number) {
     const transaction = await ledgerMovementOperations.createDeposit({
-        params: { ledgerAccountId, provider: 'STRIPE', funds: DEPOSIT },
+        params: { ledgerAccountId },
+        data: { provider: 'STRIPE', funds: DEPOSIT },
         bypassAuth: true,
     })
     const stripePayment = transaction.payment
@@ -204,7 +205,8 @@ describe('creating deposits', () => {
         stripeMocks.createIntent.mockRejectedValueOnce(new Error('Stripe is down'))
 
         await expect(ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId: account.id, provider: 'STRIPE', funds: DEPOSIT },
+            params: { ledgerAccountId: account.id },
+            data: { provider: 'STRIPE', funds: DEPOSIT },
             bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('UNKNOWN ERROR'))
 

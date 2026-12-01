@@ -98,7 +98,8 @@ describe('creating deposits', () => {
 
     const deposit = (ledgerAccountId: number, session: SessionMaybeUser, funds = DEPOSIT, description?: string) =>
         ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId, paidById: session.user?.id, provider: 'STRIPE', funds, description },
+            params: { ledgerAccountId },
+            data: { paidById: session.user?.id, provider: 'STRIPE', funds, description },
             session,
         })
 
@@ -135,13 +136,14 @@ describe('creating deposits', () => {
         const owner = await createUserWithAccount('depositsmall')
 
         await expect(deposit(owner.accountId, sessionOf(owner.userId, ['LEDGER_USE']), STRIPE_MINIMUM_PAYMENT_AMOUNT - 1))
-            .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+            .rejects.toThrow(new Smorekopp('BAD DATA'))
         expect(createIntent).not.toHaveBeenCalled()
 
         // The minimum is Stripe's own processing floor, not a general rule - a MANUAL deposit
         // (e.g. an admin recording cash received) has no such floor.
         const byHand = await ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId: owner.accountId, provider: 'MANUAL', funds: STRIPE_MINIMUM_PAYMENT_AMOUNT - 1 },
+            params: { ledgerAccountId: owner.accountId },
+            data: { provider: 'MANUAL', funds: STRIPE_MINIMUM_PAYMENT_AMOUNT - 1 },
             bypassAuth: true,
         })
         expect(byHand.state).toBe('SUCCEEDED')
@@ -154,8 +156,8 @@ describe('creating deposits', () => {
 
         const byStripe = await deposit(owner.accountId, adminSession, DEPOSIT, 'Via Stripe')
         const byHand = await ledgerMovementOperations.createDeposit({
-            params: {
-                ledgerAccountId: owner.accountId,
+            params: { ledgerAccountId: owner.accountId },
+            data: {
                 paidById: admin.userId,
                 provider: 'MANUAL',
                 funds: DEPOSIT,

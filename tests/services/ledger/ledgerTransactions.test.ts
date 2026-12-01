@@ -73,7 +73,8 @@ describe('ledger transactions', () => {
         test('a payout of fees alone can not pay out more fees than the account holds', async () => {
             const accountId = testAccountIds[0]
             const payOutFees = (fees: number) => ledgerMovementOperations.createPayout({
-                params: { ledgerAccountId: accountId, funds: 0, fees },
+                params: { ledgerAccountId: accountId },
+                data: { funds: 0, fees },
                 bypassAuth: true,
             })
 

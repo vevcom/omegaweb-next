@@ -26,6 +26,9 @@ export default function DepositModal({
     customerSessionClientSecret,
     availablePaymentMethods,
 }: Props) {
+    // Owed a submitter: a card deposit submits Stripe's element before its save and confirms the
+    // payment after it, a step around the save a submitter cannot run yet, and a manual deposit
+    // shares this modal.
     const createDeposit = useAction(ledgerMovementCapabilities.createDeposit, {
         authorizerData: { accounts: [ownership], callerId: paidById },
     })
@@ -42,8 +45,8 @@ export default function DepositModal({
         customerSessionClientSecret={customerSessionClientSecret}
         refreshOnSuccess
         onSubmitAction={({ paymentMethod, manualFees, description }) => createDeposit.run({
-            params: {
-                ledgerAccountId,
+            params: { ledgerAccountId },
+            data: {
                 paidById,
                 funds,
                 provider: paymentMethod!,
