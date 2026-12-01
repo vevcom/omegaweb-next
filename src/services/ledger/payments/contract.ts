@@ -1,22 +1,7 @@
 import { paymentParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract, defineSubContract } from '@/services/serviceContract'
-
-/**
- * The payment record, which a collected payment and a manual one both are. The payments implement
- * it once for each, and the implementation decides which it makes.
- */
-export const paymentCreationContract = defineSubContract('paymentCreation', {
-    create: {
-        params: paymentParamsFieldSchemas.pick({
-            funds: true,
-            descriptionLong: true,
-            descriptionShort: true,
-            manualFees: true,
-            bankAccountNumber: true,
-        }),
-    },
-})
+import { paymentCreationContract } from '@/services/ledger/payments/creation/contract'
+import { defineContract } from '@/services/serviceContract'
 
 export const paymentContract = defineContract('ledgerPayments', {
     // A payment collected through Stripe, which initiate starts.

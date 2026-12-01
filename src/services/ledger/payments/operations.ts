@@ -1,13 +1,13 @@
 import '@ow-server-only'
-import { paymentContract, paymentCreationContract } from './contract'
+import { paymentContract } from './contract'
 import { paymentIncluder } from './constants'
 import { stripe } from '@/lib/stripe'
 import { ServiceError } from '@/services/error'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { paymentCreation } from '@/services/ledger/payments/creation/operations'
+import { defineOperation } from '@/services/serviceOperation'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import logger from '@/lib/logger'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
-import type { PaymentProvider } from '@/prisma-generated-pn-types'
 
 export const paymentOperations = {
     /**
@@ -178,36 +178,3 @@ export const paymentOperations = {
         },
     }),
 } as const
-
-/**
- * The payment record as its provider makes it. Manual payments are special in that they succeed at
- * once and their fees are given by the caller.
- */
-function paymentCreation(provider: PaymentProvider) {
-    return defineSubOperation(paymentCreationContract.create, {
-        operation: async ({ prisma, params }) => prisma.payment.create({
-            data: {
-                provider,
-                funds: params.funds,
-
-                ...(provider === 'STRIPE' && {
-                    state: 'PENDING',
-                    stripePayment: {
-                        create: {},
-                    }
-                }),
-
-                ...(provider === 'MANUAL' && {
-                    state: 'SUCCEEDED',
-                    fees: params.manualFees,
-                    manualPayment: {
-                        create: {
-                            bankAccountNumber: params.bankAccountNumber,
-                        },
-                    },
-                })
-            },
-            include: paymentIncluder,
-        }),
-    })
-}
