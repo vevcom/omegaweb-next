@@ -10,7 +10,8 @@ import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useSearchParams } from 'next/navigation'
-import { useContext, useEffect, useState, useRef, useCallback, useEffectEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { Suspense, useContext, useEffect, useState, useRef, useCallback, useEffectEvent } from 'react'
 import type { ReactNode, CSSProperties, RefObject } from 'react'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -22,9 +23,9 @@ type DialogPropTypes = {
 }
 
 /**
- * An open pop-up, as it is teleported to the PopUpProvider. It is keyed by the pop-up key, so it
- * mounts when the pop-up opens and unmounts when it closes, which is when focus is moved into it and
- * given back to whatever opened it.
+ * An open pop-up, shown through a portal where the PopUpProvider shows pop-ups. It mounts when the
+ * pop-up opens and unmounts when it closes, which is when focus is moved into it and given back to
+ * whatever opened it.
  */
 export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: DialogPropTypes) {
     const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -98,12 +99,11 @@ export default function PopUp({
     const [isOpen, setIsOpen] = useState(() => storeInUrl && searchParams.get('pop-up-key') === String(popUpKey))
 
     const popUpContext = useContext(PopUpContext)
-    const contentRef = useRef<ReactNode>(null)
     const triggerRef = useRef<HTMLButtonElement>(null)
 
     if (!popUpContext) throw new Error('Trenger PopUpContext for pop-up-vinduer')
 
-    const { teleport, remove, keyOfCurrentNode } = popUpContext
+    const { show, remove, keyOfCurrentNode, container } = popUpContext
 
     // Another pop-up took over, or the provider cleared on navigation.
     const [prevKeyOfCurrentNode, setPrevKeyOfCurrentNode] = useState(keyOfCurrentNode)
@@ -118,32 +118,21 @@ export default function PopUp({
         if (storeInUrl && searchParams.get('pop-up-key') === String(popUpKey)) setIsOpen(true)
     }
 
-    const handleTeleportOrRemove = useEffectEvent(() => {
+    const handleShowOrRemove = useEffectEvent(() => {
         if (isOpen) {
-            teleport(contentRef.current, popUpKey)
+            show(popUpKey)
         } else {
             remove(popUpKey)
         }
     })
 
     useEffect(() => {
-        handleTeleportOrRemove()
+        handleShowOrRemove()
     }, [isOpen, popUpKey])
 
-    // The dialog lives in the PopUpProvider, so it would outlast this pop-up when the pop-up goes
-    // away while open, for example along with the thing it was deleting.
+    // The provider would otherwise still hold this pop-up as the open one when it goes away while
+    // open, for example along with the thing it was deleting.
     useEffect(() => () => remove(popUpKey), [remove, popUpKey])
-
-    useEffect(() => {
-        contentRef.current = (
-            <PopUpDialog key={popUpKey} triggerRef={triggerRef} close={() => setIsOpen(false)}>
-                { children }
-            </PopUpDialog>
-        )
-        if (isOpen) {
-            teleport(contentRef.current, popUpKey)
-        }
-    }, [children, isOpen, popUpKey, teleport])
 
     const handleIsOpenChange = useEffectEvent(() => {
         if (!storeInUrl) return
@@ -176,6 +165,10 @@ export default function PopUp({
         setIsOpen(true)
     }, [])
 
+    const handleClosing = useCallback(() => {
+        setIsOpen(false)
+    }, [])
+
     return <>{
         customShowButton ? (
             customShowButton(handleOpening)
@@ -194,6 +187,16 @@ export default function PopUp({
             >
                 {showButtonContent}
             </button>
+        )
+    }{
+        isOpen && keyOfCurrentNode === popUpKey && container && createPortal(
+            // Content that loads lazily would otherwise hide the page around the pop-up behind its loader.
+            <Suspense fallback={null}>
+                <PopUpDialog triggerRef={triggerRef} close={handleClosing}>
+                    { children }
+                </PopUpDialog>
+            </Suspense>,
+            container
         )
     }</>
 }
