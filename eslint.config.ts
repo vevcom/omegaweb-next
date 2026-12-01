@@ -40,6 +40,7 @@ const noContractOfAnotherService = {
 const subContracts = [
     '@/services/accountFlows/contract',
     '@/services/mail/address/contract',
+    '@/services/mail/traversal/contract',
     '@/services/cms/paragraphs/contract',
     '@/cms/paragraphs/contract',
     '@/services/visibility/contract',

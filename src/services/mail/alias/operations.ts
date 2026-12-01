@@ -1,6 +1,4 @@
 import '@ow-server-only'
-import { mailAliasAuth } from './auth'
-import { mailAliasSchemas } from './schemas'
 import { mailAliasContract } from './contract'
 import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -12,13 +10,7 @@ import { aliasesReceivedBy } from '@/services/mail/received'
 import type { MailAlias } from '@/prisma-generated-pn-types'
 import type { MailAliasWithOwned } from '@/services/mail/types'
 
-/** The owners of an alias: pass it, or hold MAILSERVER_ADMIN. */
-const visibility = implementVisibilityOperations({
-    implementationParamsSchema: mailAliasSchemas.params.visibility,
-    authorizers: {
-        readMatrix: ({ matrix }) => mailAliasAuth.readVisibility.data({ visibility: matrix }),
-        update: ({ matrix }) => mailAliasAuth.updateVisibility.data({ visibility: matrix }),
-    },
+const visibility = implementVisibilityOperations(mailAliasContract.visibility, {
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.mailAlias.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -28,7 +20,8 @@ const visibility = implementVisibilityOperations({
     emptyMeans: 'REFUSED',
 })
 
-const aliasOwners = {
+/** The data of the rules of an alias: its owners' matrix. */
+const aliasOwnerMatrix = {
     authorizerData: async ({ implementationParams, prisma }: {
         implementationParams: { id: number },
         prisma: PrismaPossibleTransaction<false>,
@@ -46,17 +39,16 @@ export const aliasMailAddressOperations = implementMailAddressOperations(mailAli
         where: { id: implementationParams.id },
         select: { mailAddress: true },
     })).mailAddress,
-    read: aliasOwners,
-    update: aliasOwners,
-    updateForwarding: aliasOwners,
+    read: aliasOwnerMatrix,
+    update: aliasOwnerMatrix,
+    updateForwarding: aliasOwnerMatrix,
 })
 
 export const aliasOperations = {
     visibility,
 
-    create: defineOperation({
-        dataSchema: mailAliasSchemas.data.create,
-        authorizer: ({ data }) => mailAliasAuth.create.data({ ownerVisibility: { requirements: data.ownerRequirements } }),
+    create: defineOperation(mailAliasContract.create, {
+        authorizerData: ({ data }) => ({ ownerVisibility: { requirements: data.ownerRequirements } }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data: { ownerRequirements, localPart, domain, description } }): Promise<MailAlias> => {
             const mailAddress = await aliasMailAddressOperations.internal.create.internalCall({
@@ -77,18 +69,16 @@ export const aliasOperations = {
         },
     }),
 
-    readTraversal: mailTraversalOperations.read.implement({
-        authorizer: async ({ params, prisma }) => mailAliasAuth.readTraversal.data({
-            visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
+    readTraversal: mailTraversalOperations.read.alias.implement(mailAliasContract.readTraversal, {
+        authorizerData: async ({ params, prisma }) => ({
+            visibility: await visibility.internal.readMatrix.internalCall({ prisma, params: { id: params.id } }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         ownershipCheck: () => true,
-        operationImplementationFields: { type: 'alias' },
     }),
 
-    readMany: defineOperation({
-        paramsSchema: mailAliasSchemas.params.readMany,
-        authorizer: async ({ params, prisma }) => mailAliasAuth.readMany.data({
+    readMany: defineOperation(mailAliasContract.readMany, {
+        authorizerData: async ({ params, prisma }) => ({
             aliasOwnerVisibilities: await readAliasOwnerMatrices({ prisma }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
@@ -102,16 +92,13 @@ export const aliasOperations = {
     }),
 
     /** The aliases a user receives mail on, see received.ts, for the user themselves. */
-    readReceived: defineOperation({
-        paramsSchema: mailAliasSchemas.params.readReceived,
-        authorizer: ({ params }) => mailAliasAuth.readReceived.data({ userId: params.userId }),
+    readReceived: defineOperation(mailAliasContract.readReceived, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: ({ prisma, params }): Promise<MailAlias[]> => aliasesReceivedBy(prisma, params.userId),
     }),
 
-    updateDescription: defineOperation({
-        paramsSchema: mailAliasSchemas.params.updateDescription,
-        dataSchema: mailAliasSchemas.data.updateDescription,
-        authorizer: async ({ params, prisma }) => mailAliasAuth.updateDescription.data({
+    updateDescription: defineOperation(mailAliasContract.updateDescription, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
         }),
         operation: async ({ prisma, params, data }): Promise<MailAlias> =>
@@ -121,9 +108,8 @@ export const aliasOperations = {
             }),
     }),
 
-    destroy: defineOperation({
-        paramsSchema: mailAliasSchemas.params.destroy,
-        authorizer: async ({ params, prisma }) => mailAliasAuth.destroy.data({
+    destroy: defineOperation(mailAliasContract.destroy, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
         }),
         transaction: 'RUNS_IN',

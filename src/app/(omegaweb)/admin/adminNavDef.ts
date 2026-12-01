@@ -11,8 +11,8 @@ import { manualChatSpaceAuth } from '@/services/manualChat/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
-import { mailServerNavAuthorizers } from '@/pageKits/mailServer/navAuthorizers'
 import { dotAuth } from '@/services/dots/auth'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
@@ -216,19 +216,19 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'mail/mailingList',
                 name: 'E-postlister',
                 href: omegaMailServerLinks.part('mailingList'),
-                authorizers: mailServerNavAuthorizers,
+                needsCapabilities: mailServerNavCapabilities,
             },
             {
                 key: 'mail/alias',
                 name: 'E-postalias',
                 href: omegaMailServerLinks.part('alias'),
-                authorizers: mailServerNavAuthorizers,
+                needsCapabilities: mailServerNavCapabilities,
             },
             {
                 key: 'mail/mailaddressExternal',
                 name: 'Eksterne adresser',
                 href: omegaMailServerLinks.part('mailaddressExternal'),
-                authorizers: mailServerNavAuthorizers,
+                needsCapabilities: mailServerNavCapabilities,
             },
         ],
     },

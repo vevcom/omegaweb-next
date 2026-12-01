@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { mailTraversalSchemas } from './schemas'
+import { mailTraversalContract } from './contract'
 import {
     readAliasTraversal,
     readGroupTraversal,
@@ -25,17 +25,26 @@ const readerOfType = {
 >
 
 /**
- * How mail reaches one node of the flow and where it goes on from it, with what the user asked
- * for owns or administrates marked. Implemented once per type of node, by the service of that node, on the
- * terms of reading the node itself.
+ * How mail reaches one node of the flow and where it goes on from it, with what the user asked for
+ * owns or administrates marked: one sub-operation for each type of node, which the service of that
+ * node implements on the terms of reading the node itself.
  */
 export const mailTraversalOperations = {
-    read: defineSubOperation({
-        paramsSchema: () => mailTraversalSchemas.params.read,
-        operation: ({ type }: { type: MailListTypes }) => async ({ prisma, params }): Promise<MailFlowObject> =>
+    read: {
+        alias: readerOf('alias'),
+        mailingList: readerOf('mailingList'),
+        mailaddressExternal: readerOf('mailaddressExternal'),
+        group: readerOf('group'),
+        user: readerOf('user'),
+    },
+} as const
+
+function readerOf(type: MailListTypes) {
+    return defineSubOperation(mailTraversalContract.read, {
+        operation: async ({ prisma, params }): Promise<MailFlowObject> =>
             readerOfType[type](prisma, params.id, await readMembershipsToMark({
                 prisma,
                 userId: params.markOwnedByUserId,
             })),
-    }),
-} as const
+    })
+}

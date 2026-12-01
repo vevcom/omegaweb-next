@@ -1,5 +1,5 @@
 import { revueAdminLinks } from './links'
-import { mailServerNavAuthorizers } from '@/pageKits/mailServer/navAuthorizers'
+import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { revueAuth } from '@/services/revue/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
@@ -26,6 +26,6 @@ export const revueAdminNavDef = defineNavDef([
         name: 'E-posttjener',
         href: revueAdminLinks.mail(),
         icon: faEnvelopesBulk,
-        authorizers: mailServerNavAuthorizers,
+        needsCapabilities: mailServerNavCapabilities,
     },
 ])

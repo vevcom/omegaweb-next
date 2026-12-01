@@ -1,26 +1,19 @@
-'use client'
 import OwnersField from './OwnersField'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
-import { createMailingListAction } from '@/services/mail/list/actions'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { CreateMailingListField, CreateMailingListSubmitter } from './mailingListSubmitters'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
+/** The form creating a mailing list; who the creator makes the owners is checked on submit. */
 export default function CreateMailingList({ config }: { config: MailServerPagesConfig }) {
-    const { push } = useSiteRouter()
-    const links = mailServerLinks(config)
-
-    return <Form
+    return <CreateMailingListSubmitter
         title="Opprett ny e-postliste"
         submitText="Opprett"
-        action={createMailingListAction}
-        successCallback={data => {
-            push(links.node('mailingList', data.id))
-        }}
+        authorizerData={{ ownerVisibility: { requirements: [] } }}
+        navigateWith={config}
     >
-        <TextInput label="Navn" name="name"></TextInput>
-        <TextInput label="Beskrivelse" name="description"></TextInput>
-        <OwnersField />
-    </Form>
+        <CreateMailingListField kind="string" name="name" label="Navn" />
+        <CreateMailingListField kind="string" name="description" label="Beskrivelse" />
+        <OwnersField>
+            <CreateMailingListField kind="owners" name="ownerRequirements" label="Eiere" />
+        </OwnersField>
+    </CreateMailingListSubmitter>
 }
