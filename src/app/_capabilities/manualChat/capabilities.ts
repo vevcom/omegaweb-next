@@ -1,19 +1,27 @@
-import { manualChatSpaceContract } from '@/services/manualChat/contract'
 import {
+    addManualChatSpaceAdminsAction,
     addManualChatSpaceMembersAction,
     addManualChatSpaceRoomMembersAction,
+    createManualChatSpaceAction,
     createManualChatSpaceRoomAction,
+    destroyManualChatSpaceAction,
     destroyManualChatSpaceRoomAction,
     readManualChatSpaceAddableUsersAction,
+    removeManualChatSpaceAdminsAction,
     removeManualChatSpaceMembersAction,
     removeManualChatSpaceRoomMembersAction,
     updateManualChatSpaceAction,
     updateManualChatSpaceRoomAction,
-} from '@/services/manualChat/actions'
+} from './actions'
+import { manualChatSpaceContract } from '@/services/manualChat/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const manualChatSpaceCapabilities = defineCapabilities(manualChatSpaceContract, {
+    create: createManualChatSpaceAction,
+    addAdmins: addManualChatSpaceAdminsAction,
+    removeAdmins: removeManualChatSpaceAdminsAction,
     chatSpace: {
+        destroy: destroyManualChatSpaceAction,
         readAddableUsers: readManualChatSpaceAddableUsersAction,
         addMembers: addManualChatSpaceMembersAction,
         removeMembers: removeManualChatSpaceMembersAction,

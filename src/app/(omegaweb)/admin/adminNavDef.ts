@@ -6,7 +6,7 @@ import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
-import { manualChatSpaceAuth } from '@/services/manualChat/auth'
+import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
@@ -162,7 +162,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'chat-spaces',
                 name: 'Chatområder',
                 href: appHref('/admin/chat-spaces'),
-                authorizers: () => [manualChatSpaceAuth.readAll],
+                needsCapabilities: () => [{ capability: manualChatSpaceCapabilities.readAll }],
             },
         ],
     },
