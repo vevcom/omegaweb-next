@@ -1,9 +1,16 @@
 'use client'
 import { sectionBackgrounds } from './sectionBackgrounds'
 import { SectionHandleContext } from './sectionHandleContext'
+import {
+    AddPartField,
+    AddPartSubSubmitter,
+    SectionUpdateField,
+    SectionUpdateSubSubmitter,
+} from './articleSectionSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import useEditMode from '@/hooks/useEditMode'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import Button from '@/components/UI/Button'
+import { buttonClassName } from '@/components/UI/buttonClassName'
 import { imageSizeIncrement, maxImageSize, minImageSize } from '@/cms/articleSections/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -17,6 +24,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import { useContext } from 'react'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
+import type { ReactNode } from 'react'
 import type { ArticleSection, SectionBackground } from '@/prisma-generated-pn-types'
 import type {
     AddPartToArticleSectionAction,
@@ -45,10 +53,31 @@ type PropTypes = {
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
-    updateArticleSectionAction: UpdateArticleSectionAction
-    addPartToArticleSectionAction: ConfiguredAction<AddPartToArticleSectionAction>
+    /** The owner's actions, for an owner not in the contract form. Left out, the owner's article editor saves. */
+    actions?: {
+        updateArticleSection: UpdateArticleSectionAction
+        addPartToArticleSection: ConfiguredAction<AddPartToArticleSectionAction>
+    }
     capabilities: CapabilitiesJsObject<'canEdit'>
 }
+
+type SectionLook = { background?: SectionBackground, imageSize?: number, position?: ArticleSection['imagePosition'] }
+
+type ToolbarButtonLooks = {
+    title: string,
+    'aria-label': string,
+    'aria-pressed'?: boolean,
+    disabled?: boolean,
+    className: string,
+    children?: ReactNode,
+}
+
+const swatchClassName = `
+    size-5 shrink-0 mx-0.5 rounded-full border border-base-content/40 cursor-pointer
+    aria-pressed:ring-2 aria-pressed:ring-primary
+`
+
+const iconClassName = buttonClassName({ variant: 'icon', color: 'neutral' })
 
 /**
  * Everything that is set for a section as a whole, in one bar that shows in edit mode while the
@@ -58,8 +87,7 @@ type PropTypes = {
 export default function SectionToolbar({
     articleSection,
     has,
-    updateArticleSectionAction,
-    addPartToArticleSectionAction,
+    actions,
     capabilities,
 }: PropTypes) {
     const editable = useEditMode({ authResult: capabilities.canEdit })
@@ -68,17 +96,55 @@ export default function SectionToolbar({
 
     if (!editable) return null
 
-    const update = async (data: {
-        background?: SectionBackground,
-        imageSize?: number,
-        position?: ArticleSection['imagePosition'],
-    }) => {
-        await updateArticleSectionAction({ params: { articleSectionName: articleSection.name } }, { data })
-        refresh()
+    const params = { articleSectionName: articleSection.name }
+    /**
+     * A button of the toolbar that sets one thing of how the section is shown. For an owner in the
+     * contract form it is a form of its own, keyed by what it sets, so the form after a save is a new
+     * one, which takes the next press at once.
+     */
+    const updateButton = (data: SectionLook, looks: ToolbarButtonLooks) => {
+        if (actions) {
+            const { children, ...attributes } = looks
+            return <button {...attributes} key={looks.title} type="button" onClick={async () => {
+                await actions.updateArticleSection({ params }, { data })
+                refresh()
+            }}>{children}</button>
+        }
+        const { disabled, ...buttonLooks } = looks
+        return <SectionUpdateSubSubmitter
+            key={JSON.stringify(data)}
+            params={params}
+            defaultValues={data}
+            disabled={disabled}
+            submitButton={false}
+            refreshOnSuccess
+            className="w-auto!"
+        >
+            {data.background !== undefined && <SectionUpdateField kind="hidden" name="background" label="Bakgrunn" />}
+            {data.imageSize !== undefined && <SectionUpdateField kind="hidden" name="imageSize" label="Bildestørrelse" />}
+            {data.position !== undefined && <SectionUpdateField kind="hidden" name="position" label="Bildets side" />}
+            <ToolbarSubmitButton {...buttonLooks} />
+        </SectionUpdateSubSubmitter>
     }
-    const addPart = async (part: ArticleSectionPart) => {
-        await addPartToArticleSectionAction({ data: { part } })
-        refresh()
+    const addPartButton = (part: ArticleSectionPart, looks: ToolbarButtonLooks) => {
+        if (actions) {
+            const { children, ...attributes } = looks
+            return <button {...attributes} key={part} type="button" onClick={async () => {
+                await actions.addPartToArticleSection({ data: { part } })
+                refresh()
+            }}>{children}</button>
+        }
+        return <AddPartSubSubmitter
+            key={part}
+            params={params}
+            defaultValues={{ part }}
+            submitButton={false}
+            refreshOnSuccess
+            className="w-auto!"
+        >
+            <AddPartField kind="hidden" name="part" label="Del" />
+            <ToolbarSubmitButton {...looks} />
+        </AddPartSubSubmitter>
     }
     const missingParts = parts.filter(({ part }) => !has[part])
 
@@ -97,68 +163,78 @@ export default function SectionToolbar({
         >
             {handle}
             {handle && <span className={dividerClassName} />}
-            {(Object.keys(sectionBackgrounds) as SectionBackground[]).map(background => (
+            {(Object.keys(sectionBackgrounds) as SectionBackground[]).map(background => (actions ? (
                 <button
                     key={background}
                     type="button"
                     title={sectionBackgrounds[background].label}
                     aria-label={sectionBackgrounds[background].label}
                     aria-pressed={articleSection.background === background}
-                    onClick={() => update({ background })}
+                    onClick={async () => {
+                        await actions.updateArticleSection({ params }, { data: { background } })
+                        refresh()
+                    }}
                     className={`
-                        size-5 shrink-0 mx-0.5 rounded-full border border-base-content/40 cursor-pointer
-                        aria-pressed:ring-2 aria-pressed:ring-primary
+                        ${swatchClassName}
                         ${swatchClassNames[background]}
                     `}
                 />
-            ))}
+            ) : updateButton({ background }, {
+                title: sectionBackgrounds[background].label,
+                'aria-label': sectionBackgrounds[background].label,
+                'aria-pressed': articleSection.background === background,
+                className: `
+                    ${swatchClassName}
+                    ${swatchClassNames[background]}
+                `,
+            })))}
             {has.cmsImage && <>
                 <span className={dividerClassName} />
-                <Button
-                    variant="icon"
-                    color="neutral"
-                    title="Flytt bildet til den andre siden"
-                    aria-label="Flytt bildet til den andre siden"
-                    onClick={() => update({ position: articleSection.imagePosition === 'LEFT' ? 'RIGHT' : 'LEFT' })}
-                >
-                    <FontAwesomeIcon icon={faArrowRightArrowLeft} />
-                </Button>
-                <Button
-                    variant="icon"
-                    color="neutral"
-                    title="Mindre bilde"
-                    aria-label="Mindre bilde"
-                    disabled={articleSection.imageSize - imageSizeIncrement < minImageSize}
-                    onClick={() => update({ imageSize: articleSection.imageSize - imageSizeIncrement })}
-                >
-                    <FontAwesomeIcon icon={faMinimize} />
-                </Button>
-                <Button
-                    variant="icon"
-                    color="neutral"
-                    title="Større bilde"
-                    aria-label="Større bilde"
-                    disabled={articleSection.imageSize + imageSizeIncrement > maxImageSize}
-                    onClick={() => update({ imageSize: articleSection.imageSize + imageSizeIncrement })}
-                >
-                    <FontAwesomeIcon icon={faMaximize} />
-                </Button>
+                {updateButton({ position: articleSection.imagePosition === 'LEFT' ? 'RIGHT' : 'LEFT' }, {
+                    title: 'Flytt bildet til den andre siden',
+                    'aria-label': 'Flytt bildet til den andre siden',
+                    className: iconClassName,
+                    children: <FontAwesomeIcon icon={faArrowRightArrowLeft} />,
+                })}
+                {updateButton({ imageSize: articleSection.imageSize - imageSizeIncrement }, {
+                    title: 'Mindre bilde',
+                    'aria-label': 'Mindre bilde',
+                    disabled: articleSection.imageSize - imageSizeIncrement < minImageSize,
+                    className: iconClassName,
+                    children: <FontAwesomeIcon icon={faMinimize} />,
+                })}
+                {updateButton({ imageSize: articleSection.imageSize + imageSizeIncrement }, {
+                    title: 'Større bilde',
+                    'aria-label': 'Større bilde',
+                    disabled: articleSection.imageSize + imageSizeIncrement > maxImageSize,
+                    className: iconClassName,
+                    children: <FontAwesomeIcon icon={faMaximize} />,
+                })}
             </>}
             {missingParts.length > 0 && <span className={dividerClassName} />}
-            {missingParts.map(({ part, label, icon }) => (
-                <Button
-                    key={part}
-                    variant="icon"
-                    color="neutral"
-                    title={label}
-                    aria-label={label}
-                    className="w-auto! px-2 grid-flow-col gap-1"
-                    onClick={() => addPart(part)}
-                >
+            {missingParts.map(({ part, label, icon }) => addPartButton(part, {
+                title: label,
+                'aria-label': label,
+                className: buttonClassName({
+                    variant: 'icon',
+                    color: 'neutral',
+                    className: 'w-auto! px-2 grid-flow-col gap-1',
+                }),
+                children: <>
                     <FontAwesomeIcon icon={faPlus} className="text-xs" />
                     <FontAwesomeIcon icon={icon} />
-                </Button>
-            ))}
+                </>,
+            }))}
         </div>
     )
+}
+
+/** The button of one of the toolbar's forms, with the error that belongs to no field under it, over what is below. */
+function ToolbarSubmitButton({ children, ...attributes }: Omit<ToolbarButtonLooks, 'disabled'>) {
+    return <>
+        <Form.UnstyledSubmitButton {...attributes}>{children}</Form.UnstyledSubmitButton>
+        <Form.SubmitError className="
+            absolute top-full right-0 z-4 mt-1 px-2 py-1 rounded-inner whitespace-nowrap bg-base-100 text-s
+        " />
+    </>
 }

@@ -1,8 +1,5 @@
 import '@ow-server-only'
-import { cabinArticleAuth } from './auth'
+import { cabinArticleContract } from './contract'
 import { implementSpecialArticle } from '@/cms/articles/implement'
 
-export const cabinArticleOperations = implementSpecialArticle({
-    special: 'CABIN_PAGE',
-    authorizers: cabinArticleAuth,
-})
+export const cabinArticleOperations = implementSpecialArticle(cabinArticleContract, { special: 'CABIN_PAGE' })

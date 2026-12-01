@@ -290,14 +290,12 @@ describe('the special article of an owner', () => {
         const newStudent = await newStudentOperations.internal.read.internalCall({})
 
         await expect(reportOperations.update.update({
-            implementationParams: undefined,
             params: { articleId: report.id },
             data: { name: 'Varsling' },
             session: user,
         })).resolves.toMatchObject({ name: 'Varsling' })
 
         await expect(reportOperations.update.update({
-            implementationParams: undefined,
             params: { articleId: newStudent.id },
             data: { name: 'taken over' },
             session: user,
