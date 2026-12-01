@@ -19,7 +19,7 @@ import type Checkbox from '@/components/UI/Checkbox'
 import type Slider from '@/components/UI/Slider'
 import type { JSONContent } from '@tiptap/react'
 import type React from 'react'
-import type { ComponentType, FunctionComponent, ReactElement, ReactNode } from 'react'
+import type { CSSProperties, ComponentType, FunctionComponent, ReactElement, ReactNode } from 'react'
 
 // The colour kind reads no more of a change than the value of its target.
 type ColorInputProps = { value?: unknown, onChange?: (event: { target: { value: string } }) => void }
@@ -37,6 +37,7 @@ type ReorderableListProps = {
     items: number[],
     onReorder: (ids: number[]) => void,
     renderItem: (id: number, extras: { handle: ReactNode, index: number }) => ReactNode,
+    itemStyle?: CSSProperties,
 }
 
 type EditorOptions = {
@@ -498,6 +499,31 @@ describe('the order kind', () => {
             <kinds.order.Component label="Rekkefølge" field={binding(undefined, jest.fn())} renderItem={renderItem} />
         )
         expect(mockReorderableList?.items).toEqual([])
+    })
+
+    test('hands the list the style of each item', () => {
+        const itemStyle = { gridTemplateColumns: '1.5rem 1fr' }
+        renderToStaticMarkup(<kinds.order.Component
+            label="Rekkefølge"
+            field={binding([1, 2], jest.fn())}
+            renderItem={renderItem}
+            itemStyle={itemStyle}
+        />)
+        expect(mockReorderableList?.itemStyle).toBe(itemStyle)
+    })
+
+    test('draws only the ids shown, and writes a drop among them with the others in their places', () => {
+        const set = jest.fn<(value: number[] | undefined) => void>()
+        renderToStaticMarkup(<kinds.order.Component
+            label="Rekkefølge"
+            field={binding([1, 2, 3, 4, 5], set)}
+            renderItem={renderItem}
+            shown={[1, 3, 5]}
+        />)
+        expect(mockReorderableList?.items).toEqual([1, 3, 5])
+
+        mockReorderableList?.onReorder([5, 1, 3])
+        expect(set.mock.calls).toEqual([[[5, 2, 1, 4, 3]]])
     })
 
     test('in a form that saves itself, saves the order of a drop at once and not a second after it', () => {
