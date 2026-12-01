@@ -5,14 +5,14 @@ import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationMethodSchema } from '@/services/notifications/channels/subservice/schemas'
 import { methodsAreEqual, methodsWithin } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { NotificationMethodGeneral } from '@/services/notifications/types'
 
 /** The kinds of the channel forms beside every kind a form has: the methods a channel offers, as far as `editable` lets. */
 export const notificationChannelKinds = {
     ...Form.kinds,
-    methods: Form.defineKind<MethodsSpec>(allNotificationMethodsOff, MethodsInput, { uncontrolled: true }),
+    methods: Form.defineKind.uncontrolled<MethodsSpec>(allNotificationMethodsOff, MethodsInput),
 }
 
 type MethodsSpec = {
@@ -20,7 +20,7 @@ type MethodsSpec = {
     props: { editable?: NotificationMethodGeneral, kept?: NotificationMethodGeneral },
 }
 
-type MethodsProps = ComponentProps<Parameters<typeof Form.defineKind<MethodsSpec>>[1]>
+type MethodsProps = ComponentProps<Parameters<typeof Form.defineKind.uncontrolled<MethodsSpec>>[1]>
 
 type Allowed = Pick<MethodsProps, 'editable' | 'kept'>
 
@@ -31,35 +31,47 @@ type Start = { held: NotificationMethodGeneral, editable?: NotificationMethodGen
  * except one `kept` holds, which stays while the field holds it and cannot be ticked again once off.
  */
 function MethodsInput({ label, field, editable, kept }: MethodsProps) {
-    const held = heldMethods(field.value)
+    const [held, setHeld] = useState(() => heldMethods(field.initialValue))
     const allowed = allowedMethods(held, { editable, kept })
     const start = useRef<Start>({ held, editable: allowed })
-    useEffect(() => writeOffWhatIsNotEditable(field, { editable, kept }, start.current))
+    useEffect(() => {
+        const written = writeOffWhatIsNotEditable(field, held, { editable, kept }, start.current)
+        if (written) setHeld(written)
+    }, [field, held, editable, kept])
 
     return <NotificationMethodSelector
         title={label}
         methods={allowed ? methodsWithin(held, allowed) : held}
         editable={allowed}
-        onChange={field.set}
+        onChange={methods => {
+            setHeld(methods)
+            field.set(methods)
+        }}
     />
 }
 
 /**
  * Cut while the field holds what it started with under what was allowed when it started, the
  * methods written off are what it starts from, and otherwise, such as after a change of parent, the
- * cut is a change, so a method cut is not ticked again when `editable` changes back.
+ * cut is a change, so a method cut is not ticked again when `editable` changes back. It gives what it
+ * wrote, if anything.
  */
-export function writeOffWhatIsNotEditable(field: MethodsProps['field'], allowedBy: Allowed, start: Start) {
-    const held = heldMethods(field.value)
+export function writeOffWhatIsNotEditable(
+    field: Pick<MethodsProps['field'], 'set' | 'startFromReader'>,
+    held: NotificationMethodGeneral,
+    allowedBy: Allowed,
+    start: Start,
+) {
     const allowed = allowedMethods(held, allowedBy)
-    if (!allowed) return
+    if (!allowed) return undefined
     const shown = methodsWithin(held, allowed)
-    if (methodsAreEqual(shown, held)) return
+    if (methodsAreEqual(shown, held)) return undefined
     const asStarted = start.editable !== undefined
         && methodsAreEqual(allowed, start.editable)
         && methodsAreEqual(held, start.held)
     if (asStarted) field.startFromReader(() => shown)
     else field.set(shown)
+    return shown
 }
 
 /** What `editable` allows, and what `kept` holds of the methods held. */

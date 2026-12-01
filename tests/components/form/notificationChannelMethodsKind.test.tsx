@@ -3,6 +3,8 @@ import {
     writeOffWhatIsNotEditable,
 } from '@/app/(omegaweb)/admin/notification-channels/NotificationChannelKinds'
 import { createFormStore } from '@/components/Form/Declared/formStore'
+import { hasShapeOf } from '@/lib/fields/hasShapeOf'
+import { notificationMethodSchema } from '@/services/notifications/channels/subservice/schemas'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { describe, expect, test } from '@jest/globals'
 import type { FormStore } from '@/components/Form/Declared/formStore'
@@ -108,20 +110,17 @@ function storeHolding(availableMethods: NotificationMethodGeneral) {
     return store
 }
 
-/** What the kind's effect does after a render with `editable` and `kept`, given the field as the form binds it then. */
+/** What the kind's effect does after a render with `editable` and `kept`, holding what the form holds. */
 function renderedWith(
     store: FormStore,
     allowedBy: { editable: NotificationMethodGeneral, kept?: NotificationMethodGeneral },
     start: { held: NotificationMethodGeneral, editable: NotificationMethodGeneral },
 ) {
     const path = 'availableMethods'
+    const held = store.value(path)
+    if (!hasShapeOf(notificationMethodSchema, held)) throw new Error('The form holds no methods.')
     writeOffWhatIsNotEditable({
-        name: path,
-        value: store.value(path),
         set: value => store.setValue(path, value),
-        setReader: read => store.setReader(path, read),
         startFromReader: read => store.startFromReader(path, read),
-        setShown: shown => store.setShown(path, shown),
-        leave: () => store.leave(path),
-    }, allowedBy, start)
+    }, held, allowedBy, start)
 }

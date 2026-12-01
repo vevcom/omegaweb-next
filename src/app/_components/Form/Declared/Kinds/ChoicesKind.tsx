@@ -11,7 +11,7 @@ const NONE: Choosable[] = []
  * Boxes to tick, one for each option, writing the values of those ticked. An option that is
  * disabled cannot be ticked or unticked, so it keeps what the form started with.
  */
-export const choicesKind = defineKind<ChoicesSpec>(NONE, ({ field, options }) => {
+export const choicesKind = defineKind.controlled<ChoicesSpec>(NONE, ({ field, options }) => {
     const held: unknown[] = Array.isArray(field.value) ? field.value : NONE
     const chosen = held.filter(isChoosable)
     return <ul className="

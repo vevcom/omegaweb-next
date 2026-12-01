@@ -2,11 +2,11 @@
 import { defineKind } from './kind'
 import { SelectString } from '@/components/UI/Select'
 import { useEffect } from 'react'
-import type { FieldBinding } from './kind'
+import type { ControlledBinding } from './kind'
 
 type Selectable = string | number | null
 
-export const selectKind = defineKind<SelectSpec>(undefined, SelectInput)
+export const selectKind = defineKind.controlled<SelectSpec>(undefined, SelectInput)
 
 /** A select fits a name whose values are words, numbers or none, and its options are values the schema takes there. */
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- `this` is only typed in an interface.
@@ -18,7 +18,7 @@ interface SelectSpec {
 
 type SelectProps<Value> = { options: { value: Value, label: string }[] }
 
-type SelectInputProps = { label: string, field: FieldBinding<Selectable> } & SelectProps<Selectable>
+type SelectInputProps = { label: string, field: ControlledBinding<Selectable> } & SelectProps<Selectable>
 
 /**
  * An option's value may be a number or none, which an option of the DOM cannot hold, so the input is

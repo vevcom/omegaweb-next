@@ -2,7 +2,7 @@
 import { defineKind } from './kind'
 import NumberInput from '@/components/UI/NumberInput'
 
-export const numberKind = defineKind<{
+export const numberKind = defineKind.controlled<{
     writes: number,
     props: { className?: string, min?: number, step?: number, required?: boolean },
 }>(

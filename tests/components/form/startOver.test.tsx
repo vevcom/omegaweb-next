@@ -1,4 +1,5 @@
 import { Session } from '@/auth/session/Session'
+import { defineKind } from '@/components/Form/Declared/Kinds/kind'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { createContext, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -15,6 +16,7 @@ type ReorderableListProps = { items: number[] }
 const mockSignedOut = { loading: false, session: Session.empty() }
 let mockStore: FormStore | undefined
 let mockReorderableList: ReorderableListProps | undefined
+let handedField: unknown
 
 // The session and the router are read from providers a page has, so a form here is given them by mocks. What
 // renders a form is imported after them, since an import at the top is run before them.
@@ -61,9 +63,15 @@ beforeEach(() => {
 const schema = z.object({ title: z.string(), start: z.date(), ids: z.array(z.number()) })
 type Values = z.input<typeof schema>
 const saved = savedBy(schema)
-const christmasEve = new Date('2026-12-24T00:00:00.000Z')
-const newYearsEve = new Date('2026-12-31T00:00:00.000Z')
 const renderItem = (id: number) => <span>{id}</span>
+const startsFrom = defineKind.uncontrolled<{ writes: string, props: Record<never, never> }>('', ({ field }) => {
+    handedField = field
+    return null
+})
+const shows = defineKind.controlled<{ writes: string, props: Record<never, never> }>('', ({ field }) => {
+    handedField = field
+    return null
+})
 
 describe('a form that starts over', () => {
     test('makes nothing anew under it that is no field, such as an inner submitter with what it holds unsaved', () => {
@@ -94,30 +102,32 @@ describe('a form that starts over', () => {
         expect(keysTo(rendered(), InnerForm)).toEqual(keysToInner)
     })
 
-    test('makes anew a field of an uncontrolled kind, which shows what the form started over to', () => {
-        const store = form[3].createFormStore(() => [], { start: christmasEve })
-        const date = () => inputOf(store, { kind: 'date', name: 'start', label: 'Start' })
-        const firstKey = date().key
+    test('makes anew an uncontrolled kind\'s component, handed what the form started over to and its own members', () => {
+        const store = form[3].createFormStore(() => [], { title: 'Julebord' })
+        const title = () => inputOf(store, { kind: 'startsFrom', name: 'title', label: 'Tittel' })
+        const firstKey = title().key
 
-        store.setValue('start', newYearsEve)
-        expect(date().key).toBe(firstKey)
-        expect(valueOf(date())).toBe(newYearsEve)
+        store.setValue('title', 'Sommerfest')
+        expect(title().key).toBe(firstKey)
         store.discard()
 
-        expect(date().key).not.toBe(firstKey)
-        expect(valueOf(date())).toBe(christmasEve)
+        expect(title().key).not.toBe(firstKey)
+        expect(fieldHandedBy(title())).toEqual({
+            initialValue: 'Julebord',
+            members: ['initialValue', 'leave', 'name', 'set', 'setReader', 'startFromReader'],
+        })
     })
 
-    test('keeps a field of a controlled kind, which shows what the form started over to', () => {
+    test('keeps a controlled kind\'s component, handed the value the form started over to and its own members', () => {
         const store = form[3].createFormStore(() => [], { title: 'Julebord' })
-        const title = () => inputOf(store, { kind: 'string', name: 'title', label: 'Tittel' })
+        const title = () => inputOf(store, { kind: 'shows', name: 'title', label: 'Tittel' })
         const firstKey = title().key
 
         store.setValue('title', 'Sommerfest')
         store.discard()
 
         expect(title().key).toBe(firstKey)
-        expect(valueOf(title())).toBe('Julebord')
+        expect(fieldHandedBy(title())).toEqual({ value: 'Julebord', members: ['leave', 'name', 'set', 'setShown', 'value'] })
     })
 
     test('keeps an order field and the list of its items, which shows the order started over to', () => {
@@ -167,7 +177,7 @@ function heldStore() {
 function inputOf(store: FormStore, props: FieldProps) {
     const [, { makeField }, { kinds }] = form
     const OwnStoreContext = createContext<FormStore | null>(null)
-    const Field = makeField(OwnStoreContext, kinds)
+    const Field = makeField(OwnStoreContext, { ...kinds, startsFrom, shows })
     const slot = elementOf(() => Field(props), children => (
         <OwnStoreContext.Provider value={store}>{children}</OwnStoreContext.Provider>
     ))
@@ -177,12 +187,20 @@ function inputOf(store: FormStore, props: FieldProps) {
 }
 
 type FieldProps =
-    | { kind: 'date' | 'string', name: string, label: string }
+    | { kind: 'startsFrom' | 'shows', name: string, label: string }
     | { kind: 'order', name: string, label: string, renderItem: (id: number) => ReactNode }
 
-function valueOf(input: ReactElement) {
-    const field = propOf(input, 'field')
-    return typeof field === 'object' && field !== null && 'value' in field ? field.value : undefined
+/** What the component of a kind is handed of its value, and what else of the field, when its element is rendered. */
+function fieldHandedBy(input: ReactElement) {
+    handedField = undefined
+    renderToStaticMarkup(input)
+    const field = handedField
+    if (typeof field !== 'object' || field === null) throw new Error('The kind was handed no field.')
+    return {
+        ...('initialValue' in field ? { initialValue: field.initialValue } : {}),
+        ...('value' in field ? { value: field.value } : {}),
+        members: Object.keys(field).sort(),
+    }
 }
 
 /** The ids the order kind hands its list, when its element is rendered. */

@@ -35,7 +35,7 @@ export const {
     kinds: {
         ...Form.kinds,
         /** The audience picked from the options given. */
-        audienceOption: Form.defineKind<{ writes: Audience, props: { options: AudienceOption[] } }>(
+        audienceOption: Form.defineKind.controlled<{ writes: Audience, props: { options: AudienceOption[] } }>(
             undefined,
             ({ label, field, options }) => <SelectString
                 label={label}
@@ -47,13 +47,12 @@ export const {
             />,
         ),
         /** The audience as requirements, which become a visibility of the notification's own. */
-        audienceRequirements: Form.defineKind<{ writes: Audience, props: Record<never, never> }>(
+        audienceRequirements: Form.defineKind.uncontrolled<{ writes: Audience, props: Record<never, never> }>(
             { requirements: NO_REQUIREMENTS },
             ({ field }) => <audienceRequirements.Field
-                requirements={requirementsOf(field.value)}
+                defaultValue={requirementsOf(field.initialValue)}
                 onChange={requirements => field.set({ requirements })}
             />,
-            { uncontrolled: true },
         ),
     },
 })

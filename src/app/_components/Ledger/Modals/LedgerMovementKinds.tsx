@@ -10,7 +10,7 @@ import { convertAmount } from '@/lib/currency/convert'
  */
 export const ledgerMovementKinds = {
     ...Form.kinds,
-    amount: Form.defineKind<{ writes: number, props: { min?: number, step?: number, required?: boolean } }>(
+    amount: Form.defineKind.controlled<{ writes: number, props: { min?: number, step?: number, required?: boolean } }>(
         undefined,
         ({ label, field, min, step, required }) => <NumberInput
             name={field.name}
@@ -23,7 +23,7 @@ export const ledgerMovementKinds = {
             onBlur={field.leave}
         />,
     ),
-    optionalText: Form.defineKind<{ writes: string, props: object }>(
+    optionalText: Form.defineKind.controlled<{ writes: string, props: object }>(
         undefined,
         ({ label, field }) => <TextInput
             name={field.name}

@@ -29,13 +29,12 @@ type PropTypes = {
     /** What no requirements means here. Left out where that must not be offered, as for those administrating. */
     everyone?: string,
     defaultMembershipRequirements: DefaultMembershipRequirements,
+    defaultValue?: VisibilityRequirement[],
 } & ({
     /** The form field the matrix is posted in, as JSON, which `Zpn.json` on the schema side reads. */
     name: string,
-    defaultValue?: VisibilityRequirement[],
 } | {
     /** For a form that needs the matrix as it is edited, and posts it itself. */
-    requirements: VisibilityRequirement[],
     onChange: (requirements: VisibilityRequirement[]) => void,
 })
 
@@ -124,19 +123,18 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
 /**
  * An editor for a single visibility matrix, which says who gets in as a sentence. A list here is a
  * requirement, so someone must be in one group of every list, and a group picked in one starts as
- * `defaultMembershipRequirements` says. Given `name` it is a form field that posts the matrix as JSON. Given
- * `requirements` and `onChange` it is controlled, for a form that needs the matrix as it is edited
- * and posts it itself. Its other inputs have no names, since they load late, which a form would
- * count as a change.
+ * `defaultMembershipRequirements` says. It starts from `defaultValue`. Given `name` it is a form field
+ * that posts the matrix as JSON. Given `onChange` it tells of each change, for a form that needs the
+ * matrix as it is edited and posts it itself. Its other inputs have no names, since they load late,
+ * which a form would count as a change.
  */
 export default function VisibilityMatrixEditor(props: PropTypes) {
     const { verb, everyone, defaultMembershipRequirements } = props
-    const [ownRequirements, setOwnRequirements] = useState<VisibilityRequirement[]>(
-        'defaultValue' in props ? props.defaultValue ?? [] : [],
-    )
-    const controlled = 'requirements' in props
-    const requirements = controlled ? props.requirements : ownRequirements
-    const onChange = controlled ? props.onChange : setOwnRequirements
+    const [requirements, setRequirements] = useState<VisibilityRequirement[]>(props.defaultValue ?? [])
+    const onChange = (changed: VisibilityRequirement[]) => {
+        setRequirements(changed)
+        if ('onChange' in props) props.onChange(changed)
+    }
     const groupsResult = useGroups()
     const groups = groupsResult.status === 'success' ? flattenExpandedGroups(groupsResult.groups) : null
 
@@ -157,7 +155,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
         {'name' in props && <JsonFieldInput
             name={props.name}
             value={requirements}
-            onReset={() => setOwnRequirements(props.defaultValue ?? [])}
+            onReset={() => setRequirements(props.defaultValue ?? [])}
         />}
         <p
             aria-live="polite"

@@ -95,12 +95,14 @@ export const refused = <SetupSubmitter>
 </SetupSubmitter>
 
 // The form holds its values by name, so a kind narrows its value before it reads it.
-export const narrowingKind = Form.defineKind<{ writes: number[], props: Record<never, never> }>([], ({ field }) => {
+type IdsSpec = { writes: number[], props: Record<never, never> }
+
+export const narrowingKind = Form.defineKind.controlled<IdsSpec>([], ({ field }) => {
     const held: unknown[] = Array.isArray(field.value) ? field.value : []
     return <p>{held.length}</p>
 })
 
-export const trustingKind = Form.defineKind<{ writes: number[], props: Record<never, never> }>([], ({ field }) => (
+export const trustingKind = Form.defineKind.controlled<IdsSpec>([], ({ field }) => (
     // @ts-expect-error A kind that takes its value for what it writes, which nothing has checked.
     <p>{field.value.length}</p>
 ))

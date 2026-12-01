@@ -31,22 +31,25 @@ const shapes: { value: Shape, title: string, hint: string }[] = [
 /** The kinds of the event setup form beside every kind a form has. */
 export const eventSetupKinds = {
     ...Form.kinds,
-    locationMap: Form.defineKind<{ writes: LocationMapInput, props: Record<never, never> }>(
+    locationMap: Form.defineKind.uncontrolled<{ writes: LocationMapInput, props: Record<never, never> }>(
         undefined,
-        ({ field }) => <EventLocationInput name={field.name} defaultValue={field.value} onChange={field.set} />,
-        { uncontrolled: true },
+        ({ field }) => <EventLocationInput name={field.name} defaultValue={field.initialValue} onChange={field.set} />,
     ),
-    adminVisibility: Form.defineKind<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
+    adminVisibility: Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
         NO_REQUIREMENTS,
-        ({ field }) => <eventAdminVisibility.Field requirements={requirementsOf(field.value)} onChange={field.set} />,
-        { uncontrolled: true },
+        ({ field }) => <eventAdminVisibility.Field
+            defaultValue={requirementsOf(field.initialValue)}
+            onChange={field.set}
+        />,
     ),
-    quotaVisibility: Form.defineKind<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
+    quotaVisibility: Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
         NO_REQUIREMENTS,
-        ({ field }) => <eventQuotaVisibility.Field requirements={requirementsOf(field.value)} onChange={field.set} />,
-        { uncontrolled: true },
+        ({ field }) => <eventQuotaVisibility.Field
+            defaultValue={requirementsOf(field.initialValue)}
+            onChange={field.set}
+        />,
     ),
-    registrationShape: Form.defineKind<{
+    registrationShape: Form.defineKind.controlled<{
         writes: VariantSetup[],
         props: { eventStart: Date, counts: RegistrationCounts },
     }>(undefined, ({ field, eventStart, counts }) => {

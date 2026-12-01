@@ -1,34 +1,83 @@
-import type { ComponentType } from 'react'
+'use client'
+import { useState } from 'react'
+import type { ComponentType, FunctionComponent } from 'react'
+
+// Only the definers set it, so a kind cannot be written as an object by hand.
+const madeByADefiner = Symbol('a kind made by a definer')
 
 /**
  * A kind of field: the value an empty one holds, and the component that binds an input of
  * `_components/UI/` to the form. `Spec['writes']` is what it sets in the form, so it fits a name where
  * the schema takes that. The empty value of a text field is `''`. A number field has no number that
  * means empty, so its empty value is `undefined`. `Spec['props']` is what it takes beside `kind`,
- * `name` and `label`. A controlled kind shows the value its form holds on every render, so it follows
- * a start-over by itself. An `uncontrolled` one took its value when it mounted and holds a copy of its
- * own, so its component is made anew when its own form starts over, the nearest, and not when a form
- * around that one does. Nothing else under the form is made anew then but the rows of a list, which a
- * form cannot tell from the rows it started over to.
+ * `name` and `label`. A kind is controlled or uncontrolled, and says which by the one it is made with,
+ * whose component is handed what that pattern binds with and nothing else of the field. Nothing else
+ * under a form is made anew when it starts over but the rows of a list, which a form cannot tell from
+ * the rows it started over to.
  */
-export function defineKind<Spec extends KindSpec>(
-    emptyValue: Spec['writes'] | undefined,
-    Component: ComponentType<{ label: string, field: FieldBinding<Spec['writes']> } & Spec['props']>,
-    { uncontrolled = false }: { uncontrolled?: boolean } = {},
-): Kind<Spec> {
-    return { emptyValue, Component, uncontrolled }
+export const defineKind = {
+    /**
+     * A kind whose input shows the value its form holds on every render, `field.value`, so it follows
+     * a start-over by itself and is never made anew by the form.
+     */
+    controlled<Spec extends KindSpec>(
+        emptyValue: Spec['writes'] | undefined,
+        Component: FunctionComponent<{ label: string, field: ControlledBinding<Spec['writes']> } & Spec['props']>,
+    ): Kind<Spec> {
+        return {
+            emptyValue,
+            Component: function Controlled(props) {
+                const { name, value, set, setShown, leave } = props.field
+                return Component({ ...props, field: { name, value, set, setShown, leave } })
+            },
+            uncontrolled: false,
+            [madeByADefiner]: true,
+        }
+    },
+
+    /**
+     * A kind whose input holds a copy of its own, which it starts from `field.initialValue`, what the
+     * form held when the component was made. It is given no live value, and is made anew when its own
+     * form starts over, the nearest, and not when a form around that one does.
+     */
+    uncontrolled<Spec extends KindSpec>(
+        emptyValue: Spec['writes'] | undefined,
+        Component: FunctionComponent<{ label: string, field: UncontrolledBinding<Spec['writes']> } & Spec['props']>,
+    ): Kind<Spec> {
+        return {
+            emptyValue,
+            Component: function Uncontrolled(props) {
+                const { name, value, set, setReader, startFromReader, leave } = props.field
+                const [initialValue] = useState(value)
+                return Component({ ...props, field: { name, initialValue, set, setReader, startFromReader, leave } })
+            },
+            uncontrolled: true,
+            [madeByADefiner]: true,
+        }
+    },
 }
 
 /**
- * What the component of a kind binds its input with: its one value, and nothing else of the form.
- * The form holds its values by name and cannot say what the value is, so the component narrows it.
- * A kind whose empty value is `undefined` sets that when its input is emptied. `setReader` sets a
- * value that is costly to make, which the form then makes only when it reads it, and
- * `startFromReader` sets such a value as what the field starts from, which marks nothing unsaved.
+ * What the component of a controlled kind binds its input with: its one value, and nothing else of
+ * the form. The form holds its values by name and cannot say what the value is, so the component
+ * narrows it. A kind whose empty value is `undefined` sets that when its input is emptied.
  * `setShown` sets what the input shows without having been given it, which is no change while the
  * form holds nothing there or no change it has not saved, and a change otherwise.
  */
-export type FieldBinding<Writes> = {
+export type ControlledBinding<Writes> = Pick<FieldBinding<Writes>, 'name' | 'value' | 'set' | 'setShown' | 'leave'>
+
+/**
+ * What the component of an uncontrolled kind binds its input with: `initialValue` in place of a live
+ * value, `setReader`, which sets a value that is costly to make as the function that makes it, so the
+ * form makes it only when it reads it, and `startFromReader`, which sets such a value as what the
+ * field starts from and marks nothing unsaved. A reader is read whenever the form reads the value,
+ * which a controlled kind does on every render.
+ */
+export type UncontrolledBinding<Writes> =
+    Pick<FieldBinding<Writes>, 'name' | 'set' | 'setReader' | 'startFromReader' | 'leave'> & { initialValue: unknown }
+
+/** What the field hands the component of every kind. */
+type FieldBinding<Writes> = {
     name: string,
     value: unknown,
     set: (value: Writes | undefined) => void,
@@ -52,6 +101,7 @@ type Kind<Spec extends KindSpec> = {
     emptyValue: unknown,
     Component: ComponentType<{ label: string, field: FieldBinding<Spec['writes']> } & Spec['props']>,
     uncontrolled: boolean,
+    [madeByADefiner]: true,
     /** In the types alone and never set, so that a table of kinds says what each of them writes and takes. */
     spec?: Spec,
 }

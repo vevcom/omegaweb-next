@@ -10,12 +10,11 @@ const NO_OWNERS: VisibilityRequirement[] = []
 /** The kinds of a form creating an alias or a mailing list: every kind, and the owners it starts with. */
 export const mailOwnerKinds = {
     ...Form.kinds,
-    owners: Form.defineKind<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
+    owners: Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
         NO_OWNERS,
         ({ field }) => <newMailOwners.Field
-            requirements={hasShapeOf(visibilityRequirementsSchema, field.value) ? field.value : NO_OWNERS}
+            defaultValue={hasShapeOf(visibilityRequirementsSchema, field.initialValue) ? field.initialValue : NO_OWNERS}
             onChange={field.set}
         />,
-        { uncontrolled: true },
     ),
 }

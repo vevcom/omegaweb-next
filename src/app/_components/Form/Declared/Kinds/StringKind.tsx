@@ -2,7 +2,7 @@
 import { defineKind } from './kind'
 import TextInput from '@/components/UI/TextInput'
 
-export const stringKind = defineKind<{ writes: string, props: { className?: string, maxLength?: number } }>(
+export const stringKind = defineKind.controlled<{ writes: string, props: { className?: string, maxLength?: number } }>(
     '',
     ({ label, field, className, maxLength }) => (
         <TextInput

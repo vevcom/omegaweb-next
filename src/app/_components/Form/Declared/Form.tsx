@@ -14,9 +14,10 @@ import Text from './Text'
  * The declared form. `Form.Submitter` binds a capability in a `'use client'` file, and gives the
  * submitter and its field, which any component renders, also one on the server. The other parts
  * are placed inside any submitter. `Form.kinds` is the table of kinds, which a form with kinds of
- * its own binds as `kinds: { ...Form.kinds, map }`, each made with `Form.defineKind`. `Form.useRow`
- * is for a client component inside a row of a list. `Form.SubSubmitter` binds an entry of a
- * sub-contract in the UI of a sub-service, and an owner makes its submitter from it.
+ * its own binds as `kinds: { ...Form.kinds, map }`, each made with `Form.defineKind.controlled` or
+ * `Form.defineKind.uncontrolled`. `Form.useRow` is for a client component inside a row of a list.
+ * `Form.SubSubmitter` binds an entry of a sub-contract in the UI of a sub-service, and an owner
+ * makes its submitter from it.
  * `Form.SubmitButton` is the button of a submitter given `submitButton={false}`, placed among its children.
  * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.ShowLoading`,
  * `Form.ShowSucceeded` and `Form.SubmitError` place what the shared button shows of a submit.

@@ -14,7 +14,7 @@ const rgbColor = Zpn.rgbColor()
 const BLACK: Rgb = { red: 0, green: 0, blue: 0 }
 
 /** A colour, written as its red, green and blue from 0 to 255. */
-export const colourKind = defineKind<{ writes: Rgb, props: Record<never, never> }>(
+export const colourKind = defineKind.controlled<{ writes: Rgb, props: Record<never, never> }>(
     BLACK,
     ({ label, field }) => {
         const { red, green, blue } = hasShapeOf(rgbColor, field.value) ? field.value : BLACK

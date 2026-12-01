@@ -37,15 +37,13 @@ export type VisibilityComponentsConfig<Params> = {
     update?: (params: Params) => UpdateVisibilityAction,
 }
 
-type FieldProps = {
+type FieldProps = { defaultValue?: VisibilityRequirement[] } & ({
     /** The form field the requirements are posted in, as JSON. */
     name: string,
-    defaultValue?: VisibilityRequirement[],
 } | {
     /** For a form that needs the requirements as they are edited, and posts them itself. */
-    requirements: VisibilityRequirement[],
     onChange: (requirements: VisibilityRequirement[]) => void,
-}
+})
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 

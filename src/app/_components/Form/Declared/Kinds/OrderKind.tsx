@@ -2,7 +2,7 @@
 import { defineKind } from './kind'
 import ReorderableList from '@/components/UI/ReorderableList'
 import { useMemo } from 'react'
-import type { FieldBinding } from './kind'
+import type { ControlledBinding } from './kind'
 import type { CSSProperties, ReactNode } from 'react'
 
 const NONE: number[] = []
@@ -13,7 +13,7 @@ const NONE: number[] = []
  * handle. Given `shown`, only those ids are drawn, and the others keep their places in the order. A
  * drop leaves the field, so a form that saves itself saves the order at once.
  */
-export const orderKind = defineKind<{ writes: number[], props: OrderProps }>(NONE, OrderInput)
+export const orderKind = defineKind.controlled<{ writes: number[], props: OrderProps }>(NONE, OrderInput)
 
 type OrderProps = {
     renderItem: (id: number, extras: { handle: ReactNode, index: number }) => ReactNode,
@@ -25,7 +25,7 @@ type OrderProps = {
 
 function OrderInput({ field, renderItem, className, itemClassName, itemStyle, shown }: {
     label: string,
-    field: FieldBinding<number[]>,
+    field: ControlledBinding<number[]>,
 } & OrderProps) {
     // The same lists until the order changes, since the reorderable list starts over when it is given another.
     const ids = useMemo(() => (Array.isArray(field.value) ? field.value.filter(isId) : NONE), [field.value])
