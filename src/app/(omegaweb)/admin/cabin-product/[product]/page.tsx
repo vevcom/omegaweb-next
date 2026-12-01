@@ -2,7 +2,7 @@ import { UpdateCabinProductPriceForm } from './UpdateCabinProductPriceForm'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
-import { cabinProductAuth } from '@/services/cabin/product/auth'
+import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -23,7 +23,7 @@ const { page, generateMetadata } = serverPage({
         return { product, pricePeriods }
     },
     capabilities: () => ({
-        canCreatePrice: cabinProductAuth.createPrice,
+        canCreatePrice: { capability: cabinProductCapabilities.createPrice },
     }),
     metadata: (data) => ({ title: data.product.name }),
     render: ({ data, capabilities }) => (

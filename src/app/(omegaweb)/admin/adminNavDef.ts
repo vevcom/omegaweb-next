@@ -1,6 +1,5 @@
 import { userAuth } from '@/services/users/auth'
 import { admissionAuth } from '@/services/admission/auth'
-import { omegaOrderAuth } from '@/services/omegaOrder/auth'
 import { classAuth } from '@/services/groups/classes/auth'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
@@ -16,18 +15,19 @@ import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
 import { mailServerNavAuthorizers } from '@/pageKits/mailServer/navAuthorizers'
 import { dotAuth } from '@/services/dots/auth'
-import { dotFreezePeriodAuth } from '@/services/dots/freezePeriods/auth'
-import { cabinPricePeriodAuth } from '@/services/cabin/pricePeriod/auth'
-import { cabinReleasePeriodAuth } from '@/services/cabin/releasePeriod/auth'
-import { cabinProductAuth } from '@/services/cabin/product/auth'
+import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
 import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
 import { manualReviewAuth } from '@/services/ledger/transactions/manualReviews/auth'
 import { promoAuth } from '@/services/promo/auth'
 import { licenseAuth } from '@/services/licenses/auth'
+import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
+import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
+import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
+import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
+import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
+import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { flairAuth } from '@/services/flairs/auth'
-import { lockerAuth } from '@/services/lockers/auth'
-import { lockerLocationAuth } from '@/services/lockers/locations/auth'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
 import {
@@ -43,6 +43,7 @@ import {
     faMoneyBillWave,
 } from '@fortawesome/free-solid-svg-icons'
 import type { NavAuthorizer } from '@/lib/navDef/navDef'
+import type { AnyCapabilityRequest } from '@/auth/authorizer/capabilities'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
@@ -90,7 +91,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'state-of-omega',
                 name: 'Omegas tilstand',
                 href: appHref('/admin/state-of-omega'),
-                authorizers: () => [omegaOrderAuth.create],
+                needsCapabilities: () => [{ capability: omegaOrderCapabilities.create }],
             },
         ],
     },
@@ -244,9 +245,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'dots-freeze-periods',
                 name: 'Frysperioder',
                 href: appHref('/admin/dots-freeze-periods'),
-                authorizers: () => [
-                    dotFreezePeriodAuth.create,
-                    dotFreezePeriodAuth.update,
+                needsCapabilities: () => [
+                    { capability: dotFreezePeriodCapabilities.create },
+                    { capability: dotFreezePeriodCapabilities.update },
                 ],
             },
         ],
@@ -258,16 +259,16 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'cabin-periods',
                 name: 'Perioder',
                 href: appHref('/admin/cabin-periods'),
-                authorizers: () => [
-                    cabinReleasePeriodAuth.readMany,
-                    cabinPricePeriodAuth.readMany,
+                needsCapabilities: () => [
+                    { capability: cabinReleasePeriodCapabilities.readMany },
+                    { capability: cabinPricePeriodCapabilities.readMany },
                 ],
             },
             {
                 key: 'cabin-product',
                 name: 'Produkter',
                 href: appHref('/admin/cabin-product'),
-                authorizers: () => [cabinProductAuth.create],
+                needsCapabilities: () => [{ capability: cabinProductCapabilities.create }],
             },
             {
                 key: 'cabin-booking',
@@ -325,9 +326,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'lockers',
                 name: 'Skap',
                 href: appHref('/admin/lockers'),
-                authorizers: () => [
-                    lockerAuth.create,
-                    lockerLocationAuth.create,
+                needsCapabilities: () => [
+                    { capability: lockerCapabilities.create },
+                    { capability: lockerLocationCapabilities.create },
                 ],
             },
             {
@@ -337,6 +338,7 @@ export const adminNavDef = defineGroupedNavDef([
                 name: 'Komponenter',
                 href: appHref('/admin/components'),
                 authorizers: ({ session }) => authorizersOfOtherPages(session),
+                needsCapabilities: ({ session }) => capabilitiesOfOtherPages(session),
             },
         ],
     },
@@ -344,4 +346,8 @@ export const adminNavDef = defineGroupedNavDef([
 
 function authorizersOfOtherPages(session: SessionMaybeUser): Promise<NavAuthorizer[]> {
     return adminNavDef.authorizers(session, { except: 'components' })
+}
+
+function capabilitiesOfOtherPages(session: SessionMaybeUser): Promise<AnyCapabilityRequest[]> {
+    return adminNavDef.needsCapabilities(session, { except: 'components' })
 }

@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { lockerReservationAuth } from './auth'
-import { lockerReservationSchemas } from './schemas'
+import { lockerReservationContract } from './contract'
+import { lockerReservationParamsFieldSchemas } from './schemas'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
@@ -12,7 +12,7 @@ import { ServiceError } from '@/services/error'
  * @param lockerId - The locker whose reservation to check. Every locker's when left out.
  */
 const deactivateExpiredReservations = defineSubOperation({
-    paramsSchema: () => lockerReservationSchemas.params.deactivateExpiredReservations,
+    paramsSchema: () => lockerReservationParamsFieldSchemas.pick({ lockerId: true }).partial(),
     operation: () => async ({ prisma, params }) => {
         await prisma.lockerReservation.updateMany({
             where: {
@@ -37,13 +37,11 @@ export const lockerReservationOperations = {
      *
      * @returns The newly created reservation object.
      */
-    create: defineOperation({
-        authorizer: ({ params, data }) => lockerReservationAuth.create.data({
+    create: defineOperation(lockerReservationContract.create, {
+        authorizerData: ({ params, data }) => ({
             userId: params.userId,
             groupId: data.groupId,
         }),
-        paramsSchema: lockerReservationSchemas.params.create,
-        dataSchema: lockerReservationSchemas.data.create,
         operation: async ({ prisma, data, params }) => {
             await deactivateExpiredReservations.internalCall({ prisma, params: { lockerId: params.lockerId } })
 
@@ -65,7 +63,7 @@ export const lockerReservationOperations = {
             return await prisma.lockerReservation.create({
                 data: {
                     groupId: data.groupId,
-                    endDate: data.endDate,
+                    endDate: data.indefiniteDate ? null : data.endDate,
                     userId: params.userId,
                     lockerId: params.lockerId,
                 }
@@ -80,9 +78,7 @@ export const lockerReservationOperations = {
      *
      * @returns The reservation object.
      */
-    read: defineOperation({
-        authorizer: () => lockerReservationAuth.read,
-        paramsSchema: lockerReservationSchemas.params.read,
+    read: defineOperation(lockerReservationContract.read, {
         operation: ({ prisma, params: { id } }) => prisma.lockerReservation.findUniqueOrThrow({
             where: {
                 id,
@@ -99,8 +95,8 @@ export const lockerReservationOperations = {
      *
      * @returns The updated reservation object.
      */
-    update: defineOperation({
-        authorizer: async ({ prisma, params, data }) => {
+    update: defineOperation(lockerReservationContract.update, {
+        authorizerData: async ({ prisma, params, data }) => {
             const reservation = await prisma.lockerReservation.findUniqueOrThrow({
                 where: {
                     id: params.id,
@@ -109,13 +105,11 @@ export const lockerReservationOperations = {
                     userId: true,
                 },
             })
-            return lockerReservationAuth.update.data({
+            return {
                 userId: reservation.userId,
                 groupId: data.groupId,
-            })
+            }
         },
-        paramsSchema: lockerReservationSchemas.params.update,
-        dataSchema: lockerReservationSchemas.data.update,
         operation: async ({ prisma, data, params: { id } }) => {
             const { count } = await prisma.lockerReservation.updateMany({
                 where: {
@@ -124,7 +118,7 @@ export const lockerReservationOperations = {
                 },
                 data: {
                     groupId: data.groupId,
-                    endDate: data.endDate,
+                    endDate: data.indefiniteDate ? null : data.endDate,
                 }
             })
             if (count === 0) {
@@ -144,8 +138,8 @@ export const lockerReservationOperations = {
      *
      * @param id The ID of the reservation to end.
      */
-    deactivate: defineOperation({
-        authorizer: async ({ prisma, params }) => {
+    deactivate: defineOperation(lockerReservationContract.deactivate, {
+        authorizerData: async ({ prisma, params }) => {
             const reservation = await prisma.lockerReservation.findUniqueOrThrow({
                 where: {
                     id: params.id,
@@ -154,9 +148,8 @@ export const lockerReservationOperations = {
                     userId: true,
                 },
             })
-            return lockerReservationAuth.deactivate.data({ userId: reservation.userId })
+            return { userId: reservation.userId }
         },
-        paramsSchema: lockerReservationSchemas.params.deactivate,
         operation: async ({ prisma, params: { id } }) => {
             const now = new Date()
             const { count } = await prisma.lockerReservation.updateMany({
