@@ -1,8 +1,8 @@
 import '@ow-server-only'
+import { authContract } from './contract'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
-import { userSchemas } from '@/services/users/schemas'
 import { sendResetPasswordMail } from '@/lib/email/systemMail/resetPassword'
 import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
 
@@ -10,12 +10,11 @@ import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
  * A user as a kind of account: where the flows of choosing a password by mail and of verifying an
  * email find a user's password and email, and what they tell the user.
  */
-export const userAccountFlows = implementAccountFlows({
+export const userAccountFlows = implementAccountFlows(authContract.accountFlows, {
     audiences: {
         resetPassword: 'resetpassword',
         verifyEmail: 'verifyemail',
     },
-    passwordSchema: userSchemas.data.updatePassword,
     readCredentialsUpdatedAt: async (prisma, userId) => {
         const user = await prisma.user.findUniqueOrThrow({
             where: {

@@ -1,13 +1,10 @@
+import { CreateCompanyUserField, CreateCompanyUserSubmitter } from './companyUserSubmitters'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
 import { careerLinks } from '@/app/(careers)/links'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import Checkbox from '@/components/UI/Checkbox'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
-import { companyUserAuth } from '@/services/careers/companies/users/auth'
-import { createCompanyUserAction } from '@/services/careers/companies/users/actions'
-import { configureAction } from '@/services/configureAction'
+import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -24,7 +21,7 @@ const { page, generateMetadata } = serverPage({
         return { company, companyUsers }
     },
     capabilities: ({ company }) => ({
-        canCreate: companyUserAuth.create.data({ companyId: company.id }),
+        canCreate: { capability: companyUserCapabilities.create, authorizerData: { companyId: company.id } },
     }),
     metadata: ({ company }) => ({ title: `Brukere i ${company.name}` }),
     render: ({ data: { company, companyUsers }, capabilities }) => (
@@ -58,18 +55,21 @@ const { page, generateMetadata } = serverPage({
 
             {capabilities.canCreate.authorized && (
                 <section className={sectionClassName}>
-                    <Form
+                    <CreateCompanyUserSubmitter
+                        params={{ companyId: company.id }}
+                        authorizerData={{ companyId: company.id }}
                         title="Registrer en bruker"
-                        action={configureAction(createCompanyUserAction, { params: { companyId: company.id } })}
                         refreshOnSuccess
                         submitText="Registrer"
                     >
-                        <TextInput name="firstname" label="Fornavn" />
-                        <TextInput name="lastname" label="Etternavn" />
-                        <TextInput name="email" label="E-post" />
-                        <Checkbox name="admin" label="Administrator for bedriften" />
-                        <p>Brukeren får en e-post med en lenke for å velge passord.</p>
-                    </Form>
+                        <CreateCompanyUserField kind="string" name="firstname" label="Fornavn" />
+                        <CreateCompanyUserField kind="string" name="lastname" label="Etternavn" />
+                        <CreateCompanyUserField kind="string" name="email" label="E-post" />
+                        <CreateCompanyUserField kind="boolean" name="admin" label="Administrator for bedriften" />
+                        <Form.Text>
+                            <p>Brukeren får en e-post med en lenke for å velge passord.</p>
+                        </Form.Text>
+                    </CreateCompanyUserSubmitter>
                 </section>
             )}
         </>
