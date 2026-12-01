@@ -8,7 +8,7 @@ import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventOperations } from '@/services/events/operations'
 import { eventTagOperations } from '@/services/events/tags/operations'
-import { eventTagAuth } from '@/services/events/tags/auth'
+import { eventTagCapabilities } from '@/capabilities/events/tags/capabilities'
 import { eventAuth } from '@/services/events/auth'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -49,9 +49,9 @@ export function eventsPage(config: EventPagesConfig) {
             return { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId }
         },
         capabilities: (data, session) => ({
-            canUpdateTags: eventTagAuth.update,
-            canCreateTags: eventTagAuth.create,
-            canDestroyTags: eventTagAuth.destroy,
+            canUpdateTags: { capability: eventTagCapabilities.update },
+            canCreateTags: { capability: eventTagCapabilities.create },
+            canDestroyTags: { capability: eventTagCapabilities.destroy },
             canCreate: eventAuth.create.data({ callerId: session.user?.id }),
         }),
         metadata: () => ({ title: config.titles.current }),
