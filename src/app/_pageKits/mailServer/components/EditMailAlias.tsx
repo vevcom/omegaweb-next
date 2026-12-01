@@ -1,5 +1,6 @@
 'use client'
 import { mailAliasOwners } from './mailOwnersVisibility'
+import { AliasMailAddressForwardingSubmitter, AliasMailAddressSubmitter } from './aliasMailAddressSubmitters'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
@@ -8,13 +9,9 @@ import TextInput from '@/components/UI/TextInput'
 import Form from '@/components/Form/Form'
 import { SelectNumber } from '@/components/UI/Select'
 import { createAliasMailingListRelationAction } from '@/services/mail/actions'
-import {
-    updateMailAliasAddressAction,
-    updateMailAliasAddressForwardingAction,
-    updateMailAliasDescriptionAction,
-    destroyMailAliasAction,
-} from '@/services/mail/alias/actions'
+import { updateMailAliasDescriptionAction, destroyMailAliasAction } from '@/services/mail/alias/actions'
 import { mailAliasAuth } from '@/services/mail/alias/auth'
+import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { configureAction } from '@/services/configureAction'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import useSiteRouter from '@/hooks/useSiteRouter'
@@ -50,14 +47,12 @@ export default function EditMailAlias({
 
     const focusedAlias = data.alias.find(alias => alias.id === id)
     if (!focusedAlias) throw new Error('Fant ikke e-postaliaset')
-    const canUpdateAddress = useAuthorizer({
-        authorizer: mailAliasAuth.updateMailAddress.data({ visibility: owners }),
-    }).authorized
     const canUpdateDescription = useAuthorizer({
         authorizer: mailAliasAuth.updateDescription.data({ visibility: owners }),
     }).authorized
     const canUpdateForwarding = useAuthorizer({
-        authorizer: mailAliasAuth.updateMailAddressForwarding.data({ visibility: owners }),
+        capability: mailAliasCapabilities.mailAddress.updateForwarding,
+        authorizerData: { visibility: owners },
     }).authorized
     const canDestroyAlias = useAuthorizer({ authorizer: mailAliasAuth.destroy.data({ visibility: owners }) }).authorized
     const canUpdateOwners = useAuthorizer({
@@ -68,14 +63,9 @@ export default function EditMailAlias({
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
-        {canUpdateAddress && <MailAddressForm
-            action={configureAction(
-                configureAction(updateMailAliasAddressAction, { implementationParams: { id: focusedAlias.id } }),
-                { params: { mailAddressId: mailAddress.id } },
-            )}
-            address={focusedAlias.address}
-            domains={domains}
-        />}
+        <AliasMailAddressSubmitter implementationParams={{ id: focusedAlias.id }} authorizerData={{ visibility: owners }}>
+            <MailAddressForm mailAddressId={mailAddress.id} address={focusedAlias.address} domains={domains} />
+        </AliasMailAddressSubmitter>
 
         {canUpdateDescription && <Form
             title="Rediger beskrivelse"
@@ -99,18 +89,17 @@ export default function EditMailAlias({
             </p>}
         </div>}
 
-        {mailboxes && canUpdateForwarding && <MailForwardingForm
-            action={configureAction(
-                configureAction(updateMailAliasAddressForwardingAction, { implementationParams: { id: focusedAlias.id } }),
-                { params: { mailAddressId: mailAddress.id } },
-            )}
-            forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}
+        {mailboxes && <AliasMailAddressForwardingSubmitter
+            implementationParams={{ id: focusedAlias.id }}
+            authorizerData={{ visibility: owners }}
         >
-            <p className="m-0 text-base-content/80">
-                Med videresending får hver mottaker også en kopi til sin private e-post. Uten leses e-posten
-                bare i postkassen.
-            </p>
-        </MailForwardingForm>}
+            <MailForwardingForm mailAddressId={mailAddress.id} forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}>
+                <p className="m-0 text-base-content/80">
+                    Med videresending får hver mottaker også en kopi til sin private e-post. Uten leses e-posten
+                    bare i postkassen.
+                </p>
+            </MailForwardingForm>
+        </AliasMailAddressForwardingSubmitter>}
 
         {canUpdateOwners && <div className="flex flex-col gap-2">
             <h3 className="m-0">Eiere</h3>

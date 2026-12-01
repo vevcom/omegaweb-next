@@ -1,11 +1,9 @@
+import { VevenMailAddressForwardingSubmitter, VevenMailAddressSubmitter } from './vevenMailAddressSubmitters'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { aliasOperations } from '@/services/mail/alias/operations'
-import { validMailAddressDomains } from '@/services/mail/constants'
+import { validMailAddressDomains } from '@/services/mail/domains'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
-import { userAuth } from '@/services/users/auth'
-import { updateVevenMailAddressAction, updateVevenMailAddressForwardingAction } from '@/services/users/actions'
-import { configureAction } from '@/services/configureAction'
 import { mailServerIsManaged, mailServerWebmail, mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
@@ -43,11 +41,7 @@ const { page, generateMetadata } = serverPage({
             webmail: mailboxesAreAvailable ? mailServerWebmail?.origin ?? null : null,
         }
     },
-    capabilities: data => ({
-        canUpdateVevenMailAddress: userAuth.updateVevenMailAddress,
-        canUpdateForwarding: userAuth.updateVevenMailAddressForwarding.data({ userId: data.userId }),
-    }),
-    render: ({ data: { userId, email, aliases, vevenMailAddress, domains, webmail }, capabilities }) => (
+    render: ({ data: { userId, email, aliases, vevenMailAddress, domains, webmail } }) => (
         <div className="flex flex-col gap-4">
             {vevenMailAddress && <Card className="flex flex-col gap-3">
                 <h2 className="m-0">E-postadresse</h2>
@@ -68,26 +62,27 @@ const { page, generateMetadata } = serverPage({
                         </>
                         : `E-post til adressen videresendes til ${email}.`}
                 </p>
-                {webmail && capabilities.canUpdateForwarding.authorized && <MailForwardingForm
-                    action={configureAction(
-                        configureAction(updateVevenMailAddressForwardingAction, { implementationParams: { userId } }),
-                        { params: { mailAddressId: vevenMailAddress.id } },
-                    )}
-                    forwardsToPrivateEmail={vevenMailAddress.forwardsToPrivateEmail}
+                {webmail && <VevenMailAddressForwardingSubmitter
+                    implementationParams={{ userId }}
+                    authorizerData={{ userId }}
                 >
-                    <p className="m-0 text-base-content/80">
-                        Med videresending får du også en kopi til {email}. Uten leser du e-posten bare i
-                        postkassen.
-                    </p>
-                </MailForwardingForm>}
-                {capabilities.canUpdateVevenMailAddress.authorized && <MailAddressForm
-                    action={configureAction(
-                        configureAction(updateVevenMailAddressAction, { implementationParams: { userId } }),
-                        { params: { mailAddressId: vevenMailAddress.id } },
-                    )}
-                    address={vevenMailAddress.address}
-                    domains={domains}
-                />}
+                    <MailForwardingForm
+                        mailAddressId={vevenMailAddress.id}
+                        forwardsToPrivateEmail={vevenMailAddress.forwardsToPrivateEmail}
+                    >
+                        <p className="m-0 text-base-content/80">
+                            Med videresending får du også en kopi til {email}. Uten leser du e-posten bare i
+                            postkassen.
+                        </p>
+                    </MailForwardingForm>
+                </VevenMailAddressForwardingSubmitter>}
+                <VevenMailAddressSubmitter implementationParams={{ userId }}>
+                    <MailAddressForm
+                        mailAddressId={vevenMailAddress.id}
+                        address={vevenMailAddress.address}
+                        domains={domains}
+                    />
+                </VevenMailAddressSubmitter>
             </Card>}
 
             {aliases && <Card className="flex flex-col gap-3">
