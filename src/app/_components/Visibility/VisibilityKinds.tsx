@@ -20,6 +20,7 @@ export const visibilityKinds = {
             everyone={everyone}
             defaultMembershipRequirements={defaultMembershipRequirements}
         />,
+        { uncontrolled: true },
     ),
 }
 

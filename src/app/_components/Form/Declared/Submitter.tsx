@@ -16,7 +16,6 @@ import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
 import { softIssuesOf } from '@/services/softCheck'
 import {
-    Fragment,
     createContext,
     useContext,
     useEffect,
@@ -63,7 +62,9 @@ const AUTOSAVE_DELAY = 1000
  * check stands in the way of, whose check the form runs on its values as they change: what it
  * finds is shown at the field of its path and marks its tab, and never stops a save. With
  * `revertToDefaultsOnError` a refused save or submit puts back what the form started from or last
- * saved, and still shows why.
+ * saved, and still shows why. A form that starts over, by a discard, a revert or new defaults, makes
+ * anew only the input of each uncontrolled kind and the rows of each list, so what else it holds,
+ * such as the forms in the items of an order, keeps its state.
  *
  * The submitter takes no function as a prop. What happens after a save is one of its props.
  */
@@ -204,7 +205,6 @@ export function makeForm<
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
         const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
-        const generation = useSyncExternalStore(store.subscribeToForm, store.generation, store.generation)
         useEffect(() => {
             if (defaultValues) store.takeDefaults(defaultValues)
         }, [store, defaultValues])
@@ -293,9 +293,7 @@ export function makeForm<
         `
         const content = <>
             {title && <h2 className="text-base-content">{title}</h2>}
-            <OwnResultContext.Provider value={kept}>
-                <Fragment key={generation}>{children}</Fragment>
-            </OwnResultContext.Provider>
+            <OwnResultContext.Provider value={kept}>{children}</OwnResultContext.Provider>
         </>
 
         // A form that saves itself has no button and nothing to submit, so it needs no <form> and may hold other forms.

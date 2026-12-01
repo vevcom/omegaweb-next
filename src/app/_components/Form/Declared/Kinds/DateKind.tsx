@@ -18,4 +18,5 @@ export const dateKind = defineKind<{ writes: Date, props: { includeTime?: boolea
             onBlur={field.leave}
         />
     ),
+    { uncontrolled: true },
 )

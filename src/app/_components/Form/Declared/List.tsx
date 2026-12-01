@@ -1,5 +1,5 @@
 'use client'
-import { useOwnStore } from './Field'
+import { useGeneration, useOwnStore } from './Field'
 import { RowContext, useResolvedPath } from './rowContext'
 import Button from '@/components/UI/Button'
 import ReorderableList from '@/components/UI/ReorderableList'
@@ -23,7 +23,8 @@ export function makeList(OwnStoreContext: Context<FormStore | null>) {
         const store = useOwnStore(OwnStoreContext, `The list "${name}"`)
         const path = useResolvedPath(name)
         const outer = useContext(RowContext)?.rows ?? []
-        useEffect(() => store.mount(path, [], 'own'), [store, path])
+        const generation = useGeneration(store)
+        useEffect(() => store.mount(path, [], 'own'), [store, path, generation])
         useEffect(() => (namedBy === undefined ? undefined : store.nameRows(path, namedBy)), [store, path, namedBy])
         const subscribe = useCallback((listener: () => void) => store.subscribeToField(path, listener), [store, path])
         const keys = useSyncExternalStore(subscribe, () => store.keys(path), () => store.keys(path))

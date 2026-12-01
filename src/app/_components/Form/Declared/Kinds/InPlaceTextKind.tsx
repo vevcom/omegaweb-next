@@ -8,7 +8,7 @@ import type { FieldBinding } from './kind'
  * Text edited where it is shown, such as a title, through `EditableTextField`'s frame. `as` is the
  * element the text is shown in. Enter submits the form once the text has been typed in.
  */
-export const inPlaceTextKind = defineKind<InPlaceTextSpec>('', InPlaceText)
+export const inPlaceTextKind = defineKind<InPlaceTextSpec>('', InPlaceText, { uncontrolled: true })
 
 type InPlaceTextSpec = { writes: string, props: { as?: 'h1' | 'h2' | 'span', className?: string } }
 

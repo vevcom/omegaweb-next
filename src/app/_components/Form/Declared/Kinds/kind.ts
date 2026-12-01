@@ -5,13 +5,18 @@ import type { ComponentType } from 'react'
  * `_components/UI/` to the form. `Spec['writes']` is what it sets in the form, so it fits a name where
  * the schema takes that. The empty value of a text field is `''`. A number field has no number that
  * means empty, so its empty value is `undefined`. `Spec['props']` is what it takes beside `kind`,
- * `name` and `label`.
+ * `name` and `label`. A controlled kind shows the value its form holds on every render, so it follows
+ * a start-over by itself. An `uncontrolled` one took its value when it mounted and holds a copy of its
+ * own, so its component is made anew when its own form starts over, the nearest, and not when a form
+ * around that one does. Nothing else under the form is made anew then but the rows of a list, which a
+ * form cannot tell from the rows it started over to.
  */
 export function defineKind<Spec extends KindSpec>(
     emptyValue: Spec['writes'] | undefined,
     Component: ComponentType<{ label: string, field: FieldBinding<Spec['writes']> } & Spec['props']>,
+    { uncontrolled = false }: { uncontrolled?: boolean } = {},
 ): Kind<Spec> {
-    return { emptyValue, Component }
+    return { emptyValue, Component, uncontrolled }
 }
 
 /**
@@ -46,6 +51,7 @@ export type SpecFor<Spec extends KindSpec, Value> = Spec & { value: Value }
 type Kind<Spec extends KindSpec> = {
     emptyValue: unknown,
     Component: ComponentType<{ label: string, field: FieldBinding<Spec['writes']> } & Spec['props']>,
+    uncontrolled: boolean,
     /** In the types alone and never set, so that a table of kinds says what each of them writes and takes. */
     spec?: Spec,
 }

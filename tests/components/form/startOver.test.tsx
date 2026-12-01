@@ -1,0 +1,219 @@
+import { Session } from '@/auth/session/Session'
+import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { createContext, isValidElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { z } from 'zod'
+import type * as FormStoreModule from '@/components/Form/Declared/formStore'
+import type { FormStore } from '@/components/Form/Declared/formStore'
+import type { SpecsOf } from '@/components/Form/Declared/Kinds/kind'
+import type { kinds as everyKind } from '@/components/Form/Declared/Kinds/kinds'
+import type { DecidedCapability } from '@/hooks/useCapability'
+import type { ReactElement, ReactNode } from 'react'
+
+type ReorderableListProps = { items: number[] }
+
+const mockSignedOut = { loading: false, session: Session.empty() }
+let mockStore: FormStore | undefined
+let mockReorderableList: ReorderableListProps | undefined
+
+// The session and the router are read from providers a page has, so a form here is given them by mocks. What
+// renders a form is imported after them, since an import at the top is run before them.
+jest.mock('../../../src/auth/session/useSession', () => ({ useSession: () => mockSignedOut }))
+jest.mock('../../../src/hooks/useSiteRouter', () => ({
+    __esModule: true,
+    default: () => ({ refresh: jest.fn(), push: jest.fn() }),
+}))
+// A render on the server keeps no state, so each render of a test's form is given the one store, as a page's is.
+jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+    return {
+        ...actual,
+        createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
+            mockStore ??= actual.createFormStore(...args)
+            return mockStore
+        },
+    }
+})
+// Dragging needs a DOM, so the list is replaced by one that hands over its props.
+jest.mock('../../../src/app/_components/UI/ReorderableList', () => ({
+    __esModule: true,
+    default: (props: ReorderableListProps) => {
+        mockReorderableList = props
+        return null
+    },
+}))
+const loadingForm = Promise.all([
+    import('@/components/Form/Declared/Submitter'),
+    import('@/components/Form/Declared/Field'),
+    import('@/components/Form/Declared/Kinds/kinds'),
+    import('@/components/Form/Declared/formStore'),
+])
+let form: Awaited<typeof loadingForm>
+
+beforeAll(async () => {
+    form = await loadingForm
+})
+
+beforeEach(() => {
+    mockStore = undefined
+})
+
+const schema = z.object({ title: z.string(), start: z.date(), ids: z.array(z.number()) })
+type Values = z.input<typeof schema>
+const saved = savedBy(schema)
+const christmasEve = new Date('2026-12-24T00:00:00.000Z')
+const newYearsEve = new Date('2026-12-31T00:00:00.000Z')
+const renderItem = (id: number) => <span>{id}</span>
+
+describe('a form that starts over', () => {
+    test('makes nothing anew under it that is no field, such as an inner submitter with what it holds unsaved', () => {
+        const { DecidedForm } = madeForm()
+        const { DecidedForm: InnerForm } = form[0].makeForm<{ text: string }, SpecsOf<typeof everyKind>, never>({
+            dataSchema: z.object({ text: z.string() }),
+        })
+        const inner = <InnerForm decided={savedBy(z.object({ text: z.string() }))} defaultValues={{ text: 'Hei' }} />
+        const rendered = () => elementOf(() => DecidedForm({
+            decided: saved,
+            autosave: true,
+            defaultValues: { title: 'Julebord', ids: [1, 2, 3] },
+            children: <div><RemembersWhatItWasGiven />{inner}</div>,
+        }))
+        const keysToChild = keysTo(rendered(), RemembersWhatItWasGiven)
+        const keysToInner = keysTo(rendered(), InnerForm)
+        const store = heldStore()
+        expect(keysToChild).toBeDefined()
+        expect(keysToInner).toBeDefined()
+
+        store.setValue('title', 'Sommerfest')
+        store.discard()
+        store.refuse([{ message: 'Nei' }])
+        store.takeDefaults({ title: 'Vårfest', ids: [1, 2] })
+
+        expect(store.generation()).toBe(3)
+        expect(keysTo(rendered(), RemembersWhatItWasGiven)).toEqual(keysToChild)
+        expect(keysTo(rendered(), InnerForm)).toEqual(keysToInner)
+    })
+
+    test('makes anew a field of an uncontrolled kind, which shows what the form started over to', () => {
+        const store = form[3].createFormStore(() => [], { start: christmasEve })
+        const date = () => inputOf(store, { kind: 'date', name: 'start', label: 'Start' })
+        const firstKey = date().key
+
+        store.setValue('start', newYearsEve)
+        expect(date().key).toBe(firstKey)
+        expect(valueOf(date())).toBe(newYearsEve)
+        store.discard()
+
+        expect(date().key).not.toBe(firstKey)
+        expect(valueOf(date())).toBe(christmasEve)
+    })
+
+    test('keeps a field of a controlled kind, which shows what the form started over to', () => {
+        const store = form[3].createFormStore(() => [], { title: 'Julebord' })
+        const title = () => inputOf(store, { kind: 'string', name: 'title', label: 'Tittel' })
+        const firstKey = title().key
+
+        store.setValue('title', 'Sommerfest')
+        store.discard()
+
+        expect(title().key).toBe(firstKey)
+        expect(valueOf(title())).toBe('Julebord')
+    })
+
+    test('keeps an order field and the list of its items, which shows the order started over to', () => {
+        const { DecidedForm, Field } = madeForm()
+        const rendered = () => elementOf(() => DecidedForm({
+            decided: saved,
+            autosave: true,
+            defaultValues: { ids: [1, 2, 3] },
+            children: <Field kind="order" name="ids" label="Rekkefølge" renderItem={renderItem} />,
+        }))
+        const keysToField = keysTo(rendered(), Field)
+        const store = heldStore()
+        const order = () => inputOf(store, { kind: 'order', name: 'ids', label: 'Rekkefølge', renderItem })
+        const firstKey = order().key
+
+        store.setValue('ids', [3, 1, 2])
+        expect(listedBy(order())).toEqual([3, 1, 2])
+        store.refuse([{ message: 'Rekkefølgen ble ikke lagret.' }])
+
+        expect(store.generation()).toBe(1)
+        expect(keysTo(rendered(), Field)).toEqual(keysToField)
+        expect(order().key).toBe(firstKey)
+        expect(listedBy(order())).toEqual([1, 2, 3])
+    })
+})
+
+/** What a submitter is given for a user who may, whose action saves whatever it is given. */
+function savedBy<Data>(data: z.ZodType<unknown, z.ZodTypeDef, Data>): DecidedCapability<Data> {
+    return { authorized: true, data, action: () => Promise.resolve({ success: true, data: undefined }) }
+}
+
+function RemembersWhatItWasGiven() {
+    return null
+}
+
+/** A form that saves itself and puts back what it started from when a save is refused. */
+function madeForm() {
+    return form[0].makeForm<Values, SpecsOf<typeof everyKind>, never>({ dataSchema: schema, revertToDefaultsOnError: true })
+}
+
+function heldStore() {
+    if (!mockStore) throw new Error('No form has made its store yet.')
+    return mockStore
+}
+
+/** The element of the kind's component that a field of the form of `store` renders now. */
+function inputOf(store: FormStore, props: FieldProps) {
+    const [, { makeField }, { kinds }] = form
+    const OwnStoreContext = createContext<FormStore | null>(null)
+    const Field = makeField(OwnStoreContext, kinds)
+    const slot = elementOf(() => Field(props), children => (
+        <OwnStoreContext.Provider value={store}>{children}</OwnStoreContext.Provider>
+    ))
+    const input = propOf(slot, 'input')
+    if (!isValidElement(input)) throw new Error('The field rendered no component of its kind.')
+    return input
+}
+
+type FieldProps =
+    | { kind: 'date' | 'string', name: string, label: string }
+    | { kind: 'order', name: string, label: string, renderItem: (id: number) => ReactNode }
+
+function valueOf(input: ReactElement) {
+    const field = propOf(input, 'field')
+    return typeof field === 'object' && field !== null && 'value' in field ? field.value : undefined
+}
+
+/** The ids the order kind hands its list, when its element is rendered. */
+function listedBy(input: ReactElement) {
+    renderToStaticMarkup(input)
+    return mockReorderableList?.items
+}
+
+/** The element a component gives, rendered where `around` places it, so that its hooks are run as React runs them. */
+function elementOf(render: () => ReactNode, around: (children: ReactNode) => ReactNode = children => children) {
+    let element: ReactNode = null
+    renderToStaticMarkup(around(<Probe />))
+    if (!isValidElement(element)) throw new Error('The component gave no element.')
+    return element
+
+    function Probe() {
+        element = render()
+        return null
+    }
+}
+
+/** The keys from an element down to the first element of `type` below it, that one's included. */
+function keysTo(node: unknown, type: unknown): (string | null)[] | undefined {
+    if (Array.isArray(node)) return node.map(child => keysTo(child, type)).find(keys => keys !== undefined)
+    if (!isValidElement(node)) return undefined
+    if (node.type === type) return [node.key]
+    const below = keysTo(propOf(node, 'children'), type)
+    return below && [node.key, ...below]
+}
+
+function propOf(element: ReactElement, name: string): unknown {
+    const { props } = element
+    return typeof props === 'object' && props !== null ? Reflect.get(props, name) : undefined
+}

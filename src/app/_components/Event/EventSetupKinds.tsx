@@ -34,14 +34,17 @@ export const eventSetupKinds = {
     locationMap: Form.defineKind<{ writes: LocationMapInput, props: Record<never, never> }>(
         undefined,
         ({ field }) => <EventLocationInput name={field.name} defaultValue={field.value} onChange={field.set} />,
+        { uncontrolled: true },
     ),
     adminVisibility: Form.defineKind<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
         NO_REQUIREMENTS,
         ({ field }) => <eventAdminVisibility.Field requirements={requirementsOf(field.value)} onChange={field.set} />,
+        { uncontrolled: true },
     ),
     quotaVisibility: Form.defineKind<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
         NO_REQUIREMENTS,
         ({ field }) => <eventQuotaVisibility.Field requirements={requirementsOf(field.value)} onChange={field.set} />,
+        { uncontrolled: true },
     ),
     registrationShape: Form.defineKind<{
         writes: VariantSetup[],

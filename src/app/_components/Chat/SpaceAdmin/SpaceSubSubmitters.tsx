@@ -18,6 +18,8 @@ const roomMemberKinds = {
             onChange={userId => field.set([userId])}
             onBlur={field.leave}
         />,
+        // A select given no value shows what was picked last.
+        { uncontrolled: true },
     ),
 }
 

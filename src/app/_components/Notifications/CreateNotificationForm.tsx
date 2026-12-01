@@ -53,6 +53,7 @@ export const {
                 requirements={requirementsOf(field.value)}
                 onChange={requirements => field.set({ requirements })}
             />,
+            { uncontrolled: true },
         ),
     },
 })

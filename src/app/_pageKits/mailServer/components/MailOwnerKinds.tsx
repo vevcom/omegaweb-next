@@ -16,5 +16,6 @@ export const mailOwnerKinds = {
             requirements={hasShapeOf(visibilityRequirementsSchema, field.value) ? field.value : NO_OWNERS}
             onChange={field.set}
         />,
+        { uncontrolled: true },
     ),
 }

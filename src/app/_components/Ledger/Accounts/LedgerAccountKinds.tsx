@@ -18,5 +18,7 @@ export const ledgerAccountKinds = {
             onChange={groupId => field.set([groupId])}
             onBlur={field.leave}
         />,
+        // A select given no value shows what was picked last.
+        { uncontrolled: true },
     ),
 }

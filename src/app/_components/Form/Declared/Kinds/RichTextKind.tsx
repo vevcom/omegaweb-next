@@ -21,4 +21,5 @@ export const richTextKind = defineKind<{ writes: string, props: { defaultHtml?: 
             />
         </div>
     ),
+    { uncontrolled: true },
 )

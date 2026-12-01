@@ -62,7 +62,7 @@ export function createFormStore(
     let submitState: SubmitState = 'idle'
     let submitting = values
     let submittingChanges = 0
-    // Counts the times the values were put back or taken anew, which renders the fields anew.
+    // Counts the times the values were put back or taken anew, which makes anew the input of each uncontrolled kind.
     let generation = 0
     // After a refused submit the form is checked as its values change, so an error goes when it is put right.
     let refused = false

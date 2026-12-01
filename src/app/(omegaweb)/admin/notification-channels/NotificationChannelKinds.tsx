@@ -12,7 +12,7 @@ import type { NotificationMethodGeneral } from '@/services/notifications/types'
 /** The kinds of the channel forms beside every kind a form has: the methods a channel offers, as far as `editable` lets. */
 export const notificationChannelKinds = {
     ...Form.kinds,
-    methods: Form.defineKind<MethodsSpec>(allNotificationMethodsOff, MethodsInput),
+    methods: Form.defineKind<MethodsSpec>(allNotificationMethodsOff, MethodsInput, { uncontrolled: true }),
 }
 
 type MethodsSpec = {

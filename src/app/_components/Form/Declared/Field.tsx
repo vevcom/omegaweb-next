@@ -13,9 +13,10 @@ import type { Context, ReactNode } from 'react'
 /**
  * The field of one submitter. It reads the store from the context of the submitter it was made
  * with, so it writes to that form and to no other, and renders the component of the kind it is
- * given. Inside a row of a list its name is resolved to that row. It shows its first error, and
- * without one the first finding of the form's soft check at it, below it in the room it keeps, or
- * laid over what is below it with `errorRoom={false}`, and tells the tab it is on of both.
+ * given, made anew when its form starts over if the kind is uncontrolled. Inside a row of a list its
+ * name is resolved to that row. It shows its first error, and without one the first finding of the
+ * form's soft check at it, below it in the room it keeps, or laid over what is below it with
+ * `errorRoom={false}`, and tells the tab it is on of both.
  * The table of kinds is a parameter so that the compiler follows that a kind's component and its
  * props belong together.
  */
@@ -27,7 +28,8 @@ export function makeField<Specs extends Record<string, KindSpec>>(
         const store = useOwnStore(OwnStoreContext, `The field "${props.name}"`)
         const path = useResolvedPath(props.name)
         const kind = kinds[props.kind]
-        const { errors, softIssues, ...stored } = useStoredValue(store, path, kind.emptyValue)
+        const generation = useGeneration(store)
+        const { errors, softIssues, ...stored } = useStoredValue(store, path, kind.emptyValue, generation)
         const report = useContext(TabContext)
         const refused = errors.length > 0
         const soft = store.softChecks(path) ? softIssues : undefined
@@ -37,7 +39,11 @@ export function makeField<Specs extends Record<string, KindSpec>>(
         }, [report, path, refused, soft])
 
         return <FormInputSlot
-            input={<kind.Component {...props} field={{ ...stored, name: path }} />}
+            input={<kind.Component
+                key={kind.uncontrolled ? generation : undefined}
+                {...props}
+                field={{ ...stored, name: path }}
+            />}
             errors={errors}
             softIssue={softIssues.at(0)}
             reserveLine={kind !== hiddenKind}
@@ -96,8 +102,16 @@ export function useStoreValue(store: FormStore, path: string) {
     return useSyncExternalStore(subscribe, () => store.value(path), () => store.value(path))
 }
 
-function useStoredValue(store: FormStore, path: string, emptyValue: unknown) {
-    useEffect(() => store.mount(path, emptyValue), [store, path, emptyValue])
+/**
+ * The times the form has started over. A field and a list mount again at each, in place, so the form
+ * holds their empty value again where what it started over to holds nothing.
+ */
+export function useGeneration(store: FormStore) {
+    return useSyncExternalStore(store.subscribeToForm, store.generation, store.generation)
+}
+
+function useStoredValue(store: FormStore, path: string, emptyValue: unknown, generation: number) {
+    useEffect(() => store.mount(path, emptyValue), [store, path, emptyValue, generation])
 
     const subscribe = useCallback((listener: () => void) => store.subscribeToField(path, listener), [store, path])
     const value = useStoreValue(store, path)
