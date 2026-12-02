@@ -126,7 +126,7 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                         <newsVisibility.Forms
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{ regular: news.visibilityRegularId, admin: news.visibilityAdminId }}
-                            params={{ id: news.id }}
+                            implementationParams={{ id: news.id }}
                         />
                     </div>
                 )
