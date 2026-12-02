@@ -10,11 +10,13 @@ import type { RevueGroupType } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
     group: { id: number, name: string, type: RevueGroupType },
+    /** Whether its sub group is pensioned. A committee's pension is its own. */
+    pensioned: boolean,
     revue: { year: number },
 }
 
-export default function RevueGroupSettings({ group, revue }: PropTypes) {
-    const editable = useEditMode({ authorizer: revueGroupAuth.update })
+export default function RevueGroupSettings({ group, pensioned, revue }: PropTypes) {
+    const editable = useEditMode({ authorizer: revueGroupAuth.update.data({ pensioned }) })
     const popUpKey = `RevueGroupSettings${group.id}`
 
     if (!editable) return null

@@ -51,8 +51,14 @@ export default function InterestGroup({ interestGroup, capabilities }: PropTypes
             </div>
             <InterestGroupSectionEditor
                 implementationParams={{ interestGroupId: interestGroup.id }}
-                authorizerData={{ groupId: interestGroup.groupId }}
-                image={{ authorizerData: { groupId: interestGroup.groupId, linkedImageCollection: null } }}
+                authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
+                image={{
+                    authorizerData: {
+                        groupId: interestGroup.groupId,
+                        pensioned: interestGroup.group.pensioned,
+                        linkedImageCollection: null,
+                    },
+                }}
             >
                 <ArticleSection
                     capabilities={{ canEdit: capabilities.canEditArticleSection }}

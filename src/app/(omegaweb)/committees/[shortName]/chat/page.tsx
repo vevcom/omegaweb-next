@@ -15,8 +15,8 @@ const { page, generateMetadata } = serverPage({
         const chatSpace = await committeeChatSpaceOperations.read({ params: { groupId: committee.groupId } })
         return { committee, chatSpace }
     },
-    capabilities: ({ committee: { groupId } }) => ({
-        canCreate: committeeAuth.createChatSpace.data({ groupId }),
+    capabilities: ({ committee: { groupId, group } }) => ({
+        canCreate: committeeAuth.createChatSpace.data({ groupId, pensioned: group.pensioned }),
         canDestroy: committeeAuth.destroyChatSpace.data({ groupId }),
     }),
     metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
@@ -31,7 +31,7 @@ const { page, generateMetadata } = serverPage({
                         {committee.name} har ikke noe chatområde. Et chatområde er komiteens egne rom på chatten, der
                         de aktive medlemmene er med av seg selv.
                     </p>
-                    {capabilities.canCreate.authorized && !committee.group.pensioned && (
+                    {capabilities.canCreate.authorized && (
                         <Form
                             submitText="Opprett chatområde"
                             action={configureAction(createCommitteeChatSpaceAction, {

@@ -42,15 +42,14 @@ export function implementArticleSectionOperations<
 /**
  * The operations of an owner's sections, those it owns outside any article and those of its
  * articles alike, which differ only in which sections are its own and in what removing the last
- * part does. Each runs its entry's rule, with `ruleData`, and `beforeRun` after the rule and the
- * ownership check.
+ * part does. Each runs its entry's rule, with `ruleData`.
  */
 export function implementSections<
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     Marks extends ArticleSectionMarks,
 >(
     section: ImplementedArticleSection<Rule, Rule, ImplementationParamsSchema, Marks>,
-    { ownedSections, ruleData, beforeRun, removePart }: SectionOptions<ImplementationParamsSchema>,
+    { ownedSections, ruleData, removePart }: SectionOptions<ImplementationParamsSchema>,
 ) {
     type Args = OwnerArgs<ImplementationParamsSchema>
     const ownsSection = async (args: Args & { params: ArticleSectionAddress }) => (
@@ -58,13 +57,12 @@ export function implementSections<
     )
     const ownsPart = async (part: ArticleSectionPart, id: number, args: Args) => (await ownedSections(args))
         .some(owned => owned[part]?.id === id)
-    const entry = { authorizerData: ruleData, beforeRun }
+    const entry = { authorizerData: ruleData }
     const image = {
         authorizerData: async (args: Args & { data: { imageId?: number } }) => ({
             ...await ruleData(args),
             ...await linkedImageRuleData(args),
         }),
-        beforeRun,
     }
 
     return {
@@ -145,14 +143,11 @@ export type ImplementedArticleSection<
 type OwnedSectionOptions<ImplementationParamsSchema extends z.ZodTypeAny, EntryRuleData extends object> = {
     ownedSections: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedSection[]>,
     ruleData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<EntryRuleData>,
-    /** Refuses every operation after its rule and its ownership check, such as for a group that is pensioned. */
-    beforeRun?: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<void>,
 }
 
 type SectionOptions<ImplementationParamsSchema extends z.ZodTypeAny | undefined> = {
     ownedSections: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedSection[]>,
     ruleData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<object>,
-    beforeRun?: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<void>,
     removePart: typeof articleSectionOperations.removePartKeepingSection,
 }
 

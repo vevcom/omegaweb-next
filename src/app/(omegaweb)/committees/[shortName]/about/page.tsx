@@ -4,7 +4,6 @@ import { committeeAuth } from '@/services/groups/committees/auth'
 import Article from '@/components/Cms/Article/Article'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
-import { Require } from '@/auth/authorizer/Require'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -14,18 +13,20 @@ const { page, generateMetadata } = serverPage({
         return { article, committee }
     },
     capabilities: ({ committee }) => ({
-        // A pensioned committee is history: the service refuses every change to it.
-        canEdit: Require.allOf(
-            committeeAuth.updateArticle.data({ groupId: committee.groupId }),
-            Require.custom(() => !committee.group.pensioned, { errorMessage: 'Komitéen er pensjonert' }),
-        ),
+        canEdit: committeeAuth.updateArticle.data({ groupId: committee.groupId, pensioned: committee.group.pensioned }),
     }),
     render: ({ data: { article, committee }, capabilities }) => (
         <div className="min-h-[500px]">
             <CommitteeArticleEditor
                 implementationParams={{ shortName: committee.shortName }}
-                authorizerData={{ groupId: committee.groupId }}
-                image={{ authorizerData: { groupId: committee.groupId, linkedImageCollection: null } }}
+                authorizerData={{ groupId: committee.groupId, pensioned: committee.group.pensioned }}
+                image={{
+                    authorizerData: {
+                        groupId: committee.groupId,
+                        pensioned: committee.group.pensioned,
+                        linkedImageCollection: null,
+                    },
+                }}
             >
                 <Article
                     capabilities={capabilities}

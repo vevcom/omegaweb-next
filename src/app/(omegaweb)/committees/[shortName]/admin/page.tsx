@@ -45,27 +45,25 @@ const { page, generateMetadata } = serverPage({
 
         return { committee, expanded, members, currentOrder }
     },
-    capabilities: (data) => ({
-        canUpdate: committeeAuth.update,
-        canEditLogo: committeeAuth.updateLogo.data({ groupId: data.committee.groupId }),
-        canMigrate: {
-            capability: committeeCapabilities.migration.migrateGroup,
-            authorizerData: { groupId: data.committee.groupId },
-        },
-        canAddMembers: committeeAuth.addMembers.data({ groupId: data.committee.groupId }),
-        canSetMemberAdmin: committeeAuth.setMemberAdmin.data({ groupId: data.committee.groupId }),
-        canSetMemberTitle: committeeAuth.setMemberTitle.data({ groupId: data.committee.groupId }),
-        canReorderMembers: {
-            capability: committeeCapabilities.reorderMembers,
-            authorizerData: { groupId: data.committee.groupId },
-        },
-        canRemoveMembers: committeeAuth.removeMembers.data({ groupId: data.committee.groupId }),
-        canDestroyMembership: committeeAuth.destroyMembership.data({ groupId: data.committee.groupId }),
-        canPension: { capability: committeeCapabilities.migration.pension },
-    }),
+    capabilities: ({ committee }) => {
+        const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
+        return {
+            canUpdate: committeeAuth.update.data({ pensioned: committee.group.pensioned }),
+            canEditLogo: committeeAuth.updateLogo.data(group),
+            canMigrate: { capability: committeeCapabilities.migration.migrateGroup, authorizerData: group },
+            canAddMembers: committeeAuth.addMembers.data(group),
+            canSetMemberAdmin: committeeAuth.setMemberAdmin.data(group),
+            canSetMemberTitle: committeeAuth.setMemberTitle.data(group),
+            canReorderMembers: { capability: committeeCapabilities.reorderMembers, authorizerData: group },
+            canRemoveMembers: committeeAuth.removeMembers.data(group),
+            canDestroyMembership: committeeAuth.destroyMembership.data(group),
+            canPension: { capability: committeeCapabilities.migration.pension },
+        }
+    },
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
     render: ({ data, capabilities }) => {
         const { committee, expanded, members, currentOrder } = data
+        const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
 
         // Only the active members of the committee's own order can be carried into the next one.
         const membersOfGroupOrder = members.filter(
@@ -86,7 +84,7 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 </header>
 
-                {!committee.group.pensioned && capabilities.canUpdate.authorized && (
+                {capabilities.canUpdate.authorized && (
                     <section className={sectionClassName}>
                         <h3>Navn</h3>
                         <UpdateCommitteeForm
@@ -133,11 +131,10 @@ const { page, generateMetadata } = serverPage({
                     </section>
                 )}
 
-                {!committee.group.pensioned && expanded
-                    && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
+                {expanded && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
                     <section className={sectionClassName}>
                         <h3>Medlemmer</h3>
-                        <CommitteeReorderMembersSubmitter authorizerData={{ groupId: committee.groupId }}>
+                        <CommitteeReorderMembersSubmitter authorizerData={group}>
                             <ManageGroupMembers
                                 groupId={committee.groupId}
                                 groupOrder={expanded.order}
@@ -163,10 +160,10 @@ const { page, generateMetadata } = serverPage({
                     </section>
                 )}
 
-                {!committee.group.pensioned && capabilities.canMigrate.authorized && expanded && (
+                {capabilities.canMigrate.authorized && expanded && (
                     <section className={sectionClassName}>
                         <h3>Migrering</h3>
-                        <CommitteeMigrateGroupSubmitter authorizerData={{ groupId: committee.groupId }}>
+                        <CommitteeMigrateGroupSubmitter authorizerData={group}>
                             <MigrateGroup
                                 groupId={committee.groupId}
                                 groupOrder={expanded.order}

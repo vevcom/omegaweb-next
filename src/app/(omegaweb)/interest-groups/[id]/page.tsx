@@ -36,28 +36,18 @@ const { page, generateMetadata } = serverPage({
 
         return { interestGroup, members, expanded, currentOrder }
     },
-    capabilities: (data) => ({
-        canMigrate: {
-            capability: interestGroupCapabilities.migration.migrateGroup,
-            authorizerData: { groupId: data.interestGroup.groupId },
-        },
-        canAddMembers: interestGroupAuth.addMembers.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canSetMemberAdmin: interestGroupAuth.setMemberAdmin.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canSetMemberTitle: interestGroupAuth.setMemberTitle.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canPension: { capability: interestGroupCapabilities.migration.pension },
-        canRemoveMembers: interestGroupAuth.removeMembers.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canDestroyMembership: interestGroupAuth.destroyMembership.data({
-            groupId: data.interestGroup.groupId,
-        }),
-    }),
+    capabilities: ({ interestGroup }) => {
+        const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
+        return {
+            canMigrate: { capability: interestGroupCapabilities.migration.migrateGroup, authorizerData: group },
+            canAddMembers: interestGroupAuth.addMembers.data(group),
+            canSetMemberAdmin: interestGroupAuth.setMemberAdmin.data(group),
+            canSetMemberTitle: interestGroupAuth.setMemberTitle.data(group),
+            canPension: { capability: interestGroupCapabilities.migration.pension },
+            canRemoveMembers: interestGroupAuth.removeMembers.data(group),
+            canDestroyMembership: interestGroupAuth.destroyMembership.data(group),
+        }
+    },
     metadata: (data) => ({ title: data.interestGroup.name }),
     render: ({ data, capabilities }) => {
         const { interestGroup, members, expanded, currentOrder } = data
@@ -92,8 +82,7 @@ const { page, generateMetadata } = serverPage({
                         </InterestGroupPensionSubmitter>
                     </div>
                 )}
-                {!interestGroup.group.pensioned && expanded
-                    && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
+                {expanded && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
                     <div className="mb-6">
                         <h2>Administrer medlemmer</h2>
                         <ManageGroupMembers
@@ -126,10 +115,12 @@ const { page, generateMetadata } = serverPage({
                         />
                     </div>
                 )}
-                {!interestGroup.group.pensioned && capabilities.canMigrate.authorized && expanded && (
+                {capabilities.canMigrate.authorized && expanded && (
                     <div className="mb-6">
                         <h2>Migrering</h2>
-                        <InterestGroupMigrateGroupSubmitter authorizerData={{ groupId: interestGroup.groupId }}>
+                        <InterestGroupMigrateGroupSubmitter
+                            authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
+                        >
                             <MigrateGroup
                                 groupId={interestGroup.groupId}
                                 groupOrder={expanded.order}

@@ -14,13 +14,13 @@ import {
     implementReorderMembersOperation,
     implementSimpleAddRemoveMembersOperation,
     ruleDataOfGroup,
+    ruleDataOfPensionableGroup,
     ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
 import { applyReordering } from '@/lib/reordering'
 import { GroupType } from '@/prisma-generated-pn-types'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
@@ -111,16 +111,13 @@ const readArticle = defineOperation({
 
 const article = implementArticleOperations(committeeContract.article, {
     maxNameLength: 30,
-    ruleData: async ({ implementationParams, prisma }) => ({
-        groupId: await readGroupIdOfCommittee(prisma, { shortName: implementationParams.shortName }),
-    }),
+    ruleData: ({ implementationParams, prisma }) => readGroupOfCommittee(
+        prisma,
+        { shortName: implementationParams.shortName },
+    ),
     ownedArticles: async ({ implementationParams }) => [
         await readArticle({ params: { shortName: implementationParams.shortName }, bypassAuth: true }),
     ],
-    beforeRun: async ({ prisma, implementationParams }) => assertGroupNotPensioned(
-        prisma,
-        await readGroupIdOfCommittee(prisma, { shortName: implementationParams.shortName }),
-    ),
 })
 
 const readParagraph = defineOperation({
@@ -134,36 +131,26 @@ const readParagraph = defineOperation({
     })).paragraph
 })
 
-/** The group behind a committee, for the authorizers and the pensioned check, without the rest of it. */
-
 const updateParagraphContent = cmsParagraphOperations.updateContent.implement({
     implementationParamsSchema: committeeSchemas.params.updateParagraphContent,
-    authorizer: async ({ implementationParams, prisma }) =>
-        committeeAuth.updateParagraphContent.data({
-            groupId: await readGroupIdOfCommittee(prisma, { shortName: implementationParams.shortName }),
-        }),
+    authorizer: async ({ implementationParams, prisma }) => committeeAuth.updateParagraphContent.data(
+        await readGroupOfCommittee(prisma, { shortName: implementationParams.shortName }),
+    ),
     ownershipCheck: async ({ implementationParams, params }) =>
         (await readParagraph({
             params: { shortName: implementationParams.shortName },
             bypassAuth: true
         })).id === params.paragraphId,
-    beforeRun: async ({ prisma, implementationParams }) => assertGroupNotPensioned(
-        prisma,
-        await readGroupIdOfCommittee(prisma, { shortName: implementationParams.shortName }),
-    ),
 })
 
 const updateLogo = defineOperation({
-    authorizer: async ({ params, prisma }) =>
-        committeeAuth.updateLogo.data({
-            groupId: await readGroupIdOfCommittee(prisma, { shortName: params.shortName }),
-        }),
+    authorizer: async ({ params, prisma }) => committeeAuth.updateLogo.data(
+        await readGroupOfCommittee(prisma, { shortName: params.shortName }),
+    ),
     paramsSchema: committeeSchemas.params.updateLogo,
     dataSchema: committeeSchemas.data.updateLogo,
     transaction: 'OPENS',
     operation: async ({ prisma, params, data }) => {
-        await assertGroupNotPensioned(prisma, await readGroupIdOfCommittee(prisma, { shortName: params.shortName }))
-
         const newImage = await prisma.$transaction(async tx => {
             const existingCommittee = await tx.committee.findUniqueOrThrow({
                 where: { shortName: params.shortName },
@@ -197,15 +184,15 @@ const updateLogo = defineOperation({
 })
 
 const destroy = defineOperation({
-    authorizer: () => committeeAuth.destroy,
+    authorizer: async ({ params, prisma }) => committeeAuth.destroy.data({
+        pensioned: await isCommitteePensioned(prisma, { id: params.id }),
+    }),
     paramsSchema: committeeSchemas.params.destroy,
     transaction: 'OPENS',
     operation: async ({ prisma, params }) => {
-        await assertGroupNotPensioned(prisma, await readGroupIdOfCommittee(prisma, { id: params.id }))
-
         // Everything the committee owns goes in one transaction.
         const committee = await prisma.$transaction(async tx => {
-            await chatSpaceOfCommittee.destroy(tx, await readGroupIdOfCommittee(tx, { id: params.id }))
+            await chatSpaceOfCommittee.destroy(tx, (await readGroupOfCommittee(tx, { id: params.id })).groupId)
             const deleted = await tx.committee.delete({
                 where: {
                     id: params.id,
@@ -300,11 +287,12 @@ const create = defineOperation({
 })
 
 const update = defineOperation({
-    authorizer: () => committeeAuth.update,
+    authorizer: async ({ params, prisma }) => committeeAuth.update.data({
+        pensioned: await isCommitteePensioned(prisma, { id: params.id }),
+    }),
     paramsSchema: committeeSchemas.params.update,
     dataSchema: committeeSchemas.data.update,
     operation: async ({ prisma, params, data }) => {
-        await assertGroupNotPensioned(prisma, await readGroupIdOfCommittee(prisma, { id: params.id }))
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
         const committee = await prisma.committee.update({
@@ -356,23 +344,23 @@ const commonGroupOperations = implementGroupType(committeeContract.groupType, {
 const memberManagement = implementSimpleAddRemoveMembersOperation({
     type: GroupType.COMMITTEE,
     auth: {
-        addMembers: ({ groupId }) => committeeAuth.addMembers.data({ groupId }),
-        removeMembers: ({ groupId }) => committeeAuth.removeMembers.data({ groupId }),
-        setMemberAdmin: ({ groupId }) => committeeAuth.setMemberAdmin.data({ groupId }),
-        setMemberTitle: ({ groupId }) => committeeAuth.setMemberTitle.data({ groupId }),
-        destroyMembership: ({ groupId }) => committeeAuth.destroyMembership.data({ groupId }),
+        addMembers: group => committeeAuth.addMembers.data(group),
+        removeMembers: group => committeeAuth.removeMembers.data(group),
+        setMemberAdmin: group => committeeAuth.setMemberAdmin.data(group),
+        setMemberTitle: group => committeeAuth.setMemberTitle.data(group),
+        destroyMembership: group => committeeAuth.destroyMembership.data(group),
     },
 })
 
 const memberOrdering = implementReorderMembersOperation(committeeContract.reorderMembers, {
     type: GroupType.COMMITTEE,
-    ruleData: ruleDataOfGroup,
+    ruleData: ruleDataOfPensionableGroup,
 })
 
 const migration = implementManualMigrationPerGroup(committeeContract.migration, {
     type: GroupType.COMMITTEE,
     ruleData: {
-        migrateGroup: ruleDataOfGroup,
+        migrateGroup: ruleDataOfPensionableGroup,
         pension: {},
     },
 })
@@ -409,9 +397,20 @@ async function readDefaultCommitteeLogo() {
     })
 }
 
-async function readGroupIdOfCommittee(
+/** The group behind a committee, for its rules, without the rest of it. */
+async function readGroupOfCommittee(
     prisma: PrismaPossibleTransaction<false>,
     where: Prisma.CommitteeWhereUniqueInput,
 ) {
-    return (await prisma.committee.findUniqueOrThrow({ where, select: { groupId: true } })).groupId
+    const { group } = await prisma.committee.findUniqueOrThrow({
+        where,
+        select: { group: { select: { id: true, pensioned: true } } },
+    })
+    return { groupId: group.id, pensioned: group.pensioned }
+}
+
+/** For a rule that needs no group: one that does not exist is not pensioned, so its operation says it is not found. */
+async function isCommitteePensioned(prisma: PrismaPossibleTransaction<false>, where: Prisma.CommitteeWhereUniqueInput) {
+    const committee = await prisma.committee.findUnique({ where, select: { group: { select: { pensioned: true } } } })
+    return committee?.group.pensioned ?? false
 }

@@ -16,13 +16,13 @@ export default serverLayout({
         return { committee, navLinks: await navDef.visible(session) }
     },
     capabilities: ({ committee }) => ({
-        // A pensioned committee is history: the service refuses every change to it, so the
-        // editing controls are not offered on any of its pages either.
         canEditCoverImage: {
             capability: committeeCapabilities.article.coverImage,
-            authorizerData: committee.group.pensioned
-                ? null
-                : { groupId: committee.groupId, linkedImageCollection: null },
+            authorizerData: {
+                groupId: committee.groupId,
+                pensioned: committee.group.pensioned,
+                linkedImageCollection: null,
+            },
         },
     }),
     render: ({ data: { committee, navLinks }, capabilities, children }) => (
@@ -32,6 +32,7 @@ export default serverLayout({
                     capabilities={capabilities}
                     shortName={committee.shortName}
                     groupId={committee.groupId}
+                    pensioned={committee.group.pensioned}
                     logoImage={committee.logoImage}
                     coverImage={committee.coverImage}
                 />

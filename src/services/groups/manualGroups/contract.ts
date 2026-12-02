@@ -1,4 +1,4 @@
-import { adminOrGroupAdmin, manualGroupAuth } from './auth'
+import { adminOrGroupAdminUnlessPensioned, adminUnlessPensioned, manualGroupAuth } from './auth'
 import { manualGroupDataFieldSchemas, manualGroupParamsFieldSchemas } from './schemas'
 import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
@@ -29,11 +29,11 @@ export const manualGroupContract = defineContract('manualGroups', {
     update: {
         params: manualGroupId,
         data: manualGroup.partial(),
-        authorizer: Require.permission('MANUAL_GROUP_ADMIN'),
+        authorizer: adminUnlessPensioned,
     },
     destroy: {
         params: manualGroupId,
-        authorizer: Require.permission('MANUAL_GROUP_ADMIN'),
+        authorizer: adminUnlessPensioned,
     },
     groupType: groupTypeContract.implement({
         authorizers: {
@@ -44,7 +44,7 @@ export const manualGroupContract = defineContract('manualGroups', {
     }),
     migration: groupMigrationContract.implement({
         authorizers: {
-            migrateGroup: adminOrGroupAdmin,
+            migrateGroup: adminOrGroupAdminUnlessPensioned,
             pension: Require.permission('MANUAL_GROUP_ADMIN'),
         },
     }),
