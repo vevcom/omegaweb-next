@@ -6,9 +6,8 @@ import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { displayAmount } from '@/lib/currency/convert'
-import { configureAction } from '@/services/configureAction'
-import { updateProductCmsImageAction } from '@/services/shop/product/actions'
-import { productAuth } from '@/services/shop/product/auth'
+import { productCapabilities } from '@/capabilities/shop/product/capabilities'
+import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -29,12 +28,12 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
 export default function ProductCard({ shop, product, quantity, canUpdateProduct, onAdd, onRemove }: PropTypes) {
-    // A product other shops sell too is the catalogue's to change, photo included (see productAuth.update).
-    const canEditImage = useAuthorizer({
-        authorizer: productAuth.updateCmsImage.data({
-            visibility: product.soldElsewhere ? EMPTY_VISIBILITY : shop.visibility,
-        }),
-    })
+    // A product other shops sell too is the catalogue's to change, photo included (see the product's update).
+    const imageRuleData = {
+        visibility: product.soldElsewhere ? EMPTY_VISIBILITY : shop.visibility,
+        linkedImageCollection: null,
+    }
+    const canEditImage = useAuthorizer({ capability: productCapabilities.updateCmsImage, authorizerData: imageRuleData })
 
     return (
         <article className={`
@@ -42,22 +41,20 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
             ${product.active ? '' : 'opacity-60'}
         `}>
             <div className="relative aspect-square overflow-hidden bg-base-300">
-                <CmsImage
-                    cmsImage={product.image}
-                    updateCmsImageAction={configureAction(
-                        updateProductCmsImageAction,
-                        { implementationParams: { productId: product.id } },
-                    )}
-                    allowed={{ edit: canEditImage }}
-                    width={400}
-                    alt={product.name}
-                    className="
-                        block! size-full
-                        [&_div]:size-full
-                        [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
-                        group-hover/card:[&_img]:scale-105
-                    "
-                />
+                <ProductImageSubmitter implementationParams={{ productId: product.id }} authorizerData={imageRuleData}>
+                    <CmsImage
+                        cmsImage={product.image}
+                        allowed={{ edit: canEditImage }}
+                        width={400}
+                        alt={product.name}
+                        className="
+                            block! size-full
+                            [&_div]:size-full
+                            [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
+                            group-hover/card:[&_img]:scale-105
+                        "
+                    />
+                </ProductImageSubmitter>
                 {!product.active && (
                     <span className="absolute top-2 left-2 z-1 rounded-full bg-base-100/90 px-3 py-1 text-s font-medium">
                         Ikke i salg
