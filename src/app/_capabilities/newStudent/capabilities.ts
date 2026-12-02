@@ -19,9 +19,7 @@ export const newStudentCapabilities = defineCapabilities(newStudentContract, {
         addSection: addNewStudentArticleSectionAction,
         reorderSections: reorderNewStudentArticleSectionsAction,
         coverImage: updateNewStudentArticleCoverImageAction,
-    },
-    articleSections: {
-        update: updateNewStudentArticleSectionAction,
+        updateSection: updateNewStudentArticleSectionAction,
         addPart: addNewStudentArticleSectionPartAction,
         removePart: removeNewStudentArticleSectionPartAction,
         cmsParagraph: updateNewStudentArticleParagraphAction,

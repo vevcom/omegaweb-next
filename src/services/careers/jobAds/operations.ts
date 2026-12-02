@@ -32,7 +32,7 @@ const read = defineOperation(jobAdContract.read, {
     })
 })
 
-const article = implementArticleOperations(jobAdContract, {
+const article = implementArticleOperations(jobAdContract.article, {
     maxNameLength: 30,
     ruleData: () => ({}),
     ownedArticles: async ({ implementationParams }) => {

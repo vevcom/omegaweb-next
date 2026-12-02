@@ -1,5 +1,11 @@
 import '@ow-server-only'
 import { cabinArticleContract } from './contract'
 import { implementSpecialArticle } from '@/cms/articles/implement'
+import { defineOperation } from '@/services/serviceOperation'
 
-export const cabinArticleOperations = implementSpecialArticle(cabinArticleContract, { special: 'CABIN_PAGE' })
+const article = implementSpecialArticle(cabinArticleContract.article, { special: 'CABIN_PAGE' })
+
+export const cabinArticleOperations = {
+    read: defineOperation(cabinArticleContract.read, { operation: () => article.internal.read.internalCall({}) }),
+    article,
+} as const

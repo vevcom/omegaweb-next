@@ -1,5 +1,11 @@
 import '@ow-server-only'
 import { reportContract } from './contract'
 import { implementSpecialArticle } from '@/cms/articles/implement'
+import { defineOperation } from '@/services/serviceOperation'
 
-export const reportOperations = implementSpecialArticle(reportContract, { special: 'REPORT_PAGE' })
+const article = implementSpecialArticle(reportContract.article, { special: 'REPORT_PAGE' })
+
+export const reportOperations = {
+    read: defineOperation(reportContract.read, { operation: () => article.internal.read.internalCall({}) }),
+    article,
+} as const
