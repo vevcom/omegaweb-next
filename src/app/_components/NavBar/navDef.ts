@@ -12,7 +12,7 @@ import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { eventAuth } from '@/services/events/auth'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
-import { newsAuth } from '@/services/news/auth'
+import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { dynamicImageAuth } from '@/services/images/dynamic/auth'
@@ -93,7 +93,7 @@ export const navDef = defineNavDef([
         name: 'Nyheter',
         href: appHref('/news'),
         icon: faNewspaper,
-        authorizers: () => [newsAuth.readCurrent],
+        needsCapabilities: () => [{ capability: newsCapabilities.readCurrent }],
     },
     {
         key: 'articles',
