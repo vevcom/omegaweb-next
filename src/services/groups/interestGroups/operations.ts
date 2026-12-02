@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { interestGroupContract } from './contract'
 import { interestGroupAuth } from './auth'
-import { interestGroupSchemas } from './schemas'
 import { groupOperations } from '@/services/groups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { articleSectionsRelationsIncluder } from '@/services/cms/articleSections/constants'
@@ -77,9 +76,7 @@ export const interestGroupOperations = {
     destroyMembership: memberManagement.destroyMembership,
     migrateGroup: migration.migrateGroup,
     pension: migration.pension,
-    create: defineOperation({
-        dataSchema: interestGroupSchemas.data.create,
-        authorizer: () => interestGroupAuth.create,
+    create: defineOperation(interestGroupContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
@@ -102,8 +99,7 @@ export const interestGroupOperations = {
         }
     }),
 
-    readMany: defineOperation({
-        authorizer: () => interestGroupAuth.readMany,
+    readMany: defineOperation(interestGroupContract.readMany, {
         operation: ({ prisma }) => prisma.interestGroup.findMany({
             include: {
                 articleSection: {
@@ -138,9 +134,7 @@ export const interestGroupOperations = {
         }),
     }),
 
-    read: defineOperation({
-        paramsSchema: interestGroupSchemas.params.read,
-        authorizer: () => interestGroupAuth.read,
+    read: defineOperation(interestGroupContract.read, {
         operation: async ({ prisma, params: { id } }) => await prisma.interestGroup.findUniqueOrThrow({
             where: {
                 id,
@@ -154,21 +148,16 @@ export const interestGroupOperations = {
         })
     }),
 
-    update: defineOperation({
-        paramsSchema: interestGroupSchemas.params.update,
-        dataSchema: interestGroupSchemas.data.update,
-        authorizer: async ({ prisma, params }) => interestGroupAuth.update.data(
-            await readGroupOfInterestGroup(prisma, params.id),
-        ),
+    update: defineOperation(interestGroupContract.update, {
+        authorizerData: ({ prisma, params }) => readGroupOfInterestGroup(prisma, params.id),
         operation: ({ prisma, params: { id }, data }) => prisma.interestGroup.update({
             where: { id },
             data,
         }),
     }),
 
-    destroy: defineOperation({
-        paramsSchema: interestGroupSchemas.params.destroy,
-        authorizer: async ({ prisma, params }) => interestGroupAuth.destroy.data({
+    destroy: defineOperation(interestGroupContract.destroy, {
+        authorizerData: async ({ prisma, params }) => ({
             pensioned: await isInterestGroupPensioned(prisma, params.id),
         }),
         transaction: 'RUNS_IN',

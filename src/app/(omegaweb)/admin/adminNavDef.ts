@@ -1,6 +1,5 @@
 import { userAuth } from '@/services/users/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
@@ -21,6 +20,7 @@ import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
 import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
@@ -123,7 +123,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'interest-groups',
                 name: 'Interessegrupper',
                 href: appHref('/admin/interest-groups'),
-                authorizers: () => [interestGroupAuth.create],
+                needsCapabilities: () => [{ capability: interestGroupCapabilities.create }],
             },
             {
                 key: 'omega-membership-groups',
