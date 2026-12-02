@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from './cabinPriceCalculator'
 import { cabinBookingSchemas } from './schemas'
 import { cabinBookingAuth } from './auth'
+import { cabinBookingContract } from './contract'
 import {
     cabinBookingFilterSelection,
     cabinBookingIncluder,
@@ -386,10 +387,7 @@ export const cabinBookingOperations = {
         },
     }),
 
-    contract: implementSpecialCmsParagraphs({
-        specials: ['CABIN_CONTRACT'],
-        authorizers: cabinBookingAuth.contract,
-    }),
+    contract: implementSpecialCmsParagraphs(cabinBookingContract.cmsParagraphs, { specials: ['CABIN_CONTRACT'] }),
 
     /**
      * Pays for a booking reserved separately via createCabinBooking* and createBedBooking* above.

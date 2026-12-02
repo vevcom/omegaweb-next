@@ -15,12 +15,12 @@ import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagra
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import {
-    updateCareersFrontpageSpecialCmsImageAction,
-    updateCareersFrontpageSpecialCmsLinkAction,
-    updateCareersFrontpageSpecialCmsParagraphContentAction,
-} from '@/services/careers/frontpage/actions'
+    CareersFrontpageImageSubmitter,
+    CareersFrontpageLinkSubmitter,
+    CareersFrontpageParagraphSubmitter,
+} from '@/app/(careers)/_components/careersFrontpageCmsSubmitters'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
+import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -65,9 +65,12 @@ const programmeLinkClassName = `
 const { page, generateMetadata } = serverPage({
     operation: () => withFallback(careerFrontpageHighlightOperations.readCurrent({}), []),
     capabilities: () => ({
-        canEditSpecialCmsParagraph: careersFrontpageAuth.cmsParagraphs.updateContent,
-        canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
-        canEditSpecialCmsLink: careersFrontpageAuth.cmsLinks.update,
+        canEditSpecialCmsParagraph: { capability: careersFrontpageCapabilities.cmsParagraphs.updateContent },
+        canEditSpecialCmsImage: {
+            capability: careersFrontpageCapabilities.cmsImages.update,
+            authorizerData: { linkedImageCollection: null },
+        },
+        canEditSpecialCmsLink: { capability: careersFrontpageCapabilities.cmsLinks.update },
     }),
     // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
     // and the frontpage is the site's own name.
@@ -76,12 +79,10 @@ const { page, generateMetadata } = serverPage({
         const paragraphActions = {
             capabilities: { canEdit: capabilities.canEditSpecialCmsParagraph },
             readSpecialCmsParagraph: careersFrontpageOperations.cmsParagraphs.read,
-            updateCmsParagraphAction: updateCareersFrontpageSpecialCmsParagraphContentAction,
         }
         const linkActions = {
             capabilities: { canEdit: capabilities.canEditSpecialCmsLink },
             readSpecialCmsLink: careersFrontpageOperations.cmsLinks.read,
-            updateCmsLinkAction: updateCareersFrontpageSpecialCmsLinkAction,
         }
         return (
             <div className="flex flex-col">
@@ -111,14 +112,16 @@ const { page, generateMetadata } = serverPage({
                                 Broen mellom studenter og næringslivet
                             </p>
                             <div className="flex flex-wrap gap-4 mt-10">
-                                <SpecialCmsLink
-                                    special="CAREER_CONTACT"
-                                    className={`
-                                        ${cmsLinkButtonClassName}
-                                        ${navyCmsLinkClassName}
-                                    `}
-                                    {...linkActions}
-                                />
+                                <CareersFrontpageLinkSubmitter>
+                                    <SpecialCmsLink
+                                        special="CAREER_CONTACT"
+                                        className={`
+                                            ${cmsLinkButtonClassName}
+                                            ${navyCmsLinkClassName}
+                                        `}
+                                        {...linkActions}
+                                    />
+                                </CareersFrontpageLinkSubmitter>
                             </div>
                         </div>
                     </div>
@@ -144,14 +147,16 @@ const { page, generateMetadata } = serverPage({
                                 ${sectionHeadingClassName}
                                 mb-6 text-white
                             `}>Hvem representerer vi?</h2>
-                            <SpecialCmsParagraph
-                                special="CAREER_PROGRAMMES"
-                                className={`
-                                    ${paragraphClassName}
-                                    ${navyParagraphClassName}
-                                `}
-                                {...paragraphActions}
-                            />
+                            <CareersFrontpageParagraphSubmitter>
+                                <SpecialCmsParagraph
+                                    special="CAREER_PROGRAMMES"
+                                    className={`
+                                        ${paragraphClassName}
+                                        ${navyParagraphClassName}
+                                    `}
+                                    {...paragraphActions}
+                                />
+                            </CareersFrontpageParagraphSubmitter>
                         </div>
                         <div className="
                             grid grid-cols-2 gap-px border border-white/12 bg-white/12
@@ -160,23 +165,27 @@ const { page, generateMetadata } = serverPage({
                             {programmes.map(programme => (
                                 <article key={programme.name} className="p-10 bg-careers-navy">
                                     <h3 className="mb-4 text-l leading-[1.3] text-white">{programme.name}</h3>
-                                    <SpecialCmsParagraph
-                                        special={programme.paragraph}
-                                        className={`
-                                            ${paragraphClassName}
-                                            ${navyParagraphClassName}
-                                        `}
-                                        {...paragraphActions}
-                                    />
+                                    <CareersFrontpageParagraphSubmitter>
+                                        <SpecialCmsParagraph
+                                            special={programme.paragraph}
+                                            className={`
+                                                ${paragraphClassName}
+                                                ${navyParagraphClassName}
+                                            `}
+                                            {...paragraphActions}
+                                        />
+                                    </CareersFrontpageParagraphSubmitter>
                                     <div className="flex flex-wrap gap-x-8 gap-y-2 mt-6">
-                                        {programme.links.map(link => (
-                                            <SpecialCmsLink
-                                                key={link}
-                                                special={link}
-                                                className={programmeLinkClassName}
-                                                {...linkActions}
-                                            />
-                                        ))}
+                                        <CareersFrontpageLinkSubmitter>
+                                            {programme.links.map(link => (
+                                                <SpecialCmsLink
+                                                    key={link}
+                                                    special={link}
+                                                    className={programmeLinkClassName}
+                                                    {...linkActions}
+                                                />
+                                            ))}
+                                        </CareersFrontpageLinkSubmitter>
                                     </div>
                                 </article>
                             ))}
@@ -199,14 +208,16 @@ const { page, generateMetadata } = serverPage({
                                 ${sectionHeadingClassName}
                                 mb-6 text-careers-navy
                             `}>Et dedikert team av studenter</h2>
-                            <SpecialCmsParagraph
-                                special="CAREER_ABOUT"
-                                className={`
-                                    ${paragraphClassName}
-                                    [&_:is(p,li)]:text-l [&_:is(p,li)]:text-base-content/80
-                                `}
-                                {...paragraphActions}
-                            />
+                            <CareersFrontpageParagraphSubmitter>
+                                <SpecialCmsParagraph
+                                    special="CAREER_ABOUT"
+                                    className={`
+                                        ${paragraphClassName}
+                                        [&_:is(p,li)]:text-l [&_:is(p,li)]:text-base-content/80
+                                    `}
+                                    {...paragraphActions}
+                                />
+                            </CareersFrontpageParagraphSubmitter>
                             <SiteLink href={careerLinks.about()} className={`
                                 ${buttonClassName}
                                 mt-8 bg-careers-navy text-white
@@ -221,13 +232,14 @@ const { page, generateMetadata } = serverPage({
                             [&>div]:block [&>div]:size-full
                             [&_img]:size-full [&_img]:object-cover
                         `}>
-                            <SpecialCmsImage
-                                special="CAREER_ABOUT"
-                                width={900}
-                                capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
-                                readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                                updateCmsImageAction={updateCareersFrontpageSpecialCmsImageAction}
-                            />
+                            <CareersFrontpageImageSubmitter authorizerData={{ linkedImageCollection: null }}>
+                                <SpecialCmsImage
+                                    special="CAREER_ABOUT"
+                                    width={900}
+                                    capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
+                                    readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
+                                />
+                            </CareersFrontpageImageSubmitter>
                         </div>
                     </div>
                 </section>
@@ -247,16 +259,18 @@ const { page, generateMetadata } = serverPage({
                         <p className="max-w-[50ch] text-l text-white/70">
                             Send oss en henvendelse, så tar vi oss av alt det praktiske.
                         </p>
-                        <SpecialCmsLink
-                            special="CAREER_CONTACT"
-                            className={`
-                                ${cmsLinkButtonClassName}
-                                mt-6
-                                [&>a]:bg-white [&>a]:text-careers-navy
-                                [&>a:hover]:bg-white/90 [&>a:hover]:text-careers-navy
-                            `}
-                            {...linkActions}
-                        />
+                        <CareersFrontpageLinkSubmitter>
+                            <SpecialCmsLink
+                                special="CAREER_CONTACT"
+                                className={`
+                                    ${cmsLinkButtonClassName}
+                                    mt-6
+                                    [&>a]:bg-white [&>a]:text-careers-navy
+                                    [&>a:hover]:bg-white/90 [&>a:hover]:text-careers-navy
+                                `}
+                                {...linkActions}
+                            />
+                        </CareersFrontpageLinkSubmitter>
                     </div>
                 </section>
             </div>

@@ -4,13 +4,14 @@ import type { PropTypes as CmsLinkProps } from './CmsLink'
 import type { SpecialCmsLink as SpecialCmsLinkT } from '@/prisma-generated-pn-types'
 import type { ReadSpecialCmsLink } from '@/cms/links/types'
 
-type PropTypes = Omit<CmsLinkProps, 'cmsLink'> & {
+type PropTypes = Omit<CmsLinkProps, 'cmsLink' | 'updateCmsLinkAction'> & {
     special: SpecialCmsLinkT,
     readSpecialCmsLink: ReadSpecialCmsLink,
 }
 
 /**
- * Reads a special link and renders it with the standard CmsLink. A server component.
+ * Reads a special link and renders it with the standard CmsLink. A server component,
+ * placed inside the owner's submitter, which saves its editor.
  * @param special - the special link to read
  * @param readSpecialCmsLink - the read operation of the service that owns the link
  */
