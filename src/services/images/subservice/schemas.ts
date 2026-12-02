@@ -20,11 +20,14 @@ function fileHasAllowedExtension(file: File): boolean {
     return extensionForMimeType(file.type, allowedExtensions) !== null
 }
 
-export const imageFileSchema = z.instanceof(File).refine(
+const allowedFileTypesMessage = `Filtypen må være en av ${allowedExtensions.join(', ')}`
+
+// A form posted with no file picked sends an empty file, which is refused by its type, and a declared form sends none.
+export const imageFileSchema = z.instanceof(File, { message: allowedFileTypesMessage }).refine(
     file => file.size < maxImageFileSizeBytes, `Bildet må være mindre enn ${maxImageFileSizeMb} MB`
 ).refine(
     fileHasAllowedExtension,
-    `Filtypen må være en av ${allowedExtensions.join(', ')}`
+    allowedFileTypesMessage
 )
 
 /**

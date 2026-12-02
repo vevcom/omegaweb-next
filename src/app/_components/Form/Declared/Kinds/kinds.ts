@@ -1,9 +1,14 @@
 import { booleanKind } from './BooleanKind'
 import { choicesKind } from './ChoicesKind'
+import { colourKind } from './ColourKind'
 import { dateKind } from './DateKind'
+import { fileKind } from './FileKind'
 import { hiddenKind } from './HiddenKind'
+import { inPlaceTextKind } from './InPlaceTextKind'
 import { numberKind } from './NumberKind'
+import { orderKind } from './OrderKind'
 import { passwordKind } from './PasswordKind'
+import { richTextKind } from './RichTextKind'
 import { selectKind } from './SelectKind'
 import { stringKind } from './StringKind'
 import { textKind } from './TextKind'
@@ -17,6 +22,11 @@ export const kinds = {
     boolean: booleanKind,
     date: dateKind,
     select: selectKind,
+    richText: richTextKind,
+    colour: colourKind,
+    file: fileKind,
     choices: choicesKind,
     hidden: hiddenKind,
+    order: orderKind,
+    inPlaceText: inPlaceTextKind,
 }
