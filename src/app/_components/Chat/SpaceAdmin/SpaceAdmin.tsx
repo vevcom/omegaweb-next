@@ -2,9 +2,10 @@
 import SpaceRooms from './SpaceRooms'
 import SpaceMembers from './SpaceMembers'
 import AddUsersPopUp from './AddUsersPopUp'
-import AddSelectedMembers from './AddSelectedMembers'
 import {
+    AddMembersField,
     AddMembersSubSubmitter,
+    AddMembersValues,
     AddRoomMembersSubSubmitter,
     CreateRoomSubSubmitter,
     DestroyRoomSubSubmitter,
@@ -12,6 +13,7 @@ import {
     RemoveRoomMembersSubSubmitter,
     UpdateRoomSubSubmitter,
 } from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import useAction from '@/hooks/useAction'
 import { useCallback } from 'react'
 import type { ImplementationParamsInput, ImplementedCapabilities, AuthorizerDataInput } from '@/hooks/useCapability'
@@ -82,8 +84,21 @@ export function implementSpaceAdmin<EntryRule extends Rule, ImplementationParams
         if (!readAddableUsers.authorized) return null
 
         const popUpKey = `${buttonText} in chat space ${spaceId}`
-        return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={whoCanBeAdded} readPage={readPage}>
-            <AddSelectedMembers spaceId={spaceId} popUpKey={popUpKey} />
+        return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={whoCanBeAdded}>
+            <AddMembersSubSubmitter
+                params={{ spaceId }}
+                defaultValues={{ userIds: [] }}
+                submitButton={false}
+                refreshOnSuccess
+                closePopUpOnSuccess={popUpKey}
+            >
+                <AddMembersValues of={['userIds']}>
+                    {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
+                        Legg til {userIds.length} bruker(e)
+                    </Form.SubmitButton>}
+                </AddMembersValues>
+                <AddMembersField kind="users" name="userIds" label="Nye medlemmer" readPage={readPage} />
+            </AddMembersSubSubmitter>
         </AddUsersPopUp>
     }
 

@@ -2,8 +2,6 @@ import SelectUserForDots from './SelectUserForDots'
 import ButtonLink from '@/components/UI/ButtonLink'
 import UserDots from '@/components/Dot/UserDots'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import UserSelectionProvider from '@/contexts/UserSelection'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import { dotAuth } from '@/services/dots/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { dotOperations } from '@/services/dots/operations'
@@ -47,15 +45,7 @@ const { page, generateMetadata } = serverPage({
                 <PageWrapper>
                     <div className="p-4 flex flex-col gap-4">
                         <i>Velg brukeren du vil se prikkene til</i>
-                        <UserSelectionProvider>
-                            <UserPagingProvider
-                                startPage={{ page: 0, pageSize: 50 }}
-                                serverRenderedData={[]}
-                                details={{ partOfName: '', groups: [] }}
-                            >
-                                <SelectUserForDots />
-                            </UserPagingProvider>
-                        </UserSelectionProvider>
+                        <SelectUserForDots />
                     </div>
                 </PageWrapper>
             )
