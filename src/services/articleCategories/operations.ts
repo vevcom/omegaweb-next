@@ -169,17 +169,15 @@ export const articleCategoryOperations = {
         }
     }),
 
-    removeArticleFromCategory: defineOperation(articleCategoryContract.removeArticleFromCategory, {
-        authorizerData: async ({ params, prisma }) => ({
+    removeArticleFromCategory: articleOperations.destroy.implement(articleCategoryContract.removeArticleFromCategory, {
+        authorizerData: async ({ implementationParams, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
-                params: { id: params.articleCategoryId },
+                params: { id: implementationParams.articleCategoryId },
                 prisma
             })
         }),
-        operation: async ({ prisma, params }) => {
-            await refuseArticleOfAnotherCategory(prisma, params.articleId, params.articleCategoryId)
-            await article.internal.destroy.internalCall({ params: { articleId: params.articleId }, prisma })
-        }
+        ownershipCheck: async ({ prisma, params, implementationParams }) =>
+            await categoryIdOfArticle(prisma, params.articleId) === implementationParams.articleCategoryId,
     }),
 
     article,
@@ -243,34 +241,27 @@ export const articleCategoryOperations = {
         }
     }),
 
-    readArticleInCategory: defineOperation(articleCategoryContract.readArticleInCategory, {
-        authorizerData: async ({ params, prisma }) => ({
-            visibility: await readDoubleLevelMatrixByName(prisma, params.articleCategoryName)
+    readArticleInCategory: articleOperations.read.implement(articleCategoryContract.readArticleInCategory, {
+        authorizerData: async ({ implementationParams, prisma }) => ({
+            visibility: await readDoubleLevelMatrixByName(prisma, implementationParams.articleCategoryName)
         }),
-        operation: async ({ prisma, params }) => {
+        ownershipCheck: async ({ prisma, params, implementationParams }) => {
+            const articleCategoryId = await categoryIdOfArticle(prisma, params.articleId)
             const category = await prisma.articleCategory.findUniqueOrThrow({
-                where: { name: params.articleCategoryName },
+                where: { name: implementationParams.articleCategoryName },
                 select: { id: true },
             })
-            await refuseArticleOfAnotherCategory(prisma, params.articleId, category.id)
-            return articleOperations.read.internalCall({ params: { articleId: params.articleId }, prisma })
-        }
-    })
+            return articleCategoryId === category.id
+        },
+    }),
 } as const
 
-/** Refuses an article that is missing or in another category than the one it is reached through. */
-async function refuseArticleOfAnotherCategory(
-    prisma: PrismaPossibleTransaction<false>,
-    articleId: number,
-    articleCategoryId: number,
-) {
+/** The id of the category an article is in, or null. A missing article is NOT FOUND. */
+async function categoryIdOfArticle(prisma: PrismaPossibleTransaction<false>, articleId: number) {
     const found = await prisma.article.findUnique({
         where: { id: articleId },
         select: { articleCategoryId: true },
     })
     if (!found) throw new ServiceError('NOT FOUND', 'Artikkel ikke funnet.')
-    if (found.articleCategoryId !== articleCategoryId) {
-        throw new ServiceError('DISSALLOWED', 'This resource cannot be accessed through this implementation '
-            + 'as the resource implementing this resource does not own it.')
-    }
+    return found.articleCategoryId
 }

@@ -122,7 +122,8 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
                             {article.name.toUpperCase()}
                         </SiteLink>
                         <RemoveArticleFromCategorySubmitter
-                            params={{ articleCategoryId: category.id, articleId: article.id }}
+                            implementationParams={{ articleCategoryId: category.id }}
+                            params={{ articleId: article.id }}
                             authorizerData={{ visibility: category.visibility }}
                             submitButton={false}
                             className="w-auto!"

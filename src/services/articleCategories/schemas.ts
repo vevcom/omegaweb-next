@@ -20,7 +20,6 @@ export const articleCategoryDataFieldSchemas = z.object({
 export const articleCategoryParamsFieldSchemas = z.object({
     id: z.number(),
     articleCategoryId: z.number(),
-    articleId: z.number(),
     name: z.string(),
     articleCategoryName: z.string(),
 })
