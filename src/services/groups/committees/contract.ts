@@ -1,21 +1,97 @@
-import { adminOrGroupAdminUnlessPensioned, committeeAuth } from './auth'
-import { committeeDataFieldSchemas, committeeSchemas } from './schemas'
+import { adminOrGroupAdmin, adminOrGroupAdminUnlessPensioned, adminUnlessPensioned, committeeAuth } from './auth'
+import { committeeDataFieldSchemas, committeeParamsFieldSchemas } from './schemas'
 import { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { categorySearchContract } from '@/services/search/contract'
 import { articleContract } from '@/services/cms/articles/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
+import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
+import { specialCollectionContract } from '@/services/images/subservice/special/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
+import { z } from 'zod'
 
-const updateArticleImage = cmsImageAuth.updateRule(committeeAuth.updateArticle)
+const updateArticleImage = cmsImageAuth.updateRule(adminOrGroupAdminUnlessPensioned)
+
+const committee = committeeDataFieldSchemas.pick({
+    name: true,
+    shortName: true,
+})
+
+const logo = committeeDataFieldSchemas.pick({
+    imageName: true,
+    imageAlt: true,
+    imageFile: true,
+    imageLicenseId: true,
+    imageCredit: true,
+})
+
+const committeeId = committeeParamsFieldSchemas.pick({ id: true })
+const committeeShortName = committeeParamsFieldSchemas.pick({ shortName: true })
+const committeeGroupId = committeeParamsFieldSchemas.pick({ groupId: true })
 
 export const committeeContract = defineContract('committees', {
+    create: {
+        // The logo may be left out, and the committee then shows the default committee logo.
+        data: committee.merge(logo.partial()),
+        authorizer: Require.permission('COMMITTEE_ADMIN'),
+    },
+    readAll: {
+        authorizer: Require.permission('COMMITTEE_USE'),
+    },
+    read: {
+        params: z.union([committeeId, committeeShortName]),
+        authorizer: Require.permission('COMMITTEE_USE'),
+    },
+    readArticle: {
+        params: committeeShortName,
+        authorizer: Require.permission('COMMITTEE_USE'),
+    },
+    readParagraph: {
+        params: committeeShortName,
+        authorizer: Require.permission('COMMITTEE_USE'),
+    },
+    update: {
+        params: committeeId,
+        data: committee.partial(),
+        authorizer: adminUnlessPensioned,
+    },
+    updateLogo: {
+        params: committeeShortName,
+        data: logo,
+        authorizer: adminOrGroupAdminUnlessPensioned,
+    },
+    destroy: {
+        params: committeeId,
+        authorizer: adminUnlessPensioned,
+    },
     reorder: {
         data: committeeDataFieldSchemas.pick({ committeeIds: true }),
         authorizer: Require.permission('COMMITTEE_ADMIN'),
     },
+    updateParagraphContent: cmsParagraphContract.updateContent.implement({
+        implementationParams: committeeShortName,
+        authorizer: adminOrGroupAdminUnlessPensioned,
+    }),
+    article: articleContract.implement({
+        implementationParams: committeeShortName,
+        authorizers: {
+            update: adminOrGroupAdminUnlessPensioned,
+            addSection: adminOrGroupAdminUnlessPensioned,
+            reorderSections: adminOrGroupAdminUnlessPensioned,
+            coverImage: updateArticleImage,
+            sections: {
+                update: adminOrGroupAdminUnlessPensioned,
+                addPart: adminOrGroupAdminUnlessPensioned,
+                removePart: adminOrGroupAdminUnlessPensioned,
+                cmsParagraph: adminOrGroupAdminUnlessPensioned,
+                cmsImage: updateArticleImage,
+                cmsLink: adminOrGroupAdminUnlessPensioned,
+            },
+        },
+    }),
+    imageCollection: specialCollectionContract.implement({ authorizers: committeeAuth.imageCollection }),
     groupType: groupTypeContract.implement({
         authorizers: {
             readExpanded: committeeAuth.readExpanded,
@@ -23,46 +99,37 @@ export const committeeContract = defineContract('committees', {
             readMembershipsOfUser: requireReadMembershipsOfUser('COMMITTEE_USE'),
         },
     }),
-    reorderMembers: groupMembersOrderContract.reorderMembers.implement({ authorizer: committeeAuth.reorderMembers }),
+    reorderMembers: groupMembersOrderContract.reorderMembers.implement({ authorizer: adminOrGroupAdminUnlessPensioned }),
     migration: groupMigrationContract.implement({
         authorizers: {
             migrateGroup: adminOrGroupAdminUnlessPensioned,
             pension: Require.permission('COMMITTEE_ADMIN'),
         },
     }),
+    readChatSpace: {
+        params: committeeGroupId,
+        authorizer: adminOrGroupAdmin,
+    },
+    createChatSpace: {
+        params: committeeGroupId,
+        authorizer: adminOrGroupAdminUnlessPensioned,
+    },
     chatSpace: chatSpaceContract.implement({
-        implementationParams: committeeSchemas.params.chatSpace,
+        implementationParams: committeeGroupId,
         authorizers: {
-            read: committeeAuth.readChatSpace,
-            readMembers: committeeAuth.readChatSpace,
-            readRooms: committeeAuth.readChatSpace,
-            destroy: committeeAuth.destroyChatSpace,
-            readAddableUsers: committeeAuth.setChatSpaceMembers,
-            addMembers: committeeAuth.setChatSpaceMembers,
-            removeMembers: committeeAuth.setChatSpaceMembers,
-            createRoom: committeeAuth.setChatSpaceRooms,
-            updateRoom: committeeAuth.setChatSpaceRooms,
-            destroyRoom: committeeAuth.setChatSpaceRooms,
-            addRoomMembers: committeeAuth.setChatSpaceRooms,
-            removeRoomMembers: committeeAuth.setChatSpaceRooms,
+            read: adminOrGroupAdmin,
+            readMembers: adminOrGroupAdmin,
+            readRooms: adminOrGroupAdmin,
+            destroy: adminOrGroupAdmin,
+            readAddableUsers: adminOrGroupAdmin,
+            addMembers: adminOrGroupAdmin,
+            removeMembers: adminOrGroupAdmin,
+            createRoom: adminOrGroupAdmin,
+            updateRoom: adminOrGroupAdmin,
+            destroyRoom: adminOrGroupAdmin,
+            addRoomMembers: adminOrGroupAdmin,
+            removeRoomMembers: adminOrGroupAdmin,
         },
     }),
     search: categorySearchContract.search.implement({ authorizer: Require.permission('COMMITTEE_USE') }),
-    article: articleContract.implement({
-        implementationParams: committeeSchemas.params.article,
-        authorizers: {
-            update: committeeAuth.updateArticle,
-            addSection: committeeAuth.updateArticle,
-            reorderSections: committeeAuth.updateArticle,
-            coverImage: updateArticleImage,
-            sections: {
-                update: committeeAuth.updateArticle,
-                addPart: committeeAuth.updateArticle,
-                removePart: committeeAuth.updateArticle,
-                cmsParagraph: committeeAuth.updateArticle,
-                cmsImage: updateArticleImage,
-                cmsLink: committeeAuth.updateArticle,
-            },
-        },
-    }),
 })

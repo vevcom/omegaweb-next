@@ -1,7 +1,5 @@
 import '@ow-server-only'
-import { committeeAuth } from './auth'
 import { committeeContract } from './contract'
-import { committeeSchemas } from './schemas'
 import { implementChatSpaces } from '@/services/chat/spaces/implement'
 import { isGroupPensioned } from '@/services/groups/groupChecks'
 import { defineOperation } from '@/services/serviceOperation'
@@ -41,9 +39,8 @@ async function readLiveChatSpaceId(prisma: PrismaPossibleTransaction<false>, gro
     return space?.destroyedAt === null ? space.id : null
 }
 
-const create = defineOperation({
-    paramsSchema: committeeSchemas.params.createChatSpace,
-    authorizer: async ({ params, prisma }) => committeeAuth.createChatSpace.data({
+const create = defineOperation(committeeContract.createChatSpace, {
+    authorizerData: async ({ params, prisma }) => ({
         groupId: params.groupId,
         pensioned: await isGroupPensioned(prisma, params.groupId),
     }),
@@ -79,9 +76,8 @@ export type CommitteeChatSpacePerson = MemberOfCommittee & {
 }
 
 /** Null when the committee has no space. */
-const read = defineOperation({
-    paramsSchema: committeeSchemas.params.readChatSpace,
-    authorizer: ({ params }) => committeeAuth.readChatSpace.data(params),
+const read = defineOperation(committeeContract.readChatSpace, {
+    authorizerData: ({ params }) => params,
     operation: async ({ prisma, params }) => {
         const spaceId = await readLiveChatSpaceId(prisma, params.groupId)
         if (spaceId === null) return null

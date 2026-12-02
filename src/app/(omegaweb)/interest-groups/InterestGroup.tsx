@@ -10,7 +10,15 @@ import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/typ
 
 type PropTypes = {
     interestGroup: ExpandedInterestGroup
-    allowed: AllowedCapabilities<'editArticleSection' | 'administrate'>
+    allowed: AllowedCapabilities<
+        | 'editArticleSection'
+        | 'addMembers'
+        | 'removeMembers'
+        | 'setMemberAdmin'
+        | 'setMemberTitle'
+        | 'migrate'
+        | 'pension'
+    >
 }
 
 const administrateClassName = `
@@ -19,6 +27,12 @@ const administrateClassName = `
 `
 
 export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
+    const administrates = allowed.addMembers.authorized
+        || allowed.removeMembers.authorized
+        || allowed.setMemberAdmin.authorized
+        || allowed.setMemberTitle.authorized
+        || allowed.migrate.authorized
+        || allowed.pension.authorized
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -33,7 +47,7 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                         Pensjonert
                     </span>
                 )}
-                {allowed.administrate.authorized && (
+                {administrates && (
                     <SiteLink
                         className={administrateClassName}
                         href={appHref(`/interest-groups/${interestGroup.id}`)}

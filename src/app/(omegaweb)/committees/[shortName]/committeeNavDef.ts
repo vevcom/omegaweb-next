@@ -15,7 +15,7 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             name: 'Forside',
             href: omegaLinks.committee({ shortName }),
             icon: faHome,
-            authorizers: () => [committeeAuth.read],
+            needsCapabilities: () => [{ capability: committeeCapabilities.read }],
         },
         {
             key: 'admin',
@@ -48,14 +48,14 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             name: 'Chat',
             href: appHref(`/committees/${shortName}/chat`),
             icon: faComments,
-            authorizers: () => [committeeAuth.readChatSpace.data({ groupId })],
+            needsCapabilities: () => [{ capability: committeeCapabilities.readChatSpace, authorizerData: { groupId } }],
         },
         {
             key: 'about',
             name: 'Om',
             href: appHref(`/committees/${shortName}/about`),
             icon: faInfo,
-            authorizers: () => [committeeAuth.readArticle],
+            needsCapabilities: () => [{ capability: committeeCapabilities.readArticle }],
         },
     ])
 }

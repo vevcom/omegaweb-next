@@ -1,6 +1,6 @@
 import { CommitteeArticleEditor } from './committeeArticleEditor'
 import { committeeOperations } from '@/services/groups/committees/operations'
-import { committeeAuth } from '@/services/groups/committees/auth'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import Article from '@/components/Cms/Article/Article'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
@@ -13,7 +13,10 @@ const { page, generateMetadata } = serverPage({
         return { article, committee }
     },
     capabilities: ({ committee }) => ({
-        edit: committeeAuth.updateArticle.data({ groupId: committee.groupId, pensioned: committee.group.pensioned }),
+        edit: {
+            capability: committeeCapabilities.article.update,
+            authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
+        },
     }),
     render: ({ data: { article, committee }, allowed }) => (
         <div className="min-h-[500px]">
