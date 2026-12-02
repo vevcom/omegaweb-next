@@ -458,16 +458,15 @@ export const cabinBookingOperations = {
                 })
 
                 if (shortfall > 0) {
-                    payment = await paymentOperations.create({
-                        params: {
-                            provider: params.provider!,
-                            funds: shortfall,
-                            manualFees: params.manualFees,
-                            descriptionLong: 'Betaling for hyttebooking',
-                            descriptionShort: 'Hytta',
-                        },
-                        prisma: tx,
-                    })
+                    const paymentParams = {
+                        funds: shortfall,
+                        manualFees: params.manualFees,
+                        descriptionLong: 'Betaling for hyttebooking',
+                        descriptionShort: 'Hytta',
+                    }
+                    payment = params.provider === 'MANUAL'
+                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
+                        : await paymentOperations.create({ params: paymentParams, prisma: tx })
                 }
 
                 // Outer authorizer (cabinBookingAuth.createPayment) already covers whether this

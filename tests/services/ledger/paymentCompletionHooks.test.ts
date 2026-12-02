@@ -27,8 +27,8 @@ async function createAccount(username: string) {
 
 /** A SUCCEEDED manual deposit, which gives the account a balance to pay with. */
 async function createSucceededDeposit(ledgerAccountId: number) {
-    const payment = await paymentOperations.create({
-        params: { provider: 'MANUAL', funds: PRICE, manualFees: 0 },
+    const payment = await paymentOperations.createManual({
+        params: { funds: PRICE, manualFees: 0 },
         bypassAuth: true,
     })
     return ledgerTransactionOperations.create({

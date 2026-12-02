@@ -2,7 +2,8 @@ import LedgerAccountOverview from '@/components/Ledger/Accounts/LedgerAccountOve
 import LedgerAccountPaymentMethods from '@/components/Ledger/Accounts/LedgerAccountPaymentMethodsCard'
 import LedgerAccountTransactionSummary from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { ledgerMovementAuth } from '@/services/ledger/movements/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
@@ -22,16 +23,16 @@ const { page, generateMetadata } = serverPage({
             accounts: [data.ledgerAccount.ownership],
             callerId: session.user?.id,
         }),
-        // A payout is always a MANUAL payment, which only LEDGER_ADMIN may register.
-        canPayout: Require.allOf(
-            ledgerMovementAuth.createPayout.data({ accounts: [data.ledgerAccount.ownership] }),
-            Require.permission('LEDGER_ADMIN'),
-        ),
+        canPayout: ledgerMovementAuth.createPayout.data({ accounts: [data.ledgerAccount.ownership] }),
+        canPayManually: { capability: paymentCapabilities.createManual },
         canSeeFees: Require.permission('LEDGER_ADMIN'),
         // Unfreezing takes more than freezing, so the rule follows the state the button changes.
         canFreeze: data.ledgerAccount.frozen
-            ? ledgerAccountAuth.updateAsAdmin({ accounts: [data.ledgerAccount.ownership] })
-            : ledgerAccountAuth.update({ accounts: [data.ledgerAccount.ownership] }),
+            ? {
+                capability: ledgerAccountCapabilities.updateAsAdmin,
+                authorizerData: { accounts: [data.ledgerAccount.ownership] },
+            }
+            : { capability: ledgerAccountCapabilities.update, authorizerData: { accounts: [data.ledgerAccount.ownership] } },
     }),
     render: ({ data, capabilities }) => (
         <div className="flex flex-col gap-2">

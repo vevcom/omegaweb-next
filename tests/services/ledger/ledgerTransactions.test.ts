@@ -46,10 +46,9 @@ describe('ledger transactions', () => {
 
     beforeEach(async () => {
         await allSettledOrThrow(testAccountIds.map(async accountId => {
-            const manualPayment = await paymentOperations.create({
+            const manualPayment = await paymentOperations.createManual({
                 params: {
                     funds: INITIAL_BALANCE.amount,
-                    provider: 'MANUAL',
                     manualFees: INITIAL_BALANCE.fees,
                 },
                 bypassAuth: true,

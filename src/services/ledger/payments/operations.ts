@@ -1,9 +1,9 @@
 import '@ow-server-only'
-import { paymentAuth } from './auth'
-import { paymentSchemas } from './schemas'
+import { paymentContract } from './contract'
 import { paymentIncluder } from './constants'
 import { stripe } from '@/lib/stripe'
 import { ServiceError } from '@/services/error'
+import { paymentCreation } from '@/services/ledger/payments/creation/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import logger from '@/lib/logger'
@@ -11,39 +11,16 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 
 export const paymentOperations = {
     /**
-     * Creates a new payment record in the db.
-     * Important: This method does not call external APIs to enable it to be used in transactions.
-     * Call `initiate` to actually begin collecting the payment.
+     * Creates a payment to be collected through Stripe. Calls no external API, so it can be used
+     * in transactions: call `initiate` to actually begin collecting the payment.
      */
-    create: defineOperation({
-        authorizer: ({ params }) => paymentAuth.create({ provider: params.provider }),
-        paramsSchema: paymentSchemas.params.create,
-        operation: async ({ prisma, params }) => prisma.payment.create({
-            data: {
-                provider: params.provider,
-                funds: params.funds,
+    create: paymentCreation('STRIPE').implement(paymentContract.create, {
+        ownershipCheck: () => true,
+    }),
 
-                ...(params.provider === 'STRIPE' && {
-                    state: 'PENDING',
-                    stripePayment: {
-                        create: {},
-                    }
-                }),
-
-                // Manual payments are special in that they automatically succeed
-                // and fees are determined manually by the user.
-                ...(params.provider === 'MANUAL' && {
-                    state: 'SUCCEEDED',
-                    fees: params.manualFees,
-                    manualPayment: {
-                        create: {
-                            bankAccountNumber: params.bankAccountNumber,
-                        },
-                    },
-                })
-            },
-            include: paymentIncluder,
-        }),
+    /** Creates a manual payment, which succeeds at once with the fees the caller gives and is never collected. */
+    createManual: paymentCreation('MANUAL').implement(paymentContract.createManual, {
+        ownershipCheck: () => true,
     }),
 
     /**
@@ -51,9 +28,8 @@ export const paymentOperations = {
      *
      * @warning Do not call this method for manual payments! It will fail.
      */
-    initiate: defineOperation({
-        authorizer: ({ params }) => paymentAuth.initiate.data({ callerId: params.paidById }),
-        paramsSchema: paymentSchemas.params.initiate,
+    initiate: defineOperation(paymentContract.initiate, {
+        authorizerData: ({ params }) => ({ callerId: params.paidById }),
         // This method does not actually open a transaction. However, it cannot be used
         // inside a transaction as it does external API calls which cannot be reversed.
         transaction: 'OPENS',
@@ -157,9 +133,7 @@ export const paymentOperations = {
      * payment as it was, if the intent could not be canceled: the money could still be taken for
      * something the caller is about to give up.
      */
-    cancel: defineOperation({
-        authorizer: () => paymentAuth.cancel,
-        paramsSchema: paymentSchemas.params.cancel,
+    cancel: defineOperation(paymentContract.cancel, {
         operation: async ({ prisma, params }) => {
             const payment = await prisma.payment.findUniqueOrThrow({
                 where: { id: params.paymentId },
