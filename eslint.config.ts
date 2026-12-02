@@ -45,6 +45,11 @@ const noContractOfAnotherServiceButSubContracts = {
     group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
     message: `${noContractOfAnotherService.message} A contract imports a sub-contract it implements.`,
 }
+const noDeclaredFormInternals = {
+    group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
+    message: 'Only Form is imported from Form/Declared. '
+        + 'The store and the rest of the folder are not for whoever declares a form.',
+}
 // The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
 const noServiceContext = {
     group: ['**/serviceOperation', '@/services/serviceOperation'],
@@ -646,6 +651,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
                         noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -727,6 +733,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
                         noRuleOfRequest,
                         noSessionInServices,
                     ],
@@ -745,6 +752,26 @@ const eslintConfig = defineConfig([
                     patterns: [
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // The one place outside its folder the declared form's store is imported: its tests, which
+        // implement a sub-contract as an owner does.
+        files: ['tests/components/form/**'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
                         noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -768,6 +795,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -815,6 +843,7 @@ const eslintConfig = defineConfig([
                         noRelativeImports,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
                         noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
