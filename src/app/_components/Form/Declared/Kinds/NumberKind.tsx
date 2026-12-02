@@ -2,8 +2,10 @@
 import { defineKind } from './kind'
 import NumberInput from '@/components/UI/NumberInput'
 
+// An emptied number is written as none, which an update takes to clear the number or refuses, where a number
+// left out is no change.
 export const numberKind = defineKind.controlled<{
-    writes: number,
+    writes: number | null,
     props: { className?: string, min?: number, step?: number, required?: boolean },
 }>(
     undefined,
@@ -16,7 +18,7 @@ export const numberKind = defineKind.controlled<{
             step={step}
             required={required}
             value={typeof field.value === 'number' ? field.value : ''}
-            onChange={event => field.set(Number.isNaN(event.target.valueAsNumber) ? undefined : event.target.valueAsNumber)}
+            onChange={event => field.set(Number.isNaN(event.target.valueAsNumber) ? null : event.target.valueAsNumber)}
             onBlur={field.leave}
         />
     ),

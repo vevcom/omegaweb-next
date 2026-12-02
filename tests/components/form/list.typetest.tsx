@@ -17,7 +17,7 @@ const contract = defineContract('contract', {
                 id: z.number().optional(),
                 name: z.string(),
                 opens: z.date(),
-                quotas: z.array(z.object({ name: z.string(), places: z.number().optional() })),
+                quotas: z.array(z.object({ name: z.string(), places: z.number().nullish() })),
             })),
         }),
         authorizer: Require.nothing(),
@@ -62,8 +62,8 @@ export const read = <SetupSubmitter>
         <SetupList name="variants.quotas">
             <SetupValues of={['variants.quotas.places', 'variants.name']}>
                 {([places, name]) => {
-                    const held: [number | undefined, string | undefined] = [places, name]
-                    // @ts-expect-error A quota's places are a number, and may be left out.
+                    const held: [number | null | undefined, string | undefined] = [places, name]
+                    // @ts-expect-error A quota's places are a number, and may be left out or none.
                     const required: number = places
                     return `${held.join()}${required}`
                 }}

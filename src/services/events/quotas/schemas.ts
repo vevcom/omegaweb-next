@@ -39,8 +39,8 @@ const quotaSetup = dataFieldSchemas.pick({ name: true }).extend({
     places: z.number({ invalid_type_error: 'Antall plasser må være et tall' })
         .int('Antall plasser må være et helt tall')
         .min(0, 'Antall plasser kan ikke være negativt')
-        .optional()
-        .refine((places): places is number => places !== undefined, 'Antall plasser må fylles ut'),
+        .nullish()
+        .refine((places): places is number => typeof places === 'number', 'Antall plasser må fylles ut'),
     visibilityRequirements: visibilityRequirementsSchema.default([]),
 })
 
