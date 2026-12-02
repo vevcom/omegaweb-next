@@ -1,38 +1,15 @@
-import { isOwnMailAddress } from '@/services/mail/constants'
+import { isOwnMailAddress } from '@/services/mail/domains'
 import { z } from 'zod'
 
-const validAddress = z.string().email().min(2).max(50)
-    .refine(
-        address => !isOwnMailAddress(address),
-        'E-postadressen inneholder et forbudt domenenavn.',
-    )
-
-const dataFieldSchemas = z.object({
-    address: validAddress,
+export const mailAddressExternalDataFieldSchemas = z.object({
+    address: z.string().email().min(2).max(50)
+        .refine(
+            address => !isOwnMailAddress(address),
+            'E-postadressen inneholder et forbudt domenenavn.',
+        ),
     description: z.string().max(200).optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const mailAddressExternalParamsFieldSchemas = z.object({
     id: z.coerce.number().min(1),
 })
-
-const mailAddressExternal = paramsFieldSchemas.pick({
-    id: true,
-})
-
-export const mailAddressExternalSchemas = {
-    data: {
-        create: dataFieldSchemas.pick({
-            address: true,
-            description: true,
-        }),
-        update: dataFieldSchemas.pick({
-            address: true,
-            description: true,
-        }),
-    },
-    params: {
-        update: mailAddressExternal,
-        destroy: mailAddressExternal,
-    },
-}

@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { mailAddressSchemas } from './schemas'
+import { mailAddressContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -43,20 +44,16 @@ export const mailAddressOperations = {
     }),
 
     /** Moves the address. The owner's column follows, and the mail server sync moves the mailbox with its mail. */
-    update: defineSubOperation({
-        paramsSchema: () => mailAddressSchemas.params.update,
-        dataSchema: () => mailAddressSchemas.data.update,
-        operation: () => async ({ prisma, params, data }) => {
+    update: defineSubOperation(mailAddressContract.update, {
+        operation: async ({ prisma, params, data }) => {
             const address = `${data.localPart}@${data.domain}`
             await assertAddressIsFree(prisma, address, params.mailAddressId)
             return prisma.mailAddress.update({ where: { id: params.mailAddressId }, data: { address } })
         },
     }),
 
-    updateForwarding: defineSubOperation({
-        paramsSchema: () => mailAddressSchemas.params.updateForwarding,
-        dataSchema: () => mailAddressSchemas.data.updateForwarding,
-        operation: () => ({ prisma, params, data }) =>
+    updateForwarding: defineSubOperation(mailAddressContract.updateForwarding, {
+        operation: ({ prisma, params, data }) =>
             prisma.mailAddress.update({ where: { id: params.mailAddressId }, data }),
     }),
 

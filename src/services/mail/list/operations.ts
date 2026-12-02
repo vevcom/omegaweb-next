@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { mailingListAuth } from './auth'
-import { mailingListSchemas } from './schemas'
+import { mailingListContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 import { implementVisibilityOperations } from '@/services/visibility/implement'
 import { mailTraversalOperations } from '@/services/mail/traversal/operations'
@@ -10,13 +9,7 @@ import {
 import type { MailingList } from '@/prisma-generated-pn-types'
 import type { MailingListWithOwned } from '@/services/mail/types'
 
-/** The owners of a mailing list: pass it, or hold MAILSERVER_ADMIN. */
-const visibility = implementVisibilityOperations({
-    implementationParamsSchema: mailingListSchemas.params.visibility,
-    authorizers: {
-        readMatrix: ({ matrix }) => mailingListAuth.readVisibility.data({ visibility: matrix }),
-        update: ({ matrix }) => mailingListAuth.updateVisibility.data({ visibility: matrix }),
-    },
+const visibility = implementVisibilityOperations(mailingListContract.visibility, {
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.mailingList.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -29,9 +22,8 @@ const visibility = implementVisibilityOperations({
 export const mailingListOperations = {
     visibility,
 
-    create: defineOperation({
-        dataSchema: mailingListSchemas.data.create,
-        authorizer: ({ data }) => mailingListAuth.create.data({ ownerVisibility: { requirements: data.ownerRequirements } }),
+    create: defineOperation(mailingListContract.create, {
+        authorizerData: ({ data }) => ({ ownerVisibility: { requirements: data.ownerRequirements } }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data: { ownerRequirements, ...data } }): Promise<MailingList> => {
             const ownerVisibility = await visibility.internal.create.internalCall({
@@ -44,18 +36,16 @@ export const mailingListOperations = {
         },
     }),
 
-    readTraversal: mailTraversalOperations.read.implement({
-        authorizer: async ({ params, prisma }) => mailingListAuth.readTraversal.data({
-            visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
+    readTraversal: mailTraversalOperations.read.mailingList.implement(mailingListContract.readTraversal, {
+        authorizerData: async ({ params, prisma }) => ({
+            visibility: await visibility.internal.readMatrix.internalCall({ prisma, params: { id: params.id } }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         ownershipCheck: () => true,
-        operationImplementationFields: { type: 'mailingList' },
     }),
 
-    readMany: defineOperation({
-        paramsSchema: mailingListSchemas.params.readMany,
-        authorizer: async ({ params, prisma }) => mailingListAuth.readMany.data({
+    readMany: defineOperation(mailingListContract.readMany, {
+        authorizerData: async ({ params, prisma }) => ({
             mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
@@ -68,10 +58,8 @@ export const mailingListOperations = {
         },
     }),
 
-    update: defineOperation({
-        paramsSchema: mailingListSchemas.params.update,
-        dataSchema: mailingListSchemas.data.update,
-        authorizer: async ({ params, prisma }) => mailingListAuth.update.data({
+    update: defineOperation(mailingListContract.update, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
         }),
         operation: async ({ prisma, params, data }): Promise<MailingList> =>
@@ -81,9 +69,8 @@ export const mailingListOperations = {
             }),
     }),
 
-    destroy: defineOperation({
-        paramsSchema: mailingListSchemas.params.destroy,
-        authorizer: async ({ params, prisma }) => mailingListAuth.destroy.data({
+    destroy: defineOperation(mailingListContract.destroy, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
         }),
         transaction: 'RUNS_IN',

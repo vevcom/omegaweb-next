@@ -1,5 +1,4 @@
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
-import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 /**
@@ -8,10 +7,9 @@ import { z } from 'zod'
  * with no requirements would be everyone's. Once created, the owners change through the
  * visibility operations, which refuse to empty them.
  */
-export const mailOwnerRequirements = Zpn.json({
-    label: 'Eiere',
-    schema: visibilityRequirementsSchema,
-}).default([]).transform(requirements => (requirements.length ? requirements : [{ conditions: [] }]))
+export const mailOwnerRequirements = visibilityRequirementsSchema
+    .default([])
+    .transform(requirements => (requirements.length ? requirements : [{ conditions: [] }]))
 
 /**
  * Params the mail services share: the reader whose aliases, lists and groups a read marks as
