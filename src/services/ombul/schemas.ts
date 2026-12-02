@@ -10,12 +10,13 @@ export const ombulDataFieldSchemas = z.object({
         file => file.size < maxOmbulFileSize, `Filen må være mindre enn ${ombulFileSizeMb} MB`
     ),
     ombulCoverImage: imageFileSchema,
-    year: z.number({ required_error: yearMessage }).int().refine(
-        val => val >= 1919 && val <= (new Date()).getUTCFullYear(),
-        yearMessage,
-    ),
-    issueNumber: z.number().optional().refine(val =>
-        val === undefined || val <= 30, 'Maks 30'
+    year: z.number({ required_error: yearMessage }).int()
+        .refine(val => val >= 1919 && val <= (new Date()).getUTCFullYear(), yearMessage)
+        .nullable()
+        .refine((val): val is number => val !== null, yearMessage),
+    // A new ombul given none gets the next number of its year.
+    issueNumber: z.number().nullish().refine(val =>
+        typeof val !== 'number' || val <= 30, 'Maks 30'
     ),
     name: z.string().min(2, 'Minimum lengde er 2').max(25, 'Maks lengde er 25').trim(),
     description: z.string()

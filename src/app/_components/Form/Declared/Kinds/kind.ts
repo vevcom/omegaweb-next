@@ -9,8 +9,9 @@ const madeByADefiner = Symbol('a kind made by a definer')
  * A kind of field: the value an empty one holds, and the component that binds an input of
  * `_components/UI/` to the form. `Spec['writes']` is what it sets in the form, so it fits a name where
  * the schema takes that. The empty value of a text field is `''`. A number field has no number that
- * means empty, so its empty value is `undefined`. `Spec['props']` is what it takes beside `kind`,
- * `name` and `label`. A kind is controlled or uncontrolled, and says which by the one it is made with,
+ * means empty, so its empty value is `undefined`, and it writes `null` when it is emptied, which a
+ * schema tells from a number left out. `Spec['props']` is what it takes beside `kind`, `name` and
+ * `label`. A kind is controlled or uncontrolled, and says which by the one it is made with,
  * whose component is handed what that pattern binds with and nothing else of the field. Nothing else
  * under a form is made anew when it starts over but the rows of a list, which a form cannot tell from
  * the rows it started over to. A kind given `{ label }` carries it, so its field may leave `label` out,
@@ -102,7 +103,8 @@ export type LabelOf<Spec extends KindSpec> = [Spec] extends [CarriesLabel] ? { l
 /**
  * What the component of a controlled kind binds its input with: its one value, and nothing else of
  * the form. The form holds its values by name and cannot say what the value is, so the component
- * narrows it. A kind whose empty value is `undefined` sets that when its input is emptied.
+ * narrows it. A kind whose empty value is `undefined` sets that when its input is emptied, but the
+ * number kind, which sets `null`.
  * `setShown` sets what the input shows without having been given it, which is no change while the
  * form holds nothing there or no change it has not saved, and a change otherwise.
  */

@@ -75,7 +75,7 @@ export const eventVariantSetupFormSchema = z.array(dataFieldSchemas.pick(variant
     registrationStart: setupDate('Påmeldingsstart'),
     registrationEnd: setupDate('Påmeldingsslutt'),
     takesPayment: z.boolean().default(false),
-    price: z.number({ invalid_type_error: 'Prisen må være et tall' }).optional(),
+    price: z.number({ invalid_type_error: 'Prisen må være et tall' }).nullish(),
     paymentStart: anyDate('Betalingsstart'),
     paymentEnd: anyDate('Betalingsslutt'),
     requeueUnpaidRegistrations: z.boolean().default(false),
@@ -86,13 +86,13 @@ export const eventVariantSetupFormSchema = z.array(dataFieldSchemas.pick(variant
         path: [key],
         message,
     })
-    if (variant.price === undefined) refuse('price', 'En variant som tar betaling må ha en pris')
+    if (typeof variant.price !== 'number') refuse('price', 'En variant som tar betaling må ha en pris')
     else if (variant.price < 0) refuse('price', 'Prisen kan ikke være negativ')
     if (isNoInstant(variant.paymentStart)) refuse('paymentStart', 'Betalingsstart er ugyldig')
     if (isNoInstant(variant.paymentEnd)) refuse('paymentEnd', 'Betalingsslutt er ugyldig')
 }).transform(variant => (variant.takesPayment ? {
     ...variant,
-    price: variant.price === undefined ? undefined : convertAmount(variant.price),
+    price: typeof variant.price === 'number' ? convertAmount(variant.price) : undefined,
     paymentStart: variant.paymentStart ?? undefined,
     paymentEnd: variant.paymentEnd ?? undefined,
 } : {

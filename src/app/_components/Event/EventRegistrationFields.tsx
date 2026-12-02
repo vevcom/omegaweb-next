@@ -139,7 +139,7 @@ function QuotaRow({ counts }: { counts: RegistrationCounts }) {
         {([id, places, requirements = []]) => {
             const registrations = id === undefined ? 0 : counts.quotas[id] ?? 0
             const several = count > 1
-            const over = places === undefined ? 0 : registrations - places
+            const over = typeof places === 'number' ? registrations - places : 0
 
             return <>
                 {index > 0 && <p className={flowStepClassName}>↓ Fylles deretter</p>}
