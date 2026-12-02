@@ -1,13 +1,12 @@
 import '@ow-server-only'
 import { revueSubGroupContract } from './contract'
-import { revueSubGroupAuth } from './auth'
-import { revueSubGroupSchemas } from './schemas'
+import { revueSubGroupParamsFieldSchemas } from './schemas'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
-    implementSimpleAddRemoveMembersOperation,
+    implementMemberManagement,
     ruleDataOfGroup,
     ruleDataOfPensionableGroup,
     ruleDataOfUser,
@@ -28,14 +27,14 @@ const commonGroupOperations = implementGroupType(revueSubGroupContract.groupType
     },
 })
 
-const memberManagement = implementSimpleAddRemoveMembersOperation({
+const memberManagement = implementMemberManagement(revueSubGroupContract.members, {
     type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        addMembers: group => revueSubGroupAuth.addMembers.data(group),
-        removeMembers: group => revueSubGroupAuth.removeMembers.data(group),
-        setMemberAdmin: group => revueSubGroupAuth.setMemberAdmin.data(group),
-        setMemberTitle: group => revueSubGroupAuth.setMemberTitle.data(group),
-        destroyMembership: group => revueSubGroupAuth.destroyMembership.data(group),
+    ruleData: {
+        addMembers: ruleDataOfPensionableGroup,
+        removeMembers: ruleDataOfPensionableGroup,
+        setMemberAdmin: ruleDataOfPensionableGroup,
+        setMemberTitle: ruleDataOfPensionableGroup,
+        destroyMembership: ruleDataOfPensionableGroup,
     },
 })
 
@@ -69,14 +68,8 @@ export const revueSubGroupOperations = {
     migrateGroup: migration.migrateGroup,
     pension: migration.pension,
 
-    /**
-     * A page of those who can be added to a sub group: everyone who is not archived, since the revue
-     * has members who have graduated or are not in Omega, whom the user list itself shows a user admin
-     * alone.
-     */
-    readAddableUsers: defineOperation({
-        paramsSchema: revueSubGroupSchemas.params.readAddableUsers,
-        authorizer: ({ params }) => revueSubGroupAuth.readAddableUsers.data({ groupId: params.groupId }),
+    readAddableUsers: defineOperation(revueSubGroupContract.readAddableUsers, {
+        authorizerData: ({ params }) => ({ groupId: params.groupId }),
         operation: async ({ prisma, params }) => {
             if (!await isGroupOfType(prisma, params.groupId, GroupType.REVUE_SUB_GROUP)) {
                 throw new ServiceError('NOT FOUND', 'Fant ikke revyundergruppen')
@@ -100,7 +93,7 @@ export const revueSubGroupOperations = {
         }),
 
         destroy: defineSubOperation({
-            paramsSchema: () => revueSubGroupSchemas.params.destroy,
+            paramsSchema: () => revueSubGroupParamsFieldSchemas.pick({ id: true }),
             operation: () => async ({ prisma, params }) => {
                 const revueSubGroup = await prisma.revueSubGroup.delete({ where: { id: params.id } })
                 await groupOperations.destroy.internalCall({ prisma, params: { groupId: revueSubGroup.groupId } })

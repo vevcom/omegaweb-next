@@ -1,5 +1,5 @@
 'use server'
-import { revueSubGroupOperations } from './operations'
+import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const readRevueSubGroupAddableUsersAction = makeAction(revueSubGroupOperations.readAddableUsers)

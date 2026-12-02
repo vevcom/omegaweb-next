@@ -1,7 +1,5 @@
-import { Zpn } from '@/lib/fields/zpn'
 import { GroupType } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
-import { zfd } from 'zod-form-data'
 import type { MembershipSelectorType } from './types'
 
 const membershipSelectorSchema: z.ZodType<MembershipSelectorType> = z.union([
@@ -10,14 +8,10 @@ const membershipSelectorSchema: z.ZodType<MembershipSelectorType> = z.union([
     z.literal('ALL'),
 ])
 
-const dataFieldSchemas = z.object({
-    users: z.array(z.object({
-        userId: z.number(),
-        admin: z.boolean(),
-    })),
-    userIds: zfd.repeatable(z.coerce.number().array()),
-    userId: z.coerce.number(),
-    admin: Zpn.checkboxOrBoolean({ label: 'Administrator' }),
+export const groupDataFieldSchemas = z.object({
+    userIds: z.array(z.number()),
+    userId: z.number(),
+    admin: z.boolean(),
     title: z.string().min(1, 'Tittelen kan ikke være tom'),
     pensioned: z.boolean(),
     /**
@@ -35,7 +29,7 @@ const dataFieldSchemas = z.object({
  * responsible for mapping its own identifiers (a committee's shortName, say) onto a groupId before
  * calling through.
  */
-const paramsFieldSchemas = z.object({
+export const groupParamsFieldSchemas = z.object({
     groupId: z.number(),
     /**
      * The order to manage the memberships of. Left out it is the group's own current order, which is
@@ -54,67 +48,15 @@ const paramsFieldSchemas = z.object({
     groupTypes: z.array(z.nativeEnum(GroupType)),
 })
 
-const group = paramsFieldSchemas.pick({
-    groupId: true,
-})
-
-/**
- * Shared by the member management operations, which all address one group at one order.
- */
-const groupMember = paramsFieldSchemas.pick({
-    groupId: true,
-    order: true,
-})
-
-const user = paramsFieldSchemas.pick({
+const user = groupParamsFieldSchemas.pick({
     userId: true,
 })
 
+/** The schemas of the cross-type operations, which are not on a contract. */
 export const groupSchemas = {
-    data: {
-        addMembers: dataFieldSchemas.pick({
-            users: true,
-        }),
-        removeMembers: dataFieldSchemas.pick({
-            userIds: true,
-        }),
-        setMemberAdmin: dataFieldSchemas.pick({
-            userId: true,
-            admin: true,
-        }),
-        destroyMembership: dataFieldSchemas.pick({
-            userId: true,
-        }),
-        setMemberTitle: dataFieldSchemas.pick({
-            userId: true,
-            title: true,
-        }),
-        // Not picked, since `userIds` above is the coercing one that removeMembers still posts as a form.
-        reorderMembers: z.object({
-            userIds: z.array(z.number()),
-        }),
-        pension: dataFieldSchemas.pick({
-            pensioned: true,
-        }),
-        migrateGroup: dataFieldSchemas.pick({
-            keep: true,
-        }),
-    },
     params: {
-        readExpandedOfAllTypes: paramsFieldSchemas.pick({ groupTypes: true }),
+        readExpandedOfAllTypes: groupParamsFieldSchemas.pick({ groupTypes: true }),
         readMembershipsOfUserOfType: user,
-        readMembers: paramsFieldSchemas.pick({
-            groupId: true,
-            active: true,
-        }),
-        addMembers: groupMember,
-        removeMembers: groupMember,
-        setMemberAdmin: groupMember,
-        destroyMembership: groupMember,
-        setMemberTitle: groupMember,
-        reorderMembers: groupMember,
-        pension: group,
-        migrateGroup: group,
         /**
          * The order here selects memberships rather than naming one order: a number, 'ACTIVE' or
          * 'ALL' - see `MembershipSelectorType`.
@@ -122,10 +64,10 @@ export const groupSchemas = {
         readMembershipsOfUserOfAllTypes: user.extend({
             order: membershipSelectorSchema.optional(),
         }),
-        readUsersOfGroups: paramsFieldSchemas.pick({
+        readUsersOfGroups: groupParamsFieldSchemas.pick({
             groups: true,
         }),
         readGroupsOfUser: user,
-        destroy: group,
+        destroy: groupParamsFieldSchemas.pick({ groupId: true }),
     },
 }

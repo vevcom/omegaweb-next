@@ -101,9 +101,9 @@ describe('re-adding a removed member', () => {
         const member = await createUser()
         const params = { groupId: manualGroup.groupId }
 
-        await manualGroupOperations.addMembers({ params, data: { users: [{ userId: member.id, admin: true }] }, session })
+        await manualGroupOperations.addMembers({ params, data: { userIds: [member.id], admin: true }, session })
         await manualGroupOperations.removeMembers({ params, data: { userIds: [member.id] }, session })
-        await manualGroupOperations.addMembers({ params, data: { users: [{ userId: member.id, admin: false }] }, session })
+        await manualGroupOperations.addMembers({ params, data: { userIds: [member.id] }, session })
 
         const membership = await prisma.membership.findFirstOrThrow({
             where: { groupId: manualGroup.groupId, userId: member.id },
@@ -118,12 +118,12 @@ describe('deleting a membership', () => {
         const [wrong, right] = [await createUser(), await createUser()]
         await committeeOperations.addMembers({
             params: { groupId, order: order - 1 },
-            data: { users: [{ userId: wrong.id, admin: false }, { userId: right.id, admin: false }] },
+            data: { userIds: [wrong.id, right.id] },
             session,
         })
         await committeeOperations.addMembers({
             params: { groupId },
-            data: { users: [{ userId: wrong.id, admin: false }] },
+            data: { userIds: [wrong.id] },
             session,
         })
         const before = await updatedAtOf(wrong.id)
@@ -149,7 +149,7 @@ describe('deleting a membership', () => {
         const member = await createUser()
         await committeeOperations.addMembers({
             params: { groupId },
-            data: { users: [{ userId: member.id, admin: false }] },
+            data: { userIds: [member.id] },
             session,
         })
         const params = { groupId }
@@ -179,7 +179,7 @@ describe('deleting a membership', () => {
         for (const atOrder of [order - 1, order]) {
             await studyProgrammeOperations.addMembers({
                 params: { groupId, order: atOrder },
-                data: { users: [{ userId: member.id, admin: false }] },
+                data: { userIds: [member.id] },
                 session,
             })
         }

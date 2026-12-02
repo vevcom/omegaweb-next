@@ -156,10 +156,9 @@ async function addMembers(operations: MemberOperations, { groupId, order, titles
     users: { id: number }[],
 }) {
     const members = titles.map((title, index) => ({ title, userId: users[index].id }))
-    await operations.addMembers({
-        params: { groupId, order },
-        data: { users: members.map(({ userId }, index) => ({ userId, admin: index === 0 })) },
-    })
+    const [admin, ...rest] = members.map(({ userId }) => userId)
+    await operations.addMembers({ params: { groupId, order }, data: { userIds: [admin], admin: true } })
+    await operations.addMembers({ params: { groupId, order }, data: { userIds: rest } })
     for (const { userId, title } of members) {
         await operations.setMemberTitle({ params: { groupId, order }, data: { userId, title } })
     }

@@ -45,7 +45,7 @@ export async function updateUserStudyProgrammes(
     await Promise.all(reportedForTheFirstTime.map(studyProgramme =>
         studyProgrammeOperations.addMembers({
             params: { groupId: studyProgramme.groupId },
-            data: { users: [{ userId, admin: false }] },
+            data: { userIds: [userId] },
             bypassAuth: true,
         })
     ))
