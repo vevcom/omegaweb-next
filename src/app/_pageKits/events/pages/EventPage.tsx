@@ -34,7 +34,8 @@ import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { configureAction } from '@/services/configureAction'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { eventAuth } from '@/services/events/auth'
-import { hasNoTime } from '@/services/events/publishProblems'
+import { hasNoTime } from '@/services/events/setupChecks'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { canRegisterSelf, eventRegistrationAuth } from '@/services/events/registration/auth'
 import { eventNotificationAuth } from '@/services/events/notifications/auth'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
@@ -188,7 +189,7 @@ export function eventPage(config: EventPagesConfig) {
             canEditCmsParagraph: eventAuth.updateParagraphContent.data(data.access),
             canDestroy: eventAuth.destroy.data(data.access),
             canUpdate: eventAuth.update.data(data.access),
-            canSetPublished: eventAuth.setPublished.data(data.access),
+            canSetPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
             canConnectToLedgerAccount: eventAuth.connectToLedgerAccount.data({
                 ...data.access,
                 accounts: data.ledgerAccounts.map(account => account.ownership),

@@ -1,8 +1,9 @@
 import '@ow-server-only'
 import { eventAuth, hasNoAdministrators } from './auth'
 import { eventSchemas } from './schemas'
+import { eventContract } from './contract'
 import { assertSeenThroughQuotas, readEventAccess } from './access'
-import { publishProblems } from './publishProblems'
+import { eventSetupCheckedOf } from './setupDraft'
 import { lockEvent } from './registration/queue'
 import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import {
@@ -18,6 +19,7 @@ import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
+import { missingOf } from '@/services/softCheck'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -425,9 +427,7 @@ export const eventOperations = {
             return events.map(withTagsAndVariantSummary)
         }
     }),
-    readManyArchivedPage: defineOperation({
-        paramsSchema: eventSchemas.params.readManyArchivedPage,
-        authorizer: () => eventAuth.readManyArchivedPage,
+    readManyArchivedPage: defineOperation(eventContract.readManyArchivedPage, {
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const events = await prisma.event.findMany({
                 ...cursorPagingSelection(params.paging.page),
@@ -495,10 +495,8 @@ export const eventOperations = {
      * and the account it is paid into may each be left out. Each part is saved by the operation
      * that owns it. This one holds them together in one transaction.
      */
-    saveSetup: defineOperation({
-        paramsSchema: eventSchemas.params.saveSetup,
-        dataSchema: eventSchemas.data.saveSetup,
-        authorizer: async ({ params, prisma }) => eventAuth.saveSetup.data(await readEventAccess(prisma, params.id)),
+    saveSetup: defineOperation(eventContract.saveSetup, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({
             prisma,
@@ -569,10 +567,8 @@ export const eventOperations = {
      * subscribers to the event's own channel about it, those of them who may register through one
      * of its quotas as the quotas are when the notification is sent.
      */
-    setPublished: defineOperation({
-        paramsSchema: eventSchemas.params.setPublished,
-        dataSchema: eventSchemas.data.setPublished,
-        authorizer: async ({ params, prisma }) => eventAuth.setPublished.data(await readEventAccess(prisma, params.id)),
+    setPublished: defineOperation(eventContract.setPublished, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             if (data.published) {
@@ -795,7 +791,7 @@ async function assertReadyToPublish(prisma: PrismaPossibleTransaction<false>, ev
         },
     })
     const access = await readEventAccess(prisma, eventId)
-    const problems = publishProblems({ ...event, adminVisibility: access.adminVisibility })
+    const problems = missingOf(eventContract.setPublished.softCheck, eventSetupCheckedOf(event, access.adminVisibility))
     if (problems.length > 0) throw new ServiceError('BAD PARAMETERS', problems.join(' '))
 }
 
@@ -824,8 +820,8 @@ async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eve
     if (event.updatedAt.getTime() !== basedOnUpdatedAt.getTime()) {
         throw new ServiceError(
             'BAD PARAMETERS',
-            'Arrangementet er lagret etter at skjemaet ble lastet. Last inn siden på nytt før du lagrer, '
-            + 'så ingenting av det som er lagret går tapt.'
+            'Arrangementet er lagret etter at skjemaet ble lastet. Trykk «Forkast» for å få det slik det er lagret nå, '
+            + 'og gjør så endringene dine på nytt.'
         )
     }
 }

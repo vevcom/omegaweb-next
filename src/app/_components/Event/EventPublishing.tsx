@@ -1,29 +1,30 @@
 'use client'
 import AdminSection from './AdminSection'
+import { SetEventPublishedField, SetEventPublishedSubmitter } from './eventSetupSubmitters'
 import Form from '@/components/Form/Form'
-import { destroyEventAction, setEventPublishedAction } from '@/services/events/actions'
-import { publishProblems } from '@/services/events/publishProblems'
+import { destroyEventAction } from '@/services/events/actions'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventSetupCheckedOf } from '@/services/events/setupDraft'
+import { missingOf } from '@/services/softCheck'
 import { configureAction } from '@/services/configureAction'
 import { eventLinks } from '@/pageKits/events/links'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
-import type { EventDetailed } from '@/services/events/types'
-import type { VisibilityMatrix } from '@/services/visibility/types'
+import type { EventAccess, EventDetailed } from '@/services/events/types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
 type PropTypes = {
     event: Pick<EventDetailed,
         'id' | 'published' | 'location' | 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'ledgerAccount' | 'variants'
     >,
-    /** Who administrates the event, which it takes to publish it. */
-    adminVisibility: VisibilityMatrix,
+    /** What the rule of publishing reads, with who administrates the event, which it takes to publish it. */
+    access: EventAccess,
     config: EventPagesConfig,
     capabilities: CapabilitiesJsObject<'canSetPublished' | 'canDestroy'>,
 }
 
 /** Publishing the event once it has what it needs, and deleting it. */
-export default function EventPublishing({ event, adminVisibility, config, capabilities }: PropTypes) {
-    const setPublished = configureAction(setEventPublishedAction, { params: { id: event.id } })
-    const problems = publishProblems({ ...event, adminVisibility })
+export default function EventPublishing({ event, access, config, capabilities }: PropTypes) {
+    const problems = missingOf(eventCapabilities.setPublished.softCheck, eventSetupCheckedOf(event, access.adminVisibility))
 
     return <div className="flex flex-col gap-4 min-w-0">
         <h2 className="m-0">Publisering</h2>
@@ -40,14 +41,18 @@ export default function EventPublishing({ event, adminVisibility, config, capabi
                     {problems.map(problem => <li key={problem}>{problem}</li>)}
                 </ul>
             </>}
-            <Form
-                action={() => setPublished({ data: { published: !event.published } })}
+            <SetEventPublishedSubmitter
+                params={{ id: event.id }}
+                authorizerData={access}
+                defaultValues={{ published: !event.published }}
                 refreshOnSuccess
                 submitText={event.published ? 'Avpubliser' : 'Publiser'}
                 submitColor={event.published ? 'error' : 'success'}
                 disabled={!event.published && problems.length > 0}
                 className="w-auto!"
-            />
+            >
+                <SetEventPublishedField kind="hidden" name="published" label="Publisert" />
+            </SetEventPublishedSubmitter>
         </AdminSection>}
 
         {capabilities.canDestroy.authorized && <AdminSection title="Slett arrangementet">
