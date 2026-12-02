@@ -4,7 +4,12 @@ import { Form } from '@/components/Form/Declared/Form'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import type { VisibilityWording } from './VisibilityKinds'
 import type { ImplementationParamsInput, ImplementedCapabilities } from '@/hooks/useCapability'
-import type { DoubleLevelVisibilityMatrix, DoubleLevelVisibilityRule } from '@/services/visibility/types'
+import type { ReactNode } from 'react'
+import type {
+    DoubleLevelVisibilityMatrix,
+    DoubleLevelVisibilityRule,
+    VisibilityRequirement,
+} from '@/services/visibility/types'
 
 export const { Submitter: RegularLevelSubSubmitter, Field: RegularLevelField } = Form.SubSubmitter({
     subContract: doubleLevelVisibilityContract.updateRegularLevel,
@@ -31,49 +36,53 @@ export function implementDoubleLevelVisibilityForms<ImplementationParams>(
 
     return function DoubleLevelVisibilityForms(props: DoubleLevelVisibilityFormsProps<ImplementationParams>) {
         const { doubleLevelVisibility, visibilityIds } = props
-        const ruleData = { visibility: doubleLevelVisibility }
         return <>
-            <RegularLevelSubmitter {...props} authorizerData={ruleData}>
-                <RegularLevelSubSubmitter
-                    params={{ visibilityId: visibilityIds.regular }}
-                    defaultValues={{ requirements: doubleLevelVisibility.regularLevel.requirements }}
-                    className="flex flex-col gap-2 w-auto! min-w-[350px]"
-                    submitText="Lagre"
-                    submitColor="success"
-                    refreshOnSuccess
-                >
-                    <h3 className="m-0">{regular.heading}</h3>
-                    <RegularLevelField
-                        kind="visibility"
-                        name="requirements"
-                        label={regular.heading}
-                        verb={regular.verb}
-                        everyone={regular.everyone}
-                        defaultMembershipRequirements={regular.defaultMembershipRequirements}
-                    />
-                </RegularLevelSubSubmitter>
-            </RegularLevelSubmitter>
-            <AdminLevelSubmitter {...props} authorizerData={ruleData}>
-                <AdminLevelSubSubmitter
-                    params={{ visibilityId: visibilityIds.admin }}
-                    defaultValues={{ requirements: doubleLevelVisibility.adminLevel.requirements }}
-                    className="flex flex-col gap-2 w-auto! min-w-[350px]"
-                    submitText="Lagre"
-                    submitColor="success"
-                    refreshOnSuccess
-                >
-                    <h3 className="m-0">{admin.heading}</h3>
-                    <AdminLevelField
-                        kind="visibility"
-                        name="requirements"
-                        label={admin.heading}
-                        verb={admin.verb}
-                        everyone={admin.everyone}
-                        defaultMembershipRequirements={admin.defaultMembershipRequirements}
-                    />
-                </AdminLevelSubSubmitter>
-            </AdminLevelSubmitter>
+            <Level
+                Submitter={RegularLevelSubmitter}
+                SubSubmitter={RegularLevelSubSubmitter}
+                Field={RegularLevelField}
+                wording={regular}
+                requirements={doubleLevelVisibility.regularLevel.requirements}
+                visibilityId={visibilityIds.regular}
+                owner={props}
+            />
+            <Level
+                Submitter={AdminLevelSubmitter}
+                SubSubmitter={AdminLevelSubSubmitter}
+                Field={AdminLevelField}
+                wording={admin}
+                requirements={doubleLevelVisibility.adminLevel.requirements}
+                visibilityId={visibilityIds.admin}
+                owner={props}
+            />
         </>
+    }
+
+    /** One level: the owner's submitter of it, around the level's sub-submitter and its field. */
+    function Level({ Submitter, SubSubmitter, Field, wording, requirements, visibilityId, owner }: {
+        Submitter: typeof RegularLevelSubmitter,
+        // Only its form, since its `implement` takes the capability of its own level's entry alone.
+        SubSubmitter: (props: Parameters<typeof RegularLevelSubSubmitter>[0]) => ReactNode,
+        Field: typeof RegularLevelField,
+        wording: LevelWording & { heading: string },
+        requirements: VisibilityRequirement[],
+        visibilityId: number,
+        owner: DoubleLevelVisibilityFormsProps<ImplementationParams>,
+    }) {
+        const { heading, ...editorWording } = wording
+        return <Submitter {...owner} authorizerData={{ visibility: owner.doubleLevelVisibility }}>
+            <SubSubmitter
+                params={{ visibilityId }}
+                defaultValues={{ requirements }}
+                className="flex flex-col gap-2 w-auto! min-w-[350px]"
+                submitText="Lagre"
+                submitColor="success"
+                refreshOnSuccess
+            >
+                <h3 className="m-0">{heading}</h3>
+                <Field kind="visibility" name="requirements" label={heading} {...editorWording} />
+            </SubSubmitter>
+        </Submitter>
     }
 }
 

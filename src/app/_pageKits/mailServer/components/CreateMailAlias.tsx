@@ -28,7 +28,7 @@ export default function CreateMailAlias({
         />
         <CreateMailAliasField kind="string" name="description" label="Beskrivelse" />
         <OwnersField>
-            <CreateMailAliasField kind="owners" name="ownerRequirements" label="Eiere" />
+            <CreateMailAliasField kind="owners" name="ownerRequirements" />
         </OwnersField>
     </CreateMailAliasSubmitter>
 }
