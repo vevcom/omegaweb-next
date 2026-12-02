@@ -1,5 +1,5 @@
 import { flairAuth } from '@/services/flairs/auth'
-import { ombulCoversImagePanelAuth } from '@/services/ombul/auth'
+import { ombulAuth } from '@/services/ombul/auth'
 import { committeeLogosImagePanelAuth } from '@/services/groups/committees/auth'
 import { profileImagesImagePanelAuth } from '@/services/users/auth'
 import { standardImageCollectionAuth } from '@/services/images/standard/auth'
@@ -15,7 +15,7 @@ import type { SpecialCollection } from '@/prisma-generated-pn-types'
  */
 export const specialImagePanelAuth = {
     FLAIRIMAGES: flairAuth.imageCollection.readCollection,
-    OMBULCOVERS: ombulCoversImagePanelAuth,
+    OMBULCOVERS: ombulAuth.imageCollection.readCollection,
     COMMITTEELOGOS: committeeLogosImagePanelAuth,
     PROFILEIMAGES: profileImagesImagePanelAuth,
     STANDARDIMAGES: standardImageCollectionAuth.imageCollection.readCollection,
