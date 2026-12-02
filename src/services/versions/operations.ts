@@ -1,7 +1,7 @@
 import '@ow-server-only'
-import { versionsAuth } from './auth'
+import { versionsContract } from './contract'
 import { versionsDirectory, versionsFileName, versionTagPattern } from './constants'
-import { versionsFileSchema, versionsSchemas } from './schemas'
+import { bakeVersionsData, bakeVersionsParams, versionsFileSchema } from './schemas'
 import { Smorekopp } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { markdownToSafeHtml } from '@/lib/html/safeHtml'
@@ -11,8 +11,8 @@ import { join } from 'node:path'
 import type { BakedVersions } from './types'
 
 const bake = defineSubOperation({
-    paramsSchema: () => versionsSchemas.params.bake,
-    dataSchema: () => versionsSchemas.data.bake,
+    paramsSchema: () => bakeVersionsParams,
+    dataSchema: () => bakeVersionsData,
     operation: () => async ({ params, data }) => {
         const releases = data.releases.filter(release => release.published_at !== null && (
             release.tag_name === data.currentTag
@@ -44,16 +44,14 @@ const bake = defineSubOperation({
 })
 
 export const versionsOperations = {
-    readCurrent: defineOperation({
-        authorizer: () => versionsAuth.readCurrent,
+    readCurrent: defineOperation(versionsContract.readCurrent, {
         operation: async () => {
             const { versions } = await readVersions(versionsDirectory())
             const current = versions.find(version => version.current)
             return current ? { version: current.version, name: current.name, releasedAt: current.releasedAt } : null
         },
     }),
-    readAll: defineOperation({
-        authorizer: () => versionsAuth.readAll,
+    readAll: defineOperation(versionsContract.readAll, {
         operation: async () => {
             const directory = versionsDirectory()
             const { versions } = await readVersions(directory)
@@ -63,8 +61,7 @@ export const versionsOperations = {
             })))
         },
     }),
-    readRepositoryUrl: defineOperation({
-        authorizer: () => versionsAuth.readRepositoryUrl,
+    readRepositoryUrl: defineOperation(versionsContract.readRepositoryUrl, {
         operation: async () => (await readVersions(versionsDirectory())).repositoryUrl,
     }),
     internal: {

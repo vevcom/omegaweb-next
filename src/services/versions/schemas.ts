@@ -26,27 +26,16 @@ export const githubReleaseSchema = z.object({
     published_at: z.string().datetime().nullable(),
 })
 
-const dataFieldSchemas = z.object({
+export const versionsDataFieldSchemas = z.object({
     repositoryUrl: repositoryUrlSchema,
     currentTag: z.string().regex(versionTagPattern, 'A tag holds only letters, digits, ".", "_" and "-"'),
     releases: z.array(githubReleaseSchema),
 })
 
-const paramsFieldSchemas = z.object({
+export const versionsParamsFieldSchemas = z.object({
     directory: z.string().min(1),
 })
 
-export const versionsSchemas = {
-    data: {
-        bake: dataFieldSchemas.pick({
-            repositoryUrl: true,
-            currentTag: true,
-            releases: true,
-        }),
-    },
-    params: {
-        bake: paramsFieldSchemas.pick({
-            directory: true,
-        }),
-    },
-}
+export const bakeVersionsParams = versionsParamsFieldSchemas.pick({ directory: true })
+
+export const bakeVersionsData = versionsDataFieldSchemas.pick({ repositoryUrl: true, currentTag: true, releases: true })
