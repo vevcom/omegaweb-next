@@ -1,10 +1,15 @@
 'use client'
 import Form from '@/components/Form/Form'
+import TextInput from '@/components/UI/TextInput'
+import useAuthorizer from '@/hooks/useAuthorizer'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
 import { configureAction } from '@/services/configureAction'
 import { cancelLedgerTransactionAction } from '@/services/ledger/transactions/actions'
 import { transactionPurposeNames } from '@/services/ledger/transactions/constants'
+import { refundLedgerTransactionAction } from '@/services/ledger/refunds/actions'
+import { refundAuth } from '@/services/ledger/refunds/auth'
+import { refundablePurposes } from '@/services/ledger/refunds/constants'
 import { payerAccountIds } from '@/services/ledger/transactions/parties'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
@@ -40,12 +45,19 @@ export const transactionTitles: Record<LedgerTransactionPurpose, (transaction: E
     REFUND: () => transactionPurposeNames.REFUND,
 }
 
-export const transactionStateNames: Record<LedgerTransactionState, string> = {
+const transactionStateNames: Record<LedgerTransactionState, string> = {
     PENDING: 'Under behandling',
     SUCCEEDED: 'Fullført',
     FAILED: 'Feilet',
     CANCELED: 'Avbrutt',
 }
+
+/** The state as shown, where a refunded transaction says so, though it stays SUCCEEDED. */
+export function displayTransactionState(transaction: ExpandedLedgerTransaction) {
+    return transaction.refundOf ? 'Refundert' : transactionStateNames[transaction.state]
+}
+
+export const transactionDetailsPopUpKey = (transactionId: number) => `LedgerTransactionDetails${transactionId}`
 
 const paymentProviderNames: Record<PaymentProvider, string> = {
     STRIPE: 'Bankkort',
@@ -67,6 +79,8 @@ export default function LedgerTransactionDetails({ transaction, accountId, capab
 
     const accountEntry = transaction.ledgerEntries.find(entry => entry.ledgerAccountId === accountId)
     // Owning the account is the capability, and the account paying is what makes it apply here.
+    const canRefund = useAuthorizer({ authorizer: refundAuth.refund }).authorized
+        && transaction.state === 'SUCCEEDED' && !transaction.refundOf && refundablePurposes.includes(transaction.purpose)
     const canCancel = capabilities.canCancel.authorized && payerAccountIds(transaction).includes(accountId)
     // Through the quota the registration holds a place in, or the waiting list it has fallen back to.
     const registrationVariant = transaction.eventRegistration?.quota?.variant
@@ -76,7 +90,7 @@ export default function LedgerTransactionDetails({ transaction, accountId, capab
         <h3 className="text-base-content">{transactionTitles[transaction.purpose](transaction)}</h3>
 
         <DetailRow label="Dato" value={displayDate(transaction.createdAt)} />
-        <DetailRow label="Status" value={transactionStateNames[transaction.state]} />
+        <DetailRow label="Status" value={displayTransactionState(transaction)} />
         <DetailRow label="Beløp" value={displayAmount(totalFunds, false)} />
         {accountEntry && <DetailRow label="Saldoendring" value={displayAmount(accountEntry.funds, false, true)} />}
         {capabilities.canSeeFees.authorized && accountEntry?.fees !== null && accountEntry?.fees !== undefined && (
@@ -84,6 +98,10 @@ export default function LedgerTransactionDetails({ transaction, accountId, capab
         )}
         {transaction.description && <DetailRow label="Kommentar" value={transaction.description} />}
         {transaction.reason && <DetailRow label="Årsak" value={transaction.reason} />}
+        {transaction.refundOf && <DetailRow
+            label="Refundert"
+            value={`${displayDate(transaction.refundOf.createdAt)}: ${transaction.refundOf.reason}`}
+        />}
         {transaction.payment && (
             <DetailRow
                 label="Betalingsmetode"
@@ -169,6 +187,25 @@ export default function LedgerTransactionDetails({ transaction, accountId, capab
                     params: { id: transaction.id },
                 })}
             />
+        )}
+
+        {canRefund && (
+            <Form
+                submitText="Refunder"
+                submitColor="red"
+                confirmation={{
+                    confirm: true,
+                    text: 'Hele beløpet settes inn på kontoen til den som betalte, også det som ble betalt med kort. '
+                        + 'Det som ble betalt regnes da som ubetalt: en hyttebooking holder ikke lenger på datoene, '
+                        + 'og en påmelding kan miste plassen til noen på ventelisten. '
+                        + 'Det kan ikke angres. Vil du refundere?',
+                }}
+                refreshOnSuccess
+                closePopUpOnSuccess={transactionDetailsPopUpKey(transaction.id)}
+                action={configureAction(refundLedgerTransactionAction, { params: { id: transaction.id } })}
+            >
+                <TextInput name="reason" label="Årsak" required />
+            </Form>
         )}
     </div>
 }

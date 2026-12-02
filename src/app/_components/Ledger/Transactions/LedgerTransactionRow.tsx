@@ -1,6 +1,10 @@
 'use client'
 
-import LedgerTransactionDetails, { transactionStateNames, transactionTitles } from './LedgerTransactionDetails'
+import LedgerTransactionDetails, {
+    displayTransactionState,
+    transactionDetailsPopUpKey,
+    transactionTitles,
+} from './LedgerTransactionDetails'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -39,12 +43,12 @@ export default function LedgerTransactionRow({ transaction, accountId, capabilit
     `
 
     return <PopUp
-        popUpKey={`LedgerTransactionDetails${transaction.id}`}
+        popUpKey={transactionDetailsPopUpKey(transaction.id)}
         customShowButton={open => (
             <tr className={rowClassName} onClick={open}>
                 <td>{displayDate(transaction.createdAt)}</td>
                 <td>{transactionTitles[transaction.purpose](transaction)}</td>
-                <td>{transactionStateNames[transaction.state]}</td>
+                <td>{displayTransactionState(transaction)}</td>
                 <td className="text-right"><b>{displayAmount(totalFunds)}</b></td>
                 <td className="text-right">
                     <b>{fundsChange !== null ? displayAmount(fundsChange, true, true) : '-'}</b>
