@@ -12,7 +12,7 @@ import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDe
 import WorkInProgressBanner from '@/components/WorkInProgressBanner/WorkInProgressBanner'
 import { externalHref } from '@/lib/sites/href'
 import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
-import { searchableCategories } from '@/services/search/constants'
+import { searchableCategories } from '@/components/GlobalSearch/searchableCategories'
 import { careersSearchCategories } from '@/services/careers/search/constants'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
 import { serverLayout, withFallback } from '@/app/ServerPage'

@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { omegawebSearchAuth } from './auth'
-import { searchOperations } from '@/services/search/operations'
+import { omegawebSearchContract } from './contract'
+import { implementSearchAll } from '@/services/search/implement'
 import { userOperations } from '@/services/users/operations'
 import { eventOperations } from '@/services/events/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
@@ -25,11 +25,5 @@ const providers = {
 } satisfies Record<typeof omegawebSearchCategories[number], SearchProvider>
 
 export const omegawebSearchOperations = {
-    searchAll: searchOperations.searchAll.implement({
-        authorizer: () => omegawebSearchAuth.searchAll,
-        // The search owns no resource of its own; the categories' searches guard theirs.
-        ownershipCheck: () => true,
-        paramsSchemaImplementationFields: { providers },
-        operationImplementationFields: { providers },
-    }),
+    searchAll: implementSearchAll(omegawebSearchContract.searchAll, { providers }),
 } as const

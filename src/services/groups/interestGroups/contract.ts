@@ -1,6 +1,7 @@
 import { interestGroupAuth } from './auth'
 import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
+import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { defineContract } from '@/services/serviceContract'
@@ -25,4 +26,5 @@ export const interestGroupContract = defineContract('interestGroups', {
             updateContent: Require.permission('INTEREST_GROUP_ADMIN'),
         },
     }),
+    search: categorySearchContract.search.implement({ authorizer: Require.permission('INTEREST_GROUP_USE') }),
 })

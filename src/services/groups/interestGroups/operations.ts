@@ -126,8 +126,7 @@ export const interestGroupOperations = {
         })
     }),
 
-    search: implementSearchOperation({
-        authorizer: () => interestGroupAuth.search,
+    search: implementSearchOperation(interestGroupContract.search, {
         find: ({ prisma, query, take }) => prisma.interestGroup.findMany({
             take,
             where: { name: { contains: query, mode: 'insensitive' } },

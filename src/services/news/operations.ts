@@ -15,6 +15,7 @@ import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { implementSearchOperation } from '@/services/search/implement'
+import type { SearchFindArgs } from '@/services/search/implement'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 const visibility = implementDoubleLevelVisibilityOperations(newsContract.visibility, {
@@ -137,9 +138,8 @@ export const newsOperations = {
             return news.map(withCoverImage)
         }
     }),
-    search: implementSearchOperation({
-        authorizer: () => newsAuth.search,
-        find: async ({ prisma, query, take, prismaWhereFilter }) => {
+    search: implementSearchOperation(newsContract.search, {
+        find: async ({ prisma, query, take, prismaWhereFilter }: SearchFindArgs<Prisma.NewsArticleWhereInput>) => {
             const news = await prisma.newsArticle.findMany({
                 take,
                 where: {
