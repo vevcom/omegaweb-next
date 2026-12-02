@@ -9,17 +9,9 @@ export default function AddCategory() {
             <CreateArticleCategoryField kind="text" name="description" label="Beskrivelse" className="min-h-[100px]" />
             <div className="flex flex-col gap-[0.5rem]">
                 <h3>{articleCategoryVisibility.admin.heading}</h3>
-                <CreateArticleCategoryField
-                    kind="adminVisibility"
-                    name="visibilityAdminRequirements"
-                    label={articleCategoryVisibility.admin.heading}
-                />
+                <CreateArticleCategoryField kind="adminVisibility" name="visibilityAdminRequirements" />
                 <h3>{articleCategoryVisibility.regular.heading}</h3>
-                <CreateArticleCategoryField
-                    kind="regularVisibility"
-                    name="visibilityRegularRequirements"
-                    label={articleCategoryVisibility.regular.heading}
-                />
+                <CreateArticleCategoryField kind="regularVisibility" name="visibilityRegularRequirements" />
             </div>
         </CreateArticleCategorySubmitter>
     )

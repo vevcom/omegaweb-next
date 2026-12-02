@@ -13,18 +13,37 @@ export const visibilityKinds = {
     ...Form.kinds,
     visibility: Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: VisibilityWording }>(
         NO_REQUIREMENTS,
-        ({ field: { initialValue, set }, verb, everyone, defaultMembershipRequirements }) => <VisibilityMatrixEditor
-            defaultValue={hasShapeOf(visibilityRequirementsSchema, initialValue) ? initialValue : NO_REQUIREMENTS}
-            onChange={set}
-            verb={verb}
-            everyone={everyone}
-            defaultMembershipRequirements={defaultMembershipRequirements}
-        />,
+        ({ field, verb, everyone, defaultMembershipRequirements }) => editorOf(
+            field,
+            { verb, everyone, defaultMembershipRequirements },
+        ),
     ),
+}
+
+/** The editor of the requirements as a kind of another form, its wording bound and its heading carried as its label. */
+export function visibilityKind({ heading, ...wording }: VisibilityWording & { heading: string }) {
+    return Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
+        NO_REQUIREMENTS,
+        ({ field }) => editorOf(field, wording),
+        { label: heading },
+    )
 }
 
 export type VisibilityWording = {
     verb: string,
     everyone?: string,
     defaultMembershipRequirements: DefaultMembershipRequirements,
+}
+
+function editorOf(
+    field: { initialValue: unknown, set: (requirements: VisibilityRequirement[]) => void },
+    { verb, everyone, defaultMembershipRequirements }: VisibilityWording,
+) {
+    return <VisibilityMatrixEditor
+        defaultValue={hasShapeOf(visibilityRequirementsSchema, field.initialValue) ? field.initialValue : NO_REQUIREMENTS}
+        onChange={field.set}
+        verb={verb}
+        everyone={everyone}
+        defaultMembershipRequirements={defaultMembershipRequirements}
+    />
 }

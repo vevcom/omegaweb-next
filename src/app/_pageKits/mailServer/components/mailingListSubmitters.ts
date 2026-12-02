@@ -1,5 +1,5 @@
 'use client'
-import { mailOwnerKinds } from './MailOwnerKinds'
+import { newMailOwners } from './mailOwnersVisibility'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
@@ -7,7 +7,7 @@ import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
 export const { Submitter: CreateMailingListSubmitter, Field: CreateMailingListField } = Form.Submitter({
     capability: mailingListCapabilities.create,
-    kinds: mailOwnerKinds,
+    kinds: { ...Form.kinds, owners: newMailOwners.kind },
     navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
         mailServerLinks(config).node('mailingList', created.id)
     ),

@@ -13,7 +13,7 @@ export default function CreateMailingList({ config }: { config: MailServerPagesC
         <CreateMailingListField kind="string" name="name" label="Navn" />
         <CreateMailingListField kind="string" name="description" label="Beskrivelse" />
         <OwnersField>
-            <CreateMailingListField kind="owners" name="ownerRequirements" label="Eiere" />
+            <CreateMailingListField kind="owners" name="ownerRequirements" />
         </OwnersField>
     </CreateMailingListSubmitter>
 }
