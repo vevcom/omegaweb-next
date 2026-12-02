@@ -1,11 +1,9 @@
 import ChatSpacePeople from './ChatSpacePeople'
 import { CommitteeSpaceAdmin } from './committeeSpaceAdmin'
+import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
-import { createCommitteeChatSpaceAction, destroyCommitteeChatSpaceAction } from '@/services/groups/committees/actions'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
-import { committeeAuth } from '@/services/groups/committees/auth'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -16,13 +14,14 @@ const { page, generateMetadata } = serverPage({
         return { committee, chatSpace }
     },
     capabilities: ({ committee: { groupId, group } }) => ({
-        create: committeeAuth.createChatSpace.data({ groupId, pensioned: group.pensioned }),
-        destroy: committeeAuth.destroyChatSpace.data({ groupId }),
+        create: {
+            capability: committeeCapabilities.createChatSpace,
+            authorizerData: { groupId, pensioned: group.pensioned },
+        },
+        destroy: { capability: committeeCapabilities.chatSpace.destroy, authorizerData: { groupId } },
     }),
     metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
     render: ({ data: { committee, chatSpace }, allowed }) => {
-        const ofCommittee = { implementationParams: { groupId: committee.groupId } }
-
         if (!chatSpace) {
             return (
                 <div className="flex flex-col gap-4">
@@ -32,11 +31,10 @@ const { page, generateMetadata } = serverPage({
                         de aktive medlemmene er med av seg selv.
                     </p>
                     {allowed.create.authorized && (
-                        <Form
+                        <CreateCommitteeChatSpaceSubmitter
+                            params={{ groupId: committee.groupId }}
+                            authorizerData={{ groupId: committee.groupId, pensioned: committee.group.pensioned }}
                             submitText="Opprett chatområde"
-                            action={configureAction(createCommitteeChatSpaceAction, {
-                                params: { groupId: committee.groupId },
-                            })}
                             refreshOnSuccess
                         />
                     )}
@@ -68,12 +66,12 @@ const { page, generateMetadata } = serverPage({
                     membersSection={<ChatSpacePeople spaceId={space.id} groupId={groupId} people={people} />}
                 />
                 {allowed.destroy.authorized && (
-                    <Form
+                    <DestroyCommitteeChatSpaceSubmitter
+                        params={{ spaceId: space.id }}
+                        implementationParams={{ groupId }}
+                        authorizerData={{ groupId }}
                         submitText="Slett chatområdet"
                         submitColor="error"
-                        action={configureAction(configureAction(destroyCommitteeChatSpaceAction, ofCommittee), {
-                            params: { spaceId: space.id },
-                        })}
                         refreshOnSuccess
                         confirmation={{
                             confirm: true,

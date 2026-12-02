@@ -1,10 +1,10 @@
 import getCommittee from './getCommittee'
-import { updateCommitteeParagraphAction } from '@/services/groups/committees/actions'
+import { CommitteeParagraphSubmitter } from './committeeParagraphSubmitter'
 import { committeeOperations } from '@/services/groups/committees/operations'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import UserCard from '@/components/User/UserCard'
-import { configureAction } from '@/services/configureAction'
-import { committeeAuth } from '@/services/groups/committees/auth'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -31,10 +31,10 @@ const { page, generateMetadata } = serverPage({
         return { committee, paragraph, members }
     },
     capabilities: (data) => ({
-        editCommitteeParagraph: committeeAuth.updateParagraphContent.data({
-            groupId: data.committee.groupId,
-            pensioned: data.committee.group.pensioned,
-        }),
+        editCommitteeParagraph: {
+            capability: committeeCapabilities.updateParagraphContent,
+            authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
+        },
     }),
     metadata: (data) => ({ title: data.committee.name }),
     render: ({ data, allowed }) => (
@@ -42,10 +42,14 @@ const { page, generateMetadata } = serverPage({
             <CmsParagraph
                 allowed={{ edit: allowed.editCommitteeParagraph }}
                 cmsParagraph={data.paragraph}
-                updateCmsParagraphAction={configureAction(
-                    updateCommitteeParagraphAction,
-                    { implementationParams: { shortName: data.committee.shortName } }
-                )}
+                editor={
+                    <CommitteeParagraphSubmitter
+                        implementationParams={{ shortName: data.committee.shortName }}
+                        authorizerData={{ groupId: data.committee.groupId, pensioned: data.committee.group.pensioned }}
+                    >
+                        <ParagraphEditor cmsParagraph={data.paragraph} />
+                    </CommitteeParagraphSubmitter>
+                }
             />
 
             <h2>Komitémedlemmer</h2>
