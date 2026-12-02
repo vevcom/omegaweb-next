@@ -33,8 +33,11 @@ const committeeGroupId = committeeParamsFieldSchemas.pick({ groupId: true })
 
 export const committeeContract = defineContract('committees', {
     create: {
-        // The logo may be left out, and the committee then shows the default committee logo.
-        data: committee.merge(logo.partial()),
+        // The logo may be left out, and the committee then shows the default committee logo. A form
+        // sends the alt text it was not given as empty.
+        data: committee.merge(logo.partial()).extend({
+            imageAlt: committeeDataFieldSchemas.shape.imageAlt.or(z.literal('')).optional(),
+        }),
         authorizer: Require.permission('COMMITTEE_ADMIN'),
     },
     readAll: {
