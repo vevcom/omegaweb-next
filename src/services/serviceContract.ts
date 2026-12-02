@@ -221,15 +221,22 @@ type KnownKeysOnly<Entries> = {
 
 /**
  * A group's entries are checked as the contract's are, and no branch gives one on as it is, since
- * an entry in a group would then lose the data type of its rule as above.
+ * an entry in a group would then lose the data type of its rule as above. A group may be keyed as
+ * a part of an entry is, such as `data`, so such a key is told from the part by what it holds.
  */
 type KnownPartsOnly<EntryOrGroup> = {
-    [Part in keyof EntryOrGroup]: Part extends keyof PlainEntryConfig | symbol
+    [Part in keyof EntryOrGroup]: Part extends symbol
         ? EntryOrGroup[Part]
-        : Part extends 'name' | 'implementationParams'
-            ? EntryOrGroup[Part] & KnownPartOfEntry<EntryOrGroup, Part>
-            : EntryOrGroup extends EntryConfig ? never : KnownPartsOnly<EntryOrGroup[Part]>
+        : Part extends keyof PlainEntryConfig
+            ? KnownPartOrGroup<EntryOrGroup[Part]>
+            : Part extends 'name' | 'implementationParams'
+                ? EntryOrGroup[Part] & KnownPartOfEntry<EntryOrGroup, Part>
+                : EntryOrGroup extends EntryConfig ? never : KnownPartsOnly<EntryOrGroup[Part]>
 }
+
+type KnownPartOrGroup<PartOrGroup> = PartOrGroup extends z.ZodTypeAny | Rule | AnySoftCheck
+    ? PartOrGroup
+    : KnownPartsOnly<PartOrGroup>
 
 /** Nothing for a part of a group or of an entry already made, and never for a part an entry to be made does not take. */
 type KnownPartOfEntry<EntryOrGroup, Part> = EntryOrGroup extends Marked<unknown>
