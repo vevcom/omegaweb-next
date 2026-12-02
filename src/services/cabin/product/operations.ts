@@ -1,7 +1,6 @@
 import '@ow-server-only'
 
-import { cabinProductAuth } from './auth'
-import { cabinProductSchemas } from './schemas'
+import { cabinProductContract } from './contract'
 import { cabinProductPriceIncluder } from './constants'
 import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
 import { defineOperation } from '@/services/serviceOperation'
@@ -10,18 +9,13 @@ import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operati
 
 export const cabinProductOperations = {
 
-    create: defineOperation({
-        authorizer: () => cabinProductAuth.create,
-        dataSchema: cabinProductSchemas.data.create,
+    create: defineOperation(cabinProductContract.create, {
         operation: ({ prisma, data }) => prisma.cabinProduct.create({
             data,
         })
     }),
 
-    createPrice: defineOperation({
-        authorizer: () => cabinProductAuth.createPrice,
-        paramsSchema: cabinProductSchemas.params.createPrice,
-        dataSchema: cabinProductSchemas.data.createPrice,
+    createPrice: defineOperation(cabinProductContract.createPrice, {
         operation: async ({ prisma, params, data }) => {
             const [pricePeriod, releasePeriod] = await Promise.all([
                 prisma.pricePeriod.findUniqueOrThrow({
@@ -47,15 +41,13 @@ export const cabinProductOperations = {
         }
     }),
 
-    readMany: defineOperation({
-        authorizer: () => cabinProductAuth.readMany,
+    readMany: defineOperation(cabinProductContract.readMany, {
         operation: ({ prisma }) => prisma.cabinProduct.findMany({
             include: cabinProductPriceIncluder,
         }),
     }),
 
-    readActive: defineOperation({
-        authorizer: () => cabinProductAuth.readActive,
+    readActive: defineOperation(cabinProductContract.readActive, {
         operation: async ({ prisma }) => {
             const pricePeriods = await cabinPricePeriodOperations.readPublicPeriods({ bypassAuth: true })
 
@@ -74,9 +66,7 @@ export const cabinProductOperations = {
         },
     }),
 
-    read: defineOperation({
-        authorizer: () => cabinProductAuth.read,
-        paramsSchema: cabinProductSchemas.params.read,
+    read: defineOperation(cabinProductContract.read, {
         operation: ({ prisma, params }) => prisma.cabinProduct.findUniqueOrThrow({
             where: params,
             include: cabinProductPriceIncluder,

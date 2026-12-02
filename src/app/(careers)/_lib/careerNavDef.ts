@@ -65,5 +65,6 @@ export const careerAccountNavDef = defineNavDef([
         href: careerAdminLinks.frontpage(),
         icon: faTools,
         authorizers: ({ session }) => careerAdminNavDef.authorizers(session),
+        needsCapabilities: ({ session }) => careerAdminNavDef.needsCapabilities(session),
     },
 ])

@@ -1,43 +1,15 @@
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
-    // The form sends 'null' for a reservation made on behalf of no group.
-    groupId: z.literal('null').transform(() => null).or(z.coerce.number().int()),
+export const lockerReservationDataFieldSchemas = z.object({
+    groupId: z.number().int().nullable(),
     // A reservation with no end date lasts until it is changed.
-    endDate: z.literal('').or(z.coerce.date()).optional().transform(endDate => endDate || null),
+    endDate: z.date().optional().transform(endDate => endDate ?? null),
+    // The box the form hides the end date by; a reservation with it ticked has no end date.
+    indefiniteDate: z.boolean().optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const lockerReservationParamsFieldSchemas = z.object({
     id: z.number(),
     lockerId: z.number(),
     userId: z.number(),
 })
-
-const reservation = dataFieldSchemas.pick({
-    groupId: true,
-    endDate: true,
-})
-
-const reservationId = paramsFieldSchemas.pick({
-    id: true,
-})
-
-export const lockerReservationSchemas = {
-    data: {
-        create: reservation,
-        update: reservation,
-    },
-    params: {
-        create: paramsFieldSchemas.pick({
-            lockerId: true,
-            userId: true,
-        }),
-        read: reservationId,
-        update: reservationId,
-        deactivate: reservationId,
-        // Every locker's when no locker is given.
-        deactivateExpiredReservations: paramsFieldSchemas.pick({
-            lockerId: true,
-        }).partial(),
-    },
-}
