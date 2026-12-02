@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmPayment, waitForSettledTransaction } from './cardPaymentSettling'
 import Form from '@/components/Form/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import NumberInput from '@/components/UI/NumberInput'
@@ -11,7 +12,6 @@ import { displayAmount, convertAmount } from '@/lib/currency/convert'
 import { createActionError } from '@/services/actionError'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
-import { readLedgerTransactionStateByPaymentAction } from '@/capabilities/ledger/transactions/actions'
 import { lazy, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PopUpKeyType } from '@/contexts/PopUp'
@@ -22,27 +22,6 @@ import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
 // Avoid loading the Stripe components until they are needed
 const StripePayment = lazy(() => import('@/components/Stripe/StripePayment'))
 const StripeProvider = lazy(() => import('@/components/Stripe/StripeProvider'))
-
-const SETTLE_POLL_INTERVAL_MS = 500
-const SETTLE_TIMEOUT_MS = 10_000
-
-/**
- * Waits for the Stripe webhook to settle the transaction a confirmed payment was made for, so the
- * page refreshes with the new balance. Gives up after a while and returns PENDING, since the webhook
- * will still settle it later. This is not so clean, but works for now.
- */
-async function waitForSettledTransaction(paymentId: number) {
-    // Called as the action alone: the rule's data is the accounts of the transaction, which only
-    // the server knows, so it is the server that decides it.
-    const deadline = Date.now() + SETTLE_TIMEOUT_MS
-    while (Date.now() < deadline) {
-        const result = await readLedgerTransactionStateByPaymentAction({ params: { paymentId } })
-        if (!result.success) break
-        if (result.data !== 'PENDING') return result.data
-        await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_INTERVAL_MS))
-    }
-    return 'PENDING'
-}
 
 export type LedgerTransactionPaymentMethod = 'STRIPE' | 'MANUAL'
 
@@ -134,19 +113,6 @@ export default function LedgerTransactionModal({
 
     const stripePaymentRef = useRef<StripePaymentRef>(null)
 
-    const confirmPayment = async (payment: ExpandedPayment) => {
-        // Stripe payments are the only payments that need confirmation
-        if (payment.provider !== 'STRIPE') return null
-
-        const clientSecret = payment.stripePayment?.clientSecret
-        if (!clientSecret) return 'Noe gikk galt ved opprettelse av betalingen.'
-
-        const current = stripePaymentRef.current
-        if (!current) return 'Noe gikk galt da Stripe skulle lastes inn.'
-
-        return await current.confirmPayment(clientSecret)
-    }
-
     const handleSubmit = async () => {
         if (paymentMethod === 'STRIPE' && stripePaymentRef.current) {
             const submitError = await stripePaymentRef.current.submit()
@@ -164,7 +130,7 @@ export default function LedgerTransactionModal({
 
         const payment = result.data.payment
         if (payment?.state === 'PROCESSING') {
-            const confirmError = await confirmPayment(payment)
+            const confirmError = await confirmPayment(payment, stripePaymentRef.current)
             if (confirmError) return createActionError('UNKNOWN ERROR', confirmError)
 
             const state = await waitForSettledTransaction(payment.id)

@@ -6,7 +6,7 @@ import LedgerAccountTransactionSummary from '@/components/Ledger/Accounts/Ledger
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
-import { ledgerMovementAuth } from '@/services/ledger/movements/auth'
+import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -34,11 +34,14 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
         // Only MANUAL deposits are offered here, and those take the manual payment's rule on top.
-        canDeposit: ledgerMovementAuth.createDeposit.data({
-            accounts: [ledgerAccount.ownership],
-            callerId: session.user?.id,
-        }),
-        canPayout: ledgerMovementAuth.createPayout.data({ accounts: [ledgerAccount.ownership] }),
+        canDeposit: {
+            capability: ledgerMovementCapabilities.createDeposit,
+            authorizerData: { accounts: [ledgerAccount.ownership], callerId: session.user?.id },
+        },
+        canPayout: {
+            capability: ledgerMovementCapabilities.createPayout,
+            authorizerData: { accounts: [ledgerAccount.ownership] },
+        },
         canPayManually: { capability: paymentCapabilities.createManual },
         // Unfreezing takes more than freezing, so the rule follows the state the button changes.
         canFreeze: ledgerAccount.frozen

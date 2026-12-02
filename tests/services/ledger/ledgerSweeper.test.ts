@@ -64,7 +64,8 @@ const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculate
 /** A Stripe deposit that has been sent to Stripe and is waiting for the webhook. */
 async function startStripeDeposit(ledgerAccountId: number) {
     const transaction = await ledgerMovementOperations.createDeposit({
-        params: { ledgerAccountId, provider: 'STRIPE', funds: DEPOSIT },
+        params: { ledgerAccountId },
+        data: { provider: 'STRIPE', funds: DEPOSIT },
         bypassAuth: true,
     })
     const paymentId = transaction.payment.id
