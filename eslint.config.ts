@@ -66,11 +66,38 @@ const noNextAuthSessionInServices = ['next-auth', 'next-auth/next'].map(name => 
 }))
 // Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
 const restrictedImportsEverywhere = [noRelativeImports, noServiceContext]
+// ruleOfRequest reads a capability's rule and checks no types, so only what opens a capability uses it.
+const noRuleOfRequest = {
+    group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
+    importNames: ['ruleOfRequest'],
+    message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities, '
+        + 'useAuthorizer or a nav item\'s needsCapabilities. Only the hooks and the nav decide one with ruleOfRequest.',
+}
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
     importNames: ['domainContextResolvedHref'],
     message: 'Only DomainContext.resolveHref marks an href as resolved for the domain.',
 }
+
+// What no file may write, in one list since a file has one list of restricted syntax.
+const restrictedSyntax = [
+    // Date/time fields (day, month, hour, ...) are only ever safe to read or construct through
+    // an explicitly-zoned formatter. Reading/constructing them any other way silently depends on
+    // the host's local timezone - UTC on the server, the visitor's own zone in the browser -
+    // which is how B18 (toLocalDate/getOsloTime) and a string of other DST bugs happened.
+    {
+        selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+        message: 'Never build a Date from individual fields (year, month, day, ...) - they are '
+            + 'read in the host\'s local timezone. Use an ISO string, Date.UTC(...), instant '
+            + 'arithmetic (Date.now() + ms), or Luxon\'s DateTime with an explicit zone instead.'
+    },
+    {
+        selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]'
+            + ":not(:has(Property[key.name='timeZone']))",
+        message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
+            + 'depends on the host\'s local timezone and differs between server and client.'
+    },
+]
 
 const eslintConfig = defineConfig([
     {
@@ -619,6 +646,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -699,6 +727,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noRuleOfRequest,
                         noSessionInServices,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
@@ -716,6 +745,29 @@ const eslintConfig = defineConfig([
                     patterns: [
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
+                        noRuleOfRequest,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // What decides a capability's rule with ruleOfRequest: the hooks of the form and the nav.
+        files: [
+            'src/hooks/useAction.ts',
+            'src/hooks/useAuthorizer.ts',
+            'src/hooks/useCapability.ts',
+            'src/lib/navDef/navDef.ts',
+        ],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -763,6 +815,7 @@ const eslintConfig = defineConfig([
                         noRelativeImports,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -832,28 +885,10 @@ const eslintConfig = defineConfig([
         },
     },
     {
-        // Date/time fields (day, month, hour, ...) are only ever safe to read or construct through
-        // an explicitly-zoned formatter. Reading/constructing them any other way silently depends on
-        // the host's local timezone - UTC on the server, the visitor's own zone in the browser -
-        // which is how B18 (toLocalDate/getOsloTime) and a string of other DST bugs happened.
         files: ['**/*.{ts,tsx}'],
         rules: {
-            'no-restricted-syntax': [
-                'error',
-                {
-                    selector: "NewExpression[callee.name='Date'][arguments.length>1]",
-                    message: 'Never build a Date from individual fields (year, month, day, ...) - they are '
-                        + 'read in the host\'s local timezone. Use an ISO string, Date.UTC(...), instant '
-                        + 'arithmetic (Date.now() + ms), or Luxon\'s DateTime with an explicit zone instead.'
-                },
-                {
-                    selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]'
-                        + ":not(:has(Property[key.name='timeZone']))",
-                    message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
-                        + 'depends on the host\'s local timezone and differs between server and client.'
-                }
-            ]
-        }
+            'no-restricted-syntax': ['error', ...restrictedSyntax],
+        },
     },
     {
         // The service/lib layer must only ever reason about real instants, never host-local
