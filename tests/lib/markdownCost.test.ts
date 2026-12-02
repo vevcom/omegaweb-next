@@ -46,6 +46,39 @@ describe('the limits of a paragraph\'s markdown', () => {
         expect(costlyMarkdownIssue(`> > \`\`\`\n> kode\n${quoted}`, limits)).toEqual(expect.any(String))
         expect(costlyMarkdownIssue(`> \`\`\`\n- ${quoted}`, limits)).toEqual(expect.any(String))
         expect(costlyMarkdownIssue(`>     \`\`\`\n> ${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`> ~~~\n>\t~~~\n> ${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`>\t~~~\n> ~~~\n> ${quoted}`, limits)).toEqual(expect.any(String))
+    })
+
+    test('a fenced code block in a list item holds text, and ends with its fence or its item', () => {
+        const quoted = `${'> '.repeat(limits.markersOnLine + 1)}svar`
+        expect(costlyMarkdownIssue(`- ~~~\n  ${'>'.repeat(limits.markersOnLine + 1)}\n  ~~~`, limits)).toBeNull()
+        expect(costlyMarkdownIssue(`1. \`\`\`\n   ${quoted}\n   \`\`\``, limits)).toBeNull()
+        expect(costlyMarkdownIssue(`> - ~~~\n>   ${quoted}\n>   ~~~`, limits)).toBeNull()
+        expect(costlyMarkdownIssue(`- ~~~\n  kode\n  ~~~\n  ${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`- ~~~\n  kode\n${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`tekst\n2. ~~~\n   ${quoted}`, limits)).toEqual(expect.any(String))
+    })
+
+    test('a tab in a list item\'s fenced code block reaches the next fourth column, as the parser counts it', () => {
+        const quoted = `${'> '.repeat(limits.markersOnLine + 1)}svar`
+        expect(costlyMarkdownIssue(`- ~~~\n\t${quoted}\n  ~~~`, limits)).toBeNull()
+        expect(costlyMarkdownIssue(`- ~~~\n  \t~~~\n  ${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`- ~~~\n\tkode\n  ~~~\n  ${quoted}`, limits)).toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`> - ~~~\n>\t  kode\n>   ~~~\n>   ${quoted}`, limits)).toEqual(expect.any(String))
+    })
+
+    test('a blank line in a quoted list item\'s fenced code block keeps it open', () => {
+        const quoted = `${'> '.repeat(limits.markersOnLine + 1)}svar`
+        expect(costlyMarkdownIssue(`> - ~~~\n>   kode\n>\n>   ${quoted}\n>   ~~~`, limits)).toBeNull()
+        expect(costlyMarkdownIssue(`> - ~~~\n>   kode\n>\n>   ~~~\n>   ${quoted}`, limits)).toEqual(expect.any(String))
+    })
+
+    test('the markers before a fence count on its line', () => {
+        expect(costlyMarkdownIssue(`${'>'.repeat(limits.markersOnLine + 1)} ~~~\nkode\n~~~`, limits))
+            .toEqual(expect.any(String))
+        expect(costlyMarkdownIssue(`${'> '.repeat(limits.markersOnLine)}- ~~~\nkode\n~~~`, limits))
+            .toEqual(expect.any(String))
     })
 
     test('a tab indents to the next fourth column', () => {
