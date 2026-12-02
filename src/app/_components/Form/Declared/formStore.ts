@@ -86,7 +86,8 @@ export function createFormStore(
     let softChecked: FormValues | undefined
     let softCheckedFrom: FormValues | undefined
     let softCheckedReaderChanges = 0
-    // What each reader at a name the soft check reads made, so a change elsewhere does not make it again.
+    // What each reader at a name the soft check reads made, so a change elsewhere does not make it again. A reader
+    // set again may make something else, also when it is the same function.
     const softReads = new WeakMap<() => unknown, unknown>()
     let softFound: PlacedSoftIssue[] = []
     const softIssues = new Map<string, PlacedSoftIssue[]>()
@@ -132,6 +133,7 @@ export function createFormStore(
         /** Sets a value that is made only when the form reads it, such as the markdown of an editor. */
         setReader: (path: string, read: () => unknown) => {
             readers.set(path, read)
+            softReads.delete(read)
             changedReaders.set(path, changes + 1)
             if (softChecks(path)) softReaderChanges += 1
             change(path)
@@ -140,6 +142,7 @@ export function createFormStore(
         /** Sets what a field starts from as a reader, which is no change, such as the markdown of an editor's html. */
         startFromReader: (path: string, read: () => unknown) => {
             readers.set(path, read)
+            softReads.delete(read)
             if (!softChecks(path)) return
             softReaderChanges += 1
             checkSoftly()

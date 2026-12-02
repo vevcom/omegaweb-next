@@ -39,6 +39,7 @@ export const manualNotificationChannelOperations = {
     update: manualChannels.internal.update.implement(manualNotificationChannelContract.update, {
         ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.id }),
         beforeRun: async ({ prisma, params, data }) => {
+            await lockWithParent(prisma, params.id, data.parentId)
             const saved = await prisma.notificationChannel.findUniqueOrThrow({
                 where: { id: params.id },
                 select: { parentId: true, availableMethods: true },
@@ -101,6 +102,17 @@ async function assertManualChildrenKeep(
         path: ['availableMethods'],
         message: `Kanaler under denne tilbyr fortsatt det som slås av: ${offeringMore.join(', ')}.`,
     }])
+}
+
+/**
+ * Locks a channel and its parent until the update's transaction ends, so of two changes that check each other's
+ * methods, such as a parent's and that of a channel right under it, the later is checked against what the earlier
+ * saved. In the order of their ids, so two such changes never wait on each other.
+ */
+async function lockWithParent(prisma: PrismaPossibleTransaction<false>, channelId: number, parentId: number) {
+    await prisma.$queryRaw`
+        SELECT id FROM "NotificationChannel" WHERE id IN (${channelId}, ${parentId}) ORDER BY id FOR NO KEY UPDATE
+    `
 }
 
 function methodsOn(methods: NotificationMethodGeneral) {

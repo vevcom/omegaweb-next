@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { lockerReservationContract } from './contract'
-import { lockerReservationParamsFieldSchemas } from './schemas'
+import { deactivateExpiredReservationsParams } from './schemas'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
@@ -12,7 +12,7 @@ import { ServiceError } from '@/services/error'
  * @param lockerId - The locker whose reservation to check. Every locker's when left out.
  */
 const deactivateExpiredReservations = defineSubOperation({
-    paramsSchema: () => lockerReservationParamsFieldSchemas.pick({ lockerId: true }).partial(),
+    paramsSchema: () => deactivateExpiredReservationsParams,
     operation: () => async ({ prisma, params }) => {
         await prisma.lockerReservation.updateMany({
             where: {

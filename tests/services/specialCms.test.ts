@@ -97,6 +97,24 @@ describe('special cms parts of an owner', () => {
         expect(await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: paragraph.id } })).toEqual(before)
     })
 
+    test('a markdown whose html would be too large once its images are replaced by a notice is refused', async () => {
+        const paragraph = await frontpageOperations.cmsParagraphs.internal.read.internalCall({
+            params: { special: 'FRONTPAGE_2' },
+        })
+        const before = await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: paragraph.id } })
+        const markdown = `[a]: x\n\n${'![a]'.repeat(24_990)}`
+
+        await expect(frontpageOperations.cmsParagraphs.updateContent({
+            params: { paragraphId: paragraph.id },
+            data: { markdown },
+            session: admin,
+        })).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Avsnittet blir for stort. Del det opp, eller bruk færre lenker.' }],
+        })
+        expect(await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: paragraph.id } })).toEqual(before)
+    })
+
     test('a markdown over a limit of what it costs to render is refused, in words, and nothing is stored', async () => {
         const paragraph = await frontpageOperations.cmsParagraphs.internal.read.internalCall({
             params: { special: 'FRONTPAGE_2' },

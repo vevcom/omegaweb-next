@@ -727,6 +727,23 @@ describe('a form with a soft check', () => {
         expect(shown(store, 'location')).toEqual([])
     })
 
+    test('makes a reader set again anew, also when it is the same function', () => {
+        let typed = 'Lophtet'
+        const read = () => typed
+        const store = storeOf({ location: '' })
+        store.mount('location', '')
+        store.setReader('location', read)
+        expect(shown(store, 'location')).toEqual([])
+
+        typed = ''
+        store.setReader('location', read)
+        expect(shown(store, 'location')).toEqual([['missing', 'Sett et sted']])
+
+        typed = 'Kjellern'
+        store.startFromReader('location', read)
+        expect(shown(store, 'location')).toEqual([])
+    })
+
     test('speaks for the fields whose names it reads, and gives its findings in the order it found them', () => {
         const store = storeOf({ rooms: [{}, {}] })
         store.mount('rooms.1.seats', undefined)
