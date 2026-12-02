@@ -1,7 +1,5 @@
 import '@ow-server-only'
-import { jobAdAuth } from './auth'
 import { jobAdContract } from './contract'
-import { jobAdSchemas } from './schemas'
 import { activeJobAdOrdering, articleAndCompanyIncluder, simpleArticleAndCompanyIncluder } from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
 import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
@@ -16,12 +14,11 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
-const read = defineOperation({
-    paramsSchema: jobAdSchemas.params.read,
-    authorizer: async ({ prisma, params }) => jobAdAuth.read.data(await prisma.jobAd.findUniqueOrThrow({
+const read = defineOperation(jobAdContract.read, {
+    authorizerData: ({ prisma, params }) => prisma.jobAd.findUniqueOrThrow({
         where: { id: params.id },
         select: { companyId: true },
-    })),
+    }),
     operation: async ({ prisma, params }): Promise<ExpandedJobAd> => await prisma.jobAd.findUniqueOrThrow({
         where: {
             id: params.id,
@@ -35,10 +32,9 @@ const read = defineOperation({
     })
 })
 
-const article = implementArticleOperations({
+const article = implementArticleOperations(jobAdContract, {
     maxNameLength: 30,
-    authorizer: () => jobAdAuth.updateArticle,
-    implementationParamsSchema: jobAdSchemas.params.article,
+    ruleData: () => ({}),
     ownedArticles: async ({ implementationParams }) => {
         const jobAd = await read({ params: { id: implementationParams.jobAdId }, bypassAuth: true })
         return [jobAd.article]
@@ -46,9 +42,7 @@ const article = implementArticleOperations({
 })
 
 export const jobAdOperations = {
-    create: defineOperation({
-        dataSchema: jobAdSchemas.data.create,
-        authorizer: () => jobAdAuth.create,
+    create: defineOperation(jobAdContract.create, {
         transaction: 'OPENS',
         operation: async ({ prisma, data: { articleName, companyId, ...data } }) => {
             const jobAd = await prisma.$transaction(async tx => {
@@ -100,9 +94,8 @@ export const jobAdOperations = {
      */
     read,
     /** Every job ad of the company, the active ones first. */
-    readOfCompany: defineOperation({
-        paramsSchema: jobAdSchemas.params.readOfCompany,
-        authorizer: ({ params }) => jobAdAuth.readOfCompany.data({ companyId: params.companyId }),
+    readOfCompany: defineOperation(jobAdContract.readOfCompany, {
+        authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
             const jobAds = await prisma.jobAd.findMany({
                 orderBy: [{ active: 'desc' }, ...activeJobAdOrdering],
@@ -118,8 +111,7 @@ export const jobAdOperations = {
      * This handler reads all active jobAds
      * @returns SimpleJobAd[] - all jobAds with coverImage
      */
-    readActive: defineOperation({
-        authorizer: () => jobAdAuth.readActive,
+    readActive: defineOperation(jobAdContract.readActive, {
         operation: async ({ prisma }): Promise<SimpleJobAd[]> => {
             const jobAds = await prisma.jobAd.findMany({
                 orderBy: activeJobAdOrdering,
@@ -161,9 +153,7 @@ export const jobAdOperations = {
      * This handler reads a page of inactive jobAds
      * @param paging - the page to read, includes details to filter by name (articleName) and the type.
      */
-    readInactivePage: defineOperation({
-        paramsSchema: jobAdSchemas.params.readInactivePage,
-        authorizer: () => jobAdAuth.readInactivePage,
+    readInactivePage: defineOperation(jobAdContract.readInactivePage, {
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
             const jobAds = await prisma.jobAd.findMany({
                 ...cursorPagingSelection(params.paging.page),
@@ -182,25 +172,15 @@ export const jobAdOperations = {
             return jobAds.map(toSimpleJobAd)
         }
     }),
-    /**
-     * This handler destroys a jobAd. It is also responsible for cleaning up the article,
-     * to avoid orphaned articles. It calls destroyArticle to destroy the article and its coverImage (cmsImage)
-     * @param id - id of news article to destroy
-     * @returns
-     */
-    update: defineOperation({
-        paramsSchema: jobAdSchemas.params.update,
-        dataSchema: jobAdSchemas.data.update,
-        authorizer: () => jobAdAuth.update,
+    update: defineOperation(jobAdContract.update, {
         operation: async ({ prisma, params: { id }, data }) => await prisma.jobAd.update({
             where: { id },
             data,
         })
     }),
     article,
-    destroy: defineOperation({
-        paramsSchema: jobAdSchemas.params.destroy,
-        authorizer: () => jobAdAuth.destroy,
+    /** Destroys the job ad with its article and the article's cover image, so no article is left without an owner. */
+    destroy: defineOperation(jobAdContract.destroy, {
         operation: async ({ prisma, params: { id } }) => {
             const jobAd = await prisma.jobAd.delete({
                 where: { id },

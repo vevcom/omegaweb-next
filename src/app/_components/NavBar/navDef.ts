@@ -8,7 +8,7 @@ import { revueLinks } from '@/app/(revue)/links'
 import { careerLinks } from '@/app/(careers)/links'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
+import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { eventAuth } from '@/services/events/auth'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
@@ -57,7 +57,7 @@ export const navDef = defineNavDef([
         name: 'Jobbannonser',
         href: omegaJobAdLinks.list(),
         icon: faBriefcase,
-        authorizers: () => [jobAdAuth.readActive],
+        needsCapabilities: () => [{ capability: jobAdCapabilities.readActive }],
     },
     {
         key: 'events',

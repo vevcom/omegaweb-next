@@ -6,7 +6,7 @@ import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
+import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { serverPage } from '@/app/ServerPage'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
@@ -17,7 +17,7 @@ export function jobAdsPage(config: JobAdPagesConfig) {
     return serverPage({
         operation: () => jobAdOperations.readActive({}),
         capabilities: () => ({
-            canCreate: jobAdAuth.create,
+            canCreate: { capability: jobAdCapabilities.create },
         }),
         metadata: () => ({ title: 'Jobbannonser' }),
         render: ({ data: jobAds, capabilities }) => (
