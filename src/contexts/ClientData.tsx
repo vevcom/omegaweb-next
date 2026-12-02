@@ -3,7 +3,6 @@ import { readDefaultPermissionsAction } from '@/services/permissions/actions'
 import { readAllStandardImagesAction } from '@/services/images/standard/actions'
 import { readExpandedGroupsOfAllTypesAction } from '@/services/groups/actions'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
-import { specialImagePanels } from '@/components/Image/ImagePanel/specialImagePanels'
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import type { ErrorCode } from '@/services/error'
 import type { ExpandedGroupsOfAllTypes } from '@/services/groups/types'
@@ -11,8 +10,9 @@ import type { ExpandedImage, ExpandedImageCollection } from '@/services/images/s
 import type { Permission, StandardImage } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 import type { SessionMaybeUser } from '@/auth/session/Session'
+import type { ActionReturn } from '@/services/actionTypes'
 
-type ClientDataResult<Key extends string, Data> =
+export type ClientDataResult<Key extends string, Data> =
     | { status: 'loading' }
     | { status: 'error', errorCode: ErrorCode }
     | ({ status: 'success' } & Record<Key, Data>)
@@ -25,8 +25,10 @@ type ClientDataContext = {
     loadDefaultPermissions: () => Promise<void>,
     loadStandardImages: () => Promise<void>,
     loadGroups: () => Promise<void>,
-    loadSpecialCollections: () => Promise<void>,
+    loadSpecialCollections: (reads: ReadSpecialCollection[]) => Promise<void>,
 }
+
+type ReadSpecialCollection = () => Promise<ActionReturn<ExpandedImageCollection>>
 
 const ClientDataContext = createContext<ClientDataContext | null>(null)
 
@@ -120,22 +122,19 @@ export default function ClientDataProvider({
     }, [session])
 
     const specialCollectionsInFlight = useRef(false)
-    const loadSpecialCollections = useCallback(async () => {
+    const loadSpecialCollections = useCallback(async (reads: ReadSpecialCollection[]) => {
         if (specialCollectionsInFlight.current) return
         specialCollectionsInFlight.current = true
         setSpecialCollections({ status: 'loading' })
-        const authorizedPanels = Object.values(specialImagePanels).filter(
-            panel => panel.auth.auth(session).authorized
-        )
-        const results = await Promise.all(authorizedPanels.map(panel => panel.readCollectionAction()))
+        const results = await Promise.all(reads.map(read => read()))
         setSpecialCollections({
             status: 'success',
             specialCollections: results.flatMap(res => (res.success ? [res.data] : [])),
         })
         specialCollectionsInFlight.current = false
-    }, [session])
+    }, [])
 
-    // Special collections are gated by the session's authorizers - if the session changes (e.g. a
+    // Special collections are read by what the session may look through - if the session changes (e.g. a
     // permission update reaches the client through a router.refresh()) the cache must be dropped so
     // it gets re-authorized and re-read, rather than keep serving access decisions from the first load.
     const [previousSession, setPreviousSession] = useState(session)
@@ -190,10 +189,11 @@ export function useGroups(): ClientDataResult<'groups', ExpandedGroupsOfAllTypes
     return groups ?? { status: 'loading' }
 }
 
-export function useSpecialCollections(): ClientDataResult<'specialCollections', ExpandedImageCollection[]> {
+/**
+ * The special collections the user may look through, and how they are loaded: with the reads of the
+ * panels the user may see, which `useSpecialCollections` beside the panels decides for the session.
+ */
+export function useSpecialCollectionsCache() {
     const { specialCollections, loadSpecialCollections } = useClientData()
-    useEffect(() => {
-        if (specialCollections === null) void loadSpecialCollections()
-    }, [specialCollections, loadSpecialCollections])
-    return specialCollections ?? { status: 'loading' }
+    return { specialCollections, loadSpecialCollections }
 }

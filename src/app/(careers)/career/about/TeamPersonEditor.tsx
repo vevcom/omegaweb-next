@@ -1,23 +1,22 @@
 'use client'
-import Form from '@/components/Form/Form'
-import Button from '@/components/UI/Button'
+import {
+    DestroyTeamPersonSubmitter,
+    MoveTeamPersonField,
+    MoveTeamPersonSubmitter,
+    UpdateTeamPersonField,
+    UpdateTeamPersonImageField,
+    UpdateTeamPersonImageSubmitter,
+    UpdateTeamPersonSubmitter,
+} from './teamPersonSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
-import TextInput from '@/components/UI/TextInput'
-import FileInput from '@/components/UI/FileInput'
 import useEditMode from '@/hooks/useEditMode'
-import { configureAction } from '@/services/configureAction'
-import {
-    destroyCareersTeamPersonAction,
-    moveCareersTeamPersonAction,
-    updateCareersTeamPersonAction,
-    updateCareersTeamPersonImageAction,
-} from '@/services/careers/team/persons/actions'
-import { careersTeamPersonAuth } from '@/services/careers/team/persons/auth'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight, faPencil } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedCareerTeamPerson } from '@/services/careers/team/persons/types'
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 
 type PropTypes = {
     person: ExpandedCareerTeamPerson
@@ -25,71 +24,60 @@ type PropTypes = {
     canMoveForward: boolean
 }
 
-const controlClassName = 'bg-base-300! rounded-full!'
+const controlClassName = buttonClassName({ variant: 'icon', color: 'neutral', className: 'bg-base-300! rounded-full!' })
 
 export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }: PropTypes) {
-    const editable = useEditMode({ authorizer: careersTeamPersonAuth.update })
-    const { refresh } = useSiteRouter()
+    const editable = useEditMode({ capability: careersTeamPersonCapabilities.update })
     const popUpKey = `EditCareersTeamPerson${person.id}`
-    const params = { params: { personId: person.id } }
-
-    const move = async (direction: 'UP' | 'DOWN') => {
-        await moveCareersTeamPersonAction(params, { data: { direction } })
-        refresh()
-    }
+    const params = { personId: person.id }
 
     if (!editable) return null
     return (
         <div className="flex items-center gap-2 mt-3">
-            <Button
-                variant="icon"
-                color="neutral"
-                className={controlClassName}
+            <MoveButton
+                personId={person.id}
+                direction="UP"
                 disabled={!canMoveBack}
-                onClick={() => move('UP')}
-                aria-label="Flytt bakover"
-            >
-                <FontAwesomeIcon icon={faArrowLeft} />
-            </Button>
-            <Button
-                variant="icon"
-                color="neutral"
-                className={controlClassName}
+                label="Flytt bakover"
+                icon={faArrowLeft}
+            />
+            <MoveButton
+                personId={person.id}
+                direction="DOWN"
                 disabled={!canMoveForward}
-                onClick={() => move('DOWN')}
-                aria-label="Flytt fremover"
-            >
-                <FontAwesomeIcon icon={faArrowRight} />
-            </Button>
+                label="Flytt fremover"
+                icon={faArrowRight}
+            />
             <PopUp
                 popUpKey={popUpKey}
-                showButtonClass={buttonClassName({ variant: 'icon', color: 'neutral', className: controlClassName })}
+                showButtonClass={controlClassName}
                 showButtonContent={<FontAwesomeIcon icon={faPencil} />}
                 ariaLabel={`Rediger ${person.name}`}
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-                    <Form
+                    <UpdateTeamPersonSubmitter
+                        params={params}
                         title="Rediger person"
-                        action={configureAction(updateCareersTeamPersonAction, params)}
                         submitText="Lagre"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
+                        defaultValues={{ name: person.name, title: person.title, email: person.email ?? '' }}
                     >
-                        <TextInput name="name" label="Navn" defaultValue={person.name} />
-                        <TextInput name="title" label="Tittel" defaultValue={person.title} />
-                        <TextInput name="email" label="E-post" defaultValue={person.email ?? ''} />
-                    </Form>
-                    <Form
+                        <UpdateTeamPersonField kind="string" name="name" label="Navn" />
+                        <UpdateTeamPersonField kind="string" name="title" label="Tittel" />
+                        <UpdateTeamPersonField kind="string" name="email" label="E-post" />
+                    </UpdateTeamPersonSubmitter>
+                    <UpdateTeamPersonImageSubmitter
+                        params={params}
                         title="Bilde"
-                        action={configureAction(updateCareersTeamPersonImageAction, params)}
                         submitText="Last opp bilde"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                     >
-                        <FileInput name="imageFile" label="Portrett" color="primary" />
-                    </Form>
-                    <Form
-                        action={configureAction(destroyCareersTeamPersonAction, params)}
+                        <UpdateTeamPersonImageField kind="file" name="imageFile" label="Portrett" />
+                    </UpdateTeamPersonImageSubmitter>
+                    <DestroyTeamPersonSubmitter
+                        params={params}
                         submitText="Fjern person"
                         submitColor="error"
                         refreshOnSuccess
@@ -102,5 +90,34 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                 </div>
             </PopUp>
         </div>
+    )
+}
+
+/**
+ * A move is a form whose one value, the direction, is given and not shown. Its error is shown under
+ * the row, over what is below it, so the row keeps its height.
+ */
+function MoveButton({ personId, direction, disabled, label, icon }: {
+    personId: number,
+    direction: 'UP' | 'DOWN',
+    disabled: boolean,
+    label: string,
+    icon: IconDefinition,
+}) {
+    return (
+        <MoveTeamPersonSubmitter
+            params={{ personId }}
+            defaultValues={{ direction }}
+            disabled={disabled}
+            submitButton={false}
+            refreshOnSuccess
+            className="flex flex-col w-auto!"
+        >
+            <MoveTeamPersonField kind="hidden" name="direction" label="Retning" />
+            <Form.UnstyledSubmitButton className={controlClassName} aria-label={label}>
+                <FontAwesomeIcon icon={icon} />
+            </Form.UnstyledSubmitButton>
+            <Form.SubmitError errorRoom={false} />
+        </MoveTeamPersonSubmitter>
     )
 }

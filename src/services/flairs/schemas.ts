@@ -1,48 +1,20 @@
 import { Zpn } from '@/lib/fields/zpn'
-import { imageSchemas } from '@/services/images/subservice/schemas'
+import { declaredImageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const flairDataFieldSchemas = z.object({
     name: z.string().min(2, 'Minimum lengde er 2 tegn').max(50, 'Maks lengde er 50 tegn'),
-    color: Zpn.colorInput(),
-})
+    color: Zpn.rgbColor(),
+    flairIds: z.array(z.number()),
+}).merge(declaredImageDataFieldSchemas.pick({
+    imageName: true,
+    imageAlt: true,
+    imageFile: true,
+    imageLicenseId: true,
+    imageCredit: true,
+}))
 
-const paramsFieldSchemas = z.object({
+export const flairParamsFieldSchemas = z.object({
     flairId: z.number(),
     userId: z.number(),
 })
-
-const flair = dataFieldSchemas.pick({
-    name: true,
-    color: true,
-})
-
-const flairId = paramsFieldSchemas.pick({
-    flairId: true,
-})
-
-const flairAndUser = paramsFieldSchemas.pick({
-    flairId: true,
-    userId: true,
-})
-
-export const flairSchemas = {
-    data: {
-        create: flair.merge(imageSchemas.data.uploadImage),
-        update: flair.partial(),
-        updateImage: imageSchemas.data.uploadImage,
-    },
-    params: {
-        update: flairId,
-        updateImage: flairId,
-        read: flairId,
-        readUserFlairs: paramsFieldSchemas.pick({
-            userId: true,
-        }),
-        assignToUser: flairAndUser,
-        unAssignToUser: flairAndUser,
-        destroy: flairId,
-        increaseRank: flairId,
-        decreaseRank: flairId,
-    },
-}

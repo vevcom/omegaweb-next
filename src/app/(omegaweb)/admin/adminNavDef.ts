@@ -16,7 +16,6 @@ import { dotAuth } from '@/services/dots/auth'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
 import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
-import { promoAuth } from '@/services/promo/auth'
 import { licenseAuth } from '@/services/licenses/auth'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
@@ -27,7 +26,8 @@ import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/c
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
-import { flairAuth } from '@/services/flairs/auth'
+import { promoCapabilities } from '@/capabilities/promo/capabilities'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
 import {
@@ -305,7 +305,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'promo',
                 name: 'Promo',
                 href: appHref('/admin/promo'),
-                authorizers: () => [promoAuth.readAll],
+                needsCapabilities: () => [{ capability: promoCapabilities.readAll }],
             },
             {
                 key: 'licenses',
@@ -320,9 +320,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'flairs',
                 name: 'Flairs',
                 href: appHref('/admin/flairs'),
-                authorizers: () => [
-                    flairAuth.create,
-                    flairAuth.update,
+                needsCapabilities: () => [
+                    { capability: flairCapabilities.create },
+                    { capability: flairCapabilities.update },
                 ],
             },
             {

@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { careersTeamPersonAuth } from './auth'
-import { careersTeamPersonSchemas } from './schemas'
+import { careersTeamPersonContract } from './contract'
 import { careersTeamPersonIncluder } from './constants'
 import { careerTeamImageCollection } from './careerTeamImageCollection'
 import { destroyPersons } from './destroyPersons'
@@ -8,20 +7,14 @@ import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
 export const careersTeamPersonOperations = {
-    create: defineOperation({
-        paramsSchema: careersTeamPersonSchemas.params.create,
-        dataSchema: careersTeamPersonSchemas.data.create,
-        authorizer: () => careersTeamPersonAuth.create,
+    create: defineOperation(careersTeamPersonContract.create, {
         operation: ({ prisma, params, data }) => prisma.careerTeamPerson.create({
             data: { ...data, departmentId: params.departmentId },
             include: careersTeamPersonIncluder,
         }),
     }),
 
-    update: defineOperation({
-        paramsSchema: careersTeamPersonSchemas.params.update,
-        dataSchema: careersTeamPersonSchemas.data.update,
-        authorizer: () => careersTeamPersonAuth.update,
+    update: defineOperation(careersTeamPersonContract.update, {
         operation: ({ prisma, params, data }) => prisma.careerTeamPerson.update({
             where: { id: params.personId },
             data,
@@ -29,10 +22,7 @@ export const careersTeamPersonOperations = {
         }),
     }),
 
-    updateImage: defineOperation({
-        paramsSchema: careersTeamPersonSchemas.params.updateImage,
-        dataSchema: careersTeamPersonSchemas.data.updateImage,
-        authorizer: () => careersTeamPersonAuth.updateImage,
+    updateImage: defineOperation(careersTeamPersonContract.updateImage, {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             // The upload writes several resized files before the database, so it needs more than the
@@ -66,19 +56,14 @@ export const careersTeamPersonOperations = {
         },
     }),
 
-    destroy: defineOperation({
-        paramsSchema: careersTeamPersonSchemas.params.destroy,
-        authorizer: () => careersTeamPersonAuth.destroy,
+    destroy: defineOperation(careersTeamPersonContract.destroy, {
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             await prisma.$transaction(tx => destroyPersons(tx, { id: params.personId }))
         },
     }),
 
-    move: defineOperation({
-        paramsSchema: careersTeamPersonSchemas.params.move,
-        dataSchema: careersTeamPersonSchemas.data.move,
-        authorizer: () => careersTeamPersonAuth.move,
+    move: defineOperation(careersTeamPersonContract.move, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const person = await prisma.careerTeamPerson.findUniqueOrThrow({
@@ -101,4 +86,6 @@ export const careersTeamPersonOperations = {
             await prisma.careerTeamPerson.update({ where: { id: person.id }, data: { order: neighbour.order } })
         },
     }),
+
+    imageCollection: careerTeamImageCollection,
 } as const

@@ -3,7 +3,7 @@ import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import ModeSwitch from '@/UI/ModeSwitch'
 import { DynamicImageCollectionPagingContext } from '@/contexts/paging/DynamicImageCollectionPaging'
-import { useSpecialCollections } from '@/contexts/ClientData'
+import { useSpecialCollections } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import { useState, type ReactNode } from 'react'
 
 const gridClassName = `

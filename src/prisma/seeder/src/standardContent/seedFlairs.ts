@@ -13,27 +13,27 @@ type SeedFlairConfig = Pick<Data<typeof flairOperations.create>, 'name' | 'color
 export const seedFlairsConfig = [
     {
         name: 'Påskekappe',
-        color: '#FFFF99',
+        color: { red: 255, green: 255, blue: 153 },
         standardStoreFile: standardStoreFiles.kappemannPaske,
     },
     {
         name: 'Diamantkappe',
-        color: '#00CCFF',
+        color: { red: 0, green: 204, blue: 255 },
         standardStoreFile: standardStoreFiles.kappemannDiamant,
     },
     {
         name: 'Gullkappe',
-        color: '#FFD700',
+        color: { red: 255, green: 215, blue: 0 },
         standardStoreFile: standardStoreFiles.kappemannGull,
     },
     {
         name: 'Solvkappe',
-        color: '#D9D9D9',
+        color: { red: 217, green: 217, blue: 217 },
         standardStoreFile: standardStoreFiles.kappemannSolv,
     },
     {
         name: 'Bronsekappe',
-        color: '#FF9900',
+        color: { red: 255, green: 153, blue: 0 },
         standardStoreFile: standardStoreFiles.kappemannBronse,
     },
 ] as const satisfies SeedFlairConfig[]
