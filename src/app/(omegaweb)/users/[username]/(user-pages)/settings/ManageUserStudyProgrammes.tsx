@@ -4,7 +4,7 @@ import { SelectNumber } from '@/components/UI/Select'
 import {
     addStudyProgrammeMembersAction,
     removeStudyProgrammeMembersAction,
-} from '@/services/groups/studyProgrammes/actions'
+} from '@/capabilities/groups/studyProgrammes/actions'
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { configureAction } from '@/services/configureAction'
 import useAuthorizer from '@/hooks/useAuthorizer'
