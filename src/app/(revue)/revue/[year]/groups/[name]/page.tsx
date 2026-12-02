@@ -37,10 +37,10 @@ const { page, generateMetadata } = serverPage({
         return { group, members, memberships }
     },
     capabilities: ({ group }) => ({
-        canEdit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
+        edit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
     }),
     metadata: ({ group }) => ({ title: `${group.name} - ${group.revue.name}` }),
-    render: ({ data: { group, members, memberships }, capabilities }) => {
+    render: ({ data: { group, members, memberships }, allowed }) => {
         const subGroupPensioned = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
 
         return (
@@ -89,7 +89,7 @@ const { page, generateMetadata } = serverPage({
                     authorizerData={{ groupId: group.group.id }}
                     image={{ authorizerData: { groupId: group.group.id, linkedImageCollection: null } }}
                 >
-                    <ArticleSection articleSection={group.articleSection} capabilities={{ canEdit: capabilities.canEdit }} />
+                    <ArticleSection articleSection={group.articleSection} allowed={{ edit: allowed.edit }} />
                 </RevueGroupSectionEditor>
                 <section className="flex flex-col gap-6">
                     <h2 className="font-secondary text-xl">Medlemmer</h2>

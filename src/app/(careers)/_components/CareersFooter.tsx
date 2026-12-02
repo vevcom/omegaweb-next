@@ -9,10 +9,10 @@ import { careersFrontpageOperations } from '@/services/careers/frontpage/operati
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFacebookSquare, faInstagram, faLinkedin } from '@fortawesome/free-brands-svg-icons'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
-    capabilities: Capabilities<'canEditSpecialCmsLink'>,
+    allowed: AllowedCapabilities<'editSpecialCmsLink'>,
     showOmegaLink: boolean,
     /** Whether to offer the login of company users, which is for a visitor who is not signed in. */
     showCompanyLogin: boolean,
@@ -21,7 +21,7 @@ type PropTypes = {
 const headingClassName = 'mb-2 text-s font-semibold tracking-[0.1em] uppercase text-white'
 const textClassName = 'text-white/80 text-m leading-[1.6]'
 
-export default function CareersFooter({ capabilities, showOmegaLink, showCompanyLogin }: PropTypes) {
+export default function CareersFooter({ allowed, showOmegaLink, showCompanyLogin }: PropTypes) {
     return (
         <footer className="mt-20 pb-[env(safe-area-inset-bottom)] bg-careers-navy">
             <div className={`
@@ -65,7 +65,7 @@ export default function CareersFooter({ capabilities, showOmegaLink, showCompany
                                 [&>a]:text-white/80 [&>a]:text-m [&>a]:font-normal
                                 [&>a:hover]:text-white
                             `}
-                            capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
+                            allowed={{ edit: allowed.editSpecialCmsLink }}
                             readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
                         />
                     </CareersFrontpageLinkSubmitter>

@@ -10,12 +10,12 @@ import { appHref } from '@/lib/sites/href'
 const { page, generateMetadata } = serverPage({
     operation: async () => articleCategoryOperations.readAll({}),
     capabilities: () => ({
-        canCreate: { capability: articleCategoryCapabilities.create },
+        create: { capability: articleCategoryCapabilities.create },
     }),
     metadata: () => ({ title: 'Artikler' }),
-    render: ({ data: categories, capabilities }) => (
+    render: ({ data: categories, allowed }) => (
         <PageWrapper headerItem={
-            capabilities.canCreate.authorized && (
+            allowed.create.authorized && (
                 <AddHeaderItemPopUp popUpKey="CreateCategory">
                     <AddCategory />
                 </AddHeaderItemPopUp>

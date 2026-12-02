@@ -67,8 +67,8 @@ const { page, generateMetadata } = serverPage({
 
         return Promise.all(groupTypes
             .filter(({ capability }) => runCapabilities(session, {
-                canRead: { capability, authorizerData: { userId } },
-            }).canRead.authorized)
+                read: { capability, authorizerData: { userId } },
+            }).read.authorized)
             .map(async ({ type, readMemberships }) => ({
                 type,
                 memberships: await readMemberships({ params: { userId } }),

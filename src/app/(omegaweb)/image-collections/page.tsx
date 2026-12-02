@@ -35,11 +35,11 @@ const { page, generateMetadata } = serverPage({
         return { collections, details, showOnlyCollectionsSessionAdministrates }
     },
     capabilities: () => ({
-        canCreateCollection: dynamicImageAuth.createCollection,
+        createCollection: dynamicImageAuth.createCollection,
     }),
     metadata: () => ({ title: 'Fotogalleri' }),
-    render: ({ data, capabilities }) => (
-        <PageWrapper headerItem={capabilities.canCreateCollection.authorized && <MakeNewCollection />}>
+    render: ({ data, allowed }) => (
+        <PageWrapper headerItem={allowed.createCollection.authorized && <MakeNewCollection />}>
             <DynamicImageCollectionPagingProvider
                 startPage={{
                     pageSize,

@@ -34,14 +34,14 @@ const { page, generateMetadata } = serverPage({
     capabilities: (_, session) => ({
         // This page is only about administrating dots, so the crud of them is offered outright to
         // whoever is authorized for it - no edit mode to enter first.
-        canCreate: session.user ? dotAuth.create.data({ userId: session.user.id }) : Require.user(),
-        canUpdate: dotAuth.update,
-        canDestroy: dotAuth.destroy,
+        create: session.user ? dotAuth.create.data({ userId: session.user.id }) : Require.user(),
+        update: dotAuth.update,
+        destroy: dotAuth.destroy,
     }),
     metadata: (data) => ({
         title: data.userId === null ? 'Prikker' : `Prikker for ${data.user.firstname} ${data.user.lastname}`,
     }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         if (data.userId === null) {
             return (
                 <PageWrapper>
@@ -80,9 +80,9 @@ const { page, generateMetadata } = serverPage({
                     <UserDots
                         userId={data.user.id}
                         dots={data.dots}
-                        showCreateForm={capabilities.canCreate.authorized}
-                        showUpdateForm={capabilities.canUpdate.authorized}
-                        showDestroyForm={capabilities.canDestroy.authorized}
+                        showCreateForm={allowed.create.authorized}
+                        showUpdateForm={allowed.update.authorized}
+                        showDestroyForm={allowed.destroy.authorized}
                     />
                 </div>
             </PageWrapper>

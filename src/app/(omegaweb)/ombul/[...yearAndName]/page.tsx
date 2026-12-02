@@ -34,10 +34,10 @@ const { page, generateMetadata } = serverPage({
         return { ombul, licenses }
     },
     capabilities: () => ({
-        canUpdateParagraph: { capability: ombulCapabilities.updateParagraphContent },
+        updateParagraph: { capability: ombulCapabilities.updateParagraphContent },
     }),
     metadata: ({ ombul }) => ({ title: ombul.name }),
-    render: ({ data: { ombul, licenses }, capabilities }) => {
+    render: ({ data: { ombul, licenses }, allowed }) => {
         const path = appHref(storeFilePath('OMBUL', ombul.fsLocation))
 
         return (
@@ -79,7 +79,7 @@ const { page, generateMetadata } = serverPage({
                     </div>
                     <CmsParagraph
                         className="max-w-[75ch]"
-                        capabilities={{ canEdit: capabilities.canUpdateParagraph }}
+                        allowed={{ edit: allowed.updateParagraph }}
                         cmsParagraph={ombul.paragraph}
                         editor={<OmbulParagraphSubmitter implementationParams={{ ombulId: ombul.id }}>
                             <ParagraphEditor cmsParagraph={ombul.paragraph} />

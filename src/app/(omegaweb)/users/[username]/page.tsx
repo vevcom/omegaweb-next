@@ -46,10 +46,10 @@ const { page, generateMetadata } = serverPage({
         }
     },
     capabilities: ({ profile }) => ({
-        canUpdateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
+        updateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
     }),
     metadata: () => ({ title: 'Profil' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const { profile, flairs, isOwnProfile, directMessage } = data
 
         const { committeeMemberships, activeInterestGroups } = profile.groups
@@ -76,7 +76,7 @@ const { page, generateMetadata } = serverPage({
                         <div className="absolute inset-[calc(0.25rem*1.5+4px)] overflow-y-auto p-8">
                             <UserProfile
                                 profile={profile}
-                                capabilities={capabilities}
+                                allowed={allowed}
                                 highlights={
                                     <div className="flex flex-wrap gap-[0.5em]">
                                         {committeeMemberships.active.map(membership =>

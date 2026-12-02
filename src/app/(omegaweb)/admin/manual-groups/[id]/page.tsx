@@ -43,17 +43,17 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ manualGroup }) => {
         const group = { groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }
         return {
-            canMigrate: { capability: manualGroupCapabilities.migration.migrateGroup, authorizerData: group },
-            canAddMembers: manualGroupAuth.addMembers.data(group),
-            canSetMemberAdmin: manualGroupAuth.setMemberAdmin.data(group),
-            canSetMemberTitle: manualGroupAuth.setMemberTitle.data(group),
-            canPension: { capability: manualGroupCapabilities.migration.pension },
-            canRemoveMembers: manualGroupAuth.removeMembers.data(group),
-            canDestroyMembership: manualGroupAuth.destroyMembership.data(group),
+            migrate: { capability: manualGroupCapabilities.migration.migrateGroup, authorizerData: group },
+            addMembers: manualGroupAuth.addMembers.data(group),
+            setMemberAdmin: manualGroupAuth.setMemberAdmin.data(group),
+            setMemberTitle: manualGroupAuth.setMemberTitle.data(group),
+            pension: { capability: manualGroupCapabilities.migration.pension },
+            removeMembers: manualGroupAuth.removeMembers.data(group),
+            destroyMembership: manualGroupAuth.destroyMembership.data(group),
         }
     },
     metadata: (data) => ({ title: data.manualGroup.name }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const { manualGroup, expanded, members, currentOrder } = data
 
         // Only the active members of the group's own order can be carried into the next one.
@@ -70,7 +70,7 @@ const { page, generateMetadata } = serverPage({
                         <span>Aktive medlemmer: {expanded.members}</span>
                     </div>
 
-                    {capabilities.canPension.authorized && (
+                    {allowed.pension.authorized && (
                         <div className="[&_h2]:mb-2">
                             <h2>Pensjonering</h2>
                             <ManualGroupPensionSubmitter>
@@ -84,7 +84,7 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     )}
 
-                    {(capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
+                    {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                         <div className="[&_h2]:mb-2">
                             <h2>Medlemmer</h2>
                             <ManageGroupMembers
@@ -92,19 +92,19 @@ const { page, generateMetadata } = serverPage({
                                 groupOrder={expanded.order}
                                 orders={groupMembersByOrder(members, expanded.order)}
                                 addMembersAction={
-                                    capabilities.canAddMembers.authorized ? addManualGroupMembersAction : undefined
+                                    allowed.addMembers.authorized ? addManualGroupMembersAction : undefined
                                 }
                                 setMemberAdminAction={
-                                    capabilities.canSetMemberAdmin.authorized ? setManualGroupMemberAdminAction : undefined
+                                    allowed.setMemberAdmin.authorized ? setManualGroupMemberAdminAction : undefined
                                 }
                                 setMemberTitleAction={
-                                    capabilities.canSetMemberTitle.authorized ? setManualGroupMemberTitleAction : undefined
+                                    allowed.setMemberTitle.authorized ? setManualGroupMemberTitleAction : undefined
                                 }
                                 removeMembersAction={
-                                    capabilities.canRemoveMembers.authorized ? removeManualGroupMembersAction : undefined
+                                    allowed.removeMembers.authorized ? removeManualGroupMembersAction : undefined
                                 }
                                 destroyMembershipAction={
-                                    capabilities.canDestroyMembership.authorized
+                                    allowed.destroyMembership.authorized
                                         ? destroyManualGroupMembershipAction
                                         : undefined
                                 }
@@ -112,7 +112,7 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     )}
 
-                    {capabilities.canMigrate.authorized && (
+                    {allowed.migrate.authorized && (
                         <div className="[&_h2]:mb-2">
                             <h2>Migrering</h2>
                             <ManualGroupMigrateGroupSubmitter

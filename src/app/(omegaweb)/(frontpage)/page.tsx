@@ -12,13 +12,13 @@ const { page } = serverPage({
         frontpageVersion: QueryParams.frontpageVersion.decode(searchParams),
     }),
     capabilities: () => ({
-        canEditFrontpageParagraphs: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
-        canEditFrontpageImages: {
+        editFrontpageParagraphs: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
+        editFrontpageImages: {
             capability: frontpageCapabilities.cmsImages.update,
             authorizerData: { linkedImageCollection: null },
         },
     }),
-    render: ({ data: { frontpageVersion }, capabilities, session }) => {
+    render: ({ data: { frontpageVersion }, allowed, session }) => {
         if (!session.user) {
             return <LoggedOutLandingPage />
         }
@@ -40,8 +40,8 @@ const { page } = serverPage({
                     <div className="relative">
                         {
                             (
-                                capabilities.canEditFrontpageParagraphs.authorized
-                                || capabilities.canEditFrontpageImages.authorized
+                                allowed.editFrontpageParagraphs.authorized
+                                || allowed.editFrontpageImages.authorized
                             ) && (
                                 <ButtonLink color="neutral" className="absolute top-2 right-2 z-2"
                                     href={appHref(`/?${QueryParams.frontpageVersion.encodeUrl('logged-out')}`)}

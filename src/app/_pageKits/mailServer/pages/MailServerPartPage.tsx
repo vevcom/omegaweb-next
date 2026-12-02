@@ -82,10 +82,10 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
             }
         },
         capabilities: ({ part }) => ({
-            canCreate: createCapability[part](),
+            create: createCapability[part](),
         }),
         metadata: ({ part }) => ({ title: mailServerParts[part].title }),
-        render: ({ data: { part, items, onlyOwned, domains, defaultDomain }, capabilities }) => <PageWrapper>
+        render: ({ data: { part, items, onlyOwned, domains, defaultDomain }, allowed }) => <PageWrapper>
             <div className="p-4 flex flex-col gap-4">
                 <MailServerTabs config={config} active={part} />
                 <p className="text-base-content/80 max-w-[60ch]">{mailServerParts[part].intro}</p>
@@ -113,7 +113,7 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                             {onlyOwned ? 'Du eier ingen enda.' : 'Ingen enda.'}
                         </li>}
                     </ul>
-                    {capabilities.canCreate.authorized && <aside
+                    {allowed.create.authorized && <aside
                         className="flex-[0_1_20rem] bg-base-200 rounded-[calc(3*var(--rounding))] p-(--card-padding)"
                     >
                         {part === 'alias' && <CreateMailAlias

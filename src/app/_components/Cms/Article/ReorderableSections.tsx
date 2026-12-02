@@ -12,13 +12,13 @@ import { maxSections } from '@/cms/articles/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     articleId: number
     /** The sections in the order they are shown, each already rendered. */
     sections: { id: number, node: ReactNode }[]
-    capabilities: CapabilitiesJsObject<'canEdit'>
+    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
 const inserterLineClassName = `
@@ -42,9 +42,9 @@ const inserterButtonClassName = `
 export default function ReorderableSections({
     articleId,
     sections,
-    capabilities,
+    allowed,
 }: PropTypes) {
-    const editable = useEditMode({ authResult: capabilities.canEdit })
+    const editable = useEditMode({ authResult: allowed.edit })
 
     if (!editable) {
         return sections.map(section => (

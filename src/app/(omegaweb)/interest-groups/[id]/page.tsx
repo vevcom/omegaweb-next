@@ -39,17 +39,17 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ interestGroup }) => {
         const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
         return {
-            canMigrate: { capability: interestGroupCapabilities.migration.migrateGroup, authorizerData: group },
-            canAddMembers: interestGroupAuth.addMembers.data(group),
-            canSetMemberAdmin: interestGroupAuth.setMemberAdmin.data(group),
-            canSetMemberTitle: interestGroupAuth.setMemberTitle.data(group),
-            canPension: { capability: interestGroupCapabilities.migration.pension },
-            canRemoveMembers: interestGroupAuth.removeMembers.data(group),
-            canDestroyMembership: interestGroupAuth.destroyMembership.data(group),
+            migrate: { capability: interestGroupCapabilities.migration.migrateGroup, authorizerData: group },
+            addMembers: interestGroupAuth.addMembers.data(group),
+            setMemberAdmin: interestGroupAuth.setMemberAdmin.data(group),
+            setMemberTitle: interestGroupAuth.setMemberTitle.data(group),
+            pension: { capability: interestGroupCapabilities.migration.pension },
+            removeMembers: interestGroupAuth.removeMembers.data(group),
+            destroyMembership: interestGroupAuth.destroyMembership.data(group),
         }
     },
     metadata: (data) => ({ title: data.interestGroup.name }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const { interestGroup, members, expanded, currentOrder } = data
 
         const activeMembersOfGroupOrder = members.filter(
@@ -69,7 +69,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper>
-                {capabilities.canPension.authorized && expanded && (
+                {allowed.pension.authorized && expanded && (
                     <div className="mb-6">
                         <h2>Pensjonering</h2>
                         <InterestGroupPensionSubmitter>
@@ -82,7 +82,7 @@ const { page, generateMetadata } = serverPage({
                         </InterestGroupPensionSubmitter>
                     </div>
                 )}
-                {expanded && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
+                {expanded && (allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                     <div className="mb-6">
                         <h2>Administrer medlemmer</h2>
                         <ManageGroupMembers
@@ -90,32 +90,32 @@ const { page, generateMetadata } = serverPage({
                             groupOrder={expanded.order}
                             orders={groupMembersByOrder(members, expanded.order)}
                             addMembersAction={
-                                capabilities.canAddMembers.authorized ? addInterestGroupMembersAction : undefined
+                                allowed.addMembers.authorized ? addInterestGroupMembersAction : undefined
                             }
                             setMemberAdminAction={
-                                capabilities.canSetMemberAdmin.authorized
+                                allowed.setMemberAdmin.authorized
                                     ? setInterestGroupMemberAdminAction
                                     : undefined
                             }
                             setMemberTitleAction={
-                                capabilities.canSetMemberTitle.authorized
+                                allowed.setMemberTitle.authorized
                                     ? setInterestGroupMemberTitleAction
                                     : undefined
                             }
                             removeMembersAction={
-                                capabilities.canRemoveMembers.authorized
+                                allowed.removeMembers.authorized
                                     ? removeInterestGroupMembersAction
                                     : undefined
                             }
                             destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized
+                                allowed.destroyMembership.authorized
                                     ? destroyInterestGroupMembershipAction
                                     : undefined
                             }
                         />
                     </div>
                 )}
-                {capabilities.canMigrate.authorized && expanded && (
+                {allowed.migrate.authorized && expanded && (
                     <div className="mb-6">
                         <h2>Migrering</h2>
                         <InterestGroupMigrateGroupSubmitter

@@ -19,30 +19,30 @@ const { page, generateMetadata } = serverPage({
         return { ledgerAccount, userId: profile.user.id, username: profile.user.username }
     },
     capabilities: (data, session) => ({
-        canDeposit: {
+        deposit: {
             capability: ledgerMovementCapabilities.createDeposit,
             authorizerData: { accounts: [data.ledgerAccount.ownership], callerId: session.user?.id },
         },
-        canPayout: {
+        payout: {
             capability: ledgerMovementCapabilities.createPayout,
             authorizerData: { accounts: [data.ledgerAccount.ownership] },
         },
-        canPayManually: { capability: paymentCapabilities.createManual },
-        canSeeFees: Require.permission('LEDGER_ADMIN'),
+        payManually: { capability: paymentCapabilities.createManual },
+        seeFees: Require.permission('LEDGER_ADMIN'),
         // Unfreezing takes more than freezing, so the rule follows the state the button changes.
-        canFreeze: data.ledgerAccount.frozen
+        freeze: data.ledgerAccount.frozen
             ? {
                 capability: ledgerAccountCapabilities.updateAsAdmin,
                 authorizerData: { accounts: [data.ledgerAccount.ownership] },
             }
             : { capability: ledgerAccountCapabilities.update, authorizerData: { accounts: [data.ledgerAccount.ownership] } },
     }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <div className="flex flex-col gap-2">
             <LedgerAccountOverview
                 ledgerAccount={data.ledgerAccount}
-                capabilities={capabilities}
-                showFees={capabilities.canSeeFees.authorized}
+                allowed={allowed}
+                showFees={allowed.seeFees.authorized}
             />
             <LedgerAccountPaymentMethods userId={data.userId} />
             <LedgerAccountTransactionSummary

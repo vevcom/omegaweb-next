@@ -15,16 +15,16 @@ const reportPageClassName = `
 const { page, generateMetadata } = serverPage({
     operation: async () => reportOperations.read({}),
     capabilities: () => ({
-        canEdit: { capability: reportCapabilities.article.update },
+        edit: { capability: reportCapabilities.article.update },
     }),
     metadata: () => ({ title: 'Varsling' }),
-    render: ({ data: article, capabilities }) => (
+    render: ({ data: article, allowed }) => (
         <PageWrapper transparent hideTitle className={reportPageClassName}>
             <ReportArticleEditor image={{ authorizerData: { linkedImageCollection: null } }}>
                 <Article
                     islands
                     article={article}
-                    capabilities={capabilities}
+                    allowed={allowed}
                 />
             </ReportArticleEditor>
         </PageWrapper>

@@ -10,12 +10,12 @@ import { eventLinks } from '@/pageKits/events/links'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
 type PropTypes = {
     eventTags: EventTagT[]
-    capabilities: Capabilities<'canCreateTags' | 'canUpdateTags' | 'canDestroyTags'>
+    allowed: AllowedCapabilities<'createTags' | 'updateTags' | 'destroyTags'>
     selectedTags: EventTagT[]
     config: EventPagesConfig
     /** Whether the tags filter the archive rather than the coming events. */
@@ -32,7 +32,7 @@ type PropTypes = {
 export default function EventTagsAdmin({
     eventTags,
     selectedTags,
-    capabilities,
+    allowed,
     config,
     archive,
     search,
@@ -48,7 +48,7 @@ export default function EventTagsAdmin({
         <div className="max-h-[80svh]">
             <h1>Tagger</h1>
             {
-                capabilities.canCreateTags.authorized && (
+                allowed.createTags.authorized && (
                     <span className="
                         flex items-center
                         [&_form]:flex
@@ -90,9 +90,9 @@ export default function EventTagsAdmin({
                                 <EventTag eventTag={tag} />
                             </SiteLink>
                             {
-                                capabilities.canUpdateTags.authorized || capabilities.canDestroyTags.authorized ? (
+                                allowed.updateTags.authorized || allowed.destroyTags.authorized ? (
                                     <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
-                                        {capabilities.canUpdateTags.authorized && <span
+                                        {allowed.updateTags.authorized && <span
                                             className="border-b-3 border-base-300"
                                         >
                                             <UpdateEventTagSubmitter
@@ -111,7 +111,7 @@ export default function EventTagsAdmin({
                                             </UpdateEventTagSubmitter>
                                         </span>
                                         }
-                                        {capabilities.canDestroyTags.authorized && <span>
+                                        {allowed.destroyTags.authorized && <span>
                                             <DestroyEventTagSubmitter
                                                 params={{ id: tag.id }}
                                                 closePopUpOnSuccess={`EventTagPopUp${tag.id}`}

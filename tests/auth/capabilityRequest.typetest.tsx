@@ -37,19 +37,19 @@ const capabilities = defineCapabilities(contract, {
 export const taken = serverPage({
     operation: () => ({ ownerId: 1 }),
     capabilities: (data, session) => ({
-        canUpdate: { capability: capabilities.update, authorizerData: { userId: data.ownerId } },
-        canUpdateOwn: {
+        update: { capability: capabilities.update, authorizerData: { userId: data.ownerId } },
+        updateOwn: {
             capability: capabilities.update,
             authorizerData: session.user ? { userId: session.user.id } : null,
         },
-        canReadAll: { capability: capabilities.readAll },
-        canDoTheOldWay: Require.user(),
+        readAll: { capability: capabilities.readAll },
+        doTheOldWay: Require.user(),
     }),
-    render: ({ capabilities: decided }) => [
-        decided.canUpdate.authorized,
-        decided.canUpdateOwn.authorized,
-        decided.canReadAll.authorized,
-        decided.canDoTheOldWay.authorized,
+    render: ({ allowed }) => [
+        allowed.update.authorized,
+        allowed.updateOwn.authorized,
+        allowed.readAll.authorized,
+        allowed.doTheOldWay.authorized,
     ],
 })
 
@@ -57,7 +57,7 @@ export const refusedWithoutData = serverPage({
     operation: () => null,
     // @ts-expect-error A capability whose rule needs data, given without it.
     capabilities: () => ({
-        canUpdate: { capability: capabilities.update },
+        update: { capability: capabilities.update },
     }),
     render: () => null,
 })
@@ -66,7 +66,7 @@ export const refusedWrongData = serverPage({
     operation: () => null,
     // @ts-expect-error Data of another shape than the rule needs.
     capabilities: () => ({
-        canUpdate: { capability: capabilities.update, authorizerData: { groupId: 1 } },
+        update: { capability: capabilities.update, authorizerData: { groupId: 1 } },
     }),
     render: () => null,
 })
@@ -75,7 +75,7 @@ export const refusedDataForNone = serverLayout({
     operation: () => null,
     // @ts-expect-error Data for a rule that needs none.
     capabilities: () => ({
-        canReadAll: { capability: capabilities.readAll, authorizerData: { userId: 1 } },
+        readAll: { capability: capabilities.readAll, authorizerData: { userId: 1 } },
     }),
     render: ({ children }) => children,
 })
@@ -84,7 +84,7 @@ export const refusedParams = serverPage({
     operation: () => null,
     // @ts-expect-error Params, which deciding the rule does not take.
     capabilities: () => ({
-        canUpdate: { capability: capabilities.update, params: { id: 1 }, authorizerData: { userId: 1 } },
+        update: { capability: capabilities.update, params: { id: 1 }, authorizerData: { userId: 1 } },
     }),
     render: () => null,
 })
@@ -93,7 +93,7 @@ export const refusedNullForNone = serverPage({
     operation: () => null,
     // @ts-expect-error The data said not to be there, for a rule that needs none.
     capabilities: () => ({
-        canReadAll: { capability: capabilities.readAll, authorizerData: null },
+        readAll: { capability: capabilities.readAll, authorizerData: null },
     }),
     render: () => null,
 })
@@ -102,15 +102,15 @@ export const refusedImplementationParams = serverPage({
     operation: () => null,
     // @ts-expect-error Implementation params, which deciding the rule does not take.
     capabilities: () => ({
-        canUpdate: { capability: capabilities.update, implementationParams: { id: 1 }, authorizerData: { userId: 1 } },
+        update: { capability: capabilities.update, implementationParams: { id: 1 }, authorizerData: { userId: 1 } },
     }),
     render: () => null,
 })
 
 export const ranInAList = runCapabilities(Session.empty(), {
-    canUpdate: { capability: capabilities.update, authorizerData: { userId: 1 } },
+    update: { capability: capabilities.update, authorizerData: { userId: 1 } },
     // @ts-expect-error The data the rule needs, left out, also where a component decides a list.
-    canUpdateAgain: { capability: capabilities.update },
+    updateAgain: { capability: capabilities.update },
 })
 
 const item = { name: 'Side', href: appHref('/side'), icon: faStar }

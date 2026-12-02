@@ -15,7 +15,7 @@ import {
 } from '@/services/careers/companies/users/auth/actions'
 import { configureAction } from '@/services/configureAction'
 import { useState } from 'react'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 import type { CompanyUserFiltered } from '@/services/careers/companies/users/types'
 
@@ -25,7 +25,7 @@ type PropTypes = {
      * Whether the viewer may send the password link and change the email, as the page worked it out.
      * Each of those forms is left out for one who may not.
      */
-    capabilities: CapabilitiesJsObject<'canSendPasswordLink' | 'canChangeEmail'>,
+    allowed: AllowedCapabilitiesJsObject<'sendPasswordLink' | 'changeEmail'>,
     /** The list of the company's users, which is where to go when this one is removed. */
     usersHref: AppHref,
     /** The company user viewing, if one is. This company user gives their password to change their email. */
@@ -33,7 +33,7 @@ type PropTypes = {
 }
 
 /** The forms for changing a company user. */
-export default function CompanyUserSettings({ companyUser, capabilities, usersHref, viewerId }: PropTypes) {
+export default function CompanyUserSettings({ companyUser, allowed, usersHref, viewerId }: PropTypes) {
     const params = { params: { id: companyUser.id } }
     const ownership = { companyId: companyUser.companyId, companyUserId: companyUser.id }
     const isSelf = viewerId === companyUser.id
@@ -53,7 +53,7 @@ export default function CompanyUserSettings({ companyUser, capabilities, usersHr
                 <UpdateCompanyUserField kind="string" name="firstname" label="Fornavn" />
                 <UpdateCompanyUserField kind="string" name="lastname" label="Etternavn" />
             </UpdateCompanyUserSubmitter>
-            {capabilities.canSendPasswordLink.authorized && companyUser.active && (
+            {allowed.sendPasswordLink.authorized && companyUser.active && (
                 <Form
                     title="Innlogging"
                     action={configureAction(sendCompanyUserPasswordLinkAction, params)}
@@ -67,7 +67,7 @@ export default function CompanyUserSettings({ companyUser, capabilities, usersHr
                     {sentTo && <p>Lenken er sendt til {sentTo}.</p>}
                 </Form>
             )}
-            {capabilities.canChangeEmail.authorized && (
+            {allowed.changeEmail.authorized && (
                 <Form
                     title="E-post"
                     action={configureAction(registerNewCompanyUserEmailAction, {

@@ -16,14 +16,14 @@ const { page, generateMetadata } = serverPage({
         return permissionOperations.readDefaultPermissions({})
     },
     capabilities: () => ({
-        canUpdateDefaultPermissions: { capability: permissionCapabilities.updateDefaultPermissions },
+        updateDefaultPermissions: { capability: permissionCapabilities.updateDefaultPermissions },
     }),
     metadata: () => ({ title: 'Standardtilganger' }),
-    render: ({ data: defaultPermissions, capabilities }) => (
+    render: ({ data: defaultPermissions, allowed }) => (
         <>
             <h1 className="text-base-content">Standardtilganger</h1>
             <i>Dette er tilganger alle har på nettsiden, uavhengig av innlogging og gruppetilhørighet.</i>
-            {capabilities.canUpdateDefaultPermissions.authorized &&
+            {allowed.updateDefaultPermissions.authorized &&
             <UpdateDefaultPermissionsSubmitter submitText="Lagre" defaultValues={{
                 permissions: defaultPermissions.filter(permission => allowedAsDefault.includes(permission)),
             }}>

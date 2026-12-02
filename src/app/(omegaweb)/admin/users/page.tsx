@@ -9,16 +9,16 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ session }: PageOperationArgs) => authorizeAdminPage('users', session),
     capabilities: () => ({
-        canCreateUser: userAuth.create,
-        canLinkFeideAccount: authAuth.adminLinkFeideAccount,
+        createUser: userAuth.create,
+        linkFeideAccount: authAuth.adminLinkFeideAccount,
     }),
-    render: ({ capabilities }) => (
+    render: ({ allowed }) => (
         <div className="
             w-full
             [&>*]:w-1/2
         ">
-            {capabilities.canCreateUser.authorized && <CreateUserForm />}
-            {capabilities.canLinkFeideAccount.authorized && <LinkFeideAccountForm />}
+            {allowed.createUser.authorized && <CreateUserForm />}
+            {allowed.linkFeideAccount.authorized && <LinkFeideAccountForm />}
         </div>
     ),
 })

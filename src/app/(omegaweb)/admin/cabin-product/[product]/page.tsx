@@ -23,12 +23,12 @@ const { page, generateMetadata } = serverPage({
         return { product, pricePeriods }
     },
     capabilities: () => ({
-        canCreatePrice: { capability: cabinProductCapabilities.createPrice },
+        createPrice: { capability: cabinProductCapabilities.createPrice },
     }),
     metadata: (data) => ({ title: data.product.name }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <PageWrapper
-            headerItem={capabilities.canCreatePrice.authorized &&
+            headerItem={allowed.createPrice.authorized &&
                 <AddHeaderItemPopUp popUpKey="AddCabinProductPrice">
                     <UpdateCabinProductPriceForm
                         productId={data.product.id}

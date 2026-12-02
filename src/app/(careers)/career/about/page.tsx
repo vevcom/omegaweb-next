@@ -25,8 +25,8 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 const { page, generateMetadata } = serverPage({
     operation: () => careersTeamOperations.readDepartments({}),
     capabilities: () => ({
-        canEditDepartmentParagraph: { capability: careersTeamCapabilities.updateDepartmentParagraph },
-        canEditSpecialCmsImage: {
+        editDepartmentParagraph: { capability: careersTeamCapabilities.updateDepartmentParagraph },
+        editSpecialCmsImage: {
             capability: careersFrontpageCapabilities.cmsImages.update,
             authorizerData: { linkedImageCollection: null },
         },
@@ -36,7 +36,7 @@ const { page, generateMetadata } = serverPage({
         description: 'Møt teamet bak Contactor NTNU, studentene som jobber med bedriftskontakt, '
             + 'rekruttering og karrierearrangementer.',
     }),
-    render: ({ data: departments, capabilities }) => (
+    render: ({ data: departments, allowed }) => (
         <div className="flex flex-col">
             <section className={`
                 ${bandClassName}
@@ -52,7 +52,7 @@ const { page, generateMetadata } = serverPage({
                             special="CAREER_ABOUT"
                             width={1600}
                             hideCredit
-                            capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
+                            allowed={{ edit: allowed.editSpecialCmsImage }}
                             readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
                         />
                     </CareersFrontpageImageSubmitter>
@@ -129,7 +129,7 @@ const { page, generateMetadata } = serverPage({
                                 editor={<TeamParagraphSubmitter>
                                     <ParagraphEditor cmsParagraph={department.paragraph} />
                                 </TeamParagraphSubmitter>}
-                                capabilities={{ canEdit: capabilities.canEditDepartmentParagraph }}
+                                allowed={{ edit: allowed.editDepartmentParagraph }}
                             />
                         </div>
                         <div className="

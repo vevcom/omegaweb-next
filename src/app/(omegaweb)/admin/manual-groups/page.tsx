@@ -27,12 +27,12 @@ const { page, generateMetadata } = serverPage({
     },
     // The columns are for one who may change the groups that still run.
     capabilities: () => ({
-        canCreateManualGroup: { capability: manualGroupCapabilities.create },
-        canUpdateManualGroup: { capability: manualGroupCapabilities.update, authorizerData: { pensioned: false } },
-        canDestroyManualGroup: { capability: manualGroupCapabilities.destroy, authorizerData: { pensioned: false } },
+        createManualGroup: { capability: manualGroupCapabilities.create },
+        updateManualGroup: { capability: manualGroupCapabilities.update, authorizerData: { pensioned: false } },
+        destroyManualGroup: { capability: manualGroupCapabilities.destroy, authorizerData: { pensioned: false } },
     }),
     metadata: () => ({ title: 'Andre grupper' }),
-    render: ({ data, capabilities, session }) => {
+    render: ({ data, allowed, session }) => {
         const membersOfGroup = (groupId: number) =>
             data.expandedGroups.find(group => group.id === groupId)?.members ?? 0
         const orderOfGroup = (groupId: number) =>
@@ -40,7 +40,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={capabilities.canCreateManualGroup.authorized && (
+                headerItem={allowed.createManualGroup.authorized && (
                     <AddHeaderItemPopUp popUpKey="create manual group">
                         <ManualGroupForm />
                     </AddHeaderItemPopUp>
@@ -54,13 +54,13 @@ const { page, generateMetadata } = serverPage({
                 <table className="ohma-table">
                     <thead>
                         <tr>
-                            {capabilities.canUpdateManualGroup.authorized && <th>Rediger</th>}
+                            {allowed.updateManualGroup.authorized && <th>Rediger</th>}
                             <th>Navn</th>
                             <th>Kortnavn</th>
                             <th>Orden</th>
                             <th>Aktive medlemmer</th>
                             <th>Status</th>
-                            {capabilities.canDestroyManualGroup.authorized && <th></th>}
+                            {allowed.destroyManualGroup.authorized && <th></th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -69,14 +69,14 @@ const { page, generateMetadata } = serverPage({
                             .sort((one, two) => Number(one.group.pensioned) - Number(two.group.pensioned))
                             .map(manualGroup => (
                                 <tr key={manualGroup.id}>
-                                    {capabilities.canUpdateManualGroup.authorized && (
+                                    {allowed.updateManualGroup.authorized && (
                                         <td className="text-center">
                                             {runCapabilities(session, {
-                                                canUpdate: {
+                                                update: {
                                                     capability: manualGroupCapabilities.update,
                                                     authorizerData: { pensioned: manualGroup.group.pensioned },
                                                 },
-                                            }).canUpdate.authorized && (
+                                            }).update.authorized && (
                                                 <PopUp
                                                     showButtonContent={<FontAwesomeIcon icon={faPencil} />}
                                                     showButtonClass="w-[30px] h-[30px] border-none bg-transparent"
@@ -96,7 +96,7 @@ const { page, generateMetadata } = serverPage({
                                     <td>{orderOfGroup(manualGroup.groupId)}</td>
                                     <td>{membersOfGroup(manualGroup.groupId)}</td>
                                     <td>{manualGroup.group.pensioned ? 'Pensjonert' : 'Aktiv'}</td>
-                                    {capabilities.canDestroyManualGroup.authorized && (
+                                    {allowed.destroyManualGroup.authorized && (
                                         <td className="flex gap-2 items-center">
                                             <DestroyManualGroup
                                                 id={manualGroup.id}

@@ -45,7 +45,7 @@ export default async function LoggedInLandingPage() {
     const MAX_NUMBER_OF_ELEMENTS = 3
 
     const {
-        promo, news, jobAds, events, ombuls, omegaquotes, capabilities,
+        promo, news, jobAds, events, ombuls, omegaquotes, allowed,
     } = await withPageSession(async (session) => {
         const [newsRead, jobAdsRead, eventsRead, promoRead] = await Promise.all([
             newsOperations.readCurrent({}),
@@ -56,15 +56,15 @@ export default async function LoggedInLandingPage() {
 
         // Ombul and omegaquotes are membership permissions rather than default ones, so a logged
         // in user without them gets the islands left out entirely instead of an error page.
-        const sessionCapabilities = runCapabilities(session, {
-            canReadOmbul: { capability: ombulCapabilities.readAll },
-            canReadOmegaquotes: { capability: omegaquoteCapabilities.readPage },
+        const sessionAllowed = runCapabilities(session, {
+            readOmbul: { capability: ombulCapabilities.readAll },
+            readOmegaquotes: { capability: omegaquoteCapabilities.readPage },
         })
-        const ombulsRead = sessionCapabilities.canReadOmbul.authorized
+        const ombulsRead = sessionAllowed.readOmbul.authorized
             ? (await ombulOperations.readAll({})).slice(0, MAX_NUMBER_OF_ELEMENTS)
             : []
 
-        const omegaquotesRead = sessionCapabilities.canReadOmegaquotes.authorized
+        const omegaquotesRead = sessionAllowed.readOmegaquotes.authorized
             ? await omegaquoteOperations.readPage({
                 params: {
                     paging: {
@@ -86,7 +86,7 @@ export default async function LoggedInLandingPage() {
             events: eventsRead.slice(0, MAX_NUMBER_OF_ELEMENTS),
             ombuls: ombulsRead,
             omegaquotes: omegaquotesRead,
-            capabilities: sessionCapabilities,
+            allowed: sessionAllowed,
         }
     })
 
@@ -148,7 +148,7 @@ export default async function LoggedInLandingPage() {
                                 <JobAd key={key} jobAd={jobAd} config={omegaJobAdPages} />
                             ))}
                         </LoggedInSection>
-                        {capabilities.canReadOmbul.authorized && (
+                        {allowed.readOmbul.authorized && (
                             <LoggedInSection
                                 title="Ombul"
                                 link={appHref('/ombul')}
@@ -161,7 +161,7 @@ export default async function LoggedInLandingPage() {
                                 ))}
                             </LoggedInSection>
                         )}
-                        {capabilities.canReadOmegaquotes.authorized && (
+                        {allowed.readOmegaquotes.authorized && (
                             <LoggedInSection
                                 title="Omegaquotes"
                                 link={omegaLinks.omegaquotes()}

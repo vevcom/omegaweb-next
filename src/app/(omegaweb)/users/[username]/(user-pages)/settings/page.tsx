@@ -43,25 +43,25 @@ const { page, generateMetadata } = serverPage({
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
     },
     capabilities: ({ profile }) => ({
-        canUpdateProfile: userAuth.updateProfile.data({
+        updateProfile: userAuth.updateProfile.data({
             userField: { username: profile.user.username }
         }),
-        canUpdateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
-        canRegisterNewEmail: userAuth.registerNewEmail.data({ userId: profile.user.id }),
-        canUpdateImage: userAuth.updateProfileImage.data({
+        updateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
+        registerNewEmail: userAuth.registerNewEmail.data({ userId: profile.user.id }),
+        updateImage: userAuth.updateProfileImage.data({
             userField: { username: profile.user.username }
         }),
-        canUpdateUser: userAuth.update,
-        canChangeClass: classAuth.changeClassOfUser,
-        canManageStudyProgrammes: studyProgrammeAuth.update,
-        canArchive: userAuth.archive.data({ userId: profile.user.id }),
+        updateUser: userAuth.update,
+        changeClass: classAuth.changeClassOfUser,
+        manageStudyProgrammes: studyProgrammeAuth.update,
+        archive: userAuth.archive.data({ userId: profile.user.id }),
     }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const { profile, studyProgrammes, privateUser, ownAccount } = data
 
         return (
             <div className="flex flex-col gap-2">
-                {capabilities.canUpdateImage.authorized && (
+                {allowed.updateImage.authorized && (
                     <UserProfileSettingsCard>
                         <h2>Profilbilde</h2>
                         <div className="flex flex-wrap items-start gap-[1em]">
@@ -80,7 +80,7 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     </UserProfileSettingsCard>
                 )}
-                {capabilities.canUpdateBio.authorized && (
+                {allowed.updateBio.authorized && (
                     <UserProfileSettingsCard>
                         <h2>Bio</h2>
                         <CmsParagraphEditorForm
@@ -92,22 +92,22 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                {privateUser && capabilities.canUpdateProfile.authorized && (
+                {privateUser && allowed.updateProfile.authorized && (
                     <UserProfileSettingsCard>
                         <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
                     </UserProfileSettingsCard>
                 )}
-                {privateUser && capabilities.canRegisterNewEmail.authorized && (
+                {privateUser && allowed.registerNewEmail.authorized && (
                     <UserProfileSettingsCard>
                         <ChangeEmailForm user={privateUser} />
                     </UserProfileSettingsCard>
                 )}
-                {capabilities.canUpdateUser.authorized && (
+                {allowed.updateUser.authorized && (
                     <UserProfileSettingsCard>
                         <AdminUserSettingsForm user={profile.user} />
                     </UserProfileSettingsCard>
                 )}
-                {capabilities.canChangeClass.authorized && (
+                {allowed.changeClass.authorized && (
                     <UserProfileSettingsCard>
                         <ChangeClassForm
                             userId={profile.user.id}
@@ -115,7 +115,7 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                {capabilities.canManageStudyProgrammes.authorized && (
+                {allowed.manageStudyProgrammes.authorized && (
                     <UserProfileSettingsCard>
                         <ManageUserStudyProgrammes
                             userId={profile.user.id}
@@ -127,7 +127,7 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                {capabilities.canArchive.authorized && (
+                {allowed.archive.authorized && (
                     <UserProfileSettingsCard>
                         <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
                     </UserProfileSettingsCard>

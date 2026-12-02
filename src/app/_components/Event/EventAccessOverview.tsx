@@ -9,7 +9,7 @@ import { creatorHoldsDraft, eventAuth, visibilitiesShowingEvent } from '@/servic
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { canRegisterSelf } from '@/services/events/registration/auth'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { VariantSetup } from '@/services/events/setupDraft'
 import type { EventAccess } from '@/services/events/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -65,7 +65,7 @@ export function EventQuotaVisibilities({ variants }: { variants: VariantSetup[] 
     </>
 }
 
-type AccessCapabilities = Capabilities<'canSee' | 'canRegister' | 'canAdminister'>
+type AllowedAccess = AllowedCapabilities<'see' | 'register' | 'administer'>
 
 /** `whenLoggedIn` is for what a visitor who is not logged in is sent to the login for. */
 function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAny, whenLoggedIn?: boolean }) {
@@ -83,18 +83,18 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {
     const declared = {
-        canSee: eventAuth.read.data(access),
-        canRegister: canRegisterSelf.data(access),
-        canAdminister: { capability: eventCapabilities.saveSetup, authorizerData: access },
+        see: eventAuth.read.data(access),
+        register: canRegisterSelf.data(access),
+        administer: { capability: eventCapabilities.saveSetup, authorizerData: access },
     }
-    const rows: { who: string, capabilities: AccessCapabilities }[] = [
-        { who: 'Ikke innlogget', capabilities: runCapabilities(Session.empty(), declared) },
+    const rows: { who: string, allowed: AllowedAccess }[] = [
+        { who: 'Ikke innlogget', allowed: runCapabilities(Session.empty(), declared) },
         {
             who: 'Deg',
-            capabilities: {
-                canSee: useAuthorizer({ authorizer: declared.canSee }),
-                canRegister: useAuthorizer({ authorizer: declared.canRegister }),
-                canAdminister: useAuthorizer(declared.canAdminister),
+            allowed: {
+                see: useAuthorizer({ authorizer: declared.see }),
+                register: useAuthorizer({ authorizer: declared.register }),
+                administer: useAuthorizer(declared.administer),
             },
         },
     ]
@@ -111,14 +111,14 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
                 </tr>
             </thead>
             <tbody>
-                {rows.map(({ who, capabilities }) => <tr key={who} className="border-t border-base-300">
+                {rows.map(({ who, allowed }) => <tr key={who} className="border-t border-base-300">
                     <th scope="row" className="px-2 py-1 font-medium">{who}</th>
-                    <Answer capability={capabilities.canSee} />
+                    <Answer capability={allowed.see} />
                     {takesRegistration && <Answer
-                        capability={capabilities.canRegister}
-                        whenLoggedIn={capabilities.canSee.authorized}
+                        capability={allowed.register}
+                        whenLoggedIn={allowed.see.authorized}
                     />}
-                    <Answer capability={capabilities.canAdminister} />
+                    <Answer capability={allowed.administer} />
                 </tr>)}
             </tbody>
         </table>

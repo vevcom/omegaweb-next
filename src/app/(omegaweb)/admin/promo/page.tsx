@@ -20,14 +20,14 @@ const { page, generateMetadata } = serverPage({
         return { promos, licenses }
     },
     capabilities: () => ({
-        canCreatePromo: { capability: promoCapabilities.create },
+        createPromo: { capability: promoCapabilities.create },
     }),
     metadata: () => ({ title: 'Administrer promo' }),
-    render: ({ data: { promos, licenses }, capabilities }) => {
+    render: ({ data: { promos, licenses }, allowed }) => {
         const now = new Date()
 
         return (
-            <PageWrapper headerItem={capabilities.canCreatePromo.authorized &&
+            <PageWrapper headerItem={allowed.createPromo.authorized &&
                 <AddHeaderItemPopUp popUpKey="CreatePromo">
                     <CreatePromoSubmitter
                         title="Opprett ny promo"

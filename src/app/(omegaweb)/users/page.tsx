@@ -15,10 +15,10 @@ const { page, generateMetadata } = serverPage({
         search: QueryParams.search.decode(searchParams) ?? '',
     }),
     capabilities: () => ({
-        canCreate: userAuth.create,
+        create: userAuth.create,
     }),
     metadata: () => ({ title: 'Brukere' }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <UserListFiltersProvider>
             <PageWrapper fillHeight search={{ value: data.search, label: 'Søk etter navn' }} headerItem={
                 <div className="
@@ -26,7 +26,7 @@ const { page, generateMetadata } = serverPage({
                     max-mobile:justify-between
                 ">
                     <UserListFiltersToggle />
-                    {capabilities.canCreate.authorized && (
+                    {allowed.create.authorized && (
                         <AddHeaderItemPopUp popUpKey="createUser">
                             <CreateUserForm className="min-w-[30vw] flex flex-col items-center justify-center" />
                         </AddHeaderItemPopUp>

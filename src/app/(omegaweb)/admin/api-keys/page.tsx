@@ -21,11 +21,11 @@ const { page, generateMetadata } = serverPage({
         return apiKeyOperations.readMany({})
     },
     capabilities: () => ({
-        canCreateApiKey: { capability: apiKeyCapabilities.create },
+        createApiKey: { capability: apiKeyCapabilities.create },
     }),
     metadata: () => ({ title: 'API-nøkler' }),
-    render: ({ data: apiKeys, capabilities }) => (
-        <PageWrapper headerItem={capabilities.canCreateApiKey.authorized &&
+    render: ({ data: apiKeys, allowed }) => (
+        <PageWrapper headerItem={allowed.createApiKey.authorized &&
             <AddHeaderItemPopUp popUpKey={popUpKey}>
                 <CreateApiKeyForm popUpKey={popUpKey} />
             </AddHeaderItemPopUp>

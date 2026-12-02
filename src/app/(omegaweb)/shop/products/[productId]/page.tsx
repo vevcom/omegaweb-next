@@ -18,11 +18,11 @@ const { page, generateMetadata } = serverPage({
         productOperations.read({ params: { productId: Number(params.productId) } }),
     capabilities: () => ({
         // The catalogue is SHOP_ADMIN's, which bypasses the shop level the rule otherwise takes.
-        canUpdateProduct: productAuth.update.data({ visibility: EMPTY_VISIBILITY }),
-        canEditImage: productAuth.updateCmsImage.data({ visibility: EMPTY_VISIBILITY }),
+        updateProduct: productAuth.update.data({ visibility: EMPTY_VISIBILITY }),
+        editImage: productAuth.updateCmsImage.data({ visibility: EMPTY_VISIBILITY }),
     }),
     metadata: (product) => ({ title: product.name }),
-    render: ({ data: product, capabilities }) => (
+    render: ({ data: product, allowed }) => (
         <PageWrapper>
             <div className="mb-6 flex flex-wrap items-start gap-6">
                 <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-base-300">
@@ -32,7 +32,7 @@ const { page, generateMetadata } = serverPage({
                             updateProductCmsImageAction,
                             { implementationParams: { productId: product.id } },
                         )}
-                        capabilities={{ canEdit: capabilities.canEditImage }}
+                        allowed={{ edit: allowed.editImage }}
                         width={400}
                         alt={product.name}
                         className="
@@ -44,7 +44,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
                 <div className="min-w-[260px] flex-1">
                     {product.description && <p className="mt-0 text-m text-base-content/80">{product.description}</p>}
-                    {capabilities.canUpdateProduct.authorized && <ProductForm product={product} />}
+                    {allowed.updateProduct.authorized && <ProductForm product={product} />}
                 </div>
             </div>
 

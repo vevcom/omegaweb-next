@@ -41,7 +41,7 @@ import { eventNotificationCapabilities } from '@/capabilities/events/notificatio
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Require } from '@/auth/authorizer/Require'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { notFound } from 'next/navigation'
@@ -185,42 +185,42 @@ export function eventPage(config: EventPagesConfig) {
             }
         },
         capabilities: (data, session) => ({
-            canEditCmsCoverImage: eventAuth.updateCmsCoverImage.data(data.access),
-            canEditCmsParagraph: eventAuth.updateParagraphContent.data(data.access),
-            canDestroy: eventAuth.destroy.data(data.access),
-            canUpdate: eventAuth.update.data(data.access),
-            canSetPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
-            canConnectToLedgerAccount: eventAuth.connectToLedgerAccount.data({
+            editCmsCoverImage: eventAuth.updateCmsCoverImage.data(data.access),
+            editCmsParagraph: eventAuth.updateParagraphContent.data(data.access),
+            destroy: eventAuth.destroy.data(data.access),
+            update: eventAuth.update.data(data.access),
+            setPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
+            connectToLedgerAccount: eventAuth.connectToLedgerAccount.data({
                 ...data.access,
                 accounts: data.ledgerAccounts.map(account => account.ownership),
             }),
-            canCreateNotification: {
+            createNotification: {
                 capability: eventNotificationCapabilities.createNotification,
                 authorizerData: data.access,
             },
-            canReadRegistrations: eventRegistrationAuth.readPage.data(data.access),
-            canReadRegistrationsDetailed: eventRegistrationAuth.readPageDetailed.data(data.access),
-            canRegisterAsAdmin: eventRegistrationAuth.createAsAdmin.data(data.access),
-            canUnregisterAsAdmin: eventRegistrationAuth.destroyAsAdmin.data(data.access),
-            canRegisterGuest: eventRegistrationAuth.createGuest.data(data.access),
-            canTakeAttendance: session.user ? eventRegistrationAuth.registerAttendance.data({
+            readRegistrations: eventRegistrationAuth.readPage.data(data.access),
+            readRegistrationsDetailed: eventRegistrationAuth.readPageDetailed.data(data.access),
+            registerAsAdmin: eventRegistrationAuth.createAsAdmin.data(data.access),
+            unregisterAsAdmin: eventRegistrationAuth.destroyAsAdmin.data(data.access),
+            registerGuest: eventRegistrationAuth.createGuest.data(data.access),
+            takeAttendance: session.user ? eventRegistrationAuth.registerAttendance.data({
                 ...data.access,
                 userId: session.user.id,
             }) : Require.user(),
-            canGiveDots: session.user ? eventRegistrationAuth.createDot.data({
+            giveDots: session.user ? eventRegistrationAuth.createDot.data({
                 ...data.access,
                 userId: session.user.id,
             }) : Require.user(),
-            canRegister: canRegisterSelf.data(data.access),
-            canPay: session.user
+            register: canRegisterSelf.data(data.access),
+            pay: session.user
                 ? eventRegistrationAuth.createPayment.data({ userId: session.user.id, callerId: session.user.id })
                 : Require.user(),
         }),
         metadata: (data) => ({ title: data.event.name }),
-        render: ({ data, capabilities, session }) => {
+        render: ({ data, allowed, session }) => {
             const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data
-            const attendanceTakerId = capabilities.canTakeAttendance.authorized && session.user ? session.user.id : null
-            const dotGiverId = capabilities.canGiveDots.authorized && session.user ? session.user.id : null
+            const attendanceTakerId = allowed.takeAttendance.authorized && session.user ? session.user.id : null
+            const dotGiverId = allowed.giveDots.authorized && session.user ? session.user.id : null
             const severalVariants = event.variants.length > 1
 
             return (
@@ -238,7 +238,7 @@ export function eventPage(config: EventPagesConfig) {
                         bg-base-100 rounded-round overflow-hidden
                     `}>
                         <CmsImage
-                            capabilities={{ canEdit: capabilities.canEditCmsCoverImage }}
+                            allowed={{ edit: allowed.editCmsCoverImage }}
                             cmsImage={event.coverImage}
                             width={900}
                             sizes="100vw"
@@ -257,7 +257,7 @@ export function eventPage(config: EventPagesConfig) {
                             <ShowAndEditName
                                 event={event}
                                 config={config}
-                                capabilities={{ canUpdate: capabilities.canUpdate.toJsObject() }}
+                                allowed={{ update: allowed.update.toJsObject() }}
                             />
                             <ul className="
                                 list-none flex flex-wrap gap-x-[1em] gap-y-0
@@ -281,9 +281,9 @@ export function eventPage(config: EventPagesConfig) {
                             ${styles.overlay}
                             absolute top-2 right-2 z-1 flex flex-wrap justify-end gap-2
                         `}>
-                            {(capabilities.canUpdate.authorized || capabilities.canDestroy.authorized
-                                || capabilities.canRegisterAsAdmin.authorized || capabilities.canRegisterGuest.authorized
-                                || capabilities.canCreateNotification.authorized
+                            {(allowed.update.authorized || allowed.destroy.authorized
+                                || allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
+                                || allowed.createNotification.authorized
                             ) && (
                                 <AdminHeaderItemPopUp popUpKey="EventAdmin">
                                     <EventAdmin
@@ -295,22 +295,22 @@ export function eventPage(config: EventPagesConfig) {
                                         eventTags={tags}
                                         committees={committees}
                                         ledgerAccounts={
-                                            capabilities.canConnectToLedgerAccount.authorized ? ledgerAccounts : []
+                                            allowed.connectToLedgerAccount.authorized ? ledgerAccounts : []
                                         }
                                         statistics={data.statistics}
                                         seatingBoard={data.seatingBoard}
-                                        capabilities={capabilitiesToJsObject({
-                                            canUpdate: capabilities.canUpdate,
-                                            canSetPublished: capabilities.canSetPublished,
-                                            canDestroy: capabilities.canDestroy,
-                                            canRegisterAsAdmin: capabilities.canRegisterAsAdmin,
-                                            canRegisterGuest: capabilities.canRegisterGuest,
-                                            canCreateNotification: capabilities.canCreateNotification,
+                                        allowed={allowedToJsObject({
+                                            update: allowed.update,
+                                            setPublished: allowed.setPublished,
+                                            destroy: allowed.destroy,
+                                            registerAsAdmin: allowed.registerAsAdmin,
+                                            registerGuest: allowed.registerGuest,
+                                            createNotification: allowed.createNotification,
                                         })}
                                     />
                                 </AdminHeaderItemPopUp>
                             )}
-                            {event.takesRegistration && capabilities.canTakeAttendance.authorized && (
+                            {event.takesRegistration && allowed.takeAttendance.authorized && (
                                 <HeaderItemLink
                                     href={links.attendance(event)}
                                     label="Registrer oppmøte"
@@ -382,10 +382,10 @@ export function eventPage(config: EventPagesConfig) {
                                         registration={view.registration}
                                         dotPunishment={dotPunishment}
                                         eligibility={view.eligibility}
-                                        capabilities={{
-                                            canRegister: capabilities.canRegister.toJsObject(),
-                                            canRegisterAsAdmin: capabilities.canRegisterAsAdmin.toJsObject(),
-                                            canUnregisterAsAdmin: capabilities.canUnregisterAsAdmin.toJsObject(),
+                                        allowed={{
+                                            register: allowed.register.toJsObject(),
+                                            registerAsAdmin: allowed.registerAsAdmin.toJsObject(),
+                                            unregisterAsAdmin: allowed.unregisterAsAdmin.toJsObject(),
                                         }}
                                     />}
                                     {view.variant.takesPayment && (
@@ -397,7 +397,7 @@ export function eventPage(config: EventPagesConfig) {
                                             userId={session.user?.id ?? null}
                                             availableBalance={data.eventPaymentBalance}
                                             customerSessionClientSecret={data.eventPaymentCustomerSessionSecret}
-                                            capabilities={{ canPay: capabilities.canPay }}
+                                            allowed={{ pay: allowed.pay }}
                                         />
                                     )}
                                 </EventSection>
@@ -422,7 +422,7 @@ export function eventPage(config: EventPagesConfig) {
                         </aside>
                         <main className="min-w-0 p-4 bg-base-100 rounded-round">
                             <CmsParagraph
-                                capabilities={{ canEdit: capabilities.canEditCmsParagraph }}
+                                allowed={{ edit: allowed.editCmsParagraph }}
                                 cmsParagraph={event.paragraph}
                                 updateCmsParagraphAction={
                                     configureAction(
@@ -438,14 +438,14 @@ export function eventPage(config: EventPagesConfig) {
                         </main>
                     </div>
 
-                    {event.takesRegistration && capabilities.canReadRegistrations.authorized && (
+                    {event.takesRegistration && allowed.readRegistrations.authorized && (
                         <div className="
                             flex-[0_0_100%] bg-base-100 p-2 rounded-round
                             [&>h4]:text-xl [&>h4]:font-bold
                         ">
                             <RegistrationsList
                                 event={event}
-                                canReadDetailed={capabilities.canReadRegistrationsDetailed.authorized}
+                                canReadDetailed={allowed.readRegistrationsDetailed.authorized}
                                 attendanceTakerId={attendanceTakerId}
                                 dotGiverId={dotGiverId}
                                 notAttended={data.notAttended}

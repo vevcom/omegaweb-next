@@ -4,7 +4,7 @@ import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { revueAuth } from '@/services/revue/auth'
 import { revueOperations } from '@/services/revue/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
@@ -27,11 +27,11 @@ const { page, generateMetadata } = serverPage({
         return { revue, groupsInRevue, groups }
     },
     capabilities: () => ({
-        canUpdate: revueAuth.update,
-        canDestroy: revueAuth.destroy,
+        update: revueAuth.update,
+        destroy: revueAuth.destroy,
     }),
     metadata: ({ revue }) => ({ title: `Administrer ${revue.name}` }),
-    render: ({ data: { revue, groupsInRevue, groups }, capabilities }) => (
+    render: ({ data: { revue, groupsInRevue, groups }, allowed }) => (
         <div className="flex flex-col gap-6">
             <header className="flex flex-col gap-2">
                 <h1 className="m-0">{revue.name}</h1>
@@ -66,7 +66,7 @@ const { page, generateMetadata } = serverPage({
                         themeSecondary: revue.themeSecondary,
                         themeAccent: revue.themeAccent,
                     }}
-                    capabilities={capabilitiesToJsObject(capabilities)}
+                    allowed={allowedToJsObject(allowed)}
                 />
             </section>
         </div>

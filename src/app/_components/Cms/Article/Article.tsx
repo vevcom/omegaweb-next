@@ -4,11 +4,11 @@ import ArticleName from './ArticleName'
 import CoverImageEditor from './CoverImageEditor'
 import EmptyArticle from './EmptyArticle'
 import CmsImage from '@/cms/CmsImage/CmsImage'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import ArticleSection from '@/cms/ArticleSection/ArticleSection'
 import type { ReactNode } from 'react'
 import type { ExpandedArticle } from '@/cms/articles/types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 export type PropTypes = {
     article: ExpandedArticle,
@@ -22,7 +22,7 @@ export type PropTypes = {
     articleClassName?: string
     /** Shows "Denne artikkelen er tom" in edit mode only, to the one who may fill the article. */
     emptyTextOnlyInEditMode?: boolean
-    capabilities: Capabilities<'canEdit'>
+    allowed: AllowedCapabilities<'edit'>
 }
 
 export default function Article({
@@ -35,9 +35,9 @@ export default function Article({
     sideBarClassName,
     articleClassName,
     emptyTextOnlyInEditMode = false,
-    capabilities,
+    allowed,
 }: PropTypes) {
-    const clientCapabilities = capabilitiesToJsObject(capabilities)
+    const clientAllowed = allowedToJsObject(allowed)
 
     return (
         <span className="
@@ -66,11 +66,11 @@ export default function Article({
                             width={500}
                             sizes="100vw"
                             cmsImage={article.coverImage}
-                            capabilities={capabilities}
+                            allowed={allowed}
                         />
                     </CoverImageEditor>
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
-                    <ArticleName article={article} capabilities={clientCapabilities} />
+                    <ArticleName article={article} allowed={clientAllowed} />
                 </span>
             )}
             <article
@@ -90,16 +90,16 @@ export default function Article({
             >
                 {
                     article.articleSections.length === 0 &&
-                        <EmptyArticle onlyInEditMode={emptyTextOnlyInEditMode} capabilities={clientCapabilities} />
+                        <EmptyArticle onlyInEditMode={emptyTextOnlyInEditMode} allowed={clientAllowed} />
                 }
                 <ReorderableSections
                     articleId={article.id}
-                    capabilities={clientCapabilities}
+                    allowed={clientAllowed}
                     sections={article.articleSections.toSorted((a, b) => a.order - b.order).map(section => ({
                         id: section.id,
                         node: <ArticleSection
                             articleSection={section}
-                            capabilities={capabilities}
+                            allowed={allowed}
                         />,
                     }))}
                 />

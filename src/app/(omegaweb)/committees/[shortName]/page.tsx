@@ -31,16 +31,16 @@ const { page, generateMetadata } = serverPage({
         return { committee, paragraph, members }
     },
     capabilities: (data) => ({
-        canEditCommitteeParagraph: committeeAuth.updateParagraphContent.data({
+        editCommitteeParagraph: committeeAuth.updateParagraphContent.data({
             groupId: data.committee.groupId,
             pensioned: data.committee.group.pensioned,
         }),
     }),
     metadata: (data) => ({ title: data.committee.name }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <div>
             <CmsParagraph
-                capabilities={{ canEdit: capabilities.canEditCommitteeParagraph }}
+                allowed={{ edit: allowed.editCommitteeParagraph }}
                 cmsParagraph={data.paragraph}
                 updateCmsParagraphAction={configureAction(
                     updateCommitteeParagraphAction,
