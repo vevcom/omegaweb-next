@@ -1,6 +1,6 @@
 import { articleCategoryDataFieldSchemas, articleCategoryParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { articleContract } from '@/services/cms/articles/contract'
+import { articleByIdContract, articleContract } from '@/services/cms/articles/contract'
 import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
@@ -43,10 +43,10 @@ export const articleCategoryContract = defineContract('articleCategories', {
         params: categoryId,
         authorizer: adminLevel,
     },
-    removeArticleFromCategory: {
-        params: articleCategoryParamsFieldSchemas.pick({ articleCategoryId: true, articleId: true }),
+    removeArticleFromCategory: articleByIdContract.destroy.implement({
+        implementationParams: articleCategoryId,
         authorizer: adminLevel,
-    },
+    }),
     readAll: {
         authorizer: Require.doubleLevelFilter({ level: 'REGULAR', bypassPermission: 'ARTICLE_CATEGORY_ADMIN' }),
     },
@@ -54,10 +54,10 @@ export const articleCategoryContract = defineContract('articleCategories', {
         params: articleCategoryParamsFieldSchemas.pick({ name: true }),
         authorizer: regularLevel,
     },
-    readArticleInCategory: {
-        params: articleCategoryParamsFieldSchemas.pick({ articleCategoryName: true, articleId: true }),
+    readArticleInCategory: articleByIdContract.read.implement({
+        implementationParams: articleCategoryParamsFieldSchemas.pick({ articleCategoryName: true }),
         authorizer: regularLevel,
-    },
+    }),
     visibility: doubleLevelVisibilityContract.implement({
         implementationParams: categoryId,
         authorizers: {

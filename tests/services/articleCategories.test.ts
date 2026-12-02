@@ -169,7 +169,8 @@ describe('reading', () => {
         })).resolves.toMatchObject({ id: category.id })
 
         await expect(articleCategoryOperations.readArticleInCategory({
-            params: { articleCategoryName: category.name, articleId: article.id },
+            implementationParams: { articleCategoryName: category.name },
+            params: { articleId: article.id },
             session: Session.empty(),
         })).resolves.toMatchObject({ id: article.id })
     })
@@ -189,12 +190,14 @@ describe('reading', () => {
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         await expect(articleCategoryOperations.readArticleInCategory({
-            params: { articleCategoryName: category.name, articleId: article.id },
+            implementationParams: { articleCategoryName: category.name },
+            params: { articleId: article.id },
             session: sessionInGroups(groupTwo),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         await expect(articleCategoryOperations.readArticleInCategory({
-            params: { articleCategoryName: category.name, articleId: article.id },
+            implementationParams: { articleCategoryName: category.name },
+            params: { articleId: article.id },
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
@@ -205,7 +208,8 @@ describe('reading', () => {
         const article = await addArticle(other.id)
 
         await expect(articleCategoryOperations.readArticleInCategory({
-            params: { articleCategoryName: category.name, articleId: article.id },
+            implementationParams: { articleCategoryName: category.name },
+            params: { articleId: article.id },
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('DISSALLOWED'))
     })
@@ -294,7 +298,8 @@ describe('changing a category and its articles', () => {
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         await expect(articleCategoryOperations.removeArticleFromCategory({
-            params: { articleCategoryId: category.id, articleId: article.id },
+            implementationParams: { articleCategoryId: category.id },
+            params: { articleId: article.id },
             session,
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
@@ -360,7 +365,8 @@ describe('changing a category and its articles', () => {
         })).rejects.toThrow(Smorekopp)
 
         await expect(articleCategoryOperations.removeArticleFromCategory({
-            params: { articleCategoryId: administrated.id, articleId: article.id },
+            implementationParams: { articleCategoryId: administrated.id },
+            params: { articleId: article.id },
             session: sessionInGroups(groupOne),
         })).rejects.toThrow(new Smorekopp('DISSALLOWED'))
 
