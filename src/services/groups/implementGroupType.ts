@@ -3,20 +3,10 @@ import { groupOperations } from './operations'
 import { isGroupOfType, isGroupPensioned } from './groupChecks'
 import { groupStraightAwayMigrationContract, groupTypeContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
-import type { groupMembersOrderContract, groupMigrationContract } from './contract'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
+import type { groupMemberManagementContract, groupMembersOrderContract, groupMigrationContract } from './contract'
 import type { AuthorizerDataConfig, PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { AnySubContractEntry, ImplementedEntry, Rule } from '@/services/serviceContract'
 import type { GroupType } from '@/prisma-generated-pn-types'
-import type { Awaitable } from '@/lib/awaitable'
-
-/**
- * An authorizer for an operation that addresses one particular group. The group type's own auth
- * decides what it needs the groupId for - typically binding `RequirePermissionOrGroupAdmin` so that
- * the group's own admins are allowed through - and a type that can be pensioned refuses a pensioned
- * group with `groupNotPensioned`.
- */
-export type GroupAuthorizerOfGroup = (args: { groupId: number, pensioned: boolean }) => Awaitable<Authorizer>
 
 /**
  * The ownership check shared by every common operation addressing a single group: the group must be
@@ -94,40 +84,73 @@ export function implementGroupType<
 }
 
 /**
- * Opt-in member management for the group types that let members simply be added and removed
- * (committees, interest groups, manual groups, study programmes and revue sub groups). Types whose
- * membership is decided elsewhere - a class through the class change/bump system, an omega membership
- * group through admission - must not implement this.
+ * The member management of a group type whose members are simply added and removed by hand
+ * (committees, interest groups, manual groups, study programmes and revue sub groups), from the type's
+ * implementation of `groupMemberManagementContract`. A type whose membership is decided elsewhere - a
+ * class through the class change and bump, an omega membership group through admission - does not
+ * implement it.
  */
-export function implementSimpleAddRemoveMembersOperation({ type, auth }: {
-    type: GroupType,
-    auth: {
-        addMembers: GroupAuthorizerOfGroup,
-        removeMembers: GroupAuthorizerOfGroup,
-        setMemberAdmin: GroupAuthorizerOfGroup,
-        setMemberTitle: GroupAuthorizerOfGroup,
-        destroyMembership: GroupAuthorizerOfGroup,
+export function implementMemberManagement<
+    AddMembersRule extends Rule,
+    RemoveMembersRule extends Rule,
+    SetMemberAdminRule extends Rule,
+    SetMemberTitleRule extends Rule,
+    DestroyMembershipRule extends Rule,
+    AddMembersMark,
+    RemoveMembersMark,
+    SetMemberAdminMark,
+    SetMemberTitleMark,
+    DestroyMembershipMark,
+>(
+    members: {
+        readonly addMembers: ImplementedEntry<
+            GroupMemberManagementContract['addMembers'], AddMembersMark, AddMembersRule, undefined
+        >,
+        readonly removeMembers: ImplementedEntry<
+            GroupMemberManagementContract['removeMembers'], RemoveMembersMark, RemoveMembersRule, undefined
+        >,
+        readonly setMemberAdmin: ImplementedEntry<
+            GroupMemberManagementContract['setMemberAdmin'], SetMemberAdminMark, SetMemberAdminRule, undefined
+        >,
+        readonly setMemberTitle: ImplementedEntry<
+            GroupMemberManagementContract['setMemberTitle'], SetMemberTitleMark, SetMemberTitleRule, undefined
+        >,
+        readonly destroyMembership: ImplementedEntry<
+            GroupMemberManagementContract['destroyMembership'], DestroyMembershipMark, DestroyMembershipRule, undefined
+        >,
     },
-}) {
+    { type, ruleData }: {
+        type: GroupType,
+        ruleData: {
+            addMembers: EntryData<GroupMemberManagementContract['addMembers'], NoInfer<AddMembersRule>>,
+            removeMembers: EntryData<GroupMemberManagementContract['removeMembers'], NoInfer<RemoveMembersRule>>,
+            setMemberAdmin: EntryData<GroupMemberManagementContract['setMemberAdmin'], NoInfer<SetMemberAdminRule>>,
+            setMemberTitle: EntryData<GroupMemberManagementContract['setMemberTitle'], NoInfer<SetMemberTitleRule>>,
+            destroyMembership: EntryData<
+                GroupMemberManagementContract['destroyMembership'], NoInfer<DestroyMembershipRule>
+            >,
+        },
+    },
+) {
     return {
-        addMembers: groupOperations.addMembers.implement({
-            authorizer: async ({ params, prisma }) => auth.addMembers(await groupOf(prisma, params.groupId)),
+        addMembers: groupOperations.addMembers.implement(members.addMembers, {
+            ...ruleData.addMembers,
             ownershipCheck: ownershipCheckOfType(type),
         }),
-        removeMembers: groupOperations.removeMembers.implement({
-            authorizer: async ({ params, prisma }) => auth.removeMembers(await groupOf(prisma, params.groupId)),
+        removeMembers: groupOperations.removeMembers.implement(members.removeMembers, {
+            ...ruleData.removeMembers,
             ownershipCheck: ownershipCheckOfType(type),
         }),
-        setMemberAdmin: groupOperations.setMemberAdmin.implement({
-            authorizer: async ({ params, prisma }) => auth.setMemberAdmin(await groupOf(prisma, params.groupId)),
+        setMemberAdmin: groupOperations.setMemberAdmin.implement(members.setMemberAdmin, {
+            ...ruleData.setMemberAdmin,
             ownershipCheck: ownershipCheckOfType(type),
         }),
-        setMemberTitle: groupOperations.setMemberTitle.implement({
-            authorizer: async ({ params, prisma }) => auth.setMemberTitle(await groupOf(prisma, params.groupId)),
+        setMemberTitle: groupOperations.setMemberTitle.implement(members.setMemberTitle, {
+            ...ruleData.setMemberTitle,
             ownershipCheck: ownershipCheckOfType(type),
         }),
-        destroyMembership: groupOperations.destroyMembership.implement({
-            authorizer: async ({ params, prisma }) => auth.destroyMembership(await groupOf(prisma, params.groupId)),
+        destroyMembership: groupOperations.destroyMembership.implement(members.destroyMembership, {
+            ...ruleData.destroyMembership,
             ownershipCheck: ownershipCheckOfType(type),
         }),
     } as const
@@ -248,6 +271,7 @@ async function groupOf(prisma: PrismaPossibleTransaction<false>, groupId: number
 
 type GroupTypeContract = typeof groupTypeContract
 type GroupMigrationContract = typeof groupMigrationContract
+type GroupMemberManagementContract = typeof groupMemberManagementContract
 type GroupMembersOrderContract = typeof groupMembersOrderContract
 type GroupStraightAwayMigrationContract = typeof groupStraightAwayMigrationContract
 

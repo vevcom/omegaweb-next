@@ -1,19 +1,12 @@
 import { InterestGroupMigrateGroupSubmitter, InterestGroupPensionSubmitter } from './interestGroupMigrationSubmitters'
-import {
-    destroyInterestGroupMembershipAction,
-    addInterestGroupMembersAction,
-    removeInterestGroupMembersAction,
-    setInterestGroupMemberAdminAction,
-    setInterestGroupMemberTitleAction,
-} from '@/capabilities/groups/interestGroups/actions'
+import { InterestGroupManageGroupMembers } from './interestGroupManageGroupMembers'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import MigrateGroup from '@/components/Group/MigrateGroup'
-import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
@@ -40,12 +33,15 @@ const { page, generateMetadata } = serverPage({
         const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
         return {
             migrate: { capability: interestGroupCapabilities.migration.migrateGroup, authorizerData: group },
-            addMembers: interestGroupAuth.addMembers.data(group),
-            setMemberAdmin: interestGroupAuth.setMemberAdmin.data(group),
-            setMemberTitle: interestGroupAuth.setMemberTitle.data(group),
             pension: { capability: interestGroupCapabilities.migration.pension },
-            removeMembers: interestGroupAuth.removeMembers.data(group),
-            destroyMembership: interestGroupAuth.destroyMembership.data(group),
+            addMembers: { capability: interestGroupCapabilities.members.addMembers, authorizerData: group },
+            removeMembers: { capability: interestGroupCapabilities.members.removeMembers, authorizerData: group },
+            setMemberAdmin: { capability: interestGroupCapabilities.members.setMemberAdmin, authorizerData: group },
+            setMemberTitle: { capability: interestGroupCapabilities.members.setMemberTitle, authorizerData: group },
+            destroyMembership: {
+                capability: interestGroupCapabilities.members.destroyMembership,
+                authorizerData: group,
+            },
         }
     },
     metadata: (data) => ({ title: data.interestGroup.name }),
@@ -85,33 +81,12 @@ const { page, generateMetadata } = serverPage({
                 {expanded && (allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                     <div className="mb-6">
                         <h2>Administrer medlemmer</h2>
-                        <ManageGroupMembers
+                        <InterestGroupManageGroupMembers
+                            authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
+                            allowed={allowedToJsObject(allowed)}
                             groupId={interestGroup.groupId}
                             groupOrder={expanded.order}
                             orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                allowed.addMembers.authorized ? addInterestGroupMembersAction : undefined
-                            }
-                            setMemberAdminAction={
-                                allowed.setMemberAdmin.authorized
-                                    ? setInterestGroupMemberAdminAction
-                                    : undefined
-                            }
-                            setMemberTitleAction={
-                                allowed.setMemberTitle.authorized
-                                    ? setInterestGroupMemberTitleAction
-                                    : undefined
-                            }
-                            removeMembersAction={
-                                allowed.removeMembers.authorized
-                                    ? removeInterestGroupMembersAction
-                                    : undefined
-                            }
-                            destroyMembershipAction={
-                                allowed.destroyMembership.authorized
-                                    ? destroyInterestGroupMembershipAction
-                                    : undefined
-                            }
                         />
                     </div>
                 )}

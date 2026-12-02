@@ -1,6 +1,5 @@
 import '@ow-server-only'
 import { committeeContract } from './contract'
-import { committeeAuth } from './auth'
 import { committeeExpandedIncluder, committeeLogoIncluder } from './constants'
 import { committeeLogoCollection } from './committeeLogoCollection'
 import { chatSpaceOfCommittee } from './chatSpace'
@@ -11,7 +10,7 @@ import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
-    implementSimpleAddRemoveMembersOperation,
+    implementMemberManagement,
     ruleDataOfGroup,
     ruleDataOfPensionableGroup,
     ruleDataOfUser,
@@ -324,14 +323,14 @@ const commonGroupOperations = implementGroupType(committeeContract.groupType, {
     },
 })
 
-const memberManagement = implementSimpleAddRemoveMembersOperation({
+const memberManagement = implementMemberManagement(committeeContract.members, {
     type: GroupType.COMMITTEE,
-    auth: {
-        addMembers: group => committeeAuth.addMembers.data(group),
-        removeMembers: group => committeeAuth.removeMembers.data(group),
-        setMemberAdmin: group => committeeAuth.setMemberAdmin.data(group),
-        setMemberTitle: group => committeeAuth.setMemberTitle.data(group),
-        destroyMembership: group => committeeAuth.destroyMembership.data(group),
+    ruleData: {
+        addMembers: ruleDataOfPensionableGroup,
+        removeMembers: ruleDataOfPensionableGroup,
+        setMemberAdmin: ruleDataOfPensionableGroup,
+        setMemberTitle: ruleDataOfPensionableGroup,
+        destroyMembership: ruleDataOfPensionableGroup,
     },
 })
 

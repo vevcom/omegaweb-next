@@ -1,13 +1,9 @@
-import {
-    destroyStudyProgrammeMembershipAction,
-    addStudyProgrammeMembersAction,
-    removeStudyProgrammeMembersAction,
-} from '@/capabilities/groups/studyProgrammes/actions'
+import { StudyProgrammeManageGroupMembers } from './studyProgrammeManageGroupMembers'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { notFound } from 'next/navigation'
@@ -37,17 +33,17 @@ const { page, generateMetadata } = serverPage({
 
         return { studyProgramme, expanded, members }
     },
-    capabilities: (data) => ({
-        addMembers: studyProgrammeAuth.addMembers.data({
-            groupId: data.studyProgramme.groupId,
-        }),
-        removeMembers: studyProgrammeAuth.removeMembers.data({
-            groupId: data.studyProgramme.groupId,
-        }),
-        destroyMembership: studyProgrammeAuth.destroyMembership.data({
-            groupId: data.studyProgramme.groupId,
-        }),
-    }),
+    capabilities: ({ studyProgramme }) => {
+        const group = { groupId: studyProgramme.groupId }
+        return {
+            addMembers: { capability: studyProgrammeCapabilities.members.addMembers, authorizerData: group },
+            removeMembers: { capability: studyProgrammeCapabilities.members.removeMembers, authorizerData: group },
+            destroyMembership: {
+                capability: studyProgrammeCapabilities.members.destroyMembership,
+                authorizerData: group,
+            },
+        }
+    },
     metadata: (data) => ({ title: data.studyProgramme.name }),
     render: ({ data, allowed }) => {
         const { studyProgramme, expanded, members } = data
@@ -73,21 +69,12 @@ const { page, generateMetadata } = serverPage({
                     </p>
 
                     {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
-                        <ManageGroupMembers
+                        <StudyProgrammeManageGroupMembers
+                            authorizerData={{ groupId: studyProgramme.groupId }}
+                            allowed={allowedToJsObject(allowed)}
                             groupId={studyProgramme.groupId}
                             groupOrder={expanded.order}
                             orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                allowed.addMembers.authorized ? addStudyProgrammeMembersAction : undefined
-                            }
-                            removeMembersAction={
-                                allowed.removeMembers.authorized ? removeStudyProgrammeMembersAction : undefined
-                            }
-                            destroyMembershipAction={
-                                allowed.destroyMembership.authorized
-                                    ? destroyStudyProgrammeMembershipAction
-                                    : undefined
-                            }
                             keepsEarlierOrdersActive
                         />
                     )}

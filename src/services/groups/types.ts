@@ -1,6 +1,4 @@
 import type { membershipFieldsToExpose } from './constants'
-import type { groupOperations } from './operations'
-import type { ActionFromSubServiceOperation } from '@/services/actionTypes'
 import type {
     Class,
     Committee,
@@ -121,13 +119,3 @@ export type MembershipSelectorType = number | 'ACTIVE' | 'ALL'
  * distinguishable from "none exist".
  */
 export type ExpandedGroupsOfAllTypes = Record<GroupType, ExpandedGroup[] | null>
-
-/**
- * The member management actions of the group types that let members simply be added and removed.
- * They all implement the same underlying sub-operations, so one component can drive any of them.
- */
-export type AddGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.addMembers>
-export type RemoveGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.removeMembers>
-export type SetGroupMemberAdminAction = ActionFromSubServiceOperation<typeof groupOperations.setMemberAdmin>
-export type SetGroupMemberTitleAction = ActionFromSubServiceOperation<typeof groupOperations.setMemberTitle>
-export type DestroyGroupMembershipAction = ActionFromSubServiceOperation<typeof groupOperations.destroyMembership>

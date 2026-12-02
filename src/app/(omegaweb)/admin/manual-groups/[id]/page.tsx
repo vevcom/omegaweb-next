@@ -1,19 +1,12 @@
 import { ManualGroupMigrateGroupSubmitter, ManualGroupPensionSubmitter } from './manualGroupMigrationSubmitters'
-import {
-    destroyManualGroupMembershipAction,
-    addManualGroupMembersAction,
-    removeManualGroupMembersAction,
-    setManualGroupMemberAdminAction,
-    setManualGroupMemberTitleAction,
-} from '@/services/groups/manualGroups/actions'
+import { ManualGroupManageGroupMembers } from './manualGroupManageGroupMembers'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import MigrateGroup from '@/components/Group/MigrateGroup'
-import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { notFound } from 'next/navigation'
@@ -44,12 +37,12 @@ const { page, generateMetadata } = serverPage({
         const group = { groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }
         return {
             migrate: { capability: manualGroupCapabilities.migration.migrateGroup, authorizerData: group },
-            addMembers: manualGroupAuth.addMembers.data(group),
-            setMemberAdmin: manualGroupAuth.setMemberAdmin.data(group),
-            setMemberTitle: manualGroupAuth.setMemberTitle.data(group),
             pension: { capability: manualGroupCapabilities.migration.pension },
-            removeMembers: manualGroupAuth.removeMembers.data(group),
-            destroyMembership: manualGroupAuth.destroyMembership.data(group),
+            addMembers: { capability: manualGroupCapabilities.members.addMembers, authorizerData: group },
+            removeMembers: { capability: manualGroupCapabilities.members.removeMembers, authorizerData: group },
+            setMemberAdmin: { capability: manualGroupCapabilities.members.setMemberAdmin, authorizerData: group },
+            setMemberTitle: { capability: manualGroupCapabilities.members.setMemberTitle, authorizerData: group },
+            destroyMembership: { capability: manualGroupCapabilities.members.destroyMembership, authorizerData: group },
         }
     },
     metadata: (data) => ({ title: data.manualGroup.name }),
@@ -87,27 +80,12 @@ const { page, generateMetadata } = serverPage({
                     {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                         <div className="[&_h2]:mb-2">
                             <h2>Medlemmer</h2>
-                            <ManageGroupMembers
+                            <ManualGroupManageGroupMembers
+                                authorizerData={{ groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }}
+                                allowed={allowedToJsObject(allowed)}
                                 groupId={manualGroup.groupId}
                                 groupOrder={expanded.order}
                                 orders={groupMembersByOrder(members, expanded.order)}
-                                addMembersAction={
-                                    allowed.addMembers.authorized ? addManualGroupMembersAction : undefined
-                                }
-                                setMemberAdminAction={
-                                    allowed.setMemberAdmin.authorized ? setManualGroupMemberAdminAction : undefined
-                                }
-                                setMemberTitleAction={
-                                    allowed.setMemberTitle.authorized ? setManualGroupMemberTitleAction : undefined
-                                }
-                                removeMembersAction={
-                                    allowed.removeMembers.authorized ? removeManualGroupMembersAction : undefined
-                                }
-                                destroyMembershipAction={
-                                    allowed.destroyMembership.authorized
-                                        ? destroyManualGroupMembershipAction
-                                        : undefined
-                                }
                             />
                         </div>
                     )}

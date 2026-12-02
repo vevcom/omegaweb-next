@@ -241,7 +241,7 @@ describe('making a revue with groups', () => {
         const [kari, ola] = await createUsers('Kari', 'Ola')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         const styret = await revueGroupOperations.create({
@@ -371,7 +371,7 @@ describe('the members of a revue group in a revue', () => {
         const [kari] = await createUsers('Kari')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         const revue = await createRevue(2026)
@@ -389,7 +389,12 @@ describe('the members of a revue group in a revue', () => {
         const [kari, ola] = await createUsers('Kari', 'Ola')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }, { userId: ola.id, admin: false }] },
+            data: { userIds: [kari.id], admin: true },
+            session: committeeAdmin,
+        })
+        await committeeOperations.addMembers({
+            params: { groupId: committee.groupId },
+            data: { userIds: [ola.id] },
             session: committeeAdmin,
         })
         const revue = await createRevue(2026)
@@ -593,7 +598,7 @@ describe('a revue\'s members of a sub group, removed and deleted', () => {
         const [kari] = await createUsers('Kari')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         await expect(revueSubGroupOperations.destroyMembership({
@@ -664,7 +669,7 @@ describe('destroying a revue group', () => {
         const [kari] = await createUsers('Kari')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         const { id } = await revueGroupOperations.create({
@@ -800,7 +805,7 @@ describe('a revue sub group in the group system', () => {
         expect(addable.map(user => user.id)).toEqual([graduated.id])
         await revueSubGroupOperations.addMembers({
             params: { groupId },
-            data: { users: [{ userId: graduated.id, admin: false }] },
+            data: { userIds: [graduated.id] },
             session: sessionOfAdmin,
         })
         await expect(revueSubGroupOperations.readAddableUsers({ params: page(''), session: Session.empty() }))
@@ -828,7 +833,7 @@ describe('the revue groups of a user', () => {
         await addMembers(band.groupId, currentOrder, [kari, ola])
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         await revueSubGroupOperations.removeMembers({
@@ -934,7 +939,7 @@ function createUsers(...firstnames: string[]) {
 function addMembers(groupId: number, order: number, users: { id: number }[], admin = false) {
     return revueSubGroupOperations.addMembers({
         params: { groupId, order },
-        data: { users: users.map(user => ({ userId: user.id, admin })) },
+        data: { userIds: users.map(user => user.id), admin },
         session: revueAdmin,
     })
 }

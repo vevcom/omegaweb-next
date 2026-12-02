@@ -1,9 +1,14 @@
 import {
+    addInterestGroupMembersAction,
     addPartToInterestGroupArticleSectionAction,
     createInterestGroupAction,
     destroyInterestGroupAction,
+    destroyInterestGroupMembershipAction,
     migrateInterestGroupAction,
     pensionInterestGroupAction,
+    removeInterestGroupMembersAction,
+    setInterestGroupMemberAdminAction,
+    setInterestGroupMemberTitleAction,
     removePartFromInterestGroupArticleSectionAction,
     updateInterestGroupAction,
     updateInterestGroupArticleSectionAction,
@@ -19,6 +24,13 @@ export const interestGroupCapabilities = defineCapabilities(interestGroupContrac
     create: createInterestGroupAction,
     update: updateInterestGroupAction,
     destroy: destroyInterestGroupAction,
+    members: {
+        addMembers: addInterestGroupMembersAction,
+        removeMembers: removeInterestGroupMembersAction,
+        setMemberAdmin: setInterestGroupMemberAdminAction,
+        setMemberTitle: setInterestGroupMemberTitleAction,
+        destroyMembership: destroyInterestGroupMembershipAction,
+    },
     migration: {
         migrateGroup: migrateInterestGroupAction,
         pension: pensionInterestGroupAction,

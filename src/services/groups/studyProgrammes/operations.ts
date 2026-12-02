@@ -1,10 +1,9 @@
 import '@ow-server-only'
 import { studyProgrammeContract } from './contract'
-import { studyProgrammeAuth } from './auth'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
-    implementSimpleAddRemoveMembersOperation,
+    implementMemberManagement,
     implementStraightAwayMigration,
     ruleDataOfGroup,
     ruleDataOfUser,
@@ -23,19 +22,17 @@ const commonGroupOperations = implementGroupType(studyProgrammeContract.groupTyp
 })
 
 /**
- * Study programme membership follows what Feide reports about a user - see
- * `updateUserStudyProgrammes` - rather than someone picking members by hand. These are therefore
- * deliberately NOT exposed as actions of the service: nothing client-callable should be able to put
- * a user in a study programme.
+ * Study programme membership follows what Feide reports about a user - see `updateUserStudyProgrammes` -
+ * and these are for the exceptions a study programme admin, or an admin of the programme itself, makes by hand.
  */
-const memberManagement = implementSimpleAddRemoveMembersOperation({
+const memberManagement = implementMemberManagement(studyProgrammeContract.members, {
     type: GroupType.STUDY_PROGRAMME,
-    auth: {
-        addMembers: ({ groupId }) => studyProgrammeAuth.addMembers.data({ groupId }),
-        removeMembers: ({ groupId }) => studyProgrammeAuth.removeMembers.data({ groupId }),
-        setMemberAdmin: ({ groupId }) => studyProgrammeAuth.setMemberAdmin.data({ groupId }),
-        setMemberTitle: ({ groupId }) => studyProgrammeAuth.setMemberTitle.data({ groupId }),
-        destroyMembership: ({ groupId }) => studyProgrammeAuth.destroyMembership.data({ groupId }),
+    ruleData: {
+        addMembers: ruleDataOfGroup,
+        removeMembers: ruleDataOfGroup,
+        setMemberAdmin: ruleDataOfGroup,
+        setMemberTitle: ruleDataOfGroup,
+        destroyMembership: ruleDataOfGroup,
     },
 })
 

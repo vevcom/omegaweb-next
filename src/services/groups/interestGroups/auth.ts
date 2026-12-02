@@ -8,9 +8,4 @@ export const groupAdminOrInterestGroupAdminUnlessPensioned = Require.allOf(group
 /** Kept here, since the groups' shared code reads these rules. */
 export const interestGroupAuth = {
     readExpanded: Require.permission('INTEREST_GROUP_USE'),
-    addMembers: groupAdminOrInterestGroupAdminUnlessPensioned,
-    removeMembers: groupAdminOrInterestGroupAdminUnlessPensioned,
-    destroyMembership: groupAdminOrInterestGroupAdminUnlessPensioned,
-    setMemberAdmin: groupAdminOrInterestGroupAdminUnlessPensioned,
-    setMemberTitle: groupAdminOrInterestGroupAdminUnlessPensioned,
 } as const
