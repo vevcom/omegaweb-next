@@ -1,10 +1,11 @@
 'use client'
-import { EventNotificationSubmitter } from './eventNotificationSubmitters'
-import Form from '@/components/Form/Form'
+import {
+    EventNotificationSubmitter,
+    EventPaymentReminderResult,
+    EventPaymentReminderSubmitter,
+} from './eventNotificationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import CreateNotificationForm, { CreateNotificationField } from '@/components/Notifications/CreateNotificationForm'
-import { createEventPaymentReminderAction } from '@/services/events/notifications/actions'
-import { configureAction } from '@/services/configureAction'
-import { useState } from 'react'
 import type { AppHref } from '@/lib/sites/href'
 import type { EventAccess } from '@/services/events/types'
 
@@ -25,7 +26,6 @@ export default function EventNotificationsAdmin({
     eventHref: AppHref,
     access: EventAccess,
 }) {
-    const [reminderMessage, setReminderMessage] = useState<string | null>(null)
     const audienceOptions = [
         { label: 'Alle som kan melde seg på', audience: { canRegisterForEventId: event.id } },
         { label: 'De som er meldt på', audience: { registeredForEventId: event.id } },
@@ -43,13 +43,18 @@ export default function EventNotificationsAdmin({
                 Minner dem som har plass, men ikke har betalt, på å betale. Varselet går i kanalen for viktig
                 informasjon om arrangementet.
             </p>
-            <Form
-                action={configureAction(createEventPaymentReminderAction, { params: { eventId: event.id } })}
-                submitText="Send betalingspåminnelse"
-                confirmation={{ confirm: true, text: 'Vil du minne alle som ikke har betalt på å betale?' }}
-                successCallback={() => setReminderMessage('Påminnelsen er lagt i køen.')}
-            />
-            {reminderMessage && <p>{reminderMessage}</p>}
+            <EventPaymentReminderSubmitter params={{ eventId: event.id }} authorizerData={access} submitButton={false}>
+                <Form.SubmitButton
+                    confirmation={{ confirm: true, text: 'Vil du minne alle som ikke har betalt på å betale?' }}
+                >
+                    Send betalingspåminnelse
+                </Form.SubmitButton>
+                <EventPaymentReminderResult>
+                    {sent => sent !== undefined && <p className="mt-3 text-s text-base-content/80">
+                        Påminnelsen er lagt i køen.
+                    </p>}
+                </EventPaymentReminderResult>
+            </EventPaymentReminderSubmitter>
         </section>}
 
         <section className={sectionClassName}>
