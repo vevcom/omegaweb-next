@@ -4,6 +4,7 @@ import { defineCapabilities, defineContract, defineSubContract } from '@/service
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
 import type { Action, ActionFromSubServiceOperation } from '@/services/actionTypes'
+import type { RuleData } from '@/services/serviceContract'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -289,12 +290,11 @@ expectTrue<Equal<
 declare const ownedOnly: Action<string, typeof ownerId, undefined, undefined>
 void ownedOnly({ implementationParams: { ownerId: 1 } })
 
-// Not caught: a rule with a check of its own written inside `implement` reads its data as `any`,
-// and authorizerData is then asked for. Declared as a const first, it needs none.
+// A rule with a check of its own written inside `implement` keeps its data type, so it needs none.
 const inline = defineContract('inline', {
     destroyPart: partContract.destroy.implement({ authorizer: Require.filter(() => ({ id: 1 })) }),
 })
-// @ts-expect-error The trap: the rule needs no data, and authorizerData is still asked for.
+expectTrue<Equal<RuleData<typeof inline.destroyPart.authorizer>, RuleData<typeof Require>>>()
 partOperations.destroy.implement(inline.destroyPart, { ownershipCheck: () => true })
 
 // A sub-contract may hold another sub-contract's entry on a key, which keeps that sub-contract's mark.
