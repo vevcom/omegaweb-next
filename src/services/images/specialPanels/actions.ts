@@ -3,11 +3,6 @@
 import { specialImagePanelOperations } from './operations'
 import { makeAction } from '@/services/serverAction'
 
-export const readOmbulCoversCollectionAction =
-    makeAction(specialImagePanelOperations.OMBULCOVERS.readCollection)
-export const readImagesPageInOmbulCoversCollectionAction =
-    makeAction(specialImagePanelOperations.OMBULCOVERS.readPageOfImagesInCollection)
-
 export const readCommitteeLogosCollectionAction =
     makeAction(specialImagePanelOperations.COMMITTEELOGOS.readCollection)
 export const readImagesPageInCommitteeLogosCollectionAction =

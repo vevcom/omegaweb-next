@@ -1,16 +1,17 @@
 import ChangeName from './ChangeName'
 import OmbulAdmin from './OmbulAdmin'
+import { OmbulParagraphSubmitter } from '@/app/(omegaweb)/ombul/ombulSubmitters'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import { updateOmbulParagraphContentAction } from '@/services/ombul/actions'
 import { ombulOperations } from '@/services/ombul/operations'
+import { licenseOperations } from '@/services/licenses/operations'
 import PdfDocument from '@/components/PdfDocument/PdfDocument'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import Image from '@/components/Image/Image'
 import PopUp from '@/components/PopUp/PopUp'
-import { configureAction } from '@/services/configureAction'
-import { ombulAuth } from '@/services/ombul/auth'
+import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { appHref } from '@/lib/sites/href'
@@ -22,26 +23,28 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ yearAndName: string[] }>) => {
         if (params.yearAndName.length !== 2) notFound()
 
-        return ombulOperations.read({
-            params: {
-                id: decodeVevenUriHandleError(params.yearAndName[1]),
-            },
-        })
+        const [ombul, licenses] = await Promise.all([
+            ombulOperations.read({
+                params: {
+                    id: decodeVevenUriHandleError(params.yearAndName[1]),
+                },
+            }),
+            licenseOperations.readAll({}),
+        ])
+        return { ombul, licenses }
     },
     capabilities: () => ({
-        canUpdateParagraph: ombulAuth.updateParagraphContent,
+        canUpdateParagraph: { capability: ombulCapabilities.updateParagraphContent },
     }),
-    metadata: (ombul) => ({ title: ombul.name }),
-    render: ({ data: ombul, capabilities }) => {
+    metadata: ({ ombul }) => ({ title: ombul.name }),
+    render: ({ data: { ombul, licenses }, capabilities }) => {
         const path = appHref(storeFilePath('OMBUL', ombul.fsLocation))
 
         return (
             <PageWrapper hideTitle className="[&_h1]:normal-case!">
                 <div className="mb-6 flex flex-row flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <ChangeName ombulId={ombul.id}>
-                            <h1>{ombul.name}</h1>
-                        </ChangeName>
+                        <ChangeName ombul={ombul} />
                         <p className="mt-1 text-base-content/80 text-m">{ombul.year} &middot; utgave {ombul.issueNumber}</p>
                         {ombul.description && <p className="mt-2 max-w-[75ch]">{ombul.description}</p>}
                     </div>
@@ -78,14 +81,13 @@ const { page, generateMetadata } = serverPage({
                         className="max-w-[75ch]"
                         capabilities={{ canEdit: capabilities.canUpdateParagraph }}
                         cmsParagraph={ombul.paragraph}
-                        updateCmsParagraphAction={configureAction(
-                            updateOmbulParagraphContentAction,
-                            { implementationParams: { ombulId: ombul.id } }
-                        )}
+                        editor={<OmbulParagraphSubmitter implementationParams={{ ombulId: ombul.id }}>
+                            <ParagraphEditor cmsParagraph={ombul.paragraph} />
+                        </OmbulParagraphSubmitter>}
                     />
                 </div>
 
-                <OmbulAdmin ombul={ombul} />
+                <OmbulAdmin ombul={ombul} licenses={licenses} />
             </PageWrapper>
         )
     },
