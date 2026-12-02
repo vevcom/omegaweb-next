@@ -37,7 +37,7 @@ import { eventAuth } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { canRegisterSelf, eventRegistrationAuth } from '@/services/events/registration/auth'
-import { eventNotificationAuth } from '@/services/events/notifications/auth'
+import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Require } from '@/auth/authorizer/Require'
@@ -194,7 +194,10 @@ export function eventPage(config: EventPagesConfig) {
                 ...data.access,
                 accounts: data.ledgerAccounts.map(account => account.ownership),
             }),
-            canCreateNotification: eventNotificationAuth.createNotification.data(data.access),
+            canCreateNotification: {
+                capability: eventNotificationCapabilities.createNotification,
+                authorizerData: data.access,
+            },
             canReadRegistrations: eventRegistrationAuth.readPage.data(data.access),
             canReadRegistrationsDetailed: eventRegistrationAuth.readPageDetailed.data(data.access),
             canRegisterAsAdmin: eventRegistrationAuth.createAsAdmin.data(data.access),
