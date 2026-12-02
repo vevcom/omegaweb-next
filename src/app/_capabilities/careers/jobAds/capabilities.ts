@@ -1,4 +1,39 @@
+import {
+    createJobAdAction,
+    destroyJobAdAction,
+    readInactiveJobAdsPageAction,
+    updateJobAdAction,
+    updateJobAdArticleAction,
+    updateJobAdArticleAddSectionAction,
+    updateJobAdArticleCmsImageAction,
+    updateJobAdArticleCmsLinkAction,
+    updateJobAdArticleCmsParagraphAction,
+    updateJobAdArticleCoverImageAction,
+    updateJobAdArticleReorderSectionsAction,
+    updateJobAdArticleSectionAction,
+    updateJobAdArticleSectionsAddPartAction,
+    updateJobAdArticleSectionsRemovePartAction,
+} from './actions'
 import { jobAdContract } from '@/services/careers/jobAds/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
-export const jobAdCapabilities = defineCapabilities(jobAdContract, {})
+export const jobAdCapabilities = defineCapabilities(jobAdContract, {
+    create: createJobAdAction,
+    readInactivePage: readInactiveJobAdsPageAction,
+    update: updateJobAdAction,
+    destroy: destroyJobAdAction,
+    article: {
+        update: updateJobAdArticleAction,
+        addSection: updateJobAdArticleAddSectionAction,
+        reorderSections: updateJobAdArticleReorderSectionsAction,
+        coverImage: updateJobAdArticleCoverImageAction,
+    },
+    articleSections: {
+        update: updateJobAdArticleSectionAction,
+        addPart: updateJobAdArticleSectionsAddPartAction,
+        removePart: updateJobAdArticleSectionsRemovePartAction,
+        cmsParagraph: updateJobAdArticleCmsParagraphAction,
+        cmsImage: updateJobAdArticleCmsImageAction,
+        cmsLink: updateJobAdArticleCmsLinkAction,
+    },
+})
