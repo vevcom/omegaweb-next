@@ -1,24 +1,16 @@
 import RevueGroupSettings from './RevueGroupSettings'
 import ManageMembersInEditMode from './ManageMembersInEditMode'
+import { RevueGroupSectionEditor } from './revueGroupSectionEditor'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import {
-    addPartToRevueGroupArticleSectionAction,
-    removePartFromRevueGroupArticleSectionAction,
-    updateRevueGroupArticleSectionAction,
-    updateRevueGroupCmsImageAction,
-    updateRevueGroupCmsLinkAction,
-    updateRevueGroupCmsParagraphAction,
-} from '@/services/revue/groups/actions'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
+import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { configureAction } from '@/services/configureAction'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
@@ -46,11 +38,10 @@ const { page, generateMetadata } = serverPage({
         return { group, members, memberships }
     },
     capabilities: ({ group }) => ({
-        canEdit: revueGroupAuth.updateArticleSection.data({ groupId: group.group.id }),
+        canEdit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
     }),
     metadata: ({ group }) => ({ title: `${group.name} - ${group.revue.name}` }),
     render: ({ data: { group, members, memberships }, capabilities }) => {
-        const actionConfig = { implementationParams: { revueGroupId: group.id } }
         const pensionedSubGroup = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
 
         return (
@@ -94,20 +85,13 @@ const { page, generateMetadata } = serverPage({
                         )}
                     </header>
                 </div>
-                <ArticleSection
-                    articleSection={group.articleSection}
-                    capabilities={{ canEdit: capabilities.canEdit }}
-                    actions={{
-                        updateArticleSection: configureAction(updateRevueGroupArticleSectionAction, actionConfig),
-                        addPartToArticleSection: configureAction(addPartToRevueGroupArticleSectionAction, actionConfig),
-                        removePartFromArticleSection: configureAction(
-                            removePartFromRevueGroupArticleSectionAction, actionConfig
-                        ),
-                        updateCmsImage: configureAction(updateRevueGroupCmsImageAction, actionConfig),
-                        updateCmsParagraph: configureAction(updateRevueGroupCmsParagraphAction, actionConfig),
-                        updateCmsLink: configureAction(updateRevueGroupCmsLinkAction, actionConfig),
-                    }}
-                />
+                <RevueGroupSectionEditor
+                    implementationParams={{ revueGroupId: group.id }}
+                    authorizerData={{ groupId: group.group.id }}
+                    image={{ authorizerData: { groupId: group.group.id, linkedImageCollection: null } }}
+                >
+                    <ArticleSection articleSection={group.articleSection} capabilities={{ canEdit: capabilities.canEdit }} />
+                </RevueGroupSectionEditor>
                 <section className="flex flex-col gap-6">
                     <h2 className="font-secondary text-xl">Medlemmer</h2>
                     {members.length > 0 ? (

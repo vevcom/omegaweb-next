@@ -18,37 +18,6 @@ export const updateCommitteeParagraphAction = makeAction(committeeOperations.upd
 
 export const updateCommitteeLogoAction = makeAction(committeeOperations.updateLogo)
 
-export const updateCommitteeArticleAction = makeAction(
-    committeeOperations.article.update
-)
-export const updateCommitteeArticleAddSectionAction = makeAction(
-    committeeOperations.article.addSection
-)
-export const updateCommitteeArticleReorderSectionsAction = makeAction(
-    committeeOperations.article.reorderSections
-)
-export const updateCommitteeArticleCoverImageAction = makeAction(
-    committeeOperations.article.coverImage
-)
-export const updateCommitteeArticleSectionAction = makeAction(
-    committeeOperations.article.articleSections.update
-)
-export const updateCommitteeArticleSectionsAddPartAction = makeAction(
-    committeeOperations.article.articleSections.addPart
-)
-export const updateCommitteeArticleSectionsRemovePartAction = makeAction(
-    committeeOperations.article.articleSections.removePart
-)
-export const updateCommitteeArticleCmsImageAction = makeAction(
-    committeeOperations.article.articleSections.cmsImage
-)
-export const updateCommitteeArticleCmsParagraphAction = makeAction(
-    committeeOperations.article.articleSections.cmsParagraph
-)
-export const updateCommitteeArticleCmsLinkAction = makeAction(
-    committeeOperations.article.articleSections.cmsLink
-)
-
 export const createCommitteeChatSpaceAction = makeAction(committeeChatSpaceOperations.create)
 export const destroyCommitteeChatSpaceAction = makeAction(committeeChatSpaceOperations.destroy)
 export const readCommitteeChatSpaceAddableUsersAction = makeAction(committeeChatSpaceOperations.readAddableUsers)

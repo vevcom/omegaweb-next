@@ -137,7 +137,15 @@ export const articleSectionOperations = {
         },
     }),
 
-    removePart,
+    /** The removal of a part of a section an owner has outside any article, which stays without parts. */
+    removePartKeepingSection: defineSubOperation(articleSectionContract.removePart, {
+        operation: ({ prisma, params, data }) => removePart.internalCall({
+            prisma,
+            params,
+            data,
+            operationImplementationFields: { destroyOnEmpty: false },
+        }),
+    }),
 
     /** The removal of a part in an article, whose section is taken away with its last part. */
     removePartInArticle: defineSubOperation(articleSectionContract.removePart, {

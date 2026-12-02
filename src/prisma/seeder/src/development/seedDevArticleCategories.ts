@@ -187,17 +187,17 @@ async function createArticleInCategory(
             params: { articleId: createdArticle.id },
             data
         }),
-        updateSectionParagraph: (paragraphId, data) => articleCategoryOperations.article.cmsParagraph({
+        updateSectionParagraph: (paragraphId, data) => articleCategoryOperations.article.sections.cmsParagraph({
             implementationParams: { articleCategoryId },
             params: { paragraphId },
             data
         }),
-        updateSectionImage: (cmsImageId, data) => articleCategoryOperations.article.cmsImage({
+        updateSectionImage: (cmsImageId, data) => articleCategoryOperations.article.sections.cmsImage({
             implementationParams: { articleCategoryId },
             params: { cmsImageId },
             data
         }),
-        updateSectionLink: (linkId, data) => articleCategoryOperations.article.cmsLink({
+        updateSectionLink: (linkId, data) => articleCategoryOperations.article.sections.cmsLink({
             implementationParams: { articleCategoryId },
             params: { linkId },
             data
