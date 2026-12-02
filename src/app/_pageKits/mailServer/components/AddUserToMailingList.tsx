@@ -1,23 +1,20 @@
 'use client'
 import UserList from '@/components/User/UserList/UserList'
-import { UserSelectionContext } from '@/contexts/UserSelection'
 import { createMailingListUserRelationAction } from '@/services/mail/actions'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { useContext, useState } from 'react'
+import { useState } from 'react'
+import type { UserPagingReturn } from '@/services/users/types'
 
-/**
- * Adds a user to the mailing list by picking them from the user list - selecting a row adds
- * that user right away. Must be rendered inside UserSelectionProvider and UserPagingProvider.
- */
+/** Adds a user to the mailing list by picking them from the user list - selecting a row adds that user right away. */
 export default function AddUserToMailingList({ mailingListId }: { mailingListId: number }) {
-    const userSelection = useContext(UserSelectionContext)
     const { refresh } = useSiteRouter()
     const [error, setError] = useState<string | null>(null)
+    const [selected, setSelected] = useState<number[]>([])
 
-    if (!userSelection) throw new Error('UserSelectionContext kreves for å legge brukere til en e-postliste')
-
-    userSelection.onSelection(async user => {
-        if (!user) return
+    // As the selection did, a press of the user last pressed asks for nothing.
+    const add = async (user: UserPagingReturn) => {
+        if (selected.includes(user.id)) return
+        setSelected([user.id])
         const result = await createMailingListUserRelationAction({
             data: { mailingListId, userId: user.id },
         })
@@ -28,7 +25,7 @@ export default function AddUserToMailingList({ mailingListId }: { mailingListId:
         }
         setError(null)
         refresh()
-    })
+    }
 
     return <div className="
         flex-[1_1_100%]
@@ -38,6 +35,6 @@ export default function AddUserToMailingList({ mailingListId }: { mailingListId:
         <h3>Legg til bruker</h3>
         <p>Trykk på en bruker for å legge dem til e-postlisten.</p>
         {error && <p className="text-error">{error}</p>}
-        <UserList linksToUser={false} />
+        <UserList onRowClick={null} selected={selected} onToggleClick={user => void add(user)} />
     </div>
 }

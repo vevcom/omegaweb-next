@@ -2,7 +2,6 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserList from '@/components/User/UserList/UserList'
 import CreateUserForm from '@/components/User/CreateUserForm'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
 import { userAuth } from '@/services/users/auth'
@@ -34,19 +33,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
             }>
                 <div className="h-full">
-                    <UserPagingProvider
-                        serverRenderedData={[]}
-                        startPage={{
-                            pageSize: 50,
-                            page: 0,
-                        }}
-                        details={{
-                            groups: [],
-                            partOfName: data.search,
-                        }}
-                    >
-                        <UserList linksToUser={true} nameFromSearchParam />
-                    </UserPagingProvider>
+                    <UserList nameFromSearchParam />
                 </div>
             </PageWrapper>
         </UserListFiltersProvider>

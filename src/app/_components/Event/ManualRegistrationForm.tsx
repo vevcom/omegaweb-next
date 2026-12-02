@@ -2,8 +2,6 @@
 import Form from '@/components/Form/Form'
 import HorizontalSelector from '@/components/UI/HorizontalSelector'
 import UserList from '@/components/User/UserList/UserList'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
-import UserSelectionProvider, { UserSelectionContext } from '@/contexts/UserSelection'
 import TextInput from '@/components/UI/TextInput'
 import { SelectNumber, SelectNumberPossibleNULL } from '@/components/UI/Select'
 import {
@@ -11,10 +9,11 @@ import {
     createGuestEventRegistrationAction,
 } from '@/services/events/registration/actions'
 import { configureAction } from '@/services/configureAction'
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { EventRegistration } from '@/prisma-generated-pn-types'
+import type { UserBasic } from '@/services/users/types'
 
 type Variant = { id: number, name: string, quotas: { id: number, name: string }[] }
 type Placement = { variantId: number, quotaId: number | undefined }
@@ -57,9 +56,7 @@ function usePlacement(variants: Variant[]) {
 }
 
 function MemberRegistrationForm({ eventId, placement }: { eventId: number, placement: Placement }) {
-    const userSelectionContext = useContext(UserSelectionContext)
-    if (!userSelectionContext) throw new Error('Fant ikke UserSelectionContext')
-    const { user, setUser } = userSelectionContext
+    const [user, setUser] = useState<UserBasic | null>(null)
 
     const action = async (): Promise<ActionReturn<EventRegistration>> => {
         if (!user) {
@@ -78,15 +75,28 @@ function MemberRegistrationForm({ eventId, placement }: { eventId: number, place
         })
     }
 
-    return <Form
-        submitText={user ? `Meld på ${user.firstname} ${user.lastname}` : 'Velg en bruker'}
-        action={action}
-        disabled={!user}
-        refreshOnSuccess
-        successCallback={() => setUser(null)}
-        className="sticky -bottom-1 z-2 pt-3 pb-1 bg-base-100"
-        buttonClassName="w-full!"
-    />
+    return <>
+        <UserList
+            disableFilters={{
+                COMMITTEE: true,
+                CLASS: true,
+                STUDY_PROGRAMME: true,
+                OMEGA_MEMBERSHIP_GROUP: true,
+            }}
+            onRowClick={null}
+            selected={user ? [user.id] : []}
+            onToggleClick={setUser}
+        />
+        <Form
+            submitText={user ? `Meld på ${user.firstname} ${user.lastname}` : 'Velg en bruker'}
+            action={action}
+            disabled={!user}
+            refreshOnSuccess
+            successCallback={() => setUser(null)}
+            className="sticky -bottom-1 z-2 pt-3 pb-1 bg-base-100"
+            buttonClassName="w-full!"
+        />
+    </>
 }
 
 function GuestRegistrationForm({ eventId, placement }: { eventId: number, placement: Placement }) {
@@ -131,27 +141,7 @@ function RegisterOthers({ eventId, variants, allowed }: PropTypes) {
             {picker}
         </div>
         {who === 'guest' && <GuestRegistrationForm eventId={eventId} placement={placement} />}
-        {who === 'member' && <UserPagingProvider
-            serverRenderedData={[]}
-            startPage={{
-                pageSize: 50,
-                page: 0,
-            }}
-            details={{
-                groups: [],
-                partOfName: ''
-            }}
-        >
-            <UserSelectionProvider>
-                <UserList disableFilters={{
-                    COMMITTEE: true,
-                    CLASS: true,
-                    STUDY_PROGRAMME: true,
-                    OMEGA_MEMBERSHIP_GROUP: true,
-                }} />
-                <MemberRegistrationForm eventId={eventId} placement={placement} />
-            </UserSelectionProvider>
-        </UserPagingProvider>}
+        {who === 'member' && <MemberRegistrationForm eventId={eventId} placement={placement} />}
     </div>
 }
 

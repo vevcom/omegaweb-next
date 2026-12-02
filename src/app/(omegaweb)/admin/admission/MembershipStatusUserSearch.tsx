@@ -8,5 +8,5 @@ import { appHref } from '@/lib/sites/href'
  * admission trial or a membership can be seen to from here.
  */
 export default function MembershipStatusUserSearch() {
-    return <UserList linksToUser userHref={user => appHref(`/users/${user.username}/membership-status`)} />
+    return <UserList userHref={user => appHref(`/users/${user.username}/membership-status`)} />
 }
