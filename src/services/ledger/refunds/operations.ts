@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { refundAuth } from './auth'
-import { refundParamsSchemas } from './schemas'
+import { refundSchemas } from './schemas'
+import { refundablePurposes } from './constants'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
@@ -10,12 +11,45 @@ import type { RefundType, Prisma } from '@/prisma-generated-pn-types'
 
 export const refundOperations = {
     /**
+     * Refunds a payment for a purchase, an event or a booking in full, into the ledger account of
+     * whoever paid. What was paid by card is credited there too, and not sent back to the card.
+     */
+    refund: defineOperation({
+        authorizer: () => refundAuth.refund,
+        paramsSchema: refundSchemas.params.refund,
+        dataSchema: refundSchemas.data.refund,
+        transaction: 'OPENS',
+        operation: async ({ prisma, params, data }): Promise<ExpandedLedgerTransaction> => {
+            const original = await prisma.ledgerTransaction.findUniqueOrThrow({
+                where: { id: params.id },
+                select: {
+                    purpose: true,
+                    ledgerEntries: { select: { ledgerAccountId: true, funds: true } },
+                    payment: { select: { user: { select: { ledgerAccountId: true } } } },
+                },
+            })
+            if (!refundablePurposes.includes(original.purpose)) {
+                throw new ServiceError('BAD PARAMETERS', 'Denne typen transaksjon kan ikke refunderes.')
+            }
+
+            return refundOperations.reverseTransaction({
+                params: {
+                    originalTransactionId: params.id,
+                    reason: data.reason,
+                    refundTo: original.payment?.user?.ledgerAccountId
+                        ?? original.ledgerEntries.find(entry => entry.funds < 0)?.ledgerAccountId,
+                },
+            })
+        },
+    }),
+
+    /**
      * Reverses a SUCCEEDED transaction in full by negating its entries. When part of the money came
      * through Stripe that doesn't balance, so `refundTo` names the account that gets the rest.
      */
     reverseTransaction: defineOperation({
         authorizer: () => refundAuth.reverseTransaction,
-        paramsSchema: refundParamsSchemas.reverseTransaction,
+        paramsSchema: refundSchemas.params.reverseTransaction,
         operation: async ({ prisma, params }) => {
             const original = await prisma.ledgerTransaction.findUniqueOrThrow({
                 where: { id: params.originalTransactionId },
@@ -66,7 +100,7 @@ export const refundOperations = {
      */
     reimburseUnappliedPayment: defineOperation({
         authorizer: () => refundAuth.reimburseUnappliedPayment,
-        paramsSchema: refundParamsSchemas.reimburseUnappliedPayment,
+        paramsSchema: refundSchemas.params.reimburseUnappliedPayment,
         operation: async ({ prisma, params }) => {
             const original = await prisma.ledgerTransaction.findUniqueOrThrow({
                 where: { id: params.originalTransactionId },
