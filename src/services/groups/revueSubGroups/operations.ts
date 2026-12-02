@@ -9,6 +9,7 @@ import {
     implementReorderMembersOperation,
     implementSimpleAddRemoveMembersOperation,
     ruleDataOfGroup,
+    ruleDataOfPensionableGroup,
     ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { isGroupOfType } from '@/services/groups/groupChecks'
@@ -30,23 +31,23 @@ const commonGroupOperations = implementGroupType(revueSubGroupContract.groupType
 const memberManagement = implementSimpleAddRemoveMembersOperation({
     type: GroupType.REVUE_SUB_GROUP,
     auth: {
-        addMembers: ({ groupId }) => revueSubGroupAuth.addMembers.data({ groupId }),
-        removeMembers: ({ groupId }) => revueSubGroupAuth.removeMembers.data({ groupId }),
-        setMemberAdmin: ({ groupId }) => revueSubGroupAuth.setMemberAdmin.data({ groupId }),
-        setMemberTitle: ({ groupId }) => revueSubGroupAuth.setMemberTitle.data({ groupId }),
-        destroyMembership: ({ groupId }) => revueSubGroupAuth.destroyMembership.data({ groupId }),
+        addMembers: group => revueSubGroupAuth.addMembers.data(group),
+        removeMembers: group => revueSubGroupAuth.removeMembers.data(group),
+        setMemberAdmin: group => revueSubGroupAuth.setMemberAdmin.data(group),
+        setMemberTitle: group => revueSubGroupAuth.setMemberTitle.data(group),
+        destroyMembership: group => revueSubGroupAuth.destroyMembership.data(group),
     },
 })
 
 const memberOrdering = implementReorderMembersOperation(revueSubGroupContract.reorderMembers, {
     type: GroupType.REVUE_SUB_GROUP,
-    ruleData: ruleDataOfGroup,
+    ruleData: ruleDataOfPensionableGroup,
 })
 
 const migration = implementManualMigrationPerGroup(revueSubGroupContract.migration, {
     type: GroupType.REVUE_SUB_GROUP,
     ruleData: {
-        migrateGroup: {},
+        migrateGroup: ruleDataOfPensionableGroup,
         pension: {},
     },
 })

@@ -116,7 +116,7 @@ export const adminNavDef = defineGroupedNavDef([
                 href: appHref('/admin/committees'),
                 authorizers: () => [
                     committeeAuth.create,
-                    committeeAuth.update,
+                    committeeAuth.update.data({ pensioned: false }),
                 ],
             },
             {
@@ -149,7 +149,7 @@ export const adminNavDef = defineGroupedNavDef([
                 href: appHref('/admin/manual-groups'),
                 needsCapabilities: () => [
                     { capability: manualGroupCapabilities.create },
-                    { capability: manualGroupCapabilities.update },
+                    { capability: manualGroupCapabilities.update, authorizerData: { pensioned: false } },
                 ],
             },
             {

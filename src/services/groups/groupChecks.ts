@@ -1,5 +1,4 @@
 import '@ow-server-only'
-import { ServiceError } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { GroupType } from '@/prisma-generated-pn-types'
 
@@ -20,51 +19,14 @@ export async function isGroupOfType(
 }
 
 /**
- * The group's pensioned flag, with the name of its own type's row. Only the group types that are
- * migrated by hand have a name here, and only they can be pensioned.
- */
-async function readPensionableGroup(prisma: PrismaPossibleTransaction<false>, groupId: number) {
-    const select = { select: { name: true } } as const
-    const group = await prisma.group.findUnique({
-        where: { id: groupId },
-        select: {
-            pensioned: true,
-            committee: select,
-            interestGroup: select,
-            manualGroup: select,
-            revueSubGroup: { select: { revueGroup: select } },
-        },
-    })
-    if (!group) return null
-    const name = (group.committee ?? group.interestGroup ?? group.manualGroup ?? group.revueSubGroup?.revueGroup)?.name
-        ?? 'Gruppen'
-    return { name, pensioned: group.pensioned }
-}
-
-/**
- * Whether the group has been pensioned - retired rather than migrated. Only the group types that are
- * migrated by hand can be pensioned; for the rest this is always false.
+ * Whether the group has been pensioned - retired rather than migrated - for the rule
+ * `groupNotPensioned`. Only the group types that are migrated by hand can be pensioned; for the rest,
+ * and for a group that does not exist, this is false, so the operation answers as it did without it.
  */
 export async function isGroupPensioned(
     prisma: PrismaPossibleTransaction<false>,
     groupId: number,
 ): Promise<boolean> {
-    return Boolean((await readPensionableGroup(prisma, groupId))?.pensioned)
-}
-
-/**
- * Refuses anything that would change a pensioned group. A pensioned group is history: the only thing
- * that may still happen to it is being brought back.
- */
-export async function assertGroupNotPensioned(
-    prisma: PrismaPossibleTransaction<false>,
-    groupId: number,
-): Promise<void> {
-    const group = await readPensionableGroup(prisma, groupId)
-    if (group?.pensioned) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            `${group.name} er pensjonert og kan ikke endres. Gjenopprett den først.`
-        )
-    }
+    const group = await prisma.group.findUnique({ where: { id: groupId }, select: { pensioned: true } })
+    return group?.pensioned ?? false
 }

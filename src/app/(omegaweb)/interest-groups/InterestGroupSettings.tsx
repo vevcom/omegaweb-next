@@ -6,7 +6,6 @@ import useEditMode from '@/hooks/useEditMode'
 import { configureAction } from '@/services/configureAction'
 import { updateInterestGroupAction, destroyInterestGroupAction } from '@/services/groups/interestGroups/actions'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { Require } from '@/auth/authorizer/Require'
 
 type PropTypes = {
     interestGroupId: number
@@ -25,12 +24,8 @@ export default function InterestGroupSettings({
     groupId,
     pensioned,
 }: PropTypes) {
-    // A pensioned group is history: the service refuses every change to it.
-    const notPensioned = Require.custom(() => !pensioned, { errorMessage: 'Gruppen er pensjonert' })
-    const editableUpdate = useEditMode({
-        authorizer: Require.allOf(interestGroupAuth.update.data({ groupId }), notPensioned),
-    })
-    const editableDestroy = useEditMode({ authorizer: Require.allOf(interestGroupAuth.destroy, notPensioned) })
+    const editableUpdate = useEditMode({ authorizer: interestGroupAuth.update.data({ groupId, pensioned }) })
+    const editableDestroy = useEditMode({ authorizer: interestGroupAuth.destroy.data({ pensioned }) })
 
     if (!editableUpdate && !editableDestroy) return null
 

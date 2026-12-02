@@ -13,6 +13,7 @@ type PropTypes = {
     grayScale?: boolean,
     shortName: string
     groupId: number
+    pensioned: boolean
     capabilities: Capabilities<'canEditCoverImage'>
 }
 export default function CommitteeImage({
@@ -21,6 +22,7 @@ export default function CommitteeImage({
     coverImage,
     shortName,
     groupId,
+    pensioned,
     capabilities,
     grayScale = false
 }: PropTypes) {
@@ -48,7 +50,7 @@ export default function CommitteeImage({
             ">
                 <CommitteeCoverImageSubmitter
                     implementationParams={{ shortName }}
-                    authorizerData={{ groupId, linkedImageCollection: null }}
+                    authorizerData={{ groupId, pensioned, linkedImageCollection: null }}
                 >
                     <CmsImage
                         capabilities={{ canEdit: capabilities.canEditCoverImage }}

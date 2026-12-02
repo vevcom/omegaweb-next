@@ -7,7 +7,7 @@ import {
 import type { ManualGroup } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
-    manualGroup?: ManualGroup
+    manualGroup?: ManualGroup & { group: { pensioned: boolean } }
 }
 
 export default function ManualGroupForm({ manualGroup }: PropTypes) {
@@ -23,6 +23,7 @@ export default function ManualGroupForm({ manualGroup }: PropTypes) {
     return (
         <UpdateManualGroupSubmitter
             params={{ id: manualGroup.id }}
+            authorizerData={{ pensioned: manualGroup.group.pensioned }}
             defaultValues={{ name: manualGroup.name, shortName: manualGroup.shortName }}
             title="Oppdater gruppe"
             submitText="Oppdater"

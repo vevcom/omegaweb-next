@@ -777,9 +777,9 @@ describe('a revue sub group in the group system', () => {
             params: { revueGroupId: id },
             data: { name: 'Orkesteret' },
             session: revueAdmin,
-        })).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
         await expect(revueGroupOperations.destroy({ params: { revueGroupId: id }, session: revueAdmin }))
-            .rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
     })
 
     test('takes members who are not active students, picked by its own admin', async () => {
