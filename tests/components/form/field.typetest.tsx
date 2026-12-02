@@ -14,7 +14,7 @@ const contract = defineContract('contract', {
             title: z.string(),
             note: z.string().optional(),
             nickname: z.string().nullable(),
-            count: z.number(),
+            count: z.number().nullable(),
             type: z.enum(['OPEN', 'CLOSED']),
         }),
         authorizer: Require.nothing(),
@@ -119,6 +119,8 @@ export const refused = <>
     <NoteField kind="string" name="title" label="Tittel" placeholder="Tittel" />
     {/* @ts-expect-error A name of the wrong kind: the schema takes a string there, and the field writes a number. */}
     <NoteField kind="number" name="title" label="Tittel" />
+    {/* @ts-expect-error A number that may not be none: an emptied number field writes none, which the schema must take. */}
+    <CountField kind="number" name="count" label="Antall" />
     {/* @ts-expect-error A kind the table lacks. */}
     <NoteField kind="color" name="title" label="Tittel" />
     {/* @ts-expect-error The name of another form's schema. */}
