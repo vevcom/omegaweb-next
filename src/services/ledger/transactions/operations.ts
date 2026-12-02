@@ -6,8 +6,7 @@ import {
     ledgerTransactionFailures,
 } from './determineTransactionState'
 import { hasPaymentCompletionHook } from './paymentCompletionHooks'
-import { ledgerTransactionAuth } from './auth'
-import { ledgerTransactionSchemas } from './schemas'
+import { ledgerTransactionContract } from './contract'
 import { expandedLedgerTransactionIncluder } from './constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
@@ -30,11 +29,10 @@ export const ledgerTransactionOperations = {
     /**
      * Reads a single transaction including its ledger entries, payment and manual transfer (if any).
      */
-    read: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerTransactionAuth.read.data({
+    read: defineOperation(ledgerTransactionContract.read, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveTransactionAccounts(prisma, params.id),
         }),
-        paramsSchema: ledgerTransactionSchemas.params.read,
         operation: async ({ prisma, params }) => await prisma.ledgerTransaction.findUniqueOrThrow({
             where: {
                 id: params.id,
@@ -48,18 +46,17 @@ export const ledgerTransactionOperations = {
      * Stripe webhook to settle it. A reimbursement reusing the payment comes later, so the first
      * transaction is the one paid for.
      */
-    readStateByPayment: defineOperation({
-        authorizer: async ({ params, prisma }) => {
+    readStateByPayment: defineOperation(ledgerTransactionContract.readStateByPayment, {
+        authorizerData: async ({ params, prisma }) => {
             const transaction = await prisma.ledgerTransaction.findFirst({
                 where: { paymentId: params.paymentId },
                 orderBy: { id: 'asc' },
                 select: { id: true },
             })
-            return ledgerTransactionAuth.readStateByPayment.data({
+            return {
                 accounts: transaction ? await resolveTransactionAccounts(prisma, transaction.id) : [],
-            })
+            }
         },
-        paramsSchema: ledgerTransactionSchemas.params.readStateByPayment,
         operation: async ({ prisma, params }) => {
             const transaction = await prisma.ledgerTransaction.findFirstOrThrow({
                 where: { paymentId: params.paymentId },
@@ -74,9 +71,7 @@ export const ledgerTransactionOperations = {
      * Cancels a PENDING transaction and its payment, so a late webhook can't mark it SUCCEEDED.
      * Throws if the transaction has already resolved, even when that happens during the cancel.
      */
-    cancel: defineOperation({
-        authorizer: () => ledgerTransactionAuth.cancel,
-        paramsSchema: ledgerTransactionSchemas.params.cancel,
+    cancel: defineOperation(ledgerTransactionContract.cancel, {
         operation: async ({ prisma, params }) => {
             const transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.read({
                 params: { id: params.id },
@@ -90,7 +85,7 @@ export const ledgerTransactionOperations = {
             if (transaction.payment) {
                 // Bypassed: the authorizer above already established the caller may cancel this
                 // transaction (a party to it, or LEDGER_ADMIN) - that's the right bar for
-                // canceling its payment too, not paymentAuth.cancel's own generic LEDGER_USE.
+                // canceling its payment too, not the payments' own generic LEDGER_USE for cancel.
                 await paymentOperations.cancel({
                     params: { paymentId: transaction.payment.id },
                     bypassAuth: true,
@@ -125,9 +120,8 @@ export const ledgerTransactionOperations = {
      * stuck. Use this, not paymentOperations.initiate. Returns the full payment (with its live
      * client secret), or null if the transaction has none.
      */
-    initiate: defineOperation({
-        authorizer: ({ params }) => ledgerTransactionAuth.initiate.data({ callerId: params.paidById }),
-        paramsSchema: ledgerTransactionSchemas.params.initiate,
+    initiate: defineOperation(ledgerTransactionContract.initiate, {
+        authorizerData: ({ params }) => ({ callerId: params.paidById }),
         transaction: 'OPENS',
         operation: async ({ prisma, params }): Promise<ExpandedPayment | null> => {
             const transaction = await ledgerTransactionOperations.read({
@@ -162,13 +156,11 @@ export const ledgerTransactionOperations = {
      * button, the only caller that doesn't already run inside one (every other caller, e.g.
      * createPayment, nests cancel in its own). cancel's two writes - its payment's, and the
      * transaction's own - are otherwise only atomic together by accident of whichever
-     * transaction happens to already be ambient when it's called. Deliberately reuses cancel's
-     * own params schema and authorizer rather than declaring matching ones under this name: it's
-     * the exact same check and shape, not a different operation that happens to look similar.
+     * transaction happens to already be ambient when it's called. Its entry has cancel's params
+     * schema and rule: it's the exact same check and shape, not a different operation that happens
+     * to look similar.
      */
-    cancelOwn: defineOperation({
-        authorizer: () => ledgerTransactionAuth.cancel,
-        paramsSchema: ledgerTransactionSchemas.params.cancel,
+    cancelOwn: defineOperation(ledgerTransactionContract.cancelOwn, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }): Promise<ExpandedLedgerTransaction> => ledgerTransactionOperations.cancel({
             params,
@@ -180,11 +172,10 @@ export const ledgerTransactionOperations = {
     /**
      * Read several ledger transactions including its ledger entries, payment and manual transfer (if any).
      */
-    readPage: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerTransactionAuth.readPage.data({
+    readPage: defineOperation(ledgerTransactionContract.readPage, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.paging.details.accountId })],
         }),
-        paramsSchema: ledgerTransactionSchemas.params.readPage,
         operation: async ({ prisma, params }) => await prisma.ledgerTransaction.findMany({
             where: {
                 ledgerEntries: {
@@ -206,9 +197,7 @@ export const ledgerTransactionOperations = {
      * Tries to advance the transactions state to a terminal state.
      * Also, updates the fees if possible.
      */
-    advance: defineOperation({
-        authorizer: () => ledgerTransactionAuth.advance,
-        paramsSchema: ledgerTransactionSchemas.params.advance,
+    advance: defineOperation(ledgerTransactionContract.advance, {
         operation: async ({ prisma, params }) => {
             // Bypassed: the transaction can span two parties (e.g. buyer and shop group), and an
             // ownership check would reject whichever side isn't the caller.
@@ -327,18 +316,17 @@ export const ledgerTransactionOperations = {
      * Creates a ledger transaction with the given entries, optionally linked to a payment and/or a
      * manual transfer. Fees and the transaction's lifecycle are handled automatically.
      */
-    create: defineOperation({
-        authorizer: async ({ params, prisma }) => {
+    create: defineOperation(ledgerTransactionContract.create, {
+        authorizerData: async ({ params, prisma }) => {
             const debitLedgerAccountIds = params.ledgerEntries
                 .filter(entry => entry.funds < 0)
                 .map(entry => entry.ledgerAccountId)
 
-            return ledgerTransactionAuth.create({
+            return {
                 debitLedgerAccountIds,
-                debitAccounts: await resolveAccountsOwnership(prisma, { ledgerAccountIds: debitLedgerAccountIds }),
-            })
+                accounts: await resolveAccountsOwnership(prisma, { ledgerAccountIds: debitLedgerAccountIds }),
+            }
         },
-        paramsSchema: ledgerTransactionSchemas.params.create,
         operation: async ({ prisma, params }) => {
             // Calculate the balance for all accounts which are going to be deducted.
             const debitEntries = params.ledgerEntries.filter(entry => entry.funds < 0)

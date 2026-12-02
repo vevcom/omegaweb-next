@@ -15,11 +15,11 @@ import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities
 import { dotAuth } from '@/services/dots/auth'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
-import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
 import { licenseAuth } from '@/services/licenses/auth'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
@@ -288,7 +288,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'accounts',
                 name: 'Kontoer',
                 href: appHref('/admin/accounts'),
-                authorizers: () => [ledgerAccountAuth.readPage],
+                needsCapabilities: () => [{ capability: ledgerAccountCapabilities.readPage }],
             },
             {
                 key: 'ledger-review',

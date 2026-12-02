@@ -43,16 +43,15 @@ export const ledgerMovementOperations = {
         paramsSchema: ledgerMovementSchemas.params.createDeposit,
         operation: async ({ prisma, params }) => {
             const created = await prisma.$transaction(async tx => {
-                const payment = await paymentOperations.create({
-                    params: {
-                        provider: params.provider,
-                        funds: params.funds,
-                        manualFees: params.manualFees,
-                        descriptionLong: 'Innskudd til veven',
-                        descriptionShort: 'Innskudd',
-                    },
-                    prisma: tx,
-                })
+                const paymentParams = {
+                    funds: params.funds,
+                    manualFees: params.manualFees,
+                    descriptionLong: 'Innskudd til veven',
+                    descriptionShort: 'Innskudd',
+                }
+                const payment = params.provider === 'MANUAL'
+                    ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
+                    : await paymentOperations.create({ params: paymentParams, prisma: tx })
 
                 const transaction = await ledgerTransactionOperations.create({
                     params: {
@@ -97,9 +96,8 @@ export const ledgerMovementOperations = {
         paramsSchema: ledgerMovementSchemas.params.createPayout,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            const payment = await paymentOperations.create({
+            const payment = await paymentOperations.createManual({
                 params: {
-                    provider: 'MANUAL',
                     descriptionLong: 'Utbetaling fra veven',
                     descriptionShort: 'Utbetaling',
                     funds: -params.funds,
@@ -108,7 +106,7 @@ export const ledgerMovementOperations = {
                 prisma,
             })
 
-            // A payout is a MANUAL payment, which paymentAuth.create reserves for LEDGER_ADMIN, so the
+            // A payout is a manual payment, which paymentOperations.createManual reserves for LEDGER_ADMIN, so the
             // description given is always an admin's.
             const transaction = await ledgerTransactionOperations.create({
                 params: {
