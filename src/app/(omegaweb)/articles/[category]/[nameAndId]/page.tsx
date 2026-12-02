@@ -14,10 +14,8 @@ const { page, generateMetadata } = serverPage({
         const [articleCategory, article] = await Promise.all([
             articleCategoryOperations.read({ params: { name: categoryName } }),
             articleCategoryOperations.readArticleInCategory({
-                implementationParams: {
-                    articleCategoryName: categoryName,
-                },
                 params: {
+                    articleCategoryName: categoryName,
                     articleId,
                 },
             }),

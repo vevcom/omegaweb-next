@@ -1,5 +1,9 @@
-import { articleCategoryContract } from '@/services/articleCategories/contract'
 import {
+    addArticleToCategoryAction,
+    createArticleCategoryAction,
+    destroyArticleCategoryAction,
+    removeArticleFromCategoryAction,
+    updateArticleCategoryAction,
     updateArticleCategoryAdminLevelVisibilityAction,
     updateArticleCategoryArticleAction,
     updateArticleCategoryArticleAddSectionAction,
@@ -12,10 +16,16 @@ import {
     updateArticleCategoryArticleSectionsAddPartAction,
     updateArticleCategoryArticleSectionsRemovePartAction,
     updateArticleCategoryRegularLevelVisibilityAction,
-} from '@/services/articleCategories/actions'
+} from './actions'
+import { articleCategoryContract } from '@/services/articleCategories/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const articleCategoryCapabilities = defineCapabilities(articleCategoryContract, {
+    create: createArticleCategoryAction,
+    destroy: destroyArticleCategoryAction,
+    update: updateArticleCategoryAction,
+    addArticleToCategory: addArticleToCategoryAction,
+    removeArticleFromCategory: removeArticleFromCategoryAction,
     visibility: {
         updateRegularLevel: updateArticleCategoryRegularLevelVisibilityAction,
         updateAdminLevel: updateArticleCategoryAdminLevelVisibilityAction,
