@@ -4,7 +4,6 @@ import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 import { articleContract } from '@/services/cms/articles/contract'
-import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { categorySearchContract } from '@/services/search/contract'
@@ -98,12 +97,7 @@ export const newsContract = defineContract('news', {
             addSection: adminLevel,
             reorderSections: adminLevel,
             coverImage: updateArticleImage,
-        },
-    }),
-    articleSections: articleSectionContract.implement({
-        implementationParams: articleOfNews,
-        authorizers: {
-            update: adminLevel,
+            updateSection: adminLevel,
             addPart: adminLevel,
             removePart: adminLevel,
             cmsParagraph: adminLevel,

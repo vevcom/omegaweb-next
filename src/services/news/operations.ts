@@ -32,7 +32,7 @@ const visibility = implementDoubleLevelVisibilityOperations(newsContract.visibil
     }
 })
 
-const article = implementArticleOperations(newsContract, {
+const article = implementArticleOperations(newsContract.article, {
     maxNameLength: 30,
     ruleData: async ({ implementationParams, prisma }) => ({
         visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({

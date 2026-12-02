@@ -297,23 +297,23 @@ describe('the special article of an owner', () => {
 
     test('the article is read by who the read rule lets, and internally by the owner', async () => {
         await expect(newStudentOperations.read({ session: visitor })).resolves.toMatchObject({
-            special: newStudentOperations.special,
+            special: newStudentOperations.article.special,
         })
-        const article = await reportOperations.internal.read.internalCall({})
+        const article = await reportOperations.article.internal.read.internalCall({})
         expect(article.special).toBe('REPORT_PAGE')
     })
 
     test('the update operations only reach the owner\'s own article', async () => {
-        const report = await reportOperations.internal.read.internalCall({})
-        const newStudent = await newStudentOperations.internal.read.internalCall({})
+        const report = await reportOperations.article.internal.read.internalCall({})
+        const newStudent = await newStudentOperations.article.internal.read.internalCall({})
 
-        await expect(reportOperations.update.update({
+        await expect(reportOperations.article.update({
             params: { articleId: report.id },
             data: { name: 'Varsling' },
             session: user,
         })).resolves.toMatchObject({ name: 'Varsling' })
 
-        await expect(reportOperations.update.update({
+        await expect(reportOperations.article.update({
             params: { articleId: newStudent.id },
             data: { name: 'taken over' },
             session: user,

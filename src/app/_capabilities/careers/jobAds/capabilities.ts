@@ -27,9 +27,7 @@ export const jobAdCapabilities = defineCapabilities(jobAdContract, {
         addSection: updateJobAdArticleAddSectionAction,
         reorderSections: updateJobAdArticleReorderSectionsAction,
         coverImage: updateJobAdArticleCoverImageAction,
-    },
-    articleSections: {
-        update: updateJobAdArticleSectionAction,
+        updateSection: updateJobAdArticleSectionAction,
         addPart: updateJobAdArticleSectionsAddPartAction,
         removePart: updateJobAdArticleSectionsRemovePartAction,
         cmsParagraph: updateJobAdArticleCmsParagraphAction,

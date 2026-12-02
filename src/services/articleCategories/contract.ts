@@ -1,7 +1,6 @@
 import { articleCategoryDataFieldSchemas, articleCategoryParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { articleByIdContract, articleContract } from '@/services/cms/articles/contract'
-import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { defineContract } from '@/services/serviceContract'
@@ -73,12 +72,7 @@ export const articleCategoryContract = defineContract('articleCategories', {
             addSection: adminLevel,
             reorderSections: adminLevel,
             coverImage: updateArticleImage,
-        },
-    }),
-    articleSections: articleSectionContract.implement({
-        implementationParams: articleCategoryId,
-        authorizers: {
-            update: adminLevel,
+            updateSection: adminLevel,
             addPart: adminLevel,
             removePart: adminLevel,
             cmsParagraph: adminLevel,

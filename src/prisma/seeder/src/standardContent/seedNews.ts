@@ -84,17 +84,17 @@ async function createNews(prisma: PrismaClient, news: SeedNewsConfig) {
             params: { articleId: createdNews.article.id },
             data
         }),
-        updateSectionParagraph: (paragraphId, data) => newsOperations.article.articleSections.cmsParagraph({
+        updateSectionParagraph: (paragraphId, data) => newsOperations.article.cmsParagraph({
             implementationParams: { newsId: createdNews.id },
             params: { paragraphId },
             data
         }),
-        updateSectionImage: (cmsImageId, data) => newsOperations.article.articleSections.cmsImage({
+        updateSectionImage: (cmsImageId, data) => newsOperations.article.cmsImage({
             implementationParams: { newsId: createdNews.id },
             params: { cmsImageId },
             data
         }),
-        updateSectionLink: (linkId, data) => newsOperations.article.articleSections.cmsLink({
+        updateSectionLink: (linkId, data) => newsOperations.article.cmsLink({
             implementationParams: { newsId: createdNews.id },
             params: { linkId },
             data
