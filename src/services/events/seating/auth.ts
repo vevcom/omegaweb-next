@@ -1,7 +1,7 @@
 import { Require } from '@/auth/authorizer/Require'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
 
-const guestOfEvent = Require.allOf(Require.user(), canSeeEvent)
+const guestOfEvent = Require.allOf(Require.userId(), canSeeEvent)
 
 export const eventSeatingAuth = {
     readBoard: eventAdminLevel,

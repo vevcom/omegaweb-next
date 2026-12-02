@@ -34,7 +34,6 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { readEventAccess } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
-import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
@@ -44,7 +43,6 @@ import { refundOperations } from '@/services/ledger/refunds/operations'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import type { Prisma } from '@/prisma-generated-pn-types'
-import type { MembershipFiltered } from '@/services/groups/types'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type {
@@ -75,6 +73,48 @@ const readDotPunishmentOfUser = defineOperation({
     }
 })
 
+/**
+ * The variant a registration goes to: the one named, which must be the event's, or the event's only
+ * one. With its quotas in fill order and what the event allows.
+ */
+const resolveVariant = defineSubOperation({
+    paramsSchema: () => eventRegistrationSchemas.params.resolveVariant,
+    operation: () => async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
+        await prisma.eventVariant.findMany({
+            where: variantsNamed(eventId, variantId),
+            orderBy: eventVariantOrder,
+            select: {
+                id: true,
+                eventId: true,
+                registrationStart: true,
+                registrationEnd: true,
+                takesPayment: true,
+                price: true,
+                paymentStart: true,
+                paymentEnd: true,
+                event: { select: { waitingList: true, allowRegistrationInMultipleVariants: true } },
+                quotas: {
+                    orderBy: eventQuotaOrder,
+                    select: { id: true, places: true, _count: { select: { registrations: true } } },
+                },
+            },
+        }),
+        variantId,
+    ),
+})
+
+/** The visibilities of the quotas of the variant `resolveVariant` chooses. */
+const readVariantQuotaVisibilities = defineSubOperation({
+    paramsSchema: () => eventRegistrationSchemas.params.resolveVariant,
+    operation: () => async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
+        await prisma.eventVariant.findMany({
+            where: variantsNamed(eventId, variantId),
+            select: { quotas: { select: { visibility: { include: visibilityIncluder } } } },
+        }),
+        variantId,
+    ).quotas.map(quota => toMatrix(quota.visibility)),
+})
+
 // Spelled out as a union: inferred, the conditional would reduce it to the plain schema, as the
 // one with the quota is assignable to it, and the quota would be lost to the types.
 type CreateParamsSchema =
@@ -93,13 +133,16 @@ const createRegistration = defineSubOperation({
         : eventRegistrationSchemas.params.create),
     transaction: 'OPENS',
     operation: ({ asAdmin }: { asAdmin: boolean }) =>
-        async ({ prisma, params, session }) => {
+        async ({ prisma, params }) => {
             const { registration, promoted } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.eventId)
-                const variant = await resolveVariant(tx, params.eventId, params.variantId)
+                const variant = await resolveVariant.internalCall({
+                    prisma: tx,
+                    params: { eventId: params.eventId, variantId: params.variantId },
+                })
                 await assertMayJoin(tx, variant, params.userId)
                 const pickedQuotaId = 'quotaId' in params && typeof params.quotaId === 'number' ? params.quotaId : null
-                if (!asAdmin) assertOpenForUser(variant, session.memberships, await delayOf(tx, params.userId))
+                if (!asAdmin) assertOpenForUser(variant, await delayOf(tx, params.userId))
                 const placed = asAdmin
                     ? await placeAsAdmin(tx, variant, { userId: params.userId }, pickedQuotaId)
                     : await joinVariant(tx, variant, { userId: params.userId })
@@ -210,6 +253,10 @@ export const eventRegistrationOperations = {
         authorizer: async ({ params, prisma }) => eventRegistrationAuth.create.data({
             userId: params.userId,
             ...await readEventAccess(prisma, params.eventId),
+            variantQuotaVisibilities: await readVariantQuotaVisibilities.internalCall({
+                prisma,
+                params: { eventId: params.eventId, variantId: params.variantId },
+            }),
         }),
         ownershipCheck: () => true,
         paramsSchemaImplementationFields: { asAdmin: false },
@@ -235,7 +282,10 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params, data }) => {
             const { registration, promoted } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.eventId)
-                const variant = await resolveVariant(tx, params.eventId, params.variantId)
+                const variant = await resolveVariant.internalCall({
+                    prisma: tx,
+                    params: { eventId: params.eventId, variantId: params.variantId },
+                })
                 const contact = await tx.contactDetails.create({ data: { name: data.name } })
                 return await placeAsAdmin(tx, variant, { contactId: contact.id, note: data.note }, params.quotaId ?? null)
             })
@@ -255,7 +305,10 @@ export const eventRegistrationOperations = {
         }),
         paramsSchema: eventRegistrationSchemas.params.readOfUser,
         operation: async ({ prisma, params }): Promise<EventRegistrationOfUser | null> => {
-            const variant = await resolveVariant(prisma, params.eventId, params.variantId)
+            const variant = await resolveVariant.internalCall({
+                prisma,
+                params: { eventId: params.eventId, variantId: params.variantId },
+            })
             const registration = await prisma.eventRegistration.findFirst({
                 where: { userId: params.userId, ...registrationsOfVariant(variant.id) },
                 include: {
@@ -666,10 +719,16 @@ export const eventRegistrationOperations = {
      */
     createPayment: defineOperation({
         paramsSchema: eventRegistrationSchemas.params.createPayment,
-        authorizer: ({ params }) => eventRegistrationAuth.createPayment.data({ userId: params.userId }),
+        authorizer: ({ params }) => eventRegistrationAuth.createPayment.data({
+            userId: params.userId,
+            callerId: params.paidById,
+        }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, session }): Promise<{ payment: ExpandedPayment | null }> => {
-            const variant = await resolveVariant(prisma, params.eventId, params.variantId)
+        operation: async ({ prisma, params }): Promise<{ payment: ExpandedPayment | null }> => {
+            const variant = await resolveVariant.internalCall({
+                prisma,
+                params: { eventId: params.eventId, variantId: params.variantId },
+            })
             const registrationOfPayer = { userId: params.userId, ...registrationsOfVariant(variant.id) }
             const found = await prisma.eventRegistration.findFirst({ where: registrationOfPayer, select: { id: true } })
             if (!found) {
@@ -740,7 +799,7 @@ export const eventRegistrationOperations = {
                 if (existingAttempt) {
                     // The registrant may always replace a pending attempt, even one an admin
                     // started for them. Anyone else has to wait until the ledger sweeper cancels it.
-                    if (session.user?.id !== params.userId) {
+                    if (params.paidById !== params.userId) {
                         throw new Smorekopp('BAD PARAMETERS', 'Denne påmeldingen har allerede en betaling under behandling.')
                     }
                     // Cancel it, so a late webhook can't complete it. Bypassed, since the outer
@@ -797,7 +856,7 @@ export const eventRegistrationOperations = {
             // attempt so the registration can be paid for again.
             return {
                 payment: await ledgerTransactionOperations.initiate({
-                    params: { id: transaction.id },
+                    params: { id: transaction.id, paidById: params.paidById },
                     bypassAuth: true,
                 }),
             }
@@ -805,48 +864,7 @@ export const eventRegistrationOperations = {
     }),
 } as const
 
-/**
- * The variant a registration goes to: the one named, which must be the event's, or the event's only
- * one. With its quotas in fill order and what the event allows.
- */
-async function resolveVariant(prisma: PrismaPossibleTransaction<false>, eventId: number, variantId: number | undefined) {
-    const variants = await prisma.eventVariant.findMany({
-        where: { eventId, ...(variantId === undefined ? {} : { id: variantId }) },
-        orderBy: eventVariantOrder,
-        select: {
-            id: true,
-            eventId: true,
-            registrationStart: true,
-            registrationEnd: true,
-            takesPayment: true,
-            price: true,
-            paymentStart: true,
-            paymentEnd: true,
-            event: { select: { waitingList: true, allowRegistrationInMultipleVariants: true } },
-            quotas: {
-                orderBy: eventQuotaOrder,
-                select: {
-                    id: true,
-                    places: true,
-                    visibility: { include: visibilityIncluder },
-                    _count: { select: { registrations: true } },
-                },
-            },
-        },
-    })
-    if (variants.length === 0) {
-        throw new Smorekopp(
-            'BAD PARAMETERS',
-            variantId === undefined ? 'Arrangementet har ikke påmelding.' : 'Varianten hører ikke til arrangementet.'
-        )
-    }
-    if (variants.length > 1) {
-        throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har flere varianter. Velg én.')
-    }
-    return variants[0]
-}
-
-type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant>>
+type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant.internalCall>>
 
 /** A registrant, as a user or as a guest. */
 type Registrant = { userId: number } | { contactId: number, note: string }
@@ -884,8 +902,8 @@ async function delayOf(tx: Prisma.TransactionClient, userId: number) {
     return punishment.type === 'timeout' ? punishment.punishmentMinutes * 60 * 1000 : 0
 }
 
-/** The variant takes registration, is open now for the user, and has a quota they pass. */
-function assertOpenForUser(variant: ResolvedVariant, memberships: MembershipFiltered[], delayMs: number) {
+/** The variant takes registration and is open now for the user. That they pass one of its quotas is the authorizer's. */
+function assertOpenForUser(variant: ResolvedVariant, delayMs: number) {
     if (!variant.quotas.some(quota => quota.places > 0)) {
         throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har ikke påmelding.')
     }
@@ -898,9 +916,6 @@ function assertOpenForUser(variant: ResolvedVariant, memberships: MembershipFilt
         throw new Smorekopp('BAD PARAMETERS', delayMs > 0
             ? `Du har prikker og kan derfor først melde deg på ${displayDate(new Date(opensAt))}.`
             : 'Påmeldingen har ikke åpnet ennå.')
-    }
-    if (!variant.quotas.some(quota => checkVisibility(memberships, toMatrix(quota.visibility)))) {
-        throw new Smorekopp('BAD PARAMETERS', 'Ingen av kvotene på arrangementet er åpne for deg.')
     }
 }
 
@@ -1026,4 +1041,21 @@ async function eventName(prisma: PrismaPossibleTransaction<false>, eventId: numb
         select: { name: true },
     })
     return event.name
+}
+
+function variantsNamed(eventId: number, variantId: number | undefined): Prisma.EventVariantWhereInput {
+    return { eventId, ...(variantId === undefined ? {} : { id: variantId }) }
+}
+
+function chooseVariant<Variant>(variants: Variant[], variantId: number | undefined) {
+    if (variants.length === 0) {
+        throw new Smorekopp(
+            'BAD PARAMETERS',
+            variantId === undefined ? 'Arrangementet har ikke påmelding.' : 'Varianten hører ikke til arrangementet.'
+        )
+    }
+    if (variants.length > 1) {
+        throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har flere varianter. Velg én.')
+    }
+    return variants[0]
 }

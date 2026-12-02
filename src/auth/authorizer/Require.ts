@@ -200,6 +200,46 @@ export class RequireBuilder<
         })
     }
 
+    /** Requires a logged-in user, and the id an operation is told it is called by to be theirs, so a
+     * body that needs to know who calls is told the truth. Needs `{ callerId: number | undefined }`
+     * supplied via `.data()`. */
+    callerId(opts?: { errorMessage?: string }):
+        RequireBuilder<Data & { callerId: number | undefined }, PrismaWhereFilter, EarlierUser, 'HAS_USER'> {
+        return this.and<{ callerId: number | undefined }, never, 'HAS_USER'>(({ session, callerId }) => {
+            if (!session.user) {
+                return { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.user }
+            }
+            return session.user.id === callerId
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+        })
+    }
+
+    /** As `callerId`, where the operation is open to a session with no user, such as a visitor or an
+     * API key, which must then give no id. It is a check to AND with the rule that grants, since alone
+     * it passes every such session. Needs `{ callerId: number | undefined }` supplied via `.data()`. */
+    callerIdOrNone(opts?: { errorMessage?: string }):
+        RequireBuilder<Data & { callerId: number | undefined }, PrismaWhereFilter, EarlierUser, LastUser> {
+        return this.and<{ callerId: number | undefined }>(({ session, callerId }) => (
+            callerId === session.user?.id
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+        ))
+    }
+
+    /** As `callerIdOrNone`, for the company user an operation is told it is called by: none where the
+     * session is not a company user's. Needs `{ callerCompanyUserId: number | undefined }` supplied
+     * via `.data()`. */
+    callerCompanyUserIdOrNone(opts?: { errorMessage?: string }): RequireBuilder<
+        Data & { callerCompanyUserId: number | undefined }, PrismaWhereFilter, EarlierUser, LastUser
+    > {
+        return this.and<{ callerCompanyUserId: number | undefined }>(({ session, callerCompanyUserId }) => (
+            callerCompanyUserId === session.companyUser?.id
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+        ))
+    }
+
     /** Requires the logged-in user to match one of the given fields. Needs
      * `{ userField: { username?, id?, email? } }` supplied via `.data()`. */
     userField(opts?: { errorMessage?: string }): RequireBuilder<
@@ -420,11 +460,12 @@ export class RequireBuilder<
 
     /** Supplies everything this chain still needs. Can be called anywhere in the chain - before or
      * after further conditions are added - as long as everything is supplied by the time
-     * `.auth()` is called. */
+     * `.auth()` is called. The session is never the caller's to supply: a `session` among the
+     * data is not handed to the checks. */
     data(this: RequireBuilder<Data, PrismaWhereFilter, EarlierUser, LastUser>, data: Data):
         RequireBuilder<NoData, PrismaWhereFilter, EarlierUser, LastUser> {
         const groups = this.groups.map(group => group.map(check =>
-            (args: { session: SessionMaybeUser }) => check({ ...args, ...data })
+            (args: { session: SessionMaybeUser }) => check({ ...args, ...data, session: args.session })
         ))
         return new RequireBuilder<NoData, PrismaWhereFilter, EarlierUser, LastUser>(groups)
     }

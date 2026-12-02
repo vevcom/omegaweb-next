@@ -214,6 +214,7 @@ describe('notification recipient resolution', () => {
         })
 
         const event = await eventOperations.create({
+            params: {},
             data: {
                 name: 'test-event',
                 location: 'Lophtet',

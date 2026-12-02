@@ -5,6 +5,7 @@ import DepositModal from '@/components/Ledger/Modals/DepositModal'
 import PayoutModal from '@/components/Ledger/Modals/PayoutModal'
 import { createStripeCustomerSessionAction } from '@/services/stripeCustomers/actions'
 import { ServerSession } from '@/auth/session/ServerSession'
+import { withPageSession } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faWarning } from '@fortawesome/free-solid-svg-icons'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
@@ -46,6 +47,7 @@ export default async function LedgerAccountOverview({
     const customerSessionClientSecret = capabilities.canDeposit.authorized && stripeAvailable
         ? await getCustomerSessionClientSecret()
         : undefined
+    const depositorId = await withPageSession(({ user }) => user?.id)
 
     return <Card className="text-base-content">
         <h2 className="text-base-content">Kontooversikt</h2>
@@ -63,9 +65,10 @@ export default async function LedgerAccountOverview({
             [&>button]:mb-[calc(var(--gap)+1.15em+3px)]
         ">
             {
-                capabilities.canDeposit.authorized &&
+                capabilities.canDeposit.authorized && depositorId !== undefined &&
                 <DepositModal
                     ledgerAccountId={ledgerAccount.id}
+                    paidById={depositorId}
                     customerSessionClientSecret={customerSessionClientSecret}
                     availablePaymentMethods={depositPaymentMethods}
                 />

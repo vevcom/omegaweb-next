@@ -18,7 +18,7 @@ const { page, generateMetadata } = serverPage({
         return { admission: params.admission, publicKey }
     },
     metadata: (data) => ({ title: `Registrer opptak for ${admissionDisplayNames[data.admission]}` }),
-    render: ({ data }) => (
+    render: ({ data, session }) => (
         <PageWrapper>
             <UserPagingProvider
                 startPage={{ page: 0, pageSize: 50 }}
@@ -27,6 +27,7 @@ const { page, generateMetadata } = serverPage({
             >
                 <RegisterAdmissiontrial
                     admission={data.admission}
+                    registrarId={session.user?.id}
                     omegaIdPublicKey={data.publicKey}
                 />
             </UserPagingProvider>

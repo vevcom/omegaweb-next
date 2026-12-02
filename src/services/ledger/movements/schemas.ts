@@ -13,12 +13,14 @@ const paramsFieldSchemas = z.object({
     // For every other provider the transaction's description is left unset so that it falls back to
     // a translated purpose label instead (see LedgerTransactionRow).
     description: z.string().optional(),
+    paidById: z.number().optional(),
 })
 
 export const ledgerMovementSchemas = {
     params: {
         createDeposit: paramsFieldSchemas.pick({
             ledgerAccountId: true,
+            paidById: true,
             provider: true,
             funds: true,
             manualFees: true,

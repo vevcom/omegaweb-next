@@ -87,11 +87,13 @@ const parsedFieldSchemas = dataFieldSchemas.extend({
     hostedByCommitteeId: z.number().int().nullable().optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const eventParamsFieldSchemas = z.object({
     id: z.number(),
     eventId: z.number(),
     name: z.string().trim().max(searchMaxLength).optional(),
     tags: z.array(z.string()).nullable(),
+    // The user creating the event, who administrates a draft with no host.
+    createdById: z.number().int().optional(),
 })
 
 const waitingListRefiner = (data: {
@@ -123,11 +125,11 @@ const eventFields = {
     allowRegistrationInMultipleVariants: true,
 } as const
 
-const eventId = paramsFieldSchemas.pick({
+const eventId = eventParamsFieldSchemas.pick({
     id: true,
 })
 
-const eventImplementationId = paramsFieldSchemas.pick({
+const eventImplementationId = eventParamsFieldSchemas.pick({
     eventId: true,
 })
 
@@ -183,18 +185,21 @@ export const eventSchemas = {
         }),
     },
     params: {
+        create: eventParamsFieldSchemas.pick({
+            createdById: true,
+        }),
         adminVisibility: eventId,
         read: eventId,
         readStatistics: eventId,
-        readManyCurrent: paramsFieldSchemas.pick({
+        readManyCurrent: eventParamsFieldSchemas.pick({
             tags: true,
             name: true,
         }),
         readManyArchivedPage: readPageInputSchemaObject(
-            paramsFieldSchemas.pick({
+            eventParamsFieldSchemas.pick({
                 id: true,
             }),
-            paramsFieldSchemas.pick({
+            eventParamsFieldSchemas.pick({
                 name: true,
                 tags: true,
             }),

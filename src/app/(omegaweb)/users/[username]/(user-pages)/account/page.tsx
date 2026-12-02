@@ -17,8 +17,11 @@ const { page, generateMetadata } = serverPage({
         const ledgerAccount = await ledgerAccountOperations.read({ params: { userId: profile.user.id } })
         return { ledgerAccount, userId: profile.user.id, username: profile.user.username }
     },
-    capabilities: (data) => ({
-        canDeposit: ledgerMovementAuth.createDeposit.data({ accounts: [data.ledgerAccount.ownership] }),
+    capabilities: (data, session) => ({
+        canDeposit: ledgerMovementAuth.createDeposit.data({
+            accounts: [data.ledgerAccount.ownership],
+            callerId: session.user?.id,
+        }),
         // A payout is always a MANUAL payment, which only LEDGER_ADMIN may register.
         canPayout: Require.allOf(
             ledgerMovementAuth.createPayout.data({ accounts: [data.ledgerAccount.ownership] }),

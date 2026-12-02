@@ -30,25 +30,30 @@ describe('ledgerMovementAuth.createDeposit', () => {
     const groupAccount = { userId: null, groupIds: [GROUP_ID] }
 
     test('an owner may deposit to their own account', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [ownedAccount] })
+        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [ownedAccount], callerId: OWNER_ID })
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'])).authorized).toBe(true)
         expect(authorizer.auth(sessionOf(OWNER_ID, [])).authorized).toBe(false)
     })
 
     test('a member may deposit to the account of their group', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [groupAccount] })
+        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [groupAccount], callerId: OWNER_ID })
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'], [GROUP_ID])).authorized).toBe(true)
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'])).authorized).toBe(false)
     })
 
     test('the account of someone else takes LEDGER_ADMIN', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [foreignAccount] })
+        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [foreignAccount], callerId: OWNER_ID })
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'])).authorized).toBe(false)
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE', 'LEDGER_ADMIN'])).authorized).toBe(true)
     })
 
+    test('the one paying is the session\'s user', () => {
+        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [ownedAccount], callerId: OWNER_ID + 1 })
+        expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE', 'LEDGER_ADMIN'])).authorized).toBe(false)
+    })
+
     test('a visitor who is not logged in may not deposit, whatever their permissions', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [foreignAccount] })
+        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [foreignAccount], callerId: undefined })
         expect(authorizer.auth(sessionOf(null, ['LEDGER_USE'])).authorized).toBe(false)
         expect(authorizer.auth(sessionOf(null, ['LEDGER_USE', 'LEDGER_ADMIN'])).authorized).toBe(false)
     })
@@ -90,7 +95,7 @@ describe('creating deposits', () => {
 
     const deposit = (ledgerAccountId: number, session: SessionMaybeUser, funds = DEPOSIT, description?: string) =>
         ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId, provider: 'STRIPE', funds, description },
+            params: { ledgerAccountId, paidById: session.user?.id, provider: 'STRIPE', funds, description },
             session,
         })
 
@@ -146,7 +151,13 @@ describe('creating deposits', () => {
 
         const byStripe = await deposit(owner.accountId, adminSession, DEPOSIT, 'Via Stripe')
         const byHand = await ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId: owner.accountId, provider: 'MANUAL', funds: DEPOSIT, description: 'Kontant' },
+            params: {
+                ledgerAccountId: owner.accountId,
+                paidById: admin.userId,
+                provider: 'MANUAL',
+                funds: DEPOSIT,
+                description: 'Kontant',
+            },
             session: adminSession,
         })
 

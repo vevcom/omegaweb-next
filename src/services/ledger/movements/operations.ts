@@ -36,6 +36,7 @@ export const ledgerMovementOperations = {
      */
     createDeposit: defineOperation({
         authorizer: async ({ params, prisma }) => ledgerMovementAuth.createDeposit.data({
+            callerId: params.paidById,
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.ledgerAccountId })],
         }),
         transaction: 'OPENS',
@@ -72,7 +73,7 @@ export const ledgerMovementOperations = {
             // Returns the live clientSecret for LedgerTransactionModal. If starting the payment
             // fails, initiate cancels the deposit.
             const resolvedPayment = await ledgerTransactionOperations.initiate({
-                params: { id: created.transaction.id },
+                params: { id: created.transaction.id, paidById: params.paidById },
                 bypassAuth: true,
             })
             // createDeposit always attaches a payment, so this can never come back null.

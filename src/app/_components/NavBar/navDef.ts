@@ -193,6 +193,6 @@ export const navDef = defineNavDef([
         name: 'Administrasjon',
         href: adminNavItemHref,
         icon: faTools,
-        authorizers: () => adminNavDef.authorizers(),
+        authorizers: ({ session }) => adminNavDef.authorizers(session),
     },
 ])

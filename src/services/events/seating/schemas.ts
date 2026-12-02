@@ -27,10 +27,12 @@ const dataFieldSchemas = z.object({
 
 const paramsFieldSchemas = z.object({
     id: z.number().int(),
+    userId: z.number().int(),
     registrationId: z.number().int(),
 })
 
 const eventId = paramsFieldSchemas.pick({ id: true })
+const guestOfEvent = paramsFieldSchemas.pick({ id: true, userId: true })
 
 export const eventSeatingSchemas = {
     data: {
@@ -41,9 +43,9 @@ export const eventSeatingSchemas = {
     },
     params: {
         readBoard: eventId,
-        readOwn: eventId,
+        readOwn: guestOfEvent,
         openWishes: eventId,
-        updateWishes: eventId,
+        updateWishes: guestOfEvent,
         savePlan: eventId,
         setPublished: eventId,
         handOver: paramsFieldSchemas.pick({ registrationId: true }),
