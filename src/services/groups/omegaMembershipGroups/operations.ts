@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { omegaMembershipGroupContract } from './contract'
-import { omegaMembershipGroupAuth } from './auth'
-import { omegaMembershipGroupSchemas } from './schemas'
+import { omegaMembershipUserLevelParamsSchema } from './schemas'
 import {
     implementGroupType,
     implementStraightAwayMigration,
@@ -34,14 +33,11 @@ const migration = implementStraightAwayMigration(omegaMembershipGroupContract.mi
     },
 })
 
-const readMany = defineOperation({
-    authorizer: () => omegaMembershipGroupAuth.readMany,
+const readMany = defineOperation(omegaMembershipGroupContract.readMany, {
     operation: async ({ prisma }) => prisma.omegaMembershipGroup.findMany()
 })
 
-const read = defineOperation({
-    paramsSchema: omegaMembershipGroupSchemas.params.read,
-    authorizer: () => omegaMembershipGroupAuth.read,
+const read = defineOperation(omegaMembershipGroupContract.read, {
     operation: async ({ prisma, params }) => prisma.omegaMembershipGroup.findUniqueOrThrow({
         where: params,
     })
@@ -60,9 +56,7 @@ const read = defineOperation({
  * from feide: a programme an administrator granted by hand says as much about a user as one feide
  * returned.
  */
-const inferUserLevel = defineOperation({
-    paramsSchema: omegaMembershipGroupSchemas.params.inferUserLevel,
-    authorizer: () => omegaMembershipGroupAuth.inferUserLevel,
+const inferUserLevel = defineOperation(omegaMembershipGroupContract.inferUserLevel, {
     operation: async ({ prisma, params }): Promise<OmegaMembershipLevel> => {
         const partOfOmega = await prisma.membership.findFirst({
             where: {
@@ -94,7 +88,7 @@ const inferUserLevel = defineOperation({
  * fall together. Invalidating the user's session is left to the caller, on that same transaction.
  */
 const writeUserLevel = defineSubOperation({
-    paramsSchema: () => omegaMembershipGroupSchemas.params.writeUserLevel,
+    paramsSchema: () => omegaMembershipUserLevelParamsSchema,
     operation: () => async ({ prisma, params }) => {
         const group = await read({
             params: { omegaMembershipLevel: params.omegaMembershipLevel },
@@ -188,9 +182,7 @@ const writeUserLevel = defineSubOperation({
  * inactive. This is the only way an omega membership changes on its own - the admission system
  * drives it, and `createTrial` makes the same move as part of recording the trial that earned it.
  */
-const updateUserLevel = defineOperation({
-    paramsSchema: omegaMembershipGroupSchemas.params.updateUserLevel,
-    authorizer: () => omegaMembershipGroupAuth.updateUserLevel,
+const updateUserLevel = defineOperation(omegaMembershipGroupContract.updateUserLevel, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
         await writeUserLevel.internalCall({ params, prisma })
@@ -213,9 +205,8 @@ const updateUserLevel = defineOperation({
  * soelle. Den gemene hob is deliberately not a possible outcome - it is where users start out, so a
  * user whose membership has gone missing is assumed to have been somewhere in omega, not outside it.
  */
-const readUserLevel = defineOperation({
-    paramsSchema: omegaMembershipGroupSchemas.params.readUserLevel,
-    authorizer: ({ params }) => omegaMembershipGroupAuth.readUserLevel.data({ userId: params.userId }),
+const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel, {
+    authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: async ({ prisma, params }): Promise<{ level: OmegaMembershipLevel, order: number }> => {
         const omegaMemberships = await readActiveOmegaMemberships(prisma, params.userId)
 
@@ -258,10 +249,7 @@ const readUserLevel = defineOperation({
  * the time, so correcting it is the only way to fix a membership that was granted late, or one
  * carried over from omegaweb basic with the wrong year against it.
  */
-const updateUserOrder = defineOperation({
-    paramsSchema: omegaMembershipGroupSchemas.params.updateUserOrder,
-    dataSchema: omegaMembershipGroupSchemas.data.updateUserOrder,
-    authorizer: () => omegaMembershipGroupAuth.updateUserOrder,
+const updateUserOrder = defineOperation(omegaMembershipGroupContract.updateUserOrder, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         // A user whose memberships are in a broken state is put right first, and that writes.

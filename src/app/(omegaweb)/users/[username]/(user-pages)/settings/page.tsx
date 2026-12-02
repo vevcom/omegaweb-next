@@ -13,9 +13,10 @@ import FileInput from '@/components/UI/FileInput'
 import { updateUserBioParagraphContentAction, updateUserProfileImageAction } from '@/services/users/actions'
 import { userAuth } from '@/services/users/auth'
 import { userOperations } from '@/services/users/operations'
-import { classAuth } from '@/services/groups/classes/auth'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
+import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { configureAction } from '@/services/configureAction'
 import { DomainContext } from '@/lib/sites/context'
@@ -33,7 +34,9 @@ const { page, generateMetadata } = serverPage({
         // Study programme membership normally comes from Feide. Putting someone on one by hand is
         // an administrator's job, so the form only shows for one - the actions check per programme
         // anyway.
-        const studyProgrammes = studyProgrammeAuth.update.auth(session).authorized
+        const studyProgrammes = runCapabilities(session, {
+            manage: { capability: studyProgrammeCapabilities.update },
+        }).manage.authorized
             ? await studyProgrammeOperations.readMany({})
             : []
         const privateUser = userAuth.read.data({ userField: { id: profile.user.id } }).auth(session).authorized
@@ -52,8 +55,8 @@ const { page, generateMetadata } = serverPage({
             userField: { username: profile.user.username }
         }),
         updateUser: userAuth.update,
-        changeClass: classAuth.changeClassOfUser,
-        manageStudyProgrammes: studyProgrammeAuth.update,
+        changeClass: { capability: classCapabilities.changeClassOfUser },
+        manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
         archive: userAuth.archive.data({ userId: profile.user.id }),
     }),
     render: ({ data, allowed }) => {

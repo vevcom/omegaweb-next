@@ -1,7 +1,5 @@
 import '@ow-server-only'
 import { classContract } from './contract'
-import { classAuth } from './auth'
-import { classSchemas } from './schemas'
 import {
     implementGroupType,
     implementStraightAwayMigration,
@@ -40,14 +38,11 @@ const migration = implementStraightAwayMigration(classContract.migration, {
     },
 })
 
-const readMany = defineOperation({
-    authorizer: () => classAuth.readMany,
+const readMany = defineOperation(classContract.readMany, {
     operation: async ({ prisma }) => prisma.class.findMany()
 })
 
-const read = defineOperation({
-    paramsSchema: classSchemas.params.read,
-    authorizer: () => classAuth.read,
+const read = defineOperation(classContract.read, {
     operation: async ({ prisma, params }) => prisma.class.findUniqueOrThrow({
         where: params,
     })
@@ -64,9 +59,7 @@ const read = defineOperation({
  *
  * The most recent order wins, since that is the placement that was made last.
  */
-const readClassOfUser = defineOperation({
-    paramsSchema: classSchemas.params.readClassOfUser,
-    authorizer: () => classAuth.readClassOfUser,
+const readClassOfUser = defineOperation(classContract.readClassOfUser, {
     operation: async ({ prisma, params }): Promise<{ level: ClassLevel, order: number } | null> => {
         const memberships = await prisma.membership.findMany({
             where: {
@@ -117,10 +110,7 @@ const readClassOfUser = defineOperation({
  * Correcting an *earlier* order therefore leaves the new membership inactive, because a later one
  * exists - the user's class is still the later one.
  */
-const changeClassOfUser = defineOperation({
-    paramsSchema: classSchemas.params.changeClassOfUser,
-    dataSchema: classSchemas.data.changeClassOfUser,
-    authorizer: () => classAuth.changeClassOfUser,
+const changeClassOfUser = defineOperation(classContract.changeClassOfUser, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const targetClass = await prisma.class.findUniqueOrThrow({
@@ -216,8 +206,7 @@ const changeClassOfUser = defineOperation({
  * straight into their class, say - only has the old one deactivated, since one membership per order
  * leaves nothing to create for them.
  */
-const bumpClasses = defineOperation({
-    authorizer: () => classAuth.bumpClasses,
+const bumpClasses = defineOperation(classContract.bumpClasses, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma }) => {
         const { order: currentOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })

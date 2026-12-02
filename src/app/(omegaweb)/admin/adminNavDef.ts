@@ -1,10 +1,7 @@
 import { userAuth } from '@/services/users/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { classAuth } from '@/services/groups/classes/auth'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
@@ -21,6 +18,9 @@ import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/man
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
+import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
+import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
@@ -81,13 +81,13 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'admission',
                 name: 'Opptak',
                 href: appHref('/admin/admission'),
-                needsCapabilities: ({ session }) => [{
-                    capability: admissionCapabilities.createTrial,
-                    authorizerData: session.user ? { callerId: session.user.id } : null,
-                }],
-                authorizers: () => [
-                    omegaMembershipGroupAuth.updateUserLevel,
-                    omegaMembershipGroupAuth.updateUserOrder,
+                needsCapabilities: ({ session }) => [
+                    { capability: omegaMembershipGroupCapabilities.updateUserLevel },
+                    { capability: omegaMembershipGroupCapabilities.updateUserOrder },
+                    {
+                        capability: admissionCapabilities.createTrial,
+                        authorizerData: session.user ? { callerId: session.user.id } : null,
+                    },
                 ],
             },
             {
@@ -105,9 +105,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'classes',
                 name: 'Klasser',
                 href: appHref('/admin/classes'),
-                authorizers: () => [
-                    classAuth.bumpClasses,
-                    classAuth.changeClassOfUser,
+                needsCapabilities: () => [
+                    { capability: classCapabilities.bumpClasses },
+                    { capability: classCapabilities.changeClassOfUser },
                 ],
             },
             {
@@ -129,18 +129,18 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'omega-membership-groups',
                 name: 'Medlemsgrupper',
                 href: appHref('/admin/omega-membership-groups'),
-                authorizers: () => [
-                    omegaMembershipGroupAuth.updateUserLevel,
-                    omegaMembershipGroupAuth.updateUserOrder,
+                needsCapabilities: () => [
+                    { capability: omegaMembershipGroupCapabilities.updateUserLevel },
+                    { capability: omegaMembershipGroupCapabilities.updateUserOrder },
                 ],
             },
             {
                 key: 'study-programmes',
                 name: 'Studieprogrammer',
                 href: appHref('/admin/study-programmes'),
-                authorizers: () => [
-                    studyProgrammeAuth.create,
-                    studyProgrammeAuth.update,
+                needsCapabilities: () => [
+                    { capability: studyProgrammeCapabilities.create },
+                    { capability: studyProgrammeCapabilities.update },
                 ],
             },
             {
