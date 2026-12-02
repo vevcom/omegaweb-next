@@ -41,7 +41,11 @@ export const { Submitter: RemoveRoomMembersSubSubmitter, Field: RemoveRoomMember
     subContract: chatSpaceContract.removeRoomMembers,
 })
 
-export const { Submitter: AddMembersSubSubmitter, Field: AddMembersField } = Form.SubSubmitter({
+export const {
+    Submitter: AddMembersSubSubmitter,
+    Field: AddMembersField,
+    Values: AddMembersValues,
+} = Form.SubSubmitter({
     subContract: chatSpaceContract.addMembers,
 })
 

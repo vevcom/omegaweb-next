@@ -9,11 +9,9 @@ import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
 import UserList from '@/components/User/UserList/UserList'
 import { configureAction } from '@/services/configureAction'
-import UsersSelectionProvider, { UsersSelectionContext } from '@/contexts/UsersSelection'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
-import { useContext, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import type { UserDetails, UserPageReader } from '@/services/users/types'
+import type { UserPageReader, UserPagingReturn } from '@/services/users/types'
 import type {
     AddGroupMembersAction,
     DestroyGroupMembershipAction,
@@ -93,25 +91,28 @@ type PropTypes = {
  * hand holds no active memberships below its own order. A group type that follows Omega's order keeps
  * them active, which its mount says with `keepsEarlierOrdersActive`.
  */
-function AddMembers({ groupId, order, addMembersAction, popUpKey, onAdded }: {
+function AddMembers({ groupId, order, addMembersAction, popUpKey, readPage, onAdded }: {
     groupId: number,
     /** Null while no order is chosen, which keeps the users picked and offers nothing to submit. */
     order: number | null,
     addMembersAction: AddGroupMembersAction,
     popUpKey: PopUpKeyType,
+    readPage: UserPageReader | undefined,
     onAdded?: () => void,
 }) {
-    const selection = useContext(UsersSelectionContext)
-    const selectedUsers = selection?.users ?? []
+    const [selectedIds, setSelectedIds] = useState<number[]>([])
+    const toggle = (user: UserPagingReturn) => setSelectedIds(previous => (
+        previous.includes(user.id) ? previous.filter(userId => userId !== user.id) : [...previous, user.id]
+    ))
 
     return (
         <div className="flex flex-col gap-2 min-w-[min(80vw,700px)]">
-            {order !== null && selectedUsers.length > 0 && (
+            {order !== null && selectedIds.length > 0 && (
                 <Form
-                    submitText={`Legg til ${selectedUsers.length} bruker(e) i orden ${order}`}
+                    submitText={`Legg til ${selectedIds.length} bruker(e) i orden ${order}`}
                     action={() => configureAction(addMembersAction, { params: { groupId, order } })({
                         data: {
-                            users: selectedUsers.map(user => ({ userId: user.id, admin: false })),
+                            users: selectedIds.map(userId => ({ userId, admin: false })),
                         },
                     })}
                     refreshOnSuccess
@@ -119,7 +120,7 @@ function AddMembers({ groupId, order, addMembersAction, popUpKey, onAdded }: {
                     successCallback={onAdded}
                 />
             )}
-            <UserList />
+            <UserList readPage={readPage} onRowClick={null} selected={selectedIds} onToggleClick={toggle} />
         </div>
     )
 }
@@ -142,12 +143,9 @@ export default function ManageGroupMembers({
     // An order whose last membership was deleted is no longer one of the group's.
     const selectedOrder = orders.some(order => order.order === pickedOrder) ? pickedOrder : groupOrder
     const [showsInactive, setShowsInactive] = useState(false)
-    // The same object across renders, since the list starts over when its details are replaced.
-    const userListDetails = useMemo((): UserDetails => ({
-        groups: [],
-        partOfName: '',
-        readPage: readAddableUsers && (({ params }) => readAddableUsers({ params: { ...params, groupId } })),
-    }), [readAddableUsers, groupId])
+    // The same function across renders, since the list starts over when its reader is replaced.
+    const readPage = useMemo((): UserPageReader | undefined => readAddableUsers
+        && (({ params }) => readAddableUsers({ params: { ...params, groupId } })), [readAddableUsers, groupId])
     const addPopUpKey: PopUpKeyType = `Add members to group ${groupId} order ${selectedOrder}`
     const addAtTypedOrderPopUpKey: PopUpKeyType = `Add members to group ${groupId} at a typed order`
 
@@ -318,20 +316,13 @@ export default function ManageGroupMembers({
                         showButtonClass={buttonClassName({ color: 'neutral', size: 's' })}
                         showButtonContent={<>Legg til medlemmer i orden {selectedOrder}</>}
                     >
-                        <UserPagingProvider
-                            serverRenderedData={[]}
-                            startPage={{ page: 0, pageSize: 50 }}
-                            details={userListDetails}
-                        >
-                            <UsersSelectionProvider>
-                                <AddMembers
-                                    groupId={groupId}
-                                    order={selectedOrder}
-                                    addMembersAction={addMembersAction}
-                                    popUpKey={addPopUpKey}
-                                />
-                            </UsersSelectionProvider>
-                        </UserPagingProvider>
+                        <AddMembers
+                            groupId={groupId}
+                            order={selectedOrder}
+                            addMembersAction={addMembersAction}
+                            popUpKey={addPopUpKey}
+                            readPage={readPage}
+                        />
                     </PopUp>
                     <PopUp
                         popUpKey={addAtTypedOrderPopUpKey}
@@ -343,7 +334,7 @@ export default function ManageGroupMembers({
                             groupOrder={groupOrder}
                             addMembersAction={addMembersAction}
                             popUpKey={addAtTypedOrderPopUpKey}
-                            userListDetails={userListDetails}
+                            readPage={readPage}
                             keepsEarlierOrdersActive={keepsEarlierOrdersActive}
                             onAdded={setSelectedOrder}
                         />
@@ -421,7 +412,7 @@ function AddMembersAtTypedOrder({
     groupOrder,
     addMembersAction,
     popUpKey,
-    userListDetails,
+    readPage,
     keepsEarlierOrdersActive,
     onAdded,
 }: {
@@ -429,7 +420,7 @@ function AddMembersAtTypedOrder({
     groupOrder: number,
     addMembersAction: AddGroupMembersAction,
     popUpKey: PopUpKeyType,
-    userListDetails: UserDetails,
+    readPage: UserPageReader | undefined,
     keepsEarlierOrdersActive: boolean,
     onAdded: (order: number) => void,
 }) {
@@ -446,17 +437,14 @@ function AddMembersAtTypedOrder({
             {typed.trim() !== '' && order === null && (
                 <p className="text-error text-s" role="alert">Ordenen må være et helt tall fra 1 til {groupOrder}.</p>
             )}
-            <UserPagingProvider serverRenderedData={[]} startPage={{ page: 0, pageSize: 50 }} details={userListDetails}>
-                <UsersSelectionProvider>
-                    <AddMembers
-                        groupId={groupId}
-                        order={order}
-                        addMembersAction={addMembersAction}
-                        popUpKey={popUpKey}
-                        onAdded={() => order !== null && onAdded(order)}
-                    />
-                </UsersSelectionProvider>
-            </UserPagingProvider>
+            <AddMembers
+                groupId={groupId}
+                order={order}
+                addMembersAction={addMembersAction}
+                popUpKey={popUpKey}
+                readPage={readPage}
+                onAdded={() => order !== null && onAdded(order)}
+            />
         </div>
     )
 }

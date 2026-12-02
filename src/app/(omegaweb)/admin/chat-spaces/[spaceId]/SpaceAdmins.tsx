@@ -2,14 +2,14 @@
 import {
     AddManualChatSpaceAdminsField,
     AddManualChatSpaceAdminsSubmitter,
+    AddManualChatSpaceAdminsValues,
     RemoveManualChatSpaceAdminsField,
     RemoveManualChatSpaceAdminsSubmitter,
 } from './manualChatSpaceSubmitters'
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
-import { UsersSelectionContext } from '@/contexts/UsersSelection'
+import { Form } from '@/components/Form/Declared/Form'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
-import { useContext } from 'react'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Admin = { id: number, firstname: string, lastname: string }
@@ -26,7 +26,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
             </p>
             {mayPickAdmins && (
                 <AddUsersPopUp popUpKey={pickAdminsPopUpKey(spaceId)} buttonText="Velg hvem som styrer">
-                    <AddSelectedAdmins spaceId={spaceId} />
+                    <AddAdmins spaceId={spaceId} />
                 </AddUsersPopUp>
             )}
             {admins.length === 0 && <p className="text-base-content/80 italic">Ingen styrer chatområdet ennå.</p>}
@@ -55,18 +55,20 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
     )
 }
 
-function AddSelectedAdmins({ spaceId }: { spaceId: number }) {
-    const selectedUsers = useContext(UsersSelectionContext)?.users ?? []
-    if (selectedUsers.length === 0) return null
-
+function AddAdmins({ spaceId }: { spaceId: number }) {
     return <AddManualChatSpaceAdminsSubmitter
         params={{ spaceId }}
-        defaultValues={{ userIds: selectedUsers.map(user => user.id) }}
-        submitText={`Legg til ${selectedUsers.length} bruker(e)`}
+        defaultValues={{ userIds: [] }}
+        submitButton={false}
         refreshOnSuccess
         closePopUpOnSuccess={pickAdminsPopUpKey(spaceId)}
     >
-        <AddManualChatSpaceAdminsField kind="hidden" name="userIds" label="Brukere" />
+        <AddManualChatSpaceAdminsValues of={['userIds']}>
+            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
+                Legg til {userIds.length} bruker(e)
+            </Form.SubmitButton>}
+        </AddManualChatSpaceAdminsValues>
+        <AddManualChatSpaceAdminsField kind="users" name="userIds" label="Nye som styrer" />
     </AddManualChatSpaceAdminsSubmitter>
 }
 

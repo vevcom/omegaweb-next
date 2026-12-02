@@ -12,6 +12,8 @@ import { richTextKind } from './RichTextKind'
 import { selectKind } from './SelectKind'
 import { stringKind } from './StringKind'
 import { textKind } from './TextKind'
+import { userKind } from './UserKind'
+import { usersKind } from './UsersKind'
 
 /** Every kind of field. A kind is a file in this folder and a line here. */
 export const kinds = {
@@ -29,4 +31,6 @@ export const kinds = {
     hidden: hiddenKind,
     order: orderKind,
     inPlaceText: inPlaceTextKind,
+    user: userKind,
+    users: usersKind,
 }

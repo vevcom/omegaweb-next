@@ -1,7 +1,6 @@
 import MembershipStatusUserSearch from './MembershipStatusUserSearch'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import { userAuth } from '@/services/users/auth'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
@@ -52,13 +51,7 @@ const { page, generateMetadata } = serverPage({
                         Søk opp en bruker for å se hvilke prøver de har tatt, og for å endre medlemskapet deres.
                     </p>
                     {allowed.searchUsers.authorized ? (
-                        <UserPagingProvider
-                            startPage={{ page: 0, pageSize: 50 }}
-                            serverRenderedData={[]}
-                            details={{ partOfName: '', groups: [] }}
-                        >
-                            <MembershipStatusUserSearch />
-                        </UserPagingProvider>
+                        <MembershipStatusUserSearch />
                     ) : (
                         <p className="mx-0 my-2 text-base-content/80">
                             Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp brukere her.

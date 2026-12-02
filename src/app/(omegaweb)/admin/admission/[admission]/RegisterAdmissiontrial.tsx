@@ -59,6 +59,7 @@ export default function RegisterAdmissiontrial({
             {/* A button per row rather than a box to type an id into: who is being registered is then
                 something that was looked up and read back, not something that was remembered. */}
             <UserList
+                onRowClick={null}
                 displayForUser={user => registrarId !== undefined && (
                     <CreateAdmissionTrialSubmitter
                         className="m-0 p-0 text-[0.8rem]"
