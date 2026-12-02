@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { articleRelationsIncluder, maxSections } from './constants'
 import { articleSchemas } from './schemas'
-import { articleContract } from './contract'
+import { articleByIdContract, articleContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { articleSectionParts } from '@/cms/articleSections/constants'
 import { createArticleSectionPart } from '@/cms/articleSections/createPart'
@@ -76,9 +76,8 @@ async function setSectionOrder(prisma: Prisma.TransactionClient, articleId: numb
 export const articleOperations = {
     create,
     createSpecial,
-    destroy: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.destroy,
-        operation: () => async ({ prisma, params }) => {
+    destroy: defineSubOperation(articleByIdContract.destroy, {
+        operation: async ({ prisma, params }) => {
             const article = await prisma.article.delete({
                 where: {
                     id: params.articleId
@@ -172,9 +171,8 @@ export const articleOperations = {
         },
     }),
 
-    read: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.read,
-        operation: () => async ({ prisma, params }) => {
+    read: defineSubOperation(articleByIdContract.read, {
+        operation: async ({ prisma, params }) => {
             const article = await prisma.article.findUnique({
                 where: {
                     id: params.articleId
