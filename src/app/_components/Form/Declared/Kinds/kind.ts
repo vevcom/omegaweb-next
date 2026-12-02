@@ -13,49 +13,91 @@ const madeByADefiner = Symbol('a kind made by a definer')
  * `name` and `label`. A kind is controlled or uncontrolled, and says which by the one it is made with,
  * whose component is handed what that pattern binds with and nothing else of the field. Nothing else
  * under a form is made anew when it starts over but the rows of a list, which a form cannot tell from
- * the rows it started over to.
+ * the rows it started over to. A kind given `{ label }` carries it, so its field may leave `label` out,
+ * and one it is given wins.
  */
-export const defineKind = {
-    /**
-     * A kind whose input shows the value its form holds on every render, `field.value`, so it follows
-     * a start-over by itself and is never made anew by the form.
-     */
-    controlled<Spec extends KindSpec>(
-        emptyValue: Spec['writes'] | undefined,
-        Component: FunctionComponent<{ label: string, field: ControlledBinding<Spec['writes']> } & Spec['props']>,
-    ): Kind<Spec> {
-        return {
-            emptyValue,
-            Component: function Controlled(props) {
-                const { name, value, set, setShown, leave } = props.field
-                return Component({ ...props, field: { name, value, set, setShown, leave } })
-            },
-            uncontrolled: false,
-            [madeByADefiner]: true,
-        }
-    },
+export const defineKind = { controlled, uncontrolled }
 
-    /**
-     * A kind whose input holds a copy of its own, which it starts from `field.initialValue`, what the
-     * form held when the component was made. It is given no live value, and is made anew when its own
-     * form starts over, the nearest, and not when a form around that one does.
-     */
-    uncontrolled<Spec extends KindSpec>(
-        emptyValue: Spec['writes'] | undefined,
-        Component: FunctionComponent<{ label: string, field: UncontrolledBinding<Spec['writes']> } & Spec['props']>,
-    ): Kind<Spec> {
-        return {
-            emptyValue,
-            Component: function Uncontrolled(props) {
-                const { name, value, set, setReader, startFromReader, leave } = props.field
-                const [initialValue] = useState(value)
-                return Component({ ...props, field: { name, initialValue, set, setReader, startFromReader, leave } })
-            },
-            uncontrolled: true,
-            [madeByADefiner]: true,
-        }
-    },
+/**
+ * A kind whose input shows the value its form holds on every render, `field.value`, so it follows
+ * a start-over by itself and is never made anew by the form.
+ */
+function controlled<Spec extends KindSpec>(
+    emptyValue: Spec['writes'] | undefined,
+    Component: ControlledComponent<Spec>,
+): Kind<Spec>
+function controlled<Spec extends KindSpec>(
+    emptyValue: Spec['writes'] | undefined,
+    Component: ControlledComponent<Spec>,
+    carried: CarriedLabel,
+): Kind<Spec & CarriesLabel>
+function controlled<Spec extends KindSpec>(
+    emptyValue: Spec['writes'] | undefined,
+    Component: ControlledComponent<Spec>,
+    carried?: CarriedLabel,
+): Kind<Spec> {
+    return {
+        emptyValue,
+        Component: function Controlled(props) {
+            const { name, value, set, setShown, leave } = props.field
+            return Component({ ...props, field: { name, value, set, setShown, leave } })
+        },
+        uncontrolled: false,
+        label: carried?.label,
+        [madeByADefiner]: true,
+    }
 }
+
+/**
+ * A kind whose input holds a copy of its own, which it starts from `field.initialValue`, what the
+ * form held when the component was made. It is given no live value, and is made anew when its own
+ * form starts over, the nearest, and not when a form around that one does.
+ */
+function uncontrolled<Spec extends KindSpec>(
+    emptyValue: Spec['writes'] | undefined,
+    Component: UncontrolledComponent<Spec>,
+): Kind<Spec>
+function uncontrolled<Spec extends KindSpec>(
+    emptyValue: Spec['writes'] | undefined,
+    Component: UncontrolledComponent<Spec>,
+    carried: CarriedLabel,
+): Kind<Spec & CarriesLabel>
+function uncontrolled<Spec extends KindSpec>(
+    emptyValue: Spec['writes'] | undefined,
+    Component: UncontrolledComponent<Spec>,
+    carried?: CarriedLabel,
+): Kind<Spec> {
+    return {
+        emptyValue,
+        Component: function Uncontrolled(props) {
+            const { name, value, set, setReader, startFromReader, leave } = props.field
+            const [initialValue] = useState(value)
+            return Component({ ...props, field: { name, initialValue, set, setReader, startFromReader, leave } })
+        },
+        uncontrolled: true,
+        label: carried?.label,
+        [madeByADefiner]: true,
+    }
+}
+
+type ControlledComponent<Spec extends KindSpec> =
+    FunctionComponent<{ label: string, field: ControlledBinding<Spec['writes']> } & Spec['props']>
+
+type UncontrolledComponent<Spec extends KindSpec> =
+    FunctionComponent<{ label: string, field: UncontrolledBinding<Spec['writes']> } & Spec['props']>
+
+type CarriedLabel = { label: string }
+
+declare const carriesLabel: unique symbol
+
+/** In the spec of a kind given a label. Only the definers can write it, so no spec claims one it was not given. */
+type CarriesLabel = { [carriesLabel]: true }
+
+/**
+ * The label a field takes: one it may leave out only when its kind carries one, also where `kind` is a
+ * union, which leaves it out only when every kind of the union carries one.
+ */
+export type LabelOf<Spec extends KindSpec> = [Spec] extends [CarriesLabel] ? { label?: string } : { label: string }
 
 /**
  * What the component of a controlled kind binds its input with: its one value, and nothing else of
@@ -101,6 +143,8 @@ type Kind<Spec extends KindSpec> = {
     emptyValue: unknown,
     Component: ComponentType<{ label: string, field: FieldBinding<Spec['writes']> } & Spec['props']>,
     uncontrolled: boolean,
+    /** The label the kind carries, which its field is given when it gives none. */
+    label: string | undefined,
     [madeByADefiner]: true,
     /** In the types alone and never set, so that a table of kinds says what each of them writes and takes. */
     spec?: Spec,

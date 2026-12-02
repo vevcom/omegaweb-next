@@ -201,11 +201,7 @@ function QuotaRow({ counts }: { counts: RegistrationCounts }) {
                     {over > 0 && <p className="m-0 text-s text-warning">
                         Når du lagrer, flyttes {over} til neste kvote de kan melde seg på, eller til ventelisten.
                     </p>}
-                    {editingWho && <EventSetupField
-                        kind="quotaVisibility"
-                        name="variants.quotas.visibilityRequirements"
-                        label="Hvem kan melde seg på"
-                    />}
+                    {editingWho && <EventSetupField kind="quotaVisibility" name="variants.quotas.visibilityRequirements" />}
                 </section>
             </>
         }}

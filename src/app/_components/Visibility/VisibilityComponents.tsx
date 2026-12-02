@@ -2,8 +2,10 @@
 import { describeVisibility } from './describeVisibility'
 import { implementDoubleLevelVisibilityForms } from './DoubleLevelVisibilityForms'
 import { implementVisibilityForm } from './VisibilityForm'
+import { visibilityKind } from './VisibilityKinds'
 import VisibilityAdmin from './VisibilityAdmin/VisibilityAdmin'
 import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
+import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import useFlatGroups from '@/hooks/useFlatGroups'
 import type {
@@ -54,9 +56,10 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
  * counterpart of `implementVisibilityOperations`: an owner calls it once, in a file of its own
  * beside its pages, and its components import the result.
  *
- * `Field` is the editor as a field of another form. `Form` saves the visibility on its own, inside
- * the owner's submitter made here, and takes the implementation params. `Description` and
- * `describe` say who passes, and `heading` asks it.
+ * `kind` is the editor as a kind of a declared form, which carries `heading` as its label, and
+ * `Field` the editor as a field of a form of before.
+ * `Form` saves the visibility on its own, inside the owner's submitter made here, and takes the
+ * implementation params. `Description` and `describe` say who passes, and `heading` asks it.
  */
 export function implementVisibilityComponents<ImplementationParams = never>(
     config: Omit<VisibilityComponentsConfig<never>, 'update'> & {
@@ -96,7 +99,14 @@ export function implementVisibilityComponents<Params>(
         return describe(visibility, useFlatGroups())
     }
 
-    const shared = { Field, Description, describe, heading, label: capitalized(verb) } as const
+    const shared = {
+        kind: visibilityKind({ verb, everyone, defaultMembershipRequirements, heading }),
+        Field,
+        Description,
+        describe,
+        heading,
+        label: capitalized(verb),
+    } as const
 
     if ('capabilities' in config) {
         return {
@@ -128,6 +138,7 @@ type FormWithParamsProps<Params> = {
 }
 
 type VisibilityComponents<FormProps> = {
+    readonly kind: ReturnType<typeof visibilityKind>,
     readonly Field: (props: FieldProps) => ReactNode,
     readonly Form: (props: FormProps) => ReactNode,
     readonly Description: (props: { visibility: VisibilityMatrix }) => ReactNode,
@@ -145,6 +156,8 @@ type LevelConfig<Params> = VisibilityComponentsConfig<Params> & {
  * The components of an owner's double level visibility, given the capabilities of the owner's
  * implementation of `doubleLevelVisibilityContract` and the wording of each level: `regular` and
  * `admin` are each what `implementVisibilityComponents` gives, and `Description` is both in words.
+ * `kinds` are those of a form that creates the owner: every kind, and each level's as
+ * `adminVisibility` and `regularVisibility`.
  * `Forms` is both levels to change, each inside the owner's submitter of that level, made here from
  * the capabilities, and takes the implementation params where the implementation has them.
  */
@@ -175,6 +188,11 @@ export function implementDoubleLevelVisibilityComponents<Params>(
         regular: implementVisibilityComponents(regular),
         admin: implementVisibilityComponents(admin),
     }
+    const kinds = {
+        ...DeclaredForm.kinds,
+        adminVisibility: levels.admin.kind,
+        regularVisibility: levels.regular.kind,
+    }
 
     function Description({ doubleLevelVisibility }: { doubleLevelVisibility: DoubleLevelVisibilityMatrix }) {
         const groups = useFlatGroups()
@@ -187,6 +205,7 @@ export function implementDoubleLevelVisibilityComponents<Params>(
     if ('capabilities' in config) {
         return {
             ...levels,
+            kinds,
             Forms: implementDoubleLevelVisibilityForms(config.capabilities, {
                 regular: { ...config.regular, heading: levels.regular.heading },
                 admin: { ...config.admin, heading: levels.admin.heading },
@@ -222,7 +241,7 @@ export function implementDoubleLevelVisibilityComponents<Params>(
         </>
     }
 
-    return { ...levels, Forms, Description } as const
+    return { ...levels, kinds, Forms, Description } as const
 }
 
 type FormsWithParamsProps<Params> = {
@@ -234,6 +253,10 @@ type FormsWithParamsProps<Params> = {
 type DoubleLevelComponents<Params, FormsProps> = {
     readonly regular: ReturnType<typeof implementVisibilityComponents<Params>>,
     readonly admin: ReturnType<typeof implementVisibilityComponents<Params>>,
+    readonly kinds: typeof DeclaredForm.kinds & {
+        readonly adminVisibility: ReturnType<typeof visibilityKind>,
+        readonly regularVisibility: ReturnType<typeof visibilityKind>,
+    },
     readonly Forms: (props: FormsProps) => ReactNode,
     readonly Description: (props: { doubleLevelVisibility: DoubleLevelVisibilityMatrix }) => ReactNode,
 }

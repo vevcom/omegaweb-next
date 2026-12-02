@@ -3,21 +3,17 @@ import EventLocationInput from './EventLocationInput'
 import { eventAdminVisibility, eventQuotaVisibility } from './eventVisibility'
 import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
-import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { Form } from '@/components/Form/Declared/Form'
 import OptionCards from '@/components/UI/OptionCards'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import type { LocationMapInput } from './EventLocationInput'
 import type { VariantSetup } from '@/services/events/setupDraft'
-import type { VisibilityRequirement } from '@/services/visibility/types'
 
 /** How many are registered to each saved variant and quota by its id, which the form shows and does not send. */
 export type RegistrationCounts = {
     variants: Record<number, { registrations: number, waiting: number }>,
     quotas: Record<number, number>,
 }
-
-const NO_REQUIREMENTS: VisibilityRequirement[] = []
 
 type Shape = 'NONE' | 'SHARED' | 'QUOTAS' | 'VARIANTS'
 
@@ -35,20 +31,8 @@ export const eventSetupKinds = {
         undefined,
         ({ field }) => <EventLocationInput name={field.name} defaultValue={field.initialValue} onChange={field.set} />,
     ),
-    adminVisibility: Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
-        NO_REQUIREMENTS,
-        ({ field }) => <eventAdminVisibility.Field
-            defaultValue={requirementsOf(field.initialValue)}
-            onChange={field.set}
-        />,
-    ),
-    quotaVisibility: Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
-        NO_REQUIREMENTS,
-        ({ field }) => <eventQuotaVisibility.Field
-            defaultValue={requirementsOf(field.initialValue)}
-            onChange={field.set}
-        />,
-    ),
+    adminVisibility: eventAdminVisibility.kind,
+    quotaVisibility: eventQuotaVisibility.kind,
     registrationShape: Form.defineKind.controlled<{
         writes: VariantSetup[],
         props: { eventStart: Date, counts: RegistrationCounts },
@@ -72,10 +56,6 @@ export function shapeOf(variants: VariantSetup[]): Shape {
     if (variants.length === 0) return 'NONE'
     if (variants.length > 1) return 'VARIANTS'
     return variants[0].quotas.length > 1 ? 'QUOTAS' : 'SHARED'
-}
-
-function requirementsOf(value: unknown) {
-    return hasShapeOf(visibilityRequirementsSchema, value) ? value : NO_REQUIREMENTS
 }
 
 /** Why the event cannot go to the shape from here, since it would take someone's place. */
