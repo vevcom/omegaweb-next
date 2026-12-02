@@ -1,10 +1,7 @@
 'use client'
-import Form from '@/components/Form/Form'
-import { SelectString } from '@/components/UI/Select'
-import { changeClassOfUserAction } from '@/services/groups/classes/actions'
+import { ChangeClassField, ChangeClassSubmitter, ChangeClassValues } from './changeClassSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
-import { configureAction } from '@/services/configureAction'
-import { useState } from 'react'
 import type { ClassLevel } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
@@ -22,34 +19,29 @@ type PropTypes = {
  * they were in then.
  */
 export default function ChangeClassForm({ userId, currentLevel }: PropTypes) {
-    const [level, setLevel] = useState<ClassLevel>(currentLevel ?? CLASS_LEVEL_ORDERING[0])
-
     return (
-        <Form
+        <ChangeClassSubmitter
+            params={{ userId }}
+            defaultValues={{ level: currentLevel ?? CLASS_LEVEL_ORDERING[0] }}
             title="Klasse"
-            submitText={currentLevel ? 'Endre klasse' : 'Sett klasse'}
-            action={configureAction(changeClassOfUserAction, { params: { userId } })}
+            submitButton={false}
             refreshOnSuccess
-            confirmation={{
-                confirm: true,
-                text: `Sette brukeren i ${ClassLevelConfig[level].name}? `
-                    + 'Klassen brukeren står i nå blir stående som historikk.',
-            }}
         >
-            <SelectString
+            <ChangeClassField
+                kind="select"
                 name="level"
                 label="Klasse"
-                value={level}
-                onChange={value => {
-                    const chosen = CLASS_LEVEL_ORDERING.find(candidate => candidate === value)
-                    if (chosen) setLevel(chosen)
-                }}
-                options={CLASS_LEVEL_ORDERING.map(option => ({
-                    value: option,
-                    label: ClassLevelConfig[option].name,
-                    key: option,
-                }))}
+                options={CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name }))}
             />
-        </Form>
+            <ChangeClassValues of={['level']}>{([level]) => (
+                <Form.SubmitButton confirmation={{
+                    confirm: true,
+                    text: `Sette brukeren i ${ClassLevelConfig[level ?? CLASS_LEVEL_ORDERING[0]].name}? `
+                        + 'Klassen brukeren står i nå blir stående som historikk.',
+                }}>
+                    {currentLevel ? 'Endre klasse' : 'Sett klasse'}
+                </Form.SubmitButton>
+            )}</ChangeClassValues>
+        </ChangeClassSubmitter>
     )
 }

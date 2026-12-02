@@ -1,45 +1,55 @@
-'use client'
-
-import Form from '@/components/Form/Form'
-import { SelectString } from '@/components/UI/Select'
-import TextInput from '@/components/UI/TextInput'
-import { updateStudyProgrammeAction, createStudyProgrammeAction } from '@/services/groups/studyProgrammes/actions'
-import { configureAction } from '@/services/configureAction'
+import {
+    CreateStudyProgrammeField,
+    CreateStudyProgrammeSubmitter,
+    UpdateStudyProgrammeField,
+    UpdateStudyProgrammeSubmitter,
+} from './studyProgrammeSubmitters'
 import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
-import useSiteRouter from '@/hooks/useSiteRouter'
 import type { StudyProgramme } from '@/prisma-generated-pn-types'
 
+const classLevelOptions = [
+    { value: null, label: 'Ikke satt' },
+    ...CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name })),
+]
 
 export default function UpdateStudyProgrammeForm({
     studyProgramme,
 }: {
     studyProgramme?: StudyProgramme
 }) {
-    const { refresh } = useSiteRouter()
+    if (studyProgramme === undefined) {
+        return (
+            <CreateStudyProgrammeSubmitter title="Legg til studieprogram" submitText="Legg til">
+                <CreateStudyProgrammeField kind="string" name="name" label="Navn" />
+                <CreateStudyProgrammeField kind="string" name="code" label="Kode" />
+                <CreateStudyProgrammeField kind="string" name="instituteCode" label="Instituttkode" />
+                <CreateStudyProgrammeField kind="select" name="classLevel" label="Startklasse" options={classLevelOptions} />
+                <CreateStudyProgrammeField kind="number" name="yearsLength" label="Studiets lengde" />
+                <CreateStudyProgrammeField kind="boolean" name="partOfOmega" label="Del av Omega" />
+            </CreateStudyProgrammeSubmitter>
+        )
+    }
 
-    const create = studyProgramme === undefined
-
-    return <Form
-        title={`${create ? 'Legg til' : 'Oppdater'} studieprogram`}
-        submitText={create ? 'Legg til' : 'Oppdater'}
-        action={create
-            ? createStudyProgrammeAction
-            : configureAction(updateStudyProgrammeAction, { params: { id: studyProgramme.id } })
-        }
-        successCallback={true ? () => {} : refresh}
-    >
-        <TextInput name="name" label="Navn" defaultValue={studyProgramme?.name ?? ''}/>
-        <TextInput name="code" label="Kode" defaultValue={studyProgramme?.code ?? ''} />
-        <TextInput name="instituteCode" label="Instituttkode" defaultValue={studyProgramme?.instituteCode ?? ''} />
-        <SelectString label="Startklasse" name="classLevel" options={[
-            { value: '', label: 'Ikke satt' },
-            ...CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name })),
-        ]} defaultValue={studyProgramme?.classLevel ?? ''} />
-        <TextInput name="yearsLength" label="Studiets lengde" defaultValue={studyProgramme?.yearsLength ?? ''} />
-        <SelectString label="Del av Omega" name="partOfOmega" options={[
-            { value: 'false', label: 'Nei' },
-            { value: 'true', label: 'Ja' },
-        ]} defaultValue={studyProgramme?.partOfOmega ? 'true' : 'false'} />
-
-    </Form>
+    return (
+        <UpdateStudyProgrammeSubmitter
+            params={{ id: studyProgramme.id }}
+            defaultValues={{
+                name: studyProgramme.name,
+                code: studyProgramme.code,
+                instituteCode: studyProgramme.instituteCode ?? '',
+                classLevel: studyProgramme.classLevel,
+                yearsLength: studyProgramme.yearsLength,
+                partOfOmega: studyProgramme.partOfOmega,
+            }}
+            title="Oppdater studieprogram"
+            submitText="Oppdater"
+        >
+            <UpdateStudyProgrammeField kind="string" name="name" label="Navn" />
+            <UpdateStudyProgrammeField kind="string" name="code" label="Kode" />
+            <UpdateStudyProgrammeField kind="string" name="instituteCode" label="Instituttkode" />
+            <UpdateStudyProgrammeField kind="select" name="classLevel" label="Startklasse" options={classLevelOptions} />
+            <UpdateStudyProgrammeField kind="number" name="yearsLength" label="Studiets lengde" />
+            <UpdateStudyProgrammeField kind="boolean" name="partOfOmega" label="Del av Omega" />
+        </UpdateStudyProgrammeSubmitter>
+    )
 }
