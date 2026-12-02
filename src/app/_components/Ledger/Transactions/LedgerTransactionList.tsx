@@ -5,9 +5,11 @@ import LedgerTransactionTable, { emptyTransactionsText } from './LedgerTransacti
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { LedgerTransactionPagingProvider, LedgerTransactionPagingContext } from '@/contexts/paging/LedgerTransactionPaging'
 import { useContext } from 'react'
+import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
 type Props = {
     accountId: number,
+    ownership: LedgerAccountOwnership,
 }
 
 function EmptyState() {
@@ -19,10 +21,11 @@ function EmptyState() {
     return <p className="text-base-content">{emptyTransactionsText}</p>
 }
 
-export default function TransactionList({ accountId }: Props) {
+export default function TransactionList({ accountId, ownership }: Props) {
     return <LedgerTransactionPagingProvider
         startPage={{ page: 0, pageSize: 10 }}
         details={{ accountId }} serverRenderedData={[]}
+        authorizerData={{ accounts: [ownership] }}
     >
         <EmptyState />
         <EndlessScroll

@@ -64,7 +64,8 @@ const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculate
 /** A Stripe deposit that has been sent to Stripe and is waiting for the webhook. */
 async function startStripeDeposit(ledgerAccountId: number) {
     const transaction = await ledgerMovementOperations.createDeposit({
-        params: { ledgerAccountId, provider: 'STRIPE', funds: DEPOSIT },
+        params: { ledgerAccountId },
+        data: { provider: 'STRIPE', funds: DEPOSIT },
         bypassAuth: true,
     })
     const paymentId = transaction.payment.id
@@ -74,8 +75,8 @@ async function startStripeDeposit(ledgerAccountId: number) {
 
 /** A SUCCEEDED manual deposit. */
 async function createSucceededDeposit(ledgerAccountId: number) {
-    const payment = await paymentOperations.create({
-        params: { provider: 'MANUAL', funds: DEPOSIT, manualFees: 0 },
+    const payment = await paymentOperations.createManual({
+        params: { funds: DEPOSIT, manualFees: 0 },
         bypassAuth: true,
     })
     return ledgerTransactionOperations.create({
@@ -152,7 +153,7 @@ describe('unclaimed payments', () => {
     test('a succeeded payment with no one to reimburse is flagged once', async () => {
         const shop = await createAccount('sweepernopayer')
         const payment = await paymentOperations.create({
-            params: { provider: 'STRIPE', funds: DEPOSIT },
+            params: { funds: DEPOSIT },
             bypassAuth: true,
         })
         // Paid fully through Stripe, so there is no debit entry naming the payer.
@@ -176,7 +177,7 @@ describe('unclaimed payments', () => {
 
     test('a succeeded payment that belongs to no transaction is flagged', async () => {
         const payment = await paymentOperations.create({
-            params: { provider: 'STRIPE', funds: DEPOSIT },
+            params: { funds: DEPOSIT },
             bypassAuth: true,
         })
         await prisma.payment.update({ where: { id: payment.id }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })

@@ -1,5 +1,6 @@
 import { Session } from '@/auth/session/Session'
-import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
+// eslint-disable-next-line no-restricted-imports -- A test of the rule itself, which nothing else hands out.
+import { ledgerAccountContract } from '@/services/ledger/accounts/contract'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 
@@ -14,48 +15,48 @@ const sessionWith = (permissions: Permission[]) => Session.fromJsObject({
 const ownedAccount = { userId: OWNER_ID, groupIds: [] }
 const foreignAccount = { userId: OWNER_ID + 1, groupIds: [] }
 
-describe('ledgerAccountAuth.read', () => {
+describe('ledgerAccountContract.read', () => {
     const owner = sessionWith([])
     const admin = sessionWith(['LEDGER_ADMIN'])
 
     test('takes ownership of every account, or LEDGER_ADMIN', () => {
-        expect(ledgerAccountAuth.read.data({ accounts: [ownedAccount] }).auth(owner).authorized).toBe(true)
+        expect(ledgerAccountContract.read.authorizer.data({ accounts: [ownedAccount] }).auth(owner).authorized).toBe(true)
 
-        const withForeign = ledgerAccountAuth.read.data({ accounts: [ownedAccount, foreignAccount] })
+        const withForeign = ledgerAccountContract.read.authorizer.data({ accounts: [ownedAccount, foreignAccount] })
         expect(withForeign.auth(owner).authorized).toBe(false)
         expect(withForeign.auth(admin).authorized).toBe(true)
     })
 
     test('no accounts at all takes LEDGER_ADMIN', () => {
-        const authorizer = ledgerAccountAuth.read.data({ accounts: [] })
+        const authorizer = ledgerAccountContract.read.authorizer.data({ accounts: [] })
         expect(authorizer.auth(owner).authorized).toBe(false)
         expect(authorizer.auth(admin).authorized).toBe(true)
     })
 })
 
-describe('ledgerAccountAuth.update', () => {
+describe('ledgerAccountContract.update', () => {
     const owner = sessionWith(['LEDGER_USE'])
     const admin = sessionWith(['LEDGER_USE', 'LEDGER_ADMIN'])
 
     test('an owner may update their own account - name, payout number, freezing', () => {
-        const authorizer = ledgerAccountAuth.update({ accounts: [ownedAccount] })
+        const authorizer = ledgerAccountContract.update.authorizer.data({ accounts: [ownedAccount] })
         expect(authorizer.auth(owner).authorized).toBe(true)
         expect(authorizer.auth(sessionWith([])).authorized).toBe(false)
     })
 
     test('the account of someone else takes LEDGER_ADMIN', () => {
-        const authorizer = ledgerAccountAuth.update({ accounts: [foreignAccount] })
+        const authorizer = ledgerAccountContract.update.authorizer.data({ accounts: [foreignAccount] })
         expect(authorizer.auth(owner).authorized).toBe(false)
         expect(authorizer.auth(admin).authorized).toBe(true)
     })
 })
 
-describe('ledgerAccountAuth.updateAsAdmin', () => {
+describe('ledgerAccountContract.updateAsAdmin', () => {
     const owner = sessionWith(['LEDGER_USE'])
     const admin = sessionWith(['LEDGER_USE', 'LEDGER_ADMIN'])
 
     test('changing group links or unfreezing takes LEDGER_ADMIN even of the owner', () => {
-        const authorizer = ledgerAccountAuth.updateAsAdmin({ accounts: [ownedAccount] })
+        const authorizer = ledgerAccountContract.updateAsAdmin.authorizer.data({ accounts: [ownedAccount] })
         expect(authorizer.auth(owner).authorized).toBe(false)
         expect(authorizer.auth(admin).authorized).toBe(true)
         expect(authorizer.auth(sessionWith(['LEDGER_ADMIN'])).authorized).toBe(false)

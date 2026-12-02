@@ -79,7 +79,8 @@ const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculate
 /** A Stripe deposit that has been sent to Stripe and is waiting for the webhook. */
 async function startStripeDeposit(ledgerAccountId: number) {
     const transaction = await ledgerMovementOperations.createDeposit({
-        params: { ledgerAccountId, provider: 'STRIPE', funds: DEPOSIT },
+        params: { ledgerAccountId },
+        data: { provider: 'STRIPE', funds: DEPOSIT },
         bypassAuth: true,
     })
     const stripePayment = transaction.payment
@@ -115,8 +116,8 @@ async function createSucceededTransfer(fromAccountId: number, toAccountId: numbe
 
 /** A SUCCEEDED manual deposit, with nothing refunded against it yet. */
 async function createSucceededDeposit(ledgerAccountId: number, funds: number) {
-    const payment = await paymentOperations.create({
-        params: { provider: 'MANUAL', funds, manualFees: 0 },
+    const payment = await paymentOperations.createManual({
+        params: { funds, manualFees: 0 },
         bypassAuth: true,
     })
     return ledgerTransactionOperations.create({
@@ -131,8 +132,8 @@ async function createSucceededDeposit(ledgerAccountId: number, funds: number) {
 
 describe('creating payments', () => {
     test('a manual payment succeeds at once with the given fees, and is never sent to Stripe', async () => {
-        const payment = await paymentOperations.create({
-            params: { provider: 'MANUAL', funds: DEPOSIT, manualFees: 5_00 },
+        const payment = await paymentOperations.createManual({
+            params: { funds: DEPOSIT, manualFees: 5_00 },
             bypassAuth: true,
         })
 
@@ -147,8 +148,8 @@ describe('creating payments', () => {
     test('a manual payment takes LEDGER_ADMIN', async () => {
         const before = await prisma.payment.count()
 
-        await expect(paymentOperations.create({
-            params: { provider: 'MANUAL', funds: DEPOSIT, manualFees: 0 },
+        await expect(paymentOperations.createManual({
+            params: { funds: DEPOSIT, manualFees: 0 },
             session: Session.fromJsObject({ user: null, permissions: ['LEDGER_USE'], memberships: [] }),
         })).rejects.toThrow(Smorekopp)
 
@@ -157,7 +158,7 @@ describe('creating payments', () => {
 
     test('a Stripe payment waits until it is initiated, and is then sent to Stripe once', async () => {
         const payment = await paymentOperations.create({
-            params: { provider: 'STRIPE', funds: DEPOSIT, descriptionLong: 'Innskudd', descriptionShort: 'Innskudd' },
+            params: { funds: DEPOSIT, descriptionLong: 'Innskudd', descriptionShort: 'Innskudd' },
             bypassAuth: true,
         })
         expect(payment.state).toBe('PENDING')
@@ -180,7 +181,7 @@ describe('creating payments', () => {
 
     test('an initiation that a cancel got ahead of cancels the intent it made', async () => {
         const payment = await paymentOperations.create({
-            params: { provider: 'STRIPE', funds: DEPOSIT },
+            params: { funds: DEPOSIT },
             bypassAuth: true,
         })
         stripeMocks.createIntent.mockImplementationOnce(async () => {
@@ -204,7 +205,8 @@ describe('creating deposits', () => {
         stripeMocks.createIntent.mockRejectedValueOnce(new Error('Stripe is down'))
 
         await expect(ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId: account.id, provider: 'STRIPE', funds: DEPOSIT },
+            params: { ledgerAccountId: account.id },
+            data: { provider: 'STRIPE', funds: DEPOSIT },
             bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('UNKNOWN ERROR'))
 
@@ -612,7 +614,7 @@ describe('reversing transactions', () => {
     test('only a SUCCEEDED transaction can be reversed this way', async () => {
         const account = await createAccount('reversewrongstate')
         const payment = await paymentOperations.create({
-            params: { provider: 'STRIPE', funds: DEPOSIT },
+            params: { funds: DEPOSIT },
             bypassAuth: true,
         })
         const transaction = await ledgerTransactionOperations.create({
@@ -668,8 +670,8 @@ describe('reversing transactions', () => {
         await createSucceededDeposit(payer.id, 40_00)
         // Mirrors a real mixed payment: 40 of the 100 came from the payer's own balance, the
         // other 60 through Stripe, so the payer's own entry only covers part of the price.
-        const shortfallPayment = await paymentOperations.create({
-            params: { provider: 'MANUAL', funds: 60_00, manualFees: 0 },
+        const shortfallPayment = await paymentOperations.createManual({
+            params: { funds: 60_00, manualFees: 0 },
             bypassAuth: true,
         })
         const transaction = await ledgerTransactionOperations.create({
@@ -853,8 +855,8 @@ describe('reimbursing an unapplied payment', () => {
 describe('a payment can only be claimed by one succeeding transaction', () => {
     test('a second transaction against an already-claimed payment fails instead of succeeding', async () => {
         const account = await createAccount('paymentclaim')
-        const payment = await paymentOperations.create({
-            params: { provider: 'MANUAL', funds: DEPOSIT, manualFees: 0 },
+        const payment = await paymentOperations.createManual({
+            params: { funds: DEPOSIT, manualFees: 0 },
             bypassAuth: true,
         })
 
@@ -928,8 +930,8 @@ describe('backfilling claimedByTransactionId', () => {
     })
 
     test('a payment with no succeeded transaction is left unclaimed by the backfill', async () => {
-        const payment = await paymentOperations.create({
-            params: { provider: 'MANUAL', funds: DEPOSIT, manualFees: 0 },
+        const payment = await paymentOperations.createManual({
+            params: { funds: DEPOSIT, manualFees: 0 },
             bypassAuth: true,
         })
 
