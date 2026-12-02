@@ -1,12 +1,12 @@
 import '@ow-server-only'
-import { mailAuth } from './auth'
-import { mailSchemas } from './schemas'
+import { mailContract } from './contract'
 import { aliasOperations } from './alias/operations'
 import { mailingListOperations } from './list/operations'
 import { mailAddressExternalOperations } from './mailAddressExternal/operations'
 import { mailTraversalOperations } from './traversal/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { Smorekopp } from '@/services/error'
+import { userPartitions } from '@/services/users/constants'
 import type { MailListTypes } from './types'
 import type {
     MailAlias,
@@ -19,9 +19,8 @@ import type {
 } from '@/prisma-generated-pn-types'
 
 export const mailOperations = {
-    createAliasMailingListRelation: defineOperation({
-        dataSchema: mailSchemas.data.createAliasMailingListRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.createAliasMailingListRelation.data({
+    createAliasMailingListRelation: defineOperation(mailContract.createAliasMailingListRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             aliasVisibility: await aliasOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailAliasId },
@@ -40,9 +39,8 @@ export const mailOperations = {
             }),
     }),
 
-    createMailingListExternalRelation: defineOperation({
-        dataSchema: mailSchemas.data.createMailingListExternalRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.createMailingListExternalRelation.data({
+    createMailingListExternalRelation: defineOperation(mailContract.createMailingListExternalRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailingListId },
@@ -57,9 +55,8 @@ export const mailOperations = {
             }),
     }),
 
-    createMailingListUserRelation: defineOperation({
-        dataSchema: mailSchemas.data.createMailingListUserRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.createMailingListUserRelation.data({
+    createMailingListUserRelation: defineOperation(mailContract.createMailingListUserRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailingListId },
@@ -75,9 +72,8 @@ export const mailOperations = {
             }),
     }),
 
-    createMailingListGroupRelation: defineOperation({
-        dataSchema: mailSchemas.data.createMailingListGroupRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.createMailingListGroupRelation.data({
+    createMailingListGroupRelation: defineOperation(mailContract.createMailingListGroupRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailingListId },
@@ -93,9 +89,8 @@ export const mailOperations = {
             }),
     }),
 
-    destroyAliasMailingListRelation: defineOperation({
-        dataSchema: mailSchemas.data.destroyAliasMailingListRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.destroyAliasMailingListRelation.data({
+    destroyAliasMailingListRelation: defineOperation(mailContract.destroyAliasMailingListRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             aliasVisibility: await aliasOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailAliasId },
@@ -113,9 +108,8 @@ export const mailOperations = {
             }),
     }),
 
-    destroyMailingListExternalRelation: defineOperation({
-        dataSchema: mailSchemas.data.destroyMailingListExternalRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.destroyMailingListExternalRelation.data({
+    destroyMailingListExternalRelation: defineOperation(mailContract.destroyMailingListExternalRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailingListId },
@@ -129,9 +123,8 @@ export const mailOperations = {
             }),
     }),
 
-    destroyMailingListUserRelation: defineOperation({
-        dataSchema: mailSchemas.data.destroyMailingListUserRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.destroyMailingListUserRelation.data({
+    destroyMailingListUserRelation: defineOperation(mailContract.destroyMailingListUserRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailingListId },
@@ -146,9 +139,8 @@ export const mailOperations = {
             }),
     }),
 
-    destroyMailingListGroupRelation: defineOperation({
-        dataSchema: mailSchemas.data.destroyMailingListGroupRelation,
-        authorizer: async ({ data, prisma }) => mailAuth.destroyMailingListGroupRelation.data({
+    destroyMailingListGroupRelation: defineOperation(mailContract.destroyMailingListGroupRelation, {
+        authorizerData: async ({ data, prisma }) => ({
             listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
                 prisma,
                 params: { id: data.mailingListId },
@@ -163,16 +155,32 @@ export const mailOperations = {
             }),
     }),
 
-    readGroupTraversal: mailTraversalOperations.read.group.implement({
-        authorizer: ({ params }) => mailAuth.readGroupTraversal.data({
+    /** Only the relations of the list to users are touched, so users on it through a group stay on it. */
+    setMailingListUsers: defineOperation(mailContract.setMailingListUsers, {
+        transaction: 'OPENS',
+        operation: ({ prisma, params, data }) => prisma.$transaction(async tx => {
+            const mailingListId = params.mailingListId
+            await tx.mailingList.findUniqueOrThrow({ where: { id: mailingListId }, select: { id: true } })
+            await tx.mailingListUser.deleteMany({
+                where: { mailingListId, userId: { notIn: data.userIds }, user: userPartitions.unarchived },
+            })
+            await tx.mailingListUser.createMany({
+                data: data.userIds.map(userId => ({ mailingListId, userId })),
+                skipDuplicates: true,
+            })
+        }),
+    }),
+
+    readGroupTraversal: mailTraversalOperations.read.group.implement(mailContract.readGroupTraversal, {
+        authorizerData: ({ params }) => ({
             groupId: params.id,
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         ownershipCheck: () => true,
     }),
 
-    readUserTraversal: mailTraversalOperations.read.user.implement({
-        authorizer: ({ params }) => mailAuth.readUserTraversal.data({
+    readUserTraversal: mailTraversalOperations.read.user.implement(mailContract.readUserTraversal, {
+        authorizerData: ({ params }) => ({
             userId: params.id,
             markOwnedByUserId: params.markOwnedByUserId,
         }),
@@ -183,8 +191,7 @@ export const mailOperations = {
      * What the session may wire: of aliases, lists and external addresses, those it may list, and
      * none of a kind it may not.
      */
-    readMailOptions: defineOperation({
-        authorizer: () => mailAuth.readMailOptions,
+    readMailOptions: defineOperation(mailContract.readMailOptions, {
         operation: async (): Promise<{
             alias: MailAlias[],
             mailingList: MailingList[],

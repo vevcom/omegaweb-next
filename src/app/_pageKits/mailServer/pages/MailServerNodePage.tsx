@@ -50,16 +50,16 @@ function readOwners(filter: MailListTypes, id: number): Promise<VisibilityMatrix
 
 /** A group or a user is in the flow without a part of its own, so no tab is active on its page. */
 function partOf(filter: MailListTypes): MailServerPart | null {
-    return mailServerPartArray.includes(filter as MailServerPart) ? filter as MailServerPart : null
+    return mailServerPartArray.find(part => part === filter) ?? null
 }
 
 /** One node of the mail flow: how mail reaches it and where it goes on, and the forms changing that. */
 export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ filter: string, id: string }>) => {
-        if (!MailListTypeArray.includes(params.filter as MailListTypes)) {
+        const filter = MailListTypeArray.find(type => type === params.filter)
+        if (!filter) {
             notFound()
         }
-        const filter = params.filter as MailListTypes
 
         const id = Number(params.id)
         if (!id || id <= 0) {
@@ -77,13 +77,18 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
         const groups = flattenExpandedGroups(allGroupTypes)
         const domains = filter === 'alias' ? validMailAddressDomains() : []
 
-        return { filter, id, results, mailOptions, groups, domains, owners, mailAddress }
+        const viewerId = session.user?.id
+        const ledGroupIds = session.memberships
+            .filter(membership => membership.active && membership.admin)
+            .map(membership => membership.groupId)
+
+        return { filter, id, results, mailOptions, groups, domains, owners, mailAddress, viewerId, ledGroupIds }
     },
     metadata: ({ filter, id, results }) => ({
         title: focusedLabel(filter, id, results) ?? typeDisplayNames[filter],
     }),
     render: ({ data }) => {
-        const { filter, id, results, mailOptions, groups, domains, owners, mailAddress } = data
+        const { filter, id, results, mailOptions, groups, domains, owners, mailAddress, viewerId, ledGroupIds } = data
 
         return <PageWrapper>
             <div className="p-4 flex flex-col gap-4">
@@ -92,7 +97,7 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                     {typeDisplayNames[filter]}
                 </p>
 
-                <MailFlow config={config} filter={filter} id={id} data={results} />
+                <MailFlow config={config} filter={filter} id={id} data={results} owners={owners} />
 
                 <div className="flex flex-row flex-wrap items-start gap-4">
                     {filter === 'mailingList' && <EditMailingList
@@ -103,6 +108,8 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                         mailAddressExternal={mailOptions.mailaddressExternal}
                         groups={groups}
                         owners={owners}
+                        viewerId={viewerId}
+                        ledGroupIds={ledGroupIds}
                     />}
                     {filter === 'alias' && mailAddress && <EditMailAlias
                         config={config}

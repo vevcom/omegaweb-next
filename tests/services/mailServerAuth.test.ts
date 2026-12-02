@@ -331,6 +331,64 @@ describe('wiring the mail server as an owner', () => {
         expect(await prisma.mailingListGroup.count({ where: { mailingListId: foreignList.id } })).toBe(0)
     })
 
+    test('MAILSERVER_ADMIN alone sets the users directly on a list, leaving its groups and archived users', async () => {
+        const owners = await createGroup('set-owners')
+        const owner = await createUser('set-owner')
+        const kept = await createUser('set-kept')
+        const dropped = await createUser('set-dropped')
+        const added = await createUser('set-added')
+        const archived = await createUser('set-archived')
+        await prisma.user.update({ where: { id: archived.id }, data: { archived: true } })
+        const list = await mailingListOperations.create({
+            data: { name: 'test-set', description: '', ownerRequirements: activeIn(owners.id) },
+            bypassAuth: true,
+        })
+        const { list: otherList } = await createAliasAndList('set-other')
+        await prisma.mailingListUser.createMany({ data: [
+            { mailingListId: list.id, userId: kept.id },
+            { mailingListId: list.id, userId: dropped.id },
+            { mailingListId: list.id, userId: archived.id },
+            { mailingListId: otherList.id, userId: dropped.id },
+        ] })
+        await prisma.mailingListGroup.create({ data: { mailingListId: list.id, groupId: owners.id } })
+        const rows = async () => (await prisma.mailingListUser.findMany({
+            orderBy: [{ mailingListId: 'asc' }, { userId: 'asc' }],
+        })).map(row => [row.mailingListId, row.userId])
+        const setUsers = (session: SessionMaybeUser) => mailOperations.setMailingListUsers({
+            params: { mailingListId: list.id },
+            data: { userIds: [added.id, kept.id] },
+            session,
+        })
+        const missingUserId = Math.max(owner.id, kept.id, dropped.id, added.id, archived.id) + 1000
+        const before = await rows()
+
+        for (const session of [
+            Session.fromJsObject({ memberships: [], permissions: ['MAILSERVER_USE', 'MAIL_LIST_CREATE'], user: owner }),
+            memberSession(owner, [{ ...owners.membership, admin: true }]),
+            memberSession(kept, []),
+        ]) {
+            await rejectsSaying(setUsers(session), 'MAILSERVER_ADMIN')
+        }
+        expect(await rows()).toStrictEqual(before)
+
+        await setUsers(sessionWith(['MAILSERVER_ADMIN']))
+        expect(await rows()).toStrictEqual([
+            [list.id, kept.id],
+            [list.id, added.id],
+            [list.id, archived.id],
+            [otherList.id, dropped.id],
+        ])
+        expect(await prisma.mailingListGroup.count({ where: { mailingListId: list.id, groupId: owners.id } })).toBe(1)
+
+        const afterSet = await rows()
+        await expect(mailOperations.setMailingListUsers({
+            params: { mailingListId: list.id },
+            data: { userIds: [added.id, missingUserId] },
+            bypassAuth: true,
+        })).rejects.toThrow(Smorekopp)
+        expect(await rows()).toStrictEqual(afterSet)
+    })
+
     test('a creator with the permission must be among the owners, and owners change what they own', async () => {
         const owners = await createGroup('create-owners')
         const others = await createGroup('create-others')
