@@ -2,7 +2,7 @@ import CreateCommitteeForm from './CreateCommitteeForm'
 import CommitteeOrder from './CommitteeOrder'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { committeeAuth } from '@/services/groups/committees/auth'
+import { licenseOperations } from '@/services/licenses/operations'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -15,15 +15,16 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('committees', session)
-        const [committees, expandedGroups, currentOrder] = await Promise.all([
+        const [committees, expandedGroups, currentOrder, licenses] = await Promise.all([
             committeeOperations.readAll({}),
             committeeOperations.readExpanded({}),
             omegaOrderOperations.readCurrent({}),
+            licenseOperations.readAll({}),
         ])
-        return { committees, expandedGroups, currentOrder }
+        return { committees, expandedGroups, currentOrder, licenses }
     },
     capabilities: () => ({
-        create: committeeAuth.create,
+        create: { capability: committeeCapabilities.create },
         reorder: { capability: committeeCapabilities.reorder },
     }),
     metadata: () => ({ title: 'Komitéer' }),
@@ -44,7 +45,7 @@ const { page, generateMetadata } = serverPage({
             <PageWrapper
                 headerItem={allowed.create.authorized && (
                     <AddHeaderItemPopUp popUpKey="create committee">
-                        <CreateCommitteeForm />
+                        <CreateCommitteeForm licenses={data.licenses} />
                     </AddHeaderItemPopUp>
                 )}
             >

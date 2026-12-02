@@ -7,10 +7,9 @@ import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 import { standardImageCollectionCapabilities } from '@/capabilities/images/standard/capabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { specialImagePanelAuth } from '@/services/images/specialPanels/auth'
 import {
-    readCommitteeLogosCollectionAction,
-    readImagesPageInCommitteeLogosCollectionAction,
     readProfileImagesCollectionAction,
     readImagesPageInProfileImagesCollectionAction,
     readCompanyLogosCollectionAction,
@@ -38,13 +37,14 @@ export function useSpecialImagePanels(): { sessionLoading: boolean, panels: Reco
     const promoImages = useOwnedPanel(promoCapabilities.imageCollection)
     const careerTeamImages = useOwnedPanel(careersTeamPersonCapabilities.imageCollection)
     const standardImages = useOwnedPanel(standardImageCollectionCapabilities.imageCollection)
+    const committeeLogos = useOwnedPanel(committeeCapabilities.imageCollection)
     return {
-        sessionLoading: [flairImages, ombulCovers, promoImages, careerTeamImages, standardImages]
+        sessionLoading: [flairImages, ombulCovers, promoImages, careerTeamImages, standardImages, committeeLogos]
             .some(owned => owned.sessionLoading),
         panels: {
             FLAIRIMAGES: flairImages.panel,
             OMBULCOVERS: ombulCovers.panel,
-            COMMITTEELOGOS: useUnmovedPanel('COMMITTEELOGOS'),
+            COMMITTEELOGOS: committeeLogos.panel,
             PROFILEIMAGES: useUnmovedPanel('PROFILEIMAGES'),
             STANDARDIMAGES: standardImages.panel,
             PROMOIMAGES: promoImages.panel,
@@ -81,16 +81,10 @@ type SpecialCollectionCapabilities = ImplementedCapabilities<
 
 type UnmovedCollection = Exclude<
     SpecialCollection,
-    'FLAIRIMAGES' | 'OMBULCOVERS' | 'PROMOIMAGES' | 'CAREERTEAMIMAGES' | 'STANDARDIMAGES'
+    'FLAIRIMAGES' | 'OMBULCOVERS' | 'PROMOIMAGES' | 'CAREERTEAMIMAGES' | 'STANDARDIMAGES' | 'COMMITTEELOGOS'
 >
 
 const unmovedReads = {
-    COMMITTEELOGOS: {
-        readCollection: readCommitteeLogosCollectionAction,
-        readPageOfImagesInCollection: page => readImagesPageInCommitteeLogosCollectionAction({
-            params: { paging: { page } },
-        }),
-    },
     PROFILEIMAGES: {
         readCollection: readProfileImagesCollectionAction,
         readPageOfImagesInCollection: page => readImagesPageInProfileImagesCollectionAction({
