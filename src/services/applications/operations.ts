@@ -1,8 +1,8 @@
 import '@ow-server-only'
-import { applicationAuth } from './auth'
-import { applicationSchemas } from './schemas'
+import { applicationContract } from './contract'
 import { renumberApplicationPriorities } from './renumberPriorities'
 import { ServiceError } from '@/services/error'
+import { applyReordering } from '@/lib/reordering'
 import { defineOperation } from '@/services/serviceOperation'
 
 const applicationWhere = ({ userId, committeeParticipationId }: { userId: number, committeeParticipationId: number }) => ({
@@ -13,9 +13,8 @@ const applicationWhere = ({ userId, committeeParticipationId }: { userId: number
 })
 
 export const applicationOperations = {
-    readForUser: defineOperation({
-        paramsSchema: applicationSchemas.params.readForUser,
-        authorizer: ({ params }) => applicationAuth.readForUser.data({ userId: params.userId }),
+    readForUser: defineOperation(applicationContract.readForUser, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => prisma.application.findMany({
             where: {
                 userId: params.userId,
@@ -24,10 +23,8 @@ export const applicationOperations = {
         })
     }),
 
-    create: defineOperation({
-        dataSchema: applicationSchemas.data.create,
-        paramsSchema: applicationSchemas.params.create,
-        authorizer: ({ params }) => applicationAuth.create.data({ userId: params.userId }),
+    create: defineOperation(applicationContract.create, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, data, params }) => {
             const committeeParticipation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
                 where: {
@@ -79,32 +76,27 @@ export const applicationOperations = {
         },
     }),
 
-    update: defineOperation({
-        dataSchema: applicationSchemas.data.update,
-        paramsSchema: applicationSchemas.params.update,
+    update: defineOperation(applicationContract.update, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
-        authorizer: ({ params }) => applicationAuth.update.data({ userId: params.userId }),
         operation: async ({ prisma, data, params }) => {
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
                 select: {
                     id: true,
-                    priority: true,
-                    applicationPeriodId: true,
                     applicationPeriodCommittee: {
                         select: {
                             applicationPeriod: {
                                 select: {
                                     endDate: true,
                                     startDate: true,
-                                    endPriorityDate: true
                                 }
                             }
                         }
                     }
                 }
             })
-            const { startDate, endDate, endPriorityDate } = application.applicationPeriodCommittee.applicationPeriod
+            const { startDate, endDate } = application.applicationPeriodCommittee.applicationPeriod
             if (Date.now() < startDate.getTime()) {
                 throw new ServiceError(
                     'BAD PARAMETERS', 'Søknadsperioden har ikke startet ennå.'
@@ -122,39 +114,55 @@ export const applicationOperations = {
                     data: { text: data.text },
                 })
             }
-            if (data.priority === undefined) return
-            if (Date.now() > endPriorityDate.getTime()) {
+        },
+    }),
+
+    /**
+     * Sets the priorities of the user's applications in the period, given every one of them by its
+     * committee participation from first to last.
+     */
+    prioritize: defineOperation(applicationContract.prioritize, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, data, params }) => {
+            const period = await prisma.applicationPeriod.findUniqueOrThrow({
+                where: { id: params.periodId },
+                select: { startDate: true, endPriorityDate: true },
+            })
+            if (Date.now() < period.startDate.getTime()) {
+                throw new ServiceError(
+                    'BAD PARAMETERS', 'Søknadsperioden har ikke startet ennå.'
+                )
+            }
+            if (Date.now() > period.endPriorityDate.getTime()) {
                 throw new ServiceError(
                     'BAD PARAMETERS', 'Prioriteringsfristen er ute.'
                 )
             }
 
-            const newPriority = data.priority === 'UP' ? application.priority - 1 : application.priority + 1
-            const otherApplication = await prisma.application.findFirst({
-                where: {
-                    userId: params.userId,
-                    applicationPeriodId: application.applicationPeriodId,
-                    priority: newPriority,
-                },
-                select: { id: true },
+            const applications = await prisma.application.findMany({
+                where: { userId: params.userId, applicationPeriodId: params.periodId },
+                select: { applicationPeriodCommitteeId: true },
             })
-
-            if (!otherApplication) {
-                throw new ServiceError(
-                    'BAD PARAMETERS', 'Søknaden er allerede øverst eller nederst i prioriteringslisten.'
-                )
-            }
-            // Swapped by way of -1: (userId, applicationPeriodId, priority) is unique, so neither
-            // application can take the other's priority while it is still held.
-            await prisma.application.update({ where: { id: application.id }, data: { priority: -1 } })
-            await prisma.application.update({ where: { id: otherApplication.id }, data: { priority: application.priority } })
-            await prisma.application.update({ where: { id: application.id }, data: { priority: newPriority } })
+            const setPriority = (committeeParticipationId: number, priority: number) => prisma.application.update({
+                where: applicationWhere({ userId: params.userId, committeeParticipationId }),
+                data: { priority },
+            })
+            // By way of the negatives: (userId, applicationPeriodId, priority) is unique, so no application
+            // can take a priority while another still holds it.
+            await applyReordering(
+                data.committeeParticipationIds,
+                applications.map(application => application.applicationPeriodCommitteeId),
+                (committeeParticipationId, position) => setPriority(committeeParticipationId, -(position + 1)),
+            )
+            await Promise.all(data.committeeParticipationIds.map(
+                (committeeParticipationId, position) => setPriority(committeeParticipationId, position + 1)
+            ))
         },
     }),
 
-    destroy: defineOperation({
-        paramsSchema: applicationSchemas.params.destroy,
-        authorizer: ({ params }) => applicationAuth.destroy.data({ userId: params.userId }),
+    destroy: defineOperation(applicationContract.destroy, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const application = await prisma.application.findUniqueOrThrow({

@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { applicationPeriodAuth } from './auth'
-import { applicationPeriodSchemas, periodDatesInOrder, periodDatesMessage } from './schemas'
+import { applicationPeriodContract } from './contract'
+import { periodDatesInOrder, periodDatesMessage } from './schemas'
 import { committeesParticipatingIncluder } from './constants'
 import { renumberApplicationPriorities } from '@/services/applications/renumberPriorities'
 import { videoLinkDefaultText, videoLinkUnsetUrl } from '@/services/applications/committeeParticipation/constants'
@@ -59,14 +59,11 @@ async function destroyParticipationCmsParts(
 }
 
 export const applicationPeriodOperations = {
-    readAll: defineOperation({
-        authorizer: () => applicationPeriodAuth.readAll,
+    readAll: defineOperation(applicationPeriodContract.readAll, {
         operation: async ({ prisma }) => prisma.applicationPeriod.findMany()
     }),
 
-    read: defineOperation({
-        authorizer: () => applicationPeriodAuth.read,
-        paramsSchema: applicationPeriodSchemas.params.read,
+    read: defineOperation(applicationPeriodContract.read, {
         operation: async ({ prisma, params }) => {
             // committee.logoImage is null unless the committee has its own uploaded logo -
             // resolve it to the shared default here so callers never see a null logo.
@@ -92,9 +89,7 @@ export const applicationPeriodOperations = {
         }
     }),
 
-    create: defineOperation({
-        authorizer: () => applicationPeriodAuth.create,
-        dataSchema: applicationPeriodSchemas.data.create,
+    create: defineOperation(applicationPeriodContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const period = await prisma.applicationPeriod.create({
@@ -114,10 +109,7 @@ export const applicationPeriodOperations = {
         }
     }),
 
-    update: defineOperation({
-        authorizer: () => applicationPeriodAuth.update,
-        dataSchema: applicationPeriodSchemas.data.update,
-        paramsSchema: applicationPeriodSchemas.params.update,
+    update: defineOperation(applicationPeriodContract.update, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
             const current = await prisma.applicationPeriod.findUniqueOrThrow({
@@ -179,9 +171,7 @@ export const applicationPeriodOperations = {
         },
     }),
 
-    removeAllApplicationTexts: defineOperation({
-        paramsSchema: applicationPeriodSchemas.params.removeAllApplicationTexts,
-        authorizer: () => applicationPeriodAuth.removeAllApplicationTexts,
+    removeAllApplicationTexts: defineOperation(applicationPeriodContract.removeAllApplicationTexts, {
         operation: async ({ prisma, params }) => {
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },
@@ -203,9 +193,7 @@ export const applicationPeriodOperations = {
         }
     }),
 
-    destroy: defineOperation({
-        authorizer: () => applicationPeriodAuth.destroy,
-        paramsSchema: applicationPeriodSchemas.params.destroy,
+    destroy: defineOperation(applicationPeriodContract.destroy, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
@@ -220,9 +208,7 @@ export const applicationPeriodOperations = {
         }
     }),
 
-    readNumberOfApplications: defineOperation({
-        authorizer: () => applicationPeriodAuth.readNumberOfApplications,
-        paramsSchema: applicationPeriodSchemas.params.readNumberOfApplications,
+    readNumberOfApplications: defineOperation(applicationPeriodContract.readNumberOfApplications, {
         operation: async ({ prisma, params }) => {
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },

@@ -1,7 +1,6 @@
 'use server'
-
-import { makeAction } from '@/services/serverAction'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
+import { makeAction } from '@/services/serverAction'
 
 export const createApplicationPeriodAction = makeAction(applicationPeriodOperations.create)
 
