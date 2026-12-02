@@ -211,6 +211,15 @@ defineContract('nestedMisspeltTwo', {
     },
 })
 
+defineContract('nestedMisspeltInGroupKeyedAsPart', {
+    outer: {
+        data: {
+            // @ts-expect-error In a group whose key is the name of a part of an entry.
+            update: { parms: partId, authorizer: permitted },
+        },
+    },
+})
+
 // @ts-expect-error Three levels down, where an entry without its rule is no entry and no group.
 defineContract('nestedMisspeltThree', {
     outer: {
