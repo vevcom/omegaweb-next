@@ -7,7 +7,6 @@ import {
 } from '@/app/(omegaweb)/shop/shopSubmitters'
 import { UpdateProductField, UpdateProductSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { Form } from '@/components/Form/Declared/Form'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -27,7 +26,7 @@ export function EditProductForShopForm({
     product?: ShopPageProduct,
     closePopUpOnSuccess?: PopUpKeyType,
 }) {
-    const productRuleData = { visibility: product?.soldElsewhere ? EMPTY_VISIBILITY : shop.visibility }
+    const productRuleData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
     const canUpdateDetails = useAuthorizer({
         capability: productCapabilities.update,
         authorizerData: productRuleData,

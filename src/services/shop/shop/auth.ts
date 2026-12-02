@@ -6,8 +6,7 @@ import { Require } from '@/auth/authorizer/Require'
  * every shop, and is the only way to create one. Both levels still need
  * `{ visibility: DoubleLevelVisibilityMatrix }` supplied via `.data()`.
  *
- * Kept here, since the levels are shared: the admin level by the product service, since a product
- * sold in one shop alone is that shop's to describe, and the regular level by the purchases.
+ * Kept here, since the regular level is shared with the purchases.
  */
 export const shopRegularLevel = Require.permission('SHOP_ADMIN').or().levelOfDoubleVisibility({ level: 'REGULAR' })
 export const shopAdminLevel = Require.permission('SHOP_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
