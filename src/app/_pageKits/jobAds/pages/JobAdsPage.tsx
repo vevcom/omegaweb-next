@@ -17,14 +17,14 @@ export function jobAdsPage(config: JobAdPagesConfig) {
     return serverPage({
         operation: () => jobAdOperations.readActive({}),
         capabilities: () => ({
-            canCreate: { capability: jobAdCapabilities.create },
+            create: { capability: jobAdCapabilities.create },
         }),
         metadata: () => ({ title: 'Jobbannonser' }),
-        render: ({ data: jobAds, capabilities }) => (
+        render: ({ data: jobAds, allowed }) => (
             <PageWrapper
                 headerItem={
                     <div className="flex items-center gap-[1em]">
-                        {capabilities.canCreate.authorized && (
+                        {allowed.create.authorized && (
                             <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
                                 <CompanyPagingProvider
                                     serverRenderedData={[]}

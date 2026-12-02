@@ -16,10 +16,10 @@ const { page, generateMetadata } = serverPage({
         return { latestOmbul, ombuls }
     },
     capabilities: () => ({
-        canCreate: { capability: ombulCapabilities.create },
+        create: { capability: ombulCapabilities.create },
     }),
     metadata: () => ({ title: 'Ombul' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const yearsWithOmbul = Object.entries(data.ombuls.reduce((groups, ombul) => {
             const year = ombul.year
             if (!groups[year]) {
@@ -34,7 +34,7 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper
                 headerItem={
-                    capabilities.canCreate.authorized && (
+                    allowed.create.authorized && (
                         <AddHeaderItemPopUp popUpKey="create ombul">
                             <CreateOmbul latestOmbul={data.latestOmbul} />
                         </AddHeaderItemPopUp>

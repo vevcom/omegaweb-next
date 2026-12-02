@@ -22,13 +22,13 @@ const { page, generateMetadata } = serverPage({
         return { articleCategory, article }
     },
     capabilities: (data) => ({
-        canEdit: {
+        edit: {
             capability: articleCategoryCapabilities.article.update,
             authorizerData: { visibility: data.articleCategory.visibility },
         },
     }),
     metadata: (data) => ({ title: data.article.name }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <div>
             <ArticleCategoryArticleEditor
                 implementationParams={{ articleCategoryId: data.articleCategory.id }}
@@ -36,7 +36,7 @@ const { page, generateMetadata } = serverPage({
                 image={{ authorizerData: { visibility: data.articleCategory.visibility, linkedImageCollection: null } }}
             >
                 <Article
-                    capabilities={capabilities}
+                    allowed={allowed}
                     coverImageClass="mobile:rounded-t-round! mobile:p-0!"
                     article={data.article}
                 />

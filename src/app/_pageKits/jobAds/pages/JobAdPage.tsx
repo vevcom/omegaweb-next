@@ -27,10 +27,10 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) =>
         jobAdOperations.read({ params: { id: decodeVevenUriHandleError(params.nameAndId) } }),
     capabilities: () => ({
-        canEdit: { capability: jobAdCapabilities.article.update },
+        edit: { capability: jobAdCapabilities.article.update },
     }),
     metadata: (jobAd) => ({ title: jobAd.article.name }),
-    render: ({ data: jobAd, capabilities }) => (
+    render: ({ data: jobAd, allowed }) => (
         <div className="min-h-full flex flex-col">
             <main className="flex-[1_0_auto]">
                 <JobAdArticleEditor
@@ -38,7 +38,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                     image={{ authorizerData: { linkedImageCollection: null } }}
                 >
                     <Article
-                        capabilities={capabilities}
+                        allowed={allowed}
                         article={jobAd.article}
                         coverImageClass="rounded-round overflow-hidden mb-2"
                         sideBarClassName="

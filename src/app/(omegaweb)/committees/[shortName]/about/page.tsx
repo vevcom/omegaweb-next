@@ -13,9 +13,9 @@ const { page, generateMetadata } = serverPage({
         return { article, committee }
     },
     capabilities: ({ committee }) => ({
-        canEdit: committeeAuth.updateArticle.data({ groupId: committee.groupId, pensioned: committee.group.pensioned }),
+        edit: committeeAuth.updateArticle.data({ groupId: committee.groupId, pensioned: committee.group.pensioned }),
     }),
-    render: ({ data: { article, committee }, capabilities }) => (
+    render: ({ data: { article, committee }, allowed }) => (
         <div className="min-h-[500px]">
             <CommitteeArticleEditor
                 implementationParams={{ shortName: committee.shortName }}
@@ -29,7 +29,7 @@ const { page, generateMetadata } = serverPage({
                 }}
             >
                 <Article
-                    capabilities={capabilities}
+                    allowed={allowed}
                     article={article}
                     hideCoverImage
                     noMargin

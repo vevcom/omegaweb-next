@@ -13,7 +13,7 @@ import ArticleName from '@/components/Cms/Article/ArticleName'
 import CoverImageEditor from '@/components/Cms/Article/CoverImageEditor'
 import CmsImageEditor from '@/components/Cms/CmsImage/CmsImageEditor'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
@@ -25,12 +25,12 @@ const { page, generateMetadata } = serverPage({
         return { revue, groups: await revueGroupOperations.readManyInRevue({ params: { revueId: revue.id } }) }
     },
     capabilities: () => ({
-        canEdit: { capability: revueCapabilities.article.update },
-        canCreateGroup: revueGroupAuth.create,
+        edit: { capability: revueCapabilities.article.update },
+        createGroup: revueGroupAuth.create,
     }),
     metadata: ({ revue }) => ({ title: revue.name }),
-    render: ({ data: { revue, groups }, capabilities }) => {
-        const clientCapabilities = capabilitiesToJsObject({ canEdit: capabilities.canEdit })
+    render: ({ data: { revue, groups }, allowed }) => {
+        const clientAllowed = allowedToJsObject({ edit: allowed.edit })
 
         return (
             <div className="flex flex-col gap-8">
@@ -56,7 +56,7 @@ const { page, generateMetadata } = serverPage({
                             className="min-h-[clamp(18rem,45vw,26rem)]"
                             editor={
                                 <CoverImageEditor>
-                                    <CmsImageEditor cmsImage={revue.article.coverImage} capabilities={clientCapabilities} />
+                                    <CmsImageEditor cmsImage={revue.article.coverImage} allowed={clientAllowed} />
                                 </CoverImageEditor>
                             }
                         >
@@ -64,7 +64,7 @@ const { page, generateMetadata } = serverPage({
                                 [&_h1]:text-[clamp(2.25rem,7cqw,4.5rem)] [&_h1]:font-bold [&_h1]:leading-[1.05]
                                 [&_h1]:text-balance [&_h1]:text-inherit [&_h1]:normal-case
                             ">
-                                <ArticleName article={revue.article} capabilities={clientCapabilities} />
+                                <ArticleName article={revue.article} allowed={clientAllowed} />
                             </div>
                         </RevueCover>
                     </div>
@@ -73,10 +73,10 @@ const { page, generateMetadata } = serverPage({
                         hideCoverImage
                         emptyTextOnlyInEditMode
                         articleClassName="empty:hidden"
-                        capabilities={{ canEdit: capabilities.canEdit }}
+                        allowed={{ edit: allowed.edit }}
                     />
                 </RevueArticleEditor>
-                {(groups.length > 0 || capabilities.canCreateGroup.authorized) && (
+                {(groups.length > 0 || allowed.createGroup.authorized) && (
                     <section className="flex flex-col gap-6">
                         <h2 className="font-secondary text-xl">Grupper</h2>
                         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-4 list-none">

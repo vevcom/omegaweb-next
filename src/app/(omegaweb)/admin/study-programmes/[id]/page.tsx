@@ -38,18 +38,18 @@ const { page, generateMetadata } = serverPage({
         return { studyProgramme, expanded, members }
     },
     capabilities: (data) => ({
-        canAddMembers: studyProgrammeAuth.addMembers.data({
+        addMembers: studyProgrammeAuth.addMembers.data({
             groupId: data.studyProgramme.groupId,
         }),
-        canRemoveMembers: studyProgrammeAuth.removeMembers.data({
+        removeMembers: studyProgrammeAuth.removeMembers.data({
             groupId: data.studyProgramme.groupId,
         }),
-        canDestroyMembership: studyProgrammeAuth.destroyMembership.data({
+        destroyMembership: studyProgrammeAuth.destroyMembership.data({
             groupId: data.studyProgramme.groupId,
         }),
     }),
     metadata: (data) => ({ title: data.studyProgramme.name }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const { studyProgramme, expanded, members } = data
 
         return (
@@ -72,19 +72,19 @@ const { page, generateMetadata } = serverPage({
                         blir meldt for brukeren.
                     </p>
 
-                    {(capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
+                    {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                         <ManageGroupMembers
                             groupId={studyProgramme.groupId}
                             groupOrder={expanded.order}
                             orders={groupMembersByOrder(members, expanded.order)}
                             addMembersAction={
-                                capabilities.canAddMembers.authorized ? addStudyProgrammeMembersAction : undefined
+                                allowed.addMembers.authorized ? addStudyProgrammeMembersAction : undefined
                             }
                             removeMembersAction={
-                                capabilities.canRemoveMembers.authorized ? removeStudyProgrammeMembersAction : undefined
+                                allowed.removeMembers.authorized ? removeStudyProgrammeMembersAction : undefined
                             }
                             destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized
+                                allowed.destroyMembership.authorized
                                     ? destroyStudyProgrammeMembershipAction
                                     : undefined
                             }

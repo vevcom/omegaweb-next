@@ -23,7 +23,7 @@ import type { ExpandedImageCollection } from '@/services/images/subservice/types
 import type { CmsImage } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { UpdateCmsImageAction } from '@/cms/images/types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 const collectionPagingDetails = { showOnlyCollectionsSessionAdministrates: true } as const
 const imagePageSize = 30
@@ -33,7 +33,7 @@ type PropTypes = {
         image: ExpandedImage | null
     },
     updateCmsImageAction?: UpdateCmsImageAction
-    capabilities: CapabilitiesJsObject<'canEdit'>
+    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
 /**
@@ -42,8 +42,8 @@ type PropTypes = {
  * @param cmsImage - the cms image to edit
  * @returns
  */
-export default function CmsImageEditor({ cmsImage, updateCmsImageAction, capabilities }: PropTypes) {
-    const editable = useEditMode({ authResult: capabilities.canEdit })
+export default function CmsImageEditor({ cmsImage, updateCmsImageAction, allowed }: PropTypes) {
+    const editable = useEditMode({ authResult: allowed.edit })
     const [currentCollectionId, setCurrentCollectionId] = useState<number | null>(
         cmsImage.image?.collectionId ?? null
     )

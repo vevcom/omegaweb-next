@@ -25,35 +25,35 @@ const { page, generateMetadata } = serverPage({
         return ledgerAccountOperations.read({ params: { ledgerAccountId: accountId } })
     },
     capabilities: (ledgerAccount, session) => ({
-        canUpdate: {
+        update: {
             capability: ledgerAccountCapabilities.update,
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
-        canChangeGroups: {
+        changeGroups: {
             capability: ledgerAccountCapabilities.updateAsAdmin,
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
         // Only MANUAL deposits are offered here, and those take the manual payment's rule on top.
-        canDeposit: {
+        deposit: {
             capability: ledgerMovementCapabilities.createDeposit,
             authorizerData: { accounts: [ledgerAccount.ownership], callerId: session.user?.id },
         },
-        canPayout: {
+        payout: {
             capability: ledgerMovementCapabilities.createPayout,
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
-        canPayManually: { capability: paymentCapabilities.createManual },
+        payManually: { capability: paymentCapabilities.createManual },
         // Unfreezing takes more than freezing, so the rule follows the state the button changes.
-        canFreeze: ledgerAccount.frozen
+        freeze: ledgerAccount.frozen
             ? {
                 capability: ledgerAccountCapabilities.updateAsAdmin,
                 authorizerData: { accounts: [ledgerAccount.ownership] },
             }
             : { capability: ledgerAccountCapabilities.update, authorizerData: { accounts: [ledgerAccount.ownership] } },
     }),
-    render: ({ data: ledgerAccount, capabilities }) => (
+    render: ({ data: ledgerAccount, allowed }) => (
         <div className="flex flex-col gap-2">
-            {ledgerAccount.type === 'GROUP' && capabilities.canUpdate.authorized && (
+            {ledgerAccount.type === 'GROUP' && allowed.update.authorized && (
                 <PopUp
                     popUpKey="editLedgerAccountDetails"
                     showButtonClass="
@@ -74,13 +74,13 @@ const { page, generateMetadata } = serverPage({
                     ledgerAccountId={ledgerAccount.id}
                     ownership={ledgerAccount.ownership}
                     groupIds={ledgerAccount.groupIds}
-                    capabilities={{ canChangeGroups: capabilities.canChangeGroups }}
+                    allowed={{ changeGroups: allowed.changeGroups }}
                 />
             )}
             <LedgerAccountOverview
                 ledgerAccount={ledgerAccount}
                 depositPaymentMethods={['MANUAL']}
-                capabilities={capabilities}
+                allowed={allowed}
                 showFees
             />
             {/* Add link to products overview */}

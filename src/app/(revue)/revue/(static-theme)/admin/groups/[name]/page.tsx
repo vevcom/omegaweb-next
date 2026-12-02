@@ -34,15 +34,15 @@ const { page, generateMetadata } = serverPage({
         return { revueGroup, subGroup, members, currentOrder: currentOrder.order }
     },
     capabilities: ({ subGroup }) => ({
-        canMigrate: {
+        migrate: {
             capability: revueSubGroupCapabilities.migration.migrateGroup,
             authorizerData: subGroup ? { pensioned: subGroup.pensioned } : null,
         },
-        canPension: { capability: revueSubGroupCapabilities.migration.pension },
-        canUpdate: revueGroupAuth.update.data({ pensioned: subGroup?.pensioned ?? false }),
+        pension: { capability: revueSubGroupCapabilities.migration.pension },
+        update: revueGroupAuth.update.data({ pensioned: subGroup?.pensioned ?? false }),
     }),
     metadata: ({ revueGroup }) => ({ title: `Administrer ${revueGroup.name}` }),
-    render: ({ data: { revueGroup, subGroup, members, currentOrder }, capabilities }) => (
+    render: ({ data: { revueGroup, subGroup, members, currentOrder }, allowed }) => (
         <div className="flex flex-col gap-6">
             <header className="flex flex-col gap-2">
                 <h1 className="m-0">{revueGroup.name}</h1>
@@ -85,7 +85,7 @@ const { page, generateMetadata } = serverPage({
                 </section>
             )}
 
-            {subGroup && capabilities.canMigrate.authorized && (
+            {subGroup && allowed.migrate.authorized && (
                 <section className={sectionClassName}>
                     <h2>Migrering</h2>
                     <RevueSubGroupMigrateGroupSubmitter authorizerData={{ pensioned: subGroup.pensioned }}>
@@ -106,7 +106,7 @@ const { page, generateMetadata } = serverPage({
                 </section>
             )}
 
-            {subGroup && capabilities.canPension.authorized && (
+            {subGroup && allowed.pension.authorized && (
                 <section className={sectionClassName}>
                     <h2>Pensjonering</h2>
                     <RevueSubGroupPensionSubmitter>
@@ -120,7 +120,7 @@ const { page, generateMetadata } = serverPage({
                 </section>
             )}
 
-            {capabilities.canUpdate.authorized && (
+            {allowed.update.authorized && (
                 <section className={sectionClassName}>
                     <RevueGroupAdminForms group={revueGroup} />
                 </section>

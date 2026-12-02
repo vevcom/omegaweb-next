@@ -16,11 +16,11 @@ const { page, generateMetadata } = serverPage({
         return { committee, chatSpace }
     },
     capabilities: ({ committee: { groupId, group } }) => ({
-        canCreate: committeeAuth.createChatSpace.data({ groupId, pensioned: group.pensioned }),
-        canDestroy: committeeAuth.destroyChatSpace.data({ groupId }),
+        create: committeeAuth.createChatSpace.data({ groupId, pensioned: group.pensioned }),
+        destroy: committeeAuth.destroyChatSpace.data({ groupId }),
     }),
     metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
-    render: ({ data: { committee, chatSpace }, capabilities }) => {
+    render: ({ data: { committee, chatSpace }, allowed }) => {
         const ofCommittee = { implementationParams: { groupId: committee.groupId } }
 
         if (!chatSpace) {
@@ -31,7 +31,7 @@ const { page, generateMetadata } = serverPage({
                         {committee.name} har ikke noe chatområde. Et chatområde er komiteens egne rom på chatten, der
                         de aktive medlemmene er med av seg selv.
                     </p>
-                    {capabilities.canCreate.authorized && (
+                    {allowed.create.authorized && (
                         <Form
                             submitText="Opprett chatområde"
                             action={configureAction(createCommitteeChatSpaceAction, {
@@ -67,7 +67,7 @@ const { page, generateMetadata } = serverPage({
                     authorizerData={{ groupId }}
                     membersSection={<ChatSpacePeople spaceId={space.id} groupId={groupId} people={people} />}
                 />
-                {capabilities.canDestroy.authorized && (
+                {allowed.destroy.authorized && (
                     <Form
                         submitText="Slett chatområdet"
                         submitColor="error"

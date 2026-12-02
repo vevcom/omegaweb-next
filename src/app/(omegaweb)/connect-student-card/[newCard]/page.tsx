@@ -14,12 +14,12 @@ const { page, generateMetadata } = serverPage({
             : null,
     }),
     capabilities: (data, session) => ({
-        canConnectStudentCard: session.user
+        connectStudentCard: session.user
             ? userAuth.connectStudentCard.data({ userId: session.user.id })
             : Require.user(),
     }),
     metadata: () => ({ title: 'Registrer studentkort' }),
-    render: ({ data: { studentCard, currentStudentCard }, capabilities, session }) => {
+    render: ({ data: { studentCard, currentStudentCard }, allowed, session }) => {
         if (!/^\d+$/.test(studentCard)) {
             return <p>Kortet er ikke gyldig. Det må være et heltall.</p>
         }
@@ -28,7 +28,7 @@ const { page, generateMetadata } = serverPage({
         >
             <p>Trykk på knappen under for å registrere kortet ditt: <b>{studentCard}</b></p>
 
-            {capabilities.canConnectStudentCard.authorized && session.user && (
+            {allowed.connectStudentCard.authorized && session.user && (
                 <ConnectStudentCardForm
                     studentCard={studentCard}
                     currentStudentCard={currentStudentCard}

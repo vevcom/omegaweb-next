@@ -9,14 +9,14 @@ import type {
     SpecialCmsLink as SpecialCmsLinkT,
     SpecialCmsParagraph as SpecialCmsParagraphT
 } from '@/prisma-generated-pn-types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
     specialCmsImage: SpecialCmsImageT,
     specialCmsParagraph: SpecialCmsParagraphT,
     specialCmsLink: SpecialCmsLinkT,
-    capabilities: Capabilities<'canEditSpecialCmsImage' | 'canEditSpecialCmsParagraph' | 'canEditSpecialCmsLink'>,
+    allowed: AllowedCapabilities<'editSpecialCmsImage' | 'editSpecialCmsParagraph' | 'editSpecialCmsLink'>,
     position: 'left' | 'right',
     imgWidth: number,
     id?: string,
@@ -27,7 +27,7 @@ async function Section({
     specialCmsImage,
     specialCmsParagraph,
     specialCmsLink,
-    capabilities,
+    allowed,
     position,
     imgWidth,
     id,
@@ -53,7 +53,7 @@ async function Section({
         ">
             <FrontpageImageSubmitter authorizerData={{ linkedImageCollection: null }}>
                 <SpecialCmsImage
-                    capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
+                    allowed={{ edit: allowed.editSpecialCmsImage }}
                     special={specialCmsImage}
                     width={imgWidth}
                     readSpecialCmsImage={frontpageOperations.cmsImages.read}
@@ -79,7 +79,7 @@ async function Section({
             ">
                 <FrontpageParagraphSubmitter>
                     <SpecialCmsParagraph
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraph }}
+                        allowed={{ edit: allowed.editSpecialCmsParagraph }}
                         className={position === 'right' ? '[&_:is(h1,h2,h3,h4,h5,h6,p,i)]:text-base-content' : ''}
                         special={specialCmsParagraph}
                         readSpecialCmsParagraph={frontpageOperations.cmsParagraphs.read}
@@ -88,7 +88,7 @@ async function Section({
                 {cmsLink && (
                     <FrontpageLinkSubmitter>
                         <CmsLink
-                            capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
+                            allowed={{ edit: allowed.editSpecialCmsLink }}
                             className="w-30 h-14!"
                             cmsLink={cmsLink}
                         />

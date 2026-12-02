@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faWarning } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 import type { LedgerTransactionPaymentMethod } from '@/components/Ledger/Modals/LedgerTransactionModal'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 type Props = {
     ledgerAccount: ExpandedLedgerAccount,
@@ -19,7 +19,7 @@ type Props = {
     // checkout would incorrectly charge the viewing admin's own card rather than the viewed
     // account's owner.
     depositPaymentMethods?: LedgerTransactionPaymentMethod[],
-    capabilities: Capabilities<'canDeposit' | 'canPayout' | 'canPayManually' | 'canFreeze'>,
+    allowed: AllowedCapabilities<'deposit' | 'payout' | 'payManually' | 'freeze'>,
 }
 
 const getCustomerSessionClientSecret = async () => {
@@ -41,17 +41,17 @@ export default async function LedgerAccountOverview({
     showFees,
     ledgerAccount,
     depositPaymentMethods,
-    capabilities,
+    allowed,
 }: Props) {
     const stripeAvailable = depositPaymentMethods === undefined || depositPaymentMethods.includes('STRIPE')
-    const customerSessionClientSecret = capabilities.canDeposit.authorized && stripeAvailable
+    const customerSessionClientSecret = allowed.deposit.authorized && stripeAvailable
         ? await getCustomerSessionClientSecret()
         : undefined
     const depositorId = await withPageSession(({ user }) => user?.id)
     // A manual payment takes a rule of its own: a deposit offering no other way to pay needs it, and
     // so does every payout, which is always one.
-    const mayDeposit = capabilities.canDeposit.authorized && (stripeAvailable || capabilities.canPayManually.authorized)
-    const mayPayout = capabilities.canPayout.authorized && capabilities.canPayManually.authorized
+    const mayDeposit = allowed.deposit.authorized && (stripeAvailable || allowed.payManually.authorized)
+    const mayPayout = allowed.payout.authorized && allowed.payManually.authorized
 
     return <Card className="text-base-content">
         <h2 className="text-base-content">Kontooversikt</h2>
@@ -80,7 +80,7 @@ export default async function LedgerAccountOverview({
             }
             { mayPayout && <PayoutModal ledgerAccountId={ledgerAccount.id} ownership={ledgerAccount.ownership} /> }
             {
-                capabilities.canFreeze.authorized &&
+                allowed.freeze.authorized &&
                 <LedgerAccountFreezeButton ledgerAccount={ledgerAccount} className="ml-auto" />
             }
         </div>

@@ -5,17 +5,17 @@ import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { withPageSession } from '@/app/ServerPage'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
 type Props = {
     ledgerAccountId: number,
     ownership: LedgerAccountOwnership,
     groupIds: number[],
-    capabilities: Capabilities<'canChangeGroups'>,
+    allowed: AllowedCapabilities<'changeGroups'>,
 }
 
-export default async function LedgerAccountGroupsCard({ ledgerAccountId, ownership, groupIds, capabilities }: Props) {
+export default async function LedgerAccountGroupsCard({ ledgerAccountId, ownership, groupIds, allowed }: Props) {
     const allGroups = flattenExpandedGroups(await withPageSession(session => (
         readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
     )))
@@ -29,7 +29,7 @@ export default async function LedgerAccountGroupsCard({ ledgerAccountId, ownersh
             ownership={ownership}
             groups={currentGroups}
         />
-        {capabilities.canChangeGroups.authorized &&
+        {allowed.changeGroups.authorized &&
             <AddGroupToLedgerAccount
                 ledgerAccountId={ledgerAccountId}
                 ownership={ownership}

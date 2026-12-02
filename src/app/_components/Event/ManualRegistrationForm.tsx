@@ -13,7 +13,7 @@ import {
 import { configureAction } from '@/services/configureAction'
 import { useContext, useState } from 'react'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { EventRegistration } from '@/prisma-generated-pn-types'
 
 type Variant = { id: number, name: string, quotas: { id: number, name: string }[] }
@@ -21,7 +21,7 @@ type Placement = { variantId: number, quotaId: number | undefined }
 type PropTypes = {
     eventId: number,
     variants: Variant[],
-    capabilities: CapabilitiesJsObject<'canRegisterAsAdmin' | 'canRegisterGuest'>,
+    allowed: AllowedCapabilitiesJsObject<'registerAsAdmin' | 'registerGuest'>,
 }
 
 /** Which variant, and which of its quotas, the administrator puts the registration in. */
@@ -106,10 +106,10 @@ function whoToRegister(choice: 'member' | 'guest', canRegisterMembers: boolean, 
     return canRegisterMembers ? 'member' : 'guest'
 }
 
-function RegisterOthers({ eventId, variants, capabilities }: PropTypes) {
+function RegisterOthers({ eventId, variants, allowed }: PropTypes) {
     const { placement, picker } = usePlacement(variants)
-    const canRegisterMembers = capabilities.canRegisterAsAdmin.authorized
-    const canRegisterGuests = capabilities.canRegisterGuest.authorized
+    const canRegisterMembers = allowed.registerAsAdmin.authorized
+    const canRegisterGuests = allowed.registerGuest.authorized
     const [choice, setChoice] = useState<'member' | 'guest'>('member')
     const who = whoToRegister(choice, canRegisterMembers, canRegisterGuests)
 

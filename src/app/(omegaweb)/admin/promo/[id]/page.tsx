@@ -26,14 +26,14 @@ const { page, generateMetadata } = serverPage({
         return { promo, licenses }
     },
     capabilities: () => ({
-        canUpdatePromoImage: { capability: promoCapabilities.updateImage },
+        updatePromoImage: { capability: promoCapabilities.updateImage },
     }),
     metadata: ({ promo }) => ({ title: `Rediger promo: ${promo.title}` }),
-    render: ({ data: { promo, licenses }, capabilities }) => (
+    render: ({ data: { promo, licenses }, allowed }) => (
         <PageWrapper>
             <div className="flex flex-col items-start gap-2 mb-4">
                 <Image width={400} image={promo.image} hideCredit hideCopyRight />
-                {capabilities.canUpdatePromoImage.authorized &&
+                {allowed.updatePromoImage.authorized &&
                 <PopUp
                     popUpKey="EditPromoImage"
                     showButtonContent="Endre bilde"

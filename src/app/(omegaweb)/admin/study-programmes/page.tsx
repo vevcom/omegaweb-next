@@ -14,14 +14,14 @@ const { page, generateMetadata } = serverPage({
         return studyProgrammeOperations.readMany({})
     },
     capabilities: () => ({
-        canCreate: studyProgrammeAuth.create,
-        canEdit: studyProgrammeAuth.update,
+        create: studyProgrammeAuth.create,
+        edit: studyProgrammeAuth.update,
     }),
     metadata: () => ({ title: 'Studieprogrammer' }),
-    render: ({ data: studyprogrammes, capabilities }) => (
+    render: ({ data: studyprogrammes, allowed }) => (
         <PageWrapper
             headerItem={
-                capabilities.canCreate.authorized && (
+                allowed.create.authorized && (
                     <AddHeaderItemPopUp popUpKey="CreateStudyProgramme">
                         <UpdateStudyProgrammeForm />
                     </AddHeaderItemPopUp>
@@ -31,7 +31,7 @@ const { page, generateMetadata } = serverPage({
             <table className="ohma-table">
                 <thead>
                     <tr>
-                        {capabilities.canEdit.authorized && <th>Rediger</th>}
+                        {allowed.edit.authorized && <th>Rediger</th>}
                         <th>Navn</th>
                         <th>Kode</th>
                         <th>Instituttkode</th>

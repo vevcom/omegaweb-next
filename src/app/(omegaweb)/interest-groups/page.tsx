@@ -20,8 +20,8 @@ import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/typ
 const interestGroupAuthorizers = (interestGroup: ExpandedInterestGroup) => {
     const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
     return {
-        canEditArticleSection: interestGroupAuth.updateArticleSection.data(group),
-        canAdministrate: Require.anyOf(
+        editArticleSection: interestGroupAuth.updateArticleSection.data(group),
+        administrate: Require.anyOf(
             Require.anyOf(
                 interestGroupAuth.addMembers,
                 interestGroupAuth.removeMembers,
@@ -37,22 +37,22 @@ const interestGroupAuthorizers = (interestGroup: ExpandedInterestGroup) => {
 const { page, generateMetadata } = serverPage({
     operation: async () => interestGroupOperations.readMany({}),
     capabilities: () => ({
-        canCreate: interestGroupAuth.create,
-        canEditGeneralInfo: { capability: interestGroupCapabilities.cmsParagraphs.updateContent },
+        create: interestGroupAuth.create,
+        editGeneralInfo: { capability: interestGroupCapabilities.cmsParagraphs.updateContent },
     }),
     metadata: () => ({ title: 'Interessegrupper' }),
-    render: ({ data: interestGroups, capabilities, session }) => (
+    render: ({ data: interestGroups, allowed, session }) => (
         <PageWrapper transparent>
             <div>
                 <div className="bg-base-100 rounded-round p-4">
-                    {capabilities.canCreate.authorized && (
+                    {allowed.create.authorized && (
                         <AddHeaderItemPopUp popUpKey="Create interest group">
                             <CreateInterestGroupForm/>
                         </AddHeaderItemPopUp>
                     )}
                     <InterestGroupParagraphSubmitter>
                         <SpecialCmsParagraph
-                            capabilities={{ canEdit: capabilities.canEditGeneralInfo }}
+                            allowed={{ edit: allowed.editGeneralInfo }}
                             special="INTEREST_GROUP_GENERAL_INFO"
                             readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
                         />
@@ -68,7 +68,7 @@ const { page, generateMetadata } = serverPage({
                                 <InterestGroup
                                     key={interestGroup.id}
                                     interestGroup={interestGroup}
-                                    capabilities={runCapabilities(session, interestGroupAuthorizers(interestGroup))}
+                                    allowed={runCapabilities(session, interestGroupAuthorizers(interestGroup))}
                                 />
                             ))
                     }

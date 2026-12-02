@@ -27,7 +27,7 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
 import type { ArticleSection } from '@/prisma-generated-pn-types'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 const swatchClassNames: Record<SectionBackground, string> = {
     NONE: 'bg-transparent border-dashed',
@@ -48,7 +48,7 @@ type PropTypes = {
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
-    capabilities: CapabilitiesJsObject<'canEdit'>
+    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
 type SectionLook = { background?: SectionBackground, imageSize?: number, position?: ArticleSection['imagePosition'] }
@@ -77,9 +77,9 @@ const iconClassName = buttonClassName({ variant: 'icon', color: 'neutral' })
 export default function SectionToolbar({
     articleSection,
     has,
-    capabilities,
+    allowed,
 }: PropTypes) {
-    const editable = useEditMode({ authResult: capabilities.canEdit })
+    const editable = useEditMode({ authResult: allowed.edit })
     const handle = useContext(SectionHandleContext)
 
     if (!editable) return null

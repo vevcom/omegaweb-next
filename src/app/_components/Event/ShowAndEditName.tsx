@@ -5,19 +5,19 @@ import { configureAction } from '@/services/configureAction'
 import { eventLinks } from '@/pageKits/events/links'
 import useEditMode from '@/hooks/useEditMode'
 import type { Event } from '@/prisma-generated-pn-types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
 type PropTypes = {
     event: Event,
     /** The event pages to navigate into once saved, which differ between Omega's site and the career site. */
     config: EventPagesConfig,
-    capabilities: CapabilitiesJsObject<'canUpdate'>,
+    allowed: AllowedCapabilitiesJsObject<'update'>,
 }
 
-export default function ShowAndEditName({ event, config, capabilities }: PropTypes) {
+export default function ShowAndEditName({ event, config, allowed }: PropTypes) {
     const links = eventLinks(config)
-    const editable = useEditMode({ authResult: capabilities.canUpdate })
+    const editable = useEditMode({ authResult: allowed.update })
     const updateAction = configureAction(updateEventAction, { params: { id: event.id } })
 
     return (

@@ -49,13 +49,13 @@ export function eventsPage(config: EventPagesConfig) {
             return { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId }
         },
         capabilities: (data, session) => ({
-            canUpdateTags: { capability: eventTagCapabilities.update },
-            canCreateTags: { capability: eventTagCapabilities.create },
-            canDestroyTags: { capability: eventTagCapabilities.destroy },
-            canCreate: eventAuth.create.data({ callerId: session.user?.id }),
+            updateTags: { capability: eventTagCapabilities.update },
+            createTags: { capability: eventTagCapabilities.create },
+            destroyTags: { capability: eventTagCapabilities.destroy },
+            create: eventAuth.create.data({ callerId: session.user?.id }),
         }),
         metadata: () => ({ title: config.titles.current }),
-        render: ({ data, capabilities, session }) => {
+        render: ({ data, allowed, session }) => {
             const { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId } = data
             const pickedTags = eventTags.filter(tag => pickedTagNames?.includes(tag.name))
             const noEvents = search ? (
@@ -94,12 +94,12 @@ export function eventsPage(config: EventPagesConfig) {
                                 <TagHeaderItem
                                     eventTags={eventTags}
                                     currentTags={pickedTags}
-                                    capabilities={capabilities}
+                                    allowed={allowed}
                                     config={config}
                                     search={search}
                                 />
                             )}
-                            {capabilities.canCreate.authorized && (
+                            {allowed.create.authorized && (
                                 <AddHeaderItemPopUp popUpKey="CreateEventPopUp">
                                     <div className="min-w-[50vw] grid place-content-center">
                                         <CreateEventForm

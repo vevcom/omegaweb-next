@@ -16,7 +16,7 @@ export default serverLayout({
         return { committee, navLinks: await navDef.visible(session) }
     },
     capabilities: ({ committee }) => ({
-        canEditCoverImage: {
+        editCoverImage: {
             capability: committeeCapabilities.article.coverImage,
             authorizerData: {
                 groupId: committee.groupId,
@@ -25,11 +25,11 @@ export default serverLayout({
             },
         },
     }),
-    render: ({ data: { committee, navLinks }, capabilities, children }) => (
+    render: ({ data: { committee, navLinks }, allowed, children }) => (
         <div className="grid grid-rows-[1fr_auto] h-full min-h-0">
             <ScrollArea className="min-h-0 rounded-round mb-2 overflow-hidden">
                 <CommitteeImage
-                    capabilities={capabilities}
+                    allowed={allowed}
                     shortName={committee.shortName}
                     groupId={committee.groupId}
                     pensioned={committee.group.pensioned}

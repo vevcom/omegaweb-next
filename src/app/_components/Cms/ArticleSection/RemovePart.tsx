@@ -7,12 +7,12 @@ import { useState } from 'react'
 import { faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     part: ArticleSectionPart,
     articleSectionName: string,
-    capabilities: CapabilitiesJsObject<'canEdit'>
+    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
 const buttonClassName = 'h-8 rounded-inner border-none flex items-center gap-1 cursor-pointer text-s whitespace-nowrap'
@@ -26,9 +26,9 @@ const askingClassName = 'px-2 bg-error text-error-content'
 export default function RemovePart({
     part,
     articleSectionName,
-    capabilities,
+    allowed,
 }: PropTypes) {
-    const editable = useEditMode({ authResult: capabilities.canEdit })
+    const editable = useEditMode({ authResult: allowed.edit })
 
     if (!editable) return null
     return (

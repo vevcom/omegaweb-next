@@ -9,16 +9,16 @@ import { configureAction } from '@/services/configureAction'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { CmsLink } from '@/prisma-generated-pn-types'
 import type { UpdateCmsLinkAction } from '@/cms/links/types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     cmsLink: CmsLink
     updateCmsLinkAction?: UpdateCmsLinkAction
-    capabilities: CapabilitiesJsObject<'canEdit'>
+    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
-export default function CmsLinkEditor({ cmsLink, updateCmsLinkAction, capabilities }: PropTypes) {
-    const editable = useEditMode({ authResult: capabilities.canEdit })
+export default function CmsLinkEditor({ cmsLink, updateCmsLinkAction, allowed }: PropTypes) {
+    const editable = useEditMode({ authResult: allowed.edit })
     const { refresh } = useSiteRouter()
 
     if (!editable) return null

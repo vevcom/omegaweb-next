@@ -1,17 +1,17 @@
 import CmsImageEditor from './CmsImageEditor'
 import Image from '@/components/Image/Image'
 import StandardImageClient from '@/components/Image/StandardImageClient'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import type { ExpandedCmsImage, UpdateCmsImageAction } from '@/cms/images/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type React from 'react'
 
 export type PropTypes = Omit<ImagePropTypes, 'className' | 'image' | 'children'> & {
     cmsImage: ExpandedCmsImage,
     /** The owner's action, for an owner not in the contract form. Left out, an owner's submitter around the image saves. */
     updateCmsImageAction?: UpdateCmsImageAction,
-    capabilities: Capabilities<'canEdit'>
+    allowed: AllowedCapabilities<'edit'>
     children?: React.ReactNode
     className?: string
     classNameImage?: string
@@ -30,7 +30,7 @@ export type PropTypes = Omit<ImagePropTypes, 'className' | 'image' | 'children'>
 export default function CmsImage({
     cmsImage,
     updateCmsImageAction,
-    capabilities,
+    allowed,
     children,
     className = '',
     classNameImage,
@@ -45,7 +45,7 @@ export default function CmsImage({
             {!disableEditor && <CmsImageEditor
                 cmsImage={cmsImage}
                 updateCmsImageAction={updateCmsImageAction}
-                capabilities={capabilitiesToJsObject(capabilities)}
+                allowed={allowedToJsObject(allowed)}
             />}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
             {cmsImage.image ? (

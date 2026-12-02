@@ -20,10 +20,10 @@ const { page, generateMetadata } = serverPage({
         return { currentOrder, requirements }
     },
     capabilities: () => ({
-        canCreateOrder: { capability: omegaOrderCapabilities.create },
+        createOrder: { capability: omegaOrderCapabilities.create },
     }),
     metadata: () => ({ title: 'Omegas tilstand' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const allRequirementsFulfilled = data.requirements.every(requirement => requirement.fulfilled)
 
         return (
@@ -51,7 +51,7 @@ const { page, generateMetadata } = serverPage({
                 <div className="rounded-round bg-base-200 p-6 w-full max-w-[700px] text-left">
                     <Requirements requirements={data.requirements} />
                 </div>
-                {capabilities.canCreateOrder.authorized &&
+                {allowed.createOrder.authorized &&
                     <CreateOrder allRequirementsFulfilled={allRequirementsFulfilled} />
                 }
             </div>

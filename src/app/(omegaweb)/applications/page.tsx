@@ -18,12 +18,12 @@ const { page, generateMetadata } = serverPage({
         return { periods, committees }
     },
     capabilities: () => ({
-        canCreatePeriod: { capability: applicationPeriodCapabilities.create },
+        createPeriod: { capability: applicationPeriodCapabilities.create },
     }),
     metadata: () => ({ title: 'Søknadsperioder' }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <PageWrapper headerItem={
-            capabilities.canCreatePeriod.authorized && (
+            allowed.createPeriod.authorized && (
                 <AddHeaderItemPopUp popUpKey="addApplicationPeriod">
                     <CreateUpdateApplicationPeriodForm
                         committees={data.committees}

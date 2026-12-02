@@ -1,11 +1,11 @@
 import CmsLinkEditor from './CmsLinkEditor'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
 import type { UpdateCmsLinkAction } from '@/cms/links/types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 export type PropTypes = {
     cmsLink: CmsLinkT
@@ -15,7 +15,7 @@ export type PropTypes = {
     disabled?: boolean
     /** The owner's action, for an owner not in the contract form. Left out, an owner's submitter around the link saves. */
     updateCmsLinkAction?: UpdateCmsLinkAction
-    capabilities: Capabilities<'canEdit'>
+    allowed: AllowedCapabilities<'edit'>
 }
 
 const secondaryClassName = buttonClassName({
@@ -35,7 +35,7 @@ export default function CmsLink({
     color = 'secondary',
     disabled = false,
     updateCmsLinkAction,
-    capabilities,
+    allowed,
 }: PropTypes) {
     const buttonClass = `
         flex justify-center items-center
@@ -62,7 +62,7 @@ export default function CmsLink({
                     : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
             }
             <CmsLinkEditor
-                capabilities={capabilitiesToJsObject(capabilities)}
+                allowed={allowedToJsObject(allowed)}
                 cmsLink={cmsLink}
                 updateCmsLinkAction={updateCmsLinkAction}
             />
