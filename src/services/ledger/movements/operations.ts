@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { ledgerMovementAuth } from './auth'
-import { ledgerMovementSchemas } from './schemas'
+import { ledgerMovementContract } from './contract'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { resolveAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -29,27 +28,26 @@ export const ledgerMovementOperations = {
     /**
      * Creates a deposit transaction, which is a deposit of funds into the ledger.
      *
-     * @params params.funds The amount to be deposited, at least STRIPE_MINIMUM_PAYMENT_AMOUNT when paying by card.
+     * @params data.funds The amount to be deposited, at least STRIPE_MINIMUM_PAYMENT_AMOUNT when paying by card.
      * @params params.ledgerAccountId The ID of the ledger account where the funds will be deposited.
      *
      * @return The created transaction representing the deposit operation.
      */
-    createDeposit: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerMovementAuth.createDeposit.data({
+    createDeposit: defineOperation(ledgerMovementContract.createDeposit, {
+        authorizerData: async ({ params, prisma }) => ({
             callerId: params.paidById,
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.ledgerAccountId })],
         }),
         transaction: 'OPENS',
-        paramsSchema: ledgerMovementSchemas.params.createDeposit,
-        operation: async ({ prisma, params }) => {
+        operation: async ({ prisma, params, data }) => {
             const created = await prisma.$transaction(async tx => {
                 const paymentParams = {
-                    funds: params.funds,
-                    manualFees: params.manualFees,
+                    funds: data.funds,
+                    manualFees: data.manualFees,
                     descriptionLong: 'Innskudd til veven',
                     descriptionShort: 'Innskudd',
                 }
-                const payment = params.provider === 'MANUAL'
+                const payment = data.provider === 'MANUAL'
                     ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
                     : await paymentOperations.create({ params: paymentParams, prisma: tx })
 
@@ -58,10 +56,10 @@ export const ledgerMovementOperations = {
                         purpose: 'DEPOSIT',
                         ledgerEntries: [{
                             ledgerAccountId: params.ledgerAccountId,
-                            funds: params.funds,
+                            funds: data.funds,
                         }],
                         paymentId: payment.id,
-                        description: params.provider === 'MANUAL' ? params.description : undefined,
+                        description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
                 })
@@ -69,7 +67,7 @@ export const ledgerMovementOperations = {
                 return { transaction, payment }
             })
 
-            // Returns the live clientSecret for LedgerTransactionModal. If starting the payment
+            // Returns the live clientSecret for the deposit's card payment. If starting the payment
             // fails, initiate cancels the deposit.
             const resolvedPayment = await ledgerTransactionOperations.initiate({
                 params: { id: created.transaction.id, paidById: params.paidById },
@@ -83,25 +81,24 @@ export const ledgerMovementOperations = {
     /**
      * Creates a payout transaction, which is a withdrawal of funds from the ledger.
      *
-     * @params params.funds The amount to be withdrawn.
-     * @params params.fees The fees associated with the payout.
+     * @params data.funds The amount to be withdrawn.
+     * @params data.fees The fees associated with the payout.
      * @params params.ledgerAccountId The ID of the ledger account from which the funds will be withdrawn.
      *
      * @returns The created transaction representing the payout operation.
      */
-    createPayout: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerMovementAuth.createPayout.data({
+    createPayout: defineOperation(ledgerMovementContract.createPayout, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.ledgerAccountId })],
         }),
-        paramsSchema: ledgerMovementSchemas.params.createPayout,
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, params }) => {
+        operation: async ({ prisma, params, data }) => {
             const payment = await paymentOperations.createManual({
                 params: {
                     descriptionLong: 'Utbetaling fra veven',
                     descriptionShort: 'Utbetaling',
-                    funds: -params.funds,
-                    manualFees: -params.fees,
+                    funds: -data.funds,
+                    manualFees: -data.fees,
                 },
                 prisma,
             })
@@ -113,11 +110,11 @@ export const ledgerMovementOperations = {
                     purpose: 'PAYOUT',
                     ledgerEntries: [{
                         ledgerAccountId: params.ledgerAccountId,
-                        funds: -params.funds,
-                        fees: -params.fees,
+                        funds: -data.funds,
+                        fees: -data.fees,
                     }],
                     paymentId: payment.id,
-                    description: params.description,
+                    description: data.description,
                 },
                 prisma,
             })
