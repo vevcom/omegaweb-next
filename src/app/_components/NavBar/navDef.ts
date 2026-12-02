@@ -6,12 +6,12 @@ import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
 import { revueLinks } from '@/app/(revue)/links'
 import { careerLinks } from '@/app/(careers)/links'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { eventAuth } from '@/services/events/auth'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
@@ -121,7 +121,7 @@ export const navDef = defineNavDef([
         name: 'Interessegrupper',
         href: appHref('/interest-groups'),
         icon: faGamepad,
-        authorizers: () => [interestGroupAuth.readMany],
+        needsCapabilities: () => [{ capability: interestGroupCapabilities.readMany }],
     },
     {
         key: 'ombul',

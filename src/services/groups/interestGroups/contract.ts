@@ -1,7 +1,11 @@
-import { interestGroupAuth } from './auth'
-import { interestGroupSchemas } from './schemas'
+import { groupAdminOrInterestGroupAdminUnlessPensioned, interestGroupAuth } from './auth'
+import { interestGroupDataFieldSchemas, interestGroupParamsFieldSchemas } from './schemas'
 import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
-import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
+import {
+    groupNotPensioned,
+    requireReadManagedGroupMembers,
+    requireReadMembershipsOfUser,
+} from '@/services/groups/auth'
 import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
@@ -9,9 +13,31 @@ import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { defineContract } from '@/services/serviceContract'
 
-const updateArticleSectionImage = cmsImageAuth.updateRule(interestGroupAuth.updateArticleSection)
+const updateArticleSectionImage = cmsImageAuth.updateRule(groupAdminOrInterestGroupAdminUnlessPensioned)
+
+const interestGroupId = interestGroupParamsFieldSchemas.pick({ id: true })
 
 export const interestGroupContract = defineContract('interestGroups', {
+    create: {
+        data: interestGroupDataFieldSchemas.pick({ name: true }),
+        authorizer: Require.permission('INTEREST_GROUP_ADMIN'),
+    },
+    read: {
+        params: interestGroupId,
+        authorizer: Require.permission('INTEREST_GROUP_USE'),
+    },
+    readMany: {
+        authorizer: Require.permission('INTEREST_GROUP_USE'),
+    },
+    update: {
+        params: interestGroupId,
+        data: interestGroupDataFieldSchemas.partial().pick({ name: true }),
+        authorizer: groupAdminOrInterestGroupAdminUnlessPensioned,
+    },
+    destroy: {
+        params: interestGroupId,
+        authorizer: Require.allOf(Require.permission('INTEREST_GROUP_ADMIN'), groupNotPensioned),
+    },
     groupType: groupTypeContract.implement({
         authorizers: {
             readExpanded: interestGroupAuth.readExpanded,
@@ -21,8 +47,8 @@ export const interestGroupContract = defineContract('interestGroups', {
     }),
     migration: groupMigrationContract.implement({
         authorizers: {
-            migrateGroup: interestGroupAuth.migrateGroup,
-            pension: interestGroupAuth.pension,
+            migrateGroup: groupAdminOrInterestGroupAdminUnlessPensioned,
+            pension: Require.permission('INTEREST_GROUP_ADMIN'),
         },
     }),
     cmsParagraphs: cmsParagraphContract.implement({
@@ -33,14 +59,14 @@ export const interestGroupContract = defineContract('interestGroups', {
     }),
     search: categorySearchContract.search.implement({ authorizer: Require.permission('INTEREST_GROUP_USE') }),
     articleSection: articleSectionContract.implement({
-        implementationParams: interestGroupSchemas.params.articleSection,
+        implementationParams: interestGroupParamsFieldSchemas.pick({ interestGroupId: true }),
         authorizers: {
-            update: interestGroupAuth.updateArticleSection,
-            addPart: interestGroupAuth.updateArticleSection,
-            removePart: interestGroupAuth.updateArticleSection,
-            cmsParagraph: interestGroupAuth.updateArticleSection,
+            update: groupAdminOrInterestGroupAdminUnlessPensioned,
+            addPart: groupAdminOrInterestGroupAdminUnlessPensioned,
+            removePart: groupAdminOrInterestGroupAdminUnlessPensioned,
+            cmsParagraph: groupAdminOrInterestGroupAdminUnlessPensioned,
             cmsImage: updateArticleSectionImage,
-            cmsLink: interestGroupAuth.updateArticleSection,
+            cmsLink: groupAdminOrInterestGroupAdminUnlessPensioned,
         },
     }),
 })

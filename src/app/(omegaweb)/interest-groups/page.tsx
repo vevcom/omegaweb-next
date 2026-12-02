@@ -8,36 +8,31 @@ import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { serverPage } from '@/app/ServerPage'
-import { Require } from '@/auth/authorizer/Require'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/types'
 
 /**
- * What may be done with one interest group. Whoever may pension it still gets the link to the page
- * of a pensioned group, as bringing it back is reached from there. Administering a group is for its
- * own admins too, not just holders of the interest group permission.
+ * What may be done with one interest group: its section, and what its page offers, which `InterestGroup`
+ * links to. Whoever may pension it still gets the link to the page of a pensioned group, as bringing it
+ * back is reached from there.
  */
 const interestGroupAuthorizers = (interestGroup: ExpandedInterestGroup) => {
     const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
     return {
-        editArticleSection: interestGroupAuth.updateArticleSection.data(group),
-        administrate: Require.anyOf(
-            Require.anyOf(
-                interestGroupAuth.addMembers,
-                interestGroupAuth.removeMembers,
-                interestGroupAuth.setMemberAdmin,
-                interestGroupAuth.setMemberTitle,
-                interestGroupAuth.migrateGroup,
-            ).data(group),
-            interestGroupAuth.pension,
-        ),
+        editArticleSection: { capability: interestGroupCapabilities.articleSection.update, authorizerData: group },
+        addMembers: interestGroupAuth.addMembers.data(group),
+        removeMembers: interestGroupAuth.removeMembers.data(group),
+        setMemberAdmin: interestGroupAuth.setMemberAdmin.data(group),
+        setMemberTitle: interestGroupAuth.setMemberTitle.data(group),
+        migrate: { capability: interestGroupCapabilities.migration.migrateGroup, authorizerData: group },
+        pension: { capability: interestGroupCapabilities.migration.pension },
     }
 }
 
 const { page, generateMetadata } = serverPage({
     operation: async () => interestGroupOperations.readMany({}),
     capabilities: () => ({
-        create: interestGroupAuth.create,
+        create: { capability: interestGroupCapabilities.create },
         editGeneralInfo: { capability: interestGroupCapabilities.cmsParagraphs.updateContent },
     }),
     metadata: () => ({ title: 'Interessegrupper' }),
