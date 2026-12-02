@@ -35,9 +35,7 @@ export const newsCapabilities = defineCapabilities(newsContract, {
         addSection: updateNewsArticleAddSectionAction,
         reorderSections: updateNewsArticleReorderSectionsAction,
         coverImage: updateNewsArticleCoverImageAction,
-    },
-    articleSections: {
-        update: updateNewsArticleSectionAction,
+        updateSection: updateNewsArticleSectionAction,
         addPart: updateNewsArticleSectionsAddPartAction,
         removePart: updateNewsArticleSectionsRemovePartAction,
         cmsParagraph: updateNewsArticleCmsParagraphAction,

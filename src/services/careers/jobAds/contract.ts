@@ -2,7 +2,6 @@ import { jobAdDataFieldSchemas, jobAdParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { articleContract } from '@/services/cms/articles/contract'
-import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { categorySearchContract } from '@/services/search/contract'
@@ -67,12 +66,7 @@ export const jobAdContract = defineContract('careersJobAds', {
             addSection: updateArticle,
             reorderSections: updateArticle,
             coverImage: updateArticleImage,
-        },
-    }),
-    articleSections: articleSectionContract.implement({
-        implementationParams: jobAdId,
-        authorizers: {
-            update: updateArticle,
+            updateSection: updateArticle,
             addPart: updateArticle,
             removePart: updateArticle,
             cmsParagraph: updateArticle,

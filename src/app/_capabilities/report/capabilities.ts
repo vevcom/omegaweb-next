@@ -19,9 +19,7 @@ export const reportCapabilities = defineCapabilities(reportContract, {
         addSection: addReportArticleSectionAction,
         reorderSections: reorderReportArticleSectionsAction,
         coverImage: updateReportArticleCoverImageAction,
-    },
-    articleSections: {
-        update: updateReportArticleSectionAction,
+        updateSection: updateReportArticleSectionAction,
         addPart: addReportArticleSectionPartAction,
         removePart: removeReportArticleSectionPartAction,
         cmsParagraph: updateReportArticleParagraphAction,

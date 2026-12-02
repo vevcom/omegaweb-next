@@ -13,13 +13,12 @@ import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { Prisma, SpecialCmsArticle } from '@/prisma-generated-pn-types'
 import type { Awaitable } from '@/lib/awaitable'
 import type { articleContract } from './contract'
-import type { articleSectionContract } from '@/cms/articleSections/contract'
 import type { articleSectionSchemas } from '@/cms/articleSections/schemas'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
 import type { AsksForLinkedImage, LinkedImageRule } from '@/cms/images/implement'
 import type { LinkedImageRuleData } from '@/cms/images/auth'
 import type { SpecialCmsRule } from '@/cms/types'
-import type { ContractEntry, ImplementedEntry, ImplementingNothing, Rule, RuleData } from '@/services/serviceContract'
+import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
 
 type ParamsSchema = typeof articleSchemas.params.update
 type OwnedArticle = Prisma.ArticleGetPayload<{
@@ -119,89 +118,40 @@ export type UpdateArticleOperations = ReturnType<typeof implementUpdateArticleOp
 /**
  * The operations of the articles a service owns. The owner creates an article in the transaction
  * that writes its own row and destroys it after that row, both through `internal`. An owner in the
- * contract form gives its contract, which holds its implementations of `articleContract` and
- * `articleSectionContract` on the keys `article` and `articleSections`, one rule for the article's
- * entries and one for its images, and `ruleData`, the data of the article's rule, which the images'
- * rule is given with the linked image's collection. An owner not yet moved gives its authorizer.
+ * contract form gives its implementation of `articleContract`, with one rule for the entries and one
+ * for the images, and `ruleData`, the data of the entries' rule, which the images' rule is given
+ * with the linked image's collection. An owner not yet moved gives its authorizer.
  */
 export function implementArticleOperations<
-    ImplementationParamsSchema extends z.ZodTypeAny,
     EntryRule extends Rule,
+    CoverImageRule extends Rule,
     ImageRule extends Rule,
-    UpdateMark,
-    AddSectionMark,
-    ReorderSectionsMark,
-    CoverImageMark,
-    SectionUpdateMark,
-    AddPartMark,
-    RemovePartMark,
-    ParagraphMark,
-    ImageMark,
-    LinkMark,
+    ImplementationParamsSchema extends z.ZodTypeAny,
+    Marks extends ArticleMarks,
 >(
-    owner: {
-        readonly article: ImplementedArticle<
-            UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, EntryRule, ImageRule, ImplementationParamsSchema
-        >,
-        readonly articleSections: ImplementedArticleSections<
-            SectionUpdateMark, AddPartMark, RemovePartMark, ParagraphMark, ImageMark, LinkMark, EntryRule, ImageRule,
-            ImplementationParamsSchema
-        >,
-    },
+    article: ImplementedArticle<EntryRule, CoverImageRule, ImageRule, ImplementationParamsSchema, Marks>,
     options: OwnedArticleOptions<ImplementationParamsSchema, RuleData<NoInfer<EntryRule>>>
+        & ImageRuleTakes<NoInfer<EntryRule>, NoInfer<CoverImageRule>>
         & ImageRuleTakes<NoInfer<EntryRule>, NoInfer<ImageRule>>,
-): ReturnType<typeof implementOwnedArticles<
-    ImplementationParamsSchema, UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark,
-    AddPartMark, RemovePartMark, ParagraphMark, ImageMark, LinkMark
->>
+): ReturnType<typeof implementOwnedArticles<ImplementationParamsSchema, Marks>>
 
 export function implementArticleOperations<const ImplementationParamsSchema extends z.ZodTypeAny>(
     config: UpdateConfig<ImplementationParamsSchema> & { maxNameLength: number },
 ): ReturnType<typeof implementArticleOperationsByAuthorizer<ImplementationParamsSchema>>
 
-export function implementArticleOperations<
-    ImplementationParamsSchema extends z.ZodTypeAny,
-    UpdateMark,
-    AddSectionMark,
-    ReorderSectionsMark,
-    CoverImageMark,
-    SectionUpdateMark,
-    AddPartMark,
-    RemovePartMark,
-    ParagraphMark,
-    ImageMark,
-    LinkMark,
->(
-    ownerOrConfig:
-        | OwnedArticleOwner<
-            ImplementationParamsSchema, UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark,
-            AddPartMark, RemovePartMark, ParagraphMark, ImageMark, LinkMark
-        >
+export function implementArticleOperations<ImplementationParamsSchema extends z.ZodTypeAny, Marks extends ArticleMarks>(
+    articleOrConfig:
+        | ImplementedArticle<Rule, Rule, Rule, ImplementationParamsSchema, Marks>
         | UpdateConfig<ImplementationParamsSchema> & { maxNameLength: number },
     options?: OwnedArticleOptions<ImplementationParamsSchema, object>,
 ) {
-    if ('maxNameLength' in ownerOrConfig) return implementArticleOperationsByAuthorizer(ownerOrConfig)
+    if ('maxNameLength' in articleOrConfig) return implementArticleOperationsByAuthorizer(articleOrConfig)
     if (!options) throw new Error('Implemented articles were given no options.')
-    return implementOwnedArticles(ownerOrConfig, options)
+    return implementOwnedArticles(articleOrConfig, options)
 }
 
-function implementOwnedArticles<
-    ImplementationParamsSchema extends z.ZodTypeAny,
-    UpdateMark,
-    AddSectionMark,
-    ReorderSectionsMark,
-    CoverImageMark,
-    SectionUpdateMark,
-    AddPartMark,
-    RemovePartMark,
-    ParagraphMark,
-    ImageMark,
-    LinkMark,
->(
-    { article, articleSections }: OwnedArticleOwner<
-        ImplementationParamsSchema, UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark,
-        AddPartMark, RemovePartMark, ParagraphMark, ImageMark, LinkMark
-    >,
+function implementOwnedArticles<ImplementationParamsSchema extends z.ZodTypeAny, Marks extends ArticleMarks>(
+    article: ImplementedArticle<Rule, Rule, Rule, ImplementationParamsSchema, Marks>,
     { maxNameLength, ownedArticles, ruleData }: OwnedArticleOptions<ImplementationParamsSchema, object>,
 ) {
     type Args = OwnerArgs<ImplementationParamsSchema>
@@ -238,32 +188,30 @@ function implementOwnedArticles<
             ownershipCheck: async args => (await ownedArticles(args))
                 .some(owned => owned.coverImage.id === args.params.cmsImageId),
         }),
-        articleSections: {
-            update: articleSectionOperations.update.implement(articleSections.update, {
-                ...entryData,
-                ownershipCheck: ownsSection,
-            }),
-            addPart: articleSectionOperations.addPart.implement(articleSections.addPart, {
-                ...entryData,
-                ownershipCheck: ownsSection,
-            }),
-            removePart: articleSectionOperations.removePartInArticle.implement(articleSections.removePart, {
-                ...entryData,
-                ownershipCheck: ownsSection,
-            }),
-            cmsParagraph: cmsParagraphOperations.updateContent.implement(articleSections.cmsParagraph, {
-                ...entryData,
-                ownershipCheck: args => ownsPart('cmsParagraph', args.params.paragraphId, args),
-            }),
-            cmsImage: cmsImageOperations.update.implement(articleSections.cmsImage, {
-                ...imageData,
-                ownershipCheck: args => ownsPart('cmsImage', args.params.cmsImageId, args),
-            }),
-            cmsLink: cmsLinkOperations.update.implement(articleSections.cmsLink, {
-                ...entryData,
-                ownershipCheck: args => ownsPart('cmsLink', args.params.linkId, args),
-            }),
-        },
+        updateSection: articleSectionOperations.update.implement(article.updateSection, {
+            ...entryData,
+            ownershipCheck: ownsSection,
+        }),
+        addPart: articleSectionOperations.addPart.implement(article.addPart, {
+            ...entryData,
+            ownershipCheck: ownsSection,
+        }),
+        removePart: articleSectionOperations.removePartInArticle.implement(article.removePart, {
+            ...entryData,
+            ownershipCheck: ownsSection,
+        }),
+        cmsParagraph: cmsParagraphOperations.updateContent.implement(article.cmsParagraph, {
+            ...entryData,
+            ownershipCheck: args => ownsPart('cmsParagraph', args.params.paragraphId, args),
+        }),
+        cmsImage: cmsImageOperations.update.implement(article.cmsImage, {
+            ...imageData,
+            ownershipCheck: args => ownsPart('cmsImage', args.params.cmsImageId, args),
+        }),
+        cmsLink: cmsLinkOperations.update.implement(article.cmsLink, {
+            ...entryData,
+            ownershipCheck: args => ownsPart('cmsLink', args.params.linkId, args),
+        }),
     } as const
 }
 
@@ -293,41 +241,22 @@ function internalArticleOperations(maxNameLength: number) {
 
 /**
  * The operations of the one special article a service owns. `special` is the ownership check, so
- * the owner never writes one: `read` takes no params, and the update operations only reach the
- * article of that special. The article is created empty when first read. An owner in the contract
- * form gives its `read` entry and its implementations of `articleContract` and
- * `articleSectionContract`, each on a key of its contract, and an owner not yet moved its rules.
+ * the owner never writes one, and the operations only reach the article of that special, which
+ * `internal.read` creates empty when it is first read. An owner in the contract form gives its
+ * implementation of `articleContract`, and makes its own read from `internal.read` with its rule. An
+ * owner not yet moved gives its rules, and gets its read and its updates under `update`.
  */
 export function implementSpecialArticle<
-    ReadMark,
-    UpdateMark,
-    AddSectionMark,
-    ReorderSectionsMark,
-    CoverImageMark,
     CoverImageRule extends LinkedImageRule,
-    SectionUpdateMark,
-    AddPartMark,
-    RemovePartMark,
-    ParagraphMark,
-    ImageMark,
     ImageRule extends LinkedImageRule,
-    LinkMark,
+    Marks extends ArticleMarks,
 >(
-    owner: {
-        readonly read: ContractEntry<ReadMark, undefined, undefined, SpecialCmsRule> & ImplementingNothing,
-        readonly article: ImplementedArticle<
-            UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SpecialCmsRule, CoverImageRule, undefined
-        > & { readonly coverImage: AsksForLinkedImage<CoverImageRule> },
-        readonly articleSections: ImplementedArticleSections<
-            SectionUpdateMark, AddPartMark, RemovePartMark, ParagraphMark, ImageMark, LinkMark, SpecialCmsRule, ImageRule,
-            undefined
-        > & { readonly cmsImage: AsksForLinkedImage<ImageRule> },
-    },
+    article:
+        & ImplementedArticle<SpecialCmsRule, CoverImageRule, ImageRule, undefined, Marks>
+        & AsksForLinkedImage<CoverImageRule>
+        & AsksForLinkedImage<ImageRule>,
     options: { special: SpecialCmsArticle },
-): ReturnType<typeof implementImplementedSpecialArticle<
-    ReadMark, UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark, AddPartMark,
-    RemovePartMark, ParagraphMark, ImageMark, LinkMark
->>
+): ReturnType<typeof implementImplementedSpecialArticle<Marks>>
 
 export function implementSpecialArticle(config: {
     special: SpecialCmsArticle,
@@ -337,49 +266,19 @@ export function implementSpecialArticle(config: {
     },
 }): ReturnType<typeof implementSpecialArticleByAuthorizers>
 
-export function implementSpecialArticle<
-    ReadMark,
-    UpdateMark,
-    AddSectionMark,
-    ReorderSectionsMark,
-    CoverImageMark,
-    SectionUpdateMark,
-    AddPartMark,
-    RemovePartMark,
-    ParagraphMark,
-    ImageMark,
-    LinkMark,
->(
-    ownerOrConfig:
-        | ImplementedSpecialArticleOwner<
-            ReadMark, UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark, AddPartMark,
-            RemovePartMark, ParagraphMark, ImageMark, LinkMark
-        >
+export function implementSpecialArticle<Marks extends ArticleMarks>(
+    articleOrConfig:
+        | ImplementedArticle<SpecialCmsRule, LinkedImageRule, LinkedImageRule, undefined, Marks>
         | { special: SpecialCmsArticle, authorizers: { read: Authorizer, update: Authorizer } },
     options?: { special: SpecialCmsArticle },
 ) {
-    if ('authorizers' in ownerOrConfig) return implementSpecialArticleByAuthorizers(ownerOrConfig)
+    if ('authorizers' in articleOrConfig) return implementSpecialArticleByAuthorizers(articleOrConfig)
     if (!options) throw new Error('An implemented special article was given no special.')
-    return implementImplementedSpecialArticle(ownerOrConfig, options)
+    return implementImplementedSpecialArticle(articleOrConfig, options)
 }
 
-function implementImplementedSpecialArticle<
-    ReadMark,
-    UpdateMark,
-    AddSectionMark,
-    ReorderSectionsMark,
-    CoverImageMark,
-    SectionUpdateMark,
-    AddPartMark,
-    RemovePartMark,
-    ParagraphMark,
-    ImageMark,
-    LinkMark,
->(
-    { read: readEntry, article, articleSections }: ImplementedSpecialArticleOwner<
-        ReadMark, UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark, AddPartMark,
-        RemovePartMark, ParagraphMark, ImageMark, LinkMark
-    >,
+function implementImplementedSpecialArticle<Marks extends ArticleMarks>(
+    article: ImplementedArticle<SpecialCmsRule, LinkedImageRule, LinkedImageRule, undefined, Marks>,
     { special }: { special: SpecialCmsArticle },
 ) {
     const read = readSpecialArticle(special)
@@ -402,38 +301,30 @@ function implementImplementedSpecialArticle<
             read,
         },
 
-        read: defineOperation(readEntry, { operation: () => read.internalCall({}) }),
-
-        update: {
-            update: articleOperations.update.implement(article.update, { ownershipCheck: ownsArticle }),
-            addSection: articleOperations.addSection.implement(article.addSection, { ownershipCheck: ownsArticle }),
-            reorderSections: articleOperations.reorderSections.implement(article.reorderSections, {
-                ownershipCheck: ownsArticle,
-            }),
-            coverImage: cmsImageOperations.update.implement(article.coverImage, {
-                authorizerData: linkedImageRuleData,
-                ownershipCheck: async ({ params }) => (await ownedArticle()).coverImage.id === params.cmsImageId,
-            }),
-            articleSections: {
-                update: articleSectionOperations.update.implement(articleSections.update, { ownershipCheck: ownsSection }),
-                addPart: articleSectionOperations.addPart.implement(articleSections.addPart, {
-                    ownershipCheck: ownsSection,
-                }),
-                removePart: articleSectionOperations.removePartInArticle.implement(articleSections.removePart, {
-                    ownershipCheck: ownsSection,
-                }),
-                cmsParagraph: cmsParagraphOperations.updateContent.implement(articleSections.cmsParagraph, {
-                    ownershipCheck: async ({ params }) => (await ownedPartIds('cmsParagraph')).includes(params.paragraphId),
-                }),
-                cmsImage: cmsImageOperations.update.implement(articleSections.cmsImage, {
-                    authorizerData: linkedImageRuleData,
-                    ownershipCheck: async ({ params }) => (await ownedPartIds('cmsImage')).includes(params.cmsImageId),
-                }),
-                cmsLink: cmsLinkOperations.update.implement(articleSections.cmsLink, {
-                    ownershipCheck: async ({ params }) => (await ownedPartIds('cmsLink')).includes(params.linkId),
-                }),
-            },
-        },
+        update: articleOperations.update.implement(article.update, { ownershipCheck: ownsArticle }),
+        addSection: articleOperations.addSection.implement(article.addSection, { ownershipCheck: ownsArticle }),
+        reorderSections: articleOperations.reorderSections.implement(article.reorderSections, {
+            ownershipCheck: ownsArticle,
+        }),
+        coverImage: cmsImageOperations.update.implement(article.coverImage, {
+            authorizerData: linkedImageRuleData,
+            ownershipCheck: async ({ params }) => (await ownedArticle()).coverImage.id === params.cmsImageId,
+        }),
+        updateSection: articleSectionOperations.update.implement(article.updateSection, { ownershipCheck: ownsSection }),
+        addPart: articleSectionOperations.addPart.implement(article.addPart, { ownershipCheck: ownsSection }),
+        removePart: articleSectionOperations.removePartInArticle.implement(article.removePart, {
+            ownershipCheck: ownsSection,
+        }),
+        cmsParagraph: cmsParagraphOperations.updateContent.implement(article.cmsParagraph, {
+            ownershipCheck: async ({ params }) => (await ownedPartIds('cmsParagraph')).includes(params.paragraphId),
+        }),
+        cmsImage: cmsImageOperations.update.implement(article.cmsImage, {
+            authorizerData: linkedImageRuleData,
+            ownershipCheck: async ({ params }) => (await ownedPartIds('cmsImage')).includes(params.cmsImageId),
+        }),
+        cmsLink: cmsLinkOperations.update.implement(article.cmsLink, {
+            ownershipCheck: async ({ params }) => (await ownedPartIds('cmsLink')).includes(params.linkId),
+        }),
     } as const
 }
 
@@ -493,87 +384,37 @@ function isOwnedSection(sections: { id: number, name: string }[], address: Artic
 type ArticleSectionAddress = z.infer<typeof articleSectionSchemas.params.update>
 
 type ArticleContract = typeof articleContract
-type ArticleSectionContract = typeof articleSectionContract
+type ArticleKey = Exclude<keyof ArticleContract, 'implement'>
+type ArticleMarks = Record<ArticleKey, unknown>
 
-/** An owner's implementation of `articleContract`, on a key of its contract. */
+/**
+ * An owner's implementation of `articleContract`, on a key of its contract, with a rule for the
+ * cover image, one for the images of the sections and one for every other entry. Each entry keeps
+ * its own mark, and the rules and the implementation params are read from `update`, `coverImage`
+ * and `cmsImage`, since they are not inferred through the marks. Each image's rule is read apart,
+ * since a rule that needs less data passes as one that needs more, and each must still ask for the
+ * linked image's collection.
+ */
 type ImplementedArticle<
-    UpdateMark,
-    AddSectionMark,
-    ReorderSectionsMark,
-    CoverImageMark,
     EntryRule extends Rule,
+    CoverImageRule extends Rule,
     ImageRule extends Rule,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
-> = {
-    readonly update: ImplementedEntry<ArticleContract['update'], UpdateMark, EntryRule, ImplementationParamsSchema>,
-    readonly addSection: ImplementedEntry<
-        ArticleContract['addSection'], AddSectionMark, EntryRule, ImplementationParamsSchema
-    >,
-    readonly reorderSections: ImplementedEntry<
-        ArticleContract['reorderSections'], ReorderSectionsMark, EntryRule, ImplementationParamsSchema
-    >,
-    readonly coverImage: ImplementedEntry<
-        ArticleContract['coverImage'], CoverImageMark, ImageRule, ImplementationParamsSchema
-    >,
-}
-
-/** An owner's implementation of `articleSectionContract` for the sections of its articles. */
-type ImplementedArticleSections<
-    UpdateMark,
-    AddPartMark,
-    RemovePartMark,
-    ParagraphMark,
-    ImageMark,
-    LinkMark,
-    EntryRule extends Rule,
-    ImageRule extends Rule,
-    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
-> = {
-    readonly update: ImplementedEntry<ArticleSectionContract['update'], UpdateMark, EntryRule, ImplementationParamsSchema>,
-    readonly addPart: ImplementedEntry<
-        ArticleSectionContract['addPart'], AddPartMark, EntryRule, ImplementationParamsSchema
-    >,
-    readonly removePart: ImplementedEntry<
-        ArticleSectionContract['removePart'], RemovePartMark, EntryRule, ImplementationParamsSchema
-    >,
-    readonly cmsParagraph: ImplementedEntry<
-        ArticleSectionContract['cmsParagraph'], ParagraphMark, EntryRule, ImplementationParamsSchema
-    >,
-    readonly cmsImage: ImplementedEntry<
-        ArticleSectionContract['cmsImage'], ImageMark, ImageRule, ImplementationParamsSchema
-    >,
-    readonly cmsLink: ImplementedEntry<ArticleSectionContract['cmsLink'], LinkMark, EntryRule, ImplementationParamsSchema>,
-}
-
-/** The owner as the implementation takes it, with the image rules as `LinkedImageRule`s, once checked by the overload. */
-type ImplementedSpecialArticleOwner<
-    ReadMark, UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark, AddPartMark,
-    RemovePartMark, ParagraphMark, ImageMark, LinkMark,
-> = {
-    readonly read: ContractEntry<ReadMark, undefined, undefined, SpecialCmsRule> & ImplementingNothing,
-    readonly article: ImplementedArticle<
-        UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SpecialCmsRule, LinkedImageRule, undefined
-    >,
-    readonly articleSections: ImplementedArticleSections<
-        SectionUpdateMark, AddPartMark, RemovePartMark, ParagraphMark, ImageMark, LinkMark, SpecialCmsRule,
-        LinkedImageRule, undefined
-    >,
-}
-
-/** The owner of articles as the implementation takes it, its rules checked by the overload. */
-type OwnedArticleOwner<
-    ImplementationParamsSchema extends z.ZodTypeAny,
-    UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, SectionUpdateMark, AddPartMark, RemovePartMark,
-    ParagraphMark, ImageMark, LinkMark,
-> = {
-    readonly article: ImplementedArticle<
-        UpdateMark, AddSectionMark, ReorderSectionsMark, CoverImageMark, Rule, Rule, ImplementationParamsSchema
-    >,
-    readonly articleSections: ImplementedArticleSections<
-        SectionUpdateMark, AddPartMark, RemovePartMark, ParagraphMark, ImageMark, LinkMark, Rule, Rule,
-        ImplementationParamsSchema
-    >,
-}
+    Marks extends ArticleMarks,
+> =
+    & {
+        readonly [Key in keyof Marks]: ImplementedEntry<
+            ArticleContract[Key & ArticleKey],
+            Marks[Key],
+            Key extends 'coverImage' ? CoverImageRule : Key extends 'cmsImage' ? ImageRule : EntryRule,
+            ImplementationParamsSchema
+        >
+    }
+    & {
+        readonly update: { readonly authorizer: EntryRule, readonly implementationParams: ImplementationParamsSchema },
+        readonly coverImage: { readonly authorizer: CoverImageRule },
+        readonly cmsImage: { readonly authorizer: ImageRule },
+    }
 
 type OwnedArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny, EntryRuleData extends object> = {
     maxNameLength: number,

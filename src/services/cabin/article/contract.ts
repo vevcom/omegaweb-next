@@ -1,6 +1,5 @@
 import { Require } from '@/auth/authorizer/Require'
 import { articleContract } from '@/services/cms/articles/contract'
-import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { defineContract } from '@/services/serviceContract'
 
@@ -14,9 +13,7 @@ export const cabinArticleContract = defineContract('cabinArticle', {
         addSection: update,
         reorderSections: update,
         coverImage: updateImage,
-    } }),
-    articleSections: articleSectionContract.implement({ authorizers: {
-        update,
+        updateSection: update,
         addPart: update,
         removePart: update,
         cmsParagraph: update,

@@ -35,9 +35,7 @@ export const articleCategoryCapabilities = defineCapabilities(articleCategoryCon
         addSection: updateArticleCategoryArticleAddSectionAction,
         reorderSections: updateArticleCategoryArticleReorderSectionsAction,
         coverImage: updateArticleCategoryArticleCoverImageAction,
-    },
-    articleSections: {
-        update: updateArticleCategoryArticleSectionAction,
+        updateSection: updateArticleCategoryArticleSectionAction,
         addPart: updateArticleCategoryArticleSectionsAddPartAction,
         removePart: updateArticleCategoryArticleSectionsRemovePartAction,
         cmsParagraph: updateArticleCategoryArticleCmsParagraphAction,

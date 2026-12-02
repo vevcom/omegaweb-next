@@ -2,13 +2,13 @@
 import { newStudentOperations } from '@/services/newStudent/operations'
 import { makeAction } from '@/services/serverAction'
 
-export const updateNewStudentArticleAction = makeAction(newStudentOperations.update.update)
-export const addNewStudentArticleSectionAction = makeAction(newStudentOperations.update.addSection)
-export const reorderNewStudentArticleSectionsAction = makeAction(newStudentOperations.update.reorderSections)
-export const updateNewStudentArticleCoverImageAction = makeAction(newStudentOperations.update.coverImage)
-export const updateNewStudentArticleSectionAction = makeAction(newStudentOperations.update.articleSections.update)
-export const addNewStudentArticleSectionPartAction = makeAction(newStudentOperations.update.articleSections.addPart)
-export const removeNewStudentArticleSectionPartAction = makeAction(newStudentOperations.update.articleSections.removePart)
-export const updateNewStudentArticleParagraphAction = makeAction(newStudentOperations.update.articleSections.cmsParagraph)
-export const updateNewStudentArticleImageAction = makeAction(newStudentOperations.update.articleSections.cmsImage)
-export const updateNewStudentArticleLinkAction = makeAction(newStudentOperations.update.articleSections.cmsLink)
+export const updateNewStudentArticleAction = makeAction(newStudentOperations.article.update)
+export const addNewStudentArticleSectionAction = makeAction(newStudentOperations.article.addSection)
+export const reorderNewStudentArticleSectionsAction = makeAction(newStudentOperations.article.reorderSections)
+export const updateNewStudentArticleCoverImageAction = makeAction(newStudentOperations.article.coverImage)
+export const updateNewStudentArticleSectionAction = makeAction(newStudentOperations.article.updateSection)
+export const addNewStudentArticleSectionPartAction = makeAction(newStudentOperations.article.addPart)
+export const removeNewStudentArticleSectionPartAction = makeAction(newStudentOperations.article.removePart)
+export const updateNewStudentArticleParagraphAction = makeAction(newStudentOperations.article.cmsParagraph)
+export const updateNewStudentArticleImageAction = makeAction(newStudentOperations.article.cmsImage)
+export const updateNewStudentArticleLinkAction = makeAction(newStudentOperations.article.cmsLink)
