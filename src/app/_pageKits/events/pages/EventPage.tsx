@@ -7,6 +7,7 @@ import RegistrationsList from '@/components/Event/RegistrationsList'
 import EventAdmin from '@/components/Event/EventAdmin'
 import EventQuotaList from '@/components/Event/EventQuotaList'
 import EventPaymentSection from '@/components/Event/EventPaymentSection'
+import EventSeatingWishes from '@/components/Event/EventSeatingWishes'
 import EventSection from '@/components/Event/EventSection'
 import EventInfoRow from '@/components/Event/EventInfoRow'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
@@ -27,13 +28,14 @@ import {
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
+import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { configureAction } from '@/services/configureAction'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { eventAuth } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/publishProblems'
-import { eventRegistrationAuth } from '@/services/events/registration/auth'
+import { canRegisterSelf, eventRegistrationAuth } from '@/services/events/registration/auth'
 import { eventNotificationAuth } from '@/services/events/notifications/auth'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
@@ -152,6 +154,12 @@ export function eventPage(config: EventPagesConfig) {
             const statistics = administers && event.takesRegistration
                 ? await withFallback(eventOperations.readStatistics({ params: { id: event.id } }), null)
                 : null
+            const seatingBoard = administers && event.takesRegistration
+                ? await withFallback(eventSeatingOperations.readBoard({ params: { id: event.id } }), null)
+                : null
+            const ownSeating = event.takesRegistration && session.user
+                ? await withFallback(eventSeatingOperations.readOwn({ params: { id: event.id } }), null)
+                : null
 
             return {
                 event,
@@ -168,6 +176,8 @@ export function eventPage(config: EventPagesConfig) {
                 channelsOfEvent,
                 subscriptions,
                 statistics,
+                seatingBoard,
+                ownSeating,
             }
         },
         capabilities: (data, session) => ({
@@ -194,10 +204,7 @@ export function eventPage(config: EventPagesConfig) {
                 ...data.access,
                 userId: session.user.id,
             }) : Require.user(),
-            canRegister: session.user ? eventRegistrationAuth.create.data({
-                ...data.access,
-                userId: session.user.id,
-            }) : Require.user(),
+            canRegister: canRegisterSelf.data(data.access),
             canPay: session.user
                 ? eventRegistrationAuth.createPayment.data({ userId: session.user.id })
                 : Require.user(),
@@ -284,6 +291,7 @@ export function eventPage(config: EventPagesConfig) {
                                             capabilities.canConnectToLedgerAccount.authorized ? ledgerAccounts : []
                                         }
                                         statistics={data.statistics}
+                                        seatingBoard={data.seatingBoard}
                                         capabilities={capabilitiesToJsObject({
                                             canUpdate: capabilities.canUpdate,
                                             canSetPublished: capabilities.canSetPublished,
@@ -340,6 +348,9 @@ export function eventPage(config: EventPagesConfig) {
                                     key={view.variant.id}
                                     title={severalVariants ? view.variant.name : 'Påmelding'}
                                 >
+                                    {view.variant.description && (
+                                        <p className="m-0 font-medium">{view.variant.description}</p>
+                                    )}
                                     {!view.variant.takesRegistration && (
                                         <p className="m-0 text-base-content/80">Varianten har ingen plasser ennå.</p>
                                     )}
@@ -373,6 +384,7 @@ export function eventPage(config: EventPagesConfig) {
                                     {view.variant.takesPayment && (
                                         <EventPaymentSection
                                             eventId={event.id}
+                                            eventStart={event.eventStart}
                                             variant={view.variant}
                                             registration={view.registration}
                                             userId={session.user?.id ?? null}
@@ -387,6 +399,9 @@ export function eventPage(config: EventPagesConfig) {
                                     <p className="text-base-content/80">Dette arrangementet tar ikke påmelding.</p>
                                 </EventSection>
                             )}
+                            {data.ownSeating && <EventSection title="Bordplassering">
+                                <EventSeatingWishes eventId={event.id} seating={data.ownSeating} />
+                            </EventSection>}
 
                             {session.user && (
                                 <EventSection title="Varslinger">

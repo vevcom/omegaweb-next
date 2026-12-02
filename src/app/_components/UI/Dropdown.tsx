@@ -10,10 +10,13 @@ export type DropdownOption<ValueType> = {
     value: ValueType,
     label?: ReactNode,
     key?: string,
+    /** A heading over this option and the ones after it, for options kept in sections. */
+    section?: string,
 }
 
 export type PropTypes<ValueType> = {
-    name: string,
+    /** Left out for a dropdown that is part of a larger field, which posts the value itself. */
+    name?: string,
     label: string,
     defaultValue?: ValueType,
     value?: ValueType,
@@ -192,6 +195,9 @@ export function DropdownPanel<ValueType extends string | number>({
                     <li className="py-2 px-4 text-base-content/80 text-s">{emptyText}</li>
                 ) : options.map((option, index) => (
                     <li key={option.key ?? String(option.value)}>
+                        {option.section && option.section !== options[index - 1]?.section && (
+                            <div role="presentation" className="py-1 px-4 text-s text-base-content/80">{option.section}</div>
+                        )}
                         <button
                             type="button"
                             role="option"
@@ -314,7 +320,7 @@ export default function Dropdown<ValueType extends string | number>({
                     />
                 )
             }
-            <input type="hidden" name={name} value={value ?? ''} readOnly />
+            {name && <input type="hidden" name={name} value={value ?? ''} readOnly />}
         </div>
     )
 }

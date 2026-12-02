@@ -1,4 +1,4 @@
-import { Session } from '@/auth/session/Session'
+import { testSession, activeMembersOf } from 'tests/utils'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
@@ -20,7 +20,7 @@ async function setUp() {
             eventStart: new Date(Date.now() + 48 * HOUR),
             eventEnd: new Date(Date.now() + 50 * HOUR),
             takesRegistration: false,
-            visibilityAdminRequirements: [{ conditions: [{ type: 'ACTIVE', groupId: group.id }] }],
+            visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
         },
         bypassAuth: true,
     })
@@ -84,7 +84,7 @@ describe('eventOperations.readStatistics', () => {
         expect(variant.registeredAt).toEqual([...variant.registeredAt].sort((one, other) => one.getTime() - other.getTime()))
         expect(variant.registeredAt).toHaveLength(3)
 
-        const session = (active: boolean) => Session.fromJsObject({
+        const session = (active: boolean) => testSession({
             user: null,
             permissions: [],
             memberships: active ? [{ groupId, order, active, admin: false }] : [],

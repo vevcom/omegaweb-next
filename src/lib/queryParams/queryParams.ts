@@ -19,6 +19,7 @@ export const QueryParams = {
     search: new StringQueryParam('search'),
     token: new StringQueryParam('token'),
     callbackUrl: new LocalPathQueryParam('callbackUrl'),
+    destination: new LocalPathQueryParam('destination'),
     frontpageVersion: new EnumQueryParam('frontpage-version', ['logged-out', 'logged-in']),
     transactionPurpose: new EnumQueryParam('type', Object.values(LedgerTransactionPurpose)),
     transactionDirection: new EnumQueryParam('direction', [...ledgerTransactionDirections]),

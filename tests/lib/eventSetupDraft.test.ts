@@ -6,7 +6,9 @@ import {
     variantsFromForm,
     variantsToPost,
 } from '@/services/events/setupDraft'
+import { eventSetupChecks } from '@/services/events/publishProblems'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
+import { activeMembersOf } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { EventVariantExpanded } from '@/services/events/variants/types'
 
@@ -18,6 +20,7 @@ const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
     id,
     order: 0,
     name: `Variant ${id}`,
+    description: null,
     registrationStart: opens,
     registrationEnd: closes,
     takesPayment: true,
@@ -36,7 +39,7 @@ const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
         places: 5,
         visibilityId: quotaId,
         numOfRegistrations: 1,
-        visibility: { requirements: [{ conditions: [{ type: 'ACTIVE' as const, groupId: 4 }] }] },
+        visibility: { requirements: [{ conditions: [activeMembersOf(4)] }] },
     })),
 })
 
@@ -59,8 +62,8 @@ describe('the drafts of the setup form', () => {
         const [posted] = variantsToPost(toVariantDrafts([saved(7, [3])]))
 
         expect(Object.keys(posted)).toEqual([
-            'id', 'name', 'registrationStart', 'registrationEnd', 'takesPayment', 'price', 'paymentStart', 'paymentEnd',
-            'requeueUnpaidRegistrations', 'quotas',
+            'id', 'name', 'description', 'registrationStart', 'registrationEnd', 'takesPayment', 'price', 'paymentStart',
+            'paymentEnd', 'requeueUnpaidRegistrations', 'quotas',
         ])
         expect(Object.keys(posted.quotas[0])).toEqual(['id', 'name', 'places', 'visibilityRequirements'])
         expect(posted.price).toBe(150)
@@ -88,6 +91,19 @@ describe('the drafts of the setup form', () => {
         expect(variantsFromForm(values)[0]).toMatchObject({
             registrationStart: opens, registrationEnd: null, paymentStart: null,
         })
+    })
+
+    test('post emptied places as none, which the save refuses and the checks count as no places', () => {
+        const [draft] = toVariantDrafts([saved(7, [3])])
+        const posted = variantsToPost([{ ...draft, quotas: [{ ...draft.quotas[0], places: undefined }] }])
+        const values = formOf({ variants: JSON.stringify(posted) })
+
+        const result = eventVariantSetupFormSchema.safeParse(JSON.parse(JSON.stringify(posted)))
+        expect(result.error?.issues.map(issue => issue.path.join('.'))).toEqual(['0.quotas.0.places'])
+        expect(result.error?.issues[0].message).toBe('Antall plasser må fylles ut')
+
+        expect(eventSetupChecks(eventSetupFromForm(values, asSaved)).map(check => check.message))
+            .toContain('Ingen plasser er satt.')
     })
 
     test('get keys of their own, below those of their siblings and of anything saved', () => {
@@ -120,7 +136,7 @@ describe('the setup read from what the form would post', () => {
             eventEnd: '2026-11-24T12:00',
             canBeViewedBy: 'CAN_REGISTER',
             ledgerAccountSelection: '12',
-            adminRequirements: JSON.stringify([{ conditions: [{ type: 'ACTIVE', groupId: 1 }] }]),
+            adminRequirements: JSON.stringify([{ conditions: [activeMembersOf(1)] }]),
             variants,
         }), asSaved)
 
@@ -130,7 +146,7 @@ describe('the setup read from what the form would post', () => {
             eventEnd: new Date('2026-11-24T12:00:00.000Z'),
             canBeViewedBy: 'CAN_REGISTER',
             ledgerAccount: { id: 12 },
-            adminVisibility: { requirements: [{ conditions: [{ type: 'ACTIVE', groupId: 1 }] }] },
+            adminVisibility: { requirements: [{ conditions: [activeMembersOf(1)] }] },
         })
         expect(setup.variants).toHaveLength(1)
     })

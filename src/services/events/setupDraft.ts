@@ -12,7 +12,8 @@ export type QuotaDraft = {
     key: number,
     id?: number,
     name: string,
-    places: number,
+    /** None when the field was emptied in the form, which the save refuses. */
+    places?: number,
     visibilityRequirements: VisibilityRequirement[],
     numOfRegistrations: number,
 }
@@ -21,6 +22,7 @@ export type VariantDraft = {
     key: number,
     id?: number,
     name: string,
+    description?: string,
     /** Null for a date that was emptied in the form, which the save refuses. */
     registrationStart: Date | null,
     registrationEnd: Date | null,
@@ -40,6 +42,7 @@ export function toVariantDrafts(variants: EventVariantExpanded[]): VariantDraft[
         key: variant.id,
         id: variant.id,
         name: variant.name,
+        description: variant.description ?? undefined,
         registrationStart: variant.registrationStart,
         registrationEnd: variant.registrationEnd,
         takesPayment: variant.takesPayment,
@@ -73,6 +76,7 @@ export function variantsToPost(variants: VariantDraft[]): PostedVariant[] {
     return variants.map(variant => ({
         id: variant.id,
         name: variant.name,
+        description: variant.description,
         registrationStart: postedDate(variant.registrationStart),
         registrationEnd: postedDate(variant.registrationEnd),
         takesPayment: variant.takesPayment,
@@ -100,7 +104,7 @@ function jsonField(values: FormData, name: string, reviver?: (key: string, value
 }
 
 /** A variant read back from what the form posts: what the setup checks take, with the names errors are told by. */
-type ReadVariant = Omit<EventSetup['variants'][number], 'quotas'> & { quotas: { name: string, places: number }[] }
+type ReadVariant = Omit<EventSetup['variants'][number], 'quotas'> & { quotas: { name: string, places?: number }[] }
 
 /** The variants the form would post, with their dates as dates again. None when the form has no such field. */
 export function variantsFromForm(values: FormData): ReadVariant[] {

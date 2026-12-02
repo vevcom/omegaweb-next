@@ -1,4 +1,4 @@
-import '@pn-server-only'
+import '@ow-server-only'
 import { userSchemas } from './schemas'
 import { userAuth } from './auth'
 import {
@@ -10,7 +10,7 @@ import {
     userPrivateSelection,
     userProfileSelection
 } from './constants'
-import { userProfileImageOperations } from './profileImageCollection'
+import { profileImageCollection } from './profileImageCollection'
 import { vevenMailAddressOperations } from './vevenMailAddress'
 import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -23,7 +23,7 @@ import { sendVerifyEmail } from '@/lib/email/systemMail/verifyEmail'
 import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
 import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
@@ -34,7 +34,7 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
 import crypto from 'node:crypto'
-import type { UserPagingReturn, UserPartition } from './types'
+import type { UserPagingReturn } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
@@ -230,7 +230,7 @@ export const userOperations = {
     readPage: defineOperation({
         paramsSchema: userSchemas.params.readPage,
         authorizer: () => userAuth.readPage,
-        operation: ({ prisma, params }) => readUserPage(prisma, params, 'activeOmegaStudents'),
+        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.activeOmegaStudents),
     }),
 
     /**
@@ -240,7 +240,17 @@ export const userOperations = {
     readUnarchivedPage: defineOperation({
         paramsSchema: userSchemas.params.readUnarchivedPage,
         authorizer: () => userAuth.readUnarchivedPage,
-        operation: ({ prisma, params }) => readUserPage(prisma, params, 'unarchived'),
+        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.unarchived),
+    }),
+
+    /**
+     * A page of the user list as readPage, covering the users the implementing service says, for a
+     * service whose own rule decides who may be picked from it. Archived users are never among them.
+     */
+    readPageOf: defineSubOperation({
+        paramsSchema: () => userSchemas.params.readPageOf,
+        operation: ({ where }: { where: Prisma.UserWhereInput }) => ({ prisma, params }) =>
+            readUserPage(prisma, params, { AND: [userPartitions.unarchived, where] }),
     }),
 
     /**
@@ -249,7 +259,7 @@ export const userOperations = {
     readArchivedPage: defineOperation({
         paramsSchema: userSchemas.params.readArchivedPage,
         authorizer: () => userAuth.readArchivedPage,
-        operation: ({ prisma, params }) => readUserPage(prisma, params, 'archived'),
+        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.archived),
     }),
 
     /**
@@ -259,8 +269,6 @@ export const userOperations = {
     search: implementSearchOperation({
         authorizer: () => userAuth.search,
         find: async ({ prisma, query, take }) => {
-            const words = query.split(/\s+/).filter(Boolean)
-
             const users = await prisma.user.findMany({
                 take,
                 select: {
@@ -271,13 +279,7 @@ export const userOperations = {
                     image: { include: expandedImageIncluder },
                 },
                 where: {
-                    AND: [userPartitions.activeOmegaStudents, ...words.map((word): Prisma.UserWhereInput => ({
-                        OR: [
-                            { firstname: { contains: word, mode: 'insensitive' } },
-                            { lastname: { contains: word, mode: 'insensitive' } },
-                            { username: { contains: word, mode: 'insensitive' } },
-                        ],
-                    }))],
+                    AND: [userPartitions.activeOmegaStudents, ...everyWordInSomeNamePart(query)],
                 },
                 orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
             })
@@ -671,7 +673,7 @@ export const userOperations = {
                     where: { username: params.username },
                 })
 
-                const uploadedImage = await userProfileImageOperations.uploadImage.internalCall({
+                const uploadedImage = await profileImageCollection.internal.uploadImage.internalCall({
                     prisma: tx,
                     data: {
                         imageFile: data.imageFile,
@@ -692,7 +694,7 @@ export const userOperations = {
                 // A previous imageId is always an upload owned 1:1 by this user (never the shared
                 // default, since that's only ever resolved at read time) - safe to destroy.
                 if (existingUser.imageId) {
-                    await userProfileImageOperations.destroyImage.internalCall({
+                    await profileImageCollection.internal.destroyImage.internalCall({
                         prisma: tx,
                         params: { imageId: existingUser.imageId }
                     })
@@ -705,15 +707,24 @@ export const userOperations = {
     }),
 } as const
 
+function everyWordInSomeNamePart(search: string): Prisma.UserWhereInput[] {
+    return search.split(/\s+/).filter(Boolean).map(word => ({
+        OR: [
+            { firstname: { contains: word, mode: 'insensitive' } },
+            { lastname: { contains: word, mode: 'insensitive' } },
+            { username: { contains: word, mode: 'insensitive' } },
+        ],
+    }))
+}
+
 type ReadUserPageParams = z.infer<typeof userSchemas.params.readPage>
 
 async function readUserPage(
     prisma: Prisma.TransactionClient,
     params: ReadUserPageParams,
-    partition: UserPartition,
+    usersCovered: Prisma.UserWhereInput,
 ): Promise<UserPagingReturn[]> {
     const { page, details } = params.paging
-    const words = details.partOfName.split(' ')
     const sortDirection = details.sort?.direction ?? 'asc'
     // The username is always included as the final tiebreaker so the
     // ordering stays fully deterministic for cursor-based pagination.
@@ -774,20 +785,8 @@ async function readUserPage(
         },
         where: {
             AND: [
-                userPartitions[partition],
-                ...words.map((word, index) => {
-                    const condition = {
-                        [index === words.length - 1 ? 'contains' : 'equals']: word,
-                        mode: 'insensitive'
-                    } as const
-                    return {
-                        OR: [
-                            { firstname: condition },
-                            { lastname: condition },
-                            { username: condition },
-                        ],
-                    }
-                }),
+                usersCovered,
+                ...everyWordInSomeNamePart(details.partOfName),
                 ...groups.map(group => ({
                     memberships: {
                         some: {

@@ -3,10 +3,11 @@ import { apiHandler } from '@/api/apiHandler'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { oidcClientOf } from '@/services/auth/oidc/clients'
 import { fromWire } from '@/services/auth/oidc/wire'
-import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
+import { readUserSessionToken, sessionFromCookie } from '@/auth/sso/session'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { DomainContext } from '@/lib/sites/context'
+import { QueryParams } from '@/lib/queryParams/queryParams'
 import { appHref } from '@/lib/sites/href'
 import { Site, siteNameSchema } from '@/lib/sites/site'
 import { Smorekopp } from '@/services/error'
@@ -27,7 +28,7 @@ export const GET = providerRoute(apiHandler({
     serviceOperation: oidcOperations.issueCode,
     session: request => sessionFromCookie(asNextRequest(request)),
     query: async (query, request) => {
-        const token = await readSessionToken(asNextRequest(request))
+        const token = await readUserSessionToken(asNextRequest(request))
         if (!token) throw new Smorekopp('UNAUTHENTICATED', 'Logg inn for å fortsette')
         return {
             userId: token.user.id,
@@ -71,7 +72,10 @@ function respondAuthorizeError(error: ApiError, request: NextRequest): Response 
             ? Site.of(requestedSite.data)
             : client.site
         const here = appHref(`${request.nextUrl.pathname}${request.nextUrl.search}`)
-        const form = authLinks(authPagesOf(site)).loginForm({ callbackUrl: here })
+        // Handed on to the form and nothing else: it never decides where a code goes.
+        const destinationParam = query.get(QueryParams.destination.name) ?? undefined
+        const destination = QueryParams.destination.decodeValue(destinationParam) ?? undefined
+        const form = authLinks(authPagesOf(site)).loginForm({ callbackUrl: here, destination })
         return NextResponse.redirect(DomainContext.authDomainUrl(form))
     }
     const { error: code, description } = oauthErrorOf(error)
