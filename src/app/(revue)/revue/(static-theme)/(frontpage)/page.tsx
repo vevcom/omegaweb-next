@@ -1,24 +1,13 @@
 import CreateRevue from './CreateRevue'
+import { MainRevueInfoEditor } from './mainRevueInfoEditor'
 import { revueLinks } from '@/app/(revue)/links'
-import {
-    updateMainRevueInfoAction,
-    updateMainRevueInfoAddSectionAction,
-    updateMainRevueInfoCmsImageAction,
-    updateMainRevueInfoCmsLinkAction,
-    updateMainRevueInfoCmsParagraphAction,
-    updateMainRevueInfoCoverImageAction,
-    updateMainRevueInfoReorderSectionsAction,
-    updateMainRevueInfoSectionAction,
-    updateMainRevueInfoSectionsAddPartAction,
-    updateMainRevueInfoSectionsRemovePartAction
-} from '@/services/revue/frontpage/actions'
 import { revueFrontpageOperations } from '@/services/revue/frontpage/operations'
 import { revueOperations } from '@/services/revue/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
-import SpecialArticle from '@/cms/SpecialArticle/SpecialArticle'
+import Article from '@/cms/Article/Article'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
+import { revueFrontpageCapabilities } from '@/capabilities/revue/frontpage/capabilities'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -41,7 +30,7 @@ const { page, generateMetadata } = serverPage({
         ),
     }),
     capabilities: () => ({
-        canEdit: revueFrontpageAuth.mainRevueInfo.update,
+        canEdit: { capability: revueFrontpageCapabilities.mainRevueInfo.article.update },
     }),
     // Absolute: the frontpage is the site, so the layout's template would read "Omegarevyen | Omegarevyen".
     metadata: () => ({ title: { absolute: 'Omegarevyen' } }),
@@ -80,25 +69,13 @@ const { page, generateMetadata } = serverPage({
                     </RevueCover>
                 </SiteLink>
             )}
-            <SpecialArticle
-                article={article}
-                capabilities={capabilities}
-                coverImageClass="[&_h1]:normal-case"
-                actions={{
-                    update: updateMainRevueInfoAction,
-                    addSection: updateMainRevueInfoAddSectionAction,
-                    reorderSections: updateMainRevueInfoReorderSectionsAction,
-                    coverImage: updateMainRevueInfoCoverImageAction,
-                    articleSections: {
-                        update: updateMainRevueInfoSectionAction,
-                        addPart: updateMainRevueInfoSectionsAddPartAction,
-                        removePart: updateMainRevueInfoSectionsRemovePartAction,
-                        cmsImage: updateMainRevueInfoCmsImageAction,
-                        cmsParagraph: updateMainRevueInfoCmsParagraphAction,
-                        cmsLink: updateMainRevueInfoCmsLinkAction,
-                    }
-                }}
-            />
+            <MainRevueInfoEditor image={{ authorizerData: { linkedImageCollection: null } }}>
+                <Article
+                    article={article}
+                    capabilities={capabilities}
+                    coverImageClass="[&_h1]:normal-case"
+                />
+            </MainRevueInfoEditor>
             {earlierRevues.length > 0 && (
                 <section className="flex flex-col gap-6">
                     <h2 className="font-secondary text-xl">Tidligere revyer</h2>

@@ -2,20 +2,16 @@
 import { RemovePartField, RemovePartSubSubmitter } from './articleSectionSubSubmitters'
 import useEditMode from '@/hooks/useEditMode'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
-import useSiteRouter from '@/hooks/useSiteRouter'
 import { Form } from '@/components/Form/Declared/Form'
 import { useState } from 'react'
 import { faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { ArticleSectionPart, RemovePartFromArticleSectionAction } from '@/cms/articleSections/types'
-import type { ConfiguredAction } from '@/services/actionTypes'
+import type { ArticleSectionPart } from '@/cms/articleSections/types'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     part: ArticleSectionPart,
     articleSectionName: string,
-    /** The owner's action, for an owner not in the contract form. Left out, the owner's article editor saves. */
-    removePartFromArticleSectionAction?: ConfiguredAction<RemovePartFromArticleSectionAction>
     capabilities: CapabilitiesJsObject<'canEdit'>
 }
 
@@ -30,15 +26,11 @@ const askingClassName = 'px-2 bg-error text-error-content'
 export default function RemovePart({
     part,
     articleSectionName,
-    removePartFromArticleSectionAction,
     capabilities,
 }: PropTypes) {
     const editable = useEditMode({ authResult: capabilities.canEdit })
 
     if (!editable) return null
-    if (removePartFromArticleSectionAction) {
-        return <RemoveByAction part={part} removePartFromArticleSectionAction={removePartFromArticleSectionAction} />
-    }
     return (
         <RemovePartSubSubmitter
             params={{ articleSectionName }}
@@ -95,47 +87,3 @@ function AskThenRemove() {
     )
 }
 
-function RemoveByAction({ part, removePartFromArticleSectionAction }: {
-    part: ArticleSectionPart,
-    removePartFromArticleSectionAction: ConfiguredAction<RemovePartFromArticleSectionAction>,
-}) {
-    const { refresh } = useSiteRouter()
-    const [state, setState] = useState<'idle' | 'confirming' | 'removing' | 'failed'>('idle')
-    const ref = useClickOutsideRef(() => setState('idle'))
-
-    const handleClick = async () => {
-        if (state !== 'confirming') {
-            setState('confirming')
-            return
-        }
-        setState('removing')
-        const result = await removePartFromArticleSectionAction({ data: { part } })
-        if (!result.success) {
-            setState('failed')
-            return
-        }
-        refresh()
-    }
-    const asking = state !== 'idle'
-
-    return (
-        <div ref={ref}>
-            <button
-                type="button"
-                title="Fjern"
-                aria-label={asking ? 'Bekreft fjerning' : 'Fjern'}
-                disabled={state === 'removing'}
-                onClick={handleClick}
-                className={`
-                    ${buttonClassName}
-                    ${asking ? askingClassName : idleClassName}
-                `}
-            >
-                <FontAwesomeIcon icon={faTrash} />
-                {state === 'confirming' && 'Fjern?'}
-                {state === 'removing' && 'Fjerner...'}
-                {state === 'failed' && 'Kunne ikke fjerne'}
-            </button>
-        </div>
-    )
-}

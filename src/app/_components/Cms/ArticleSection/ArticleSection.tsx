@@ -5,38 +5,15 @@ import CmsLink from '@/cms/CmsLink/CmsLink'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import CmsParagraph from '@/cms/CmsParagraph/CmsParagraph'
 import { ParagraphEditor } from '@/cms/CmsParagraph/DeclaredParagraphEditor'
-import { configureAction } from '@/services/configureAction'
 import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
-import type {
-    ExpandedArticleSection,
-    AddPartToArticleSectionAction,
-    RemovePartFromArticleSectionAction,
-    UpdateArticleSectionAction
-} from '@/cms/articleSections/types'
-import type { UpdateCmsParagraphAction } from '@/cms/paragraphs/types'
-import type { UpdateCmsImageAction } from '@/cms/images/types'
-import type { UpdateCmsLinkAction } from '@/cms/links/types'
+import type { ExpandedArticleSection } from '@/cms/articleSections/types'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     articleSection: ExpandedArticleSection
-    /**
-     * The owner's actions, for an owner not in the contract form. Left out, the submitters an owner's
-     * article editor places around the section save.
-     */
-    actions?: {
-        updateCmsParagraph: UpdateCmsParagraphAction,
-        updateCmsImage: UpdateCmsImageAction,
-        updateCmsLink: UpdateCmsLinkAction,
-        updateArticleSection: UpdateArticleSectionAction,
-        addPartToArticleSection: AddPartToArticleSectionAction,
-        removePartFromArticleSection: RemovePartFromArticleSectionAction
-    }
     capabilities: Capabilities<'canEdit'>
     imageFit?: 'cover' | 'contain'
 }
-
-export type ArticleSectionActions = NonNullable<PropTypes['actions']>
 
 const removerClassName = 'absolute -top-[10px] -right-[10px] z-2'
 
@@ -48,18 +25,17 @@ const imageFitClassNames = {
     contain: '[&>*:first-child_img]:object-contain',
 }
 
+/**
+ * A section of an article, or one an owner has outside any article. Its forms save through the
+ * submitters the owner's editor places around it.
+ */
 export default function ArticleSection({
     articleSection,
-    actions,
     capabilities,
     imageFit = 'cover',
 }: PropTypes) {
     const { cmsParagraph, cmsImage, cmsLink } = articleSection
     const clientCapabilities = capabilitiesToJsObject(capabilities)
-    const removePartAction = actions && configureAction(
-        actions.removePartFromArticleSection,
-        { params: { articleSectionName: articleSection.name } }
-    )
 
     const cmsImageContent = (
         // cmsImageWithControls fills this box via absolute positioning (see its classes),
@@ -84,7 +60,6 @@ export default function ArticleSection({
                     <CmsImage
                         width={articleSection.imageSize}
                         cmsImage={cmsImage}
-                        updateCmsImageAction={actions?.updateCmsImage}
                         capabilities={capabilities}
                     />
                 </span>
@@ -92,7 +67,6 @@ export default function ArticleSection({
                     <RemovePart
                         part="cmsImage"
                         articleSectionName={articleSection.name}
-                        removePartFromArticleSectionAction={removePartAction}
                         capabilities={clientCapabilities}
                     />
                 </div>
@@ -110,13 +84,6 @@ export default function ArticleSection({
             <SectionToolbar
                 articleSection={articleSection}
                 has={{ cmsParagraph: Boolean(cmsParagraph), cmsImage: Boolean(cmsImage), cmsLink: Boolean(cmsLink) }}
-                actions={actions && {
-                    updateArticleSection: actions.updateArticleSection,
-                    addPartToArticleSection: configureAction(
-                        actions.addPartToArticleSection,
-                        { params: { articleSectionName: articleSection.name } }
-                    ),
-                }}
                 capabilities={clientCapabilities}
             />
             <span
@@ -146,21 +113,15 @@ export default function ArticleSection({
                                 <RemovePart
                                     part="cmsParagraph"
                                     articleSectionName={articleSection.name}
-                                    removePartFromArticleSectionAction={removePartAction}
                                     capabilities={clientCapabilities}
                                 />
                             </div>
-                            {actions ? <CmsParagraph
-                                cmsParagraph={cmsParagraph}
-                                className="z-1"
-                                updateCmsParagraphAction={actions.updateCmsParagraph}
-                                capabilities={capabilities}
-                            /> : <CmsParagraph
+                            <CmsParagraph
                                 cmsParagraph={cmsParagraph}
                                 className="z-1"
                                 editor={<ParagraphEditor cmsParagraph={cmsParagraph} />}
                                 capabilities={capabilities}
-                            />}
+                            />
                         </span>
                     }
                     {
@@ -170,7 +131,6 @@ export default function ArticleSection({
                                 <RemovePart
                                     part="cmsLink"
                                     articleSectionName={articleSection.name}
-                                    removePartFromArticleSectionAction={removePartAction}
                                     capabilities={clientCapabilities}
                                 />
                             </div>
@@ -178,7 +138,6 @@ export default function ArticleSection({
                                 className="z-1"
                                 capabilities={capabilities}
                                 cmsLink={cmsLink}
-                                updateCmsLinkAction={actions?.updateCmsLink}
                             />
                         </div>
                     }

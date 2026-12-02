@@ -1,14 +1,6 @@
 import InterestGroupSettings from './InterestGroupSettings'
+import { InterestGroupSectionEditor } from './interestGroupSectionEditor'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import {
-    updateInterestGroupArticleSectionAction,
-    addPartToInterestGroupArticleSectionAction,
-    removePartFromInterestGroupArticleSectionAction,
-    updateInterestGroupCmsImageAction,
-    updateInterestGroupCmsParagraphAction,
-    updateInterestGroupCmsLinkAction
-} from '@/services/groups/interestGroups/actions'
-import { configureAction } from '@/services/configureAction'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -27,8 +19,6 @@ const administrateClassName = `
 `
 
 export default function InterestGroup({ interestGroup, capabilities }: PropTypes) {
-    const cmsArticleActionConfig = { implementationParams: { interestGroupId: interestGroup.id } }
-
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -59,32 +49,18 @@ export default function InterestGroup({ interestGroup, capabilities }: PropTypes
                     pensioned={interestGroup.group.pensioned}
                 />
             </div>
-            <ArticleSection
-                capabilities={{ canEdit: capabilities.canEditArticleSection }}
-                key={interestGroup.id}
-                articleSection={interestGroup.articleSection}
-                imageFit="contain"
-                actions={{
-                    updateArticleSection: configureAction(
-                        updateInterestGroupArticleSectionAction, cmsArticleActionConfig
-                    ),
-                    addPartToArticleSection: configureAction(
-                        addPartToInterestGroupArticleSectionAction, cmsArticleActionConfig
-                    ),
-                    removePartFromArticleSection: configureAction(
-                        removePartFromInterestGroupArticleSectionAction, cmsArticleActionConfig
-                    ),
-                    updateCmsImage: configureAction(
-                        updateInterestGroupCmsImageAction, cmsArticleActionConfig
-                    ),
-                    updateCmsParagraph: configureAction(
-                        updateInterestGroupCmsParagraphAction, cmsArticleActionConfig
-                    ),
-                    updateCmsLink: configureAction(
-                        updateInterestGroupCmsLinkAction, cmsArticleActionConfig
-                    ),
-                }}
-            />
+            <InterestGroupSectionEditor
+                implementationParams={{ interestGroupId: interestGroup.id }}
+                authorizerData={{ groupId: interestGroup.groupId }}
+                image={{ authorizerData: { groupId: interestGroup.groupId, linkedImageCollection: null } }}
+            >
+                <ArticleSection
+                    capabilities={{ canEdit: capabilities.canEditArticleSection }}
+                    key={interestGroup.id}
+                    articleSection={interestGroup.articleSection}
+                    imageFit="contain"
+                />
+            </InterestGroupSectionEditor>
         </div>
     )
 }

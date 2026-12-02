@@ -9,9 +9,9 @@ import {
 } from './articleSectionSubSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import useEditMode from '@/hooks/useEditMode'
-import useSiteRouter from '@/hooks/useSiteRouter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { imageSizeIncrement, maxImageSize, minImageSize } from '@/cms/articleSections/constants'
+import { SectionBackground } from '@/prisma-generated-pn-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faArrowRightArrowLeft,
@@ -25,13 +25,8 @@ import {
 import { useContext } from 'react'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
-import type { ArticleSection, SectionBackground } from '@/prisma-generated-pn-types'
-import type {
-    AddPartToArticleSectionAction,
-    ArticleSectionPart,
-    UpdateArticleSectionAction,
-} from '@/cms/articleSections/types'
-import type { ConfiguredAction } from '@/services/actionTypes'
+import type { ArticleSection } from '@/prisma-generated-pn-types'
+import type { ArticleSectionPart } from '@/cms/articleSections/types'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 const swatchClassNames: Record<SectionBackground, string> = {
@@ -53,11 +48,6 @@ type PropTypes = {
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
-    /** The owner's actions, for an owner not in the contract form. Left out, the owner's article editor saves. */
-    actions?: {
-        updateArticleSection: UpdateArticleSectionAction
-        addPartToArticleSection: ConfiguredAction<AddPartToArticleSectionAction>
-    }
     capabilities: CapabilitiesJsObject<'canEdit'>
 }
 
@@ -87,29 +77,19 @@ const iconClassName = buttonClassName({ variant: 'icon', color: 'neutral' })
 export default function SectionToolbar({
     articleSection,
     has,
-    actions,
     capabilities,
 }: PropTypes) {
     const editable = useEditMode({ authResult: capabilities.canEdit })
-    const { refresh } = useSiteRouter()
     const handle = useContext(SectionHandleContext)
 
     if (!editable) return null
 
     const params = { articleSectionName: articleSection.name }
     /**
-     * A button of the toolbar that sets one thing of how the section is shown. For an owner in the
-     * contract form it is a form of its own, keyed by what it sets, so the form after a save is a new
-     * one, which takes the next press at once.
+     * A button of the toolbar that sets one thing of how the section is shown. It is a form of its
+     * own, keyed by what it sets, so the form after a save is a new one, which takes the next press at once.
      */
     const updateButton = (data: SectionLook, looks: ToolbarButtonLooks) => {
-        if (actions) {
-            const { children, ...attributes } = looks
-            return <button {...attributes} key={looks.title} type="button" onClick={async () => {
-                await actions.updateArticleSection({ params }, { data })
-                refresh()
-            }}>{children}</button>
-        }
         const { disabled, ...buttonLooks } = looks
         return <SectionUpdateSubSubmitter
             key={JSON.stringify(data)}
@@ -126,15 +106,8 @@ export default function SectionToolbar({
             <ToolbarSubmitButton {...buttonLooks} />
         </SectionUpdateSubSubmitter>
     }
-    const addPartButton = (part: ArticleSectionPart, looks: ToolbarButtonLooks) => {
-        if (actions) {
-            const { children, ...attributes } = looks
-            return <button {...attributes} key={part} type="button" onClick={async () => {
-                await actions.addPartToArticleSection({ data: { part } })
-                refresh()
-            }}>{children}</button>
-        }
-        return <AddPartSubSubmitter
+    const addPartButton = (part: ArticleSectionPart, looks: ToolbarButtonLooks) => (
+        <AddPartSubSubmitter
             key={part}
             params={params}
             defaultValues={{ part }}
@@ -145,7 +118,7 @@ export default function SectionToolbar({
             <AddPartField kind="hidden" name="part" label="Del" />
             <ToolbarSubmitButton {...looks} />
         </AddPartSubSubmitter>
-    }
+    )
     const missingParts = parts.filter(({ part }) => !has[part])
 
     return (
@@ -163,23 +136,7 @@ export default function SectionToolbar({
         >
             {handle}
             {handle && <span className={dividerClassName} />}
-            {(Object.keys(sectionBackgrounds) as SectionBackground[]).map(background => (actions ? (
-                <button
-                    key={background}
-                    type="button"
-                    title={sectionBackgrounds[background].label}
-                    aria-label={sectionBackgrounds[background].label}
-                    aria-pressed={articleSection.background === background}
-                    onClick={async () => {
-                        await actions.updateArticleSection({ params }, { data: { background } })
-                        refresh()
-                    }}
-                    className={`
-                        ${swatchClassName}
-                        ${swatchClassNames[background]}
-                    `}
-                />
-            ) : updateButton({ background }, {
+            {Object.values(SectionBackground).map(background => updateButton({ background }, {
                 title: sectionBackgrounds[background].label,
                 'aria-label': sectionBackgrounds[background].label,
                 'aria-pressed': articleSection.background === background,
@@ -187,7 +144,7 @@ export default function SectionToolbar({
                     ${swatchClassName}
                     ${swatchClassNames[background]}
                 `,
-            })))}
+            }))}
             {has.cmsImage && <>
                 <span className={dividerClassName} />
                 {updateButton({ position: articleSection.imagePosition === 'LEFT' ? 'RIGHT' : 'LEFT' }, {

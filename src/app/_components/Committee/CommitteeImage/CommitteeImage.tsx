@@ -1,7 +1,6 @@
+import { CommitteeCoverImageSubmitter } from './committeeCoverImageSubmitter'
 import CommitteeLogo from '@/components/Committee/CommitteeLogo/CommitteeLogo'
 import CmsImage from '@/cms/CmsImage/CmsImage'
-import { configureAction } from '@/services/configureAction'
-import { updateCommitteeArticleCoverImageAction } from '@/services/groups/committees/actions'
 import type { ReactNode } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { ExpandedCmsImage } from '@/cms/images/types'
@@ -13,6 +12,7 @@ type PropTypes = {
     coverImage: ExpandedCmsImage
     grayScale?: boolean,
     shortName: string
+    groupId: number
     capabilities: Capabilities<'canEditCoverImage'>
 }
 export default function CommitteeImage({
@@ -20,6 +20,7 @@ export default function CommitteeImage({
     logoImage,
     coverImage,
     shortName,
+    groupId,
     capabilities,
     grayScale = false
 }: PropTypes) {
@@ -45,22 +46,23 @@ export default function CommitteeImage({
                 relative flex-1 min-w-0 h-80 bg-base-100 rounded-round overflow-hidden
                 max-mobile:absolute max-mobile:inset-0 max-mobile:h-auto max-mobile:rounded-none
             ">
-                <CmsImage
-                    capabilities={{ canEdit: capabilities.canEditCoverImage }}
-                    updateCmsImageAction={configureAction(
-                        updateCommitteeArticleCoverImageAction,
-                        { implementationParams: { shortName } }
-                    )}
-                    className="
-                        absolute! inset-0 w-full! h-full!
-                        [&>*]:absolute [&>*]:inset-0 [&>*]:w-full! [&>*]:h-full!
-                        [&>*_div]:w-full! [&>*_div]:h-full!
-                        [&>*_img]:w-full! [&>*_img]:h-full! [&>*_img]:object-cover [&>*_img]:object-center
-                    "
-                    cmsImage={coverImage}
-                    width={600}
-                    sizes="100vw"
-                />
+                <CommitteeCoverImageSubmitter
+                    implementationParams={{ shortName }}
+                    authorizerData={{ groupId, linkedImageCollection: null }}
+                >
+                    <CmsImage
+                        capabilities={{ canEdit: capabilities.canEditCoverImage }}
+                        className="
+                            absolute! inset-0 w-full! h-full!
+                            [&>*]:absolute [&>*]:inset-0 [&>*]:w-full! [&>*]:h-full!
+                            [&>*_div]:w-full! [&>*_div]:h-full!
+                            [&>*_img]:w-full! [&>*_img]:h-full! [&>*_img]:object-cover [&>*_img]:object-center
+                        "
+                        cmsImage={coverImage}
+                        width={600}
+                        sizes="100vw"
+                    />
+                </CommitteeCoverImageSubmitter>
             </div>
             <div className="relative">
                 {children}

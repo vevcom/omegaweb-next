@@ -17,22 +17,3 @@ export const updateInterestGroupAction = makeAction(interestGroupOperations.upda
 export const updateSpecialCmsParagraphContentGeneralInfoAction = makeAction(
     interestGroupOperations.generalInfo.updateContent
 )
-
-export const updateInterestGroupArticleSectionAction = makeAction(
-    interestGroupOperations.articleSection.update
-)
-export const addPartToInterestGroupArticleSectionAction = makeAction(
-    interestGroupOperations.articleSection.addPart
-)
-export const removePartFromInterestGroupArticleSectionAction = makeAction(
-    interestGroupOperations.articleSection.removePart
-)
-export const updateInterestGroupCmsImageAction = makeAction(
-    interestGroupOperations.articleSection.cmsImage
-)
-export const updateInterestGroupCmsParagraphAction = makeAction(
-    interestGroupOperations.articleSection.cmsParagraph
-)
-export const updateInterestGroupCmsLinkAction = makeAction(
-    interestGroupOperations.articleSection.cmsLink
-)
