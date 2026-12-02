@@ -1,6 +1,4 @@
-import { destroyManualGroupAction } from '@/services/groups/manualGroups/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
+import { DestroyManualGroupSubmitter } from './manualGroupSubmitters'
 
 type PropTypes = {
     id: number,
@@ -9,8 +7,8 @@ type PropTypes = {
 
 export default function DestroyManualGroup({ id, name }: PropTypes) {
     return (
-        <Form
-            action={configureAction(destroyManualGroupAction, { params: { id } })}
+        <DestroyManualGroupSubmitter
+            params={{ id }}
             refreshOnSuccess
             submitText="Slett"
             submitColor="error"

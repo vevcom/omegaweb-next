@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { committeeContract } from './contract'
 import { committeeAuth } from './auth'
 import { committeeExpandedIncluder, committeeLogoIncluder } from './constants'
 import { committeeSchemas } from './schemas'
@@ -12,6 +13,8 @@ import {
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
     implementSimpleAddRemoveMembersOperation,
+    ruleDataOfGroup,
+    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
@@ -328,9 +331,7 @@ const update = defineOperation({
  * Sets the order committees are listed in. Pensioned committees are listed apart from the rest, so
  * they are left out of the list and keep their positions.
  */
-const reorder = defineOperation({
-    authorizer: () => committeeAuth.reorder,
-    dataSchema: committeeSchemas.data.reorder,
+const reorder = defineOperation(committeeContract.reorder, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
         const committees = await prisma.committee.findMany({
@@ -345,12 +346,12 @@ const reorder = defineOperation({
     },
 })
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(committeeContract.groupType, {
     type: GroupType.COMMITTEE,
-    auth: {
-        readExpanded: committeeAuth.readExpanded,
-        readMembers: ({ groupId }) => committeeAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => committeeAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: ruleDataOfGroup,
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
@@ -365,18 +366,16 @@ const memberManagement = implementSimpleAddRemoveMembersOperation({
     },
 })
 
-const memberOrdering = implementReorderMembersOperation({
+const memberOrdering = implementReorderMembersOperation(committeeContract.reorderMembers, {
     type: GroupType.COMMITTEE,
-    auth: {
-        reorderMembers: ({ groupId }) => committeeAuth.reorderMembers.data({ groupId }),
-    },
+    ruleData: ruleDataOfGroup,
 })
 
-const migration = implementManualMigrationPerGroup({
+const migration = implementManualMigrationPerGroup(committeeContract.migration, {
     type: GroupType.COMMITTEE,
-    auth: {
-        migrateGroup: ({ groupId }) => committeeAuth.migrateGroup.data({ groupId }),
-        pension: () => committeeAuth.pension,
+    ruleData: {
+        migrateGroup: ruleDataOfGroup,
+        pension: {},
     },
 })
 

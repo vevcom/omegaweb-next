@@ -7,14 +7,17 @@ import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroup
 import { notificationSubscriptionAuth } from '@/services/notifications/subscription/auth'
 import { classAuth } from '@/services/groups/classes/auth'
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
-import { committeeAuth } from '@/services/groups/committees/auth'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
-import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
 import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
+import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
+import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
+import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -127,14 +130,14 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Grupper',
             href: appHref(`/users/${username}/groups`),
             icon: faUsers,
-            authorizers: () => [
-                omegaMembershipGroupAuth.readMembershipsOfUser.data({ userId }),
-                classAuth.readMembershipsOfUser.data({ userId }),
-                studyProgrammeAuth.readMembershipsOfUser.data({ userId }),
-                committeeAuth.readMembershipsOfUser.data({ userId }),
-                interestGroupAuth.readMembershipsOfUser.data({ userId }),
-                manualGroupAuth.readMembershipsOfUser.data({ userId }),
-                revueSubGroupAuth.readMembershipsOfUser.data({ userId }),
+            needsCapabilities: () => [
+                { capability: omegaMembershipGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: classCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: studyProgrammeCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: committeeCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: interestGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: manualGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: revueSubGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
             ],
         },
         {

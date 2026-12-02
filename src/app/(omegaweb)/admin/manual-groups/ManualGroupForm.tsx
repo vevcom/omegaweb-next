@@ -1,7 +1,9 @@
-import { createManualGroupAction, updateManualGroupAction } from '@/services/groups/manualGroups/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
+import {
+    CreateManualGroupField,
+    CreateManualGroupSubmitter,
+    UpdateManualGroupField,
+    UpdateManualGroupSubmitter,
+} from './manualGroupSubmitters'
 import type { ManualGroup } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
@@ -9,20 +11,25 @@ type PropTypes = {
 }
 
 export default function ManualGroupForm({ manualGroup }: PropTypes) {
-    const create = manualGroup === undefined
+    if (manualGroup === undefined) {
+        return (
+            <CreateManualGroupSubmitter title="Opprett gruppe" submitText="Opprett" refreshOnSuccess>
+                <CreateManualGroupField kind="string" name="name" label="Navn" />
+                <CreateManualGroupField kind="string" name="shortName" label="Kortnavn" />
+            </CreateManualGroupSubmitter>
+        )
+    }
 
     return (
-        <Form
-            title={create ? 'Opprett gruppe' : 'Oppdater gruppe'}
-            submitText={create ? 'Opprett' : 'Oppdater'}
-            action={create
-                ? createManualGroupAction
-                : configureAction(updateManualGroupAction, { params: { id: manualGroup.id } })
-            }
+        <UpdateManualGroupSubmitter
+            params={{ id: manualGroup.id }}
+            defaultValues={{ name: manualGroup.name, shortName: manualGroup.shortName }}
+            title="Oppdater gruppe"
+            submitText="Oppdater"
             refreshOnSuccess
         >
-            <TextInput name="name" label="Navn" defaultValue={manualGroup?.name ?? ''} />
-            <TextInput name="shortName" label="Kortnavn" defaultValue={manualGroup?.shortName ?? ''} />
-        </Form>
+            <UpdateManualGroupField kind="string" name="name" label="Navn" />
+            <UpdateManualGroupField kind="string" name="shortName" label="Kortnavn" />
+        </UpdateManualGroupSubmitter>
     )
 }
