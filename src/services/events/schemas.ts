@@ -78,6 +78,7 @@ export const eventSetupDataFieldSchemas = dataFieldSchemas.extend({
     bindingRegistration: z.boolean().default(false),
     allowRegistrationInMultipleVariants: z.boolean().default(false),
     tagIds: z.array(z.number().int()),
+    published: z.boolean(),
     notifyAboutChange: z.boolean().default(false),
     // What the form holds besides the event's own fields.
     variants: eventVariantSetupFormSchema,
