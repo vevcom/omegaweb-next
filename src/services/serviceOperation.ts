@@ -1,14 +1,18 @@
 import '@ow-server-only'
 import { ParseError, ServiceError, Smorekopp } from './error'
+import { parseData } from './parseData'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import logger from '@/lib/logger'
-import { zfd } from 'zod-form-data'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { AsyncLocalStorage } from 'async_hooks'
 import type { ServiceErrorCode } from './error'
+import type {
+    ContractEntry, Implementing, ImplementingNothing, Marked, Rule, RuleData, SubContractEntry,
+} from './serviceContract'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
+import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { z } from 'zod'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { Prisma, PrismaClient } from '@/prisma-generated-pn-client'
@@ -233,7 +237,11 @@ export type OperationImplementationFieldsOf<
     args: ArgsAuthGetterAndOwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>
 ) => OperationImplementationFields | Promise<OperationImplementationFields>
 
-export type ServiceOperationImplementationConfig<
+/**
+ * Every key of an implementation, with none of the fields required, so that generic code can hand
+ * an implementation on. The two forms of `implement` say which fields are required.
+ */
+type ImplementationParts<
     OpensTransaction extends boolean,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     ParamsSchema extends z.ZodTypeAny | undefined,
@@ -244,6 +252,8 @@ export type ServiceOperationImplementationConfig<
     PrismaWhereFilter extends object | undefined
 > = {
     implementationParamsSchema?: ImplementationParamsSchema,
+    paramsSchemaImplementationFields?: ParamsSchemaImplementationFields,
+    dataSchemaImplementationFields?: DataSchemaImplementationFields,
     operationImplementationFields?: OperationImplementationFields | OperationImplementationFieldsOf<
         OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema, OperationImplementationFields
     >,
@@ -253,7 +263,27 @@ export type ServiceOperationImplementationConfig<
     ownershipCheck: OwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
     beforeRun?: BeforeRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
     afterRun?: AfterRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
-} & SchemaImplementationFieldsConfig<ParamsSchemaImplementationFields, DataSchemaImplementationFields>
+}
+
+export type ServiceOperationImplementationConfig<
+    OpensTransaction extends boolean,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    ParamsSchemaImplementationFields extends object | undefined,
+    DataSchemaImplementationFields extends object | undefined,
+    OperationImplementationFields extends object | undefined,
+    PrismaWhereFilter extends object | undefined
+> = ImplementationParts<
+    OpensTransaction,
+    ImplementationParamsSchema,
+    ParamsSchema,
+    DataSchema,
+    ParamsSchemaImplementationFields,
+    DataSchemaImplementationFields,
+    OperationImplementationFields,
+    PrismaWhereFilter
+> & SchemaImplementationFieldsConfig<ParamsSchemaImplementationFields, DataSchemaImplementationFields>
     & (OperationImplementationFields extends undefined ?
         object
         : {
@@ -447,11 +477,240 @@ export function defineSubOperation<
         Flag,
         PrismaWhereFilter
     >
+): SubServiceOperation<
+    Return,
+    Flag,
+    ParamsSchema,
+    DataSchema,
+    ParamsSchemaImplementationFields,
+    DataSchemaImplementationFields,
+    OperationImplementationFields,
+    PrismaWhereFilter
+>
+
+/**
+ * The sub-operation of a sub-contract's entry, with the entry's schemas, returning what the entry
+ * says it returns. An owner implements it from the entry of its own contract that implements this
+ * one, or in the form above.
+ */
+export function defineSubOperation<
+    SubMark,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    Result,
+    Return extends Result,
+    PrismaWhereFilter extends object | undefined = undefined,
+>(
+    entry: SubContractEntry<SubMark, ParamsSchema, DataSchema, Result>,
+    implementation: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+): SubOperationOfEntry<SubMark, Return, ParamsSchema, DataSchema, PrismaWhereFilter>
+
+export function defineSubOperation<
+    Return,
+    Flag extends TransactionFlag,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    ParamsSchemaImplementationFields extends object | undefined,
+    DataSchemaImplementationFields extends object | undefined,
+    OperationImplementationFields extends object | undefined,
+    PrismaWhereFilter extends object | undefined,
+>(
+    configOrEntry:
+        | SubServiceOperationConfig<
+            ParamsSchema,
+            DataSchema,
+            ParamsSchemaImplementationFields,
+            DataSchemaImplementationFields,
+            OperationImplementationFields,
+            Return,
+            Flag,
+            PrismaWhereFilter
+        >
+        | SubContractEntry<unknown, ParamsSchema, DataSchema>,
+    implementation?: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+) {
+    if ('operation' in configOrEntry) return subOperationOfConfig(configOrEntry)
+    if (!implementation) {
+        throw new Smorekopp('SERVER ERROR', 'A sub-operation made from a sub-contract entry was given no implementation.')
+    }
+    return subOperationOfEntry(configOrEntry, implementation)
+}
+
+type SubEntryImplementation<
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    Return,
+    PrismaWhereFilter extends object | undefined,
+> = {
+    /** The flag of the other form, short of `'OPENS'`, since an owner's operation may be called inside a transaction. */
+    transaction?: SubEntryTransactionFlag,
+    /**
+     * The filter is the one an owner's rule hands it, which `implement(ownerEntry, …)` holds each
+     * owner to; the config form, `implement({ authorizer, … })`, does not.
+     */
+    operation: ServiceOperationOperation<false, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+}
+
+type SubEntryTransactionFlag = Exclude<TransactionFlag, 'OPENS'>
+
+/**
+ * What an owner gives to implement a sub-operation from its entry. The schemas and the rule are
+ * the entry's, and `authorizerData` is as for a plain operation, with the implementation params.
+ * `beforeRun` runs after the rule and the ownership check, as in the form above.
+ */
+type OwnerImplementation<
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    EntryRule extends Rule,
+> = {
+    ownershipCheck: OwnershipCheck<false, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+    beforeRun?: BeforeRun<false, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryRule, false, ImplementationParamsSchema>
+
+type SubOperationOfEntry<
+    SubMark,
+    Return,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    PrismaWhereFilter extends object | undefined,
+> = ReturnType<typeof subOperationOfEntry<SubMark, ParamsSchema, DataSchema, Return, PrismaWhereFilter>>
+
+function subOperationOfConfig<
+    Return,
+    Flag extends TransactionFlag,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    ParamsSchemaImplementationFields extends object | undefined,
+    DataSchemaImplementationFields extends object | undefined,
+    OperationImplementationFields extends object | undefined,
+    PrismaWhereFilter extends object | undefined,
+>(
+    serviceOperationConfig: SubServiceOperationConfig<
+        ParamsSchema,
+        DataSchema,
+        ParamsSchemaImplementationFields,
+        DataSchemaImplementationFields,
+        OperationImplementationFields,
+        Return,
+        Flag,
+        PrismaWhereFilter
+    >
+) {
+    type OpensTransaction = OpensTransactionOf<Flag>
+
+    const { transaction, implement, internalCall } = subOperationParts(serviceOperationConfig)
+    const implementWithRequiredFields: <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined>(
+        implementationArgs: ServiceOperationImplementationConfig<
+            OpensTransaction,
+            ImplementationParamsSchema,
+            ParamsSchema,
+            DataSchema,
+            ParamsSchemaImplementationFields,
+            DataSchemaImplementationFields,
+            OperationImplementationFields,
+            PrismaWhereFilter
+        >
+    ) => ServiceOperation<OpensTransaction, Return, ParamsSchema, DataSchema, ImplementationParamsSchema> = implement
+    return { transaction, implement: implementWithRequiredFields, internalCall }
+}
+
+function subOperationOfEntry<
+    SubMark,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    Return,
+    PrismaWhereFilter extends object | undefined,
+>(
+    entry: SubContractEntry<SubMark, ParamsSchema, DataSchema>,
+    { transaction, operation }: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+) {
+    const { params: paramsSchema, data: dataSchema } = entry
+    const parts = subOperationParts<
+        Return, SubEntryTransactionFlag, ParamsSchema, DataSchema, undefined, undefined, undefined, PrismaWhereFilter
+    >({
+        transaction,
+        operation: () => operation,
+        paramsSchema: paramsSchema !== undefined ? () => paramsSchema : undefined,
+        dataSchema: dataSchema !== undefined ? () => dataSchema : undefined,
+    })
+
+    function implement<ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined>(
+        config: ServiceOperationImplementationConfig<
+            false, ImplementationParamsSchema, ParamsSchema, DataSchema, undefined, undefined, undefined, PrismaWhereFilter
+        >
+    ): ServiceOperation<false, Return, ParamsSchema, DataSchema, ImplementationParamsSchema>
+    /** From the owner's entry, which implements this sub-entry. The operation runs the entry's rule. */
+    function implement<Mark, EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined>(
+        entry:
+            & ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
+            & Implementing<SubMark>
+            & HandingFilter<EntryRule, PrismaWhereFilter>,
+        implementation: OwnerImplementation<ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule>,
+    ): ServiceOperation<false, Return, ParamsSchema, DataSchema, ImplementationParamsSchema> & Marked<Mark>
+    function implement<EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined>(
+        configOrEntry:
+            | ImplementationParts<
+                false, ImplementationParamsSchema, ParamsSchema, DataSchema,
+                undefined, undefined, undefined, PrismaWhereFilter
+            >
+            | ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>,
+        implementation?: OwnerImplementation<ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule>,
+    ) {
+        if ('ownershipCheck' in configOrEntry) return parts.implement(configOrEntry)
+        if (!implementation) {
+            throw new Smorekopp(
+                'SERVER ERROR', `The sub-operation implemented from ${configOrEntry.name} was given no implementation.`
+            )
+        }
+        const { authorizerData, ownershipCheck, beforeRun } = implementation
+        return parts.implement<ImplementationParamsSchema>({
+            implementationParamsSchema: configOrEntry.implementationParams,
+            authorizer: async args => configOrEntry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
+            ownershipCheck,
+            beforeRun,
+        })
+    }
+
+    return { transaction: parts.transaction, implement, internalCall: parts.internalCall }
+}
+
+/**
+ * Refuses an owner's entry whose rule hands another filter than the one the operation reads, or
+ * none where it reads one. An operation that reads none is not checked, so a factory generic in
+ * its owner's rule needs no proof of it.
+ */
+export type HandingFilter<EntryRule extends Rule, PrismaWhereFilter extends object | undefined> =
+    [PrismaWhereFilter] extends [undefined] ? unknown
+        : [RuleFilter<EntryRule>] extends [PrismaWhereFilter] ? unknown
+            : { readonly authorizer: never }
+
+/** A sub-operation whose `implement` requires none of the fields, for the two forms above to narrow. */
+function subOperationParts<
+    Return,
+    Flag extends TransactionFlag,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    ParamsSchemaImplementationFields extends object | undefined,
+    DataSchemaImplementationFields extends object | undefined,
+    OperationImplementationFields extends object | undefined,
+    PrismaWhereFilter extends object | undefined
+>(
+    serviceOperationConfig: SubServiceOperationConfig<
+        ParamsSchema,
+        DataSchema,
+        ParamsSchemaImplementationFields,
+        DataSchemaImplementationFields,
+        OperationImplementationFields,
+        Return,
+        Flag,
+        PrismaWhereFilter
+    >
 ) {
     type OpensTransaction = OpensTransactionOf<Flag>
 
     const implement = <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined>(
-        implementationArgs: ServiceOperationImplementationConfig<
+        implementationArgs: ImplementationParts<
             OpensTransaction,
             ImplementationParamsSchema,
             ParamsSchema,
@@ -527,7 +786,7 @@ export function defineSubOperation<
                         'BAD PARAMETERS', 'Service operation recieved data, but has no data schema. 2'
                     )
                 }
-                const dataParse = zfd.formData(dataSchema).safeParse(args.data)
+                const dataParse = parseData(dataSchema, args.data)
                 if (!dataParse.success) {
                     if (process.env.NODE_ENV !== 'test') {
                         logger.debug('Service operation data failed validation.', { dataParse })
@@ -690,7 +949,53 @@ export function defineOperation<
     ParamsSchema extends z.ZodTypeAny | undefined = undefined,
     DataSchema extends z.ZodTypeAny | undefined = undefined,
     PrismaWhereFilter extends object | undefined = undefined
->({ paramsSchema, dataSchema, transaction, authorizer, operation }: {
+>(
+    config: OperationConfig<Flag, Return, ParamsSchema, DataSchema, PrismaWhereFilter>
+): ServiceOperation<OpensTransactionOf<Flag>, Return, ParamsSchema, DataSchema, undefined>
+
+/**
+ * The operation of a contract entry. Its schemas and its rule are the entry's, so it cannot run
+ * another rule than its own. `authorizerData` gives the data the rule still needs.
+ */
+export function defineOperation<
+    Mark,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    EntryRule extends Rule,
+    Return,
+    Flag extends TransactionFlag = 'NONE',
+>(
+    entry: ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule> & ImplementingNothing,
+    implementation: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule>,
+): ServiceOperation<OpensTransactionOf<Flag>, Return, ParamsSchema, DataSchema, undefined> & Marked<Mark>
+
+export function defineOperation<
+    Flag extends TransactionFlag,
+    Return,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    PrismaWhereFilter extends object | undefined,
+    EntryRule extends Rule,
+>(
+    configOrEntry:
+        | OperationConfig<Flag, Return, ParamsSchema, DataSchema, PrismaWhereFilter>
+        | ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule>,
+    implementation?: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule>,
+) {
+    if ('operation' in configOrEntry) return operationOfConfig(configOrEntry)
+    if (!implementation) {
+        throw new Smorekopp('SERVER ERROR', `The operation of ${configOrEntry.name} was given no implementation.`)
+    }
+    return operationOfEntry(configOrEntry, implementation)
+}
+
+type OperationConfig<
+    Flag extends TransactionFlag,
+    Return,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    PrismaWhereFilter extends object | undefined,
+> = {
     paramsSchema?: ParamsSchema,
     dataSchema?: DataSchema,
     transaction?: Flag,
@@ -698,7 +1003,55 @@ export function defineOperation<
         OpensTransactionOf<Flag>, ParamsSchema, DataSchema, undefined, PrismaWhereFilter | undefined
     >,
     operation: ServiceOperationOperation<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>
-}): ServiceOperation<OpensTransactionOf<Flag>, Return, ParamsSchema, DataSchema, undefined> {
+}
+
+type EntryImplementation<
+    Flag extends TransactionFlag,
+    Return,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    EntryRule extends Rule,
+> = {
+    transaction?: Flag,
+    operation: ServiceOperationOperation<
+        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, RuleFilter<EntryRule>
+    >,
+} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryRule, OpensTransactionOf<Flag>, undefined>
+
+/**
+ * Required when the rule needs data, and refused when it needs none. It may give more than the
+ * rule needs, as a read of everything a service's rules ask about does, but never a session.
+ */
+export type AuthorizerDataConfig<
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    EntryRule extends Rule,
+    OpensTransaction extends boolean,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+> = [keyof RuleData<EntryRule>] extends [never]
+    ? { authorizerData?: undefined }
+    : {
+        authorizerData: (
+            args: ArgsAuthGetterAndOwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>
+        ) => Awaitable<RuleData<EntryRule> & { session?: never }>
+    }
+
+/** The filter a rule hands its operation, as the second argument of `operation`. */
+type RuleFilter<EntryRule extends Rule> =
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Only the filter is read, and any matches the rest.
+    EntryRule extends RequireBuilder<any, infer Filter extends object | undefined, any, any>
+        ? ([Filter] extends [never] ? undefined : Filter)
+        : undefined
+
+function operationOfConfig<
+    Flag extends TransactionFlag,
+    Return,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    PrismaWhereFilter extends object | undefined,
+>({ paramsSchema, dataSchema, transaction, authorizer, operation }: OperationConfig<
+    Flag, Return, ParamsSchema, DataSchema, PrismaWhereFilter
+>): ServiceOperation<OpensTransactionOf<Flag>, Return, ParamsSchema, DataSchema, undefined> {
     return defineSubOperation<
         Return,
         Flag,
@@ -723,6 +1076,25 @@ export function defineOperation<
     })
 }
 
+function operationOfEntry<
+    Flag extends TransactionFlag,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    EntryRule extends Rule,
+    Return,
+>(
+    entry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule>,
+    { transaction, authorizerData, operation }: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule>,
+) {
+    return operationOfConfig<Flag, Return, ParamsSchema, DataSchema, RuleFilter<EntryRule>>({
+        paramsSchema: entry.params,
+        dataSchema: entry.data,
+        transaction,
+        authorizer: async args => entry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
+        operation,
+    })
+}
+
 export type SubServiceOperation<
     Return,
     Flag extends TransactionFlag = 'NONE',
@@ -731,14 +1103,16 @@ export type SubServiceOperation<
     ParamsSchemaImplementationFields extends object | undefined = undefined,
     DataSchemaImplementationFields extends object | undefined = undefined,
     OperationImplementationFields extends object | undefined = undefined,
-> = ReturnType<typeof defineSubOperation<
+    PrismaWhereFilter extends object | undefined = undefined,
+> = ReturnType<typeof subOperationOfConfig<
     Return,
     Flag,
     ParamsSchema,
     DataSchema,
     ParamsSchemaImplementationFields,
     DataSchemaImplementationFields,
-    OperationImplementationFields
+    OperationImplementationFields,
+    PrismaWhereFilter
 >>
 
 /**

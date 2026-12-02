@@ -30,6 +30,21 @@ const noNextRedirect = {
     message: 'Redirect with siteRedirect from @/app/domainContextOfRequest, '
         + 'which resolves an app path for the domain the request came to.',
 }
+// Every alias that reaches into src/services, so none of them is a way around the rule.
+const noContractOfAnotherService = {
+    group: ['@/services/**/contract', '@/careers/**/contract', '@/cms/**/contract'],
+    message: 'A contract is imported by its own service, as ./contract, and by its capabilities file. '
+        + 'Everything else imports from @/capabilities.',
+}
+// The sub-contracts, which the contracts that implement them import as well.
+const subContracts = [
+    '@/services/cms/paragraphs/contract',
+    '@/cms/paragraphs/contract',
+]
+const noContractOfAnotherServiceButSubContracts = {
+    group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
+    message: `${noContractOfAnotherService.message} A contract imports a sub-contract it implements.`,
+}
 // The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
 const noServiceContext = {
     group: ['**/serviceOperation', '@/services/serviceOperation'],
@@ -603,6 +618,7 @@ const eslintConfig = defineConfig([
                     patterns: [
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -682,9 +698,26 @@ const eslintConfig = defineConfig([
                     patterns: [
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
                         noSessionInServices,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
+                },
+            ],
+        }
+    },
+    {
+        // The one place outside its service a contract is imported: its capabilities file.
+        files: ['src/app/_capabilities/**/capabilities.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],
         }
@@ -729,6 +762,7 @@ const eslintConfig = defineConfig([
                     patterns: [
                         noRelativeImports,
                         noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -786,8 +820,10 @@ const eslintConfig = defineConfig([
                 {
                     'src/app/_components/**/': 'PASCAL_CASE',
                     'src/app/_pageKits/**/': 'CAMEL_CASE',
+                    // Mirrors src/services, so its folders are named as the services are.
+                    'src/app/_capabilities/**/': 'CAMEL_CASE',
                     // .well-known is the folder RFC 8615 names, for the OpenID Connect discovery document.
-                    'src/app/!(_components|_pageKits|.well-known)/**/': 'NEXT_JS_APP_ROUTER_CASE',
+                    'src/app/!(_components|_pageKits|_capabilities|.well-known)/**/': 'NEXT_JS_APP_ROUTER_CASE',
                     'src/services/**/': 'CAMEL_CASE',
                     'src/contexts/**/': 'CAMEL_CASE',
                     'src/lib/**/': 'CAMEL_CASE',
