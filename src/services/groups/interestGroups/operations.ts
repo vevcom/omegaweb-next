@@ -50,16 +50,15 @@ const migration = implementManualMigrationPerGroup(interestGroupContract.migrati
 })
 
 /** The group behind an interest group, for the authorizers and the pensioned check. */
-const articleSection = implementArticleSectionOperations({
-    implementationParamsSchema: interestGroupSchemas.params.articleSection,
-    authorizer: async ({ implementationParams, prisma }) => interestGroupAuth.updateArticleSection.data({
+const articleSection = implementArticleSectionOperations(interestGroupContract.articleSection, {
+    ruleData: async ({ implementationParams, prisma }) => ({
         groupId: await readGroupIdOfInterestGroup(prisma, implementationParams.interestGroupId),
     }),
     beforeRun: async ({ prisma, implementationParams }) => assertGroupNotPensioned(
         prisma,
         await readGroupIdOfInterestGroup(prisma, implementationParams.interestGroupId),
     ),
-    ownedArticleSections: ({ prisma, implementationParams }) =>
+    ownedSections: ({ prisma, implementationParams }) =>
         prisma.interestGroup.findUniqueOrThrow({
             where: { id: implementationParams.interestGroupId },
             include: {

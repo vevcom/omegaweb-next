@@ -24,20 +24,20 @@ export const updateNewsArticleCoverImageAction = makeAction(
     newsOperations.article.coverImage
 )
 export const updateNewsArticleSectionAction = makeAction(
-    newsOperations.article.updateSection
+    newsOperations.article.sections.update
 )
 export const updateNewsArticleSectionsAddPartAction = makeAction(
-    newsOperations.article.addPart
+    newsOperations.article.sections.addPart
 )
 export const updateNewsArticleSectionsRemovePartAction = makeAction(
-    newsOperations.article.removePart
+    newsOperations.article.sections.removePart
 )
 export const updateNewsArticleCmsImageAction = makeAction(
-    newsOperations.article.cmsImage
+    newsOperations.article.sections.cmsImage
 )
 export const updateNewsArticleCmsParagraphAction = makeAction(
-    newsOperations.article.cmsParagraph
+    newsOperations.article.sections.cmsParagraph
 )
 export const updateNewsArticleCmsLinkAction = makeAction(
-    newsOperations.article.cmsLink
+    newsOperations.article.sections.cmsLink
 )

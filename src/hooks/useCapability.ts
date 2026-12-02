@@ -71,8 +71,9 @@ export type ImplementedCapability<
 
 /**
  * The capabilities of an owner's implementation of a whole sub-contract, as `defineCapabilities`
- * gives them on the owner's key. Each is refused unless it implements the entry of its own key, and
- * those of `Called`, which the sub-service's UI submits with, have an action.
+ * gives them on the owner's key, and those of a sub-contract it holds as a group the same way. Each
+ * is refused unless it implements the entry of its own key, and those of `Called`, which the
+ * sub-service's UI submits with, have an action. `Called` names keys at any depth.
  */
 export type ImplementedCapabilities<
     SubContractType,
@@ -80,11 +81,16 @@ export type ImplementedCapabilities<
     EntryRule extends Rule = Rule,
     ImplementationParams = never,
 > = {
-    readonly [Key in EntryKeyOf<SubContractType>]: SubContractType[Key] extends AnySubContractEntry
+    readonly [Key in GroupKeyOf<SubContractType>]: SubContractType[Key] extends AnySubContractEntry
         ? Key extends Called
             ? ImplementedCapability<SubContractType[Key], EntryRule, ImplementationParams>
             : { readonly authorizer: EntryRule } & ImplementationOf<SubContractType[Key]>
-        : never
+        : ImplementedCapabilities<
+            SubContractType[Key],
+            Called & EntryKeyOf<SubContractType[Key]>,
+            EntryRule,
+            ImplementationParams
+        >
 }
 
 /**
@@ -163,9 +169,15 @@ type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams, Result> =
 
 type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
 
+/** The keys of a sub-contract's entries, and of the entries of every sub-contract it holds. */
 type EntryKeyOf<SubContractType> = {
-    [Key in keyof SubContractType]: SubContractType[Key] extends AnySubContractEntry ? Key : never
-}[keyof SubContractType]
+    [Key in GroupKeyOf<SubContractType>]: SubContractType[Key] extends AnySubContractEntry
+        ? Key
+        : EntryKeyOf<SubContractType[Key]>
+}[GroupKeyOf<SubContractType>]
+
+/** The keys of a sub-contract's entries and of the sub-contracts it holds, and not its `implement`. */
+type GroupKeyOf<SubContractType> = Exclude<keyof SubContractType, 'implement'>
 
 /**
  * A key that is given its value, or that may only be left out when there is none. It is two mapped types and not
