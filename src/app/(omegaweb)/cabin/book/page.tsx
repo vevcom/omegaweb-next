@@ -88,19 +88,19 @@ const { page, generateMetadata } = serverPage({
         }
     },
     capabilities: (data) => ({
-        canEditSpecialCmsParagraphContract: { capability: cabinBookingCapabilities.cmsParagraphs.updateContent },
-        canConnectToLedgerAccount: cabinBookingAuth.connectToLedgerAccount.data({
+        editSpecialCmsParagraphContract: { capability: cabinBookingCapabilities.cmsParagraphs.updateContent },
+        connectToLedgerAccount: cabinBookingAuth.connectToLedgerAccount.data({
             accounts: data.ledgerAccounts.map(account => account.ownership),
         }),
     }),
     metadata: () => ({ title: 'Hyttebooking' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const releaseUntil = findCurrentReleasePeriod(data.releasePeriods)
         const nextReleasePeriod = findNextReleasePeriod(data.releasePeriods)
         const ledgerAccount = data.cabinLedgerAccount
 
         return <PageWrapper
-            headerItem={capabilities.canConnectToLedgerAccount.authorized && (
+            headerItem={allowed.connectToLedgerAccount.authorized && (
                 <SettingsHeaderItemPopUp scale={30} popUpKey="cabinSettings">
                     <p>
                         Konto: {ledgerAccount
@@ -138,7 +138,7 @@ const { page, generateMetadata } = serverPage({
 
             <CabinBookingParagraphSubmitter>
                 <SpecialCmsParagraph
-                    capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraphContract }}
+                    allowed={{ edit: allowed.editSpecialCmsParagraphContract }}
                     special="CABIN_CONTRACT"
                     readSpecialCmsParagraph={cabinBookingOperations.contract.read}
                 />

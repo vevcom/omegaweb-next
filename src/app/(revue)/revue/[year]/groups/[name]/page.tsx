@@ -26,7 +26,6 @@ const { page, generateMetadata } = serverPage({
             ['UNAUTHENTICATED', 'UNAUTHORIZED'],
         )
         const managedHere = group.type === 'REVUE_SUB_GROUP' && group.order === group.group.order
-            && !group.group.pensioned
         const memberships = managedHere
             ? await withFallback(
                 revueSubGroupOperations.readMembers({ params: { groupId: group.group.id } }),
@@ -38,11 +37,11 @@ const { page, generateMetadata } = serverPage({
         return { group, members, memberships }
     },
     capabilities: ({ group }) => ({
-        canEdit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
+        edit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
     }),
     metadata: ({ group }) => ({ title: `${group.name} - ${group.revue.name}` }),
-    render: ({ data: { group, members, memberships }, capabilities }) => {
-        const pensionedSubGroup = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
+    render: ({ data: { group, members, memberships }, allowed }) => {
+        const subGroupPensioned = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
 
         return (
             <div className="flex flex-col gap-8">
@@ -55,7 +54,7 @@ const { page, generateMetadata } = serverPage({
                             <FontAwesomeIcon icon={faArrowLeft} />
                             {group.revue.name}
                         </SiteLink>
-                        {!pensionedSubGroup && <RevueGroupSettings group={group} revue={group.revue} />}
+                        <RevueGroupSettings group={group} pensioned={subGroupPensioned} revue={group.revue} />
                     </div>
                     <header className="
                         flex flex-col items-start gap-3 p-[clamp(1.25rem,5vw,2.5rem)] rounded-round border-l-4
@@ -90,7 +89,7 @@ const { page, generateMetadata } = serverPage({
                     authorizerData={{ groupId: group.group.id }}
                     image={{ authorizerData: { groupId: group.group.id, linkedImageCollection: null } }}
                 >
-                    <ArticleSection articleSection={group.articleSection} capabilities={{ canEdit: capabilities.canEdit }} />
+                    <ArticleSection articleSection={group.articleSection} allowed={{ edit: allowed.edit }} />
                 </RevueGroupSectionEditor>
                 <section className="flex flex-col gap-6">
                     <h2 className="font-secondary text-xl">Medlemmer</h2>
@@ -115,6 +114,7 @@ const { page, generateMetadata } = serverPage({
                 {memberships && (
                     <ManageMembersInEditMode
                         groupId={group.group.id}
+                        pensioned={group.group.pensioned}
                         groupOrder={group.group.order}
                         orders={groupMembersByOrder(memberships, group.group.order)}
                     />

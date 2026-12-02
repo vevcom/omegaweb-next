@@ -30,12 +30,12 @@ export function eventsArchivePage(config: EventPagesConfig) {
             return { pickedTagNames, search, tagNames: lockedTag ? [lockedTag.name] : pickedTagNames, eventTags }
         },
         capabilities: () => ({
-            canUpdateTags: { capability: eventTagCapabilities.update },
-            canCreateTags: { capability: eventTagCapabilities.create },
-            canDestroyTags: { capability: eventTagCapabilities.destroy },
+            updateTags: { capability: eventTagCapabilities.update },
+            createTags: { capability: eventTagCapabilities.create },
+            destroyTags: { capability: eventTagCapabilities.destroy },
         }),
         metadata: () => ({ title: config.titles.archive }),
-        render: ({ data, capabilities }) => {
+        render: ({ data, allowed }) => {
             const { pickedTagNames, search, tagNames, eventTags } = data
             const pickedTags = eventTags.filter(tag => pickedTagNames?.includes(tag.name))
 
@@ -66,7 +66,7 @@ export function eventsArchivePage(config: EventPagesConfig) {
                                 <TagHeaderItem
                                     eventTags={eventTags}
                                     currentTags={pickedTags}
-                                    capabilities={capabilities}
+                                    allowed={allowed}
                                     config={config}
                                     archive
                                     search={search}

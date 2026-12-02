@@ -15,12 +15,12 @@ const { page, generateMetadata } = serverPage({
         return cabinProductOperations.readMany({})
     },
     capabilities: () => ({
-        canCreate: { capability: cabinProductCapabilities.create },
+        create: { capability: cabinProductCapabilities.create },
     }),
     metadata: () => ({ title: 'Heutteprodukter' }),
-    render: ({ data: products, capabilities }) => (
+    render: ({ data: products, allowed }) => (
         <PageWrapper
-            headerItem={capabilities.canCreate.authorized &&
+            headerItem={allowed.create.authorized &&
                 <AddHeaderItemPopUp popUpKey="UpdateCabinProductForm">
                     <UpdateCabinProductForm />
                 </AddHeaderItemPopUp>

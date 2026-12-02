@@ -23,15 +23,15 @@ const { page, generateMetadata } = serverPage({
         }
     }),
     capabilities: (_, session) => ({
-        canCreate: {
+        create: {
             capability: omegaquoteCapabilities.create,
             authorizerData: session.user ? { userId: session.user.id } : null,
         },
     }),
     metadata: () => ({ title: 'Omegaquotes' }),
-    render: ({ data: quotes, capabilities, session }) => (
+    render: ({ data: quotes, allowed, session }) => (
         <PageWrapper headerItem={
-            session.user && capabilities.canCreate.authorized && <CreateOmegaquoteForm userId={session.user.id} />
+            session.user && allowed.create.authorized && <CreateOmegaquoteForm userId={session.user.id} />
         }>
             <OmegaquotePagingProvider
                 startPage={{

@@ -2,12 +2,12 @@ import ParagraphEditor from './CmsParagraphEditor'
 import CmsParagraphEditorForm from './CmsParagraphEditorForm'
 import { htmlContentClassName } from './htmlContentClassName'
 import { sanitizeHtml } from '@/lib/html/sanitizeHtml'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import React from 'react'
 import type { ReactNode } from 'react'
 import type { CmsParagraph as CmsParagraphT } from '@/prisma-generated-pn-types'
 import type { UpdateCmsParagraphAction } from '@/cms/paragraphs/types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 /**
  * In edit mode the paragraph is edited by `editor`, which for an owner in the contract form is
@@ -17,13 +17,13 @@ import type { Capabilities } from '@/auth/authorizer/capabilities'
 export type PropTypes = {
     cmsParagraph: CmsParagraphT
     className?: string
-    capabilities: Capabilities<'canEdit'>
+    allowed: AllowedCapabilities<'edit'>
 } & (
     | { updateCmsParagraphAction: UpdateCmsParagraphAction, editor?: undefined }
     | { editor: ReactNode, updateCmsParagraphAction?: undefined }
 )
 
-export default function CmsParagraph({ cmsParagraph, className, capabilities, ...editing }: PropTypes) {
+export default function CmsParagraph({ cmsParagraph, className, allowed, ...editing }: PropTypes) {
     return (
         <>
             <div className={`
@@ -31,7 +31,7 @@ export default function CmsParagraph({ cmsParagraph, className, capabilities, ..
                 ${className}
             `}>
                 <ParagraphEditor
-                    capabilities={capabilitiesToJsObject(capabilities)}
+                    allowed={allowedToJsObject(allowed)}
                     editor={editing.updateCmsParagraphAction ? (
                         <CmsParagraphEditorForm
                             cmsParagraph={cmsParagraph}

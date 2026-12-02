@@ -5,12 +5,12 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGear } from '@fortawesome/free-solid-svg-icons'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/types'
 
 type PropTypes = {
     interestGroup: ExpandedInterestGroup
-    capabilities: Capabilities<'canEditArticleSection' | 'canAdministrate'>
+    allowed: AllowedCapabilities<'editArticleSection' | 'administrate'>
 }
 
 const administrateClassName = `
@@ -18,7 +18,7 @@ const administrateClassName = `
     hover:text-[color-mix(in_srgb,var(--color-primary),black_10%)] hover:cursor-pointer
 `
 
-export default function InterestGroup({ interestGroup, capabilities }: PropTypes) {
+export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -33,7 +33,7 @@ export default function InterestGroup({ interestGroup, capabilities }: PropTypes
                         Pensjonert
                     </span>
                 )}
-                {capabilities.canAdministrate.authorized && (
+                {allowed.administrate.authorized && (
                     <SiteLink
                         className={administrateClassName}
                         href={appHref(`/interest-groups/${interestGroup.id}`)}
@@ -51,11 +51,17 @@ export default function InterestGroup({ interestGroup, capabilities }: PropTypes
             </div>
             <InterestGroupSectionEditor
                 implementationParams={{ interestGroupId: interestGroup.id }}
-                authorizerData={{ groupId: interestGroup.groupId }}
-                image={{ authorizerData: { groupId: interestGroup.groupId, linkedImageCollection: null } }}
+                authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
+                image={{
+                    authorizerData: {
+                        groupId: interestGroup.groupId,
+                        pensioned: interestGroup.group.pensioned,
+                        linkedImageCollection: null,
+                    },
+                }}
             >
                 <ArticleSection
-                    capabilities={{ canEdit: capabilities.canEditArticleSection }}
+                    allowed={{ edit: allowed.editArticleSection }}
                     key={interestGroup.id}
                     articleSection={interestGroup.articleSection}
                     imageFit="contain"

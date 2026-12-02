@@ -39,16 +39,16 @@ const { page, generateMetadata } = serverPage({
         return dotFreezePeriodOperations.readAll({})
     },
     capabilities: () => ({
-        canCreateFreezePeriod: { capability: dotFreezePeriodCapabilities.create },
-        canUpdateFreezePeriod: { capability: dotFreezePeriodCapabilities.update },
-        canDestroyFreezePeriod: { capability: dotFreezePeriodCapabilities.destroy },
+        createFreezePeriod: { capability: dotFreezePeriodCapabilities.create },
+        updateFreezePeriod: { capability: dotFreezePeriodCapabilities.update },
+        destroyFreezePeriod: { capability: dotFreezePeriodCapabilities.destroy },
     }),
     metadata: () => ({ title: 'Frysperioder for prikker' }),
-    render: ({ data: freezePeriods, capabilities }) => {
+    render: ({ data: freezePeriods, allowed }) => {
         const now = new Date()
 
         return (
-            <PageWrapper headerItem={capabilities.canCreateFreezePeriod.authorized &&
+            <PageWrapper headerItem={allowed.createFreezePeriod.authorized &&
                 <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                     <CreateFreezePeriodSubmitter
                         title="Ny frysperiode"
@@ -98,7 +98,7 @@ const { page, generateMetadata } = serverPage({
                                                     <SettingsHeaderItemPopUp
                                                         popUpKey={`dotFreezePeriodSettings ${freezePeriod.id}`}
                                                     >
-                                                        {capabilities.canUpdateFreezePeriod.authorized &&
+                                                        {allowed.updateFreezePeriod.authorized &&
                                                         <UpdateFreezePeriodSubmitter
                                                             params={{ id: freezePeriod.id }}
                                                             defaultValues={{
@@ -128,7 +128,7 @@ const { page, generateMetadata } = serverPage({
                                                         </UpdateFreezePeriodSubmitter>
                                                         }
 
-                                                        {capabilities.canDestroyFreezePeriod.authorized &&
+                                                        {allowed.destroyFreezePeriod.authorized &&
                                                         <DestroyFreezePeriodSubmitter
                                                             params={{ id: freezePeriod.id }}
                                                             submitText="Slett"

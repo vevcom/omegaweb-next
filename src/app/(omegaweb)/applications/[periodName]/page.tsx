@@ -64,24 +64,24 @@ const { page, generateMetadata } = serverPage({
         return { period, applications, committees }
     },
     capabilities: (data, session) => ({
-        canUpdatePeriod: { capability: applicationPeriodCapabilities.update },
-        canRemoveAllApplicationTexts: { capability: applicationPeriodCapabilities.removeAllApplicationTexts },
-        canDestroyPeriod: { capability: applicationPeriodCapabilities.destroy },
-        canCreateApplication: {
+        updatePeriod: { capability: applicationPeriodCapabilities.update },
+        removeAllApplicationTexts: { capability: applicationPeriodCapabilities.removeAllApplicationTexts },
+        destroyPeriod: { capability: applicationPeriodCapabilities.destroy },
+        createApplication: {
             capability: applicationCapabilities.create,
             authorizerData: session.user ? { userId: session.user.id } : null,
         },
-        canUpdateApplication: {
+        updateApplication: {
             capability: applicationCapabilities.update,
             authorizerData: session.user ? { userId: session.user.id } : null,
         },
-        canDestroyApplication: {
+        destroyApplication: {
             capability: applicationCapabilities.destroy,
             authorizerData: session.user ? { userId: session.user.id } : null,
         },
     }),
     metadata: () => ({ title: 'Søknadsperiode' }),
-    render: ({ data, session, capabilities }) => {
+    render: ({ data, session, allowed }) => {
         const { period, applications, committees } = data
         const userId = session.user?.id
 
@@ -113,12 +113,12 @@ const { page, generateMetadata } = serverPage({
         type CommitteeParticipation = typeof periodWithApplications.committeesParticipating[number]
 
         const renderCommitteeCard = (part: CommitteeParticipation, sessionOfRequest: ServerPageSession) => {
-            const cmsCapabilities = runCapabilities(sessionOfRequest, {
-                canEditParagraph: {
+            const cmsAllowed = runCapabilities(sessionOfRequest, {
+                editParagraph: {
                     capability: committeeParticipationCapabilities.updateParagraphContent,
                     authorizerData: { groupId: part.committee.groupId },
                 },
-                canEditVideoLink: {
+                editVideoLink: {
                     capability: committeeParticipationCapabilities.updateVideoLink,
                     authorizerData: { groupId: part.committee.groupId },
                 },
@@ -139,7 +139,7 @@ const { page, generateMetadata } = serverPage({
                             max-mobile:max-h-[calc(14*var(--gap))]
                             [mask-image:linear-gradient(to_bottom,black_calc(100%-2*var(--gap)),transparent)]
                         "
-                        capabilities={{ canEdit: cmsCapabilities.canEditParagraph }}
+                        allowed={{ edit: cmsAllowed.editParagraph }}
                         cmsParagraph={part.paragraph}
                         editor={<CommitteeParticipationParagraphSubmitter
                             implementationParams={{ participationId: part.id }}
@@ -163,8 +163,8 @@ const { page, generateMetadata } = serverPage({
                                     <h1>Søknad til {part.committee.name}</h1>
                                     {
                                         (part.priority === null
-                                            ? capabilities.canCreateApplication.authorized
-                                            : capabilities.canUpdateApplication.authorized
+                                            ? allowed.createApplication.authorized
+                                            : allowed.updateApplication.authorized
                                         ) && (part.priority === null
                                             ? <CreateApplicationSubmitter
                                                 params={{ userId, committeeParticipationId: part.id }}
@@ -198,7 +198,7 @@ const { page, generateMetadata } = serverPage({
                                         )
                                     }
                                     {
-                                        part.priority !== null && capabilities.canDestroyApplication.authorized && (
+                                        part.priority !== null && allowed.destroyApplication.authorized && (
                                             <DestroyApplicationSubmitter
                                                 refreshOnSuccess
                                                 closePopUpOnSuccess={
@@ -237,7 +237,7 @@ const { page, generateMetadata } = serverPage({
                                 "
                                 cmsLink={part.videoLink}
                                 disabled={!videoLinkIsSet(part.videoLink)}
-                                capabilities={{ canEdit: cmsCapabilities.canEditVideoLink }}
+                                allowed={{ edit: cmsAllowed.editVideoLink }}
                             />
                         </CommitteeParticipationVideoLinkSubmitter>
                     </div>
@@ -248,19 +248,19 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper headerItem={
                 (
-                    capabilities.canUpdatePeriod.authorized
-                    || capabilities.canRemoveAllApplicationTexts.authorized
-                    || capabilities.canDestroyPeriod.authorized
+                    allowed.updatePeriod.authorized
+                    || allowed.removeAllApplicationTexts.authorized
+                    || allowed.destroyPeriod.authorized
                 ) && (
                     <SettingsHeaderItemPopUp popUpKey={`period-${period.name}-settings`} scale={35}>
-                        {capabilities.canUpdatePeriod.authorized && (
+                        {allowed.updatePeriod.authorized && (
                             <CreateUpdateApplicationPeriodForm
                                 committees={committees}
                                 closePopUpOnSuccess={`period-${period.name}-settings`}
                                 period={period}
                             />
                         )}
-                        {capabilities.canRemoveAllApplicationTexts.authorized && (
+                        {allowed.removeAllApplicationTexts.authorized && (
                             <>
                                 <p>
                                     Når søknadsperioden er over og plassene er fordelt, anbefaler vi av
@@ -284,7 +284,7 @@ const { page, generateMetadata } = serverPage({
                                 />
                             </>
                         )}
-                        {capabilities.canDestroyPeriod.authorized && (
+                        {allowed.destroyPeriod.authorized && (
                             <>
                                 <p>
                                     Du kan slette søknadsperioden, men da slettes også alle søknadene i den.

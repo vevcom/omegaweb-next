@@ -19,14 +19,14 @@ const { page, generateMetadata } = serverPage({
         }
     },
     capabilities: () => ({
-        canCreate: revueAuth.create,
+        create: revueAuth.create,
     }),
     metadata: () => ({ title: 'Revyer' }),
-    render: ({ data: { revues, groupsForNewRevue }, capabilities }) => (
+    render: ({ data: { revues, groupsForNewRevue }, allowed }) => (
         <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-4">
                 <h1 className="m-0">Revyer</h1>
-                {capabilities.canCreate.authorized && <AddHeaderItemPopUp popUpKey={createPopUpKey}>
+                {allowed.create.authorized && <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                     <CreateRevueForm closePopUpOnSuccess={createPopUpKey} groups={groupsForNewRevue} />
                 </AddHeaderItemPopUp>}
             </div>

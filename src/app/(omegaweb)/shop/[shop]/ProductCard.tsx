@@ -48,7 +48,7 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
                         updateProductCmsImageAction,
                         { implementationParams: { productId: product.id } },
                     )}
-                    capabilities={{ canEdit: canEditImage }}
+                    allowed={{ edit: canEditImage }}
                     width={400}
                     alt={product.name}
                     className="

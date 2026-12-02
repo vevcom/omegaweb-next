@@ -12,12 +12,12 @@ const { page, generateMetadata } = serverPage({
         return manualNotificationChannelOperations.readMany({})
     },
     capabilities: () => ({
-        canCreateNotification: { capability: manualNotificationChannelCapabilities.createNotification },
+        createNotification: { capability: manualNotificationChannelCapabilities.createNotification },
     }),
     metadata: () => ({ title: 'Send varsel' }),
-    render: ({ data: channels, capabilities }) => (
+    render: ({ data: channels, allowed }) => (
         <PageWrapper>
-            {capabilities.canCreateNotification.authorized && <NotificationForm channels={channels}/>}
+            {allowed.createNotification.authorized && <NotificationForm channels={channels}/>}
         </PageWrapper>
     ),
 })

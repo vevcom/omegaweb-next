@@ -5,7 +5,9 @@ import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
 import type { ComponentProps } from 'react'
 
 export default function ManageMembersInEditMode(props: ComponentProps<typeof ManageRevueSubGroupMembers>) {
-    const editable = useEditMode({ authorizer: revueSubGroupAuth.addMembers.data({ groupId: props.groupId }) })
+    const editable = useEditMode({
+        authorizer: revueSubGroupAuth.addMembers.data({ groupId: props.groupId, pensioned: props.pensioned }),
+    })
 
     if (!editable) return null
     return (

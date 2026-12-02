@@ -6,7 +6,6 @@ import UserCard from '@/components/User/UserCard'
 import { configureAction } from '@/services/configureAction'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { serverPage } from '@/app/ServerPage'
-import { Require } from '@/auth/authorizer/Require'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 export type PropTypes = {
@@ -32,17 +31,16 @@ const { page, generateMetadata } = serverPage({
         return { committee, paragraph, members }
     },
     capabilities: (data) => ({
-        // A pensioned committee is history: the service refuses every change to it.
-        canEditCommitteeParagraph: Require.allOf(
-            committeeAuth.updateParagraphContent.data({ groupId: data.committee.groupId }),
-            Require.custom(() => !data.committee.group.pensioned, { errorMessage: 'Komitéen er pensjonert' }),
-        ),
+        editCommitteeParagraph: committeeAuth.updateParagraphContent.data({
+            groupId: data.committee.groupId,
+            pensioned: data.committee.group.pensioned,
+        }),
     }),
     metadata: (data) => ({ title: data.committee.name }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <div>
             <CmsParagraph
-                capabilities={{ canEdit: capabilities.canEditCommitteeParagraph }}
+                allowed={{ edit: allowed.editCommitteeParagraph }}
                 cmsParagraph={data.paragraph}
                 updateCmsParagraphAction={configureAction(
                     updateCommitteeParagraphAction,

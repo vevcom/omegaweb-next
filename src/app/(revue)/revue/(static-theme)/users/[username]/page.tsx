@@ -18,14 +18,14 @@ const { page, generateMetadata } = serverPage({
         return { profile, revueGroups, isOwnProfile: profile.user.id === session.user?.id }
     },
     capabilities: ({ profile }) => ({
-        canUpdateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
+        updateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
     }),
     metadata: ({ profile }) => ({ title: `${profile.user.firstname} ${profile.user.lastname}` }),
-    render: ({ data: { profile, revueGroups, isOwnProfile }, capabilities }) => (
+    render: ({ data: { profile, revueGroups, isOwnProfile }, allowed }) => (
         <div className="flex flex-col gap-12">
             <UserProfile
                 profile={profile}
-                capabilities={capabilities}
+                allowed={allowed}
                 actions={isOwnProfile && (
                     <SiteLink
                         href={omegaLinks.userSettings(profile.user)}

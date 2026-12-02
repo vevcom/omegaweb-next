@@ -7,12 +7,12 @@ import { configureAction } from '@/services/configureAction'
 import { sexConfig } from '@/services/users/constants'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
 import type { userOperations } from '@/services/users/operations'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
     profile: Awaited<ReturnType<typeof userOperations.readProfile>>,
-    capabilities: Capabilities<'canUpdateBio'>,
+    allowed: AllowedCapabilities<'updateBio'>,
     /** Shown under the membership title. */
     highlights?: ReactNode,
     /** Shown under the line below the name, before the studies. */
@@ -30,7 +30,7 @@ export const profileGroupSectionClassName = `
 export const profileLabelClassName = 'w-[10em] inline-block font-medium text-primary'
 
 /** A person as their profile shows them: picture, name with flairs, membership title, studies, bio and class. */
-export default function UserProfile({ profile, capabilities, highlights, groups, actions, details }: PropTypes) {
+export default function UserProfile({ profile, allowed, highlights, groups, actions, details }: PropTypes) {
     const { activeStudyProgrammes } = profile.groups
     const omegaMembership = profile.omegaMembership
 
@@ -121,7 +121,7 @@ export default function UserProfile({ profile, capabilities, highlights, groups,
 
 
                 {/* An empty bio is only worth showing to someone who can write it, in edit mode. */}
-                {(profile.user.bioParagraph.contentHtml !== '' || capabilities.canUpdateBio.authorized) &&
+                {(profile.user.bioParagraph.contentHtml !== '' || allowed.updateBio.authorized) &&
                     <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
                         <h2>Bio:</h2>
                         <CmsParagraph
@@ -130,7 +130,7 @@ export default function UserProfile({ profile, capabilities, highlights, groups,
                                 updateUserBioParagraphContentAction,
                                 { implementationParams: { userId: profile.user.id } }
                             )}
-                            capabilities={{ canEdit: capabilities.canUpdateBio }}
+                            allowed={{ edit: allowed.updateBio }}
                         />
                     </div>
                 }

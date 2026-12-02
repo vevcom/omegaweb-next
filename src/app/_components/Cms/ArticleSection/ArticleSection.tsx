@@ -5,13 +5,13 @@ import CmsLink from '@/cms/CmsLink/CmsLink'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import CmsParagraph from '@/cms/CmsParagraph/CmsParagraph'
 import { ParagraphEditor } from '@/cms/CmsParagraph/DeclaredParagraphEditor'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import type { ExpandedArticleSection } from '@/cms/articleSections/types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     articleSection: ExpandedArticleSection
-    capabilities: Capabilities<'canEdit'>
+    allowed: AllowedCapabilities<'edit'>
     imageFit?: 'cover' | 'contain'
 }
 
@@ -31,11 +31,11 @@ const imageFitClassNames = {
  */
 export default function ArticleSection({
     articleSection,
-    capabilities,
+    allowed,
     imageFit = 'cover',
 }: PropTypes) {
     const { cmsParagraph, cmsImage, cmsLink } = articleSection
-    const clientCapabilities = capabilitiesToJsObject(capabilities)
+    const clientAllowed = allowedToJsObject(allowed)
 
     const cmsImageContent = (
         // cmsImageWithControls fills this box via absolute positioning (see its classes),
@@ -60,14 +60,14 @@ export default function ArticleSection({
                     <CmsImage
                         width={articleSection.imageSize}
                         cmsImage={cmsImage}
-                        capabilities={capabilities}
+                        allowed={allowed}
                     />
                 </span>
                 <div className={removerClassName}>
                     <RemovePart
                         part="cmsImage"
                         articleSectionName={articleSection.name}
-                        capabilities={clientCapabilities}
+                        allowed={clientAllowed}
                     />
                 </div>
             </>
@@ -84,7 +84,7 @@ export default function ArticleSection({
             <SectionToolbar
                 articleSection={articleSection}
                 has={{ cmsParagraph: Boolean(cmsParagraph), cmsImage: Boolean(cmsImage), cmsLink: Boolean(cmsLink) }}
-                capabilities={clientCapabilities}
+                allowed={clientAllowed}
             />
             <span
                 className="
@@ -113,14 +113,14 @@ export default function ArticleSection({
                                 <RemovePart
                                     part="cmsParagraph"
                                     articleSectionName={articleSection.name}
-                                    capabilities={clientCapabilities}
+                                    allowed={clientAllowed}
                                 />
                             </div>
                             <CmsParagraph
                                 cmsParagraph={cmsParagraph}
                                 className="z-1"
                                 editor={<ParagraphEditor cmsParagraph={cmsParagraph} />}
-                                capabilities={capabilities}
+                                allowed={allowed}
                             />
                         </span>
                     }
@@ -131,12 +131,12 @@ export default function ArticleSection({
                                 <RemovePart
                                     part="cmsLink"
                                     articleSectionName={articleSection.name}
-                                    capabilities={clientCapabilities}
+                                    allowed={clientAllowed}
                                 />
                             </div>
                             <CmsLink
                                 className="z-1"
-                                capabilities={capabilities}
+                                allowed={allowed}
                                 cmsLink={cmsLink}
                             />
                         </div>

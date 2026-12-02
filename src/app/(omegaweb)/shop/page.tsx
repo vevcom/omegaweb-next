@@ -15,19 +15,19 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 const { page, generateMetadata } = serverPage({
     operation: () => shopOperations.readMany({}),
     capabilities: () => ({
-        canCreateShop: shopAuth.create,
+        createShop: shopAuth.create,
         // The product catalogue is for those who administer products across shops.
-        canAdministerProducts: productAuth.readMany,
+        administerProducts: productAuth.readMany,
     }),
     metadata: () => ({ title: 'Butikker' }),
-    render: ({ data: shops, capabilities }) => (
+    render: ({ data: shops, allowed }) => (
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-[1em]">
-                    {capabilities.canAdministerProducts.authorized && (
+                    {allowed.administerProducts.authorized && (
                         <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
                     )}
-                    {capabilities.canCreateShop.authorized && (
+                    {allowed.createShop.authorized && (
                         <AddHeaderItemPopUp popUpKey="createShop">
                             <CreateShopForm />
                         </AddHeaderItemPopUp>

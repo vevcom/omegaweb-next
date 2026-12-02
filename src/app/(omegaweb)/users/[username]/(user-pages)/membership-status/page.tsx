@@ -32,15 +32,15 @@ const { page, generateMetadata } = serverPage({
         return { profile, sittedTrials: trials.map(trial => trial.admission) }
     },
     capabilities: (data, session) => ({
-        canReadTrials: { capability: admissionCapabilities.readTrial, authorizerData: { userId: data.profile.user.id } },
-        canRegisterTrial: {
+        readTrials: { capability: admissionCapabilities.readTrial, authorizerData: { userId: data.profile.user.id } },
+        registerTrial: {
             capability: admissionCapabilities.createTrial,
             authorizerData: session.user ? { callerId: session.user.id } : null,
         },
-        canChangeLevel: omegaMembershipGroupAuth.updateUserLevel,
-        canChangeOrder: omegaMembershipGroupAuth.updateUserOrder,
+        changeLevel: omegaMembershipGroupAuth.updateUserLevel,
+        changeOrder: omegaMembershipGroupAuth.updateUserOrder,
     }),
-    render: ({ data, capabilities, session }) => {
+    render: ({ data, allowed, session }) => {
         const { profile } = data
         const { id: userId } = profile.user
 
@@ -48,7 +48,7 @@ const { page, generateMetadata } = serverPage({
         const sittedTrials = new Set(data.sittedTrials)
 
         // Only a soelle sits trials, so that is the only time registering one would be accepted.
-        const mayRegisterTrial = capabilities.canRegisterTrial.authorized && currentLevel === 'SOELLE'
+        const mayRegisterTrial = allowed.registerTrial.authorized && currentLevel === 'SOELLE'
         const registrarId = mayRegisterTrial ? session.user?.id : undefined
 
         return (
@@ -75,7 +75,7 @@ const { page, generateMetadata } = serverPage({
                                     ? <span className="text-[0.8rem] font-normal uppercase tracking-[0.05em] text-primary">
                                         Du er her
                                     </span>
-                                    : capabilities.canChangeLevel.authorized && (
+                                    : allowed.changeLevel.authorized && (
                                         <Form
                                             className="m-0! p-0! text-[0.8rem]!"
                                             submitText="Flytt hit"
@@ -96,7 +96,7 @@ const { page, generateMetadata } = serverPage({
                             {/* The trials are what carries a soelle up to sysken, so they sit in the
                                 gap between the two. Hidden from anyone who may not read them, since
                                 empty boxes would read as "none sat" rather than "not shown". */}
-                            {level === 'SYSKEN' && capabilities.canReadTrials.authorized && (
+                            {level === 'SYSKEN' && allowed.readTrials.authorized && (
                                 <ul className="flex flex-wrap gap-2 list-none m-0 py-0 px-(--card-padding)">
                                     {allAdmissions.map(admission => (
                                         <li
@@ -140,7 +140,7 @@ const { page, generateMetadata } = serverPage({
                     <p>
                         Medlemskapet er uudaf den {profile.omegaMembership.order}´dis orden.
                     </p>
-                    {capabilities.canChangeOrder.authorized && (
+                    {allowed.changeOrder.authorized && (
                         <Form
                             submitText="Endre orden"
                             refreshOnSuccess

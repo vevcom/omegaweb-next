@@ -27,12 +27,12 @@ const { page, generateMetadata } = serverPage({
         return { profile, channels: [...special, ...manual], subscriptions }
     },
     capabilities: (data) => ({
-        canManagePushDevice: browserPushSubscriptionAuth.create.data({ userId: data.profile.user.id }),
+        managePushDevice: browserPushSubscriptionAuth.create.data({ userId: data.profile.user.id }),
     }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <Card>
             <h2>Varslinger</h2>
-            {capabilities.canManagePushDevice.authorized && (
+            {allowed.managePushDevice.authorized && (
                 <PushDeviceSettings
                     userId={data.profile.user.id}
                     vapidPublicKey={pushIsConfigured ? vapid.publicKey : null}

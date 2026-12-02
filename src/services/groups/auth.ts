@@ -3,6 +3,17 @@ import { Require } from '@/auth/authorizer/Require'
 import type { Permission } from '@/prisma-generated-pn-types'
 
 /**
+ * Refuses a pensioned group, which is history: the only thing that may still happen to it is being
+ * brought back. It goes after the operation's own rule, as `Require.allOf(rule, groupNotPensioned)`,
+ * so one who may not act on the group at all is told that first. Needs `{ pensioned }`, read from the
+ * group on the server with `isGroupPensioned` and given by a page from the group it shows.
+ */
+export const groupNotPensioned = Require.custom<{ pensioned: boolean }>(
+    ({ pensioned }) => !pensioned,
+    { errorMessage: 'Gruppen er pensjonert og kan ikke endres. Gjenopprett den først.' },
+)
+
+/**
  * The authorizer every group type's `readMembers` uses. Reading a group's members hands out the
  * users behind the memberships, so it takes permission to read users on top of permission to read
  * the group type itself - a group type's own read permission is not enough on its own.

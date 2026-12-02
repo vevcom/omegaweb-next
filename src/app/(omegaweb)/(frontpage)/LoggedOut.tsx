@@ -31,13 +31,13 @@ const ctaLayout = 'w-full m-0! py-5! px-6!'
 
 export default async function LoggedOutLandingPage() {
     const session = await ServerSession.fromNextAuth()
-    const capabilities = runCapabilities(session, {
-        canEditSpecialCmsImage: {
+    const allowed = runCapabilities(session, {
+        editSpecialCmsImage: {
             capability: frontpageCapabilities.cmsImages.update,
             authorizerData: { linkedImageCollection: null },
         },
-        canEditSpecialCmsParagraph: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
-        canEditSpecialCmsLink: { capability: frontpageCapabilities.cmsLinks.update },
+        editSpecialCmsParagraph: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
+        editSpecialCmsLink: { capability: frontpageCapabilities.cmsLinks.update },
     })
 
     return (
@@ -76,7 +76,7 @@ export default async function LoggedOutLandingPage() {
                     </div>
                 </div>
                 <Section
-                    capabilities={capabilities}
+                    allowed={allowed}
                     position="left"
                     specialCmsImage="FRONTPAGE_1"
                     specialCmsParagraph="FRONTPAGE_1"
@@ -95,7 +95,7 @@ export default async function LoggedOutLandingPage() {
 
                 <InfoBubbles />
                 <Section
-                    capabilities={capabilities}
+                    allowed={allowed}
                     position="right"
                     specialCmsImage="FRONTPAGE_2"
                     specialCmsParagraph="FRONTPAGE_2"
@@ -106,7 +106,7 @@ export default async function LoggedOutLandingPage() {
             </div>
             <div className={omegamaiPartClassName}>
                 <Section
-                    capabilities={capabilities}
+                    allowed={allowed}
                     position="left"
                     specialCmsImage="FRONTPAGE_3"
                     specialCmsParagraph="FRONTPAGE_3"
@@ -114,7 +114,7 @@ export default async function LoggedOutLandingPage() {
                     imgWidth={760}
                 />
                 <Section
-                    capabilities={capabilities}
+                    allowed={allowed}
                     position="right"
                     specialCmsImage="FRONTPAGE_4"
                     specialCmsParagraph="FRONTPAGE_4"

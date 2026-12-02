@@ -16,22 +16,23 @@ export default serverLayout({
         return { committee, navLinks: await navDef.visible(session) }
     },
     capabilities: ({ committee }) => ({
-        // A pensioned committee is history: the service refuses every change to it, so the
-        // editing controls are not offered on any of its pages either.
-        canEditCoverImage: {
+        editCoverImage: {
             capability: committeeCapabilities.article.coverImage,
-            authorizerData: committee.group.pensioned
-                ? null
-                : { groupId: committee.groupId, linkedImageCollection: null },
+            authorizerData: {
+                groupId: committee.groupId,
+                pensioned: committee.group.pensioned,
+                linkedImageCollection: null,
+            },
         },
     }),
-    render: ({ data: { committee, navLinks }, capabilities, children }) => (
+    render: ({ data: { committee, navLinks }, allowed, children }) => (
         <div className="grid grid-rows-[1fr_auto] h-full min-h-0">
             <ScrollArea className="min-h-0 rounded-round mb-2 overflow-hidden">
                 <CommitteeImage
-                    capabilities={capabilities}
+                    allowed={allowed}
                     shortName={committee.shortName}
                     groupId={committee.groupId}
+                    pensioned={committee.group.pensioned}
                     logoImage={committee.logoImage}
                     coverImage={committee.coverImage}
                 />

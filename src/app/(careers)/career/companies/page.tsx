@@ -10,12 +10,12 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ searchParams }: PageOperationArgs) => readCompanyBrowser(searchParams),
     capabilities: () => ({
-        canAdminister: companyAuth.create,
+        administer: companyAuth.create,
     }),
     metadata: () => ({ title: 'Bedrifter' }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <PageWrapper headerItem={
-            capabilities.canAdminister.authorized && (
+            allowed.administer.authorized && (
                 <HeaderItemLink href={careerAdminNavDef.href('companies')} label="Administrer" icon={faTools} />
             )
         }>

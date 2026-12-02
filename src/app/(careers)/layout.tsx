@@ -57,9 +57,9 @@ export default serverLayout({
         }
     },
     capabilities: () => ({
-        canEditSpecialCmsLink: { capability: careersFrontpageCapabilities.cmsLinks.update },
+        editSpecialCmsLink: { capability: careersFrontpageCapabilities.cmsLinks.update },
     }),
-    render: ({ data, capabilities, children }) => (
+    render: ({ data, allowed, children }) => (
         <div
             className={`
                 min-h-dvh flex flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-base-100
@@ -95,7 +95,7 @@ export default serverLayout({
                     {children}
                 </main>
                 <CareersFooter
-                    capabilities={capabilities}
+                    allowed={allowed}
                     showOmegaLink={data.omegaMember}
                     showCompanyLogin={!data.loggedIn}
                 />

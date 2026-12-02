@@ -12,12 +12,12 @@ const popUpKey = 'createGroupLedgerAccount'
 const { page, generateMetadata } = serverPage({
     operation: ({ session }: PageOperationArgs) => authorizeAdminPage('accounts', session),
     capabilities: () => ({
-        canCreate: { capability: ledgerAccountCapabilities.create },
+        create: { capability: ledgerAccountCapabilities.create },
     }),
     metadata: () => ({ title: 'Gruppekontoer' }),
-    render: ({ capabilities }) => (
+    render: ({ allowed }) => (
         <PageWrapper headerItem={
-            capabilities.canCreate.authorized &&
+            allowed.create.authorized &&
             <AddHeaderItemPopUp popUpKey={popUpKey}>
                 <CreateGroupLedgerAccountForm popUpKey={popUpKey} />
             </AddHeaderItemPopUp>

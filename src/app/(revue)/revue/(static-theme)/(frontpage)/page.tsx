@@ -30,11 +30,11 @@ const { page, generateMetadata } = serverPage({
         ),
     }),
     capabilities: () => ({
-        canEdit: { capability: revueFrontpageCapabilities.mainRevueInfo.article.update },
+        edit: { capability: revueFrontpageCapabilities.mainRevueInfo.article.update },
     }),
     // Absolute: the frontpage is the site, so the layout's template would read "Omegarevyen | Omegarevyen".
     metadata: () => ({ title: { absolute: 'Omegarevyen' } }),
-    render: ({ data: { article, revues: [currentRevue, ...earlierRevues], groupsForNewRevue }, capabilities }) => (
+    render: ({ data: { article, revues: [currentRevue, ...earlierRevues], groupsForNewRevue }, allowed }) => (
         <div className="flex flex-col gap-12">
             <CreateRevue groups={groupsForNewRevue} />
             {currentRevue && (
@@ -72,7 +72,7 @@ const { page, generateMetadata } = serverPage({
             <MainRevueInfoEditor image={{ authorizerData: { linkedImageCollection: null } }}>
                 <Article
                     article={article}
-                    capabilities={capabilities}
+                    allowed={allowed}
                     coverImageClass="[&_h1]:normal-case"
                 />
             </MainRevueInfoEditor>

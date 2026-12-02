@@ -28,15 +28,15 @@ const { page, generateMetadata } = serverPage({
         ['UNAUTHORIZED', 'UNAUTHENTICATED']
     ),
     capabilities: (_, session) => ({
-        canCreate: {
+        create: {
             capability: bulshitCapabilities.create,
             authorizerData: session.user ? { userId: session.user.id } : null,
         },
     }),
     metadata: () => ({ title: 'Bulshit' }),
-    render: ({ data: bulshits, capabilities, session }) => (
+    render: ({ data: bulshits, allowed, session }) => (
         <PageWrapper headerItem={
-            session.user && capabilities.canCreate.authorized && <BulshitForm bulshitPosterId={session.user.id} />
+            session.user && allowed.create.authorized && <BulshitForm bulshitPosterId={session.user.id} />
         }>
             {bulshits && (
                 <BulshitPagingProvider

@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type CartLine = {
     product: ShopPageProduct,
@@ -24,14 +24,14 @@ type Receipt = {
  * The shop's products as a shelf to buy from, with the cart beside it. Those who administer the
  * shop's products also see the ones taken off sale, and get to edit each product in place.
  */
-export default function ShopUI({ shop, userId, capabilities }: {
+export default function ShopUI({ shop, userId, allowed }: {
     shop: ExtendedShop,
     /** The viewer, who is charged for what they buy. Null for a visitor, who cannot buy. */
     userId: number | null,
-    capabilities: CapabilitiesJsObject<'canPurchase' | 'canUpdateProduct'>,
+    allowed: AllowedCapabilitiesJsObject<'purchase' | 'updateProduct'>,
 }) {
     const products = shop.products
-        .filter(product => product.active || capabilities.canUpdateProduct.authorized)
+        .filter(product => product.active || allowed.updateProduct.authorized)
         .sort((first, second) => Number(second.active) - Number(first.active) || first.name.localeCompare(second.name))
     const [quantities, setQuantities] = useState<Record<number, number>>({})
     const [receipt, setReceipt] = useState<Receipt | null>(null)
@@ -109,7 +109,7 @@ export default function ShopUI({ shop, userId, capabilities }: {
                             shop={shop}
                             product={product}
                             quantity={quantities[product.id] ?? 0}
-                            canUpdateProduct={capabilities.canUpdateProduct.authorized}
+                            canUpdateProduct={allowed.updateProduct.authorized}
                             onAdd={() => changeQuantity(product.id, 1)}
                             onRemove={() => changeQuantity(product.id, -1)}
                         />
@@ -179,7 +179,7 @@ export default function ShopUI({ shop, userId, capabilities }: {
                             <span className="font-medium">Totalt</span>
                             <span className="text-xl font-bold tabular-nums">{displayAmount(total)}</span>
                         </div>
-                        {capabilities.canPurchase.authorized && userId !== null ? (
+                        {allowed.purchase.authorized && userId !== null ? (
                             <Button
                                 className="m-0! w-full"
                                 disabled={purchasing || cart.length === 0}
