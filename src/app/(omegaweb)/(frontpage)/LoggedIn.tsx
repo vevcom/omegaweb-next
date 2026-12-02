@@ -23,7 +23,7 @@ import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { eventOperations } from '@/services/events/operations'
 import { ombulOperations } from '@/services/ombul/operations'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
-import { ombulAuth } from '@/services/ombul/auth'
+import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { withPageSession } from '@/app/ServerPage'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
@@ -57,7 +57,7 @@ export default async function LoggedInLandingPage() {
         // Ombul and omegaquotes are membership permissions rather than default ones, so a logged
         // in user without them gets the islands left out entirely instead of an error page.
         const sessionCapabilities = runCapabilities(session, {
-            canReadOmbul: ombulAuth.readAll,
+            canReadOmbul: { capability: ombulCapabilities.readAll },
             canReadOmegaquotes: { capability: omegaquoteCapabilities.readPage },
         })
         const ombulsRead = sessionCapabilities.canReadOmbul.authorized

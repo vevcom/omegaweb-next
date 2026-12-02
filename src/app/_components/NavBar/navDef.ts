@@ -11,7 +11,7 @@ import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { jobAdAuth } from '@/services/careers/jobAds/auth'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { eventAuth } from '@/services/events/auth'
-import { ombulAuth } from '@/services/ombul/auth'
+import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { newsAuth } from '@/services/news/auth'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
@@ -128,7 +128,7 @@ export const navDef = defineNavDef([
         name: 'OmBul',
         href: appHref('/ombul'),
         icon: faBook,
-        authorizers: () => [ombulAuth.readLatest],
+        needsCapabilities: () => [{ capability: ombulCapabilities.readLatest }],
     },
     {
         key: 'bulshit',
