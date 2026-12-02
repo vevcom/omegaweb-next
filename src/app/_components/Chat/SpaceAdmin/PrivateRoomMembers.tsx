@@ -1,25 +1,22 @@
 'use client'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
-import { configureAction } from '@/services/configureAction'
-import type {
-    ChatSpaceAdminActions,
-    ChatSpaceMemberOverview,
-    ChatSpaceRoomOverview,
-} from '@/services/chat/spaces/types'
+import {
+    AddRoomMembersField,
+    AddRoomMembersSubSubmitter,
+    RemoveRoomMembersField,
+    RemoveRoomMembersSubSubmitter,
+} from './SpaceSubSubmitters'
+import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 
 type PropTypes = {
     spaceId: number,
     room: ChatSpaceRoomOverview,
     spaceMembers: ChatSpaceMemberOverview[],
-    actions: Pick<ChatSpaceAdminActions, 'addRoomMembers' | 'removeRoomMembers'>,
 }
 
 const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
-export default function PrivateRoomMembers({ spaceId, room, spaceMembers, actions }: PropTypes) {
-    const { addRoomMembers, removeRoomMembers } = actions
-    const ofRoom = { params: { spaceId, roomId: room.id } }
+export default function PrivateRoomMembers({ spaceId, room, spaceMembers }: PropTypes) {
+    const ofRoom = { spaceId, roomId: room.id }
     const spaceMembersNotPicked = spaceMembers.filter(
         spaceMember => !room.pickedMembers.some(pickedMember => pickedMember.id === spaceMember.id)
     )
@@ -35,30 +32,31 @@ export default function PrivateRoomMembers({ spaceId, room, spaceMembers, action
             {room.pickedMembers.map(pickedMember => (
                 <div key={pickedMember.id} className="flex flex-row items-center gap-4">
                     <span className="grow truncate">{nameOf(pickedMember)}</span>
-                    {removeRoomMembers && (
-                        <Form
-                            className="w-auto!"
-                            submitText="Fjern"
-                            submitColor="error"
-                            action={configureAction(removeRoomMembers, ofRoom)}
-                            refreshOnSuccess
-                        >
-                            <input type="hidden" name="userIds" value={pickedMember.id} />
-                        </Form>
-                    )}
+                    <RemoveRoomMembersSubSubmitter
+                        params={ofRoom}
+                        defaultValues={{ userIds: [pickedMember.id] }}
+                        className="w-auto!"
+                        submitText="Fjern"
+                        submitColor="error"
+                        refreshOnSuccess
+                    >
+                        <RemoveRoomMembersField kind="hidden" name="userIds" label="Medlem" />
+                    </RemoveRoomMembersSubSubmitter>
                 </div>
             ))}
-            {addRoomMembers && spaceMembersNotPicked.length > 0 && (
-                <Form
-                    // The select keeps its choice, which is no longer among the options once it is added.
+            {spaceMembersNotPicked.length > 0 && (
+                <AddRoomMembersSubSubmitter
+                    // What is picked is taken from the first of those not picked, which change once one is added.
                     key={spaceMembersNotPicked.length}
+                    params={ofRoom}
+                    defaultValues={{ userIds: [spaceMembersNotPicked[0].id] }}
                     className="flex flex-row items-center gap-2 w-auto!"
                     submitText="Legg til"
                     submitColor="neutral"
-                    action={configureAction(addRoomMembers, ofRoom)}
                     refreshOnSuccess
                 >
-                    <SelectNumber
+                    <AddRoomMembersField
+                        kind="oneUser"
                         name="userIds"
                         label="Medlem av chatområdet"
                         options={spaceMembersNotPicked.map(spaceMember => ({
@@ -66,7 +64,7 @@ export default function PrivateRoomMembers({ spaceId, room, spaceMembers, action
                             label: nameOf(spaceMember),
                         }))}
                     />
-                </Form>
+                </AddRoomMembersSubSubmitter>
             )}
         </div>
     )

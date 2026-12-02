@@ -1,5 +1,10 @@
 import { chatSpaceDataFieldSchemas } from '@/services/chat/spaces/subservice/schemas'
 import { z } from 'zod'
+import { zfd } from 'zod-form-data'
+
+const dataFieldSchemas = z.object({
+    userIds: zfd.repeatable(z.coerce.number().array()),
+})
 
 const paramsFieldSchemas = z.object({
     spaceId: z.coerce.number().min(1),
@@ -7,7 +12,7 @@ const paramsFieldSchemas = z.object({
 })
 
 const ofSpace = paramsFieldSchemas.pick({ spaceId: true })
-const users = chatSpaceDataFieldSchemas.pick({ userIds: true })
+const users = dataFieldSchemas.pick({ userIds: true })
 
 export const manualChatSpaceSchemas = {
     data: {
