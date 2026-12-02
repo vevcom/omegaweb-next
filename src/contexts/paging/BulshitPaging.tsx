@@ -1,15 +1,8 @@
 'use client'
 import { generatePaging } from '@/contexts/paging/PagingGenerator'
-import { readBulshitPageAction } from '@/services/bulshit/actions'
-import type { BulshitCursor, BulshitFiltered } from '@/services/bulshit/types'
+import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 
-export type PageSizeBulshit = 20;
-
-export const [BulshitPagingContext, BulshitPagingProvider] = generatePaging<
-    BulshitFiltered,
-    BulshitCursor,
-    PageSizeBulshit
->({
-    fetcher: async ({ paging }) => await readBulshitPageAction({ params: { paging } }),
+export const [BulshitPagingContext, BulshitPagingProvider] = generatePaging({
+    capability: bulshitCapabilities.readPage,
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

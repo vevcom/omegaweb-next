@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { apiKeyAuth } from './auth'
-import { apiKeySchemas } from './schemas'
+import { apiKeyContract } from './contract'
 import { apiKeyHashAndEncrypt } from './hashEncryptKey'
 import { encodeApiKey } from './apiKeyEncoder'
 import { apiFilterSelection, apiKeyLength } from './constants'
@@ -16,9 +15,7 @@ import type { ApiKeyFiltered, ApiKeyFilteredWithKey } from './types'
  *
  * Note: This operaiton is only used internally.
  */
-const updateIfExpired = defineOperation({
-    authorizer: () => apiKeyAuth.updateIfExpired,
-    paramsSchema: apiKeySchemas.params.updateIfExpired,
+const updateIfExpired = defineOperation(apiKeyContract.updateIfExpired, {
     operation: async ({ prisma, params: apiKey }) => {
         if (!apiKey.expiresAt || apiKey.expiresAt > new Date()) return { active: apiKey.active }
         logger.info('Deactivating expired api key', { id: apiKey.id })
@@ -35,9 +32,7 @@ const updateIfExpired = defineOperation({
 })
 
 export const apiKeyOperations = {
-    create: defineOperation({
-        authorizer: () => apiKeyAuth.create,
-        dataSchema: apiKeySchemas.data.create,
+    create: defineOperation(apiKeyContract.create, {
         operation: async ({ prisma, data }): Promise<ApiKeyFilteredWithKey> => {
             const NODE_ENV = process.env.NODE_ENV
             const prepend = NODE_ENV === 'production' ? 'prod' : 'dev'
@@ -56,9 +51,7 @@ export const apiKeyOperations = {
             return { ...apiKey, key: encodeApiKey({ key, id: apiKey.id }) }
         }
     }),
-    read: defineOperation({
-        authorizer: () => apiKeyAuth.read,
-        paramsSchema: apiKeySchemas.params.read,
+    read: defineOperation(apiKeyContract.read, {
         operation: async ({ prisma, params }): Promise<ApiKeyFiltered> => {
             const apiKey = await prisma.apiKey.findUnique({
                 where: {
@@ -78,8 +71,7 @@ export const apiKeyOperations = {
             }
         }
     }),
-    readMany: defineOperation({
-        authorizer: () => apiKeyAuth.readMany,
+    readMany: defineOperation(apiKeyContract.readMany, {
         operation: async ({ prisma }): Promise<ApiKeyFiltered[]> => {
             const apiKeys = await prisma.apiKey.findMany({
                 select: apiFilterSelection,
@@ -98,9 +90,7 @@ export const apiKeyOperations = {
             })))
         }
     }),
-    readWithHash: defineOperation({
-        authorizer: () => apiKeyAuth.readWithHash,
-        paramsSchema: apiKeySchemas.params.readWithHash,
+    readWithHash: defineOperation(apiKeyContract.readWithHash, {
         operation: async ({ prisma, params }) => {
             const apiKey = await prisma.apiKey.findUniqueOrThrow({
                 where: { id: params.id },
@@ -122,10 +112,7 @@ export const apiKeyOperations = {
             }
         }
     }),
-    update: defineOperation({
-        authorizer: () => apiKeyAuth.update,
-        paramsSchema: apiKeySchemas.params.update,
-        dataSchema: apiKeySchemas.data.update,
+    update: defineOperation(apiKeyContract.update, {
         operation: async ({ prisma, params, data }) => {
             if (data.active && data.expiresAt && data.expiresAt < new Date()) {
                 throw new ServiceError('BAD PARAMETERS', 'Hvis du vil aktivere en nøkkel, kan den ikke ha utløpt')
@@ -138,9 +125,7 @@ export const apiKeyOperations = {
             return { name }
         },
     }),
-    destroy: defineOperation({
-        authorizer: () => apiKeyAuth.destroy,
-        paramsSchema: apiKeySchemas.params.destroy,
+    destroy: defineOperation(apiKeyContract.destroy, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }): Promise<void> => {
             const apiKey = await prisma.apiKey.findUniqueOrThrow({

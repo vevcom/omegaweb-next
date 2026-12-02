@@ -1,5 +1,5 @@
 import { userAuth } from '@/services/users/auth'
-import { admissionAuth } from '@/services/admission/auth'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { classAuth } from '@/services/groups/classes/auth'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
@@ -9,7 +9,6 @@ import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { manualChatSpaceAuth } from '@/services/manualChat/auth'
 import { permissionsAuth } from '@/services/permissions/auth'
-import { apiKeyAuth } from '@/services/apiKeys/auth'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
@@ -18,15 +17,16 @@ import { dotAuth } from '@/services/dots/auth'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
 import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
-import { manualReviewAuth } from '@/services/ledger/transactions/manualReviews/auth'
 import { promoAuth } from '@/services/promo/auth'
 import { licenseAuth } from '@/services/licenses/auth'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
+import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
 import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
+import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { flairAuth } from '@/services/flairs/auth'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
@@ -81,8 +81,11 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'admission',
                 name: 'Opptak',
                 href: appHref('/admin/admission'),
-                authorizers: ({ session }) => [
-                    admissionAuth.createTrial.data({ callerId: session.user?.id }),
+                needsCapabilities: ({ session }) => [{
+                    capability: admissionCapabilities.createTrial,
+                    authorizerData: session.user ? { callerId: session.user.id } : null,
+                }],
+                authorizers: () => [
                     omegaMembershipGroupAuth.updateUserLevel,
                     omegaMembershipGroupAuth.updateUserOrder,
                 ],
@@ -182,7 +185,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'api-keys',
                 name: 'API-nøkler',
                 href: appHref('/admin/api-keys'),
-                authorizers: () => [apiKeyAuth.readMany],
+                needsCapabilities: () => [{ capability: apiKeyCapabilities.readMany }],
             },
         ],
     },
@@ -291,7 +294,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'ledger-review',
                 name: 'Trenger oppfølging',
                 href: appHref('/admin/ledger-review'),
-                authorizers: () => [manualReviewAuth.readOpen],
+                needsCapabilities: () => [{ capability: manualReviewCapabilities.readOpen }],
             },
         ],
     },
