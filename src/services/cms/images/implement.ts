@@ -62,12 +62,13 @@ type ImplementedSpecialCmsImages<ReadMark, UpdateMark, UpdateRule extends Linked
 }
 
 /** The rule of an owner's update, made with `cmsImageAuth.updateRule`, which needs the linked image's collection. */
-type LinkedImageRule = RequireBuilder<LinkedImageRuleData, never, UserGuaranteeOption, UserGuaranteeOption>
+export type LinkedImageRule = RequireBuilder<LinkedImageRuleData, never, UserGuaranteeOption, UserGuaranteeOption>
 
 /**
  * A rule that needs less data would also be taken as a `LinkedImageRule`, and would let any image
  * be linked, so the update's rule must still ask for the collection.
  */
-type AsksForLinkedImage<UpdateRule extends LinkedImageRule> = 'linkedImageCollection' extends UpdateRule['missingData']
-    ? unknown
-    : { readonly 'the update rule asks for linkedImageCollection, as cmsImageAuth.updateRule does': never }
+export type AsksForLinkedImage<UpdateRule extends LinkedImageRule> =
+    'linkedImageCollection' extends UpdateRule['missingData']
+        ? unknown
+        : { readonly 'the update rule asks for linkedImageCollection, as cmsImageAuth.updateRule does': never }

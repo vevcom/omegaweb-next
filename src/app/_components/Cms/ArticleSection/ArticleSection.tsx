@@ -4,6 +4,7 @@ import { sectionBackgrounds } from './sectionBackgrounds'
 import CmsLink from '@/cms/CmsLink/CmsLink'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import CmsParagraph from '@/cms/CmsParagraph/CmsParagraph'
+import { ParagraphEditor } from '@/cms/CmsParagraph/DeclaredParagraphEditor'
 import { configureAction } from '@/services/configureAction'
 import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
 import type {
@@ -19,7 +20,11 @@ import type { Capabilities } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     articleSection: ExpandedArticleSection
-    actions: {
+    /**
+     * The owner's actions, for an owner not in the contract form. Left out, the submitters an owner's
+     * article editor places around the section save.
+     */
+    actions?: {
         updateCmsParagraph: UpdateCmsParagraphAction,
         updateCmsImage: UpdateCmsImageAction,
         updateCmsLink: UpdateCmsLinkAction,
@@ -31,7 +36,7 @@ type PropTypes = {
     imageFit?: 'cover' | 'contain'
 }
 
-export type ArticleSectionActions = PropTypes['actions']
+export type ArticleSectionActions = NonNullable<PropTypes['actions']>
 
 const removerClassName = 'absolute -top-[10px] -right-[10px] z-2'
 
@@ -51,6 +56,10 @@ export default function ArticleSection({
 }: PropTypes) {
     const { cmsParagraph, cmsImage, cmsLink } = articleSection
     const clientCapabilities = capabilitiesToJsObject(capabilities)
+    const removePartAction = actions && configureAction(
+        actions.removePartFromArticleSection,
+        { params: { articleSectionName: articleSection.name } }
+    )
 
     const cmsImageContent = (
         // cmsImageWithControls fills this box via absolute positioning (see its classes),
@@ -75,19 +84,15 @@ export default function ArticleSection({
                     <CmsImage
                         width={articleSection.imageSize}
                         cmsImage={cmsImage}
-                        updateCmsImageAction={actions.updateCmsImage}
+                        updateCmsImageAction={actions?.updateCmsImage}
                         capabilities={capabilities}
                     />
                 </span>
                 <div className={removerClassName}>
                     <RemovePart
                         part="cmsImage"
-                        removePartFromArticleSectionAction={
-                            configureAction(
-                                actions.removePartFromArticleSection,
-                                { params: { articleSectionName: articleSection.name } }
-                            )
-                        }
+                        articleSectionName={articleSection.name}
+                        removePartFromArticleSectionAction={removePartAction}
                         capabilities={clientCapabilities}
                     />
                 </div>
@@ -105,11 +110,13 @@ export default function ArticleSection({
             <SectionToolbar
                 articleSection={articleSection}
                 has={{ cmsParagraph: Boolean(cmsParagraph), cmsImage: Boolean(cmsImage), cmsLink: Boolean(cmsLink) }}
-                updateArticleSectionAction={actions.updateArticleSection}
-                addPartToArticleSectionAction={configureAction(
-                    actions.addPartToArticleSection,
-                    { params: { articleSectionName: articleSection.name } }
-                )}
+                actions={actions && {
+                    updateArticleSection: actions.updateArticleSection,
+                    addPartToArticleSection: configureAction(
+                        actions.addPartToArticleSection,
+                        { params: { articleSectionName: articleSection.name } }
+                    ),
+                }}
                 capabilities={clientCapabilities}
             />
             <span
@@ -138,21 +145,22 @@ export default function ArticleSection({
                             <div className={removerClassName}>
                                 <RemovePart
                                     part="cmsParagraph"
-                                    removePartFromArticleSectionAction={
-                                        configureAction(
-                                            actions.removePartFromArticleSection,
-                                            { params: { articleSectionName: articleSection.name } }
-                                        )
-                                    }
+                                    articleSectionName={articleSection.name}
+                                    removePartFromArticleSectionAction={removePartAction}
                                     capabilities={clientCapabilities}
                                 />
                             </div>
-                            <CmsParagraph
+                            {actions ? <CmsParagraph
                                 cmsParagraph={cmsParagraph}
                                 className="z-1"
                                 updateCmsParagraphAction={actions.updateCmsParagraph}
                                 capabilities={capabilities}
-                            />
+                            /> : <CmsParagraph
+                                cmsParagraph={cmsParagraph}
+                                className="z-1"
+                                editor={<ParagraphEditor cmsParagraph={cmsParagraph} />}
+                                capabilities={capabilities}
+                            />}
                         </span>
                     }
                     {
@@ -161,12 +169,8 @@ export default function ArticleSection({
                             <div className={removerClassName}>
                                 <RemovePart
                                     part="cmsLink"
-                                    removePartFromArticleSectionAction={
-                                        configureAction(
-                                            actions.removePartFromArticleSection,
-                                            { params: { articleSectionName: articleSection.name } }
-                                        )
-                                    }
+                                    articleSectionName={articleSection.name}
+                                    removePartFromArticleSectionAction={removePartAction}
                                     capabilities={clientCapabilities}
                                 />
                             </div>
@@ -174,7 +178,7 @@ export default function ArticleSection({
                                 className="z-1"
                                 capabilities={capabilities}
                                 cmsLink={cmsLink}
-                                updateCmsLinkAction={actions.updateCmsLink}
+                                updateCmsLinkAction={actions?.updateCmsLink}
                             />
                         </div>
                     }

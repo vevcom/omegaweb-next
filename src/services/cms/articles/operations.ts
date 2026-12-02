@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { articleRelationsIncluder, maxSections } from './constants'
 import { articleSchemas } from './schemas'
+import { articleContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { articleSectionParts } from '@/cms/articleSections/constants'
 import { createArticleSectionPart } from '@/cms/articleSections/createPart'
@@ -103,10 +104,8 @@ export const articleOperations = {
     /**
      * Update the article metadata like name
      */
-    update: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.update,
-        dataSchema: () => articleSchemas.data.update,
-        operation: () => async ({ prisma, params, data }) =>
+    update: defineSubOperation(articleContract.update, {
+        operation: ({ prisma, params, data }) =>
             prisma.article.update({
                 where: { id: params.articleId },
                 data,
@@ -114,12 +113,10 @@ export const articleOperations = {
             })
     }),
     /** Adds a section where asked, or last, with the parts asked for created empty in the same write. */
-    addSection: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.addSection,
-        dataSchema: () => articleSchemas.data.addSection,
+    addSection: defineSubOperation(articleContract.addSection, {
         transaction: 'RUNS_IN',
         // The section and its parts are written together; each part is made by its own service.
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const article = await prisma.article.findUnique({
                 where: { id: params.articleId },
                 select: { id: true },
@@ -168,11 +165,9 @@ export const articleOperations = {
             })
         },
     }),
-    reorderSections: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.reorderSections,
+    reorderSections: defineSubOperation(articleContract.reorderSections, {
         transaction: 'RUNS_IN',
-        dataSchema: () => articleSchemas.data.reorderSections,
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             await setSectionOrder(prisma, params.articleId, data.sectionIds)
         },
     }),

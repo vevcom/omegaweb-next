@@ -1,8 +1,5 @@
 import '@ow-server-only'
-import { newStudentAuth } from './auth'
+import { newStudentContract } from './contract'
 import { implementSpecialArticle } from '@/cms/articles/implement'
 
-export const newStudentOperations = implementSpecialArticle({
-    special: 'NEW_STUDENT_PAGE',
-    authorizers: newStudentAuth,
-})
+export const newStudentOperations = implementSpecialArticle(newStudentContract, { special: 'NEW_STUDENT_PAGE' })
