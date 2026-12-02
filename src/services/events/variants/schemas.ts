@@ -132,6 +132,6 @@ function anyDate(label: string) {
     return z.custom<Date>(value => value instanceof Date, { message: `${label} er ugyldig` }).nullish()
 }
 
-function isNoInstant(date: Date | null | undefined) {
+export function isNoInstant(date: Date | null | undefined) {
     return date === null || (date !== undefined && Number.isNaN(date.getTime()))
 }

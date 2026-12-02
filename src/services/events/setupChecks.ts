@@ -1,4 +1,5 @@
 import { hasNoAdministrators } from './auth'
+import { isNoInstant } from './variants/schemas'
 import { defineSoftCheck } from '@/services/softCheck'
 import type { EventCanView } from '@/prisma-generated-pn-types'
 import type { VisibilityRequirement } from '@/services/visibility/types'
@@ -19,7 +20,7 @@ export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
 }, (setup, flag) => {
     const variants = setup.variants ?? []
     const { eventStart, eventEnd } = setup
-    if (!eventStart || !eventEnd || hasNoTime({ eventStart, eventEnd }) || eventStart > eventEnd) {
+    if (!isInstant(eventStart) || !isInstant(eventEnd) || hasNoTime({ eventStart, eventEnd }) || eventStart > eventEnd) {
         flag('missing', ['eventEnd'], 'Sett når arrangementet starter og slutter.')
     }
     if (!setup.location?.trim()) flag('missing', ['location'], 'Sett hvor arrangementet er.')
@@ -35,8 +36,8 @@ export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
 
     variants.forEach((variant, index) => {
         const name = variants.length > 1 ? `${variant.name}: ` : ''
-        if (!variant.registrationStart || !variant.registrationEnd) {
-            const unset = variant.registrationStart ? 'registrationEnd' : 'registrationStart'
+        if (!isInstant(variant.registrationStart) || !isInstant(variant.registrationEnd)) {
+            const unset = isInstant(variant.registrationStart) ? 'registrationEnd' : 'registrationStart'
             flag('missing', ['variants', index, unset], `${name}Påmeldingsperioden må settes.`)
         } else if (variant.registrationStart >= variant.registrationEnd) {
             flag('missing', ['variants', index, 'registrationEnd'], `${name}Påmeldingen slutter før den starter.`)
@@ -49,8 +50,8 @@ export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
         }
         if (!variant.takesPayment) return
         if (!variant.price) flag('missing', ['variants', index, 'price'], `${name}Prisen mangler.`)
-        if (!variant.paymentStart || !variant.paymentEnd) {
-            const unset = variant.paymentStart ? 'paymentEnd' : 'paymentStart'
+        if (!isInstant(variant.paymentStart) || !isInstant(variant.paymentEnd)) {
+            const unset = isInstant(variant.paymentStart) ? 'paymentEnd' : 'paymentStart'
             flag('missing', ['variants', index, unset], `${name}Betalingsperioden må settes.`)
         } else if (variant.paymentStart >= variant.paymentEnd) {
             flag('missing', ['variants', index, 'paymentEnd'], `${name}Betalingen slutter før den starter.`)
@@ -92,4 +93,9 @@ type VariantSetupChecked = {
     paymentStart?: Date | null,
     paymentEnd?: Date | null,
     quotas: { places?: number | null }[],
+}
+
+/** Whether a date is set, which an emptied date field's is not, since it writes a date that is no instant. */
+function isInstant(date: Date | null | undefined): date is Date {
+    return date !== undefined && !isNoInstant(date)
 }
