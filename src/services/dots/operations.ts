@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { dotAuth } from './auth'
+import { dotContract } from './contract'
 import { dotSchemas } from './schemas'
 import { dotsIncluder } from './constants'
 import { expandDots } from './expandDots'
@@ -57,16 +58,17 @@ export const dotOperations = {
         createManyInternal,
         numberOfActiveDotsForUser,
     },
-    create: createInternal.implement({
-        authorizer: ({ params }) => dotAuth.create.data({ userId: params.accuserId }),
-        ownershipCheck: () => true,
-        operationImplementationFields: { reasonContext: null },
+    create: defineOperation(dotContract.create, {
+        authorizerData: ({ params }) => ({ userId: params.accuserId }),
+        operation: ({ prisma, params, data }) => createInternal.internalCall({
+            prisma,
+            params,
+            data,
+            operationImplementationFields: { reasonContext: null },
+        }),
     }),
 
-    update: defineOperation({
-        paramsSchema: dotSchemas.params.update,
-        dataSchema: dotSchemas.data.update,
-        authorizer: () => dotAuth.update,
+    update: defineOperation(dotContract.update, {
         operation: async ({ prisma, params, data }) => prisma.dot.update({
             where: {
                 id: params.id,
@@ -75,9 +77,7 @@ export const dotOperations = {
         }),
     }),
 
-    destroy: defineOperation({
-        paramsSchema: dotSchemas.params.destroy,
-        authorizer: () => dotAuth.destroy,
+    destroy: defineOperation(dotContract.destroy, {
         operation: async ({ prisma, params }) => prisma.dot.delete({
             where: {
                 id: params.id,

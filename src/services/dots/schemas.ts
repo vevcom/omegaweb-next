@@ -1,13 +1,30 @@
 import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+const valueNotPositive = 'Verdi må være et positivt heltall'
+
+export const dotDataFieldSchemas = z.object({
+    value: z.number({ required_error: valueNotPositive })
+        .int()
+        .min(1, valueNotPositive)
+        .max(100, 'Verdi kan ikke være større enn 100')
+        .nullable()
+        .refine((value): value is number => value !== null, valueNotPositive),
+    reason: z.string().max(200, 'Begrunnelse kan ha maks 200 tegn').trim(),
+    userId: z.number().int(),
+})
+
+export const dotParamsFieldSchemas = z.object({
+    id: z.number(),
+    accuserId: z.number(),
+})
+
+const dataFieldSchemas = dotDataFieldSchemas.extend({
     value: z.coerce.number().int().min(
-        1, 'Verdi må være et positivt heltall'
+        1, valueNotPositive
     ).max(
         100, 'Verdi kan ikke være større enn 100'
     ),
-    reason: z.string().max(200, 'Begrunnelse kan ha maks 200 tegn').trim(),
     userId: z.coerce.number().int(),
     userIds: Zpn.numberListCheckboxFriendly({ label: 'Brukere' }).refine(
         userIds => userIds.length > 0, 'Velg minst én bruker'
@@ -15,14 +32,9 @@ const dataFieldSchemas = z.object({
 })
 
 const paramsFieldSchemas = z.object({
-    id: z.coerce.number(),
     userId: z.coerce.number(),
     accuserId: z.coerce.number(),
     onlyActive: z.boolean().default(false),
-})
-
-const dotId = paramsFieldSchemas.pick({
-    id: true,
 })
 
 const accuser = paramsFieldSchemas.pick({
@@ -41,10 +53,6 @@ export const dotSchemas = {
             reason: true,
             userIds: true,
         }),
-        update: dataFieldSchemas.pick({
-            value: true,
-            reason: true,
-        }).partial(),
     },
     params: {
         createInternal: accuser,
@@ -52,8 +60,6 @@ export const dotSchemas = {
         numberOfActiveDotsForUser: paramsFieldSchemas.pick({
             userId: true,
         }),
-        update: dotId,
-        destroy: dotId,
         readForUser: paramsFieldSchemas.pick({
             userId: true,
             onlyActive: true,

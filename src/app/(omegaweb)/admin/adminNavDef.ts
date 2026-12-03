@@ -6,7 +6,7 @@ import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
-import { dotAuth } from '@/services/dots/auth'
+import { dotCapabilities } from '@/capabilities/dots/capabilities'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
 import { licenseCapabilities } from '@/capabilities/licenses/capabilities'
@@ -239,9 +239,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'dots',
                 name: 'Prikker',
                 href: appHref('/admin/dots'),
-                authorizers: () => [
-                    dotAuth.update,
-                    dotAuth.destroy,
+                needsCapabilities: () => [
+                    { capability: dotCapabilities.update },
+                    { capability: dotCapabilities.destroy },
                 ],
             },
             {
