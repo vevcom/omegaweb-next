@@ -6,6 +6,7 @@ import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { revueAdmin } from '@/services/revue/auth'
 import { defineContract } from '@/services/serviceContract'
+import { z } from 'zod'
 
 const updateArticleSectionImage = cmsImageAuth.updateRule(revueGroupAuth.updateArticleSection)
 
@@ -15,8 +16,11 @@ const inRevue = revueGroupParamsFieldSchemas.pick({ year: true, name: true })
 
 export const revueGroupContract = defineContract('revueGroups', {
     create: {
-        params: revueGroupSchemas.params.create,
-        data: revueGroupSchemas.data.create,
+        params: revueId.partial(),
+        data: z.discriminatedUnion('type', [
+            revueGroupDataFieldSchemas.pick({ name: true }).extend({ type: z.literal('REVUE_SUB_GROUP') }),
+            revueGroupDataFieldSchemas.pick({ name: true, committeeId: true }).extend({ type: z.literal('COMMITTEE') }),
+        ]),
         authorizer: revueAdmin,
     },
     addToRevue: {

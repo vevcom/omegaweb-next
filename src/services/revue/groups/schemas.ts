@@ -2,14 +2,16 @@ import { z } from 'zod'
 
 const emptiedOrder = 'Omega har ingen orden 0'
 
+const order = z.number({ required_error: emptiedOrder }).int().nullable()
+    .refine((value): value is number => value !== null, emptiedOrder)
+
 export const revueGroupDataFieldSchemas = z.object({
     name: z.string().trim().min(2, 'Navnet må ha minst 2 tegn').max(30, 'Navnet kan ha maks 30 tegn'),
-    committeeId: z.coerce.number().int(),
-    order: z.number({ required_error: emptiedOrder }).int().nullable()
-        .refine((order): order is number => order !== null, emptiedOrder),
+    committeeId: z.number().int(),
+    order,
     revueGroupId: z.number().int(),
     /** Groups to put in a revue, each at its order. */
-    groupsAtOrders: z.array(z.object({ revueGroupId: z.number(), order: z.number().int() })),
+    groupsAtOrders: z.array(z.object({ revueGroupId: z.number(), order })),
 })
 
 export const revueGroupParamsFieldSchemas = z.object({
@@ -22,14 +24,7 @@ export const revueGroupParamsFieldSchemas = z.object({
 })
 
 export const revueGroupSchemas = {
-    data: {
-        create: z.discriminatedUnion('type', [
-            revueGroupDataFieldSchemas.pick({ name: true }).extend({ type: z.literal('REVUE_SUB_GROUP') }),
-            revueGroupDataFieldSchemas.pick({ name: true, committeeId: true }).extend({ type: z.literal('COMMITTEE') }),
-        ]),
-    },
     params: {
-        create: revueGroupParamsFieldSchemas.pick({ revueId: true }).partial(),
         articleSection: revueGroupParamsFieldSchemas.pick({ revueGroupId: true }),
     },
 }

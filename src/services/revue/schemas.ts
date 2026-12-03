@@ -1,4 +1,3 @@
-import { revueGroupDataFieldSchemas } from './groups/schemas'
 import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
@@ -23,29 +22,8 @@ export const revueParamsFieldSchemas = z.object({
     year: z.number(),
 })
 
-const dataFieldSchemas = revueDataFieldSchemas.extend({
-    year: z.coerce.number().int('Året må være et heltall').min(1900, yearTooEarly).max(2100, 'Året er for sent'),
-    groups: Zpn.json({ label: 'Grupper', schema: revueGroupDataFieldSchemas.shape.groupsAtOrders }),
-})
-
-const revueFields = {
-    year: true,
-    name: true,
-    themeBackground: true,
-    themePrimary: true,
-    themeSecondary: true,
-    themeAccent: true,
-} as const
-
-const revueId = revueParamsFieldSchemas.pick({ revueId: true })
-
 export const revueSchemas = {
-    data: {
-        create: dataFieldSchemas.pick(revueFields).extend({
-            groups: dataFieldSchemas.shape.groups.optional(),
-        }),
-    },
     params: {
-        article: revueId,
+        article: revueParamsFieldSchemas.pick({ revueId: true }),
     },
 }

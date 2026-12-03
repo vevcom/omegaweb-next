@@ -25,7 +25,7 @@ const { page, generateMetadata } = serverPage({
                 <h1 className="m-0">Revyer</h1>
                 <CreateRevueAllowed>
                     <AddHeaderItemPopUp popUpKey={createPopUpKey}>
-                        <CreateRevueForm closePopUpOnSuccess={createPopUpKey} groups={groupsForNewRevue} />
+                        <CreateRevueForm closePopUpOnSuccess={createPopUpKey} on="admin" groups={groupsForNewRevue} />
                     </AddHeaderItemPopUp>
                 </CreateRevueAllowed>
             </div>
