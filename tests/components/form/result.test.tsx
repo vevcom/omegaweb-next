@@ -11,6 +11,7 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
+jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loadingFixtures = import('./resultFixtures')
 let fixtures: Awaited<typeof loadingFixtures>
 

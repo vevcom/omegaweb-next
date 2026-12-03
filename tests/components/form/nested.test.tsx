@@ -19,6 +19,7 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
+jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 jest.mock('../../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
 }))
