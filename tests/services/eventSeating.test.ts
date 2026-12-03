@@ -153,6 +153,16 @@ test('opening the wishes and publishing leave the version of the setup form alon
     expect(await updatedAt()).toEqual(before)
 })
 
+test('opening the wishes and publishing are only for those administrating the event', async () => {
+    const { params, sessionOf } = await setUp('seat-open-admin')
+
+    await expect(eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, session: sessionOf(0) }))
+        .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    await expect(eventSeatingOperations.setPublished({ params, data: { published: true }, session: sessionOf(0) }))
+        .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    expect(await prisma.eventSeating.findUnique({ where: { eventId: params.id } })).toBeNull()
+})
+
 describe('the plan', () => {
     test('is hidden from guests until it is published', async () => {
         const { params, first, second, third, guestOf } = await setUp('seat-plan')

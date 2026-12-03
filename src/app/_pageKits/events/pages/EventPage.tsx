@@ -394,7 +394,12 @@ export function eventPage(config: EventPagesConfig) {
                                 </EventSection>
                             )}
                             {data.ownSeating && session.user && <EventSection title="Bordplassering">
-                                <EventSeatingWishes eventId={event.id} userId={session.user.id} seating={data.ownSeating} />
+                                <EventSeatingWishes
+                                    eventId={event.id}
+                                    userId={session.user.id}
+                                    access={access}
+                                    seating={data.ownSeating}
+                                />
                             </EventSection>}
 
                             {session.user && (

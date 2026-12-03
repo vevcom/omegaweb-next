@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { eventSeatingAuth } from './auth'
+import { eventSeatingContract } from './contract'
 import { eventSeatingSchemas } from './schemas'
 import { placesOf } from './plan'
 import { readEventAccess } from '@/services/events/access'
@@ -12,11 +12,8 @@ import type { OwnSeating, SeatingBoard } from './types'
 import type { SeatingPlan } from './plan'
 
 export const eventSeatingOperations = {
-    readBoard: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.readBoard,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.readBoard.data(await readEventAccess(prisma, params.id))
-        ),
+    readBoard: defineOperation(eventSeatingContract.readBoard, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params }): Promise<SeatingBoard> => {
             const seating = await readSeating(prisma, params.id)
             const tables = await readTables(prisma, params.id)
@@ -41,14 +38,11 @@ export const eventSeatingOperations = {
         },
     }),
 
-    readOwn: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.readOwn,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.readOwn.data({
-                ...await readEventAccess(prisma, params.id),
-                userId: params.userId,
-            })
-        ),
+    readOwn: defineOperation(eventSeatingContract.readOwn, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.id),
+            userId: params.userId,
+        }),
         operation: async ({ prisma, params }): Promise<OwnSeating | null> => {
             const { wishesEnd, publishedAt } = await readSeating(prisma, params.id)
             if (!wishesEnd && !publishedAt) return null
@@ -74,15 +68,11 @@ export const eventSeatingOperations = {
         },
     }),
 
-    updateWishes: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.updateWishes,
-        dataSchema: eventSeatingSchemas.data.updateWishes,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.updateWishes.data({
-                ...await readEventAccess(prisma, params.id),
-                userId: params.userId,
-            })
-        ),
+    updateWishes: defineOperation(eventSeatingContract.updateWishes, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.id),
+            userId: params.userId,
+        }),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const { wishesEnd } = await readSeating(prisma, params.id)
@@ -113,12 +103,8 @@ export const eventSeatingOperations = {
         },
     }),
 
-    openWishes: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.openWishes,
-        dataSchema: eventSeatingSchemas.data.openWishes,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.openWishes.data(await readEventAccess(prisma, params.id))
-        ),
+    openWishes: defineOperation(eventSeatingContract.openWishes, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             if (data.wishesEnd < new Date()) throw new ServiceError('BAD PARAMETERS', 'Fristen må være frem i tid')
 
@@ -140,12 +126,8 @@ export const eventSeatingOperations = {
         },
     }),
 
-    savePlan: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.savePlan,
-        dataSchema: eventSeatingSchemas.data.savePlan,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.savePlan.data(await readEventAccess(prisma, params.id))
-        ),
+    savePlan: defineOperation(eventSeatingContract.savePlan, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             await prisma.$transaction(async tx => {
@@ -195,12 +177,8 @@ export const eventSeatingOperations = {
         },
     }),
 
-    setPublished: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.setPublished,
-        dataSchema: eventSeatingSchemas.data.setPublished,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.setPublished.data(await readEventAccess(prisma, params.id))
-        ),
+    setPublished: defineOperation(eventSeatingContract.setPublished, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             const publishedAt = data.published ? new Date() : null
             await prisma.eventSeating.upsert({
