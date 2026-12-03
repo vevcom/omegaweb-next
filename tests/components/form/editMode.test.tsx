@@ -19,10 +19,13 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loadingFixtures = import('./subSubmitterFixtures')
+const loadingDeclaredForm = import('../../../src/app/_components/Form/Declared/Form')
 let fixtures: Awaited<typeof loadingFixtures>
+let declaredForm: Awaited<typeof loadingDeclaredForm>
 
 beforeAll(async () => {
     fixtures = await loadingFixtures
+    declaredForm = await loadingDeclaredForm
 })
 
 describe('a submitter mounted with editMode', () => {
@@ -114,6 +117,13 @@ describe('a submitter\'s Allowed', () => {
                     <NoteAllowed fallback={<i>Nei</i>}>Knappen</NoteAllowed>
                 </OwnerNoteSubmitter>
             ),
+            'owner\'s submitter, with no submitter around it': allowed => (
+                <OwnerNoteSubmitter.Allowed
+                    implementationParams={{ ownerId: 1 }}
+                    authorizerData={{ allowed }}
+                    fallback={<i>Nei</i>}
+                >Knappen</OwnerNoteSubmitter.Allowed>
+            ),
         }
 
         for (const [what, form] of Object.entries(forms)) {
@@ -139,6 +149,26 @@ describe('a submitter\'s Allowed', () => {
         </>)
         expect(registered.size).toBe(0)
     })
+})
+
+describe('Form.anyAllowed', () => {
+    test('shows its content to those any of its gates lets in, and its fallback to those none does', () => {
+        const { Form } = declaredForm
+        const Either = Form.anyAllowed(gateFor('regular'), gateFor('admin'))
+        const rendered = (who: string) => renderToStaticMarkup(
+            <Either who={who} fallback={<i>Nei</i>}>Knappen</Either>
+        )
+
+        expect(rendered('regular')).toBe('Knappen')
+        expect(rendered('admin')).toBe('Knappen')
+        expect(rendered('visitor')).toBe('<i>Nei</i>')
+    })
+
+    function gateFor(letIn: string) {
+        return function Gate({ who, fallback, children }: { who: string, fallback?: ReactNode, children: ReactNode }) {
+            return who === letIn ? children : fallback
+        }
+    }
 })
 
 describe('a submitter\'s fallback', () => {
