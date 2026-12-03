@@ -4,3 +4,6 @@ import { makeAction } from '@/services/serverAction'
 
 export const saveEventSetupAction = makeAction(eventOperations.saveSetup)
 export const setEventPublishedAction = makeAction(eventOperations.setPublished)
+export const updateEventNameAction = makeAction(eventOperations.updateName)
+export const updateEventCmsCoverImageAction = makeAction(eventOperations.updateCmsCoverImage)
+export const updateEventParagraphContentAction = makeAction(eventOperations.updateParagraphContent)

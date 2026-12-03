@@ -3,6 +3,9 @@ import { eventParamsFieldSchemas, eventSetupDataFieldSchemas, eventSetupFields }
 import { eventSetupChecks } from './setupChecks'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Require } from '@/auth/authorizer/Require'
+import { cmsImageAuth } from '@/services/cms/images/auth'
+import { cmsImageContract } from '@/services/cms/images/contract'
+import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { visibilityContract } from '@/services/visibility/contract'
 import { categorySearchContract } from '@/services/search/contract'
@@ -24,6 +27,19 @@ export const eventContract = defineContract('events', {
         authorizer: eventAdminLevel,
         softCheck: eventSetupChecks,
     },
+    updateName: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        data: eventSetupDataFieldSchemas.pick({ name: true }),
+        authorizer: eventAdminLevel,
+    },
+    updateCmsCoverImage: cmsImageContract.update.implement({
+        implementationParams: eventParamsFieldSchemas.pick({ eventId: true }),
+        authorizer: cmsImageAuth.updateRule(eventAdminLevel),
+    }),
+    updateParagraphContent: cmsParagraphContract.updateContent.implement({
+        implementationParams: eventParamsFieldSchemas.pick({ eventId: true }),
+        authorizer: eventAdminLevel,
+    }),
     eventNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
     adminVisibility: visibilityContract.readMatrix.implement({
         implementationParams: eventParamsFieldSchemas.pick({ id: true }),

@@ -19,19 +19,15 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
+import { EventCoverImageSubmitter, EventParagraphSubmitter } from '@/components/Event/eventCmsSubmitters'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
-import {
-    updateEventCmsCoverImageAction,
-    updateEventParagraphContentAction
-} from '@/services/events/actions'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
-import { configureAction } from '@/services/configureAction'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { eventAuth } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/setupChecks'
@@ -185,8 +181,6 @@ export function eventPage(config: EventPagesConfig) {
             }
         },
         capabilities: (data, session) => ({
-            editCmsCoverImage: eventAuth.updateCmsCoverImage.data(data.access),
-            editCmsParagraph: eventAuth.updateParagraphContent.data(data.access),
             destroy: eventAuth.destroy.data(data.access),
             update: eventAuth.update.data(data.access),
             setPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
@@ -237,28 +231,19 @@ export function eventPage(config: EventPagesConfig) {
                         max-mobile:h-auto max-mobile:aspect-video
                         bg-base-100 rounded-round overflow-hidden
                     `}>
-                        <CmsImage
-                            allowed={{ edit: allowed.editCmsCoverImage }}
-                            cmsImage={event.coverImage}
-                            width={900}
-                            sizes="100vw"
-                            updateCmsImageAction={
-                                configureAction(
-                                    updateEventCmsCoverImageAction,
-                                    { implementationParams: { eventId: event.id } }
-                                )}
-                        />
+                        <EventCoverImageSubmitter
+                            implementationParams={{ eventId: event.id }}
+                            authorizerData={{ ...access, linkedImageCollection: null }}
+                        >
+                            <CmsImage cmsImage={event.coverImage} width={900} sizes="100vw" />
+                        </EventCoverImageSubmitter>
                         <div className={`
                             ${styles.overlay}
                             absolute inset-[auto_0_0_0] flex flex-wrap items-baseline gap-x-[1em] gap-y-0 pt-8 px-6 pb-4
                             bg-[linear-gradient(to_bottom,transparent,rgb(0_0_0/60%))] rounded-b-round
                             [&_h1]:text-xxl [&_h1]:wrap-anywhere [&_h1]:text-white
                         `}>
-                            <ShowAndEditName
-                                event={event}
-                                config={config}
-                                allowed={{ update: allowed.update.toJsObject() }}
-                            />
+                            <ShowAndEditName event={event} config={config} access={access} />
                             <ul className="
                                 list-none flex flex-wrap gap-x-[1em] gap-y-0
                                 [&_a]:no-underline
@@ -421,16 +406,9 @@ export function eventPage(config: EventPagesConfig) {
                             )}
                         </aside>
                         <main className="min-w-0 p-4 bg-base-100 rounded-round">
-                            <CmsParagraph
-                                allowed={{ edit: allowed.editCmsParagraph }}
-                                cmsParagraph={event.paragraph}
-                                updateCmsParagraphAction={
-                                    configureAction(
-                                        updateEventParagraphContentAction,
-                                        { implementationParams: { eventId: event.id } }
-                                    )
-                                }
-                            />
+                            <EventParagraphSubmitter implementationParams={{ eventId: event.id }} authorizerData={access}>
+                                <CmsParagraph cmsParagraph={event.paragraph} />
+                            </EventParagraphSubmitter>
                             {event.locationMap && <section aria-label="Kart til arrangementet">
                                 <h2>Her finner du oss</h2>
                                 <EventLocationMap locationMap={event.locationMap} />
