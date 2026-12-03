@@ -5,6 +5,9 @@ import { makeAction } from '@/services/serverAction'
 export const createRevueGroupAction = makeAction(revueGroupOperations.create)
 export const updateRevueGroupAction = makeAction(revueGroupOperations.update)
 export const destroyRevueGroupAction = makeAction(revueGroupOperations.destroy)
+export const addRevueGroupToRevueAction = makeAction(revueGroupOperations.addToRevue)
+export const removeRevueGroupFromRevueAction = makeAction(revueGroupOperations.removeFromRevue)
+export const readRevueGroupMembersAtOrderAction = makeAction(revueGroupOperations.readMembersAtOrder)
 
 export const updateRevueGroupArticleSectionAction = makeAction(revueGroupOperations.articleSection.update)
 export const addPartToRevueGroupArticleSectionAction = makeAction(revueGroupOperations.articleSection.addPart)

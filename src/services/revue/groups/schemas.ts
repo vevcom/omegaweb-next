@@ -24,18 +24,9 @@ export const revueGroupSchemas = {
             revueGroupDataFieldSchemas.pick({ name: true }).extend({ type: z.literal('REVUE_SUB_GROUP') }),
             revueGroupDataFieldSchemas.pick({ name: true, committeeId: true }).extend({ type: z.literal('COMMITTEE') }),
         ]),
-        addToRevue: revueGroupDataFieldSchemas.pick({ revueGroupId: true, order: true }),
     },
     params: {
         create: revueGroupParamsFieldSchemas.pick({ revueId: true }).partial(),
-        addToRevue: revueGroupParamsFieldSchemas.pick({ revueId: true }),
-        removeFromRevue: revueGroupParamsFieldSchemas.pick({ revueId: true, revueGroupId: true }),
-        read: revueGroupParamsFieldSchemas.pick({ name: true }),
-        readManyInRevue: revueGroupParamsFieldSchemas.pick({ revueId: true }),
-        readInRevue: revueGroupParamsFieldSchemas.pick({ year: true, name: true }),
         articleSection: revueGroupParamsFieldSchemas.pick({ revueGroupId: true }),
-        readManyOfUser: revueGroupParamsFieldSchemas.pick({ userId: true }),
-        readMemberProfilesInRevue: revueGroupParamsFieldSchemas.pick({ year: true, name: true }),
-        readMembersAtOrder: revueGroupParamsFieldSchemas.pick({ revueGroupId: true, order: true }),
     },
 }

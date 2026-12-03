@@ -1,8 +1,6 @@
 import '@ow-server-only'
-import { revueAuth } from './auth'
 import { revueContract } from './contract'
 import { revueCardIncluder, revueExpandedIncluder } from './constants'
-import { revueSchemas } from './schemas'
 import { revueGroupOperations } from './groups/operations'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
@@ -43,17 +41,14 @@ export const revueOperations = {
     }),
 
     /** The newest revue comes first, which is the most current one. */
-    readMany: defineOperation({
-        authorizer: () => revueAuth.readMany,
+    readMany: defineOperation(revueContract.readMany, {
         operation: ({ prisma }) => prisma.revue.findMany({
             include: revueCardIncluder,
             orderBy: { year: 'desc' },
         }),
     }),
 
-    read: defineOperation({
-        paramsSchema: revueSchemas.params.read,
-        authorizer: () => revueAuth.read,
+    read: defineOperation(revueContract.read, {
         operation: ({ prisma, params }) => prisma.revue.findUniqueOrThrow({
             where: { year: params.year },
             include: revueExpandedIncluder,

@@ -5,8 +5,8 @@ import { SelectNumber } from '@/components/UI/Select'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { configureAction } from '@/services/configureAction'
 import { groupTypesConfig } from '@/services/groups/constants'
-import { addRevueGroupToRevueAction, removeRevueGroupFromRevueAction } from '@/services/revue/groups/actions'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
+import { addRevueGroupToRevueAction, removeRevueGroupFromRevueAction } from '@/capabilities/revue/groups/actions'
+import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { useState } from 'react'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'
 
@@ -21,8 +21,8 @@ type PropTypes = {
 
 /** The groups of a revue with the orders whose members are the revue's, to put in and take out. */
 export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groupsNotInRevue }: PropTypes) {
-    const canAdd = useAuthorizer({ authorizer: revueGroupAuth.addToRevue }).authorized
-    const canRemove = useAuthorizer({ authorizer: revueGroupAuth.removeFromRevue }).authorized
+    const canAdd = useAuthorizer({ capability: revueGroupCapabilities.addToRevue }).authorized
+    const canRemove = useAuthorizer({ capability: revueGroupCapabilities.removeFromRevue }).authorized
     const [pickedId, setPickedId] = useState(groupsNotInRevue[0]?.id)
     const picked = groupsNotInRevue.find(group => group.id === pickedId) ?? groupsNotInRevue[0]
 

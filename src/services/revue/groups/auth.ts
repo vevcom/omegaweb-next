@@ -1,5 +1,5 @@
 import { Require } from '@/auth/authorizer/Require'
-import { groupNotPensioned, requireReadMembershipsOfUser } from '@/services/groups/auth'
+import { groupNotPensioned } from '@/services/groups/auth'
 
 const revueAdmin = Require.permission('REVUE_ADMIN')
 
@@ -7,15 +7,5 @@ const revueAdmin = Require.permission('REVUE_ADMIN')
 export const revueAdminUnlessPensioned = Require.allOf(revueAdmin, groupNotPensioned)
 
 export const revueGroupAuth = {
-    addToRevue: revueAdmin,
-    removeFromRevue: revueAdmin,
-    readMany: revueAdmin,
-    read: revueAdmin,
-    readManyForNewRevue: revueAdmin,
-    readManyInRevue: Require.nothing(),
-    readInRevue: Require.nothing(),
-    readMembersAtOrder: revueAdmin,
     updateArticleSection: revueAdmin.or().groupAdmin(),
-    readManyOfUser: requireReadMembershipsOfUser('USERS_USE'),
-    readMemberProfilesInRevue: Require.permission('USERS_USE'),
 } as const
