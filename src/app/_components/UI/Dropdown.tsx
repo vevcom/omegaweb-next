@@ -1,35 +1,45 @@
 'use client'
-import { fieldWrapperClassName } from './fieldClassNames'
+import { fieldBackgroundClassNames, fieldWrapperClassName } from './fieldClassNames'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import useKeyPress from '@/hooks/useKeyPress'
 import { useEffect, useId, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { ChangeEvent, KeyboardEvent } from 'react'
 
 export type DropdownOption<ValueType> = {
     value: ValueType,
-    label?: ReactNode,
+    label?: string,
     key?: string,
     /** A heading over this option and the ones after it, for options kept in sections. */
     section?: string,
 }
 
 export type PropTypes<ValueType> = {
-    /** Left out for a dropdown that is part of a larger field, which posts the value itself. */
-    name?: string,
     label: string,
-    defaultValue?: ValueType,
-    value?: ValueType,
     options: DropdownOption<ValueType>[],
-    onChange?: (value: ValueType) => void,
+    /** Makes the field that opens the options a text field, which narrows them to those whose label holds what is typed. */
+    searchable?: boolean,
     color?: 'base' | 'primary' | 'secondary' | 'accent' | 'neutral' | 'info' | 'success' | 'warning' | 'error',
     background?: 'base100' | 'base200',
     className?: string,
     disabled?: boolean,
-}
+} & ({
+    multiple?: false,
+    /** Left out for a dropdown that is part of a larger field, which posts the value itself. */
+    name?: string,
+    defaultValue?: ValueType,
+    value?: ValueType,
+    onChange?: (value: ValueType) => void,
+} | {
+    /** A pick toggles its option and leaves the options open. The field never shows the picks, which its caller does. */
+    multiple: true,
+    defaultValue?: ValueType[],
+    value?: ValueType[],
+    onChange?: (values: ValueType[]) => void,
+})
 
-export const dropdownBorderClassNames = {
+const borderClassNames = {
     base: 'focus:border-base-300',
     primary: 'focus:border-primary',
     secondary: 'focus:border-secondary',
@@ -40,14 +50,6 @@ export const dropdownBorderClassNames = {
     warning: 'focus:border-warning',
     error: 'focus:border-error',
 } as const
-
-export const dropdownLabelClassName = (floated: boolean) => `
-    absolute left-4 block text-base-content/80 transition-all duration-300 pointer-events-none z-1
-    ${floated ? 'top-2 text-[length:calc(var(--text-s)*0.85)]' : 'top-1/2 -translate-y-1/2 text-m'}`
-
-export const dropdownChevronClassName = (open: boolean) => `
-    absolute right-4 top-1/2 -translate-y-1/2 transition-[translate,rotate,color] duration-300
-    ${open ? 'rotate-180 text-primary' : 'text-base-content/80'}`
 
 const triggerBackgroundClassNames = {
     base100: { closed: `
@@ -66,108 +68,195 @@ const triggerBackgroundClassNames = {
     },
 } as const
 
-/**
- * The state and keyboard handling of a dropdown, shared with SearchableDropdown.
- * @param listedOptions - The options in the panel, which are the ones the arrow keys move between.
- * @param onClose - Called every time the panel closes, on top of closing it.
- * @param keepOpenOnSelect - Leaves the panel open after an option is picked, for picking several.
- */
-export function useDropdown<ValueType extends string | number>({
-    listedOptions,
-    defaultValue,
-    value: controlledValue,
-    onChange,
-    onClose,
-    keepOpenOnSelect = false,
-}: {
-    listedOptions: DropdownOption<ValueType>[],
-    defaultValue?: ValueType,
-    value?: ValueType,
-    onChange?: (value: ValueType) => void,
-    onClose?: () => void,
-    keepOpenOnSelect?: boolean,
-}) {
-    const [internalValue, setValue] = useState<ValueType | undefined>(defaultValue)
-    const value = controlledValue ?? internalValue
+/** The site's listbox, with its options in sections, picking one or several, and searching its options. */
+export default function Dropdown<ValueType extends string | number>(props: PropTypes<ValueType>) {
+    const {
+        label,
+        options,
+        searchable = false,
+        color = 'base',
+        background = 'base200',
+        className,
+        disabled,
+    } = props
+    const [uncontrolledPicks, setUncontrolledPicks] = useState(() => picksOf(props.defaultValue))
+    const picks = props.value === undefined ? uncontrolledPicks : picksOf(props.value)
+    const [lastPicked, setLastPicked] = useState<ValueType>()
+    const [searchTerm, setSearchTerm] = useState('')
     const [open, setOpen] = useState(false)
     const [activeIndex, setActiveIndex] = useState(-1)
     const domId = useId()
+    const listboxId = `${domId}-listbox`
+
+    const listedOptions = searchable
+        ? options.filter(option => labelOf(option).toLowerCase().includes(searchTerm.toLowerCase()))
+        : options
+    const shownOption = props.multiple ? undefined : options.find(option => option.value === picks[0])
 
     const close = () => {
         setOpen(false)
-        onClose?.()
+        setSearchTerm('')
     }
     const ref = useClickOutsideRef(close)
     useKeyPress('Escape', close)
 
-    const select = (option: DropdownOption<ValueType>) => {
-        setValue(option.value)
-        if (!keepOpenOnSelect) close()
-        onChange?.(option.value)
+    const pick = (option: DropdownOption<ValueType>) => {
+        setLastPicked(option.value)
+        if (props.multiple) {
+            const toggled = picks.includes(option.value)
+                ? picks.filter(picked => picked !== option.value)
+                : [...picks, option.value]
+            setUncontrolledPicks(toggled)
+            props.onChange?.(toggled)
+            return
+        }
+        setUncontrolledPicks([option.value])
+        close()
+        props.onChange?.(option.value)
     }
 
     const openWithActive = () => {
-        const startIndex = value !== undefined ? listedOptions.findIndex(option => option.value === value) : -1
+        const startValue = props.multiple ? lastPicked : shownOption?.value
+        const startIndex = listedOptions.findIndex(option => startValue !== undefined && option.value === startValue)
         setActiveIndex(startIndex >= 0 ? startIndex : 0)
         setOpen(true)
     }
 
     const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
         if (listedOptions.length === 0) return
-        if (event.key === 'ArrowDown') {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault()
             if (!open) {
                 openWithActive()
                 return
             }
-            setActiveIndex(previousIndex => (previousIndex + 1) % listedOptions.length)
-        } else if (event.key === 'ArrowUp') {
-            event.preventDefault()
-            if (!open) {
-                openWithActive()
-                return
-            }
-            setActiveIndex(previousIndex => (previousIndex - 1 + listedOptions.length) % listedOptions.length)
+            const step = event.key === 'ArrowDown' ? 1 : -1
+            setActiveIndex(previousIndex => (previousIndex + step + listedOptions.length) % listedOptions.length)
         } else if (event.key === 'Enter') {
             if (open && listedOptions[activeIndex]) {
                 event.preventDefault()
-                select(listedOptions[activeIndex])
+                pick(listedOptions[activeIndex])
             }
         }
     }
 
-    return { value, open, setOpen, activeIndex, setActiveIndex, domId, ref, close, select, openWithActive, handleKeyDown }
+    const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
+        setSearchTerm(event.target.value)
+        setActiveIndex(0)
+        if (!open) setOpen(true)
+    }
+
+    const shownLabel = shownOption ? labelOf(shownOption) : ''
+
+    return (
+        <div
+            ref={ref}
+            className={
+                `
+                    ${fieldWrapperClassName}
+                    ${className ?? ''}
+                `
+            }
+        >
+            {
+                searchable ? (
+                    <input
+                        id={domId}
+                        type="text"
+                        className={`
+                            w-full border border-base-300
+                            focus:ring-3 focus:ring-primary/25
+                            rounded-inner outline-0 text-m leading-[calc(var(--text-m)*1.25)] pt-6 pr-10 pb-2.5 pl-4
+                            transition-[border-color,background-color,box-shadow] duration-300
+                            disabled:cursor-not-allowed disabled:opacity-60
+                            ${borderClassNames[color]}
+                            ${fieldBackgroundClassNames[background]}
+                        `}
+                        autoComplete="off"
+                        disabled={disabled}
+                        value={open ? searchTerm : shownLabel}
+                        placeholder={open && props.multiple ? 'Søk' : undefined}
+                        onFocus={openWithActive}
+                        onChange={handleSearchChange}
+                        onKeyDown={handleKeyDown}
+                        role="combobox"
+                        aria-expanded={open}
+                        aria-haspopup="listbox"
+                        aria-controls={listboxId}
+                    />
+                ) : (
+                    <button
+                        type="button"
+                        id={domId}
+                        className={`
+                            relative w-full flex items-center border rounded-inner outline-0 text-m text-left pt-6 pr-10
+                            pb-2.5 pl-4 transition-[border-color,background-color,box-shadow] duration-300 cursor-pointer
+                            disabled:cursor-not-allowed disabled:opacity-60
+                            focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/25
+                            ${borderClassNames[color]}
+                            ${open ? 'border-primary ring-3 ring-primary/25' : 'border-base-300'}
+                            ${triggerBackgroundClassNames[background][open ? 'open' : 'closed']}
+                        `}
+                        disabled={disabled}
+                        aria-haspopup="listbox"
+                        aria-expanded={open}
+                        aria-controls={listboxId}
+                        onClick={() => (open ? close() : openWithActive())}
+                        onKeyDown={handleKeyDown}
+                    >
+                        <span
+                            className="overflow-hidden text-ellipsis whitespace-nowrap min-h-[calc(var(--text-m)*1.25)]"
+                        >
+                            {shownLabel}
+                        </span>
+                        <FontAwesomeIcon icon={faChevronDown} className={chevronClassName(open)} />
+                    </button>
+                )
+            }
+            <label htmlFor={domId} className={labelClassName(open || Boolean(shownOption))}>
+                {label}
+            </label>
+            {
+                searchable && <FontAwesomeIcon icon={faChevronDown} className={`
+                    ${chevronClassName(open)}
+                    pointer-events-none
+                `} />
+            }
+            {
+                open && (
+                    <DropdownPanel
+                        options={listedOptions}
+                        picks={picks}
+                        activeIndex={activeIndex}
+                        onPick={pick}
+                        onActivate={setActiveIndex}
+                        emptyText={searchable ? 'Ingen treff' : undefined}
+                        id={listboxId}
+                    />
+                )
+            }
+            {!props.multiple && props.name && <input type="hidden" name={props.name} value={picks[0] ?? ''} readOnly />}
+        </div>
+    )
 }
 
-/**
- * The list of options a dropdown opens, shared with SearchableDropdown. Render it only while the
- * dropdown is open.
- * @param emptyText - Shown in place of the options when there are none. Without it the panel is just empty.
- * @param id - The listbox's id, for the control that opens it to reference with aria-controls.
- * @param selectedValues - Marks several options as selected, in place of `value`.
- */
-export function DropdownPanel<ValueType extends string | number>({
+function DropdownPanel<ValueType extends string | number>({
     options,
-    value,
+    picks,
     activeIndex,
-    onSelect,
+    onPick,
     onActivate,
     emptyText,
     id,
-    selectedValues,
 }: {
     options: DropdownOption<ValueType>[],
-    value: ValueType | undefined,
+    picks: ValueType[],
     activeIndex: number,
-    onSelect: (option: DropdownOption<ValueType>) => void,
+    onPick: (option: DropdownOption<ValueType>) => void,
     onActivate: (index: number) => void,
     emptyText?: string,
-    id?: string,
-    selectedValues?: ValueType[],
+    id: string,
 }) {
-    const isSelected = (option: DropdownOption<ValueType>) => (
-        selectedValues ? selectedValues.includes(option.value) : option.value === value
-    )
     const panelRef = useRef<HTMLUListElement>(null)
 
     useEffect(() => {
@@ -190,25 +279,25 @@ export function DropdownPanel<ValueType extends string | number>({
                         <button
                             type="button"
                             role="option"
-                            aria-selected={isSelected(option)}
+                            aria-selected={picks.includes(option.value)}
                             className={
                                 `
                                     w-full flex items-center justify-between gap-2 border-none text-left text-m py-2 px-4
                                     rounded-[calc(var(--rounding)-1.5*var(--gap))] cursor-pointer transition-colors
                                     duration-300
                                     hover:bg-base-300 hover:text-base-content
-                                    ${isSelected(option) ? 'text-primary-content bg-primary' : `
+                                    ${picks.includes(option.value) ? 'text-primary-content bg-primary' : `
                                         text-base-content bg-base-200
                                     `}
                                     ${index === activeIndex ? 'bg-base-300' : ''}
                                 `
                             }
-                            onClick={() => onSelect(option)}
+                            onClick={() => onPick(option)}
                             onMouseEnter={() => onActivate(index)}
                             data-active={index === activeIndex}
                         >
-                            <span className="text-inherit">{option.label ?? option.value}</span>
-                            {isSelected(option) && <FontAwesomeIcon icon={faCheck} className="text-inherit" />}
+                            <span className="text-inherit">{labelOf(option)}</span>
+                            {picks.includes(option.value) && <FontAwesomeIcon icon={faCheck} className="text-inherit" />}
                         </button>
                     </li>
                 ))
@@ -217,96 +306,23 @@ export function DropdownPanel<ValueType extends string | number>({
     )
 }
 
-export default function Dropdown<ValueType extends string | number>({
-    name,
-    label,
-    defaultValue,
-    value: controlledValue,
-    options,
-    onChange,
-    color = 'base',
-    background = 'base200',
-    className,
-    disabled,
-}: PropTypes<ValueType>) {
-    const {
-        value,
-        open,
-        activeIndex,
-        setActiveIndex,
-        domId,
-        ref,
-        close,
-        select,
-        openWithActive,
-        handleKeyDown,
-    } = useDropdown({ listedOptions: options, defaultValue, value: controlledValue, onChange })
+function picksOf<ValueType extends string | number>(value: ValueType | ValueType[] | undefined): ValueType[] {
+    if (value === undefined) return []
+    return Array.isArray(value) ? value : [value]
+}
 
-    const selectedOption = options.find(option => option.value === value)
+function labelOf(option: DropdownOption<string | number>) {
+    return option.label ?? String(option.value)
+}
 
-    const handleTriggerClick = () => {
-        if (open) {
-            close()
-        } else {
-            openWithActive()
-        }
-    }
+function labelClassName(floated: boolean) {
+    return `
+        absolute left-4 block text-base-content/80 transition-all duration-300 pointer-events-none z-1
+        ${floated ? 'top-2 text-[length:calc(var(--text-s)*0.85)]' : 'top-1/2 -translate-y-1/2 text-m'}`
+}
 
-    return (
-        <div
-            ref={ref}
-            className={
-                `
-                    ${fieldWrapperClassName}
-                    ${className ?? ''}
-                `
-            }
-        >
-            <button
-                type="button"
-                id={domId}
-                className={`
-                    relative w-full flex items-center border rounded-inner outline-0 text-m text-left pt-6 pr-10 pb-2.5
-                    pl-4 transition-[border-color,background-color,box-shadow] duration-300 cursor-pointer
-                    disabled:cursor-not-allowed disabled:opacity-60
-                    focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/25
-                    ${dropdownBorderClassNames[color]}
-                    ${open ? 'border-primary ring-3 ring-primary/25' : 'border-base-300'}
-                    ${triggerBackgroundClassNames[background][open ? 'open' : 'closed']}
-                `}
-                disabled={disabled}
-                aria-haspopup="listbox"
-                aria-expanded={open}
-                aria-controls={`${domId}-listbox`}
-                onClick={handleTriggerClick}
-                onKeyDown={handleKeyDown}
-            >
-                <span
-                    className="overflow-hidden text-ellipsis whitespace-nowrap min-h-[calc(var(--text-m)*1.25)]"
-                >
-                    {selectedOption?.label ?? selectedOption?.value ?? ''}
-                </span>
-                <FontAwesomeIcon icon={faChevronDown} className={dropdownChevronClassName(open)} />
-            </button>
-            <label
-                htmlFor={domId}
-                className={dropdownLabelClassName(Boolean(open || selectedOption))}
-            >
-                {label}
-            </label>
-            {
-                open && (
-                    <DropdownPanel
-                        options={options}
-                        value={value}
-                        activeIndex={activeIndex}
-                        onSelect={select}
-                        onActivate={setActiveIndex}
-                        id={`${domId}-listbox`}
-                    />
-                )
-            }
-            {name && <input type="hidden" name={name} value={value ?? ''} readOnly />}
-        </div>
-    )
+function chevronClassName(open: boolean) {
+    return `
+        absolute right-4 top-1/2 -translate-y-1/2 transition-[translate,rotate,color] duration-300
+        ${open ? 'rotate-180 text-primary' : 'text-base-content/80'}`
 }
