@@ -105,11 +105,6 @@ export const eventAuth = {
     // written down, as `callerId`, is the session's user, or none for a session without one.
     create: Require.allOf(Require.permission('EVENT_ADMIN').or().permission('EVENT_CREATE'), Require.callerIdOrNone()),
 
-    read: canSeeEvent,
-    readStatistics: eventAdminLevel,
-    readManyCurrent: visibleEvents,
-
     update: eventAdminLevel,
     connectToLedgerAccount: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
-    destroy: eventAdminLevel,
 } as const

@@ -6,7 +6,7 @@ import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDe
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { companyAuth } from '@/services/careers/companies/auth'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
-import { eventAuth } from '@/services/events/auth'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import {
@@ -32,7 +32,7 @@ export const careerNavDef = defineNavDef([
         name: 'Bedriftspresentasjoner',
         href: companyPresentationLinks.list(),
         icon: faCalendar,
-        authorizers: () => [eventAuth.readManyCurrent],
+        needsCapabilities: () => [{ capability: eventCapabilities.readManyCurrent }],
     },
     {
         key: 'companies',

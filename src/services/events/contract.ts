@@ -16,6 +16,18 @@ import { defineContract } from '@/services/serviceContract'
  * it, in `operations.ts` with their rules in `auth.ts`.
  */
 export const eventContract = defineContract('events', {
+    read: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: canSeeEvent,
+    },
+    readStatistics: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: eventAdminLevel,
+    },
+    readManyCurrent: {
+        params: eventParamsFieldSchemas.pick({ tags: true, name: true }),
+        authorizer: visibleEvents,
+    },
     saveSetup: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         data: eventSetupDataFieldSchemas.pick(eventSetupFields).partial(),
@@ -53,4 +65,8 @@ export const eventContract = defineContract('events', {
         authorizer: visibleEvents,
     },
     search: categorySearchContract.search.implement({ authorizer: visibleEvents }),
+    destroy: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: eventAdminLevel,
+    },
 })
