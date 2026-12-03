@@ -16,5 +16,3 @@ export const readArchivedUserPageAction = makeAction(userOperations.readArchived
 export const updateUserProfileImageAction = makeAction(userOperations.updateProfileImage)
 export const updateVevenMailAddressAction = makeAction(vevenMailAddressOperations.update)
 export const updateVevenMailAddressForwardingAction = makeAction(vevenMailAddressOperations.updateForwarding)
-
-export const registerUserAction = makeAction(userOperations.register)

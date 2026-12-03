@@ -5,6 +5,7 @@ import {
     userPasswordSchema,
     userReadBasicParamsSchema,
     userReadParamsSchema,
+    userRegisterDataSchema,
     userSchemas,
 } from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
@@ -126,5 +127,10 @@ export const userContract = defineContract('users', {
     unarchive: {
         params: userParamsFieldSchemas.pick({ id: true }),
         authorizer: Require.permission('USERS_ADMIN'),
+    },
+    register: {
+        params: id,
+        data: userRegisterDataSchema,
+        authorizer: Require.userId(),
     },
 })
