@@ -23,9 +23,10 @@ export const { Submitter: AdminLevelSubSubmitter, Field: AdminLevelField } = For
 
 /**
  * Both levels of an owner's double level visibility to change, from the capabilities of the owner's
- * implementation of `doubleLevelVisibilityContract`, with the wording of each level. Each level is
- * placed inside the owner's submitter of it, given the implementation params once and the matrix as
- * the rules' data, and shown to those who may change it.
+ * implementation of `doubleLevelVisibilityContract`, with the wording of each level. In `Forms` each level
+ * is placed inside the owner's submitter of it, given the implementation params once and the matrix as
+ * the rules' data, and shown to those who may change it. `Allowed` is shown to those who may change
+ * either level, given what the owners' submitters are given, such as the button of a pop-up of `Forms`.
  */
 export function implementDoubleLevelVisibilityForms<ImplementationParams>(
     capabilities: DoubleLevelVisibilityCapabilities<ImplementationParams>,
@@ -34,7 +35,9 @@ export function implementDoubleLevelVisibilityForms<ImplementationParams>(
     const RegularLevelSubmitter = RegularLevelSubSubmitter.implement(capabilities.updateRegularLevel)
     const AdminLevelSubmitter = AdminLevelSubSubmitter.implement(capabilities.updateAdminLevel)
 
-    return function DoubleLevelVisibilityForms(props: DoubleLevelVisibilityFormsProps<ImplementationParams>) {
+    return { Forms, Allowed: Form.anyAllowed(RegularLevelSubmitter.Allowed, AdminLevelSubmitter.Allowed) }
+
+    function Forms(props: DoubleLevelVisibilityFormsProps<ImplementationParams>) {
         const { doubleLevelVisibility, visibilityIds } = props
         return <>
             <Level

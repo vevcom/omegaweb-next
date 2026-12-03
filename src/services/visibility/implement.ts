@@ -11,32 +11,6 @@ import type { Awaitable } from '@/lib/awaitable'
 import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
 import type { ArgsAuthGetterAndOwnershipCheck } from '@/services/serviceOperation'
 
-type Authorizers<
-    ImplementationParamsSchema extends z.ZodType<unknown>,
-> = {
-    readDoubleLevelMatrix: (
-        args: {
-            prisma: PrismaPossibleTransaction<false>,
-            params: z.infer<ImplementationParamsSchema>,
-            doubleLevelMatrix: DoubleLevelVisibilityMatrix,
-        }
-    ) => Awaitable<Authorizer>
-    updateRegularLevel: (
-        args: {
-            prisma: PrismaPossibleTransaction<false>,
-            implementationParams: z.infer<ImplementationParamsSchema>,
-            doubleLevelMatrix: DoubleLevelVisibilityMatrix,
-        }
-    ) => Awaitable<Authorizer>,
-    updateAdminLevel: (
-        args: {
-            prisma: PrismaPossibleTransaction<false>,
-            implementationParams: z.infer<ImplementationParamsSchema>,
-            doubleLevelMatrix: DoubleLevelVisibilityMatrix,
-        }
-    ) => Awaitable<Authorizer>
-}
-
 // In the order they were saved in, which is the order the editor showed them in.
 export const visibilityIncluder = {
     requirements: {
@@ -278,54 +252,6 @@ const doubleLevelVisibilityOperations = {
     }),
 }
 
-/**
- * The operations of the two visibilities an owning service holds as its regular and admin levels,
- * from the owner's implementation of `doubleLevelVisibilityContract`. Each rule is given the matrix
- * of both levels, read here.
- * `internal.create` and `internal.destroy` take one level at a time.
- */
-export function implementDoubleLevelVisibilityOperations<
-    ImplementationParamsSchema extends z.ZodType<unknown>,
-    ReadMark,
-    RegularMark,
-    AdminMark,
->(
-    visibility: ImplementedDoubleLevelVisibility<ImplementationParamsSchema, ReadMark, RegularMark, AdminMark>,
-    options: { readDoubleLevel: ReadVisibilityDoubleLevel<ImplementationParamsSchema> },
-): ReturnType<typeof implementImplementedDoubleLevelVisibility<ImplementationParamsSchema, ReadMark, RegularMark, AdminMark>>
-
-/**
- * The operations of the two visibilities an owning service holds as its regular and admin levels.
- * `internal.create` and `internal.destroy` take one level at a time.
- */
-export function implementDoubleLevelVisibilityOperations<
-    const ImplementationParamsSchema extends z.ZodType<unknown>
->(config: {
-    implementationParamsSchema: ImplementationParamsSchema,
-    authorizers: Authorizers<ImplementationParamsSchema>,
-    readDoubleLevel: ReadVisibilityDoubleLevel<ImplementationParamsSchema>,
-}): ReturnType<typeof implementDoubleLevelVisibilityByAuthorizers<ImplementationParamsSchema>>
-
-export function implementDoubleLevelVisibilityOperations<
-    ImplementationParamsSchema extends z.ZodType<unknown>,
-    ReadMark,
-    RegularMark,
-    AdminMark,
->(
-    visibilityOrConfig:
-        | ImplementedDoubleLevelVisibility<ImplementationParamsSchema, ReadMark, RegularMark, AdminMark>
-        | {
-            implementationParamsSchema: ImplementationParamsSchema,
-            authorizers: Authorizers<ImplementationParamsSchema>,
-            readDoubleLevel: ReadVisibilityDoubleLevel<ImplementationParamsSchema>,
-        },
-    options?: { readDoubleLevel: ReadVisibilityDoubleLevel<ImplementationParamsSchema> },
-) {
-    if ('authorizers' in visibilityOrConfig) return implementDoubleLevelVisibilityByAuthorizers(visibilityOrConfig)
-    if (!options) throw new Error('An implemented double level visibility was given no reader.')
-    return implementImplementedDoubleLevelVisibility(visibilityOrConfig, options)
-}
-
 type ImplementedDoubleLevelVisibility<
     ImplementationParamsSchema extends z.ZodType<unknown>,
     ReadMark,
@@ -359,7 +285,13 @@ type UpdateArgs<ImplementationParamsSchema extends z.ZodType<unknown>> = ArgsAut
     ImplementationParamsSchema
 >
 
-function implementImplementedDoubleLevelVisibility<
+/**
+ * The operations of the two visibilities an owning service holds as its regular and admin levels,
+ * from the owner's implementation of `doubleLevelVisibilityContract`. Each rule is given the matrix
+ * of both levels, read here.
+ * `internal.create` and `internal.destroy` take one level at a time.
+ */
+export function implementDoubleLevelVisibilityOperations<
     ImplementationParamsSchema extends z.ZodType<unknown>,
     ReadMark,
     RegularMark,
@@ -412,98 +344,6 @@ function implementImplementedDoubleLevelVisibility<
             }),
             ownershipCheck: ownsLevel('adminLevel'),
         }),
-    } as const
-}
-
-function implementDoubleLevelVisibilityByAuthorizers<
-    const ImplementationParamsSchema extends z.ZodType<unknown>
->({
-    implementationParamsSchema,
-    authorizers,
-    readDoubleLevel,
-}: {
-    implementationParamsSchema: ImplementationParamsSchema,
-    authorizers: Authorizers<ImplementationParamsSchema>,
-    readDoubleLevel: ReadVisibilityDoubleLevel<ImplementationParamsSchema>,
-}) {
-    const doubleLevelMatrixOf = async ({ prisma, params }: {
-        prisma: PrismaPossibleTransaction<false>,
-        params: z.infer<ImplementationParamsSchema>,
-    }): Promise<DoubleLevelVisibilityMatrix> => {
-        const visibilities = await readDoubleLevel({
-            prisma,
-            implementationParams: params,
-            include: visibilityIncluder,
-        })
-
-        return {
-            regularLevel: toMatrix(visibilities.regularLevel),
-            adminLevel: toMatrix(visibilities.adminLevel),
-        }
-    }
-
-    return {
-        internal: {
-            readDoubleLevelMatrix: defineSubOperation({
-                paramsSchema: () => implementationParamsSchema,
-                operation: () => ({ prisma, params }) => doubleLevelMatrixOf({ prisma, params }),
-            }),
-            create: visibilityOperations.createWithRequirements,
-            destroy: visibilityOperations.destroy,
-        },
-
-        readDoubleLevelMatrix: defineOperation({
-            paramsSchema: implementationParamsSchema,
-            authorizer: async (args) =>
-                authorizers.readDoubleLevelMatrix({
-                    prisma: args.prisma,
-                    params: args.params,
-                    doubleLevelMatrix: await doubleLevelMatrixOf({
-                        params: args.params, prisma: args.prisma
-                    })
-                }),
-            operation: async args => doubleLevelMatrixOf({
-                params: args.params,
-                prisma: args.prisma
-            })
-        }),
-        updateRegularLevel: visibilityOperations.update.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: async (args) =>
-                authorizers.updateRegularLevel({
-                    prisma: args.prisma,
-                    implementationParams: args.implementationParams,
-                    doubleLevelMatrix: await doubleLevelMatrixOf({
-                        params: args.implementationParams, prisma: args.prisma
-                    })
-                }),
-            ownershipCheck: async ({ params, prisma, implementationParams }) => (await readDoubleLevel({
-                include: visibilityIncluder,
-                prisma,
-                implementationParams,
-            })).regularLevel.id === params.visibilityId,
-        }),
-        updateAdminLevel: visibilityOperations.update.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: async (args) =>
-                authorizers.updateAdminLevel({
-                    prisma: args.prisma,
-                    implementationParams: args.implementationParams,
-                    doubleLevelMatrix: await doubleLevelMatrixOf({
-                        params: args.implementationParams, prisma: args.prisma
-                    })
-                }),
-            ownershipCheck: async ({ params, prisma, implementationParams }) => (await readDoubleLevel({
-                include: visibilityIncluder,
-                prisma,
-                implementationParams,
-            })).adminLevel.id === params.visibilityId,
-            beforeRun: ({ data }) => {
-                if (data.requirements.length === 0) {
-                    throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
-                }
-            }
-        })
     } as const
 }
 

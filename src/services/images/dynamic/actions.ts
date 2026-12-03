@@ -2,11 +2,6 @@
 import { makeAction } from '@/services/serverAction'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 
-export const updateDynamicImageCollectionRegularLevelVisibilityAction =
-    makeAction(dynamicImageOperations.visibility.updateRegularLevel)
-export const updateDynamicImageCollectionAdminLevelVisibilityAction =
-    makeAction(dynamicImageOperations.visibility.updateAdminLevel)
-
 export const readDynamicImageCollectionsPageAction = makeAction(dynamicImageOperations.readCollectionPage)
 export const createDynamicImageCollectionAction = makeAction(dynamicImageOperations.createCollection)
 export const destroyDynamicImageCollectionAction = makeAction(dynamicImageOperations.destroyCollection)
