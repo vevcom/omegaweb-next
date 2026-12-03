@@ -3,3 +3,5 @@ import { userOperations } from '@/services/users/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const updateUserBioParagraphContentAction = makeAction(userOperations.updateBioParagraphContent)
+export const connectStudentCardAction = makeAction(userOperations.connectStudentCard)
+export const disconnectStudentCardAction = makeAction(userOperations.disconnectStudentCard)

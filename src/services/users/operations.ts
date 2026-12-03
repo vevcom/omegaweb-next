@@ -299,10 +299,8 @@ export const userOperations = {
         }),
     }),
 
-    connectStudentCard: defineOperation({
-        paramsSchema: userSchemas.params.connectStudentCard,
-        dataSchema: userSchemas.data.connectStudentCard,
-        authorizer: ({ params }) => userAuth.connectStudentCard.data({ userId: params.id }),
+    connectStudentCard: defineOperation(userContract.connectStudentCard, {
+        authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params, data }) => {
             await prisma.user.update({
                 where: { id: params.id },
@@ -311,9 +309,8 @@ export const userOperations = {
         }
     }),
 
-    disconnectStudentCard: defineOperation({
-        paramsSchema: userSchemas.params.disconnectStudentCard,
-        authorizer: ({ params }) => userAuth.disconnectStudentCard.data({ userId: params.id }),
+    disconnectStudentCard: defineOperation(userContract.disconnectStudentCard, {
+        authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params }) => {
             await prisma.user.update({
                 where: { id: params.id },

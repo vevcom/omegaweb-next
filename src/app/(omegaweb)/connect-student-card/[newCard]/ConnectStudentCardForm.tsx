@@ -1,7 +1,7 @@
 'use client'
 import Form from '@/components/Form/Form'
 import { configureAction } from '@/services/configureAction'
-import { connectStudentCardAction } from '@/services/users/actions'
+import { connectStudentCardAction } from '@/capabilities/users/actions'
 
 /**
  * A bare link can bind any card to the clicking session, so ask before overwriting a card
