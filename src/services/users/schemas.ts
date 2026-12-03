@@ -26,9 +26,7 @@ export const userDataFieldSchemas = z.object({
     }),
     confirmPassword: z.string().max(50).min(12),
     currentPassword: z.string().max(50).optional(),
-    imageConsent: Zpn.checkboxOrBoolean({
-        label: 'Samtykke til bilder'
-    }).optional(),
+    imageConsent: z.boolean().optional(),
     acceptedTerms: Zpn.checkboxOrBoolean({
         label: 'Godkjente vilkår',
     }).refine(value => value, 'Du må godta vilkårene for å bruke siden.'),
@@ -112,8 +110,11 @@ export const userSchemas = {
             password: true,
             confirmPassword: true,
             sex: true,
-            imageConsent: true,
             acceptedTerms: true,
+        }).extend({
+            imageConsent: Zpn.checkboxOrBoolean({
+                label: 'Samtykke til bilder'
+            }).optional(),
         }).refine(passwordsMatch, passwordsMatchMessage),
 
         // Only the file: the operation fills in the image's name and alt text itself.
