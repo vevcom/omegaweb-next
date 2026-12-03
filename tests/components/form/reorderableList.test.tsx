@@ -51,7 +51,13 @@ describe('a reorderable list that hands its order to whoever holds the items', (
             Array.isArray(values.ids) && values.ids[0] === 3 ? [{ message: 'Tre først er avvist', path: ['ids'] }] : []
         )
         const save = jest.fn(() => Promise.resolve([]))
-        const store = createFormStore(refusingThreeFirst, { ids: [1, 2, 3] }, { delayMs: 1000, save }, undefined, true)
+        const store = createFormStore(
+            refusingThreeFirst,
+            { ids: [1, 2, 3] },
+            { delayMs: 1000, save },
+            undefined,
+            { revertToDefaultsOnError: true },
+        )
         store.mount('ids', [])
         // The list is given the very array the form holds, as the order kind gives it while the order is the same.
         const list = renderedAsInPage(() => <ReorderableList
