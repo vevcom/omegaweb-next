@@ -1,15 +1,10 @@
 import '@ow-server-only'
-import { eventVariantAuth } from './auth'
 import { eventVariantSchemas } from './schemas'
-import { readEventAccess } from '@/services/events/access'
-import { eventQuotaOrder, eventVariantOrder, eventVariantSummarySelection } from '@/services/events/constants'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { registrationsOfVariant } from '@/services/events/registration/queue'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
-import type { EventVariantExpanded } from './types'
+import { defineSubOperation } from '@/services/serviceOperation'
 
 type VariantPeriods = {
     registrationStart: Date,
@@ -183,44 +178,6 @@ const saveSetup = defineSubOperation({
 })
 
 export const eventVariantOperations = {
-    readMany: defineOperation({
-        paramsSchema: eventVariantSchemas.params.readMany,
-        authorizer: async ({ params, prisma }) => eventVariantAuth.readMany.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
-        operation: async ({ prisma, params }): Promise<EventVariantExpanded[]> => {
-            const variants = await prisma.eventVariant.findMany({
-                where: { eventId: params.eventId },
-                select: {
-                    ...eventVariantSummarySelection,
-                    quotas: {
-                        select: {
-                            ...eventVariantSummarySelection.quotas.select,
-                            visibility: { include: visibilityIncluder },
-                        },
-                        orderBy: eventQuotaOrder,
-                    },
-                },
-                orderBy: eventVariantOrder,
-            })
-            return variants.map(({ _count, quotas, ...variant }) => {
-                const expanded = quotas.map(({ _count: quotaCount, visibility, ...quota }) => ({
-                    ...quota,
-                    numOfRegistrations: quotaCount.registrations,
-                    visibility: toMatrix(visibility),
-                }))
-                return {
-                    ...variant,
-                    quotas: expanded,
-                    takesRegistration: expanded.some(quota => quota.places > 0),
-                    places: expanded.reduce((sum, quota) => sum + quota.places, 0),
-                    numOfRegistrations: expanded.reduce((sum, quota) => sum + quota.numOfRegistrations, 0),
-                    numOnWaitingList: _count.waitingListRegistrations,
-                }
-            })
-        },
-    }),
-
     internal: {
         create,
         update,
