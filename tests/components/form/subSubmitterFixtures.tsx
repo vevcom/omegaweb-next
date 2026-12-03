@@ -38,11 +38,21 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
     updateTag: makeAction(tagOperations.update.implement(ownerContract.updateTag, { ownershipCheck: () => true })),
 })
 
-export const { Submitter: NoteSubSubmitter, Field: NoteField } = Form.SubSubmitter({ subContract: noteContract.update })
+export const {
+    Submitter: NoteSubSubmitter,
+    Field: NoteField,
+    Editable: NoteEditable,
+    Allowed: NoteAllowed,
+} = Form.SubSubmitter({ subContract: noteContract.update })
 export const { Submitter: TagSubSubmitter } = Form.SubSubmitter({ subContract: tagContract.update })
 
 export const OwnerNoteSubmitter = NoteSubSubmitter.implement(ownerCapabilities.updateNote)
-export const { Submitter: OwnNoteSubmitter } = Form.Submitter({ capability: ownerCapabilities.updateNote })
+export const {
+    Submitter: OwnNoteSubmitter,
+    Field: OwnNoteField,
+    Editable: OwnNoteEditable,
+    Allowed: OwnNoteAllowed,
+} = Form.Submitter({ capability: ownerCapabilities.updateNote })
 export const OwnerTagSubmitter = TagSubSubmitter.implement(ownerCapabilities.updateTag)
 
 export function NoteEditor() {
