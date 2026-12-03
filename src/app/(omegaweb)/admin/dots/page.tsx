@@ -2,8 +2,6 @@ import SelectUserForDots from './SelectUserForDots'
 import ButtonLink from '@/components/UI/ButtonLink'
 import UserDots from '@/components/Dot/UserDots'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { dotAuth } from '@/services/dots/auth'
-import { Require } from '@/auth/authorizer/Require'
 import { dotOperations } from '@/services/dots/operations'
 import { userOperations } from '@/services/users/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -29,17 +27,10 @@ const { page, generateMetadata } = serverPage({
 
         return { userId, onlyActive, user, dots } as const
     },
-    capabilities: (_, session) => ({
-        // This page is only about administrating dots, so the crud of them is offered outright to
-        // whoever is authorized for it - no edit mode to enter first.
-        create: session.user ? dotAuth.create.data({ userId: session.user.id }) : Require.user(),
-        update: dotAuth.update,
-        destroy: dotAuth.destroy,
-    }),
     metadata: (data) => ({
         title: data.userId === null ? 'Prikker' : `Prikker for ${data.user.firstname} ${data.user.lastname}`,
     }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         if (data.userId === null) {
             return (
                 <PageWrapper>
@@ -67,13 +58,7 @@ const { page, generateMetadata } = serverPage({
                             {data.onlyActive ? 'Vis alle prikker' : 'Vis kun aktive prikker'}
                         </ButtonLink>
                     </div>
-                    <UserDots
-                        userId={data.user.id}
-                        dots={data.dots}
-                        showCreateForm={allowed.create.authorized}
-                        showUpdateForm={allowed.update.authorized}
-                        showDestroyForm={allowed.destroy.authorized}
-                    />
+                    <UserDots userId={data.user.id} dots={data.dots} />
                 </div>
             </PageWrapper>
         )
