@@ -1,6 +1,5 @@
 'use client'
 import Dropdown from '@/components/UI/Dropdown'
-import SearchableDropdown from '@/components/UI/SearchableDropdown'
 import TextInput from '@/components/UI/TextInput'
 import Checkbox from '@/components/UI/Checkbox'
 import useAuthorizer from '@/hooks/useAuthorizer'
@@ -319,7 +318,8 @@ function PagedUserList({
                     {
                         !disableFilters.COMMITTEE && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
-                                <SearchableDropdown
+                                <Dropdown
+                                    searchable
                                     name="komite"
                                     label="Komité"
                                     onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
