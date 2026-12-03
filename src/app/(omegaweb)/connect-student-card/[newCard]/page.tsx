@@ -1,8 +1,6 @@
 import ConnectStudentCardForm from './ConnectStudentCardForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { userAuth } from '@/services/users/auth'
 import { userOperations } from '@/services/users/operations'
-import { Require } from '@/auth/authorizer/Require'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -13,13 +11,8 @@ const { page, generateMetadata } = serverPage({
             ? (await userOperations.read({ params: { id: session.user.id } })).studentCard
             : null,
     }),
-    capabilities: (data, session) => ({
-        connectStudentCard: session.user
-            ? userAuth.connectStudentCard.data({ userId: session.user.id })
-            : Require.user(),
-    }),
     metadata: () => ({ title: 'Registrer studentkort' }),
-    render: ({ data: { studentCard, currentStudentCard }, allowed, session }) => {
+    render: ({ data: { studentCard, currentStudentCard }, session }) => {
         if (!/^\d+$/.test(studentCard)) {
             return <p>Kortet er ikke gyldig. Det må være et heltall.</p>
         }
@@ -28,7 +21,7 @@ const { page, generateMetadata } = serverPage({
         >
             <p>Trykk på knappen under for å registrere kortet ditt: <b>{studentCard}</b></p>
 
-            {allowed.connectStudentCard.authorized && session.user && (
+            {session.user && (
                 <ConnectStudentCardForm
                     studentCard={studentCard}
                     currentStudentCard={currentStudentCard}

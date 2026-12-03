@@ -1,5 +1,5 @@
 import { userAuth, userIdOrUsersAdmin } from './auth'
-import { userParamsFieldSchemas, userSchemas } from './schemas'
+import { userDataFieldSchemas, userParamsFieldSchemas, userSchemas } from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { categorySearchContract } from '@/services/search/contract'
@@ -20,4 +20,15 @@ export const userContract = defineContract('users', {
         authorizer: userIdOrUsersAdmin,
     }),
     search: categorySearchContract.search.implement({ authorizer: Require.permission('USERS_USE') }),
+    connectStudentCard: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        data: userDataFieldSchemas.pick({ studentCard: true }),
+        // A card is connected by the user it belongs to, who scanned it themselves.
+        authorizer: Require.userId(),
+    },
+    disconnectStudentCard: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        // A user admin can remove a card for someone else, for example one that was lost.
+        authorizer: userIdOrUsersAdmin,
+    },
 })
