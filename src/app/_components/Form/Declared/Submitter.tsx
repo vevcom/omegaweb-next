@@ -13,6 +13,7 @@ import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { PopUpContext } from '@/contexts/PopUp'
 import useCapability, { useVerdict } from '@/hooks/useCapability'
+import useDomainContext from '@/hooks/useDomainContext'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
 import { softIssuesOf } from '@/services/softCheck'
@@ -209,6 +210,7 @@ export function makeForm<
         const { decided } = props
         const insideAnother = useContext(SubmitterContext)?.rendersForm ?? false
         const { refresh, push } = useSiteRouter()
+        const { path } = useDomainContext()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
         // A save the form makes by itself sends with what was given at the last render.
@@ -272,33 +274,41 @@ export function makeForm<
             if (!saved) return
 
             keep({ result: saved.result })
+            const { navigateWith } = props
+            const navigateTo = navigateOnSuccess && navigateWith !== undefined
+                ? navigateOnSuccess(saved.values, navigateWith, saved.result)
+                : null
+            // A save may move the page it is on, so the page is refreshed with the push away from it and not before.
+            const leavesPage = navigateTo !== null && !samePage(navigateTo, path)
             const refreshIfAsked = () => {
                 if (!refreshOnSuccess) return
                 if (saveBar) startRefresh(refresh)
                 else refresh()
             }
             if (closesPopUp === undefined) {
-                refreshIfAsked()
+                if (!leavesPage) refreshIfAsked()
             } else {
                 // A refresh may take the form away, and with it the check mark and the focus, so in a
                 // pop-up it waits for the close. It is no longer owed by then, so the unmount adds none.
-                refreshOwed.current = Boolean(refreshOnSuccess)
+                refreshOwed.current = Boolean(refreshOnSuccess) && !leavesPage
                 // A success before the pop-up has closed gives it the whole delay again.
                 clearTimeout(closing.current)
                 closing.current = setTimeout(() => {
                     refreshOwed.current = false
-                    refreshIfAsked()
+                    if (!leavesPage) refreshIfAsked()
                     popUp?.remove(closesPopUp)
                 }, closePopUpDelayMs)
                 timers.current.add(closing.current)
             }
-            const { navigateWith } = props
-            const navigateTo = navigateOnSuccess && navigateWith !== undefined
-                ? navigateOnSuccess(saved.values, navigateWith, saved.result)
-                : null
             timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
             // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
-            if (navigateTo) setTimeout(() => push(navigateTo), SUCCESS_FEEDBACK_TIME)
+            if (navigateTo !== null) {
+                setTimeout(() => {
+                    // The refresh also empties the router's cache, so back does not bring the page as it was.
+                    if (leavesPage) refreshIfAsked()
+                    push(navigateTo)
+                }, SUCCESS_FEEDBACK_TIME)
+            }
         }
 
         const ownButton = <SubmitButton
@@ -641,4 +651,13 @@ async function send<Data, Result>(
     } catch {
         return createActionError('UNKNOWN ERROR')
     }
+}
+
+function samePage(href: string, other: string) {
+    return pathnameOf(href) === pathnameOf(other)
+}
+
+/** With every escape in one case: a browser keeps an address as it was typed, `%c3%a5` or `%C3%A5`. */
+function pathnameOf(href: string) {
+    return new URL(href, 'http://page').pathname.replace(/%[0-9a-f]{2}/gi, escape => escape.toUpperCase())
 }

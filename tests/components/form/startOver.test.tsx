@@ -25,6 +25,7 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
+jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 // A render on the server keeps no state, so each render of a test's form is given the one store, as a page's is.
 jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
     const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
