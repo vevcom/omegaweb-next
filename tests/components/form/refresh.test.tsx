@@ -1,0 +1,178 @@
+import { Session } from '@/auth/session/Session'
+import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
+import { PopUpContext } from '@/contexts/PopUp'
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type * as FormStoreModule from '@/components/Form/Declared/formStore'
+import type { FormStore } from '@/components/Form/Declared/formStore'
+import type * as JsxRuntime from 'react/jsx-runtime'
+import type * as JsxDevRuntime from 'react/jsx-dev-runtime'
+import type { FormEvent, ReactNode } from 'react'
+
+const mockSignedOut = { loading: false, session: Session.empty() }
+const mockStores: FormStore[] = []
+const mockForms: { onSubmit: (event: Pick<FormEvent, 'preventDefault'>) => Promise<void> }[] = []
+const mockRouter = { refresh: jest.fn(), push: jest.fn() }
+const mockHere = { path: '/committees/a/admin' }
+
+// The session, the router and the page the browser is on are read from providers a page has, so a form here is
+// given them by mocks, and its action is called with the session of a visitor. What renders a form is imported
+// after them, since an import at the top is run before them.
+jest.mock('../../../src/auth/session/useSession', () => ({ useSession: () => mockSignedOut }))
+jest.mock('../../../src/hooks/useSiteRouter', () => ({ __esModule: true, default: () => mockRouter }))
+jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => mockHere }))
+jest.mock('../../../src/auth/session/ServerSession', () => ({
+    ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
+}))
+// A render on the server runs no effect and keeps no element, so each form's store is taken as it is made, and
+// each <form>'s props as it is rendered, for the test to do what a field and a press of the button would.
+jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+    return {
+        ...actual,
+        createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
+            const store = actual.createFormStore(...args)
+            mockStores.push(store)
+            return store
+        },
+    }
+})
+jest.mock('react/jsx-runtime', () => {
+    const actual = jest.requireActual<typeof JsxRuntime>('react/jsx-runtime')
+    return {
+        ...actual,
+        jsx: (...args: Parameters<typeof actual.jsx>) => actual.jsx(...mockTakingForms(args)),
+        jsxs: (...args: Parameters<typeof actual.jsxs>) => actual.jsxs(...mockTakingForms(args)),
+    }
+})
+jest.mock('react/jsx-dev-runtime', () => {
+    const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
+    return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
+})
+const loadingFixtures = import('./refreshFixtures')
+let fixtures: Awaited<typeof loadingFixtures>
+
+beforeAll(async () => {
+    fixtures = await loadingFixtures
+})
+
+beforeEach(() => {
+    mockStores.length = 0
+    mockForms.length = 0
+    mockRouter.refresh.mockClear()
+    mockRouter.push.mockClear()
+    jest.useFakeTimers()
+})
+
+afterEach(() => {
+    jest.useRealTimers()
+    mockHere.path = '/committees/a/admin'
+})
+
+describe('a save that refreshes and navigates', () => {
+    test('refreshes at once when it only refreshes', async () => {
+        const { RenameSubmitter } = fixtures
+
+        await saved(<RenameSubmitter refreshOnSuccess />, 'b')
+        expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
+
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
+        expect(mockRouter.push).not.toHaveBeenCalled()
+    })
+
+    test('pushes after the check mark and refreshes nothing when it only navigates', async () => {
+        const { RenameAndGoSubmitter } = fixtures
+
+        await saved(<RenameAndGoSubmitter navigateWith="/committees" />, 'b')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 1)
+        expect(mockRouter.push).not.toHaveBeenCalled()
+
+        await jest.advanceTimersByTimeAsync(1)
+        expect(mockRouter.push).toHaveBeenCalledWith('/committees/b')
+        expect(mockRouter.refresh).not.toHaveBeenCalled()
+    })
+
+    test('refreshes at once and pushes after the check mark when the push gives the page it is on', async () => {
+        const { RenameAndGoSubmitter } = fixtures
+
+        await saved(<RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess />, 'a/admin')
+        expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
+        expect(mockRouter.push).not.toHaveBeenCalled()
+
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.push).toHaveBeenCalledWith('/committees/a/admin')
+        expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
+    })
+
+    test('takes an address whose escapes are in the other case as the page it is on', async () => {
+        const { RenameAndGoSubmitter } = fixtures
+        mockHere.path = '/committees/bl%C3%A5/admin'
+
+        await saved(<RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess />, 'bl%c3%a5/admin')
+        expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
+    })
+
+    test('refreshes with the push, and not before, when the push leaves the page', async () => {
+        const { RenameAndGoSubmitter } = fixtures
+
+        await saved(<RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess />, 'b')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 1)
+        expect(mockRouter.refresh).not.toHaveBeenCalled()
+
+        await jest.advanceTimersByTimeAsync(1)
+        expectRefreshThenPush('/committees/b')
+    })
+
+    test('in a pop-up refreshes with the push, and not as the pop-up closes, when the push leaves the page', async () => {
+        const { RenameAndGoSubmitter } = fixtures
+        const remove = jest.fn()
+
+        await saved(
+            <WithPopUp remove={remove}>
+                <RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess closePopUpOnSuccess="rename" />
+            </WithPopUp>,
+            'b',
+        )
+        await jest.advanceTimersByTimeAsync(2000)
+        expect(remove).toHaveBeenCalledWith('rename')
+        expect(mockRouter.refresh).not.toHaveBeenCalled()
+
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 2000)
+        expectRefreshThenPush('/committees/b')
+    })
+})
+
+/** Renders the form, types the name and presses its button, which saves. */
+async function saved(form: ReactNode, name: string) {
+    renderToStaticMarkup(form)
+    const [store] = mockStores
+    store.mount('name', '')
+    store.setValue('name', name)
+    await mockForms[0].onSubmit({ preventDefault: () => undefined })
+}
+
+function expectRefreshThenPush(href: string) {
+    expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
+    expect(mockRouter.push).toHaveBeenCalledWith(href)
+    expect(mockRouter.refresh.mock.invocationCallOrder[0]).toBeLessThan(mockRouter.push.mock.invocationCallOrder[0])
+}
+
+function WithPopUp({ remove, children }: { remove: (key: string | number) => void, children: ReactNode }) {
+    return <PopUpContext.Provider value={{
+        show: () => undefined,
+        remove,
+        keyOfCurrentNode: undefined,
+        container: null,
+    }}>{children}</PopUpContext.Provider>
+}
+
+function mockTakingForms<Args extends unknown[]>(args: Args): Args {
+    const [type, props] = args
+    if (type === 'form' && hasSubmit(props)) mockForms.push(props)
+    return args
+}
+
+function hasSubmit(props: unknown): props is (typeof mockForms)[number] {
+    return typeof props === 'object' && props !== null && 'onSubmit' in props && typeof props.onSubmit === 'function'
+}
