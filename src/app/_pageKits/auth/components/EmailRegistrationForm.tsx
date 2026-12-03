@@ -1,12 +1,14 @@
 'use client'
 import LinkOwUserForm from './LinkOwUserForm'
-import { registerNewEmailAction } from '@/services/users/actions'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
+import {
+    EmailRegistrationField,
+    EmailRegistrationResult,
+    EmailRegistrationStep,
+    EmailRegistrationSubmitter,
+} from './emailRegistrationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { authLinks } from '@/pageKits/auth/links'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { useState } from 'react'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { UserFiltered } from '@/services/users/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -30,12 +32,6 @@ const dividerClassName = `
 `
 
 export default function EmailRegistrationForm({ config, user, feideLoginMatch, callbackUrl }: PropTypes) {
-    const { push } = useSiteRouter()
-
-    const [feedback, setFeedback] = useState<string | null>(null)
-
-    const actionToCall = configureAction(registerNewEmailAction, { params: { id: user.id, site: config.site } })
-
     // Only a trusted Feide email is taken without a verification mail, so that is the one offered.
     const trustedFeideEmail = feideLoginMatch?.feideEmailTrustedAsVerified ? feideLoginMatch.feideEmail : null
 
@@ -44,40 +40,34 @@ export default function EmailRegistrationForm({ config, user, feideLoginMatch, c
         {config.accountNotice && <p className="p-2 border-l-3 border-primary">{config.accountNotice}</p>}
     </>
 
-    const emailForm = <>
-        <Form
-            title={feideLoginMatch?.createdByFeideLoginOnOmegawebNext ? 'A: Opprett ny bruker' : 'Sett e-posten din'}
-            submitText="Lagre e-post"
-            action={actionToCall}
-            successCallback={(data) => {
-                if (data.verified) {
-                    push(authLinks(config).register({ callbackUrl }), { servedOn: 'auth-domain' })
-                } else {
-                    setFeedback(`
-                        For å bekrefte at dette er din e-post har vi sendt en e-post til ${data.email}.
-                        Følg instruksjonene i e-posten for å fullføre registreringen.
-                    `)
-                }
-            }}
-        >
-            {feideLoginMatch?.createdByFeideLoginOnOmegawebNext && <p>
-                Velg dette hvis du aldri hadde bruker på gamle Omegaveven.
-            </p>}
-            <p>
-                Skriv inn e-posten du vil bruke. Du kan bruke NTNU-e-posten din,
-                men vær oppmerksom på at du mister tilgangen til den når du er ferdig med å studere.
-            </p>
-            {trustedFeideEmail ? <p>
-                Feide-e-posten din ({trustedFeideEmail}) er allerede bekreftet. Beholder du den,
-                trenger du ikke å bekrefte noe. Velger du en annen e-post, sender vi en bekreftelseslenke dit.
-            </p> : <p>
-                Vi sender en bekreftelseslenke til e-posten du velger.
-            </p>}
-            <TextInput label="E-post" name="email" defaultValue={trustedFeideEmail ?? user.email} />
-        </Form>
-
-        {feedback && <p>{feedback}</p>}
-    </>
+    const emailForm = <EmailRegistrationSubmitter
+        params={{ id: user.id, site: config.site }}
+        authorizerData={{ userId: user.id }}
+        defaultValues={{ email: trustedFeideEmail ?? user.email }}
+        title={feideLoginMatch?.createdByFeideLoginOnOmegawebNext ? 'A: Opprett ny bruker' : 'Sett e-posten din'}
+        submitButton={false}
+    >
+        {feideLoginMatch?.createdByFeideLoginOnOmegawebNext && <Form.Text><p>
+            Velg dette hvis du aldri hadde bruker på gamle Omegaveven.
+        </p></Form.Text>}
+        <Form.Text><p>
+            Skriv inn e-posten du vil bruke. Du kan bruke NTNU-e-posten din,
+            men vær oppmerksom på at du mister tilgangen til den når du er ferdig med å studere.
+        </p></Form.Text>
+        <Form.Text>{trustedFeideEmail ? <p>
+            Feide-e-posten din ({trustedFeideEmail}) er allerede bekreftet. Beholder du den,
+            trenger du ikke å bekrefte noe. Velger du en annen e-post, sender vi en bekreftelseslenke dit.
+        </p> : <p>
+            Vi sender en bekreftelseslenke til e-posten du velger.
+        </p>}</Form.Text>
+        <EmailRegistrationField kind="string" name="email" label="E-post" />
+        <Form.SubmitButton>Lagre e-post</Form.SubmitButton>
+        <EmailRegistrationResult>{result => result && !result.verified && <p>
+            For å bekrefte at dette er din e-post har vi sendt en e-post til {result.email}.
+            Følg instruksjonene i e-posten for å fullføre registreringen.
+        </p>}</EmailRegistrationResult>
+        <RegisterWhenVerified config={config} callbackUrl={callbackUrl} />
+    </EmailRegistrationSubmitter>
 
     if (!feideLoginMatch) {
         return <>
@@ -117,4 +107,12 @@ export default function EmailRegistrationForm({ config, user, feideLoginMatch, c
             <LinkOwUserForm site={config.site} userId={user.id} title="B: Koble til eksisterende bruker" />
         </div>
     </>
+}
+
+/** Goes on to the registration once the email is verified, which a trusted Feide email is at once. */
+function RegisterWhenVerified({ config, callbackUrl }: { config: AuthPagesConfig, callbackUrl: AppHref }) {
+    const { push } = useSiteRouter()
+    return <EmailRegistrationStep afterSave={({ verified }) => {
+        if (verified) push(authLinks(config).register({ callbackUrl }), { servedOn: 'auth-domain' })
+    }} />
 }
