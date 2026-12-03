@@ -70,7 +70,10 @@ const AUTOSAVE_DELAY = 1000
  * `revertToDefaultsOnError` a refused save or submit puts back what the form started from or last
  * saved, and still shows why. A form that starts over, by a discard, a revert or new defaults, makes
  * anew only the input of each uncontrolled kind and the rows of each list, so what else it holds,
- * such as the forms in the items of an order, keeps its state.
+ * such as the forms in the items of an order, keeps its state. `member` is the member of a union data
+ * schema the form is of, named by its discriminator, as `{ type: 'COMMITTEE' }`: the form is typed as
+ * that member, and starts from the discriminator at that value and sends it with every submit, while
+ * the whole union is what checks it.
  *
  * The submitter takes no function as a prop. What happens after a save is one of its props, and
  * what none of them covers is a `Step`.
@@ -84,34 +87,42 @@ export function makeSubmitter<
     NavigateWith = never,
     Result = unknown,
     SoftInput = never,
+    Member extends MemberOf<Data> = never,
 >({
     capability,
     kinds,
     navigateOnSuccess,
     softCheck,
     revertToDefaultsOnError,
+    member,
 }: {
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
-    softCheck?: SoftCheckedCapability<Data, SoftInput>,
+    softCheck?: SoftCheckedCapability<FormDataOf<Data, Member>, SoftInput>,
     revertToDefaultsOnError?: boolean,
+    member?: Member & OneKey<Member>,
 }): {
-    Submitter: (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
+    Submitter: (
+        props: SubmitterProps<Params, FormDataOf<Data, Member>, EntryRule, ImplementationParams, NavigateWith>,
+    ) => ReactNode,
     Editable: (props: EditableProps & AuthorizerDataInput<EntryRule>) => ReactNode,
     Allowed: (props: AllowedProps & AuthorizerDataInput<EntryRule>) => ReactNode,
-} & FormMembers<Data, Specs, Result> {
-    const { DecidedForm, ...members } = makeForm<Data, Specs, NavigateWith, Result>({
+} & FormMembers<FormDataOf<Data, Member>, Specs, Result> {
+    const { DecidedForm, ...members } = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data>({
         dataSchema: capability.data,
         kinds,
         navigateOnSuccess,
         softCheck: softCheck?.softCheck,
         revertToDefaultsOnError,
+        member,
     })
 
     return { Submitter, Editable, Allowed, ...members }
 
-    function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) {
+    function Submitter(
+        props: SubmitterProps<Params, FormDataOf<Data, Member>, EntryRule, ImplementationParams, NavigateWith>,
+    ) {
         const params = 'params' in props ? props.params : undefined
         const implementationParams = 'implementationParams' in props ? props.implementationParams : undefined
         const decided = useCapability(capability, props)
@@ -148,27 +159,31 @@ export function makeSubmitter<
 /**
  * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided,
  * `DecidedForm`, in place of the submitter. `dataSchema` is the schema the capability's
- * data is checked with, and `softCheck` the one its values are checked with softly.
+ * data is checked with, and `softCheck` the one its values are checked with softly. `Sent` is what
+ * the capability takes, of which the form's `Data` is the `member`, when it is given one.
  */
 export function makeForm<
-    Data extends FormValues,
+    Data extends Sent,
     Specs extends Record<string, KindSpec>,
     NavigateWith,
     Result = unknown,
+    Sent extends FormValues = Data,
 >({
     dataSchema,
     kinds,
     navigateOnSuccess,
     softCheck,
     revertToDefaultsOnError,
+    member,
 }: {
     dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: AnySoftCheck,
     revertToDefaultsOnError?: boolean,
+    member?: FormValues,
 }): {
-    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result>) => ReactNode,
+    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,
 } & FormMembers<Data, Specs, Result> {
     // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
@@ -189,7 +204,7 @@ export function makeForm<
         Step,
     }
 
-    function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result>) {
+    function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result, Sent>) {
         const {
             title,
             submitText = 'Opprett',
@@ -198,7 +213,6 @@ export function makeForm<
             refreshOnSuccess,
             closePopUpOnSuccess,
             closePopUpDelayMs = POP_UP_CLOSE_TIME,
-            defaultValues,
             autosave,
             disabled,
             errorRoom,
@@ -208,6 +222,10 @@ export function makeForm<
             children,
         } = props
         const { decided } = props
+        const defaultValues = useMemo(
+            () => (member ? { ...props.defaultValues, ...member } : props.defaultValues),
+            [props.defaultValues],
+        )
         const insideAnother = useContext(SubmitterContext)?.rendersForm ?? false
         const { refresh, push } = useSiteRouter()
         const { path } = useDomainContext()
@@ -230,7 +248,7 @@ export function makeForm<
                 ),
                 settle: (sent, before) => leftBySave(dataSchema, sent, before, softCheck.reads),
             },
-            revertToDefaultsOnError,
+            { revertToDefaultsOnError, alwaysSent: member && Object.keys(member) },
         ))
         const submitterState = useMemo(
             () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor, rendersForm: !autosave }),
@@ -452,9 +470,29 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
 type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith> =
     CapabilityInput<Params, EntryRule, ImplementationParams> & FormProps<Data, NavigateWith>
 
-type DecidedFormProps<Data, NavigateWith, Result> =
+type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
-    & { decided: DecidedCapability<Data, Result> }
+    & { decided: DecidedCapability<Sent, Result> }
+
+/**
+ * A key of every member of a union of objects with a literal one member holds there, as
+ * `{ type: 'COMMITTEE' }`. Nothing for a schema of one object.
+ */
+type MemberOf<Data> = [IsUnion<Data>] extends [true]
+    ? { [Key in keyof Data]: Data extends unknown ? Discriminated<Key, Data[Key]> : never }[keyof Data]
+    : never
+
+type Discriminated<Key extends PropertyKey, Value> = Value extends string | number | boolean
+    ? string extends Value ? never : number extends Value ? never : boolean extends Value ? never : Record<Key, Value>
+    : never
+
+/** The discriminator and nothing beside it, since every key of `member` is sent with every submit. */
+type OneKey<Member> = [IsUnion<keyof Member>] extends [true] ? never : unknown
+
+type IsUnion<Data, Whole = Data> = Data extends unknown ? [Whole] extends [Data] ? false : true : never
+
+/** What the form holds and sends: the member it is of, or the whole input of the schema without one. */
+type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
 
 /**
  * The capability of an operation whose entry has a soft check that reads names of this form, each
