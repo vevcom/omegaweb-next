@@ -103,20 +103,20 @@ export const userEmailSchema = userDataFieldSchemas.pick({
     email: true,
 })
 
+export const userRegisterDataSchema = userDataFieldSchemas.pick({
+    allergies: true,
+    password: true,
+    confirmPassword: true,
+    sex: true,
+    acceptedTerms: true,
+}).extend({
+    imageConsent: Zpn.checkboxOrBoolean({
+        label: 'Samtykke til bilder'
+    }).optional(),
+}).refine(passwordsMatch, passwordsMatchMessage)
+
 export const userSchemas = {
     data: {
-        register: userDataFieldSchemas.pick({
-            allergies: true,
-            password: true,
-            confirmPassword: true,
-            sex: true,
-            acceptedTerms: true,
-        }).extend({
-            imageConsent: Zpn.checkboxOrBoolean({
-                label: 'Samtykke til bilder'
-            }).optional(),
-        }).refine(passwordsMatch, passwordsMatchMessage),
-
         // Only the file: the operation fills in the image's name and alt text itself.
         updateProfileImage: imageDataFieldSchemas.pick({ imageFile: true }),
     },
@@ -133,7 +133,6 @@ export const userSchemas = {
         vevenMailAddress: userParamsFieldSchemas.pick({
             userId: true,
         }),
-        register: id,
         updateProfileImage: username,
     },
 }
