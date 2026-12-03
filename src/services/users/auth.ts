@@ -2,25 +2,15 @@ import { Require } from '@/auth/authorizer/Require'
 
 export const profileImagesImagePanelAuth = Require.permission('USERS_ADMIN')
 
-const userFieldOrUsersUse = Require.permission('USERS_USE').or().userField()
-const userFieldOrUsersAdmin = Require.permission('USERS_ADMIN').or().userField()
+export const userFieldOrUsersAdmin = Require.permission('USERS_ADMIN').or().userField()
 export const userIdOrUsersAdmin = Require.permission('USERS_ADMIN').or().userId()
 
 export const userAuth = {
-    readProfile: userFieldOrUsersUse,
-    readBasic: userFieldOrUsersUse,
-    read: userFieldOrUsersAdmin,
-    readOrNull: userFieldOrUsersAdmin,
     readUserWithBalance: Require.permission('LEDGER_ADMIN').or().userField(),
     readPage: Require.permission('USERS_USE'),
     readUnarchivedPage: Require.permission('USERS_ADMIN'),
     readArchivedPage: Require.permission('USERS_ADMIN'),
-    create: Require.permission('USERS_ADMIN'),
-    update: Require.permission('USERS_ADMIN'),
-    updateProfile: userFieldOrUsersAdmin,
     updateProfileImage: userFieldOrUsersAdmin,
-    // The theme is only ever the session user's own, so not even a user admin sets it for someone else.
-    updateTheme: Require.userField(),
     // The address a user has on our mail domains is given to them, and changed by a user admin alone.
     readVevenMailAddress: userIdOrUsersAdmin,
     updateVevenMailAddress: Require.permission('USERS_ADMIN'),

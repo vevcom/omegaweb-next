@@ -4,7 +4,7 @@ import UserList from '@/components/User/UserList/UserList'
 import CreateUserForm from '@/components/User/CreateUserForm'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
-import { userAuth } from '@/services/users/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -14,7 +14,7 @@ const { page, generateMetadata } = serverPage({
         search: QueryParams.search.decode(searchParams) ?? '',
     }),
     capabilities: () => ({
-        create: userAuth.create,
+        create: { capability: userCapabilities.create },
     }),
     metadata: () => ({ title: 'Brukere' }),
     render: ({ data, allowed }) => (

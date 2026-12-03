@@ -1,16 +1,24 @@
 import {
     archiveUserAction,
     connectStudentCardAction,
+    createUserAction,
     disconnectStudentCardAction,
     registerNewEmailAction,
     unarchiveUserAction,
+    updateUserAction,
     updateUserBioParagraphContentAction,
+    updateUserProfileAction,
+    updateUserThemeAction,
 } from './actions'
 import { userContract } from '@/services/users/contract'
 import { updateVevenMailAddressAction, updateVevenMailAddressForwardingAction } from '@/services/users/actions'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const userCapabilities = defineCapabilities(userContract, {
+    create: createUserAction,
+    update: updateUserAction,
+    updateProfile: updateUserProfileAction,
+    updateTheme: updateUserThemeAction,
     vevenMailAddress: {
         update: updateVevenMailAddressAction,
         updateForwarding: updateVevenMailAddressForwardingAction,

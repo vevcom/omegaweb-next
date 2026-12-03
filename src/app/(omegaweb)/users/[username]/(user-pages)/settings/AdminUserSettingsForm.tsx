@@ -2,7 +2,7 @@
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import { configureAction } from '@/services/configureAction'
-import { updateUserAction } from '@/services/users/actions'
+import { updateUserAction } from '@/capabilities/users/actions'
 import { appHref } from '@/lib/sites/href'
 import type { UserBasic } from '@/services/users/types'
 

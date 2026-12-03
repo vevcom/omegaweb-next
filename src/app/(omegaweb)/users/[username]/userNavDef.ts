@@ -63,7 +63,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Profil',
             href: omegaLinks.user({ username }),
             icon: faUser,
-            authorizers: () => [userAuth.readProfile.data({ userField: { username } })],
+            needsCapabilities: () => [
+                { capability: userCapabilities.readProfile, authorizerData: { userField: { username } } },
+            ],
         },
         {
             key: 'omegaid',
@@ -159,11 +161,11 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             href: appHref(`/users/${username}/settings`),
             icon: faSliders,
             authorizers: () => [
-                userAuth.updateProfile.data({ userField: { username } }),
                 userAuth.updateProfileImage.data({ userField: { username } }),
-                userAuth.update,
             ],
             needsCapabilities: () => [
+                { capability: userCapabilities.updateProfile, authorizerData: { userField: { username } } },
+                { capability: userCapabilities.update },
                 { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId } },
                 { capability: classCapabilities.changeClassOfUser },
                 { capability: studyProgrammeCapabilities.update },
@@ -185,7 +187,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Tema',
             href: appHref(`/users/${username}/theme`),
             icon: faSwatchbook,
-            authorizers: () => [userAuth.updateTheme.data({ userField: { username } })],
+            needsCapabilities: () => [
+                { capability: userCapabilities.updateTheme, authorizerData: { userField: { username } } },
+            ],
         },
         {
             key: 'permissions',

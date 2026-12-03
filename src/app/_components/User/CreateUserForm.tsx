@@ -1,5 +1,5 @@
 'use client'
-import { createUserAction } from '@/services/users/actions'
+import { createUserAction } from '@/capabilities/users/actions'
 import TextInput from '@/components/UI/TextInput'
 import Form from '@/components/Form/Form'
 import useSiteRouter from '@/hooks/useSiteRouter'

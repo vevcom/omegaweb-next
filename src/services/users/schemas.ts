@@ -78,6 +78,13 @@ const userLookup = userParamsFieldSchemas.pick({
 // The reads take the id out of a query string too, so it is coerced there.
 const coercedId = z.coerce.number().optional()
 
+export const userReadParamsSchema = userLookup.extend({ id: coercedId })
+
+export const userReadBasicParamsSchema = userParamsFieldSchemas.pick({
+    username: true,
+    id: true,
+}).partial().extend({ id: coercedId })
+
 const readPage = readPageInputSchemaObject(
     id,
     userParamsFieldSchemas.pick({
@@ -100,40 +107,6 @@ export const userEmailSchema = userDataFieldSchemas.pick({
 
 export const userSchemas = {
     data: {
-        create: userDataFieldSchemas.pick({
-            email: true,
-            firstname: true,
-            lastname: true,
-            username: true,
-            emailVerified: true,
-        }),
-
-        update: userDataFieldSchemas.partial().pick({
-            firstname: true,
-            lastname: true,
-            username: true,
-            mobile: true,
-            allergies: true,
-            sex: true,
-            imageConsent: true,
-            relationshipStatusText: true,
-            relationshipStatus: true,
-        }),
-
-        updateTheme: userDataFieldSchemas.pick({
-            theme: true,
-        }),
-
-        updateProfile: userDataFieldSchemas.partial().pick({
-            allergies: true,
-            sex: true,
-            imageConsent: true,
-            relationshipStatusText: true,
-            relationshipStatus: true,
-        }).extend({
-            mobile: userDataFieldSchemas.shape.mobile.or(z.literal('').transform(() => null)).optional(),
-        }),
-
         register: userDataFieldSchemas.pick({
             allergies: true,
             password: true,
@@ -147,13 +120,6 @@ export const userSchemas = {
         updateProfileImage: imageDataFieldSchemas.pick({ imageFile: true }),
     },
     params: {
-        read: userLookup.extend({ id: coercedId }),
-        readBasic: userParamsFieldSchemas.pick({
-            username: true,
-            id: true,
-        }).partial().extend({ id: coercedId }),
-        readOrNull: userLookup.extend({ id: coercedId }),
-        readProfile: username,
         readUserWithBalance: userLookup,
 
         readPage,
@@ -161,14 +127,11 @@ export const userSchemas = {
         readUnarchivedPage: readPage,
         readArchivedPage: readPage,
 
-        update: z.union([id, username]),
-        updateProfile: username,
         createDefaultVevenMailAddress: id,
         // The user whose veven mail address the operations of vevenMailAddress.ts act on.
         vevenMailAddress: userParamsFieldSchemas.pick({
             userId: true,
         }),
-        updateTheme: username,
         register: id,
         updateProfileImage: username,
     },

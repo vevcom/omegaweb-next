@@ -1,7 +1,7 @@
 'use client'
 
 import { Theme, themes, themeLabels } from '@/lib/theme'
-import { updateUserThemeAction } from '@/services/users/actions'
+import { updateUserThemeAction } from '@/capabilities/users/actions'
 import { configureAction } from '@/services/configureAction'
 import Form from '@/components/Form/Form'
 
