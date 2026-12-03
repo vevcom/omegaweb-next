@@ -5,10 +5,8 @@ import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { cmsImageOperations } from '@/cms/images/operations'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import type { ExtendedProduct } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
-import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 
 export const productOperations = {
     /** Creates a product in the catalogue. A shop creates products on sale through its own operation. */
@@ -92,9 +90,7 @@ export const productOperations = {
 
     /** Changes what a product is. Its price and whether it is on sale are changed from each shop. */
     update: defineOperation(productContract.update, {
-        authorizerData: async ({ params, prisma }) => ({
-            visibility: await soleShopVisibility(prisma, params.productId),
-        }),
+        authorizerData: ({ params, prisma }) => productRuleData(prisma, params.productId),
         operation: async ({ prisma, params, data }) => prisma.product.update({
             where: {
                 id: params.productId,
@@ -106,7 +102,7 @@ export const productOperations = {
     /** Changes the product's photo, for those who may change the product. */
     updateCmsImage: cmsImageOperations.update.implement(productContract.updateCmsImage, {
         authorizerData: async ({ implementationParams, prisma, data }) => ({
-            visibility: await soleShopVisibility(prisma, implementationParams.productId),
+            ...await productRuleData(prisma, implementationParams.productId),
             linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
                 prisma,
                 params: { imageId: data.imageId },
@@ -121,22 +117,22 @@ export const productOperations = {
 } as const
 
 /**
- * The admin level of the one shop selling the product, for the update rule. A product sold in
- * none or in several shops gives a level no one passes, leaving it to SHOP_ADMIN.
+ * The facts of the update rule: the visibility of the one shop selling the product, none when it is
+ * sold in no shop or in several, and whether it is sold in several.
  */
-async function soleShopVisibility(
-    prisma: Prisma.TransactionClient,
-    productId: number,
-): Promise<DoubleLevelVisibilityMatrix> {
+async function productRuleData(prisma: Prisma.TransactionClient, productId: number) {
     const sellers = await prisma.shopProduct.findMany({
         where: { productId },
         select: { shopId: true },
         take: 2,
     })
-    if (sellers.length !== 1) return EMPTY_VISIBILITY
+    if (sellers.length !== 1) return { visibility: null, soldElsewhere: sellers.length > 1 }
 
-    return shopOperations.visibility.internal.readDoubleLevelMatrix.internalCall({
-        params: { shopId: sellers[0].shopId },
-        prisma,
-    })
+    return {
+        visibility: await shopOperations.visibility.internal.readDoubleLevelMatrix.internalCall({
+            params: { shopId: sellers[0].shopId },
+            prisma,
+        }),
+        soldElsewhere: false,
+    }
 }

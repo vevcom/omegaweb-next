@@ -8,7 +8,6 @@ import useAuthorizer from '@/hooks/useAuthorizer'
 import { displayAmount } from '@/lib/currency/convert'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -28,9 +27,9 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
 export default function ProductCard({ shop, product, quantity, canUpdateProduct, onAdd, onRemove }: PropTypes) {
-    // A product other shops sell too is the catalogue's to change, photo included (see the product's update).
     const imageRuleData = {
-        visibility: product.soldElsewhere ? EMPTY_VISIBILITY : shop.visibility,
+        visibility: shop.visibility,
+        soldElsewhere: product.soldElsewhere,
         linkedImageCollection: null,
     }
     const canEditImage = useAuthorizer({ capability: productCapabilities.updateCmsImage, authorizerData: imageRuleData })

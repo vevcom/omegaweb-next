@@ -5,7 +5,6 @@ import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
 import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -15,12 +14,11 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ productId: string }>) =>
         productOperations.read({ params: { productId: Number(params.productId) } }),
-    capabilities: () => ({
-        // The catalogue is SHOP_ADMIN's, which bypasses the shop level the rule otherwise takes.
-        updateProduct: { capability: productCapabilities.update, authorizerData: { visibility: EMPTY_VISIBILITY } },
+    capabilities: (product) => ({
+        updateProduct: { capability: productCapabilities.update, authorizerData: catalogueRuleData(product) },
         editImage: {
             capability: productCapabilities.updateCmsImage,
-            authorizerData: { visibility: EMPTY_VISIBILITY, linkedImageCollection: null },
+            authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
         },
     }),
     metadata: (product) => ({ title: product.name }),
@@ -30,7 +28,7 @@ const { page, generateMetadata } = serverPage({
                 <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-base-300">
                     <ProductImageSubmitter
                         implementationParams={{ productId: product.id }}
-                        authorizerData={{ visibility: EMPTY_VISIBILITY, linkedImageCollection: null }}
+                        authorizerData={{ ...catalogueRuleData(product), linkedImageCollection: null }}
                     >
                         <CmsImage
                             cmsImage={product.image}
@@ -73,3 +71,8 @@ const { page, generateMetadata } = serverPage({
 
 export default page
 export { generateMetadata }
+
+/** The catalogue's page is about no one shop, so every shop selling the product sells it elsewhere. */
+function catalogueRuleData(product: { ShopProduct: unknown[] }) {
+    return { visibility: null, soldElsewhere: product.ShopProduct.length > 0 }
+}
