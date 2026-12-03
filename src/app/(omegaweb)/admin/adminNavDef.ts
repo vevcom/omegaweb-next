@@ -1,4 +1,5 @@
 import { userAuth } from '@/services/users/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
@@ -64,7 +65,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'users',
                 name: 'Brukere',
                 href: appHref('/admin/users'),
-                authorizers: () => [userAuth.create],
+                needsCapabilities: () => [{ capability: userCapabilities.create }],
             },
             {
                 key: 'users/archived',

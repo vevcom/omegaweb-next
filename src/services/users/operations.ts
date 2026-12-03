@@ -44,9 +44,7 @@ export const userOperations = {
      * Creates a user by invitation, and sends the invitation email.
      * WARNING: This should not be used to create users registered by Feide.
      */
-    create: defineOperation({
-        dataSchema: userSchemas.data.create,
-        authorizer: () => userAuth.create,
+    create: defineOperation(userContract.create, {
         operation: async ({ prisma, data }) => {
             const omegaMembership = await omegaMembershipGroupOperations.read({
                 params: { omegaMembershipLevel: 'DEN_GEMENE_HOB' },
@@ -91,9 +89,8 @@ export const userOperations = {
         }
     }),
 
-    read: defineOperation({
-        paramsSchema: userSchemas.params.read,
-        authorizer: ({ params }) => userAuth.read.data({ userField: params }),
+    read: defineOperation(userContract.read, {
+        authorizerData: ({ params }) => ({ userField: params }),
         operation: async ({ prisma, params }) => await prisma.user.findUniqueOrThrow({
             where: {
                 id: params.id,
@@ -104,9 +101,8 @@ export const userOperations = {
         })
     }),
 
-    readBasic: defineOperation({
-        paramsSchema: userSchemas.params.readBasic,
-        authorizer: ({ params }) => userAuth.readBasic.data({ userField: params }),
+    readBasic: defineOperation(userContract.readBasic, {
+        authorizerData: ({ params }) => ({ userField: params }),
         operation: async ({ prisma, params }) => await prisma.user.findUniqueOrThrow({
             where: {
                 id: params.id,
@@ -117,9 +113,8 @@ export const userOperations = {
         })
     }),
 
-    readOrNull: defineOperation({
-        paramsSchema: userSchemas.params.readOrNull,
-        authorizer: ({ params }) => userAuth.readOrNull.data({ userField: params }),
+    readOrNull: defineOperation(userContract.readOrNull, {
+        authorizerData: ({ params }) => ({ userField: params }),
         operation: async ({ prisma, params }) => await prisma.user.findUnique({
             where: {
                 id: params.id, // This is a bit wierd, but now ts is satisfied.
@@ -134,9 +129,8 @@ export const userOperations = {
      * Everything the profile page of a user shows: the user, the groups they are in, their class and
      * their omega membership.
      */
-    readProfile: defineOperation({
-        paramsSchema: userSchemas.params.readProfile,
-        authorizer: ({ params }) => userAuth.readProfile.data({ userField: { username: params.username } }),
+    readProfile: defineOperation(userContract.readProfile, {
+        authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: async ({ prisma, params }) => {
             const { id: userId } = await prisma.user.findUniqueOrThrow({
                 where: { username: params.username.toLowerCase(), ...userPartitions.unarchived },
@@ -319,30 +313,23 @@ export const userOperations = {
         }
     }),
 
-    update: defineOperation({
-        paramsSchema: userSchemas.params.update,
-        dataSchema: userSchemas.data.update,
-        authorizer: () => userAuth.update,
+    update: defineOperation(userContract.update, {
         operation: ({ prisma, params, data }) => prisma.user.update({
             where: params,
             data,
         })
     }),
 
-    updateProfile: defineOperation({
-        paramsSchema: userSchemas.params.updateProfile,
-        dataSchema: userSchemas.data.updateProfile,
-        authorizer: ({ params }) => userAuth.updateProfile.data({ userField: { username: params.username } }),
+    updateProfile: defineOperation(userContract.updateProfile, {
+        authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: ({ prisma, data, params }) => prisma.user.update({
             where: params,
             data,
         })
     }),
 
-    updateTheme: defineOperation({
-        paramsSchema: userSchemas.params.updateTheme,
-        dataSchema: userSchemas.data.updateTheme,
-        authorizer: ({ params }) => userAuth.updateTheme.data({ userField: { username: params.username } }),
+    updateTheme: defineOperation(userContract.updateTheme, {
+        authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: async ({ prisma, params, data }) => {
             if (crypto
                 .createHash('sha256')

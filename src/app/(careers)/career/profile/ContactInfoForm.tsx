@@ -2,7 +2,7 @@
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import { configureAction } from '@/services/configureAction'
-import { updateUserProfileAction } from '@/services/users/actions'
+import { updateUserProfileAction } from '@/capabilities/users/actions'
 
 type PropTypes = {
     username: string

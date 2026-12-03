@@ -2,6 +2,10 @@
 import { userOperations } from '@/services/users/operations'
 import { makeAction } from '@/services/serverAction'
 
+export const createUserAction = makeAction(userOperations.create)
+export const updateUserAction = makeAction(userOperations.update)
+export const updateUserProfileAction = makeAction(userOperations.updateProfile)
+export const updateUserThemeAction = makeAction(userOperations.updateTheme)
 export const updateUserBioParagraphContentAction = makeAction(userOperations.updateBioParagraphContent)
 export const connectStudentCardAction = makeAction(userOperations.connectStudentCard)
 export const disconnectStudentCardAction = makeAction(userOperations.disconnectStudentCard)

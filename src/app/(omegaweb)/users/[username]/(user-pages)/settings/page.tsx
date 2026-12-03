@@ -43,21 +43,24 @@ const { page, generateMetadata } = serverPage({
         }).manage.authorized
             ? await studyProgrammeOperations.readMany({})
             : []
-        const privateUser = userAuth.read.data({ userField: { id: profile.user.id } }).auth(session).authorized
+        const privateUser = runCapabilities(session, {
+            read: { capability: userCapabilities.read, authorizerData: { userField: { id: profile.user.id } } },
+        }).read.authorized
             ? await userOperations.read({ params: { id: profile.user.id } })
             : null
 
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
     },
     capabilities: ({ profile }) => ({
-        updateProfile: userAuth.updateProfile.data({
-            userField: { username: profile.user.username }
-        }),
+        updateProfile: {
+            capability: userCapabilities.updateProfile,
+            authorizerData: { userField: { username: profile.user.username } },
+        },
         updateBio: { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId: profile.user.id } },
         updateImage: userAuth.updateProfileImage.data({
             userField: { username: profile.user.username }
         }),
-        updateUser: userAuth.update,
+        updateUser: { capability: userCapabilities.update },
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
     }),
     render: ({ data, allowed }) => {
