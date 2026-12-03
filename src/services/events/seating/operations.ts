@@ -143,11 +143,11 @@ export const eventSeatingOperations = {
 
                 // Someone may have lost their place since the plan was opened, which should not stop it being saved.
                 const seated = (await readSeatedRegistrations(tx, params.id)).map(({ id }) => id)
-                const placements = data.placements.filter(({ registrationId }) => seated.includes(registrationId))
+                const placements = data.plan.placements.filter(({ registrationId }) => seated.includes(registrationId))
                 const seatsTaken = new Set<string>()
                 const guestsPlaced = new Set<number>()
                 for (const { registrationId, table, seat } of placements) {
-                    if (table >= data.seats.length || seat >= data.seats[table]) {
+                    if (table >= data.plan.seats.length || seat >= data.plan.seats[table]) {
                         throw new ServiceError('BAD PARAMETERS', 'Noen er plassert på en plass som ikke finnes')
                     }
                     if (seatsTaken.has(`${table}:${seat}`) || guestsPlaced.has(registrationId)) {
@@ -163,7 +163,7 @@ export const eventSeatingOperations = {
                 })
                 await tx.eventTable.deleteMany({ where: { eventId: params.id } })
                 const tables = await tx.eventTable.createManyAndReturn({
-                    data: data.seats.map((seats, order) => ({ eventId: params.id, order, seats })),
+                    data: data.plan.seats.map((seats, order) => ({ eventId: params.id, order, seats })),
                     select: { id: true, order: true },
                 })
                 const tableIdOf = new Map(tables.map(({ id, order }) => [order, id]))

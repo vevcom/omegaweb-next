@@ -30,7 +30,7 @@ export const eventSeatingContract = defineContract('eventSeating', {
     },
     savePlan: {
         params: eventId,
-        data: eventSeatingDataFieldSchemas.pick({ seats: true, placements: true, version: true }),
+        data: eventSeatingDataFieldSchemas.pick({ plan: true, version: true }),
         authorizer: eventAdminLevel,
     },
     setPublished: {

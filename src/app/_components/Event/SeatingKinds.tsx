@@ -1,8 +1,10 @@
 'use client'
+import { SeatingPlanInput } from './SeatingPlanInput'
 import { Form } from '@/components/Form/Declared/Form'
 import Dropdown from '@/components/UI/Dropdown'
 import { MAX_WISHES } from '@/services/events/seating/constants'
 import { useState } from 'react'
+import type { SeatingPlanProps, SeatingPlanValue } from './SeatingPlanInput'
 
 const NONE = 0
 
@@ -13,6 +15,10 @@ export const seatingKinds = {
         writes: number[],
         props: { options: { id: number, name: string }[] },
     }>(undefined, SeatingWishesInput),
+    seatingPlan: Form.defineKind.controlled<{ writes: SeatingPlanValue, props: SeatingPlanProps }>(
+        undefined,
+        SeatingPlanInput,
+    ),
 }
 
 /**
