@@ -5,7 +5,11 @@ import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const { Submitter: CreateMailingListSubmitter, Field: CreateMailingListField } = Form.Submitter({
+export const {
+    Submitter: CreateMailingListSubmitter,
+    Field: CreateMailingListField,
+    Allowed: CreateMailingListAllowed,
+} = Form.Submitter({
     capability: mailingListCapabilities.create,
     kinds: { ...Form.kinds, owners: newMailOwners.kind },
     navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (

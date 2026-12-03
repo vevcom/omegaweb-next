@@ -5,7 +5,6 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import CommitteeImage from '@/components/Committee/CommitteeImage/CommitteeImage'
-import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverLayout } from '@/app/ServerPage'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
 
@@ -15,21 +14,10 @@ export default serverLayout({
         const navDef = committeeNavDef({ shortName: params.shortName, groupId: committee.groupId })
         return { committee, navLinks: await navDef.visible(session) }
     },
-    capabilities: ({ committee }) => ({
-        editCoverImage: {
-            capability: committeeCapabilities.article.coverImage,
-            authorizerData: {
-                groupId: committee.groupId,
-                pensioned: committee.group.pensioned,
-                linkedImageCollection: null,
-            },
-        },
-    }),
-    render: ({ data: { committee, navLinks }, allowed, children }) => (
+    render: ({ data: { committee, navLinks }, children }) => (
         <div className="grid grid-rows-[1fr_auto] h-full min-h-0">
             <ScrollArea className="min-h-0 rounded-round mb-2 overflow-hidden">
                 <CommitteeImage
-                    allowed={allowed}
                     shortName={committee.shortName}
                     groupId={committee.groupId}
                     pensioned={committee.group.pensioned}

@@ -10,11 +10,8 @@ import {
     sectionHeadingClassName,
 } from '@/app/(careers)/_lib/careersClassNames'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { careersTeamOperations } from '@/services/careers/team/operations'
-import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
-import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { CareersFrontpageImageSubmitter } from '@/app/(careers)/_components/careersFrontpageCmsSubmitters'
 import { serverPage } from '@/app/ServerPage'
@@ -24,19 +21,12 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 /** The career site's "about us" page: the team, grouped into departments. */
 const { page, generateMetadata } = serverPage({
     operation: () => careersTeamOperations.readDepartments({}),
-    capabilities: () => ({
-        editDepartmentParagraph: { capability: careersTeamCapabilities.updateDepartmentParagraph },
-        editSpecialCmsImage: {
-            capability: careersFrontpageCapabilities.cmsImages.update,
-            authorizerData: { linkedImageCollection: null },
-        },
-    }),
     metadata: () => ({
         title: 'Om oss',
         description: 'Møt teamet bak Contactor NTNU, studentene som jobber med bedriftskontakt, '
             + 'rekruttering og karrierearrangementer.',
     }),
-    render: ({ data: departments, allowed }) => (
+    render: ({ data: departments }) => (
         <div className="flex flex-col">
             <section className={`
                 ${bandClassName}
@@ -52,7 +42,6 @@ const { page, generateMetadata } = serverPage({
                             special="CAREER_ABOUT"
                             width={1600}
                             hideCredit
-                            allowed={{ edit: allowed.editSpecialCmsImage }}
                             readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
                         />
                     </CareersFrontpageImageSubmitter>
@@ -120,17 +109,15 @@ const { page, generateMetadata } = serverPage({
                                     canMoveDown={departmentIndex < departments.length - 1}
                                 />
                             </div>
-                            <CmsParagraph
-                                cmsParagraph={department.paragraph}
-                                className="
-                                    mb-0!
-                                    [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
-                                "
-                                editor={<TeamParagraphSubmitter>
-                                    <ParagraphEditor cmsParagraph={department.paragraph} />
-                                </TeamParagraphSubmitter>}
-                                allowed={{ edit: allowed.editDepartmentParagraph }}
-                            />
+                            <TeamParagraphSubmitter>
+                                <CmsParagraph
+                                    cmsParagraph={department.paragraph}
+                                    className="
+                                        mb-0!
+                                        [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
+                                    "
+                                />
+                            </TeamParagraphSubmitter>
                         </div>
                         <div className="
                             grid grid-cols-4 gap-x-5 gap-y-10

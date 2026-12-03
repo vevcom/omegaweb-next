@@ -1,6 +1,5 @@
 import { CommitteeArticleEditor } from './committeeArticleEditor'
 import { committeeOperations } from '@/services/groups/committees/operations'
-import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import Article from '@/components/Cms/Article/Article'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
@@ -12,13 +11,7 @@ const { page, generateMetadata } = serverPage({
         const article = await committeeOperations.readArticle({ params: { shortName: committee.shortName } })
         return { article, committee }
     },
-    capabilities: ({ committee }) => ({
-        edit: {
-            capability: committeeCapabilities.article.update,
-            authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
-        },
-    }),
-    render: ({ data: { article, committee }, allowed }) => (
+    render: ({ data: { article, committee } }) => (
         <div className="min-h-[500px]">
             <CommitteeArticleEditor
                 implementationParams={{ shortName: committee.shortName }}
@@ -32,7 +25,6 @@ const { page, generateMetadata } = serverPage({
                 }}
             >
                 <Article
-                    allowed={allowed}
                     article={article}
                     hideCoverImage
                     noMargin

@@ -3,14 +3,13 @@ import {
     DestroyTeamDepartmentSubmitter,
     MoveTeamDepartmentField,
     MoveTeamDepartmentSubmitter,
+    UpdateTeamDepartmentEditable,
     UpdateTeamDepartmentField,
     UpdateTeamDepartmentSubmitter,
 } from './teamDepartmentSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
-import useEditMode from '@/hooks/useEditMode'
-import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp, faPencil } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
@@ -24,12 +23,10 @@ type PropTypes = {
 const controlClassName = buttonClassName({ variant: 'icon', color: 'neutral', className: 'bg-base-300! rounded-full!' })
 
 export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDown }: PropTypes) {
-    const editable = useEditMode({ capability: careersTeamCapabilities.updateDepartment })
     const popUpKey = `EditCareersTeamDepartment${department.id}`
     const params = { departmentId: department.id }
 
-    if (!editable) return null
-    return (
+    return <UpdateTeamDepartmentEditable>
         <div className="flex items-center gap-2 mt-4">
             <MoveButton
                 departmentId={department.id}
@@ -78,7 +75,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 </div>
             </PopUp>
         </div>
-    )
+    </UpdateTeamDepartmentEditable>
 }
 
 /**

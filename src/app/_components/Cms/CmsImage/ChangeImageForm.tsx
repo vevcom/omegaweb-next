@@ -14,14 +14,12 @@ type PropTypes = {
 }
 
 export default function ChangeImageForm({ cmsImageId, selectedImage, className, updateCmsImageAction }: PropTypes) {
-    const popUpKey = `EditCmsImage${cmsImageId}`
     if (!updateCmsImageAction) {
         return (
             <ImageSubSubmitter
                 className={className}
                 params={{ cmsImageId }}
                 defaultValues={{ imageId: selectedImage.id }}
-                closePopUpOnSuccess={popUpKey}
                 submitText="Endre"
                 refreshOnSuccess
             >
@@ -32,7 +30,7 @@ export default function ChangeImageForm({ cmsImageId, selectedImage, className, 
     return (
         <Form
             className={className}
-            closePopUpOnSuccess={popUpKey}
+            closePopUpOnSuccess={`EditCmsImage${cmsImageId}`}
             action={
                 configureAction(
                     updateCmsImageAction,

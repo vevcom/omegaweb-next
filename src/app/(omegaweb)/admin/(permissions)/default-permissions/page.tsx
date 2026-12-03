@@ -1,7 +1,6 @@
 import { UpdateDefaultPermissionsField, UpdateDefaultPermissionsSubmitter } from './defaultPermissionsSubmitters'
 import { permissionOperations } from '@/services/permissions/operations'
 import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
-import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
 import Checkbox from '@/components/UI/Checkbox'
 import { serverPage } from '@/app/ServerPage'
@@ -15,15 +14,11 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('default-permissions', session)
         return permissionOperations.readDefaultPermissions({})
     },
-    capabilities: () => ({
-        updateDefaultPermissions: { capability: permissionCapabilities.updateDefaultPermissions },
-    }),
     metadata: () => ({ title: 'Standardtilganger' }),
-    render: ({ data: defaultPermissions, allowed }) => (
+    render: ({ data: defaultPermissions }) => (
         <>
             <h1 className="text-base-content">Standardtilganger</h1>
             <i>Dette er tilganger alle har på nettsiden, uavhengig av innlogging og gruppetilhørighet.</i>
-            {allowed.updateDefaultPermissions.authorized &&
             <UpdateDefaultPermissionsSubmitter submitText="Lagre" defaultValues={{
                 permissions: defaultPermissions.filter(permission => allowedAsDefault.includes(permission)),
             }}>
@@ -42,7 +37,6 @@ const { page, generateMetadata } = serverPage({
                     />
                 )} />
             </UpdateDefaultPermissionsSubmitter>
-            }
         </>
     ),
 })

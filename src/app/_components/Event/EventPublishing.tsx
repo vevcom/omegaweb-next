@@ -1,6 +1,6 @@
 'use client'
 import AdminSection from './AdminSection'
-import { SetEventPublishedField, SetEventPublishedSubmitter } from './eventSetupSubmitters'
+import { SetEventPublishedAllowed, SetEventPublishedField, SetEventPublishedSubmitter } from './eventSetupSubmitters'
 import Form from '@/components/Form/Form'
 import { destroyEventAction } from '@/services/events/actions'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
@@ -19,7 +19,7 @@ type PropTypes = {
     /** What the rule of publishing reads, with who administrates the event, which it takes to publish it. */
     access: EventAccess,
     config: EventPagesConfig,
-    allowed: AllowedCapabilitiesJsObject<'setPublished' | 'destroy'>,
+    allowed: AllowedCapabilitiesJsObject<'destroy'>,
 }
 
 /** Publishing the event once it has what it needs, and deleting it. */
@@ -29,31 +29,33 @@ export default function EventPublishing({ event, access, config, allowed }: Prop
     return <div className="flex flex-col gap-4 min-w-0">
         <h2 className="m-0">Publisering</h2>
 
-        {allowed.setPublished.authorized && <AdminSection>
-            <p>
-                {event.published
-                    ? 'Arrangementet er publisert.'
-                    : 'Arrangementet er et utkast som bare administratorene ser.'}
-            </p>
-            {!event.published && problems.length > 0 && <>
-                <p className="font-medium">Dette mangler før det kan publiseres:</p>
-                <ul className="m-0 pl-5">
-                    {problems.map(problem => <li key={problem}>{problem}</li>)}
-                </ul>
-            </>}
-            <SetEventPublishedSubmitter
-                params={{ id: event.id }}
-                authorizerData={access}
-                defaultValues={{ published: !event.published }}
-                refreshOnSuccess
-                submitText={event.published ? 'Avpubliser' : 'Publiser'}
-                submitColor={event.published ? 'error' : 'success'}
-                disabled={!event.published && problems.length > 0}
-                className="w-auto!"
-            >
-                <SetEventPublishedField kind="hidden" name="published" label="Publisert" />
-            </SetEventPublishedSubmitter>
-        </AdminSection>}
+        <SetEventPublishedAllowed authorizerData={access}>
+            <AdminSection>
+                <p>
+                    {event.published
+                        ? 'Arrangementet er publisert.'
+                        : 'Arrangementet er et utkast som bare administratorene ser.'}
+                </p>
+                {!event.published && problems.length > 0 && <>
+                    <p className="font-medium">Dette mangler før det kan publiseres:</p>
+                    <ul className="m-0 pl-5">
+                        {problems.map(problem => <li key={problem}>{problem}</li>)}
+                    </ul>
+                </>}
+                <SetEventPublishedSubmitter
+                    params={{ id: event.id }}
+                    authorizerData={access}
+                    defaultValues={{ published: !event.published }}
+                    refreshOnSuccess
+                    submitText={event.published ? 'Avpubliser' : 'Publiser'}
+                    submitColor={event.published ? 'error' : 'success'}
+                    disabled={!event.published && problems.length > 0}
+                    className="w-auto!"
+                >
+                    <SetEventPublishedField kind="hidden" name="published" label="Publisert" />
+                </SetEventPublishedSubmitter>
+            </AdminSection>
+        </SetEventPublishedAllowed>
 
         {allowed.destroy.authorized && <AdminSection title="Slett arrangementet">
             <p>

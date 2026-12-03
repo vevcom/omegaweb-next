@@ -4,7 +4,7 @@ import type { PropTypes as CmsLinkProps } from './CmsLink'
 import type { SpecialCmsLink as SpecialCmsLinkT } from '@/prisma-generated-pn-types'
 import type { ReadSpecialCmsLink } from '@/cms/links/types'
 
-type PropTypes = Omit<CmsLinkProps, 'cmsLink' | 'updateCmsLinkAction'> & {
+type PropTypes = Pick<CmsLinkProps, 'className' | 'color' | 'disabled'> & {
     special: SpecialCmsLinkT,
     readSpecialCmsLink: ReadSpecialCmsLink,
 }

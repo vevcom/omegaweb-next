@@ -8,7 +8,6 @@ import Date from '@/components/Date/Date'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { jobAdType } from '@/services/careers/jobAds/constants'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -26,11 +25,8 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) =>
         jobAdOperations.read({ params: { id: decodeVevenUriHandleError(params.nameAndId) } }),
-    capabilities: () => ({
-        edit: { capability: jobAdCapabilities.article.update },
-    }),
     metadata: (jobAd) => ({ title: jobAd.article.name }),
-    render: ({ data: jobAd, allowed }) => (
+    render: ({ data: jobAd }) => (
         <div className="min-h-full flex flex-col">
             <main className="flex-[1_0_auto]">
                 <JobAdArticleEditor
@@ -38,7 +34,6 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                     image={{ authorizerData: { linkedImageCollection: null } }}
                 >
                     <Article
-                        allowed={allowed}
                         article={jobAd.article}
                         coverImageClass="rounded-round overflow-hidden mb-2"
                         sideBarClassName="

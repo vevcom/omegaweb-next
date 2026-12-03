@@ -7,7 +7,6 @@ import { revueGroupOperations } from '@/services/revue/groups/operations'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/cms/Article/Article'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { revueFrontpageCapabilities } from '@/capabilities/revue/frontpage/capabilities'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -29,12 +28,9 @@ const { page, generateMetadata } = serverPage({
             ['UNAUTHENTICATED', 'UNAUTHORIZED'],
         ),
     }),
-    capabilities: () => ({
-        edit: { capability: revueFrontpageCapabilities.mainRevueInfo.article.update },
-    }),
     // Absolute: the frontpage is the site, so the layout's template would read "Omegarevyen | Omegarevyen".
     metadata: () => ({ title: { absolute: 'Omegarevyen' } }),
-    render: ({ data: { article, revues: [currentRevue, ...earlierRevues], groupsForNewRevue }, allowed }) => (
+    render: ({ data: { article, revues: [currentRevue, ...earlierRevues], groupsForNewRevue } }) => (
         <div className="flex flex-col gap-12">
             <CreateRevue groups={groupsForNewRevue} />
             {currentRevue && (
@@ -72,7 +68,6 @@ const { page, generateMetadata } = serverPage({
             <MainRevueInfoEditor image={{ authorizerData: { linkedImageCollection: null } }}>
                 <Article
                     article={article}
-                    allowed={allowed}
                     coverImageClass="[&_h1]:normal-case"
                 />
             </MainRevueInfoEditor>

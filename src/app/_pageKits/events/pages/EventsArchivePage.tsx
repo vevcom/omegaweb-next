@@ -6,7 +6,6 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { EventArchivePagingProvider } from '@/contexts/paging/EventArchivePaging'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { eventTagCapabilities } from '@/capabilities/events/tags/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
@@ -29,13 +28,8 @@ export function eventsArchivePage(config: EventPagesConfig) {
 
             return { pickedTagNames, search, tagNames: lockedTag ? [lockedTag.name] : pickedTagNames, eventTags }
         },
-        capabilities: () => ({
-            updateTags: { capability: eventTagCapabilities.update },
-            createTags: { capability: eventTagCapabilities.create },
-            destroyTags: { capability: eventTagCapabilities.destroy },
-        }),
         metadata: () => ({ title: config.titles.archive }),
-        render: ({ data, allowed }) => {
+        render: ({ data }) => {
             const { pickedTagNames, search, tagNames, eventTags } = data
             const pickedTags = eventTags.filter(tag => pickedTagNames?.includes(tag.name))
 
@@ -66,7 +60,6 @@ export function eventsArchivePage(config: EventPagesConfig) {
                                 <TagHeaderItem
                                     eventTags={eventTags}
                                     currentTags={pickedTags}
-                                    allowed={allowed}
                                     config={config}
                                     archive
                                     search={search}

@@ -1,9 +1,9 @@
 import AddNotificationChannel from './AddNotificationChannel'
+import { CreateNotificationChannelAllowed } from './manualNotificationChannelSubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
 import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
-import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
@@ -55,19 +55,18 @@ const { page, generateMetadata } = serverPage({
         ])
         return [...special, ...manual]
     },
-    capabilities: () => ({
-        createChannel: { capability: manualNotificationChannelCapabilities.create },
-    }),
     metadata: () => ({ title: 'Varslingskanaler' }),
-    render: ({ data: channels, allowed }) => {
+    render: ({ data: channels }) => {
         const rows = orderByHierarchy(channels)
 
         return (
             <PageWrapper
-                headerItem={allowed.createChannel.authorized &&
-                    <AddHeaderItemPopUp popUpKey="CreateNotificationChannel">
-                        <AddNotificationChannel channels={channels}/>
-                    </AddHeaderItemPopUp>
+                headerItem={
+                    <CreateNotificationChannelAllowed>
+                        <AddHeaderItemPopUp popUpKey="CreateNotificationChannel">
+                            <AddNotificationChannel channels={channels}/>
+                        </AddHeaderItemPopUp>
+                    </CreateNotificationChannelAllowed>
                 }
             >
                 <table className="ohma-table">

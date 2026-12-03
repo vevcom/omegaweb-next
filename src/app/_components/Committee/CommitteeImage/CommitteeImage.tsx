@@ -4,7 +4,6 @@ import CmsImage from '@/cms/CmsImage/CmsImage'
 import type { ReactNode } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { ExpandedCmsImage } from '@/cms/images/types'
-import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     children?: ReactNode
@@ -14,7 +13,6 @@ type PropTypes = {
     shortName: string
     groupId: number
     pensioned: boolean
-    allowed: AllowedCapabilities<'editCoverImage'>
 }
 export default function CommitteeImage({
     children,
@@ -23,7 +21,6 @@ export default function CommitteeImage({
     shortName,
     groupId,
     pensioned,
-    allowed,
     grayScale = false
 }: PropTypes) {
     return (
@@ -53,7 +50,6 @@ export default function CommitteeImage({
                     authorizerData={{ groupId, pensioned, linkedImageCollection: null }}
                 >
                     <CmsImage
-                        allowed={{ edit: allowed.editCoverImage }}
                         className="
                             absolute! inset-0 w-full! h-full!
                             [&>*]:absolute [&>*]:inset-0 [&>*]:w-full! [&>*]:h-full!

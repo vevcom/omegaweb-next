@@ -7,16 +7,23 @@ import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type React from 'react'
 
-export type PropTypes = Omit<ImagePropTypes, 'className' | 'image' | 'children'> & {
+export type PropTypes = ImageProps & OwnerNotMoved
+
+type ImageProps = Omit<ImagePropTypes, 'className' | 'image' | 'children'> & {
     cmsImage: ExpandedCmsImage,
-    /** The owner's action, for an owner not in the contract form. Left out, an owner's submitter around the image saves. */
-    updateCmsImageAction?: UpdateCmsImageAction,
-    allowed: AllowedCapabilities<'edit'>
     children?: React.ReactNode
     className?: string
     classNameImage?: string
     disableEditor?: boolean
 }
+
+/**
+ * An owner in the contract form places its submitter around the image, which saves it and decides who
+ * may. An owner not yet moved gives its action, and what it allows.
+ */
+type OwnerNotMoved =
+    | { updateCmsImageAction: UpdateCmsImageAction, allowed: AllowedCapabilities<'edit'> }
+    | { updateCmsImageAction?: undefined, allowed?: undefined }
 
 /**
  * A function to display a cms image with image relation. If the cms image has no image, the
@@ -42,11 +49,11 @@ export default function CmsImage({
             relative isolate table
             ${className}
         `}>
-            {!disableEditor && <CmsImageEditor
+            {!disableEditor && (updateCmsImageAction ? <CmsImageEditor
                 cmsImage={cmsImage}
                 updateCmsImageAction={updateCmsImageAction}
                 allowed={allowedToJsObject(allowed)}
-            />}
+            /> : <CmsImageEditor cmsImage={cmsImage} />)}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
             {cmsImage.image ? (
                 <Image className={classNameImage} image={cmsImage.image} {...props}/>

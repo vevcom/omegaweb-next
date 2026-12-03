@@ -109,7 +109,6 @@ export default function ShopUI({ shop, userId, allowed }: {
                             shop={shop}
                             product={product}
                             quantity={quantities[product.id] ?? 0}
-                            canUpdateProduct={allowed.updateProduct.authorized}
                             onAdd={() => changeQuantity(product.id, 1)}
                             onRemove={() => changeQuantity(product.id, -1)}
                         />

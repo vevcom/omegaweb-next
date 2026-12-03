@@ -7,6 +7,7 @@ export const {
     Submitter: AddManualChatSpaceAdminsSubmitter,
     Field: AddManualChatSpaceAdminsField,
     Values: AddManualChatSpaceAdminsValues,
+    Allowed: AddManualChatSpaceAdminsAllowed,
 } = Form.Submitter({
     capability: manualChatSpaceCapabilities.addAdmins,
 })

@@ -14,9 +14,6 @@ import ButtonLink from '@/components/UI/ButtonLink'
 import { MazeMapLophtet } from '@/components/MazeMap/MazeMap'
 import SocialIcons from '@/components/SocialIcons/SocialIcons'
 import StandardImageServer from '@/components/Image/StandardImageServer'
-import { ServerSession } from '@/auth/session/ServerSession'
-import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
 import Footer from '@/components/Footer/Footer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -29,17 +26,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 // Important flags: a button sets its own margin and padding at the same specificity.
 const ctaLayout = 'w-full m-0! py-5! px-6!'
 
-export default async function LoggedOutLandingPage() {
-    const session = await ServerSession.fromNextAuth()
-    const allowed = runCapabilities(session, {
-        editSpecialCmsImage: {
-            capability: frontpageCapabilities.cmsImages.update,
-            authorizerData: { linkedImageCollection: null },
-        },
-        editSpecialCmsParagraph: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
-        editSpecialCmsLink: { capability: frontpageCapabilities.cmsLinks.update },
-    })
-
+export default function LoggedOutLandingPage() {
     return (
         <div className={wrapperClassName}>
             <PageTitleSetter title="Sct. Omega Broderskab" />
@@ -76,7 +63,6 @@ export default async function LoggedOutLandingPage() {
                     </div>
                 </div>
                 <Section
-                    allowed={allowed}
                     position="left"
                     specialCmsImage="FRONTPAGE_1"
                     specialCmsParagraph="FRONTPAGE_1"
@@ -95,7 +81,6 @@ export default async function LoggedOutLandingPage() {
 
                 <InfoBubbles />
                 <Section
-                    allowed={allowed}
                     position="right"
                     specialCmsImage="FRONTPAGE_2"
                     specialCmsParagraph="FRONTPAGE_2"
@@ -106,7 +91,6 @@ export default async function LoggedOutLandingPage() {
             </div>
             <div className={omegamaiPartClassName}>
                 <Section
-                    allowed={allowed}
                     position="left"
                     specialCmsImage="FRONTPAGE_3"
                     specialCmsParagraph="FRONTPAGE_3"
@@ -114,7 +98,6 @@ export default async function LoggedOutLandingPage() {
                     imgWidth={760}
                 />
                 <Section
-                    allowed={allowed}
                     position="right"
                     specialCmsImage="FRONTPAGE_4"
                     specialCmsParagraph="FRONTPAGE_4"

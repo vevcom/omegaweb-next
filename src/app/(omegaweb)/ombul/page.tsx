@@ -1,9 +1,9 @@
 import CreateOmbul from './CreateOmbul'
 import OmbulCover from './OmbulCover'
+import { CreateOmbulAllowed } from './ombulSubmitters'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { ombulOperations } from '@/services/ombul/operations'
-import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
@@ -15,11 +15,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { latestOmbul, ombuls }
     },
-    capabilities: () => ({
-        create: { capability: ombulCapabilities.create },
-    }),
     metadata: () => ({ title: 'Ombul' }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const yearsWithOmbul = Object.entries(data.ombuls.reduce((groups, ombul) => {
             const year = ombul.year
             if (!groups[year]) {
@@ -34,11 +31,11 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper
                 headerItem={
-                    allowed.create.authorized && (
+                    <CreateOmbulAllowed>
                         <AddHeaderItemPopUp popUpKey="create ombul">
                             <CreateOmbul latestOmbul={data.latestOmbul} />
                         </AddHeaderItemPopUp>
-                    )
+                    </CreateOmbulAllowed>
                 }
             >
                 <div className="mt-4 flex flex-col">

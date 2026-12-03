@@ -2,7 +2,11 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { groupMigrationContract } from '@/services/groups/contract'
 
-export const { Submitter: PensionGroupSubSubmitter, Field: PensionGroupField } = Form.SubSubmitter({
+export const {
+    Submitter: PensionGroupSubSubmitter,
+    Field: PensionGroupField,
+    Allowed: PensionGroupAllowed,
+} = Form.SubSubmitter({
     subContract: groupMigrationContract.pension,
 })
 
