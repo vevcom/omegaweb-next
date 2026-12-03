@@ -40,10 +40,10 @@ export default function UserProfileSettingsForm({ user, emailDomain } : PropType
             </Form.Text>
             <UpdateUserProfileField kind="string" label="Mobilnummer" name="mobile" />
             <UpdateUserProfileField kind="string" label="Allergier / diett" name="allergies" />
-            <UpdateUserProfileField kind="select" label="Kjønn" name="sex" options={sexOptions} />
+            <UpdateUserProfileField kind="dropdown" label="Kjønn" name="sex" options={sexOptions} />
             <UpdateUserProfileField kind="string" label="Sivilstatus" name="relationshipStatusText" />
             <UpdateUserProfileField
-                kind="select"
+                kind="dropdown"
                 label="Sivilstatus"
                 name="relationshipStatus"
                 options={relationshipOptions}
