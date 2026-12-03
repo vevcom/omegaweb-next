@@ -4,7 +4,6 @@ import CreateOmegaquoteForm from './CreateOmegaquoteForm'
 import { OmegaquotePagingProvider } from '@/contexts/paging/OmegaquotesPaging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
-import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 20
@@ -22,17 +21,9 @@ const { page, generateMetadata } = serverPage({
             }
         }
     }),
-    capabilities: (_, session) => ({
-        create: {
-            capability: omegaquoteCapabilities.create,
-            authorizerData: session.user ? { userId: session.user.id } : null,
-        },
-    }),
     metadata: () => ({ title: 'Omegaquotes' }),
-    render: ({ data: quotes, allowed, session }) => (
-        <PageWrapper headerItem={
-            session.user && allowed.create.authorized && <CreateOmegaquoteForm userId={session.user.id} />
-        }>
+    render: ({ data: quotes, session }) => (
+        <PageWrapper headerItem={session.user && <CreateOmegaquoteForm userId={session.user.id} />}>
             <OmegaquotePagingProvider
                 startPage={{
                     pageSize,

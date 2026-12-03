@@ -7,7 +7,6 @@ import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { CreateAdmissionTrialField, CreateAdmissionTrialSubmitter } from '@/components/Admission/admissionSubmitters'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
 import { admissionOperations } from '@/services/admission/operations'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING, OmegaMembershipLevelConfig } from '@/services/groups/constants'
@@ -29,14 +28,8 @@ const { page, generateMetadata } = serverPage({
 
         return { profile, sittedTrials: trials.map(trial => trial.admission) }
     },
-    capabilities: (data, session) => ({
+    capabilities: (data) => ({
         readTrials: { capability: admissionCapabilities.readTrial, authorizerData: { userId: data.profile.user.id } },
-        registerTrial: {
-            capability: admissionCapabilities.createTrial,
-            authorizerData: session.user ? { callerId: session.user.id } : null,
-        },
-        changeLevel: { capability: omegaMembershipGroupCapabilities.updateUserLevel },
-        changeOrder: { capability: omegaMembershipGroupCapabilities.updateUserOrder },
     }),
     render: ({ data, allowed, session }) => {
         const { profile } = data
@@ -46,8 +39,7 @@ const { page, generateMetadata } = serverPage({
         const sittedTrials = new Set(data.sittedTrials)
 
         // Only a soelle sits trials, so that is the only time registering one would be accepted.
-        const mayRegisterTrial = allowed.registerTrial.authorized && currentLevel === 'SOELLE'
-        const registrarId = mayRegisterTrial ? session.user?.id : undefined
+        const registrarId = currentLevel === 'SOELLE' ? session.user?.id : undefined
 
         return (
             <Card>
@@ -73,7 +65,7 @@ const { page, generateMetadata } = serverPage({
                                     ? <span className="text-[0.8rem] font-normal uppercase tracking-[0.05em] text-primary">
                                         Du er her
                                     </span>
-                                    : allowed.changeLevel.authorized && (
+                                    : (
                                         <UpdateOmegaMembershipLevelSubmitter
                                             className="m-0! p-0! text-[0.8rem]!"
                                             params={{ userId, omegaMembershipLevel: level, onlyUpgrade: false }}
@@ -136,16 +128,14 @@ const { page, generateMetadata } = serverPage({
                     <p>
                         Medlemskapet er uudaf den {profile.omegaMembership.order}´dis orden.
                     </p>
-                    {allowed.changeOrder.authorized && (
-                        <UpdateOmegaMembershipOrderSubmitter
-                            params={{ userId }}
-                            defaultValues={{ order: profile.omegaMembership.order }}
-                            submitText="Endre orden"
-                            refreshOnSuccess
-                        >
-                            <UpdateOmegaMembershipOrderField kind="number" name="order" label="Orden" min={1} />
-                        </UpdateOmegaMembershipOrderSubmitter>
-                    )}
+                    <UpdateOmegaMembershipOrderSubmitter
+                        params={{ userId }}
+                        defaultValues={{ order: profile.omegaMembership.order }}
+                        submitText="Endre orden"
+                        refreshOnSuccess
+                    >
+                        <UpdateOmegaMembershipOrderField kind="number" name="order" label="Orden" min={1} />
+                    </UpdateOmegaMembershipOrderSubmitter>
                 </section>
             </Card>
         )

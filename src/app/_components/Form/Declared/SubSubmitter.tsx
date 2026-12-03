@@ -1,17 +1,19 @@
 'use client'
+import { AllowedContent, EditableContent, Presented } from './EditMode'
 import { makeForm, targetKeyOf } from './Submitter'
 import { useSubmission } from '@/hooks/useCapability'
 import { createContext, useContext } from 'react'
+import type { AllowedProps, EditableProps } from './EditMode'
 import type { FormValues } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
 import type { kinds as everyKind } from './Kinds/kinds'
 import type { FormMembers, FormProps } from './Submitter'
 import type {
     AuthorizerDataInput,
-    DecidedCapability,
     ImplementationParamsInput,
     ImplementedCapability,
     ParamsInput,
+    Submission,
 } from '@/hooks/useCapability'
 import type { AppHref } from '@/lib/sites/href'
 import type { AnySubContractEntry, ResultOf, Rule, RuleData } from '@/services/serviceContract'
@@ -27,7 +29,9 @@ import type { z } from 'zod'
  * the owner's implementation of the entry, as a sub-operation is implemented. It takes the
  * implementation params and the rule's data, renders no form, and submits for the sub-submitters
  * under it. A sub-submitter throws without one of its own submitters above it, and takes the
- * nearest.
+ * nearest. Its `Editable` is content shown as the sub-submitter's form is with `editMode`, and its
+ * `Allowed` content shown to those the rule lets in, with no edit mode, each decided by the same
+ * owner's submitter.
  */
 export function makeSubSubmitter<
     SubEntry extends AnySubContractEntry,
@@ -43,7 +47,13 @@ export function makeSubSubmitter<
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
     revertToDefaultsOnError?: boolean,
-}): { Submitter: SubSubmitter<SubEntry, NavigateWith> } & FormMembers<DataOf<SubEntry>, Specs, ResultOf<SubEntry>> {
+}):
+    & {
+        Submitter: SubSubmitter<SubEntry, NavigateWith>,
+        Editable: (props: EditableProps) => ReactNode,
+        Allowed: (props: AllowedProps) => ReactNode,
+    }
+    & FormMembers<DataOf<SubEntry>, Specs, ResultOf<SubEntry>> {
     const { DecidedForm, ...members } = makeForm<DataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
         dataSchema: subContract.data,
         kinds,
@@ -51,18 +61,41 @@ export function makeSubSubmitter<
         revertToDefaultsOnError,
     })
     // One context for each call, which the submitters its `implement` gives provide and its sub-submitter reads.
-    const OwnSubmissionContext = createContext<Submission<SubEntry> | null>(null)
+    const OwnSubmissionContext = createContext<OwnSubmission<SubEntry> | null>(null)
 
-    return { Submitter: Object.assign(SubSubmitter, { implement }), ...members }
+    return { Submitter: Object.assign(SubSubmitter, { implement }), Editable, Allowed, ...members }
 
     function SubSubmitter(props: SubSubmitterProps<SubEntry, NavigateWith>) {
+        const submission = useOwnSubmission('sub-submitter')
+        const given: { params?: ParamsOf<SubEntry>, children?: ReactNode } = props
+        const decided = submission.decide(given.params)
+        return <Presented
+            key={targetKeyOf([given.params])}
+            verdict={decided}
+            editMode={props.editMode}
+            fallback={props.fallback}
+        >
+            <DecidedForm {...props} decided={decided} />
+        </Presented>
+    }
+
+    function Editable(props: EditableProps) {
+        return <EditableContent {...props} verdict={useOwnSubmission('Editable').verdict} />
+    }
+
+    function Allowed(props: AllowedProps) {
+        return <AllowedContent {...props} verdict={useOwnSubmission('Allowed').verdict} />
+    }
+
+    function useOwnSubmission(what: string) {
         const submission = useContext(OwnSubmissionContext)
         if (!submission) {
-            throw new Error(`The sub-submitter of ${subContract.name} has no submitter of an owner above it. `
-                + 'Wrap it in the submitter an owner makes with its implement.')
+            const [subService] = subContract.name.split('.')
+            throw new Error(`The ${what} of ${subContract.name} has no submitter of an owner above it, so the `
+                + `component of ${subService} that renders it, such as CmsParagraph for cmsParagraph, stands outside `
+                + 'its owner\'s. Wrap that component in the submitter its owner makes with implement.')
         }
-        const given: { params?: ParamsOf<SubEntry>, children?: ReactNode } = props
-        return <DecidedForm key={targetKeyOf([given.params])} {...props} decided={submission(given.params)} />
+        return submission
     }
 
     function implement<EntryRule extends Rule, ImplementationParams = never>(
@@ -111,8 +144,8 @@ type OwnerSubmitterProps<EntryRule extends Rule, ImplementationParams> =
     & AuthorizerDataInput<EntryRule>
     & { children?: ReactNode }
 
-type Submission<SubEntry extends AnySubContractEntry> =
-    (params: ParamsOf<SubEntry> | undefined) => DecidedCapability<DataOf<SubEntry>, ResultOf<SubEntry>>
+type OwnSubmission<SubEntry extends AnySubContractEntry> =
+    Submission<ParamsOf<SubEntry>, DataOf<SubEntry>, ResultOf<SubEntry>>
 
 type ParamsOf<SubEntry extends AnySubContractEntry> =
     SubEntry['params'] extends z.ZodTypeAny ? z.input<SubEntry['params']> : never

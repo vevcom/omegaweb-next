@@ -1,9 +1,9 @@
 import CreateApiKeyForm from './CreateApiKeyForm'
 import { apiKeyHref } from './apiKeyHref'
+import { CreateApiKeyAllowed } from './apiKeySubmitters'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
-import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -20,15 +20,14 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('api-keys', session)
         return apiKeyOperations.readMany({})
     },
-    capabilities: () => ({
-        createApiKey: { capability: apiKeyCapabilities.create },
-    }),
     metadata: () => ({ title: 'API-nøkler' }),
-    render: ({ data: apiKeys, allowed }) => (
-        <PageWrapper headerItem={allowed.createApiKey.authorized &&
-            <AddHeaderItemPopUp popUpKey={popUpKey}>
-                <CreateApiKeyForm popUpKey={popUpKey} />
-            </AddHeaderItemPopUp>
+    render: ({ data: apiKeys }) => (
+        <PageWrapper headerItem={
+            <CreateApiKeyAllowed>
+                <AddHeaderItemPopUp popUpKey={popUpKey}>
+                    <CreateApiKeyForm popUpKey={popUpKey} />
+                </AddHeaderItemPopUp>
+            </CreateApiKeyAllowed>
         }>
             <div className="max-mobile:max-w-[80vw] max-mobile:overflow-y-scroll">
                 <table className="ohma-table">

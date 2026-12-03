@@ -90,10 +90,7 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
                     event={event}
                     access={setup.access}
                     config={setup.config}
-                    allowed={{
-                        setPublished: allowed.setPublished,
-                        destroy: allowed.destroy,
-                    }}
+                    allowed={{ destroy: allowed.destroy }}
                 />
             </TabPanel>}
         </Tabs>

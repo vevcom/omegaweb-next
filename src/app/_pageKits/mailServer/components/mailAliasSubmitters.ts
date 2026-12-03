@@ -5,7 +5,11 @@ import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const { Submitter: CreateMailAliasSubmitter, Field: CreateMailAliasField } = Form.Submitter({
+export const {
+    Submitter: CreateMailAliasSubmitter,
+    Field: CreateMailAliasField,
+    Allowed: CreateMailAliasAllowed,
+} = Form.Submitter({
     capability: mailAliasCapabilities.create,
     kinds: { ...Form.kinds, owners: newMailOwners.kind },
     navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => mailServerLinks(config).node('alias', created.id),

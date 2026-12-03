@@ -4,11 +4,11 @@ import { SectionHandleContext } from './sectionHandleContext'
 import {
     AddPartField,
     AddPartSubSubmitter,
+    SectionUpdateEditable,
     SectionUpdateField,
     SectionUpdateSubSubmitter,
 } from './articleSectionSubSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import useEditMode from '@/hooks/useEditMode'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { imageSizeIncrement, maxImageSize, minImageSize } from '@/cms/articleSections/constants'
 import { SectionBackground } from '@/prisma-generated-pn-types'
@@ -27,7 +27,6 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
 import type { ArticleSection } from '@/prisma-generated-pn-types'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 const swatchClassNames: Record<SectionBackground, string> = {
     NONE: 'bg-transparent border-dashed',
@@ -48,7 +47,6 @@ type PropTypes = {
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
-    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
 type SectionLook = { background?: SectionBackground, imageSize?: number, position?: ArticleSection['imagePosition'] }
@@ -77,12 +75,8 @@ const iconClassName = buttonClassName({ variant: 'icon', color: 'neutral' })
 export default function SectionToolbar({
     articleSection,
     has,
-    allowed,
 }: PropTypes) {
-    const editable = useEditMode({ authResult: allowed.edit })
     const handle = useContext(SectionHandleContext)
-
-    if (!editable) return null
 
     const params = { articleSectionName: articleSection.name }
     /**
@@ -122,67 +116,69 @@ export default function SectionToolbar({
     const missingParts = parts.filter(({ part }) => !has[part])
 
     return (
-        <div
-            role="toolbar"
-            aria-label="Seksjon"
-            data-section-toolbar
-            className="
-                absolute -top-5 right-4 z-3 flex items-center gap-1 p-1 rounded-round bg-base-300 border
-                border-base-content/20 shadow-md opacity-0 transition-opacity
-                group-hover/section:opacity-100
-                group-focus-within/section:opacity-100
-                pointer-coarse:opacity-100
-            "
-        >
-            {handle}
-            {handle && <span className={dividerClassName} />}
-            {Object.values(SectionBackground).map(background => updateButton({ background }, {
-                title: sectionBackgrounds[background].label,
-                'aria-label': sectionBackgrounds[background].label,
-                'aria-pressed': articleSection.background === background,
-                className: `
-                    ${swatchClassName}
-                    ${swatchClassNames[background]}
-                `,
-            }))}
-            {has.cmsImage && <>
-                <span className={dividerClassName} />
-                {updateButton({ position: articleSection.imagePosition === 'LEFT' ? 'RIGHT' : 'LEFT' }, {
-                    title: 'Flytt bildet til den andre siden',
-                    'aria-label': 'Flytt bildet til den andre siden',
-                    className: iconClassName,
-                    children: <FontAwesomeIcon icon={faArrowRightArrowLeft} />,
-                })}
-                {updateButton({ imageSize: articleSection.imageSize - imageSizeIncrement }, {
-                    title: 'Mindre bilde',
-                    'aria-label': 'Mindre bilde',
-                    disabled: articleSection.imageSize - imageSizeIncrement < minImageSize,
-                    className: iconClassName,
-                    children: <FontAwesomeIcon icon={faMinimize} />,
-                })}
-                {updateButton({ imageSize: articleSection.imageSize + imageSizeIncrement }, {
-                    title: 'Større bilde',
-                    'aria-label': 'Større bilde',
-                    disabled: articleSection.imageSize + imageSizeIncrement > maxImageSize,
-                    className: iconClassName,
-                    children: <FontAwesomeIcon icon={faMaximize} />,
-                })}
-            </>}
-            {missingParts.length > 0 && <span className={dividerClassName} />}
-            {missingParts.map(({ part, label, icon }) => addPartButton(part, {
-                title: label,
-                'aria-label': label,
-                className: buttonClassName({
-                    variant: 'icon',
-                    color: 'neutral',
-                    className: 'w-auto! px-2 grid-flow-col gap-1',
-                }),
-                children: <>
-                    <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                    <FontAwesomeIcon icon={icon} />
-                </>,
-            }))}
-        </div>
+        <SectionUpdateEditable>
+            <div
+                role="toolbar"
+                aria-label="Seksjon"
+                data-section-toolbar
+                className="
+                    absolute -top-5 right-4 z-3 flex items-center gap-1 p-1 rounded-round bg-base-300 border
+                    border-base-content/20 shadow-md opacity-0 transition-opacity
+                    group-hover/section:opacity-100
+                    group-focus-within/section:opacity-100
+                    pointer-coarse:opacity-100
+                "
+            >
+                {handle}
+                {handle && <span className={dividerClassName} />}
+                {Object.values(SectionBackground).map(background => updateButton({ background }, {
+                    title: sectionBackgrounds[background].label,
+                    'aria-label': sectionBackgrounds[background].label,
+                    'aria-pressed': articleSection.background === background,
+                    className: `
+                        ${swatchClassName}
+                        ${swatchClassNames[background]}
+                    `,
+                }))}
+                {has.cmsImage && <>
+                    <span className={dividerClassName} />
+                    {updateButton({ position: articleSection.imagePosition === 'LEFT' ? 'RIGHT' : 'LEFT' }, {
+                        title: 'Flytt bildet til den andre siden',
+                        'aria-label': 'Flytt bildet til den andre siden',
+                        className: iconClassName,
+                        children: <FontAwesomeIcon icon={faArrowRightArrowLeft} />,
+                    })}
+                    {updateButton({ imageSize: articleSection.imageSize - imageSizeIncrement }, {
+                        title: 'Mindre bilde',
+                        'aria-label': 'Mindre bilde',
+                        disabled: articleSection.imageSize - imageSizeIncrement < minImageSize,
+                        className: iconClassName,
+                        children: <FontAwesomeIcon icon={faMinimize} />,
+                    })}
+                    {updateButton({ imageSize: articleSection.imageSize + imageSizeIncrement }, {
+                        title: 'Større bilde',
+                        'aria-label': 'Større bilde',
+                        disabled: articleSection.imageSize + imageSizeIncrement > maxImageSize,
+                        className: iconClassName,
+                        children: <FontAwesomeIcon icon={faMaximize} />,
+                    })}
+                </>}
+                {missingParts.length > 0 && <span className={dividerClassName} />}
+                {missingParts.map(({ part, label, icon }) => addPartButton(part, {
+                    title: label,
+                    'aria-label': label,
+                    className: buttonClassName({
+                        variant: 'icon',
+                        color: 'neutral',
+                        className: 'w-auto! px-2 grid-flow-col gap-1',
+                    }),
+                    children: <>
+                        <FontAwesomeIcon icon={faPlus} className="text-xs" />
+                        <FontAwesomeIcon icon={icon} />
+                    </>,
+                }))}
+            </div>
+        </SectionUpdateEditable>
     )
 }
 

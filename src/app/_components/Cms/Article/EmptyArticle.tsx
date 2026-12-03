@@ -1,15 +1,9 @@
 'use client'
-import useEditMode from '@/hooks/useEditMode'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import { ArticleNameEditable } from './articleSubSubmitters'
 
-type PropTypes = {
-    onlyInEditMode: boolean,
-    allowed: AllowedCapabilitiesJsObject<'edit'>,
-}
+/** Says the article is empty, with `onlyInEditMode` only in edit mode to those who may change the article. */
+export default function EmptyArticle({ onlyInEditMode }: { onlyInEditMode: boolean }) {
+    const empty = <i className="flex h-[2em]">Denne artikkelen er tom</i>
 
-export default function EmptyArticle({ onlyInEditMode, allowed }: PropTypes) {
-    const editable = useEditMode({ authResult: allowed.edit })
-
-    if (onlyInEditMode && !editable) return null
-    return <i className="flex h-[2em]">Denne artikkelen er tom</i>
+    return onlyInEditMode ? <ArticleNameEditable>{empty}</ArticleNameEditable> : empty
 }

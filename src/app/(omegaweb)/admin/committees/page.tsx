@@ -1,9 +1,10 @@
 import CreateCommitteeForm from './CreateCommitteeForm'
 import CommitteeOrder from './CommitteeOrder'
+import { CreateCommitteeAllowed } from './createCommitteeSubmitters'
+import { ReorderCommitteesAllowed } from './committeeOrderSubmitters'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { licenseOperations } from '@/services/licenses/operations'
-import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -23,12 +24,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { committees, expandedGroups, currentOrder, licenses }
     },
-    capabilities: () => ({
-        create: { capability: committeeCapabilities.create },
-        reorder: { capability: committeeCapabilities.reorder },
-    }),
     metadata: () => ({ title: 'Komitéer' }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const rows = data.committees.flatMap(committee => {
             const expanded = data.expandedGroups.find(group => group.id === committee.groupId)
             return expanded ? [{
@@ -43,14 +40,16 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={allowed.create.authorized && (
-                    <AddHeaderItemPopUp popUpKey="create committee">
-                        <CreateCommitteeForm licenses={data.licenses} />
-                    </AddHeaderItemPopUp>
-                )}
+                headerItem={
+                    <CreateCommitteeAllowed>
+                        <AddHeaderItemPopUp popUpKey="create committee">
+                            <CreateCommitteeForm licenses={data.licenses} />
+                        </AddHeaderItemPopUp>
+                    </CreateCommitteeAllowed>
+                }
             >
                 <GroupTypeTable rows={rows} currentOrder={data.currentOrder.order} emptyText="Ingen komitéer" />
-                {allowed.reorder.authorized && (
+                <ReorderCommitteesAllowed>
                     <section className="mt-8">
                         <h2>Rekkefølge</h2>
                         <p className="text-base-content/80">
@@ -61,7 +60,7 @@ const { page, generateMetadata } = serverPage({
                             .map(committee => ({ id: committee.id, name: committee.name }))}
                         />
                     </section>
-                )}
+                </ReorderCommitteesAllowed>
             </PageWrapper>
         )
     },

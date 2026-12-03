@@ -9,6 +9,7 @@ export const {
     Submitter: CreateApiKeySubmitter,
     Field: CreateApiKeyField,
     Result: CreateApiKeyResult,
+    Allowed: CreateApiKeyAllowed,
 } = Form.Submitter({
     capability: apiKeyCapabilities.create,
 })

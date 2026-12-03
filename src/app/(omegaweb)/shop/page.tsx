@@ -1,10 +1,10 @@
 import CreateShopForm from './CreateShopForm'
+import { CreateShopAllowed } from './shopSubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -15,7 +15,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 const { page, generateMetadata } = serverPage({
     operation: () => shopOperations.readMany({}),
     capabilities: () => ({
-        createShop: { capability: shopCapabilities.create },
         // The product catalogue is for those who administer products across shops.
         administerProducts: { capability: productCapabilities.readMany },
     }),
@@ -27,11 +26,11 @@ const { page, generateMetadata } = serverPage({
                     {allowed.administerProducts.authorized && (
                         <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
                     )}
-                    {allowed.createShop.authorized && (
+                    <CreateShopAllowed>
                         <AddHeaderItemPopUp popUpKey="createShop">
                             <CreateShopForm />
                         </AddHeaderItemPopUp>
-                    )}
+                    </CreateShopAllowed>
                 </div>
             }
         >

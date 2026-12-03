@@ -1,11 +1,10 @@
 import CmsParagraph from './CmsParagraph'
-import { ParagraphEditor } from './DeclaredParagraphEditor'
 import { readSpecialCmsPart } from '@/cms/readSpecialCmsPart'
 import type { PropTypes as PropTypesCmsParapraph } from './CmsParagraph'
 import type { SpecialCmsParagraph as SpecialCmsParagraphT } from '@/prisma-generated-pn-types'
 import type { ReadSpecialCmsParagraph } from '@/cms/paragraphs/types'
 
-type PropTypes = Pick<PropTypesCmsParapraph, 'className' | 'allowed'> & {
+type PropTypes = Pick<PropTypesCmsParapraph, 'className'> & {
     special: SpecialCmsParagraphT,
     readSpecialCmsParagraph: ReadSpecialCmsParagraph
 }
@@ -21,6 +20,6 @@ export default async function SpecialCmsParagraph({ special, readSpecialCmsParag
     if (!res.success) return <i>Feil: {res.message}</i>
 
     return (
-        <CmsParagraph cmsParagraph={res.part} editor={<ParagraphEditor cmsParagraph={res.part} />} {...props} />
+        <CmsParagraph cmsParagraph={res.part} {...props} />
     )
 }

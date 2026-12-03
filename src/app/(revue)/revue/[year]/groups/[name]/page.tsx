@@ -4,7 +4,6 @@ import { RevueGroupSectionEditor } from './revueGroupSectionEditor'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
@@ -41,7 +40,6 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ group }) => {
         const subGroup = { groupId: group.group.id, pensioned: group.group.pensioned }
         return {
-            edit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
             addMembers: { capability: revueSubGroupCapabilities.members.addMembers, authorizerData: subGroup },
             removeMembers: { capability: revueSubGroupCapabilities.members.removeMembers, authorizerData: subGroup },
             setMemberAdmin: { capability: revueSubGroupCapabilities.members.setMemberAdmin, authorizerData: subGroup },
@@ -103,7 +101,7 @@ const { page, generateMetadata } = serverPage({
                     authorizerData={{ groupId: group.group.id }}
                     image={{ authorizerData: { groupId: group.group.id, linkedImageCollection: null } }}
                 >
-                    <ArticleSection articleSection={group.articleSection} allowed={{ edit: allowed.edit }} />
+                    <ArticleSection articleSection={group.articleSection} />
                 </RevueGroupSectionEditor>
                 <section className="flex flex-col gap-6">
                     <h2 className="font-secondary text-xl">Medlemmer</h2>

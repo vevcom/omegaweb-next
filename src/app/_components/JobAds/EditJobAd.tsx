@@ -1,11 +1,8 @@
 'use client'
 import CompanyChooser from './CompanyChooser'
-import { DestroyJobAdSubmitter, UpdateJobAdField, UpdateJobAdSubmitter } from './jobAdSubmitters'
+import { DestroyJobAdSubmitter, UpdateJobAdEditable, UpdateJobAdField, UpdateJobAdSubmitter } from './jobAdSubmitters'
 import { CompanyPagingContext } from '@/contexts/paging/CompanyPaging'
 import { jobAdOptions } from '@/services/careers/jobAds/constants'
-import useEditMode from '@/hooks/useEditMode'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { useContext, type ReactNode } from 'react'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
@@ -16,23 +13,26 @@ type PropTypes = {
     children?: ReactNode
 }
 
-/**
- * This component renders children if editmode is off and news admin tools if editmode is on
- * pass it not: id of jobad to make sure not to display that jobad
- * @param jobAd - the jobad to edit
- * @param children - children to render if editmode is off
- */
 const columnClassName = `
     flex flex-col gap-2 min-h-0 min-w-0
     mobile:max-h-[calc(80vh-6*var(--gap))]
 `
 const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-base-content/80 shrink-0'
 
+/**
+ * The job ad's admin tools in edit mode, to the job ads' admins, whose rule every tool has, and the
+ * children otherwise.
+ * @param jobAd - the jobad to edit
+ * @param children - children to render if editmode is off
+ */
 export default function EditJobAd({ jobAd, config, children }: PropTypes) {
-    const canEdit = useEditMode({ capability: jobAdCapabilities.update })
-    const canDestroy = useAuthorizer({ capability: jobAdCapabilities.destroy }).authorized
+    return <UpdateJobAdEditable fallback={children}>
+        <JobAdAdminTools jobAd={jobAd} config={config} />
+    </UpdateJobAdEditable>
+}
+
+function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
     const companyPagingCtx = useContext(CompanyPagingContext)
-    if (!canEdit) return children
     if (!companyPagingCtx) {
         throw new Error('CompanySelectionContext eller companyPaging er ikke definert')
     }
@@ -73,22 +73,20 @@ export default function EditJobAd({ jobAd, config, children }: PropTypes) {
                         <UpdateJobAdField kind="boolean" name="active" label="Aktiv" slider />
                         <UpdateJobAdField kind="boolean" name="rollingDueDate" label="Løpende" slider />
                     </UpdateJobAdSubmitter>
-                    {canDestroy && (
-                        <div className="mt-4 pt-4 border-t border-base-300">
-                            <DestroyJobAdSubmitter
-                                params={{ id: jobAd.id }}
-                                navigateWith={config}
-                                submitText="Slett annonse"
-                                confirmation={{
-                                    confirm: true,
-                                    text: 'Er du sikker på at du vil slette denne annonsen? ' +
-                                    'Dette kan ikke angres. Vi anbefaler å sette annonsen ' +
-                                    'til inaktiv i stedet.'
-                                }}
-                                submitColor="error"
-                            />
-                        </div>
-                    )}
+                    <div className="mt-4 pt-4 border-t border-base-300">
+                        <DestroyJobAdSubmitter
+                            params={{ id: jobAd.id }}
+                            navigateWith={config}
+                            submitText="Slett annonse"
+                            confirmation={{
+                                confirm: true,
+                                text: 'Er du sikker på at du vil slette denne annonsen? ' +
+                                'Dette kan ikke angres. Vi anbefaler å sette annonsen ' +
+                                'til inaktiv i stedet.'
+                            }}
+                            submitColor="error"
+                        />
+                    </div>
                 </div>
             </div>
             <div className={columnClassName}>
