@@ -1,9 +1,5 @@
-'use client'
-
+import { UpdateThemeField, UpdateThemeSubmitter } from './themeSubmitters'
 import { Theme, themes, themeLabels } from '@/lib/theme'
-import { updateUserThemeAction } from '@/capabilities/users/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
 
 type ColorKey = 'base-100' | 'base-content' | 'primary'
 
@@ -37,26 +33,26 @@ const preview = {
  * repainting to keep in step with the server.
  */
 export default function ThemeForm({ username, activeTheme }: PropTypes) {
-    const action = configureAction(updateUserThemeAction, { params: { username } })
-
     return (
         <div className="flex flex-col gap-2">
             {Object.values(Theme).map(theme => {
                 const colors = themes[theme]
                 const bg = (key: ColorKey) => ({ backgroundColor: colors[`--color-${key}`] })
                 return (
-                    <Form
+                    <UpdateThemeSubmitter
                         key={theme}
+                        params={{ username }}
+                        authorizerData={{ userField: { username } }}
+                        defaultValues={{ theme }}
                         className={`
                             w-full bg-base-100 rounded-round border-2 p-4 transition-[border-color,box-shadow]
                             duration-300 ease-[ease] overflow-hidden flex flex-col gap-4
                             ${theme === activeTheme ? 'border-primary' : 'border-transparent'}
                         `}
-                        action={action}
                         refreshOnSuccess
                         submitText="Velg tema"
                     >
-                        <input type="hidden" name="theme" value={theme} />
+                        <UpdateThemeField kind="hidden" name="theme" label="Tema" />
                         <div className="bg-base-200 -mx-4 -mt-4 mb-0 p-4 text-xl text-base-content/80">
                             {themeLabels[theme]}
                         </div>
@@ -103,7 +99,7 @@ export default function ThemeForm({ username, activeTheme }: PropTypes) {
                                 </div>
                             </div>
                         </div>
-                    </Form>
+                    </UpdateThemeSubmitter>
                 )
             })}
         </div>

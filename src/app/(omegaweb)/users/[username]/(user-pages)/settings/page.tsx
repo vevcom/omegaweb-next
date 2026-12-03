@@ -5,6 +5,7 @@ import { ChangeEmailAllowed } from './changeEmailSubmitters'
 import AdminUserSettingsForm from './AdminUserSettingsForm'
 import ChangeClassForm from './ChangeClassForm'
 import { ChangeClassAllowed } from './changeClassSubmitters'
+import { UpdateUserAllowed, UpdateUserProfileAllowed } from './userSettingsSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
 import { ArchiveUserAllowed } from './archiveUserSubmitters'
@@ -52,15 +53,10 @@ const { page, generateMetadata } = serverPage({
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
     },
     capabilities: ({ profile }) => ({
-        updateProfile: {
-            capability: userCapabilities.updateProfile,
-            authorizerData: { userField: { username: profile.user.username } },
-        },
         updateBio: { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId: profile.user.id } },
         updateImage: userAuth.updateProfileImage.data({
             userField: { username: profile.user.username }
         }),
-        updateUser: { capability: userCapabilities.update },
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
     }),
     render: ({ data, allowed }) => {
@@ -99,10 +95,12 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                {privateUser && allowed.updateProfile.authorized && (
-                    <UserProfileSettingsCard>
-                        <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
-                    </UserProfileSettingsCard>
+                {privateUser && (
+                    <UpdateUserProfileAllowed authorizerData={{ userField: { username: profile.user.username } }}>
+                        <UserProfileSettingsCard>
+                            <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
+                        </UserProfileSettingsCard>
+                    </UpdateUserProfileAllowed>
                 )}
                 {privateUser && (
                     <ChangeEmailAllowed authorizerData={{ userId: profile.user.id }}>
@@ -111,11 +109,11 @@ const { page, generateMetadata } = serverPage({
                         </UserProfileSettingsCard>
                     </ChangeEmailAllowed>
                 )}
-                {allowed.updateUser.authorized && (
+                <UpdateUserAllowed>
                     <UserProfileSettingsCard>
                         <AdminUserSettingsForm user={profile.user} />
                     </UserProfileSettingsCard>
-                )}
+                </UpdateUserAllowed>
                 <ChangeClassAllowed>
                     <UserProfileSettingsCard>
                         <ChangeClassForm
