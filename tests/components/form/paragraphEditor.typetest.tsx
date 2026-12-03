@@ -96,9 +96,11 @@ export const ParagraphParagraphSubmitter = ParagraphSubSubmitter.implement(owner
 export const BioParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateBio)
 
 export const takenByImplementations = <>
-    <ParagraphParagraphSubmitter><ParagraphEditor cmsParagraph={paragraph} /></ParagraphParagraphSubmitter>
+    <ParagraphParagraphSubmitter>
+        <ParagraphEditor cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    </ParagraphParagraphSubmitter>
     <BioParagraphSubmitter implementationParams={{ userId: 1 }} authorizerData={{ userId: 1 }}>
-        <ParagraphEditor cmsParagraph={paragraph} />
+        <ParagraphEditor cmsParagraph={paragraph}>Hei</ParagraphEditor>
     </BioParagraphSubmitter>
 </>
 

@@ -1,10 +1,10 @@
 import ProductForm from './ProductForm'
+import { CreateProductAllowed } from './productSubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
-import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import Image from '@/components/Image/Image'
@@ -20,16 +20,15 @@ const { page, generateMetadata } = serverPage({
             null,
         ),
     }),
-    capabilities: () => ({
-        createProduct: { capability: productCapabilities.create },
-    }),
     metadata: () => ({ title: 'Produkter' }),
-    render: ({ data: { products, defaultImage }, allowed }) => (
+    render: ({ data: { products, defaultImage } }) => (
         <PageWrapper
-            headerItem={allowed.createProduct.authorized &&
-                <AddHeaderItemPopUp popUpKey="createProduct">
-                    <ProductForm />
-                </AddHeaderItemPopUp>
+            headerItem={
+                <CreateProductAllowed>
+                    <AddHeaderItemPopUp popUpKey="createProduct">
+                        <ProductForm />
+                    </AddHeaderItemPopUp>
+                </CreateProductAllowed>
             }
         >
             <table className="ohma-table">

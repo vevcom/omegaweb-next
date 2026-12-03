@@ -1,7 +1,6 @@
-import { CreatePromoField, CreatePromoSubmitter } from './promoSubmitters'
+import { CreatePromoAllowed, CreatePromoField, CreatePromoSubmitter } from './promoSubmitters'
 import { promoOperations } from '@/services/promo/operations'
 import { licenseOperations } from '@/services/licenses/operations'
-import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -19,39 +18,38 @@ const { page, generateMetadata } = serverPage({
         const [promos, licenses] = await Promise.all([promoOperations.readAll({}), licenseOperations.readAll({})])
         return { promos, licenses }
     },
-    capabilities: () => ({
-        createPromo: { capability: promoCapabilities.create },
-    }),
     metadata: () => ({ title: 'Administrer promo' }),
-    render: ({ data: { promos, licenses }, allowed }) => {
+    render: ({ data: { promos, licenses } }) => {
         const now = new Date()
 
         return (
-            <PageWrapper headerItem={allowed.createPromo.authorized &&
-                <AddHeaderItemPopUp popUpKey="CreatePromo">
-                    <CreatePromoSubmitter
-                        title="Opprett ny promo"
-                        submitText="Opprett promo"
-                        closePopUpOnSuccess="CreatePromo"
-                        refreshOnSuccess
-                        defaultValues={{ imageLicenseId: null }}
-                    >
-                        <CreatePromoField kind="string" name="title" label="Tittel" />
-                        <CreatePromoField kind="text" name="text" label="Tekst" />
-                        <CreatePromoField kind="string" name="link" label="Lenke" />
-                        <CreatePromoField kind="date" name="startDate" label="Fra" includeTime />
-                        <CreatePromoField kind="date" name="endDate" label="Til" includeTime />
-                        <CreatePromoField kind="file" name="imageFile" label="Bakgrunnsbilde" />
-                        <CreatePromoField kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
-                        <CreatePromoField kind="string" name="imageCredit" label="Kreditert" />
-                        <CreatePromoField
-                            kind="select"
-                            name="imageLicenseId"
-                            label="Lisens"
-                            options={licenseOptions(licenses)}
-                        />
-                    </CreatePromoSubmitter>
-                </AddHeaderItemPopUp>
+            <PageWrapper headerItem={
+                <CreatePromoAllowed>
+                    <AddHeaderItemPopUp popUpKey="CreatePromo">
+                        <CreatePromoSubmitter
+                            title="Opprett ny promo"
+                            submitText="Opprett promo"
+                            closePopUpOnSuccess="CreatePromo"
+                            refreshOnSuccess
+                            defaultValues={{ imageLicenseId: null }}
+                        >
+                            <CreatePromoField kind="string" name="title" label="Tittel" />
+                            <CreatePromoField kind="text" name="text" label="Tekst" />
+                            <CreatePromoField kind="string" name="link" label="Lenke" />
+                            <CreatePromoField kind="date" name="startDate" label="Fra" includeTime />
+                            <CreatePromoField kind="date" name="endDate" label="Til" includeTime />
+                            <CreatePromoField kind="file" name="imageFile" label="Bakgrunnsbilde" />
+                            <CreatePromoField kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
+                            <CreatePromoField kind="string" name="imageCredit" label="Kreditert" />
+                            <CreatePromoField
+                                kind="select"
+                                name="imageLicenseId"
+                                label="Lisens"
+                                options={licenseOptions(licenses)}
+                            />
+                        </CreatePromoSubmitter>
+                    </AddHeaderItemPopUp>
+                </CreatePromoAllowed>
             }>
                 <p>
                     Promoen vises som en stripe under forsidebildet, bare mellom fra- og til-datoen.

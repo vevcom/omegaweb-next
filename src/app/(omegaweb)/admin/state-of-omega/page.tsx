@@ -1,7 +1,6 @@
 import CreateOrder from './CreateOrder'
 import Requirements from './Requirements'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import Date from '@/components/Date/Date'
@@ -19,11 +18,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { currentOrder, requirements }
     },
-    capabilities: () => ({
-        createOrder: { capability: omegaOrderCapabilities.create },
-    }),
     metadata: () => ({ title: 'Omegas tilstand' }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const allRequirementsFulfilled = data.requirements.every(requirement => requirement.fulfilled)
 
         return (
@@ -51,9 +47,7 @@ const { page, generateMetadata } = serverPage({
                 <div className="rounded-round bg-base-200 p-6 w-full max-w-[700px] text-left">
                     <Requirements requirements={data.requirements} />
                 </div>
-                {allowed.createOrder.authorized &&
-                    <CreateOrder allRequirementsFulfilled={allRequirementsFulfilled} />
-                }
+                <CreateOrder allRequirementsFulfilled={allRequirementsFulfilled} />
             </div>
         )
     },

@@ -13,7 +13,6 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { displayDate } from '@/lib/dates/displayDate'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
-import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
@@ -88,7 +87,6 @@ const { page, generateMetadata } = serverPage({
         }
     },
     capabilities: (data) => ({
-        editSpecialCmsParagraphContract: { capability: cabinBookingCapabilities.cmsParagraphs.updateContent },
         connectToLedgerAccount: cabinBookingAuth.connectToLedgerAccount.data({
             accounts: data.ledgerAccounts.map(account => account.ownership),
         }),
@@ -138,7 +136,6 @@ const { page, generateMetadata } = serverPage({
 
             <CabinBookingParagraphSubmitter>
                 <SpecialCmsParagraph
-                    allowed={{ edit: allowed.editSpecialCmsParagraphContract }}
                     special="CABIN_CONTRACT"
                     readSpecialCmsParagraph={cabinBookingOperations.contract.read}
                 />

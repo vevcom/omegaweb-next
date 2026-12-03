@@ -2,11 +2,19 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 
-export const { Submitter: CreateTeamPersonSubmitter, Field: CreateTeamPersonField } = Form.Submitter({
+export const {
+    Submitter: CreateTeamPersonSubmitter,
+    Field: CreateTeamPersonField,
+    Editable: CreateTeamPersonEditable,
+} = Form.Submitter({
     capability: careersTeamPersonCapabilities.create,
 })
 
-export const { Submitter: UpdateTeamPersonSubmitter, Field: UpdateTeamPersonField } = Form.Submitter({
+export const {
+    Submitter: UpdateTeamPersonSubmitter,
+    Field: UpdateTeamPersonField,
+    Editable: UpdateTeamPersonEditable,
+} = Form.Submitter({
     capability: careersTeamPersonCapabilities.update,
 })
 

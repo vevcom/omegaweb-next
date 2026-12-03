@@ -4,11 +4,9 @@ import ArticleName from './ArticleName'
 import CoverImageEditor from './CoverImageEditor'
 import EmptyArticle from './EmptyArticle'
 import CmsImage from '@/cms/CmsImage/CmsImage'
-import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import ArticleSection from '@/cms/ArticleSection/ArticleSection'
 import type { ReactNode } from 'react'
 import type { ExpandedArticle } from '@/cms/articles/types'
-import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 export type PropTypes = {
     article: ExpandedArticle,
@@ -22,7 +20,6 @@ export type PropTypes = {
     articleClassName?: string
     /** Shows "Denne artikkelen er tom" in edit mode only, to the one who may fill the article. */
     emptyTextOnlyInEditMode?: boolean
-    allowed: AllowedCapabilities<'edit'>
 }
 
 export default function Article({
@@ -35,10 +32,7 @@ export default function Article({
     sideBarClassName,
     articleClassName,
     emptyTextOnlyInEditMode = false,
-    allowed,
 }: PropTypes) {
-    const clientAllowed = allowedToJsObject(allowed)
-
     return (
         <span className="
             h-full grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_1fr]
@@ -66,11 +60,10 @@ export default function Article({
                             width={500}
                             sizes="100vw"
                             cmsImage={article.coverImage}
-                            allowed={allowed}
                         />
                     </CoverImageEditor>
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
-                    <ArticleName article={article} allowed={clientAllowed} />
+                    <ArticleName article={article} />
                 </span>
             )}
             <article
@@ -90,17 +83,13 @@ export default function Article({
             >
                 {
                     article.articleSections.length === 0 &&
-                        <EmptyArticle onlyInEditMode={emptyTextOnlyInEditMode} allowed={clientAllowed} />
+                        <EmptyArticle onlyInEditMode={emptyTextOnlyInEditMode} />
                 }
                 <ReorderableSections
                     articleId={article.id}
-                    allowed={clientAllowed}
                     sections={article.articleSections.toSorted((a, b) => a.order - b.order).map(section => ({
                         id: section.id,
-                        node: <ArticleSection
-                            articleSection={section}
-                            allowed={allowed}
-                        />,
+                        node: <ArticleSection articleSection={section} />,
                     }))}
                 />
 

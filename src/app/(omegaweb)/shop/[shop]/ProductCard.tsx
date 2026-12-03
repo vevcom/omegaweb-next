@@ -4,10 +4,9 @@ import { EditProductForShopForm } from './EditProductForShopForm'
 import Button from '@/components/UI/Button'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import { displayAmount } from '@/lib/currency/convert'
-import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
+import { UpdateShopProductAllowed } from '@/app/(omegaweb)/shop/shopSubmitters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -16,7 +15,6 @@ type PropTypes = {
     shop: Pick<ExtendedShop, 'id' | 'visibility'>,
     product: ShopPageProduct,
     quantity: number,
-    canUpdateProduct: boolean,
     onAdd: () => void,
     onRemove: () => void,
 }
@@ -26,13 +24,12 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
     + '[&_svg]:text-inherit'
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
-export default function ProductCard({ shop, product, quantity, canUpdateProduct, onAdd, onRemove }: PropTypes) {
+export default function ProductCard({ shop, product, quantity, onAdd, onRemove }: PropTypes) {
     const imageRuleData = {
         visibility: shop.visibility,
         soldElsewhere: product.soldElsewhere,
         linkedImageCollection: null,
     }
-    const canEditImage = useAuthorizer({ capability: productCapabilities.updateCmsImage, authorizerData: imageRuleData })
 
     return (
         <article className={`
@@ -43,7 +40,6 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
                 <ProductImageSubmitter implementationParams={{ productId: product.id }} authorizerData={imageRuleData}>
                     <CmsImage
                         cmsImage={product.image}
-                        allowed={{ edit: canEditImage }}
                         width={400}
                         alt={product.name}
                         className="
@@ -72,7 +68,7 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
             <div className="flex flex-1 flex-col gap-1 p-4">
                 <div className="flex items-start justify-between gap-2">
                     <h3 className="m-0 text-m font-bold leading-tight wrap-anywhere">{product.name}</h3>
-                    {canUpdateProduct && (
+                    <UpdateShopProductAllowed authorizerData={{ visibility: shop.visibility }}>
                         <PopUp
                             popUpKey={`editProductForShop-${product.id}`}
                             showButtonContent={<FontAwesomeIcon icon={faPencil} />}
@@ -89,7 +85,7 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
                                 closePopUpOnSuccess={`editProductForShop-${product.id}`}
                             />
                         </PopUp>
-                    )}
+                    </UpdateShopProductAllowed>
                 </div>
                 {product.description && (
                     <p className="m-0 text-s text-base-content/80 line-clamp-2">{product.description}</p>

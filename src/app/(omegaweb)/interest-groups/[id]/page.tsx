@@ -6,8 +6,8 @@ import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import MigrateGroup from '@/components/Group/MigrateGroup'
-import PensionGroup from '@/components/Group/PensionGroup'
+import MigrateGroup, { MigrateGroupAllowed } from '@/components/Group/MigrateGroup'
+import PensionGroup, { PensionGroupAllowed } from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
 import { notFound } from 'next/navigation'
@@ -32,8 +32,6 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ interestGroup }) => {
         const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
         return {
-            migrate: { capability: interestGroupCapabilities.migration.migrateGroup, authorizerData: group },
-            pension: { capability: interestGroupCapabilities.migration.pension },
             addMembers: { capability: interestGroupCapabilities.members.addMembers, authorizerData: group },
             removeMembers: { capability: interestGroupCapabilities.members.removeMembers, authorizerData: group },
             setMemberAdmin: { capability: interestGroupCapabilities.members.setMemberAdmin, authorizerData: group },
@@ -65,18 +63,20 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper>
-                {allowed.pension.authorized && expanded && (
-                    <div className="mb-6">
-                        <h2>Pensjonering</h2>
-                        <InterestGroupPensionSubmitter>
-                            <PensionGroup
-                                groupId={interestGroup.groupId}
-                                groupName={interestGroup.name}
-                                pensioned={interestGroup.group.pensioned}
-                                currentOmegaOrder={currentOrder.order}
-                            />
-                        </InterestGroupPensionSubmitter>
-                    </div>
+                {expanded && (
+                    <InterestGroupPensionSubmitter>
+                        <PensionGroupAllowed>
+                            <div className="mb-6">
+                                <h2>Pensjonering</h2>
+                                <PensionGroup
+                                    groupId={interestGroup.groupId}
+                                    groupName={interestGroup.name}
+                                    pensioned={interestGroup.group.pensioned}
+                                    currentOmegaOrder={currentOrder.order}
+                                />
+                            </div>
+                        </PensionGroupAllowed>
+                    </InterestGroupPensionSubmitter>
                 )}
                 {expanded && (allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                     <div className="mb-6">
@@ -90,25 +90,27 @@ const { page, generateMetadata } = serverPage({
                         />
                     </div>
                 )}
-                {allowed.migrate.authorized && expanded && (
-                    <div className="mb-6">
-                        <h2>Migrering</h2>
-                        <InterestGroupMigrateGroupSubmitter
-                            authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
-                        >
-                            <MigrateGroup
-                                groupId={interestGroup.groupId}
-                                groupOrder={expanded.order}
-                                currentOmegaOrder={currentOrder.order}
-                                candidates={activeMembersOfGroupOrder.map(member => ({
-                                    userId: member.userId,
-                                    name: `${member.user.firstname} ${member.user.lastname}`,
-                                    title: member.title,
-                                    admin: member.admin,
-                                }))}
-                            />
-                        </InterestGroupMigrateGroupSubmitter>
-                    </div>
+                {expanded && (
+                    <InterestGroupMigrateGroupSubmitter
+                        authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
+                    >
+                        <MigrateGroupAllowed>
+                            <div className="mb-6">
+                                <h2>Migrering</h2>
+                                <MigrateGroup
+                                    groupId={interestGroup.groupId}
+                                    groupOrder={expanded.order}
+                                    currentOmegaOrder={currentOrder.order}
+                                    candidates={activeMembersOfGroupOrder.map(member => ({
+                                        userId: member.userId,
+                                        name: `${member.user.firstname} ${member.user.lastname}`,
+                                        title: member.title,
+                                        admin: member.admin,
+                                    }))}
+                                />
+                            </div>
+                        </MigrateGroupAllowed>
+                    </InterestGroupMigrateGroupSubmitter>
                 )}
 
                 <h2>Medlemmer</h2>

@@ -5,21 +5,35 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 
-export const { Submitter: CreateApplicationPeriodSubmitter, Field: CreateApplicationPeriodField } = Form.Submitter({
+export const {
+    Submitter: CreateApplicationPeriodSubmitter,
+    Field: CreateApplicationPeriodField,
+    Allowed: CreateApplicationPeriodAllowed,
+} = Form.Submitter({
     capability: applicationPeriodCapabilities.create,
     navigateOnSuccess: periodBySavedName,
 })
 
-export const { Submitter: UpdateApplicationPeriodSubmitter, Field: UpdateApplicationPeriodField } = Form.Submitter({
+export const {
+    Submitter: UpdateApplicationPeriodSubmitter,
+    Field: UpdateApplicationPeriodField,
+    Allowed: UpdateApplicationPeriodAllowed,
+} = Form.Submitter({
     capability: applicationPeriodCapabilities.update,
     navigateOnSuccess: periodBySavedName,
 })
 
-export const { Submitter: RemoveAllApplicationTextsSubmitter } = Form.Submitter({
+export const {
+    Submitter: RemoveAllApplicationTextsSubmitter,
+    Allowed: RemoveAllApplicationTextsAllowed,
+} = Form.Submitter({
     capability: applicationPeriodCapabilities.removeAllApplicationTexts,
 })
 
-export const { Submitter: DestroyApplicationPeriodSubmitter } = Form.Submitter({
+export const {
+    Submitter: DestroyApplicationPeriodSubmitter,
+    Allowed: DestroyApplicationPeriodAllowed,
+} = Form.Submitter({
     capability: applicationPeriodCapabilities.destroy,
     navigateOnSuccess: (saved, applicationsHref: AppHref) => applicationsHref,
 })

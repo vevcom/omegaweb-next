@@ -1,6 +1,9 @@
-import { CreateManualChatSpaceField, CreateManualChatSpaceSubmitter } from './manualChatSpaceSubmitters'
+import {
+    CreateManualChatSpaceAllowed,
+    CreateManualChatSpaceField,
+    CreateManualChatSpaceSubmitter,
+} from './manualChatSpaceSubmitters'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
-import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -14,17 +17,18 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('chat-spaces', session)
         return manualChatSpaceOperations.readAll({})
     },
-    capabilities: () => ({ create: { capability: manualChatSpaceCapabilities.create } }),
     metadata: () => ({ title: 'Chatområder' }),
-    render: ({ data: spaces, allowed }) => (
+    render: ({ data: spaces }) => (
         <PageWrapper
-            headerItem={allowed.create.authorized && (
-                <AddHeaderItemPopUp popUpKey="create manual chat space">
-                    <CreateManualChatSpaceSubmitter title="Opprett chatområde" refreshOnSuccess>
-                        <CreateManualChatSpaceField kind="string" name="name" label="Navn" />
-                    </CreateManualChatSpaceSubmitter>
-                </AddHeaderItemPopUp>
-            )}
+            headerItem={
+                <CreateManualChatSpaceAllowed>
+                    <AddHeaderItemPopUp popUpKey="create manual chat space">
+                        <CreateManualChatSpaceSubmitter title="Opprett chatområde" refreshOnSuccess>
+                            <CreateManualChatSpaceField kind="string" name="name" label="Navn" />
+                        </CreateManualChatSpaceSubmitter>
+                    </AddHeaderItemPopUp>
+                </CreateManualChatSpaceAllowed>
+            }
         >
             <p className="text-base-content/80 max-w-[70ch]">
                 Chatområder som ikke er en komités. Hvert område styres av dem som velges til det, som bestemmer

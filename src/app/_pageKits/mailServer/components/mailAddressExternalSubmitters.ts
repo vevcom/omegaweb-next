@@ -4,7 +4,11 @@ import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddress
 import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const { Submitter: CreateMailAddressExternalSubmitter, Field: CreateMailAddressExternalField } = Form.Submitter({
+export const {
+    Submitter: CreateMailAddressExternalSubmitter,
+    Field: CreateMailAddressExternalField,
+    Allowed: CreateMailAddressExternalAllowed,
+} = Form.Submitter({
     capability: mailAddressExternalCapabilities.create,
     navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
         mailServerLinks(config).node('mailaddressExternal', created.id)

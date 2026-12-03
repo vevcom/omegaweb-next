@@ -7,6 +7,7 @@ export const {
     Field: AddGroupMembersField,
     Values: AddGroupMembersValues,
     Step: AddGroupMembersStep,
+    Allowed: AddGroupMembersAllowed,
 } = Form.SubSubmitter({ subContract: groupMemberManagementContract.addMembers })
 
 export const { Submitter: RemoveGroupMembersSubSubmitter, Field: RemoveGroupMembersField } = Form.SubSubmitter({

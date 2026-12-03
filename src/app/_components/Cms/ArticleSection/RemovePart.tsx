@@ -1,18 +1,15 @@
 'use client'
 import { RemovePartField, RemovePartSubSubmitter } from './articleSectionSubSubmitters'
-import useEditMode from '@/hooks/useEditMode'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { Form } from '@/components/Form/Declared/Form'
 import { useState } from 'react'
 import { faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     part: ArticleSectionPart,
     articleSectionName: string,
-    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
 const buttonClassName = 'h-8 rounded-inner border-none flex items-center gap-1 cursor-pointer text-s whitespace-nowrap'
@@ -26,13 +23,10 @@ const askingClassName = 'px-2 bg-error text-error-content'
 export default function RemovePart({
     part,
     articleSectionName,
-    allowed,
 }: PropTypes) {
-    const editable = useEditMode({ authResult: allowed.edit })
-
-    if (!editable) return null
     return (
         <RemovePartSubSubmitter
+            editMode
             params={{ articleSectionName }}
             defaultValues={{ part }}
             submitButton={false}

@@ -1,21 +1,16 @@
 import CmsLinkEditor from './CmsLinkEditor'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
-import type { UpdateCmsLinkAction } from '@/cms/links/types'
-import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
+/** The link, which the submitter its owner places around it saves, and which decides who may. */
 export type PropTypes = {
     cmsLink: CmsLinkT
     className?: string
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
     disabled?: boolean
-    /** The owner's action, for an owner not in the contract form. Left out, an owner's submitter around the link saves. */
-    updateCmsLinkAction?: UpdateCmsLinkAction
-    allowed: AllowedCapabilities<'edit'>
 }
 
 const secondaryClassName = buttonClassName({
@@ -34,8 +29,6 @@ export default function CmsLink({
     className,
     color = 'secondary',
     disabled = false,
-    updateCmsLinkAction,
-    allowed,
 }: PropTypes) {
     const buttonClass = `
         flex justify-center items-center
@@ -45,7 +38,7 @@ export default function CmsLink({
     return (
         <div
             className={`
-                relative min-w-[70px] h-[30px]
+                relative min-w-[70px] h-[30px] rounded-round
                 [&>*]:absolute [&>*]:top-0 [&>*]:left-0 [&>*]:w-full [&>*]:h-full
                 ${className}
             `}
@@ -61,11 +54,7 @@ export default function CmsLink({
                     </span>
                     : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
             }
-            <CmsLinkEditor
-                allowed={allowedToJsObject(allowed)}
-                cmsLink={cmsLink}
-                updateCmsLinkAction={updateCmsLinkAction}
-            />
+            <CmsLinkEditor cmsLink={cmsLink} />
         </div>
     )
 }

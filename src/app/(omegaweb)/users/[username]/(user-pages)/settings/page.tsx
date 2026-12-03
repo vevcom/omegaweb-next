@@ -3,6 +3,7 @@ import UserProfileSettingsCard from './UserProfileSettingsCard'
 import ChangeEmailForm from './ChangeEmailForm'
 import AdminUserSettingsForm from './AdminUserSettingsForm'
 import ChangeClassForm from './ChangeClassForm'
+import { ChangeClassAllowed } from './changeClassSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
@@ -13,7 +14,6 @@ import FileInput from '@/components/UI/FileInput'
 import { updateUserBioParagraphContentAction, updateUserProfileImageAction } from '@/services/users/actions'
 import { userAuth } from '@/services/users/auth'
 import { userOperations } from '@/services/users/operations'
-import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
@@ -55,7 +55,6 @@ const { page, generateMetadata } = serverPage({
             userField: { username: profile.user.username }
         }),
         updateUser: userAuth.update,
-        changeClass: { capability: classCapabilities.changeClassOfUser },
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
         archive: userAuth.archive.data({ userId: profile.user.id }),
     }),
@@ -110,14 +109,14 @@ const { page, generateMetadata } = serverPage({
                         <AdminUserSettingsForm user={profile.user} />
                     </UserProfileSettingsCard>
                 )}
-                {allowed.changeClass.authorized && (
+                <ChangeClassAllowed>
                     <UserProfileSettingsCard>
                         <ChangeClassForm
                             userId={profile.user.id}
                             currentLevel={profile.class?.level ?? null}
                         />
                     </UserProfileSettingsCard>
-                )}
+                </ChangeClassAllowed>
                 {allowed.manageStudyProgrammes.authorized && (
                     <UserProfileSettingsCard>
                         <ManageUserStudyProgrammes

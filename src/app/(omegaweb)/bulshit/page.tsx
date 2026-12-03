@@ -4,7 +4,6 @@ import BulshitForm from './CreateBulshitForm'
 import { BulshitPagingProvider } from '@/contexts/paging/BulshitPaging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { bulshitOperations } from '@/services/bulshit/operations'
-import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 
 const pageSize = 20
@@ -27,17 +26,9 @@ const { page, generateMetadata } = serverPage({
         null,
         ['UNAUTHORIZED', 'UNAUTHENTICATED']
     ),
-    capabilities: (_, session) => ({
-        create: {
-            capability: bulshitCapabilities.create,
-            authorizerData: session.user ? { userId: session.user.id } : null,
-        },
-    }),
     metadata: () => ({ title: 'Bulshit' }),
-    render: ({ data: bulshits, allowed, session }) => (
-        <PageWrapper headerItem={
-            session.user && allowed.create.authorized && <BulshitForm bulshitPosterId={session.user.id} />
-        }>
+    render: ({ data: bulshits, session }) => (
+        <PageWrapper headerItem={session.user && <BulshitForm bulshitPosterId={session.user.id} />}>
             {bulshits && (
                 <BulshitPagingProvider
                     // router.refresh() after a submit hands down a new first page, but the provider

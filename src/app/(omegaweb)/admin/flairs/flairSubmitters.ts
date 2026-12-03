@@ -3,7 +3,11 @@ import { Form } from '@/components/Form/Declared/Form'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 
-export const { Submitter: CreateFlairSubmitter, Field: CreateFlairField } = Form.Submitter({
+export const {
+    Submitter: CreateFlairSubmitter,
+    Field: CreateFlairField,
+    Allowed: CreateFlairAllowed,
+} = Form.Submitter({
     capability: flairCapabilities.create,
 })
 
@@ -11,7 +15,11 @@ export const { Submitter: UpdateFlairSubmitter, Field: UpdateFlairField } = Form
     capability: flairCapabilities.update,
 })
 
-export const { Submitter: UpdateFlairImageSubmitter, Field: UpdateFlairImageField } = Form.Submitter({
+export const {
+    Submitter: UpdateFlairImageSubmitter,
+    Field: UpdateFlairImageField,
+    Allowed: UpdateFlairImageAllowed,
+} = Form.Submitter({
     capability: flairCapabilities.updateImage,
 })
 

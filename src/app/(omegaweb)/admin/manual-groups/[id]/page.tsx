@@ -6,8 +6,8 @@ import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capa
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import MigrateGroup from '@/components/Group/MigrateGroup'
-import PensionGroup from '@/components/Group/PensionGroup'
+import MigrateGroup, { MigrateGroupAllowed } from '@/components/Group/MigrateGroup'
+import PensionGroup, { PensionGroupAllowed } from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -36,8 +36,6 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ manualGroup }) => {
         const group = { groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }
         return {
-            migrate: { capability: manualGroupCapabilities.migration.migrateGroup, authorizerData: group },
-            pension: { capability: manualGroupCapabilities.migration.pension },
             addMembers: { capability: manualGroupCapabilities.members.addMembers, authorizerData: group },
             removeMembers: { capability: manualGroupCapabilities.members.removeMembers, authorizerData: group },
             setMemberAdmin: { capability: manualGroupCapabilities.members.setMemberAdmin, authorizerData: group },
@@ -63,19 +61,19 @@ const { page, generateMetadata } = serverPage({
                         <span>Aktive medlemmer: {expanded.members}</span>
                     </div>
 
-                    {allowed.pension.authorized && (
-                        <div className="[&_h2]:mb-2">
-                            <h2>Pensjonering</h2>
-                            <ManualGroupPensionSubmitter>
+                    <ManualGroupPensionSubmitter>
+                        <PensionGroupAllowed>
+                            <div className="[&_h2]:mb-2">
+                                <h2>Pensjonering</h2>
                                 <PensionGroup
                                     groupId={manualGroup.groupId}
                                     groupName={manualGroup.name}
                                     pensioned={manualGroup.group.pensioned}
                                     currentOmegaOrder={currentOrder.order}
                                 />
-                            </ManualGroupPensionSubmitter>
-                        </div>
-                    )}
+                            </div>
+                        </PensionGroupAllowed>
+                    </ManualGroupPensionSubmitter>
 
                     {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                         <div className="[&_h2]:mb-2">
@@ -90,12 +88,12 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     )}
 
-                    {allowed.migrate.authorized && (
-                        <div className="[&_h2]:mb-2">
-                            <h2>Migrering</h2>
-                            <ManualGroupMigrateGroupSubmitter
-                                authorizerData={{ groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }}
-                            >
+                    <ManualGroupMigrateGroupSubmitter
+                        authorizerData={{ groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }}
+                    >
+                        <MigrateGroupAllowed>
+                            <div className="[&_h2]:mb-2">
+                                <h2>Migrering</h2>
                                 <MigrateGroup
                                     groupId={manualGroup.groupId}
                                     groupOrder={expanded.order}
@@ -107,9 +105,9 @@ const { page, generateMetadata } = serverPage({
                                         admin: member.admin,
                                     }))}
                                 />
-                            </ManualGroupMigrateGroupSubmitter>
-                        </div>
-                    )}
+                            </div>
+                        </MigrateGroupAllowed>
+                    </ManualGroupMigrateGroupSubmitter>
                 </div>
             </PageWrapper>
         )

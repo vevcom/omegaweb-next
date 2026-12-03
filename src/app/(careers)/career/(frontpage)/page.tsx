@@ -20,7 +20,6 @@ import {
     CareersFrontpageParagraphSubmitter,
 } from '@/app/(careers)/_components/careersFrontpageCmsSubmitters'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -64,24 +63,14 @@ const programmeLinkClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: () => withFallback(careerFrontpageHighlightOperations.readCurrent({}), []),
-    capabilities: () => ({
-        editSpecialCmsParagraph: { capability: careersFrontpageCapabilities.cmsParagraphs.updateContent },
-        editSpecialCmsImage: {
-            capability: careersFrontpageCapabilities.cmsImages.update,
-            authorizerData: { linkedImageCollection: null },
-        },
-        editSpecialCmsLink: { capability: careersFrontpageCapabilities.cmsLinks.update },
-    }),
     // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
     // and the frontpage is the site's own name.
     metadata: () => ({ title: { absolute: 'Contactor NTNU' } }),
-    render: ({ data: highlights, allowed }) => {
+    render: ({ data: highlights }) => {
         const paragraphActions = {
-            allowed: { edit: allowed.editSpecialCmsParagraph },
             readSpecialCmsParagraph: careersFrontpageOperations.cmsParagraphs.read,
         }
         const linkActions = {
-            allowed: { edit: allowed.editSpecialCmsLink },
             readSpecialCmsLink: careersFrontpageOperations.cmsLinks.read,
         }
         return (
@@ -236,7 +225,6 @@ const { page, generateMetadata } = serverPage({
                                 <SpecialCmsImage
                                     special="CAREER_ABOUT"
                                     width={900}
-                                    allowed={{ edit: allowed.editSpecialCmsImage }}
                                     readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
                                 />
                             </CareersFrontpageImageSubmitter>

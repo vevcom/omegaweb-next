@@ -4,7 +4,6 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
 import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
-import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -14,15 +13,8 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ productId: string }>) =>
         productOperations.read({ params: { productId: Number(params.productId) } }),
-    capabilities: (product) => ({
-        updateProduct: { capability: productCapabilities.update, authorizerData: catalogueRuleData(product) },
-        editImage: {
-            capability: productCapabilities.updateCmsImage,
-            authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
-        },
-    }),
     metadata: (product) => ({ title: product.name }),
-    render: ({ data: product, allowed }) => (
+    render: ({ data: product }) => (
         <PageWrapper>
             <div className="mb-6 flex flex-wrap items-start gap-6">
                 <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-base-300">
@@ -32,7 +24,6 @@ const { page, generateMetadata } = serverPage({
                     >
                         <CmsImage
                             cmsImage={product.image}
-                            allowed={{ edit: allowed.editImage }}
                             width={400}
                             alt={product.name}
                             className="
@@ -45,7 +36,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
                 <div className="min-w-[260px] flex-1">
                     {product.description && <p className="mt-0 text-m text-base-content/80">{product.description}</p>}
-                    {allowed.updateProduct.authorized && <ProductForm product={product} />}
+                    <ProductForm product={product} />
                 </div>
             </div>
 

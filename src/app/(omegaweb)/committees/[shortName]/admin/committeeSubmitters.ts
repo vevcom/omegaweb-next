@@ -4,7 +4,11 @@ import { committeeCapabilities } from '@/capabilities/groups/committees/capabili
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 
-export const { Submitter: UpdateCommitteeSubmitter, Field: UpdateCommitteeField } = Form.Submitter({
+export const {
+    Submitter: UpdateCommitteeSubmitter,
+    Field: UpdateCommitteeField,
+    Allowed: UpdateCommitteeAllowed,
+} = Form.Submitter({
     capability: committeeCapabilities.update,
     // The page lives under the short name, so a new one moves it.
     navigateOnSuccess: (saved, committeesHref: AppHref, committee) => appHref(

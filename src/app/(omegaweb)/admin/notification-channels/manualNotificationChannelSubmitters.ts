@@ -9,6 +9,7 @@ export const {
     Submitter: CreateNotificationChannelSubmitter,
     Field: CreateNotificationChannelField,
     Values: CreateNotificationChannelValues,
+    Allowed: CreateNotificationChannelAllowed,
 } = Form.Submitter({
     capability: manualNotificationChannelCapabilities.create,
     kinds: notificationChannelKinds,

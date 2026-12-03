@@ -8,10 +8,8 @@ import { licenseOperations } from '@/services/licenses/operations'
 import PdfDocument from '@/components/PdfDocument/PdfDocument'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import Image from '@/components/Image/Image'
 import PopUp from '@/components/PopUp/PopUp'
-import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { appHref } from '@/lib/sites/href'
@@ -33,11 +31,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { ombul, licenses }
     },
-    capabilities: () => ({
-        updateParagraph: { capability: ombulCapabilities.updateParagraphContent },
-    }),
     metadata: ({ ombul }) => ({ title: ombul.name }),
-    render: ({ data: { ombul, licenses }, allowed }) => {
+    render: ({ data: { ombul, licenses } }) => {
         const path = appHref(storeFilePath('OMBUL', ombul.fsLocation))
 
         return (
@@ -77,14 +72,9 @@ const { page, generateMetadata } = serverPage({
                     ">
                         <Image image={ombul.coverImage} width={260} />
                     </div>
-                    <CmsParagraph
-                        className="max-w-[75ch]"
-                        allowed={{ edit: allowed.updateParagraph }}
-                        cmsParagraph={ombul.paragraph}
-                        editor={<OmbulParagraphSubmitter implementationParams={{ ombulId: ombul.id }}>
-                            <ParagraphEditor cmsParagraph={ombul.paragraph} />
-                        </OmbulParagraphSubmitter>}
-                    />
+                    <OmbulParagraphSubmitter implementationParams={{ ombulId: ombul.id }}>
+                        <CmsParagraph className="max-w-[75ch]" cmsParagraph={ombul.paragraph} />
+                    </OmbulParagraphSubmitter>
                 </div>
 
                 <OmbulAdmin ombul={ombul} licenses={licenses} />

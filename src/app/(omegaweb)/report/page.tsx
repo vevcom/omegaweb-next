@@ -1,7 +1,6 @@
 import { ReportArticleEditor } from './reportEditor'
 import { reportOperations } from '@/services/report/operations'
 import Article from '@/cms/Article/Article'
-import { reportCapabilities } from '@/capabilities/report/capabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -14,17 +13,13 @@ const reportPageClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: async () => reportOperations.read({}),
-    capabilities: () => ({
-        edit: { capability: reportCapabilities.article.update },
-    }),
     metadata: () => ({ title: 'Varsling' }),
-    render: ({ data: article, allowed }) => (
+    render: ({ data: article }) => (
         <PageWrapper transparent hideTitle className={reportPageClassName}>
             <ReportArticleEditor image={{ authorizerData: { linkedImageCollection: null } }}>
                 <Article
                     islands
                     article={article}
-                    allowed={allowed}
                 />
             </ReportArticleEditor>
         </PageWrapper>

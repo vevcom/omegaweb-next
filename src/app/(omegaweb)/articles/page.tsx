@@ -1,25 +1,22 @@
 import AddCategory from './AddCategory'
+import { CreateArticleCategoryAllowed } from './articleCategorySubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ImageCard from '@/components/ImageCard/ImageCard'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
-import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { appHref } from '@/lib/sites/href'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => articleCategoryOperations.readAll({}),
-    capabilities: () => ({
-        create: { capability: articleCategoryCapabilities.create },
-    }),
     metadata: () => ({ title: 'Artikler' }),
-    render: ({ data: categories, allowed }) => (
+    render: ({ data: categories }) => (
         <PageWrapper headerItem={
-            allowed.create.authorized && (
+            <CreateArticleCategoryAllowed>
                 <AddHeaderItemPopUp popUpKey="CreateCategory">
                     <AddCategory />
                 </AddHeaderItemPopUp>
-            )
+            </CreateArticleCategoryAllowed>
         }>
             <main className="image-card-list">
                 {

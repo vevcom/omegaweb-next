@@ -5,13 +5,21 @@ import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 
-export const { Submitter: CreateShopSubmitter, Field: CreateShopField } = Form.Submitter({
+export const {
+    Submitter: CreateShopSubmitter,
+    Field: CreateShopField,
+    Allowed: CreateShopAllowed,
+} = Form.Submitter({
     capability: shopCapabilities.create,
     kinds: shopVisibility.kinds,
     navigateOnSuccess: (saved, shopsHref: AppHref, shop) => appHref(`${shopsHref}/${shop.id}`),
 })
 
-export const { Submitter: UpdateShopSubmitter, Field: UpdateShopField } = Form.Submitter({
+export const {
+    Submitter: UpdateShopSubmitter,
+    Field: UpdateShopField,
+    Allowed: UpdateShopAllowed,
+} = Form.Submitter({
     capability: shopCapabilities.update,
 })
 
@@ -19,7 +27,11 @@ export const { Submitter: ConnectShopToLedgerSubmitter, Field: ConnectShopToLedg
     capability: shopCapabilities.connectToLedgerAccount,
 })
 
-export const { Submitter: CreateShopProductSubmitter, Field: CreateShopProductField } = Form.Submitter({
+export const {
+    Submitter: CreateShopProductSubmitter,
+    Field: CreateShopProductField,
+    Allowed: CreateShopProductAllowed,
+} = Form.Submitter({
     capability: shopCapabilities.createProduct,
 })
 
@@ -27,6 +39,10 @@ export const { Submitter: ConnectShopProductSubmitter, Field: ConnectShopProduct
     capability: shopCapabilities.connectProduct,
 })
 
-export const { Submitter: UpdateShopProductSubmitter, Field: UpdateShopProductField } = Form.Submitter({
+export const {
+    Submitter: UpdateShopProductSubmitter,
+    Field: UpdateShopProductField,
+    Allowed: UpdateShopProductAllowed,
+} = Form.Submitter({
     capability: shopCapabilities.updateProduct,
 })

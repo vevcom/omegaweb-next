@@ -1,14 +1,18 @@
 'use client'
 import ReleasePeriodForm from './ReleasePeriodForm'
 import PricePeriodForm from './PricePeriodForm'
-import { DestroyPricePeriodSubmitter, DestroyReleasePeriodSubmitter } from './cabinPeriodSubmitters'
+import {
+    CreatePricePeriodAllowed,
+    CreateReleasePeriodAllowed,
+    DestroyPricePeriodSubmitter,
+    DestroyReleasePeriodSubmitter,
+    UpdatePricePeriodAllowed,
+    UpdateReleasePeriodAllowed,
+} from './cabinPeriodSubmitters'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/app/_components/PopUp/PopUp'
 import { displayDate } from '@/lib/dates/displayDate'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
-import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 import type { PricePeriod, ReleasePeriod } from '@/prisma-generated-pn-types'
 
 
@@ -21,20 +25,13 @@ export default function PageStateWrapper({
     pricePeriods: PricePeriod[] | null,
     currentReleasePeriod: ReleasePeriod | null,
 }) {
-    const canCreateReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.create }).authorized
-    const canUpdateReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.update }).authorized
-    const canDestroyReleasePeriod = useAuthorizer({ capability: cabinReleasePeriodCapabilities.destroy }).authorized
-    const canCreatePricePeriod = useAuthorizer({ capability: cabinPricePeriodCapabilities.create }).authorized
-    const canUpdatePricePeriod = useAuthorizer({ capability: cabinPricePeriodCapabilities.update }).authorized
-    const canDestroyPricePeriod = useAuthorizer({ capability: cabinPricePeriodCapabilities.destroy }).authorized
-
     function isPricePeriodReleased(pricePeriod: PricePeriod): boolean {
         return currentReleasePeriod !== null && pricePeriod.validFrom <= currentReleasePeriod.releaseUntil
     }
 
     return <>
 
-        {canCreateReleasePeriod &&
+        <CreateReleasePeriodAllowed>
             <PopUp
                 popUpKey="CreateNewReleasePeriod"
                 showButtonContent="Nytt slipp"
@@ -42,7 +39,7 @@ export default function PageStateWrapper({
             >
                 <ReleasePeriodForm closePopUpOnSuccess="CreateNewReleasePeriod" />
             </PopUp>
-        }
+        </CreateReleasePeriodAllowed>
 
         {releasePeriods && <SimpleTable
             header={[
@@ -54,15 +51,16 @@ export default function PageStateWrapper({
             body={releasePeriods.map(period => [
                 displayDate(period.releaseTime, false),
                 displayDate(period.releaseUntil, false),
-                !canUpdateReleasePeriod || period.releaseTime < new Date() ? '' :
-                    <PopUp
-                        key={period.id}
-                        popUpKey={`UpdateReleasePeriod${period.id}`}
-                        showButtonContent="Endre"
-                    >
-                        <ReleasePeriodForm period={period} closePopUpOnSuccess={`UpdateReleasePeriod${period.id}`} />
-                    </PopUp>,
-                period.releaseTime < new Date() ? 'Slippet er publisert.' : canDestroyReleasePeriod &&
+                period.releaseTime < new Date() ? '' :
+                    <UpdateReleasePeriodAllowed key={period.id}>
+                        <PopUp popUpKey={`UpdateReleasePeriod${period.id}`} showButtonContent="Endre">
+                            <ReleasePeriodForm
+                                period={period}
+                                closePopUpOnSuccess={`UpdateReleasePeriod${period.id}`}
+                            />
+                        </PopUp>
+                    </UpdateReleasePeriodAllowed>,
+                period.releaseTime < new Date() ? 'Slippet er publisert.' :
                     <DestroyReleasePeriodSubmitter
                         key={period.id}
                         params={{ id: period.id }}
@@ -77,7 +75,7 @@ export default function PageStateWrapper({
             ])}
         />}
 
-        {canCreatePricePeriod &&
+        <CreatePricePeriodAllowed>
             <PopUp
                 popUpKey="CreateNewPricePeriod"
                 showButtonContent="Ny prisperiode"
@@ -85,7 +83,7 @@ export default function PageStateWrapper({
             >
                 <PricePeriodForm closePopUpOnSuccess="CreateNewPricePeriod" />
             </PopUp>
-        }
+        </CreatePricePeriodAllowed>
 
         {pricePeriods && <SimpleTable
             header={[
@@ -95,15 +93,13 @@ export default function PageStateWrapper({
             ]}
             body={pricePeriods.map(period => [
                 displayDate(period.validFrom, false),
-                !canUpdatePricePeriod || isPricePeriodReleased(period) ? '' :
-                    <PopUp
-                        key={period.id}
-                        popUpKey={`UpdatePricePeriod${period.id}`}
-                        showButtonContent="Endre"
-                    >
-                        <PricePeriodForm period={period} closePopUpOnSuccess={`UpdatePricePeriod${period.id}`} />
-                    </PopUp>,
-                isPricePeriodReleased(period) ? 'Prisperioden er publisert.' : canDestroyPricePeriod &&
+                isPricePeriodReleased(period) ? '' :
+                    <UpdatePricePeriodAllowed key={period.id}>
+                        <PopUp popUpKey={`UpdatePricePeriod${period.id}`} showButtonContent="Endre">
+                            <PricePeriodForm period={period} closePopUpOnSuccess={`UpdatePricePeriod${period.id}`} />
+                        </PopUp>
+                    </UpdatePricePeriodAllowed>,
+                isPricePeriodReleased(period) ? 'Prisperioden er publisert.' :
                     <DestroyPricePeriodSubmitter
                         key={period.id}
                         params={{ id: period.id }}
