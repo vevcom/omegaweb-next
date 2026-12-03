@@ -1,7 +1,7 @@
 'use client'
 import Form from '@/components/Form/Form'
 import { configureAction } from '@/services/configureAction'
-import { archiveUserAction } from '@/services/users/actions'
+import { archiveUserAction } from '@/capabilities/users/actions'
 import { appHref } from '@/lib/sites/href'
 import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
 

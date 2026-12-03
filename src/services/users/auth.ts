@@ -29,8 +29,4 @@ export const userAuth = {
     // Whether their mail is also sent on to their private email is the user's own to decide.
     updateVevenMailAddressForwarding: userIdOrUsersAdmin,
     register: Require.userId(),
-    destroy: Require.permission('USERS_ADMIN'),
-    // A user may leave on their own. Only an admin may let them back in.
-    archive: userIdOrUsersAdmin,
-    unarchive: Require.permission('USERS_ADMIN'),
 } as const

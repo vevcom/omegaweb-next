@@ -31,4 +31,17 @@ export const userContract = defineContract('users', {
         // A user admin can remove a card for someone else, for example one that was lost.
         authorizer: userIdOrUsersAdmin,
     },
+    destroy: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        authorizer: Require.permission('USERS_ADMIN'),
+    },
+    // A user may leave on their own. Only an admin may let them back in.
+    archive: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        authorizer: userIdOrUsersAdmin,
+    },
+    unarchive: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        authorizer: Require.permission('USERS_ADMIN'),
+    },
 })

@@ -2,7 +2,7 @@
 import Form from '@/components/Form/Form'
 import { UserPagingContext } from '@/contexts/paging/UserPaging'
 import { configureAction } from '@/services/configureAction'
-import { unarchiveUserAction } from '@/services/users/actions'
+import { unarchiveUserAction } from '@/capabilities/users/actions'
 import { useContext } from 'react'
 
 /**
