@@ -545,7 +545,7 @@ describe('administrating variants and quotas', () => {
     })
 
     test('reordering takes every quota once', async () => {
-        const { variantId, quotas: [first, second] } = await createEventWithQuotas([
+        const { eventId, variantId, quotas: [first, second] } = await createEventWithQuotas([
             { name: 'Første', places: 1 },
             { name: 'Andre', places: 2 },
         ])
@@ -558,12 +558,12 @@ describe('administrating variants and quotas', () => {
             params: { variantId }, data: { quotaIds: [second.id, first.id] },
         })
 
-        const read = await eventQuotaOperations.readMany({ params: { variantId }, bypassAuth: true })
-        expect(read.map(quota => quota.id)).toEqual([second.id, first.id])
+        const read = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
+        expect(read.variants[0].quotas.map(quota => quota.id)).toEqual([second.id, first.id])
     })
 
     test('changing variants and quotas takes the admin level of the event', async () => {
-        const { eventId, variantId, quotas: [quota] } = await createEventWithQuotas([{ name: 'Alle', places: 1 }])
+        const { eventId, quotas: [quota] } = await createEventWithQuotas([{ name: 'Alle', places: 1 }])
         const member = await createUser([groupOne])
         const organiser = await createUser([organisers])
 
@@ -573,8 +573,7 @@ describe('administrating variants and quotas', () => {
         }, sessionOf(member))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
 
         await setQuotaPlaces(quota.id, 2, sessionOf(organiser))
-        await expect(eventQuotaOperations.readMany({ params: { variantId }, session: sessionOf(organiser) }))
-            .resolves.toMatchObject([{ places: 2 }])
+        expect((await prisma.eventQuota.findUniqueOrThrow({ where: { id: quota.id } })).places).toBe(2)
     })
 
     test('a variant must end after it starts', async () => {

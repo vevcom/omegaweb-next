@@ -1,21 +1,14 @@
-import { Zpn } from '@/lib/fields/zpn'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
 
 const dataFieldSchemas = z.object({
     name: z.string().trim().min(1, 'Kvoten må ha et navn').max(50, 'Navnet kan ha maks 50 tegn'),
-    places: z.coerce.number({ invalid_type_error: 'Antall plasser må være et tall' })
+    places: z.number({ invalid_type_error: 'Antall plasser må være et tall' })
         .int('Antall plasser må være et helt tall')
         .min(0, 'Antall plasser kan ikke være negativt'),
     // No requirements means everyone may register through the quota.
-    visibilityRequirements: Zpn.json({
-        label: 'Hvem kan melde seg på',
-        schema: visibilityRequirementsSchema,
-    }).default([]),
-    quotaIds: Zpn.json({
-        label: 'Rekkefølge',
-        schema: z.array(z.number().int()),
-    }),
+    visibilityRequirements: visibilityRequirementsSchema.default([]),
+    quotaIds: z.array(z.number().int()),
 })
 
 const paramsFieldSchemas = z.object({
@@ -64,7 +57,6 @@ export const eventQuotaSchemas = {
         }),
     },
     params: {
-        readMany: variantId,
         create: variantId,
         update: quotaId,
         destroy: quotaId,
