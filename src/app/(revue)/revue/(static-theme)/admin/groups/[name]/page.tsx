@@ -1,6 +1,7 @@
 import RevueGroupAdminForms from './RevueGroupAdminForms'
 import { RevueSubGroupMigrateGroupSubmitter, RevueSubGroupPensionSubmitter } from './revueSubGroupMigrationSubmitters'
 import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
+import { UpdateRevueGroupAllowed } from '@/app/(revue)/_components/revueGroupSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { revueLinks } from '@/app/(revue)/links'
@@ -13,7 +14,6 @@ import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -42,7 +42,6 @@ const { page, generateMetadata } = serverPage({
                 authorizerData: subGroup ? { pensioned: subGroup.pensioned } : null,
             },
             pension: { capability: revueSubGroupCapabilities.migration.pension },
-            update: revueGroupAuth.update.data({ pensioned: subGroup?.pensioned ?? false }),
             addMembers: { capability: revueSubGroupCapabilities.members.addMembers, authorizerData: group },
             removeMembers: { capability: revueSubGroupCapabilities.members.removeMembers, authorizerData: group },
             setMemberAdmin: { capability: revueSubGroupCapabilities.members.setMemberAdmin, authorizerData: group },
@@ -131,11 +130,11 @@ const { page, generateMetadata } = serverPage({
                 </section>
             )}
 
-            {allowed.update.authorized && (
+            <UpdateRevueGroupAllowed authorizerData={{ pensioned: subGroup?.pensioned ?? false }}>
                 <section className={sectionClassName}>
-                    <RevueGroupAdminForms group={revueGroup} />
+                    <RevueGroupAdminForms group={revueGroup} pensioned={subGroup?.pensioned ?? false} />
                 </section>
-            )}
+            </UpdateRevueGroupAllowed>
         </div>
     ),
 })

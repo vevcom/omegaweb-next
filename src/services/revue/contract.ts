@@ -1,12 +1,23 @@
-import { revueAuth } from './auth'
-import { revueSchemas } from './schemas'
+import { revueAdmin, revueAuth } from './auth'
+import { revueDataFieldSchemas, revueParamsFieldSchemas, revueSchemas } from './schemas'
 import { articleContract } from '@/services/cms/articles/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { defineContract } from '@/services/serviceContract'
 
 const updateArticleImage = cmsImageAuth.updateRule(revueAuth.updateArticle)
 
+const revueId = revueParamsFieldSchemas.pick({ revueId: true })
+
 export const revueContract = defineContract('revue', {
+    update: {
+        params: revueId,
+        data: revueDataFieldSchemas.partial(),
+        authorizer: revueAdmin,
+    },
+    destroy: {
+        params: revueId,
+        authorizer: revueAdmin,
+    },
     article: articleContract.implement({
         implementationParams: revueSchemas.params.article,
         authorizers: {

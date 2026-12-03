@@ -1,40 +1,48 @@
-'use client'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
-import { destroyRevueGroupAction, updateRevueGroupAction } from '@/services/revue/groups/actions'
+import { DestroyRevueGroupSubmitter, UpdateRevueGroupField, UpdateRevueGroupSubmitter } from './revueGroupSubmitters'
+import type { RevueGroupShownIn } from './revueGroupSubmitters'
 import type { AppHref } from '@/lib/sites/href'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
     group: { id: number, name: string, type: RevueGroupType },
+    /** Whether its sub group is pensioned. A committee's pension is its own. */
+    pensioned: boolean,
     closePopUpOnSuccess?: string,
-    /** Where to go once the group is renamed, as its name is its address. */
-    hrefOfUpdated: (group: { name: string }) => AppHref,
+    /** Where the group is shown once it is renamed, as its name is its address. */
+    shownIn: RevueGroupShownIn,
     hrefAfterDestroy: AppHref,
 }
 
 /** A revue group's name to change, and the group to delete. */
-export default function RevueGroupMetaForms({ group, closePopUpOnSuccess, hrefOfUpdated, hrefAfterDestroy }: PropTypes) {
-    const params = { params: { revueGroupId: group.id } }
+export default function RevueGroupMetaForms({
+    group,
+    pensioned,
+    closePopUpOnSuccess,
+    shownIn,
+    hrefAfterDestroy,
+}: PropTypes) {
+    const params = { revueGroupId: group.id }
 
     return (
         <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-            <Form
+            <UpdateRevueGroupSubmitter
+                params={params}
+                authorizerData={{ pensioned }}
+                defaultValues={{ name: group.name }}
                 title="Innstillinger"
-                action={configureAction(updateRevueGroupAction, params)}
                 submitText="Lagre"
                 closePopUpOnSuccess={closePopUpOnSuccess}
-                navigateOnSuccess={(updated?: { name: string }) => (updated ? hrefOfUpdated(updated) : null)}
+                navigateWith={shownIn}
             >
-                <TextInput name="name" label="Navn" defaultValue={group.name} />
-            </Form>
-            <Form
-                action={configureAction(destroyRevueGroupAction, params)}
+                <UpdateRevueGroupField kind="string" name="name" label="Navn" />
+            </UpdateRevueGroupSubmitter>
+            <DestroyRevueGroupSubmitter
+                params={params}
+                authorizerData={{ pensioned }}
                 submitText="Slett gruppen"
                 submitColor="error"
                 closePopUpOnSuccess={closePopUpOnSuccess}
-                navigateOnSuccess={hrefAfterDestroy}
+                navigateWith={hrefAfterDestroy}
                 confirmation={{
                     confirm: true,
                     text: group.type === 'REVUE_SUB_GROUP'

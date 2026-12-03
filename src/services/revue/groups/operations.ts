@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { revueGroupArticleSection } from './articleSection'
 import { revueGroupAuth } from './auth'
+import { revueGroupContract } from './contract'
 import { revueGroupInRevueIncluder, revueGroupKindIncluder } from './constants'
 import { revueGroupSchemas } from './schemas'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
@@ -191,19 +192,16 @@ export const revueGroupOperations = {
         },
     }),
 
-    update: defineOperation({
-        paramsSchema: revueGroupSchemas.params.update,
-        dataSchema: revueGroupSchemas.data.update,
-        authorizer: async ({ prisma, params }) => revueGroupAuth.update.data({
+    update: defineOperation(revueGroupContract.update, {
+        authorizerData: async ({ prisma, params }) => ({
             pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
         }),
         operation: ({ prisma, params, data }) => prisma.revueGroup.update({ where: { id: params.revueGroupId }, data }),
     }),
 
     /** A sub group goes with its revue group, its memberships too. A committee is never touched. */
-    destroy: defineOperation({
-        paramsSchema: revueGroupSchemas.params.destroy,
-        authorizer: async ({ prisma, params }) => revueGroupAuth.destroy.data({
+    destroy: defineOperation(revueGroupContract.destroy, {
+        authorizerData: async ({ prisma, params }) => ({
             pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
         }),
         transaction: 'OPENS',
