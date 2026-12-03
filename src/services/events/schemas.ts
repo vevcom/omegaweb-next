@@ -194,15 +194,8 @@ export const eventSchemas = {
         create: eventParamsFieldSchemas.pick({
             createdById: true,
         }),
-        read: eventId,
-        readStatistics: eventId,
-        readManyCurrent: eventParamsFieldSchemas.pick({
-            tags: true,
-            name: true,
-        }),
         update: eventId,
         updateFields: eventId,
         connectToLedgerAccount: eventId,
-        destroy: eventId,
     },
 }

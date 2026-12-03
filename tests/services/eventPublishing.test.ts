@@ -130,6 +130,18 @@ describe('a draft with no host', () => {
         await expect(eventOperations.read({ params: { id: event.id }, session: other })).rejects.toThrow(Smorekopp)
     })
 
+    test('is deleted by its creator alone', async () => {
+        const { event, session } = await createByUser('draftdeleter')
+        const { session: other } = await createByUser('draftnondeleter')
+
+        await expect(eventOperations.destroy({ params: { id: event.id }, session: other }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(eventOperations.destroy({ params: { id: event.id }, session: Session.empty() }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await eventOperations.destroy({ params: { id: event.id }, session })
+        await expect(prisma.event.findUnique({ where: { id: event.id } })).resolves.toBeNull()
+    })
+
     test('stays on its creator\'s list of events', async () => {
         const { event, session } = await createByUser('draftlister')
 

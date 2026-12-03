@@ -1,11 +1,12 @@
 import {
+    destroyEventAction,
+    readArchivedEventsPageAction,
     saveEventSetupAction,
     setEventPublishedAction,
     updateEventCmsCoverImageAction,
     updateEventNameAction,
     updateEventParagraphContentAction,
 } from './actions'
-import { readArchivedEventsPageAction } from '@/services/events/actions'
 import { eventContract } from '@/services/events/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
@@ -16,4 +17,5 @@ export const eventCapabilities = defineCapabilities(eventContract, {
     updateCmsCoverImage: updateEventCmsCoverImageAction,
     updateParagraphContent: updateEventParagraphContentAction,
     readManyArchivedPage: readArchivedEventsPageAction,
+    destroy: destroyEventAction,
 })

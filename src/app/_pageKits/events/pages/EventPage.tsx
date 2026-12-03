@@ -37,7 +37,7 @@ import { eventNotificationCapabilities } from '@/capabilities/events/notificatio
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Require } from '@/auth/authorizer/Require'
-import { allowedToJsObject } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject, runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { notFound } from 'next/navigation'
@@ -83,7 +83,9 @@ export function eventPage(config: EventPagesConfig) {
                 quotaVisibilities: event.variants.flatMap(variant => variant.quotas.map(quota => quota.visibility)),
             }
 
-            const administers = eventAuth.update.data(access).auth(session).authorized
+            const administers = runCapabilities(session, {
+                administers: { capability: eventCapabilities.saveSetup, authorizerData: access },
+            }).administers.authorized
             const ledgerAccounts = administers
                 ? await withFallback(ledgerAccountOperations.readAccessible({
                     params: { includeGroupAccounts: true, includeUserAccounts: false },
@@ -181,8 +183,8 @@ export function eventPage(config: EventPagesConfig) {
             }
         },
         capabilities: (data, session) => ({
-            destroy: eventAuth.destroy.data(data.access),
-            update: eventAuth.update.data(data.access),
+            destroy: { capability: eventCapabilities.destroy, authorizerData: data.access },
+            saveSetup: { capability: eventCapabilities.saveSetup, authorizerData: data.access },
             setPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
             connectToLedgerAccount: eventAuth.connectToLedgerAccount.data({
                 ...data.access,
@@ -266,7 +268,7 @@ export function eventPage(config: EventPagesConfig) {
                             ${styles.overlay}
                             absolute top-2 right-2 z-1 flex flex-wrap justify-end gap-2
                         `}>
-                            {(allowed.update.authorized || allowed.destroy.authorized
+                            {(allowed.saveSetup.authorized || allowed.destroy.authorized
                                 || allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
                                 || allowed.createNotification.authorized
                             ) && (
@@ -285,7 +287,7 @@ export function eventPage(config: EventPagesConfig) {
                                         statistics={data.statistics}
                                         seatingBoard={data.seatingBoard}
                                         allowed={allowedToJsObject({
-                                            update: allowed.update,
+                                            saveSetup: allowed.saveSetup,
                                             setPublished: allowed.setPublished,
                                             destroy: allowed.destroy,
                                             registerAsAdmin: allowed.registerAsAdmin,
