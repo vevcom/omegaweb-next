@@ -13,7 +13,7 @@ type PropTypes = {
     defaultPalette: RevuePalette,
 }
 
-const paletteFields: { name: keyof RevuePalette, label: string }[] = [
+export const paletteFields: { name: keyof RevuePalette, label: string }[] = [
     { name: 'themeBackground', label: 'Bakgrunn' },
     { name: 'themePrimary', label: 'Primærfarge' },
     { name: 'themeSecondary', label: 'Sekundærfarge' },
@@ -44,7 +44,7 @@ export default function RevuePaletteFields({ defaultPalette }: PropTypes) {
  * A small page painted with the theme of the palette, and how well the text, the primary and the accent
  * of that theme read on its background, which whoever picks it is warned of and not stopped by.
  */
-function RevueThemePreview({ palette }: { palette: RevuePalette }) {
+export function RevueThemePreview({ palette }: { palette: RevuePalette }) {
     const theme = revueThemeOf(palette)
     const background = theme['--color-base-100']
 

@@ -9,7 +9,7 @@ export const revueGroupDataFieldSchemas = z.object({
     groupsAtOrders: z.array(z.object({ revueGroupId: z.number(), order: z.number().int() })),
 })
 
-const paramsFieldSchemas = z.object({
+export const revueGroupParamsFieldSchemas = z.object({
     revueGroupId: z.number(),
     revueId: z.number(),
     year: z.number(),
@@ -18,8 +18,6 @@ const paramsFieldSchemas = z.object({
     order: z.number().int(),
 })
 
-const revueGroupId = paramsFieldSchemas.pick({ revueGroupId: true })
-
 export const revueGroupSchemas = {
     data: {
         create: z.discriminatedUnion('type', [
@@ -27,20 +25,17 @@ export const revueGroupSchemas = {
             revueGroupDataFieldSchemas.pick({ name: true, committeeId: true }).extend({ type: z.literal('COMMITTEE') }),
         ]),
         addToRevue: revueGroupDataFieldSchemas.pick({ revueGroupId: true, order: true }),
-        update: revueGroupDataFieldSchemas.pick({ name: true }),
     },
     params: {
-        create: paramsFieldSchemas.pick({ revueId: true }).partial(),
-        addToRevue: paramsFieldSchemas.pick({ revueId: true }),
-        removeFromRevue: paramsFieldSchemas.pick({ revueId: true, revueGroupId: true }),
-        read: paramsFieldSchemas.pick({ name: true }),
-        readManyInRevue: paramsFieldSchemas.pick({ revueId: true }),
-        readInRevue: paramsFieldSchemas.pick({ year: true, name: true }),
-        update: revueGroupId,
-        destroy: revueGroupId,
-        articleSection: revueGroupId,
-        readManyOfUser: paramsFieldSchemas.pick({ userId: true }),
-        readMemberProfilesInRevue: paramsFieldSchemas.pick({ year: true, name: true }),
-        readMembersAtOrder: paramsFieldSchemas.pick({ revueGroupId: true, order: true }),
+        create: revueGroupParamsFieldSchemas.pick({ revueId: true }).partial(),
+        addToRevue: revueGroupParamsFieldSchemas.pick({ revueId: true }),
+        removeFromRevue: revueGroupParamsFieldSchemas.pick({ revueId: true, revueGroupId: true }),
+        read: revueGroupParamsFieldSchemas.pick({ name: true }),
+        readManyInRevue: revueGroupParamsFieldSchemas.pick({ revueId: true }),
+        readInRevue: revueGroupParamsFieldSchemas.pick({ year: true, name: true }),
+        articleSection: revueGroupParamsFieldSchemas.pick({ revueGroupId: true }),
+        readManyOfUser: revueGroupParamsFieldSchemas.pick({ userId: true }),
+        readMemberProfilesInRevue: revueGroupParamsFieldSchemas.pick({ year: true, name: true }),
+        readMembersAtOrder: revueGroupParamsFieldSchemas.pick({ revueGroupId: true, order: true }),
     },
 }
