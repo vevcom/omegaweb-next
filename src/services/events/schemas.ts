@@ -150,10 +150,6 @@ const eventId = eventParamsFieldSchemas.pick({
     id: true,
 })
 
-const eventImplementationId = eventParamsFieldSchemas.pick({
-    eventId: true,
-})
-
 export const eventSchemas = {
     data: {
         create: dataFieldSchemas.pick({
@@ -206,9 +202,7 @@ export const eventSchemas = {
         }),
         update: eventId,
         updateFields: eventId,
-        updateCmsCoverImage: eventImplementationId,
         connectToLedgerAccount: eventId,
         destroy: eventId,
-        updateParagraphContent: eventImplementationId,
     },
 }

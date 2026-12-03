@@ -24,7 +24,6 @@ import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } f
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { displayDate } from '@/lib/dates/displayDate'
 import { reserveId } from '@/lib/reserveId'
-import { cmsImageAuth } from '@/cms/images/auth'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
@@ -115,8 +114,8 @@ const read = defineOperation({
 })
 
 /**
- * Writes the event's own fields, taken as an authorized operation has parsed them. Both `update`
- * and `saveSetup` end here.
+ * Writes the event's own fields, taken as an authorized operation has parsed them. `update`,
+ * `updateName` and `saveSetup` end here.
  */
 const updateFields = defineSubOperation({
     paramsSchema: () => eventSchemas.params.updateFields,
@@ -485,6 +484,13 @@ export const eventOperations = {
 
     update,
 
+    /** Renames the event, as `update` does given only a name. */
+    updateName: defineOperation(eventContract.updateName, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
+        transaction: 'RUNS_IN',
+        operation: ({ prisma, params, data }) => updateFields.internalCall({ prisma, params, data }),
+    }),
+
     /**
      * Saves everything the form on the event's page holds, as one change: if any of it is refused,
      * none of it is saved. The event's own fields, its variants and quotas, who administrates it
@@ -545,12 +551,14 @@ export const eventOperations = {
 
     connectToLedgerAccount,
 
-    updateCmsCoverImage: cmsImageOperations.update.implement({
-        implementationParamsSchema: eventSchemas.params.updateCmsCoverImage,
-        authorizer: async ({ implementationParams, prisma, data }) => cmsImageAuth.update(
-            eventAuth.updateCmsCoverImage.data(await readEventAccess(prisma, implementationParams.eventId)),
-            await cmsImageOperations.readCollectionOfLinkedImage.internalCall({ prisma, params: { imageId: data.imageId } }),
-        ),
+    updateCmsCoverImage: cmsImageOperations.update.implement(eventContract.updateCmsCoverImage, {
+        authorizerData: async ({ implementationParams, prisma, data }) => ({
+            ...await readEventAccess(prisma, implementationParams.eventId),
+            linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+                prisma,
+                params: { imageId: data.imageId },
+            }),
+        }),
         ownershipCheck: async ({ implementationParams, params }) =>
             (await read({
                 params: { id: implementationParams.eventId },
@@ -660,11 +668,8 @@ export const eventOperations = {
         }
     }),
 
-    updateParagraphContent: cmsParagraphOperations.updateContent.implement({
-        implementationParamsSchema: eventSchemas.params.updateParagraphContent,
-        authorizer: async ({ implementationParams, prisma }) => eventAuth.updateParagraphContent.data(
-            await readEventAccess(prisma, implementationParams.eventId)
-        ),
+    updateParagraphContent: cmsParagraphOperations.updateContent.implement(eventContract.updateParagraphContent, {
+        authorizerData: ({ implementationParams, prisma }) => readEventAccess(prisma, implementationParams.eventId),
         ownershipCheck: async ({ implementationParams, params }) =>
             (await read({
                 params: { id: implementationParams.eventId },

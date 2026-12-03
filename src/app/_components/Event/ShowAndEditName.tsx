@@ -1,39 +1,37 @@
 'use client'
-import EditableTextField from '@/components/EditableTextField/EditableTextField'
-import { updateEventAction } from '@/services/events/actions'
-import { configureAction } from '@/services/configureAction'
-import { eventLinks } from '@/pageKits/events/links'
-import useEditMode from '@/hooks/useEditMode'
+import { EventNameField, EventNameSubmitter, EventNameValues } from './eventNameSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { Event } from '@/prisma-generated-pn-types'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { EventAccess } from '@/services/events/types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
-type PropTypes = {
-    event: Event,
-    /** The event pages to navigate into once saved, which differ between Omega's site and the career site. */
+/** The event's name, which in edit mode is edited in place and saved with its button or Enter. */
+export default function ShowAndEditName({ event, config, access }: {
+    event: Pick<Event, 'id' | 'name'>,
+    /** The event pages to go to once renamed, which differ between Omega's site and the career site. */
     config: EventPagesConfig,
-    allowed: AllowedCapabilitiesJsObject<'update'>,
-}
-
-export default function ShowAndEditName({ event, config, allowed }: PropTypes) {
-    const links = eventLinks(config)
-    const editable = useEditMode({ authResult: allowed.update })
-    const updateAction = configureAction(updateEventAction, { params: { id: event.id } })
-
+    access: EventAccess,
+}) {
     return (
-        <EditableTextField
-            formProps={{
-                action: updateAction,
-                navigateOnSuccess: data => links.event(data),
-            }}
-            editable={editable}
-            inputName="name"
-            submitButton={{
-                text: 'Lagre',
-                className: 'translate-y-[-50px]'
-            }}
+        <EventNameSubmitter
+            editMode
+            fallback={<h1>{event.name}</h1>}
+            params={{ id: event.id }}
+            authorizerData={access}
+            defaultValues={{ name: event.name }}
+            navigateWith={config}
+            submitButton={false}
+            className="w-auto!"
         >
-            <h1>{event.name}</h1>
-        </EditableTextField>
+            <EventNameField kind="inPlaceText" name="name" label="Navn" as="h1" errorRoom={false} />
+            <EventNameValues of={['name']}>{([name]) => (
+                <EventNameValues of={['name']} saved>{([saved]) => name !== saved && (
+                    // The room above the button is where the name's error is laid.
+                    <div className="pt-8">
+                        <Form.SubmitButton>Lagre</Form.SubmitButton>
+                    </div>
+                )}</EventNameValues>
+            )}</EventNameValues>
+        </EventNameSubmitter>
     )
 }
