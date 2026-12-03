@@ -6,6 +6,7 @@ import ChangeClassForm from './ChangeClassForm'
 import { ChangeClassAllowed } from './changeClassSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
+import { ArchiveUserAllowed } from './archiveUserSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
 import CmsParagraphEditorForm from '@/components/Cms/CmsParagraph/CmsParagraphEditorForm'
@@ -58,7 +59,6 @@ const { page, generateMetadata } = serverPage({
         }),
         updateUser: userAuth.update,
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
-        archive: { capability: userCapabilities.archive, authorizerData: { userId: profile.user.id } },
     }),
     render: ({ data, allowed }) => {
         const { profile, studyProgrammes, privateUser, ownAccount } = data
@@ -131,11 +131,11 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                {allowed.archive.authorized && (
+                <ArchiveUserAllowed authorizerData={{ userId: profile.user.id }}>
                     <UserProfileSettingsCard>
                         <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
                     </UserProfileSettingsCard>
-                )}
+                </ArchiveUserAllowed>
             </div>
         )
     },

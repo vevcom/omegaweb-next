@@ -8,7 +8,6 @@ import { userAuth } from '@/services/users/auth'
 import { UserPagingContext, UserPagingProvider } from '@/contexts/paging/UserPaging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
-import UnarchiveUserForm from '@/components/User/UserList/UnarchiveUserForm'
 import { useGroups } from '@/contexts/ClientData'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { orderOptions } from '@/lib/groups/groupOptions'
@@ -231,7 +230,6 @@ function PagedUserList({
     const columnCount = 4 +
         (onToggleClick ? 1 : 0) +
         (displayForUser ? 1 : 0) +
-        (partition === 'archived' ? 1 : 0) +
         (groupSelected ? 2 : 0)
 
     const handleChangeName = (e: ChangeEvent<HTMLInputElement>) => {
@@ -420,7 +418,6 @@ function PagedUserList({
                         <tr className="sticky top-0 z-1">
                             {onToggleClick && <th></th>}
                             {displayForUser && <th></th>}
-                            {partition === 'archived' && <th></th>}
                             <th className={sortableClassName} aria-sort={ariaSort('name')}>
                                 <button type="button" className={sortButtonClassName} onClick={() => handleSort('name')}>
                                     Navn {sortIcon('name')}
@@ -484,9 +481,6 @@ function PagedUserList({
                                 }
                                 {
                                     displayForUser && <td>{displayForUser(user)}</td>
-                                }
-                                {
-                                    partition === 'archived' && <td><UnarchiveUserForm userId={user.id} /></td>
                                 }
                                 <UserRow
                                     groupSelected={groupSelected}

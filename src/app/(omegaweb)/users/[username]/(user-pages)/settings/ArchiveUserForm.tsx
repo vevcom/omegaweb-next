@@ -1,9 +1,5 @@
-'use client'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
-import { archiveUserAction } from '@/capabilities/users/actions'
-import { appHref } from '@/lib/sites/href'
-import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
+import { ArchiveUserSubmitter } from './archiveUserSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     userId: number,
@@ -11,17 +7,17 @@ type PropTypes = {
 }
 
 /**
- * Archives the user, which shuts them out of the site until an admin lets them back in. Archiving
- * your own account ends your session, so it leads to the logout page.
+ * Archives the user, which shuts them out of the site until an admin lets them back in.
  */
 export default function ArchiveUserForm({ userId, ownAccount }: PropTypes) {
     return (
-        <Form
+        <ArchiveUserSubmitter
+            params={{ id: userId }}
+            authorizerData={{ userId }}
+            navigateWith={{ ownAccount }}
             title="Arkiver bruker"
-            action={configureAction(archiveUserAction, { params: { id: userId } })}
             submitText={ownAccount ? 'Arkiver kontoen min' : 'Arkiver brukeren'}
             submitColor="error"
-            navigateOnSuccess={ownAccount ? omegaAuthLinks.logout() : appHref('/admin/users/archived')}
             confirmation={{
                 confirm: true,
                 text: ownAccount
@@ -31,10 +27,12 @@ export default function ArchiveUserForm({ userId, ownAccount }: PropTypes) {
                         + 'en administrator åpner kontoen igjen.',
             }}
         >
-            <p>
-                En arkivert bruker kan ikke logge inn, får ingen e-post eller varsler, og vises ikke i
-                brukerlister. Dataene beholdes, og en administrator kan åpne kontoen igjen.
-            </p>
-        </Form>
+            <Form.Text>
+                <p>
+                    En arkivert bruker kan ikke logge inn, får ingen e-post eller varsler, og vises ikke i
+                    brukerlister. Dataene beholdes, og en administrator kan åpne kontoen igjen.
+                </p>
+            </Form.Text>
+        </ArchiveUserSubmitter>
     )
 }
