@@ -1,7 +1,10 @@
 import {
     addPartToRevueGroupArticleSectionAction,
+    addRevueGroupToRevueAction,
     createRevueGroupAction,
     destroyRevueGroupAction,
+    readRevueGroupMembersAtOrderAction,
+    removeRevueGroupFromRevueAction,
     removePartFromRevueGroupArticleSectionAction,
     updateRevueGroupArticleSectionAction,
     updateRevueGroupCmsImageAction,
@@ -16,6 +19,9 @@ export const revueGroupCapabilities = defineCapabilities(revueGroupContract, {
     create: createRevueGroupAction,
     update: updateRevueGroupAction,
     destroy: destroyRevueGroupAction,
+    addToRevue: addRevueGroupToRevueAction,
+    removeFromRevue: removeRevueGroupFromRevueAction,
+    readMembersAtOrder: readRevueGroupMembersAtOrderAction,
     articleSection: {
         update: updateRevueGroupArticleSectionAction,
         addPart: addPartToRevueGroupArticleSectionAction,

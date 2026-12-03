@@ -46,7 +46,6 @@ export const revueSchemas = {
         }),
     },
     params: {
-        read: revueParamsFieldSchemas.pick({ year: true }),
         article: revueId,
     },
 }

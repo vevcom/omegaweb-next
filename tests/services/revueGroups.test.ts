@@ -158,6 +158,45 @@ describe('a revue group in a revue', () => {
         expect(await prisma.revueGroupInRevue.count()).toBe(0)
         expect(await prisma.revueGroup.count()).toBe(1)
     })
+
+    test('is put in, taken out and listed by a revue admin alone, and its members\' profiles read with USERS_USE',
+        async () => {
+            const revue = await createRevue(2026)
+            const { id } = await createSubGroup(revue.id, 'Band')
+            const inRevue = { revueId: revue.id, revueGroupId: id }
+            const [kari] = await createUsers('Kari')
+            const asRevueAdminAlone = Session.fromJsObject({ user: kari, permissions: ['REVUE_ADMIN'], memberships: [] })
+            const plainUser = Session.fromJsObject({ user: kari, permissions: [], memberships: [] })
+            const visitorAndPlainUser = [Session.empty(), plainUser]
+
+            for (const session of visitorAndPlainUser) {
+                await expect(revueGroupOperations.readMany({ session })).rejects.toThrow(Smorekopp)
+                await expect(revueGroupOperations.read({ params: { name: 'Band' }, session })).rejects.toThrow(Smorekopp)
+                await expect(revueGroupOperations.removeFromRevue({ params: inRevue, session })).rejects.toThrow(Smorekopp)
+            }
+            await expect(revueGroupOperations.readMemberProfilesInRevue({
+                params: { year: 2026, name: 'Band' },
+                session: asRevueAdminAlone,
+            })).rejects.toThrow(Smorekopp)
+
+            await expect(revueGroupOperations.readMany({ session: asRevueAdminAlone })).resolves.toHaveLength(1)
+            await expect(revueGroupOperations.read({ params: { name: 'Band' }, session: asRevueAdminAlone }))
+                .resolves.toMatchObject({ id })
+            await revueGroupOperations.removeFromRevue({ params: inRevue, session: asRevueAdminAlone })
+            for (const session of visitorAndPlainUser) {
+                await expect(revueGroupOperations.addToRevue({
+                    params: { revueId: revue.id },
+                    data: { revueGroupId: id, order: currentOrder },
+                    session,
+                })).rejects.toThrow(Smorekopp)
+            }
+            await revueGroupOperations.addToRevue({
+                params: { revueId: revue.id },
+                data: { revueGroupId: id, order: currentOrder },
+                session: asRevueAdminAlone,
+            })
+            expect(await prisma.revueGroupInRevue.count()).toBe(1)
+        })
 })
 
 describe('migrating a revue sub group', () => {

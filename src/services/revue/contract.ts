@@ -2,6 +2,7 @@ import { revueAdmin, revueAuth } from './auth'
 import { revueDataFieldSchemas, revueParamsFieldSchemas, revueSchemas } from './schemas'
 import { articleContract } from '@/services/cms/articles/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
+import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
 const updateArticleImage = cmsImageAuth.updateRule(revueAuth.updateArticle)
@@ -12,6 +13,13 @@ export const revueContract = defineContract('revue', {
     create: {
         data: revueSchemas.data.create,
         authorizer: revueAdmin,
+    },
+    readMany: {
+        authorizer: Require.nothing(),
+    },
+    read: {
+        params: revueParamsFieldSchemas.pick({ year: true }),
+        authorizer: Require.nothing(),
     },
     update: {
         params: revueId,

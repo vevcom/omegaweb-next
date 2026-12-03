@@ -1,7 +1,7 @@
 'use client'
 import NumberInput from '@/components/UI/NumberInput'
 import { useDebounce } from '@/hooks/useDebounce'
-import { readRevueGroupMembersAtOrderAction } from '@/services/revue/groups/actions'
+import { readRevueGroupMembersAtOrderAction } from '@/capabilities/revue/groups/actions'
 import { useEffect, useState } from 'react'
 
 type PropTypes = {
