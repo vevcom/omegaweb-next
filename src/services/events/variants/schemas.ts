@@ -1,31 +1,22 @@
 import { eventQuotaSchemas } from '@/services/events/quotas/schemas'
-import { Zpn } from '@/lib/fields/zpn'
 import { convertAmount } from '@/lib/currency/convert'
 import { z } from 'zod'
 
 const dataFieldSchemas = z.object({
     name: z.string().trim().min(1, 'Varianten må ha et navn').max(50, 'Navnet kan ha maks 50 tegn'),
-    registrationStart: Zpn.date({ label: 'Påmeldingsstart' }),
+    registrationStart: z.date(),
     description: z.string().trim().max(120, 'Maks 120 tegn').nullish()
         .transform(value => value || null),
-    registrationEnd: Zpn.date({ label: 'Påmeldingsslutt' }),
-    takesPayment: Zpn.checkboxOrBoolean({ label: 'Tar betaling' }).default(false),
-    price: z.coerce.number({ invalid_type_error: 'Prisen må være et tall' })
-        .min(0, 'Prisen kan ikke være negativ')
-        .transform(val => convertAmount(val))
-        .optional(),
-    paymentStart: Zpn.date({ label: 'Betalingsstart' }).optional(),
-    paymentEnd: Zpn.date({ label: 'Betalingsslutt' }).optional(),
-    requeueUnpaidRegistrations: Zpn.checkboxOrBoolean({ label: 'Flytt ubetalte bakerst på ventelisten' }).default(false),
+    registrationEnd: z.date(),
+    takesPayment: z.boolean().default(false),
+    price: z.number().int().min(0).optional(),
+    paymentStart: z.date().optional(),
+    paymentEnd: z.date().optional(),
+    requeueUnpaidRegistrations: z.boolean().default(false),
 })
 
-/**
- * The fields as an authorized operation has parsed them. The sub-operations parse what they are
- * given once more, so they take these: parsing them again changes nothing. The price is in øre,
- * as it is stored, and must not be converted from kroner twice.
- */
+/** What the sub-operations take: the fields, the price in øre as it is stored, and the order of the variants. */
 const parsedFieldSchemas = dataFieldSchemas.extend({
-    price: z.number().int().min(0).optional(),
     variantIds: z.array(z.number().int()),
 })
 
@@ -115,7 +106,6 @@ export const eventVariantSchemas = {
         }),
     },
     params: {
-        readMany: eventId,
         create: eventId,
         update: variantId,
         destroy: variantId,

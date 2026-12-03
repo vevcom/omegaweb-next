@@ -535,7 +535,7 @@ describe('administrating variants and quotas', () => {
             { name: 'Runde 2', quotas: [{ name: 'Alle', places: 3 }] },
         ])
 
-        const read = await eventVariantOperations.readMany({ params: { eventId }, bypassAuth: true })
+        const { variants: read } = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
 
         expect(read.map(variant => variant.id)).toEqual(variants.map(variant => variant.id))
         expect(read.map(variant => variant.order)).toEqual([0, 1])
