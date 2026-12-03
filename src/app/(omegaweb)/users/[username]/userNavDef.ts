@@ -2,6 +2,7 @@ import { userAuth } from '@/services/users/auth'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { dotAuth } from '@/services/dots/auth'
+import { dotCapabilities } from '@/capabilities/dots/capabilities'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
@@ -141,10 +142,8 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Prikker',
             href: appHref(`/users/${username}/dots`),
             icon: faCircleDot,
-            authorizers: () => [
-                dotAuth.readForUser.data({ userId }),
-                dotAuth.create.data({ userId }),
-            ],
+            authorizers: () => [dotAuth.readForUser.data({ userId })],
+            needsCapabilities: () => [{ capability: dotCapabilities.create, authorizerData: { userId } }],
         },
     ])
 

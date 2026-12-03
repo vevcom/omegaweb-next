@@ -1,5 +1,5 @@
-import UserDotsInEditMode from './UserDotsInEditMode'
 import Card from '@/components/UI/Card'
+import UserDots from '@/components/Dot/UserDots'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { dotOperations } from '@/services/dots/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -14,7 +14,8 @@ const { page, generateMetadata } = serverPage({
     render: ({ data }) => (
         <Card className="min-h-full">
             <h2>Prikker</h2>
-            <UserDotsInEditMode userId={data.profile.user.id} dots={data.dots} />
+            {/* Giving and changing dots administrates the user, so it waits for edit mode on their profile. */}
+            <UserDots userId={data.profile.user.id} dots={data.dots} editMode />
         </Card>
     ),
 })

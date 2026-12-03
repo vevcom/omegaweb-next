@@ -62,10 +62,7 @@ export const revueOperations = {
         }),
     }),
 
-    update: defineOperation({
-        paramsSchema: revueSchemas.params.update,
-        dataSchema: revueSchemas.data.update,
-        authorizer: () => revueAuth.update,
+    update: defineOperation(revueContract.update, {
         transaction: 'OPENS',
         operation: ({ prisma, params, data: { name, ...revueData } }) => prisma.$transaction(async tx => {
             if (name !== undefined) {
@@ -80,9 +77,7 @@ export const revueOperations = {
         }),
     }),
 
-    destroy: defineOperation({
-        paramsSchema: revueSchemas.params.destroy,
-        authorizer: () => revueAuth.destroy,
+    destroy: defineOperation(revueContract.destroy, {
         transaction: 'OPENS',
         operation: ({ prisma, params }) => prisma.$transaction(async tx => {
             const revue = await tx.revue.delete({ where: { id: params.revueId } })

@@ -1,61 +1,73 @@
 'use client'
-import RevuePaletteFields from './RevuePaletteFields'
-import Form from '@/components/Form/Form'
-import NumberInput from '@/components/UI/NumberInput'
-import TextInput from '@/components/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
-import { destroyRevueAction, updateRevueAction } from '@/services/revue/actions'
+import { paletteFields, RevueThemePreview } from './RevuePaletteFields'
+import { DestroyRevueSubmitter, UpdateRevueField, UpdateRevueSubmitter, UpdateRevueValues } from './revueSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { RevueSettingsOn } from './revueSubmitters'
 import type { AppHref } from '@/lib/sites/href'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
 
 type PropTypes = {
     revue: { id: number, year: number, name: string } & RevuePalette,
-    allowed: AllowedCapabilitiesJsObject<'update' | 'destroy'>,
     closePopUpOnSuccess?: string,
-    /** Where to go once the revue's year is changed, as its year is its address. Otherwise the page reads again. */
-    hrefOfUpdated?: (revue: { year: number }) => AppHref,
-    /** Where to go once the revue is gone. Left out, the page stays and reads again. */
-    hrefAfterDestroy?: AppHref,
+    /** Which site's page of the revue to go to once its year is changed, as its year is its address. */
+    on: RevueSettingsOn['on'],
+    /** Where to go once the revue is gone. */
+    hrefAfterDestroy: AppHref,
 }
 
-/** A revue's year, name and colours to change, and the revue to delete. */
-export default function RevueMetaForms({
-    revue,
-    allowed,
-    closePopUpOnSuccess,
-    hrefOfUpdated,
-    hrefAfterDestroy,
-}: PropTypes) {
-    const params = { params: { revueId: revue.id } }
+/** A revue's year, name and colours to change, and the revue to delete, each to those its rule lets in. */
+export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAfterDestroy }: PropTypes) {
+    const params = { revueId: revue.id }
 
     return <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-        {allowed.update.authorized && <Form
+        <UpdateRevueSubmitter
+            params={params}
+            defaultValues={{
+                year: revue.year,
+                name: revue.name,
+                themeBackground: revue.themeBackground,
+                themePrimary: revue.themePrimary,
+                themeSecondary: revue.themeSecondary,
+                themeAccent: revue.themeAccent,
+            }}
             title="Innstillinger"
-            action={configureAction(updateRevueAction, params)}
             submitText="Lagre"
             closePopUpOnSuccess={closePopUpOnSuccess}
             // The layout holds the revue's theme and stays on a push to the same year, so only a refresh repaints it.
             refreshOnSuccess
-            navigateOnSuccess={hrefOfUpdated && (
-                (updated: { year: number }) => (updated.year === revue.year ? null : hrefOfUpdated(updated))
-            )}
+            navigateWith={{ year: revue.year, on }}
         >
-            <NumberInput name="year" label="År" defaultValue={revue.year} />
-            <TextInput name="name" label="Navn" defaultValue={revue.name} />
-            <RevuePaletteFields defaultPalette={revue} />
-        </Form>}
-        {allowed.destroy.authorized && <Form
-            action={configureAction(destroyRevueAction, params)}
+            <UpdateRevueField kind="number" name="year" label="År" />
+            <UpdateRevueField kind="string" name="name" label="Navn" />
+            <Form.Section legend="Farger" columns={2}>
+                {paletteFields.map(({ name, label }) => <UpdateRevueField
+                    key={name}
+                    kind="hexColour"
+                    name={name}
+                    label={label}
+                />)}
+            </Form.Section>
+            <Form.Text>
+                <UpdateRevueValues of={['themeBackground', 'themePrimary', 'themeSecondary', 'themeAccent']}>
+                    {([themeBackground, themePrimary, themeSecondary, themeAccent]) => <RevueThemePreview palette={{
+                        themeBackground: themeBackground ?? revue.themeBackground,
+                        themePrimary: themePrimary ?? revue.themePrimary,
+                        themeSecondary: themeSecondary ?? revue.themeSecondary,
+                        themeAccent: themeAccent ?? revue.themeAccent,
+                    }} />}
+                </UpdateRevueValues>
+            </Form.Text>
+        </UpdateRevueSubmitter>
+        <DestroyRevueSubmitter
+            params={params}
             submitText="Slett revy"
             submitColor="error"
             closePopUpOnSuccess={closePopUpOnSuccess}
-            refreshOnSuccess={!hrefAfterDestroy}
-            navigateOnSuccess={hrefAfterDestroy}
+            navigateWith={hrefAfterDestroy}
             confirmation={{
                 confirm: true,
                 text: `Vil du slette ${revue.name}? Gruppene og medlemmene deres blir som de er.`,
             }}
-        />}
+        />
     </div>
 }

@@ -1,4 +1,6 @@
 import {
+    destroyRevueAction,
+    updateRevueAction,
     updateRevueArticleAction,
     updateRevueArticleAddSectionAction,
     updateRevueArticleCmsImageAction,
@@ -14,6 +16,8 @@ import { revueContract } from '@/services/revue/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const revueCapabilities = defineCapabilities(revueContract, {
+    update: updateRevueAction,
+    destroy: destroyRevueAction,
     article: {
         update: updateRevueArticleAction,
         addSection: updateRevueArticleAddSectionAction,
