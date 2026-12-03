@@ -1,4 +1,5 @@
 import {
+    createEventAction,
     destroyEventAction,
     readArchivedEventsPageAction,
     saveEventSetupAction,
@@ -11,6 +12,7 @@ import { eventContract } from '@/services/events/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const eventCapabilities = defineCapabilities(eventContract, {
+    create: createEventAction,
     saveSetup: saveEventSetupAction,
     setPublished: setEventPublishedAction,
     updateName: updateEventNameAction,

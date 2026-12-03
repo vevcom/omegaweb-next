@@ -11,3 +11,12 @@ export const {
     capability: eventCapabilities.destroy,
     navigateOnSuccess: (saved, config: EventPagesConfig) => eventLinks(config).list(),
 })
+
+export const {
+    Submitter: CreateEventSubmitter,
+    Field: CreateEventField,
+    Allowed: CreateEventAllowed,
+} = Form.Submitter({
+    capability: eventCapabilities.create,
+    navigateOnSuccess: (saved, config: EventPagesConfig, event) => eventLinks(config).event(event),
+})

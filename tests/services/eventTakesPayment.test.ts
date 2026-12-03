@@ -75,7 +75,7 @@ describe('variants taking payment', () => {
 describe('the channels of an event', () => {
     test('are renamed with it', async () => {
         const event = await eventOperations.create({ params: {}, data: eventData({}), bypassAuth: true })
-        await eventOperations.update({ params: { id: event.id }, data: { name: 'Renamed event' }, bypassAuth: true })
+        await eventOperations.saveSetup({ params: { id: event.id }, data: { name: 'Renamed event' }, bypassAuth: true })
 
         const channelIds = [event.notificationChannelId, event.infoNotificationChannelId, event.generalNotificationChannelId]
         const channels = await prisma.notificationChannel.findMany({

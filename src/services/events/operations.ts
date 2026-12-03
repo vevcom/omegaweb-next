@@ -113,8 +113,8 @@ const read = defineOperation(eventContract.read, {
 })
 
 /**
- * Writes the event's own fields, taken as an authorized operation has parsed them. `update`,
- * `updateName` and `saveSetup` end here.
+ * Writes the event's own fields, taken as an authorized operation has parsed them. `updateName`
+ * and `saveSetup` end here.
  */
 const updateFields = defineSubOperation({
     paramsSchema: () => eventSchemas.params.updateFields,
@@ -195,15 +195,6 @@ const updateFields = defineSubOperation({
         }
         return updatedEvent
     },
-})
-
-/** Changes the event's own fields. Its variants, quotas, administrators and account have operations of their own. */
-const update = defineOperation({
-    paramsSchema: eventSchemas.params.update,
-    dataSchema: eventSchemas.data.update,
-    authorizer: async ({ params, prisma }) => eventAuth.update.data(await readEventAccess(prisma, params.id)),
-    transaction: 'RUNS_IN',
-    operation: ({ prisma, params, data }) => updateFields.internalCall({ prisma, params, data }),
 })
 
 /**
@@ -289,10 +280,8 @@ export const eventOperations = {
         },
     }),
 
-    create: defineOperation({
-        paramsSchema: eventSchemas.params.create,
-        dataSchema: eventSchemas.data.create,
-        authorizer: ({ params }) => eventAuth.create.data({ callerId: params.createdById }),
+    create: defineOperation(eventContract.create, {
+        authorizerData: ({ params }) => ({ callerId: params.createdById }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const eventStart = data.eventStart ?? new Date(Date.now() + UNSET_EVENT_TIME_OFFSET_MS)
@@ -478,9 +467,6 @@ export const eventOperations = {
         }),
     }),
 
-    update,
-
-    /** Renames the event, as `update` does given only a name. */
     updateName: defineOperation(eventContract.updateName, {
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',

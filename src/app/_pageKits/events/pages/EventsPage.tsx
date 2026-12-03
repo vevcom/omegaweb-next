@@ -1,5 +1,6 @@
 import { eventLinks } from '@/pageKits/events/links'
 import CreateEventForm from '@/components/Event/CreateEventForm'
+import { CreateEventAllowed } from '@/components/Event/eventSubmitters'
 import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventCard from '@/components/Event/EventCard'
 import EventTag from '@/components/Event/EventTag'
@@ -8,7 +9,6 @@ import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventOperations } from '@/services/events/operations'
 import { eventTagOperations } from '@/services/events/tags/operations'
-import { eventAuth } from '@/services/events/auth'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -47,11 +47,8 @@ export function eventsPage(config: EventPagesConfig) {
 
             return { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId }
         },
-        capabilities: (data, session) => ({
-            create: eventAuth.create.data({ callerId: session.user?.id }),
-        }),
         metadata: () => ({ title: config.titles.current }),
-        render: ({ data, allowed, session }) => {
+        render: ({ data, session }) => {
             const { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId } = data
             const pickedTags = eventTags.filter(tag => pickedTagNames?.includes(tag.name))
             const noEvents = search ? (
@@ -94,7 +91,7 @@ export function eventsPage(config: EventPagesConfig) {
                                     search={search}
                                 />
                             )}
-                            {allowed.create.authorized && (
+                            <CreateEventAllowed authorizerData={{ callerId: session.user?.id }}>
                                 <AddHeaderItemPopUp popUpKey="CreateEventPopUp">
                                     <div className="min-w-[50vw] grid place-content-center">
                                         <CreateEventForm
@@ -106,7 +103,7 @@ export function eventsPage(config: EventPagesConfig) {
                                         />
                                     </div>
                                 </AddHeaderItemPopUp>
-                            )}
+                            </CreateEventAllowed>
                             <ArchiveLink href={links.archive(pickedTagNames, search)} />
                         </div>
                     </div>
