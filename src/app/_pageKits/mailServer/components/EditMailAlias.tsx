@@ -6,15 +6,13 @@ import {
     UpdateMailAliasDescriptionField,
     UpdateMailAliasDescriptionSubmitter,
 } from './mailAliasSubmitters'
+import { CreateAliasMailingListRelationField, CreateAliasMailingListRelationSubmitter } from './mailRelationSubmitters'
+import { ownersNotKnownHere } from './relationEnds'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
-import { createAliasMailingListRelationAction } from '@/services/mail/actions'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
-import useSiteRouter from '@/hooks/useSiteRouter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddress, MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
@@ -42,8 +40,6 @@ export default function EditMailAlias({
     /** Whether this installation keeps a mailbox per alias, see lib/mailServerSync/constants.ts. */
     mailboxes: boolean,
 }) {
-    const { refresh } = useSiteRouter()
-
     const focusedAlias = data.alias.find(alias => alias.id === id)
     if (!focusedAlias) throw new Error('Fant ikke e-postaliaset')
     const canUpdateForwarding = useAuthorizer({
@@ -103,19 +99,21 @@ export default function EditMailAlias({
             <h3 className="m-0">Eiere</h3>
         </mailAliasOwners.Form>
 
-        {availableLists.length > 0 && <Form
+        {availableLists.length > 0 && <CreateAliasMailingListRelationSubmitter
+            authorizerData={{ aliasVisibility: owners, listVisibility: ownersNotKnownHere }}
+            defaultValues={{ mailAliasId: focusedAlias.id }}
             title="Koble til e-postliste"
             submitText="Legg til"
-            action={createAliasMailingListRelationAction}
-            successCallback={refresh}
+            refreshOnSuccess
         >
-            <input type="hidden" name="mailAliasId" value={focusedAlias.id} />
-            <SelectNumber
-                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
+            <CreateAliasMailingListRelationField kind="hidden" name="mailAliasId" label="E-postalias" />
+            <CreateAliasMailingListRelationField
+                kind="select"
                 name="mailingListId"
                 label="E-postliste"
+                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
             />
-        </Form>}
+        </CreateAliasMailingListRelationSubmitter>}
 
         <DestroyMailAliasSubmitter
             params={{ id: focusedAlias.id }}
