@@ -1,5 +1,5 @@
 'use client'
-import { adminLinkFeideAccountAction } from '@/services/auth/actions'
+import { adminLinkFeideAccountAction } from '@/capabilities/auth/actions'
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import { useState } from 'react'

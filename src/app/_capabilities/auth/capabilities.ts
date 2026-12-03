@@ -1,5 +1,12 @@
+import {
+    adminLinkFeideAccountAction,
+    linkFeideAccountAction,
+    resetPasswordAction,
+    sendLinkFeideAccountEmailAction,
+    sendResetPasswordEmailAction,
+    verifyEmailAction,
+} from './actions'
 import { authContract } from '@/services/auth/contract'
-import { resetPasswordAction, sendResetPasswordEmailAction, verifyEmailAction } from '@/services/auth/actions'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const authCapabilities = defineCapabilities(authContract, {
@@ -8,4 +15,7 @@ export const authCapabilities = defineCapabilities(authContract, {
         sendResetPasswordEmail: sendResetPasswordEmailAction,
         verifyEmail: verifyEmailAction,
     },
+    sendLinkFeideAccountEmail: sendLinkFeideAccountEmailAction,
+    linkFeideAccount: linkFeideAccountAction,
+    adminLinkFeideAccount: adminLinkFeideAccountAction,
 })

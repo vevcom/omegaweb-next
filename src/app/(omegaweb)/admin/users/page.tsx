@@ -1,6 +1,6 @@
 import LinkFeideAccountForm from './LinkFeideAccountForm'
 import CreateUserForm from '@/components/User/CreateUserForm'
-import { authAuth } from '@/services/auth/auth'
+import { authCapabilities } from '@/capabilities/auth/capabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -8,7 +8,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ session }: PageOperationArgs) => authorizeAdminPage('users', session),
     capabilities: () => ({
-        linkFeideAccount: authAuth.adminLinkFeideAccount,
+        linkFeideAccount: { capability: authCapabilities.adminLinkFeideAccount },
     }),
     render: ({ allowed }) => (
         <div className="

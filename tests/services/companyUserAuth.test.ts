@@ -181,7 +181,7 @@ describe('choosing a password as a company user', () => {
     test('a link of a company user does nothing to the user with the same id, and the other way round', async () => {
         const companyUser = await createCompanyUser('konto-kryss@example.com')
         // A company user's token, naming the id of a user.
-        await expect(authOperations.resetPassword({
+        await expect(authOperations.accountFlows.resetPassword({
             params: { token: passwordToken(1, 'en-bruker@example.com') },
             data: { password: PASSWORD, confirmPassword: PASSWORD },
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
