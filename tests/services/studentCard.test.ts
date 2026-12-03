@@ -29,6 +29,46 @@ async function createUserWithCard(username: string) {
 const studentCardOf = async (userId: number) =>
     (await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { studentCard: true } })).studentCard
 
+describe('connecting a student card', () => {
+    test('the owner can connect a card to themselves', async () => {
+        const owner = await createUserWithCard('connectowner')
+
+        await userOperations.connectStudentCard({
+            params: { id: owner.id },
+            data: { studentCard: 'new-card' },
+            session: sessionOf(owner),
+        })
+
+        expect(await studentCardOf(owner.id)).toBe('new-card')
+    })
+
+    test('another user cannot connect a card to the user', async () => {
+        const owner = await createUserWithCard('connectkept')
+        const other = await createUserWithCard('connectother')
+
+        await expect(userOperations.connectStudentCard({
+            params: { id: owner.id },
+            data: { studentCard: 'others-card' },
+            session: sessionOf(other),
+        })).rejects.toThrow(Smorekopp)
+
+        expect(await studentCardOf(owner.id)).toBe('card-connectkept')
+    })
+
+    test('not even a user admin can connect a card to someone else', async () => {
+        const owner = await createUserWithCard('connectnoadmin')
+        const admin = await createUserWithCard('connectadmin')
+
+        await expect(userOperations.connectStudentCard({
+            params: { id: owner.id },
+            data: { studentCard: 'admins-card' },
+            session: sessionOf(admin, ['USERS_ADMIN']),
+        })).rejects.toThrow(Smorekopp)
+
+        expect(await studentCardOf(owner.id)).toBe('card-connectnoadmin')
+    })
+})
+
 describe('disconnecting a student card', () => {
     test('the owner can disconnect their own card', async () => {
         const owner = await createUserWithCard('cardowner')

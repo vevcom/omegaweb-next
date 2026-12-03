@@ -1,8 +1,7 @@
 import ConnectStudentCardForm from './ConnectStudentCardForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { userAuth } from '@/services/users/auth'
 import { userOperations } from '@/services/users/operations'
-import { Require } from '@/auth/authorizer/Require'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -14,9 +13,10 @@ const { page, generateMetadata } = serverPage({
             : null,
     }),
     capabilities: (data, session) => ({
-        connectStudentCard: session.user
-            ? userAuth.connectStudentCard.data({ userId: session.user.id })
-            : Require.user(),
+        connectStudentCard: {
+            capability: userCapabilities.connectStudentCard,
+            authorizerData: session.user ? { userId: session.user.id } : null,
+        },
     }),
     metadata: () => ({ title: 'Registrer studentkort' }),
     render: ({ data: { studentCard, currentStudentCard }, allowed, session }) => {
