@@ -88,6 +88,11 @@ const readPage = readPageInputSchemaObject(
     })
 )
 
+export const userPasswordSchema = userDataFieldSchemas.pick({
+    password: true,
+    confirmPassword: true,
+}).refine(passwordsMatch, passwordsMatchMessage)
+
 export const userSchemas = {
     data: {
         create: userDataFieldSchemas.pick({
@@ -133,11 +138,6 @@ export const userSchemas = {
             acceptedTerms: true,
         }).refine(passwordsMatch, passwordsMatchMessage),
 
-        updatePassword: userDataFieldSchemas.pick({
-            password: true,
-            confirmPassword: true,
-        }).refine(passwordsMatch, passwordsMatchMessage),
-
         registerNewEmail: userDataFieldSchemas.pick({
             email: true,
             currentPassword: true,
@@ -173,7 +173,6 @@ export const userSchemas = {
         vevenMailAddress: userParamsFieldSchemas.pick({
             userId: true,
         }),
-        updatePassword: id,
         updateTheme: username,
         registerNewEmail: userParamsFieldSchemas.pick({ id: true, site: true }),
         register: id,

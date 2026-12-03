@@ -1,5 +1,5 @@
 import { userAuth, userIdOrUsersAdmin } from './auth'
-import { userDataFieldSchemas, userParamsFieldSchemas, userSchemas } from './schemas'
+import { userDataFieldSchemas, userParamsFieldSchemas, userPasswordSchema, userSchemas } from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { categorySearchContract } from '@/services/search/contract'
@@ -19,6 +19,11 @@ export const userContract = defineContract('users', {
         implementationParams: userParamsFieldSchemas.pick({ userId: true }),
         authorizer: userIdOrUsersAdmin,
     }),
+    updatePassword: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        data: userPasswordSchema,
+        authorizer: userIdOrUsersAdmin,
+    },
     search: categorySearchContract.search.implement({ authorizer: Require.permission('USERS_USE') }),
     connectStudentCard: {
         params: userParamsFieldSchemas.pick({ id: true }),
