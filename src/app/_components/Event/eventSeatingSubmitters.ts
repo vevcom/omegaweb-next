@@ -18,6 +18,14 @@ export const {
 })
 
 export const {
+    Submitter: SaveSeatingPlanSubmitter,
+    Field: SaveSeatingPlanField,
+} = Form.Submitter({
+    capability: eventSeatingCapabilities.savePlan,
+    kinds: seatingKinds,
+})
+
+export const {
     Submitter: UpdateSeatingWishesSubmitter,
     Field: UpdateSeatingWishesField,
 } = Form.Submitter({
