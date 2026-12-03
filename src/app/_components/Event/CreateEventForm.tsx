@@ -1,9 +1,5 @@
 'use client'
-import { SelectNumberPossibleNULL } from '@/components/UI/Select'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { createEventAction } from '@/services/events/actions'
-import { eventLinks } from '@/pageKits/events/links'
+import { CreateEventField, CreateEventSubmitter } from './eventSubmitters'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { Committee, EventTag } from '@/prisma-generated-pn-types'
 
@@ -23,26 +19,30 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
     /** The creator's own committee among them, if any. */
     defaultHostCommitteeId: number | null,
 }) {
-    const links = eventLinks(config)
     const lockedTag = eventTags.find(tag => config.lockedTag !== null && tag.special === config.lockedTag)
 
-    return <Form
+    return <CreateEventSubmitter
+        params={{ createdById: creatorId ?? undefined }}
+        authorizerData={{ callerId: creatorId ?? undefined }}
         title="Nytt arrangement"
         className="min-w-[min(80vw,28rem)]"
-        action={formData => createEventAction({ params: { createdById: creatorId ?? undefined } }, formData)}
         submitText="Opprett utkast"
-        navigateOnSuccess={data => links.event(data)}
+        navigateWith={config}
+        defaultValues={{
+            hostedByCommitteeId: defaultHostCommitteeId,
+            ...(lockedTag ? { tagIds: [lockedTag.id] } : {}),
+        }}
     >
-        <TextInput label="Navn" name="name" />
-        {committees && <SelectNumberPossibleNULL
-            label="Arrangeres av"
+        <CreateEventField kind="string" name="name" label="Navn" />
+        {committees && <CreateEventField
+            kind="select"
             name="hostedByCommitteeId"
+            label="Arrangeres av"
             options={[
-                { value: 'NULL', label: 'Ingen komité' },
+                { value: null, label: 'Ingen komité' },
                 ...committees.map(committee => ({ value: committee.id, label: committee.name })),
             ]}
-            defaultValue={defaultHostCommitteeId ?? 'NULL'}
         />}
-        {lockedTag && <input type="hidden" name="tagIds" value={lockedTag.id} />}
-    </Form>
+        {lockedTag && <CreateEventField kind="hidden" name="tagIds" label="Tagger" />}
+    </CreateEventSubmitter>
 }

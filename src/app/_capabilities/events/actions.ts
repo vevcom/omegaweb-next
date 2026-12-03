@@ -9,3 +9,4 @@ export const updateEventCmsCoverImageAction = makeAction(eventOperations.updateC
 export const updateEventParagraphContentAction = makeAction(eventOperations.updateParagraphContent)
 export const readArchivedEventsPageAction = makeAction(eventOperations.readManyArchivedPage)
 export const destroyEventAction = makeAction(eventOperations.destroy)
+export const createEventAction = makeAction(eventOperations.create)
