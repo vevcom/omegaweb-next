@@ -160,7 +160,6 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             icon: faSliders,
             authorizers: () => [
                 userAuth.updateProfile.data({ userField: { username } }),
-                userAuth.registerNewEmail.data({ userId }),
                 userAuth.updateProfileImage.data({ userField: { username } }),
                 userAuth.update,
             ],
@@ -168,6 +167,7 @@ export function userNavDef({ username, userId }: UserNavSubject) {
                 { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId } },
                 { capability: classCapabilities.changeClassOfUser },
                 { capability: studyProgrammeCapabilities.update },
+                { capability: userCapabilities.registerNewEmail, authorizerData: { userId } },
             ],
         },
         {

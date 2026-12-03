@@ -391,10 +391,8 @@ export const userOperations = {
         }
     }),
 
-    registerNewEmail: defineOperation({
-        paramsSchema: userSchemas.params.registerNewEmail,
-        authorizer: ({ params }) => userAuth.registerNewEmail.data({ userId: params.id }),
-        dataSchema: userSchemas.data.registerNewEmail,
+    registerNewEmail: defineOperation(userContract.registerNewEmail, {
+        authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params, data }) => {
             const storedUser = await prisma.user.findUniqueOrThrow({
                 where: {

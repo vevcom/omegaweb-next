@@ -1,6 +1,7 @@
 import UserSettingsForm from './UserProfileSettingsForm'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import ChangeEmailForm from './ChangeEmailForm'
+import { ChangeEmailAllowed } from './changeEmailSubmitters'
 import AdminUserSettingsForm from './AdminUserSettingsForm'
 import ChangeClassForm from './ChangeClassForm'
 import { ChangeClassAllowed } from './changeClassSubmitters'
@@ -53,7 +54,6 @@ const { page, generateMetadata } = serverPage({
             userField: { username: profile.user.username }
         }),
         updateBio: { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId: profile.user.id } },
-        registerNewEmail: userAuth.registerNewEmail.data({ userId: profile.user.id }),
         updateImage: userAuth.updateProfileImage.data({
             userField: { username: profile.user.username }
         }),
@@ -101,10 +101,12 @@ const { page, generateMetadata } = serverPage({
                         <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
                     </UserProfileSettingsCard>
                 )}
-                {privateUser && allowed.registerNewEmail.authorized && (
-                    <UserProfileSettingsCard>
-                        <ChangeEmailForm user={privateUser} />
-                    </UserProfileSettingsCard>
+                {privateUser && (
+                    <ChangeEmailAllowed authorizerData={{ userId: profile.user.id }}>
+                        <UserProfileSettingsCard>
+                            <ChangeEmailForm user={privateUser} />
+                        </UserProfileSettingsCard>
+                    </ChangeEmailAllowed>
                 )}
                 {allowed.updateUser.authorized && (
                     <UserProfileSettingsCard>

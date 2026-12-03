@@ -2,6 +2,7 @@ import {
     archiveUserAction,
     connectStudentCardAction,
     disconnectStudentCardAction,
+    registerNewEmailAction,
     unarchiveUserAction,
     updateUserBioParagraphContentAction,
 } from './actions'
@@ -19,4 +20,5 @@ export const userCapabilities = defineCapabilities(userContract, {
     disconnectStudentCard: disconnectStudentCardAction,
     archive: archiveUserAction,
     unarchive: unarchiveUserAction,
+    registerNewEmail: registerNewEmailAction,
 })

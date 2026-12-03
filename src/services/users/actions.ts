@@ -31,5 +31,4 @@ export const updateUserThemeAction = makeAction(userOperations.updateTheme)
 export const updateVevenMailAddressAction = makeAction(vevenMailAddressOperations.update)
 export const updateVevenMailAddressForwardingAction = makeAction(vevenMailAddressOperations.updateForwarding)
 
-export const registerNewEmailAction = makeAction(userOperations.registerNewEmail)
 export const registerUserAction = makeAction(userOperations.register)
