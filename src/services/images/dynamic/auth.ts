@@ -11,10 +11,6 @@ export const regularLevel = Require.permission('IMAGE_ADMIN').or().levelOfDouble
 export const adminLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
 
 export const dynamicImageAuth = {
-    readDoubleLevelMatrix: regularLevel,
-    updateRegularLevel: adminLevel,
-    updateAdminLevel: adminLevel,
-
     readCollection: regularLevel,
     readCollectionPage: Require.permission('IMAGE_ADMIN').or()
         .filter<DoubleLevelVisibilityFilter, { onlyAdministrated: boolean }>(({ session, onlyAdministrated }) =>

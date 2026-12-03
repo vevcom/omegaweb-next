@@ -408,7 +408,6 @@ describe('visibility operations', () => {
 })
 
 describe('double level visibility implementation', () => {
-    const implementation = implementedDoubleLevelVisibility
     let pair: { regularId: number, adminId: number }
 
     beforeEach(async () => {
@@ -417,14 +416,14 @@ describe('double level visibility implementation', () => {
 
     describe('reading the matrix', () => {
         test('both levels are read back as matrices', async () => {
-            await implementation.updateAdminLevel({
+            await implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
 
-            const matrix = await implementation.readDoubleLevelMatrix({
+            const matrix = await implementedDoubleLevelVisibility.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupOne),
             })
@@ -436,12 +435,12 @@ describe('double level visibility implementation', () => {
         test('reading requires the regular level', async () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne) })
 
-            await expect(implementation.readDoubleLevelMatrix({
+            await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupTwo),
             })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-            await expect(implementation.readDoubleLevelMatrix({
+            await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupOne),
             })).resolves.toBeDefined()
@@ -450,7 +449,7 @@ describe('double level visibility implementation', () => {
         test('the admin level reads too, without being named by the regular level', async () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne), adminLevel: activeIn(groupTwo) })
 
-            await expect(implementation.readDoubleLevelMatrix({
+            await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupTwo),
             })).resolves.toBeDefined()
@@ -459,7 +458,7 @@ describe('double level visibility implementation', () => {
 
     describe('authorization of updates', () => {
         test('an empty admin level lets anyone administrate', async () => {
-            await implementation.updateAdminLevel({
+            await implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
@@ -470,21 +469,21 @@ describe('double level visibility implementation', () => {
         })
 
         test('once set, only sessions satisfying the admin level may update either level', async () => {
-            await implementation.updateAdminLevel({
+            await implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
 
-            await expect(implementation.updateRegularLevel({
+            await expect(implementedDoubleLevelVisibility.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: { requirements: [] },
                 session: sessionInGroups(groupTwo),
             })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-            await expect(implementation.updateAdminLevel({
+            await expect(implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupTwo),
@@ -496,14 +495,14 @@ describe('double level visibility implementation', () => {
         })
 
         test('a session satisfying the admin level may update the admin level', async () => {
-            await implementation.updateAdminLevel({
+            await implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
 
-            await implementation.updateAdminLevel({
+            await implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupTwo),
@@ -516,7 +515,7 @@ describe('double level visibility implementation', () => {
 
     describe('ownership check', () => {
         test('updateRegularLevel refuses a visibility id that is not the regular level', async () => {
-            await expect(implementation.updateRegularLevel({
+            await expect(implementedDoubleLevelVisibility.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
@@ -525,7 +524,7 @@ describe('double level visibility implementation', () => {
         })
 
         test('updateAdminLevel refuses a visibility id that is not the admin level', async () => {
-            await expect(implementation.updateAdminLevel({
+            await expect(implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupOne),
@@ -536,7 +535,7 @@ describe('double level visibility implementation', () => {
         test('a visibility belonging to another pair is refused', async () => {
             const otherPair = await createVisibilityPair()
 
-            await expect(implementation.updateRegularLevel({
+            await expect(implementedDoubleLevelVisibility.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: otherPair.regularId },
                 data: activeIn(groupOne),
@@ -546,7 +545,7 @@ describe('double level visibility implementation', () => {
     })
 
     test('the admin level is never emptied, so someone may always administrate', async () => {
-        await expect(implementation.updateAdminLevel({
+        await expect(implementedDoubleLevelVisibility.updateAdminLevel({
             implementationParams: pair,
             params: { visibilityId: pair.adminId },
             data: { requirements: [] },
@@ -556,7 +555,7 @@ describe('double level visibility implementation', () => {
 
     describe('the levels are set independently of each other', () => {
         test('the regular level may be narrowed while the admin level is still empty', async () => {
-            await implementation.updateRegularLevel({
+            await implementedDoubleLevelVisibility.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupOne),
@@ -569,7 +568,7 @@ describe('double level visibility implementation', () => {
         test('narrowing the regular level away from the admin level keeps the administrators reading', async () => {
             await arrangeLevels(pair, { adminLevel: activeIn(groupOne) })
 
-            await implementation.updateRegularLevel({
+            await implementedDoubleLevelVisibility.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupTwo),
@@ -577,7 +576,7 @@ describe('double level visibility implementation', () => {
             })
 
             expect(await readStoredMatrix(pair.regularId)).toEqual(activeIn(groupTwo))
-            await expect(implementation.readDoubleLevelMatrix({
+            await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupOne),
             })).resolves.toBeDefined()
@@ -586,7 +585,7 @@ describe('double level visibility implementation', () => {
         test('the admin level may name a group the regular level does not', async () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne), adminLevel: activeIn(groupOne) })
 
-            await implementation.updateAdminLevel({
+            await implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupTwo),
@@ -594,27 +593,27 @@ describe('double level visibility implementation', () => {
             })
 
             expect(await readStoredMatrix(pair.adminId)).toEqual(activeIn(groupTwo))
-            await expect(implementation.readDoubleLevelMatrix({
+            await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
                 params: pair,
                 session: sessionInGroups(groupTwo),
             })).resolves.toBeDefined()
         })
 
         test('widening the regular level is always allowed', async () => {
-            await implementation.updateAdminLevel({
+            await implementedDoubleLevelVisibility.updateAdminLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.adminId },
                 data: activeIn(groupOne),
                 session: Session.empty(),
             })
-            await implementation.updateRegularLevel({
+            await implementedDoubleLevelVisibility.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: activeIn(groupOne),
                 session: sessionInGroups(groupOne),
             })
 
-            await implementation.updateRegularLevel({
+            await implementedDoubleLevelVisibility.updateRegularLevel({
                 implementationParams: pair,
                 params: { visibilityId: pair.regularId },
                 data: { requirements: [] },
