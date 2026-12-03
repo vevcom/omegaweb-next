@@ -8,7 +8,7 @@ type PropTypes = {
 
 /**
  * WARNING: This context should not be consumed directly, except for through the EditModeSwitch.
- * instead use the useEtiting hook.
+ * A page shows something in edit mode with a submitter's `editMode` or its `Editable`.
  * EditModeContext is a context used to set if the app is in editmode. If the app is
  * in editmode, the pencil icon will be shown in the top right corner of the app.
  */

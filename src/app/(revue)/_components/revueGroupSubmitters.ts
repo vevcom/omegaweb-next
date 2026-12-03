@@ -8,6 +8,10 @@ import type { AppHref } from '@/lib/sites/href'
 /** Where a revue group is shown after it is renamed: in the revue of the year, or on its admin page. */
 export type RevueGroupShownIn = { year: number } | 'admin'
 
+export const { Editable: CreateRevueGroupEditable, Allowed: CreateRevueGroupAllowed } = Form.Submitter({
+    capability: revueGroupCapabilities.create,
+})
+
 export const {
     Submitter: UpdateRevueGroupSubmitter,
     Field: UpdateRevueGroupField,

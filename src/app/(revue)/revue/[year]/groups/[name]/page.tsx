@@ -40,7 +40,6 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ group }) => {
         const subGroup = { groupId: group.group.id, pensioned: group.group.pensioned }
         return {
-            addMembers: { capability: revueSubGroupCapabilities.members.addMembers, authorizerData: subGroup },
             removeMembers: { capability: revueSubGroupCapabilities.members.removeMembers, authorizerData: subGroup },
             setMemberAdmin: { capability: revueSubGroupCapabilities.members.setMemberAdmin, authorizerData: subGroup },
             setMemberTitle: { capability: revueSubGroupCapabilities.members.setMemberTitle, authorizerData: subGroup },

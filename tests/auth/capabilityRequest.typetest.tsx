@@ -3,7 +3,6 @@ import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import useAuthorizer from '@/hooks/useAuthorizer'
-import useEditMode from '@/hooks/useEditMode'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
@@ -177,10 +176,10 @@ export const groupedNavRefusedWithoutData = defineGroupedNavDef([
 
 export function InTheBrowser() {
     const mayUpdate = useAuthorizer({ capability: capabilities.update, authorizerData: { userId: 1 } }).authorized
-    const editable = useEditMode({ capability: capabilities.readAll })
+    const mayReadAll = useAuthorizer({ capability: capabilities.readAll }).authorized
     // @ts-expect-error The data the rule needs, left out.
     useAuthorizer({ capability: capabilities.update })
     // @ts-expect-error Data for a rule that needs none.
-    useEditMode({ capability: capabilities.readAll, authorizerData: { userId: 1 } })
-    return mayUpdate && editable
+    useAuthorizer({ capability: capabilities.readAll, authorizerData: { userId: 1 } })
+    return mayUpdate && mayReadAll
 }

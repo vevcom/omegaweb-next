@@ -42,7 +42,6 @@ const { page, generateMetadata } = serverPage({
                 authorizerData: subGroup ? { pensioned: subGroup.pensioned } : null,
             },
             pension: { capability: revueSubGroupCapabilities.migration.pension },
-            addMembers: { capability: revueSubGroupCapabilities.members.addMembers, authorizerData: group },
             removeMembers: { capability: revueSubGroupCapabilities.members.removeMembers, authorizerData: group },
             setMemberAdmin: { capability: revueSubGroupCapabilities.members.setMemberAdmin, authorizerData: group },
             setMemberTitle: { capability: revueSubGroupCapabilities.members.setMemberTitle, authorizerData: group },
