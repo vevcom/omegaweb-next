@@ -1,9 +1,10 @@
-import { Zpn } from '@/lib/fields/zpn'
 import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { siteNameSchema } from '@/lib/sites/site'
 import { z } from 'zod'
+
+const acceptTermsMessage = 'Du må godta vilkårene for å bruke siden.'
 
 export const userDataFieldSchemas = z.object({
     username: z.string().max(50).min(2).toLowerCase(),
@@ -27,9 +28,7 @@ export const userDataFieldSchemas = z.object({
     confirmPassword: z.string().max(50).min(12),
     currentPassword: z.string().max(50).optional(),
     imageConsent: z.boolean().optional(),
-    acceptedTerms: Zpn.checkboxOrBoolean({
-        label: 'Godkjente vilkår',
-    }).refine(value => value, 'Du må godta vilkårene for å bruke siden.'),
+    acceptedTerms: z.boolean({ required_error: acceptTermsMessage }).refine(value => value, acceptTermsMessage),
     // Whatever the card reader gives, as is: it is only ever compared to what the reader gives later.
     studentCard: z.string().trim().min(1).max(100),
 })
@@ -108,11 +107,8 @@ export const userRegisterDataSchema = userDataFieldSchemas.pick({
     password: true,
     confirmPassword: true,
     sex: true,
+    imageConsent: true,
     acceptedTerms: true,
-}).extend({
-    imageConsent: Zpn.checkboxOrBoolean({
-        label: 'Samtykke til bilder'
-    }).optional(),
 }).refine(passwordsMatch, passwordsMatchMessage)
 
 export const userSchemas = {
