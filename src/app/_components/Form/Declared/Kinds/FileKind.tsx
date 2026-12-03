@@ -9,9 +9,9 @@ import type { ControlledBinding } from './kind'
  * by its value: it is mounted anew when the form takes the file away, as a save does, which empties
  * the input too, and a file the form holds that it did not pick, as after it was hidden, is emptied.
  */
-export const fileKind = defineKind.controlled<{ writes: File, props: Record<never, never> }>(undefined, FilePicker)
+export const fileKind = defineKind.controlled<{ writes: File, props: { accept?: string } }>(undefined, FilePicker)
 
-function FilePicker({ label, field }: { label: string, field: ControlledBinding<File> }) {
+function FilePicker({ label, field, accept }: { label: string, field: ControlledBinding<File>, accept?: string }) {
     const held = field.value instanceof File ? field.value : undefined
     const [shown, setShown] = useState<{ file?: File, mount: number }>({ mount: 0 })
     if (shown.file !== undefined && held !== shown.file) setShown({ mount: shown.mount + 1 })
@@ -25,6 +25,7 @@ function FilePicker({ label, field }: { label: string, field: ControlledBinding<
             name={field.name}
             label={label}
             color="primary"
+            accept={accept}
             onChange={event => {
                 const picked = event.target.files?.[0]
                 setShown({ file: picked, mount: shown.mount })

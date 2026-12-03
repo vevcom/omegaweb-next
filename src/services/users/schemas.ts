@@ -1,4 +1,3 @@
-import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { siteNameSchema } from '@/lib/sites/site'
@@ -61,10 +60,6 @@ const id = userParamsFieldSchemas.pick({
     id: true,
 })
 
-const username = userParamsFieldSchemas.pick({
-    username: true,
-})
-
 const userLookup = userParamsFieldSchemas.pick({
     username: true,
     id: true,
@@ -112,10 +107,6 @@ export const userRegisterDataSchema = userDataFieldSchemas.pick({
 }).refine(passwordsMatch, passwordsMatchMessage)
 
 export const userSchemas = {
-    data: {
-        // Only the file: the operation fills in the image's name and alt text itself.
-        updateProfileImage: imageDataFieldSchemas.pick({ imageFile: true }),
-    },
     params: {
         readUserWithBalance: userLookup,
 
@@ -129,6 +120,5 @@ export const userSchemas = {
         vevenMailAddress: userParamsFieldSchemas.pick({
             userId: true,
         }),
-        updateProfileImage: username,
     },
 }

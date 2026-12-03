@@ -160,11 +160,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Generelt',
             href: appHref(`/users/${username}/settings`),
             icon: faSliders,
-            authorizers: () => [
-                userAuth.updateProfileImage.data({ userField: { username } }),
-            ],
             needsCapabilities: () => [
                 { capability: userCapabilities.updateProfile, authorizerData: { userField: { username } } },
+                { capability: userCapabilities.updateProfileImage, authorizerData: { userField: { username } } },
                 { capability: userCapabilities.update },
                 { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId } },
                 { capability: classCapabilities.changeClassOfUser },
