@@ -18,9 +18,8 @@ type PropTypes = {
 }
 
 /**
- * The editor for a paragraph, which saves itself a moment after the last change. It does not check whether the
- * viewer may edit - render it only for someone who may. `CmsParagraphEditor` puts it behind edit
- * mode; a page whose whole purpose is editing can render it directly.
+ * The editor for a paragraph, which saves itself a moment after the last change, for a page whose whole
+ * purpose is editing. It does not check whether the viewer may edit - render it only for someone who may.
  */
 export default function CmsParagraphEditorForm({ cmsParagraph, className, updateCmsParagraphAction }: PropTypes) {
     const { refresh } = useSiteRouter()

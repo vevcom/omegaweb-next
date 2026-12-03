@@ -21,9 +21,7 @@ const article = implementArticleOperations(revueContract.article, {
 
 export const revueOperations = {
     /** Makes a revue, with the groups given put in it at their orders. */
-    create: defineOperation({
-        dataSchema: revueSchemas.data.create,
-        authorizer: () => revueAuth.create,
+    create: defineOperation(revueContract.create, {
         transaction: 'OPENS',
         operation: ({ prisma, data: { name, groups = [], ...revueData } }) => prisma.$transaction(async tx => {
             const createdArticle = await article.internal.create.internalCall({

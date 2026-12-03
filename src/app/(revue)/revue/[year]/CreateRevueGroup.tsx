@@ -1,12 +1,11 @@
 'use client'
 import { revueLinks } from '@/app/(revue)/links'
+import { CreateRevueGroupEditable } from '@/app/(revue)/_components/revueGroupSubmitters'
 import Form from '@/components/Form/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import TextInput from '@/components/UI/TextInput'
-import useEditMode from '@/hooks/useEditMode'
 import { configureAction } from '@/services/configureAction'
-import { createRevueGroupAction } from '@/services/revue/groups/actions'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
+import { createRevueGroupAction } from '@/capabilities/revue/groups/actions'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 
@@ -15,12 +14,10 @@ type PropTypes = {
 }
 
 export default function CreateRevueGroup({ revue }: PropTypes) {
-    const editable = useEditMode({ authorizer: revueGroupAuth.create })
     const popUpKey = `CreateRevueGroup${revue.id}`
     const createGroup = configureAction(createRevueGroupAction, { params: { revueId: revue.id } })
 
-    if (!editable) return null
-    return (
+    return <CreateRevueGroupEditable>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -44,5 +41,5 @@ export default function CreateRevueGroup({ revue }: PropTypes) {
                 <TextInput name="name" label="Navn" />
             </Form>
         </PopUp>
-    )
+    </CreateRevueGroupEditable>
 }

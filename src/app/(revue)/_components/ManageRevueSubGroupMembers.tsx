@@ -1,6 +1,6 @@
 'use client'
 import { RevueSubGroupReorderMembersSubmitter } from './revueSubGroupMembersOrderSubmitter'
-import { RevueSubGroupManageGroupMembers } from './revueSubGroupManageGroupMembers'
+import { RevueSubGroupManagedMembers, RevueSubGroupMemberManagementSubmitters } from './revueSubGroupManageGroupMembers'
 import useAction from '@/hooks/useAction'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { useCallback } from 'react'
@@ -14,7 +14,7 @@ type PropTypes = {
     groupOrder: number,
     orders: ManageGroupMembersOrder[],
     allowed: AllowedCapabilitiesJsObject<
-        'addMembers' | 'removeMembers' | 'setMemberAdmin' | 'setMemberTitle' | 'destroyMembership' | 'reorderMembers'
+        'removeMembers' | 'setMemberAdmin' | 'setMemberTitle' | 'destroyMembership' | 'reorderMembers'
     >,
 }
 
@@ -23,7 +23,14 @@ type PropTypes = {
  * group's own order lists the active ones until the inactive are asked for, since those are its members in the
  * revue it stands in. Those who may read the sub group's addable users add among everyone who is not archived.
  */
-export default function ManageRevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, allowed }: PropTypes) {
+export default function ManageRevueSubGroupMembers(props: PropTypes) {
+    return <RevueSubGroupMemberManagementSubmitters authorizerData={{ groupId: props.groupId, pensioned: props.pensioned }}>
+        <RevueSubGroupMembers {...props} />
+    </RevueSubGroupMemberManagementSubmitters>
+}
+
+/** The same, inside the sub group's submitters of its member management, which a page places around more. */
+export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, allowed }: PropTypes) {
     const group = { groupId, pensioned }
     const readAddableUsers = useAction(revueSubGroupCapabilities.readAddableUsers, { authorizerData: { groupId } })
     const { run } = readAddableUsers
@@ -33,8 +40,7 @@ export default function ManageRevueSubGroupMembers({ groupId, pensioned, groupOr
     )
 
     return <RevueSubGroupReorderMembersSubmitter authorizerData={group}>
-        <RevueSubGroupManageGroupMembers
-            authorizerData={group}
+        <RevueSubGroupManagedMembers
             allowed={allowed}
             groupId={groupId}
             groupOrder={groupOrder}

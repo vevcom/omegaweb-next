@@ -180,7 +180,7 @@ const noReachingIntoCapability = {
     selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
         + `:matches(${capabilitiesAtAnyDepth.join(', ')})`,
     message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
-        + 'runCapabilities, useAuthorizer, useEditMode or a nav item\'s needsCapabilities, '
+        + 'runCapabilities, useAuthorizer or a nav item\'s needsCapabilities, '
         + 'to useCapability or useAction, or to Form.Submitter.',
 }
 

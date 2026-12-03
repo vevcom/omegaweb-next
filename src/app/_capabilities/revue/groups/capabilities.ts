@@ -1,5 +1,6 @@
 import {
     addPartToRevueGroupArticleSectionAction,
+    createRevueGroupAction,
     destroyRevueGroupAction,
     removePartFromRevueGroupArticleSectionAction,
     updateRevueGroupArticleSectionAction,
@@ -12,6 +13,7 @@ import { revueGroupContract } from '@/services/revue/groups/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const revueGroupCapabilities = defineCapabilities(revueGroupContract, {
+    create: createRevueGroupAction,
     update: updateRevueGroupAction,
     destroy: destroyRevueGroupAction,
     articleSection: {

@@ -4,4 +4,5 @@ import { implementManageGroupMembers } from '@/components/Group/ManageGroupMembe
 
 const revueSubGroupMemberManagement = implementManageGroupMembers({ capabilities: revueSubGroupCapabilities.members })
 
-export const RevueSubGroupManageGroupMembers = revueSubGroupMemberManagement.ManageGroupMembers
+export const RevueSubGroupMemberManagementSubmitters = revueSubGroupMemberManagement.Submitters
+export const RevueSubGroupManagedMembers = revueSubGroupMemberManagement.Members
