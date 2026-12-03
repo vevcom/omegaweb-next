@@ -2,7 +2,7 @@
 import DateDisplay from '@/components/Date/Date'
 import Form from '@/components/Form/Form'
 import JsonFieldInput from '@/components/Form/JsonFieldInput'
-import SearchableDropdown from '@/components/UI/SearchableDropdown'
+import Dropdown from '@/components/UI/Dropdown'
 import { configureAction } from '@/services/configureAction'
 import { updateEventSeatingWishesAction } from '@/services/events/seating/actions'
 import { MAX_WISHES } from '@/services/events/seating/constants'
@@ -74,8 +74,9 @@ export default function EventSeatingWishes({ eventId, userId, seating }: {
             Hvem vil du sitte med? Svar innen <DateDisplay date={seating.wishesEnd ?? new Date()} includeSeconds={false} />.
         </p>
         <JsonFieldInput name="wishes" value={chosen} />
-        {wishes.map((wish, index) => <SearchableDropdown
+        {wishes.map((wish, index) => <Dropdown
             key={index}
+            searchable
             label={`Ønske ${index + 1}`}
             value={wish}
             options={[

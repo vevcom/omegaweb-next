@@ -2,8 +2,8 @@
 import JsonFieldInput from '@/components/Form/JsonFieldInput'
 import Button from '@/components/UI/Button'
 import Checkbox from '@/components/UI/Checkbox'
+import Dropdown from '@/components/UI/Dropdown'
 import ModeSwitch from '@/components/UI/ModeSwitch'
-import MultiSearchableDropdown from '@/components/UI/MultiSearchableDropdown'
 import { SelectNumber } from '@/components/UI/Select'
 import { useGroups } from '@/contexts/ClientData'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
@@ -211,11 +211,12 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                             )}
                         />)}
                     </ul>}
-                    <MultiSearchableDropdown
+                    <Dropdown
+                        searchable
+                        multiple
                         label="Legg til gruppe"
                         options={groupOptions(groups)}
-                        values={pickedGroupIds(list.conditions, groups, defaultMembershipRequirements)}
-                        hideSelected
+                        value={pickedGroupIds(list.conditions, groups, defaultMembershipRequirements)}
                         onChange={groupIds => setConditions(
                             listIndex,
                             withPickedGroups(list.conditions, groupIds, groups, defaultMembershipRequirements),
