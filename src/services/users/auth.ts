@@ -4,7 +4,7 @@ export const profileImagesImagePanelAuth = Require.permission('USERS_ADMIN')
 
 const userFieldOrUsersUse = Require.permission('USERS_USE').or().userField()
 const userFieldOrUsersAdmin = Require.permission('USERS_ADMIN').or().userField()
-const userIdOrUsersAdmin = Require.permission('USERS_ADMIN').or().userId()
+export const userIdOrUsersAdmin = Require.permission('USERS_ADMIN').or().userId()
 
 export const userAuth = {
     readProfile: userFieldOrUsersUse,
@@ -27,7 +27,6 @@ export const userAuth = {
     updateProfileImage: userFieldOrUsersAdmin,
     // The theme is only ever the session user's own, so not even a user admin sets it for someone else.
     updateTheme: Require.userField(),
-    updateBioParagraphContent: userIdOrUsersAdmin,
     // The address a user has on our mail domains is given to them, and changed by a user admin alone.
     readVevenMailAddress: userIdOrUsersAdmin,
     updateVevenMailAddress: Require.permission('USERS_ADMIN'),

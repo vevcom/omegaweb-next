@@ -1,7 +1,6 @@
 import Button from '@/components/UI/Button'
 import UserProfile, { profileGroupSectionClassName, profileLabelClassName } from '@/components/User/UserProfile'
 import { userOperations } from '@/services/users/operations'
-import { userAuth } from '@/services/users/auth'
 import { flairOperations } from '@/services/flairs/operations'
 import { chatUserOperations } from '@/services/chat/users/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -45,11 +44,8 @@ const { page, generateMetadata } = serverPage({
             flairs: [...flairs].sort((flairOne, flairTwo) => flairOne.rank - flairTwo.rank),
         }
     },
-    capabilities: ({ profile }) => ({
-        updateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
-    }),
     metadata: () => ({ title: 'Profil' }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const { profile, flairs, isOwnProfile, directMessage } = data
 
         const { committeeMemberships, activeInterestGroups } = profile.groups
@@ -76,7 +72,6 @@ const { page, generateMetadata } = serverPage({
                         <div className="absolute inset-[calc(0.25rem*1.5+4px)] overflow-y-auto p-8">
                             <UserProfile
                                 profile={profile}
-                                allowed={allowed}
                                 highlights={
                                     <div className="flex flex-wrap gap-[0.5em]">
                                         {committeeMemberships.active.map(membership =>

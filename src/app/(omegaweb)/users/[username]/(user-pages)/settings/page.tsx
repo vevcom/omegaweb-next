@@ -11,7 +11,9 @@ import Image from '@/components/Image/Image'
 import CmsParagraphEditorForm from '@/components/Cms/CmsParagraph/CmsParagraphEditorForm'
 import Form from '@/components/Form/Form'
 import FileInput from '@/components/UI/FileInput'
-import { updateUserBioParagraphContentAction, updateUserProfileImageAction } from '@/services/users/actions'
+import { updateUserProfileImageAction } from '@/services/users/actions'
+import { updateUserBioParagraphContentAction } from '@/capabilities/users/actions'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { userAuth } from '@/services/users/auth'
 import { userOperations } from '@/services/users/operations'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
@@ -49,7 +51,7 @@ const { page, generateMetadata } = serverPage({
         updateProfile: userAuth.updateProfile.data({
             userField: { username: profile.user.username }
         }),
-        updateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
+        updateBio: { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId: profile.user.id } },
         registerNewEmail: userAuth.registerNewEmail.data({ userId: profile.user.id }),
         updateImage: userAuth.updateProfileImage.data({
             userField: { username: profile.user.username }

@@ -3,7 +3,6 @@ import { omegaLinks } from '@/app/(omegaweb)/links'
 import UserProfile from '@/components/User/UserProfile'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { userOperations } from '@/services/users/operations'
-import { userAuth } from '@/services/users/auth'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import { serverPage } from '@/app/ServerPage'
@@ -17,15 +16,11 @@ const { page, generateMetadata } = serverPage({
         const revueGroups = await revueGroupOperations.readManyOfUser({ params: { userId: profile.user.id } })
         return { profile, revueGroups, isOwnProfile: profile.user.id === session.user?.id }
     },
-    capabilities: ({ profile }) => ({
-        updateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
-    }),
     metadata: ({ profile }) => ({ title: `${profile.user.firstname} ${profile.user.lastname}` }),
-    render: ({ data: { profile, revueGroups, isOwnProfile }, allowed }) => (
+    render: ({ data: { profile, revueGroups, isOwnProfile } }) => (
         <div className="flex flex-col gap-12">
             <UserProfile
                 profile={profile}
-                allowed={allowed}
                 actions={isOwnProfile && (
                     <SiteLink
                         href={omegaLinks.userSettings(profile.user)}

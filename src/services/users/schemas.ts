@@ -41,7 +41,7 @@ const groupFilter = z.object({
     groupId: z.number()
 })
 
-const paramsFieldSchemas = z.object({
+export const userParamsFieldSchemas = z.object({
     id: z.number(),
     site: siteNameSchema,
     userId: z.number(),
@@ -60,15 +60,15 @@ const paramsFieldSchemas = z.object({
 const passwordsMatch = (data: { password?: string, confirmPassword?: string }) => data.password === data.confirmPassword
 const passwordsMatchMessage = 'Passordene må være like'
 
-const id = paramsFieldSchemas.pick({
+const id = userParamsFieldSchemas.pick({
     id: true,
 })
 
-const username = paramsFieldSchemas.pick({
+const username = userParamsFieldSchemas.pick({
     username: true,
 })
 
-const userLookup = paramsFieldSchemas.pick({
+const userLookup = userParamsFieldSchemas.pick({
     username: true,
     id: true,
     email: true,
@@ -80,7 +80,7 @@ const coercedId = z.coerce.number().optional()
 
 const readPage = readPageInputSchemaObject(
     id,
-    paramsFieldSchemas.pick({
+    userParamsFieldSchemas.pick({
         partOfName: true,
         groups: true,
         selectedGroup: true,
@@ -157,7 +157,7 @@ export const userSchemas = {
     },
     params: {
         read: userLookup.extend({ id: coercedId }),
-        readBasic: paramsFieldSchemas.pick({
+        readBasic: userParamsFieldSchemas.pick({
             username: true,
             id: true,
         }).partial().extend({ id: coercedId }),
@@ -174,17 +174,14 @@ export const userSchemas = {
         disconnectStudentCard: id,
         update: z.union([id, username]),
         updateProfile: username,
-        updateBioParagraphContent: paramsFieldSchemas.pick({
-            userId: true,
-        }),
         createDefaultVevenMailAddress: id,
         // The user whose veven mail address the operations of vevenMailAddress.ts act on.
-        vevenMailAddress: paramsFieldSchemas.pick({
+        vevenMailAddress: userParamsFieldSchemas.pick({
             userId: true,
         }),
         updatePassword: id,
         updateTheme: username,
-        registerNewEmail: paramsFieldSchemas.pick({ id: true, site: true }),
+        registerNewEmail: userParamsFieldSchemas.pick({ id: true, site: true }),
         register: id,
         destroy: id,
         archive: id,
