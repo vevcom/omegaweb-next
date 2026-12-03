@@ -9,6 +9,8 @@ import {
     userSchemas,
 } from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
+import { specialCollectionContract } from '@/services/images/subservice/special/contract'
+import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
@@ -133,4 +135,11 @@ export const userContract = defineContract('users', {
         data: userRegisterDataSchema,
         authorizer: Require.userId(),
     },
+    updateProfileImage: {
+        params: username,
+        // Only the file: the operation fills in the image's name and alt text itself.
+        data: imageDataFieldSchemas.pick({ imageFile: true }),
+        authorizer: userFieldOrUsersAdmin,
+    },
+    imageCollection: specialCollectionContract.implement({ authorizers: userAuth.imageCollection }),
 })

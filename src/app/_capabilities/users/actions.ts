@@ -13,3 +13,7 @@ export const archiveUserAction = makeAction(userOperations.archive)
 export const unarchiveUserAction = makeAction(userOperations.unarchive)
 export const registerNewEmailAction = makeAction(userOperations.registerNewEmail)
 export const registerUserAction = makeAction(userOperations.register)
+export const updateUserProfileImageAction = makeAction(userOperations.updateProfileImage)
+export const readProfileImageCollectionAction = makeAction(userOperations.imageCollection.readCollection)
+export const readPageOfImagesInProfileImageCollectionAction =
+    makeAction(userOperations.imageCollection.readPageOfImagesInCollection)

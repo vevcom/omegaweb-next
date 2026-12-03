@@ -630,10 +630,8 @@ export const userOperations = {
         }
     }),
 
-    updateProfileImage: defineOperation({
-        authorizer: ({ params }) => userAuth.updateProfileImage.data({ userField: { username: params.username } }),
-        paramsSchema: userSchemas.params.updateProfileImage,
-        dataSchema: userSchemas.data.updateProfileImage,
+    updateProfileImage: defineOperation(userContract.updateProfileImage, {
+        authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         transaction: 'OPENS',
         // uploadImage resizes to 3 sizes, converts to avif and writes several files to store
         // before any db write happens - comfortably slower than the default 5000ms interactive
@@ -676,6 +674,8 @@ export const userOperations = {
             return newImage
         }
     }),
+
+    imageCollection: profileImageCollection,
 } as const
 
 function everyWordInSomeNamePart(search: string): Prisma.UserWhereInput[] {

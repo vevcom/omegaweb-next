@@ -4,6 +4,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
 import { describe, expect, test } from '@jest/globals'
+import type { AnySession } from '@/auth/session/Session'
 
 const PASSWORD = 'et-godt-passord-123'
 
@@ -23,6 +24,11 @@ async function createInvitedUser(username: string) {
 
 const sessionOf = (user: Awaited<ReturnType<typeof createInvitedUser>>) =>
     Session.fromJsObject({ user, permissions: [], memberships: [] })
+
+async function usersAdminSession(username: string) {
+    const admin = await createInvitedUser(username)
+    return Session.fromJsObject({ user: admin, permissions: ['USERS_ADMIN'], memberships: [] })
+}
 
 const registrationData = (password = PASSWORD, confirmPassword = password) => ({
     allergies: 'Ingen',
@@ -307,11 +313,60 @@ describe('archive, unarchive and destroy', () => {
     async function isArchived(userId: number) {
         return (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).archived
     }
+})
 
-    async function usersAdminSession(username: string) {
-        const admin = await createInvitedUser(username)
-        return Session.fromJsObject({ user: admin, permissions: ['USERS_ADMIN'], memberships: [] })
-    }
+describe('the profile picture', () => {
+    // Minimal valid PNG (1x1 red pixel)
+    const pngBuffer = Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+        0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0x99, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+        0x00, 0x03, 0x01, 0x01, 0x00, 0x9c, 0xe3, 0xbf, 0x59, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+        0x44, 0xae, 0x42, 0x60, 0x82
+    ])
+
+    const setPicture = (username: string, session: AnySession) => userOperations.updateProfileImage({
+        params: { username },
+        data: { imageFile: new File([pngBuffer], 'bilde.png', { type: 'image/png' }) },
+        session,
+    })
+
+    const pictureOf = async (userId: number) => (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).imageId
+
+    test('a user sets their own, a users admin anyone\'s, and nobody else', async () => {
+        const user = await createInvitedUser('pictureself')
+        const other = await createInvitedUser('pictureother')
+        const member = await createInvitedUser('picturemember')
+
+        await expect(setPicture(other.username, Session.empty())).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        await expect(setPicture(other.username, sessionOf(member))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        expect(await pictureOf(other.id)).toBeNull()
+
+        const own = await setPicture(user.username, sessionOf(user))
+        const othersByAdmin = await setPicture(other.username, await usersAdminSession('pictureadmin'))
+        expect(await pictureOf(user.id)).toBe(own.id)
+        expect(await pictureOf(other.id)).toBe(othersByAdmin.id)
+    })
+
+    test('only a users admin looks through the profile pictures', async () => {
+        const member = await createInvitedUser('picturelooker')
+
+        await expect(userOperations.imageCollection.readCollection({
+            session: sessionOf(member),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(userOperations.imageCollection.readPageOfImagesInCollection({
+            params: { paging: { page: { pageSize: 10, page: 0, cursor: null } } },
+            session: sessionOf(member),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+
+        const admin = await usersAdminSession('picturecurator')
+        expect(await userOperations.imageCollection.readCollection({ session: admin }))
+            .toMatchObject({ special: 'PROFILEIMAGES' })
+        await expect(userOperations.imageCollection.readPageOfImagesInCollection({
+            params: { paging: { page: { pageSize: 10, page: 0, cursor: null } } },
+            session: admin,
+        })).resolves.toBeInstanceOf(Array)
+    })
 })
 
 describe('readUnarchivedPage', () => {
