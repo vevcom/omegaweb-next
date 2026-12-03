@@ -3,12 +3,15 @@ import {
     connectStudentCardAction,
     createUserAction,
     disconnectStudentCardAction,
+    readPageOfImagesInProfileImageCollectionAction,
+    readProfileImageCollectionAction,
     registerNewEmailAction,
     registerUserAction,
     unarchiveUserAction,
     updateUserAction,
     updateUserBioParagraphContentAction,
     updateUserProfileAction,
+    updateUserProfileImageAction,
     updateUserThemeAction,
 } from './actions'
 import { userContract } from '@/services/users/contract'
@@ -31,4 +34,9 @@ export const userCapabilities = defineCapabilities(userContract, {
     unarchive: unarchiveUserAction,
     registerNewEmail: registerNewEmailAction,
     register: registerUserAction,
+    updateProfileImage: updateUserProfileImageAction,
+    imageCollection: {
+        readCollection: readProfileImageCollectionAction,
+        readPageOfImagesInCollection: readPageOfImagesInProfileImageCollectionAction,
+    },
 })

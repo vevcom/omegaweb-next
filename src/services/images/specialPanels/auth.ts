@@ -1,7 +1,7 @@
 import { flairAuth } from '@/services/flairs/auth'
 import { ombulAuth } from '@/services/ombul/auth'
 import { committeeAuth } from '@/services/groups/committees/auth'
-import { profileImagesImagePanelAuth } from '@/services/users/auth'
+import { userAuth } from '@/services/users/auth'
 import { standardImageCollectionAuth } from '@/services/images/standard/auth'
 import { promoAuth } from '@/services/promo/auth'
 import { careersTeamPersonAuth } from '@/services/careers/team/persons/auth'
@@ -17,7 +17,7 @@ export const specialImagePanelAuth = {
     FLAIRIMAGES: flairAuth.imageCollection.readCollection,
     OMBULCOVERS: ombulAuth.imageCollection.readCollection,
     COMMITTEELOGOS: committeeAuth.imageCollection.readCollection,
-    PROFILEIMAGES: profileImagesImagePanelAuth,
+    PROFILEIMAGES: userAuth.imageCollection.readCollection,
     STANDARDIMAGES: standardImageCollectionAuth.imageCollection.readCollection,
     PROMOIMAGES: promoAuth.imageCollection.readCollection,
     CAREERTEAMIMAGES: careersTeamPersonAuth.imageCollection.readCollection,

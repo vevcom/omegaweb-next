@@ -9,15 +9,16 @@ import { UpdateUserAllowed, UpdateUserProfileAllowed } from './userSettingsSubmi
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
 import { ArchiveUserAllowed } from './archiveUserSubmitters'
+import {
+    UpdateProfileImageAllowed,
+    UpdateProfileImageField,
+    UpdateProfileImageSubmitter,
+} from './profileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
 import CmsParagraphEditorForm from '@/components/Cms/CmsParagraph/CmsParagraphEditorForm'
-import Form from '@/components/Form/Form'
-import FileInput from '@/components/UI/FileInput'
-import { updateUserProfileImageAction } from '@/services/users/actions'
 import { updateUserBioParagraphContentAction } from '@/capabilities/users/actions'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { userAuth } from '@/services/users/auth'
 import { userOperations } from '@/services/users/operations'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
@@ -54,9 +55,6 @@ const { page, generateMetadata } = serverPage({
     },
     capabilities: ({ profile }) => ({
         updateBio: { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId: profile.user.id } },
-        updateImage: userAuth.updateProfileImage.data({
-            userField: { username: profile.user.username }
-        }),
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
     }),
     render: ({ data, allowed }) => {
@@ -64,25 +62,23 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <div className="flex flex-col gap-2">
-                {allowed.updateImage.authorized && (
+                <UpdateProfileImageAllowed authorizerData={{ userField: { username: profile.user.username } }}>
                     <UserProfileSettingsCard>
                         <h2>Profilbilde</h2>
                         <div className="flex flex-wrap items-start gap-[1em]">
                             <Image width={300} image={profile.user.image} alt={profile.user.image.alt} />
-                            <Form
+                            <UpdateProfileImageSubmitter
+                                params={{ username: profile.user.username }}
+                                authorizerData={{ userField: { username: profile.user.username } }}
                                 className="w-fit!"
                                 submitText="Last opp"
-                                action={configureAction(
-                                    updateUserProfileImageAction,
-                                    { params: { username: profile.user.username } }
-                                )}
                                 refreshOnSuccess
                             >
-                                <FileInput label="Velg bilde" name="imageFile" color="primary" accept="image/*" />
-                            </Form>
+                                <UpdateProfileImageField kind="file" name="imageFile" label="Velg bilde" accept="image/*" />
+                            </UpdateProfileImageSubmitter>
                         </div>
                     </UserProfileSettingsCard>
-                )}
+                </UpdateProfileImageAllowed>
                 {allowed.updateBio.authorized && (
                     <UserProfileSettingsCard>
                         <h2>Bio</h2>
