@@ -177,9 +177,6 @@ export const userSchemas = {
         updateTheme: username,
         registerNewEmail: userParamsFieldSchemas.pick({ id: true, site: true }),
         register: id,
-        destroy: id,
-        archive: id,
-        unarchive: id,
         updateProfileImage: username,
     },
 }

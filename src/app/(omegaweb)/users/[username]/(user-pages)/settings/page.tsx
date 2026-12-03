@@ -58,7 +58,7 @@ const { page, generateMetadata } = serverPage({
         }),
         updateUser: userAuth.update,
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
-        archive: userAuth.archive.data({ userId: profile.user.id }),
+        archive: { capability: userCapabilities.archive, authorizerData: { userId: profile.user.id } },
     }),
     render: ({ data, allowed }) => {
         const { profile, studyProgrammes, privateUser, ownAccount } = data
