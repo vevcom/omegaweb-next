@@ -1,6 +1,6 @@
 'use client'
 import { configureAction } from '@/services/configureAction'
-import { registerUserAction } from '@/services/users/actions'
+import { registerUserAction } from '@/capabilities/users/actions'
 import Form from '@/components/Form/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import { SelectString } from '@/components/UI/Select'

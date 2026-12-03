@@ -16,5 +16,4 @@ export const userAuth = {
     updateVevenMailAddress: Require.permission('USERS_ADMIN'),
     // Whether their mail is also sent on to their private email is the user's own to decide.
     updateVevenMailAddressForwarding: userIdOrUsersAdmin,
-    register: Require.userId(),
 } as const
