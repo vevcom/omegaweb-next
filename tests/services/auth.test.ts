@@ -10,9 +10,12 @@ import { sendResetPasswordMail } from '@/lib/email/systemMail/resetPassword'
 import { Site } from '@/lib/sites/site'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { moveFeideAccountToUser } from '@/services/auth/feideAccounts/move'
-import { recordSentMail } from 'tests/utils'
+import { userPrivateSelection } from '@/services/users/constants'
+import { recordSentMail, testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import { sign } from 'jsonwebtoken'
+import type { Permission } from '@/prisma-generated-pn-types'
+import type { UserFiltered } from '@/services/users/types'
 
 const OLD_PASSWORD = 'gammelt-passord-123'
 const NEW_PASSWORD = 'nytt-passord-12345'
@@ -57,7 +60,7 @@ async function passwordMatches(userId: number, password: string) {
     return decryptAndComparePassword(password, credentials.passwordHash)
 }
 
-const resetPassword = (token: string, password = NEW_PASSWORD) => authOperations.resetPassword({
+const resetPassword = (token: string, password = NEW_PASSWORD) => authOperations.accountFlows.resetPassword({
     params: { token },
     data: { password, confirmPassword: password },
 })
@@ -73,7 +76,7 @@ describe('reset password', () => {
         const user = await createUserChangedAnHourAgo('resetone', { withPassword: true })
         const token = resetPasswordToken(user.id)
 
-        expect(await authOperations.verifyResetPasswordToken({ params: { token } }))
+        expect(await authOperations.accountFlows.verifyResetPasswordToken({ params: { token } }))
             .toEqual({ accountId: user.id, email: null })
 
         await resetPassword(token)
@@ -88,7 +91,7 @@ describe('reset password', () => {
 
         await resetPassword(token)
 
-        await expect(authOperations.verifyResetPasswordToken({ params: { token } }))
+        await expect(authOperations.accountFlows.verifyResetPasswordToken({ params: { token } }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
         await expect(resetPassword(token, 'enda-et-passord-123'))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
@@ -166,7 +169,7 @@ describe('verify email', () => {
         const user = await createUserChangedAnHourAgo('verifyone', { withPassword: false })
         expect(user.emailVerified).toBeNull()
 
-        const verified = await authOperations.verifyEmail({
+        const verified = await authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, user.email) },
         })
 
@@ -178,7 +181,7 @@ describe('verify email', () => {
     test('a verification token for a new address moves the user onto it, verified', async () => {
         const user = await createUserChangedAnHourAgo('verifytwo', { withPassword: false })
 
-        await authOperations.verifyEmail({
+        await authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, 'verifytwo-ny@example.com') },
         })
 
@@ -194,7 +197,7 @@ describe('verify email', () => {
         // What every Feide login does to the user.
         await invalidateOneUserSessionData(prisma, user.id)
 
-        await authOperations.verifyEmail({ params: { token } })
+        await authOperations.accountFlows.verifyEmail({ params: { token } })
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
         expect(stored.emailVerified).toBeInstanceOf(Date)
     })
@@ -203,7 +206,7 @@ describe('verify email', () => {
         const user = await createUserChangedAnHourAgo('verifytaken', { withPassword: false })
         const otherUser = await createUserChangedAnHourAgo('verifytakenother', { withPassword: false })
 
-        await expect(authOperations.verifyEmail({
+        await expect(authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, otherUser.email) },
         })).rejects.toThrow(new Smorekopp('DUPLICATE'))
 
@@ -217,12 +220,12 @@ describe('verify email', () => {
         const firstToken = verifyEmailToken(user.id, 'verifythree-forste@example.com')
         const secondToken = verifyEmailToken(user.id, 'verifythree-andre@example.com')
 
-        await authOperations.verifyEmail({ params: { token: firstToken } })
+        await authOperations.accountFlows.verifyEmail({ params: { token: firstToken } })
 
         // Both tokens were issued before the first was used, so neither may be used again.
-        await expect(authOperations.verifyEmail({ params: { token: secondToken } }))
+        await expect(authOperations.accountFlows.verifyEmail({ params: { token: secondToken } }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
-        await expect(authOperations.verifyEmail({ params: { token: firstToken } }))
+        await expect(authOperations.accountFlows.verifyEmail({ params: { token: firstToken } }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
 
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
@@ -232,7 +235,7 @@ describe('verify email', () => {
     test('an expired verification token is refused', async () => {
         const user = await createUserChangedAnHourAgo('verifyfour', { withPassword: false })
 
-        await expect(authOperations.verifyEmail({
+        await expect(authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, user.email, -60) },
         })).rejects.toThrow(new Smorekopp('JWT EXPIRED'))
 
@@ -243,7 +246,7 @@ describe('verify email', () => {
     test('a reset password token cannot verify an email', async () => {
         const user = await createUserChangedAnHourAgo('verifyfive', { withPassword: false })
 
-        await expect(authOperations.verifyEmail({
+        await expect(authOperations.accountFlows.verifyEmail({
             params: { token: resetPasswordToken(user.id) },
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
 
@@ -377,5 +380,142 @@ describe('linking a Feide account to a migrated user', () => {
         expect(feideAccount.userId).toBe(migrated.id)
         expect(await prisma.user.findUnique({ where: { id: duplicate.id } })).toBeNull()
         expect(await prisma.credentials.findUnique({ where: { userId: duplicate.id } })).toBeNull()
+    })
+})
+
+describe('who may link a Feide login to a migrated user', () => {
+    const sessionOf = (user: UserFiltered | null, permissions: Permission[] = []) =>
+        testSession({ memberships: [], permissions, user })
+
+    /** A user a Feide login just created, which has not finished registering. */
+    const createFreshFeideUser = (username: string) => prisma.user.create({
+        data: {
+            username,
+            email: `${username}@stud.ntnu.no`,
+            createdByFeideLoginOnOmegawebNext: true,
+            bioParagraph: { create: {} },
+            ledgerAccount: { create: { type: 'USER' } },
+            feideAccount: { create: {
+                id: `${username}-sub`,
+                email: `${username}@stud.ntnu.no`,
+                expiresAt: new Date(),
+                issuedAt: new Date(),
+            } },
+        },
+        select: userPrivateSelection,
+    })
+
+    const createMigratedUser = (username: string) => prisma.user.create({
+        data: {
+            username,
+            email: `${username}@omega.ntnu.no`,
+            bioParagraph: { create: {} },
+            ledgerAccount: { create: { type: 'USER' } },
+        },
+        select: userPrivateSelection,
+    })
+
+    const linkClaims = (fresh: UserFiltered, target: UserFiltered) => ({
+        sub: target.id,
+        feideUserId: fresh.id,
+        feideAccountId: `${fresh.username}-sub`,
+        feideName: 'Ny Feide',
+        feideEmail: `${fresh.username}@stud.ntnu.no`,
+    })
+
+    const feideAccountHolder = async (fresh: UserFiltered) =>
+        (await prisma.feideAccount.findUniqueOrThrow({ where: { id: `${fresh.username}-sub` } })).userId
+
+    test('the link mail is asked for by the fresh user themself, not another user or a visitor', async () => {
+        const fresh = await createFreshFeideUser('askslinkmail')
+        const other = await createFreshFeideUser('asksforanother')
+        const target = await createMigratedUser('linkmailtarget')
+        const sentMail = recordSentMail()
+        const ask = (session: ReturnType<typeof sessionOf>) => authOperations.sendLinkFeideAccountEmail({
+            params: { userId: fresh.id, site: 'OMEGAWEB' },
+            data: { usernameOrEmail: target.username },
+            session,
+        })
+
+        await expect(ask(sessionOf(other))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(ask(sessionOf(null))).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        expect(sentMail).not.toHaveBeenCalled()
+
+        expect(await ask(sessionOf(fresh))).toBe(target.username)
+        expect(sentMail).toHaveBeenCalledWith(expect.objectContaining({ to: target.email }))
+    })
+
+    test('how a Feide login was matched is read by the user themself, not another user or a visitor', async () => {
+        const fresh = await createFreshFeideUser('readsownmatch')
+        const other = await createFreshFeideUser('readsanothermatch')
+        const read = (session: ReturnType<typeof sessionOf>) => authOperations.readFeideLoginMatch({
+            params: { userId: fresh.id },
+            session,
+        })
+
+        await expect(read(sessionOf(other))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(read(sessionOf(null))).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        expect(await read(sessionOf(fresh))).toEqual({
+            feideEmail: 'readsownmatch@stud.ntnu.no',
+            feideEmailTrustedAsVerified: true,
+            createdByFeideLoginOnOmegawebNext: true,
+        })
+    })
+
+    test('the token alone links: a visitor reads and confirms it, and is told whose user the login is now', async () => {
+        const fresh = await createFreshFeideUser('linkedbytoken')
+        const target = await createMigratedUser('linkedbytokentarget')
+        const token = generateJWT('linkfeideaccount', linkClaims(fresh, target), 60 * 60)
+
+        expect(await authOperations.verifyLinkFeideAccountToken({ params: { token }, session: sessionOf(null) }))
+            .toEqual({ targetUsername: target.username, feideName: 'Ny Feide', feideEmail: 'linkedbytoken@stud.ntnu.no' })
+        expect(await authOperations.linkFeideAccount({ params: { token }, session: sessionOf(null) }))
+            .toEqual({ username: target.username })
+
+        expect(await feideAccountHolder(fresh)).toBe(target.id)
+        expect(await prisma.user.findUnique({ where: { id: fresh.id } })).toBeNull()
+    })
+
+    test('an altered, foreign, expired or spent token links nothing', async () => {
+        const fresh = await createFreshFeideUser('linkedbybadtoken')
+        const target = await createMigratedUser('linkedbybadtokentarget')
+        const claims = linkClaims(fresh, target)
+        const token = generateJWT('linkfeideaccount', claims, 60 * 60)
+        const link = (badToken: string) =>
+            authOperations.linkFeideAccount({ params: { token: badToken }, session: sessionOf(null) })
+        const verify = (badToken: string) =>
+            authOperations.verifyLinkFeideAccountToken({ params: { token: badToken }, session: sessionOf(null) })
+        const altered = `${token.slice(0, -2)}${token.endsWith('AA') ? 'BB' : 'AA'}`
+        const foreign = generateJWT('resetpassword', claims, 60 * 60)
+        const expired = generateJWT('linkfeideaccount', claims, -60)
+
+        for (const badToken of [altered, foreign]) {
+            await expect(verify(badToken)).rejects.toThrow(new Smorekopp('JWT INVALID'))
+            await expect(link(badToken)).rejects.toThrow(new Smorekopp('JWT INVALID'))
+        }
+        await expect(verify(expired)).rejects.toThrow(new Smorekopp('JWT EXPIRED'))
+        await expect(link(expired)).rejects.toThrow(new Smorekopp('JWT EXPIRED'))
+        expect(await feideAccountHolder(fresh)).toBe(fresh.id)
+
+        await link(token)
+        await expect(link(token)).rejects.toThrow(new Smorekopp('NOT FOUND'))
+        expect(await feideAccountHolder(fresh)).toBe(target.id)
+    })
+
+    test('only a users admin merges a duplicate, and is told whose user the login is now', async () => {
+        const duplicate = await createFreshFeideUser('adminmergedduplicate')
+        const target = await createMigratedUser('adminmergedtarget')
+        const merge = (session: ReturnType<typeof sessionOf>) => authOperations.adminLinkFeideAccount({
+            data: { fromUsername: duplicate.username, toUsername: target.username },
+            session,
+        })
+
+        await expect(merge(sessionOf(duplicate))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(merge(sessionOf(duplicate, ['USERS_USE']))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(merge(sessionOf(null))).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        expect(await feideAccountHolder(duplicate)).toBe(duplicate.id)
+
+        expect(await merge(sessionOf(target, ['USERS_ADMIN']))).toEqual({ username: target.username })
+        expect(await feideAccountHolder(duplicate)).toBe(target.id)
     })
 })

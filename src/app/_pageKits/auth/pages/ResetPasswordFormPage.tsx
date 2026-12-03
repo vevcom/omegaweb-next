@@ -12,7 +12,10 @@ export function resetPasswordFormPage(config: AuthPagesConfig) {
         operation: async ({ searchParams }: PageOperationArgs) => {
             const token = QueryParams.token.decode(searchParams)
             if (!token) return { token: null, valid: false, email: null }
-            const verified = await withFallback(authOperations.verifyResetPasswordToken({ params: { token } }), null)
+            const verified = await withFallback(
+                authOperations.accountFlows.verifyResetPasswordToken({ params: { token } }),
+                null,
+            )
             return { token, valid: verified !== null, email: verified?.email ?? null }
         },
         metadata: () => ({ title: 'Nullstill passord' }),
