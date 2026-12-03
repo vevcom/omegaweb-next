@@ -2,6 +2,7 @@
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { makeAction } from '@/services/serverAction'
 
+export const createRevueGroupAction = makeAction(revueGroupOperations.create)
 export const updateRevueGroupAction = makeAction(revueGroupOperations.update)
 export const destroyRevueGroupAction = makeAction(revueGroupOperations.destroy)
 

@@ -9,6 +9,10 @@ const updateArticleImage = cmsImageAuth.updateRule(revueAuth.updateArticle)
 const revueId = revueParamsFieldSchemas.pick({ revueId: true })
 
 export const revueContract = defineContract('revue', {
+    create: {
+        data: revueSchemas.data.create,
+        authorizer: revueAdmin,
+    },
     update: {
         params: revueId,
         data: revueDataFieldSchemas.partial(),

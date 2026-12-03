@@ -1,7 +1,6 @@
 import { revueAdminLinks } from './links'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
-import { revueAuth } from '@/services/revue/auth'
 import { revueCapabilities } from '@/capabilities/revue/capabilities'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { faEnvelopesBulk, faMasksTheater, faPeopleGroup } from '@fortawesome/free-solid-svg-icons'
@@ -13,8 +12,8 @@ export const revueAdminNavDef = defineNavDef([
         name: 'Revyer',
         href: revueAdminLinks.revues(),
         icon: faMasksTheater,
-        authorizers: () => [revueAuth.create],
         needsCapabilities: () => [
+            { capability: revueCapabilities.create },
             { capability: revueCapabilities.update },
             { capability: revueCapabilities.destroy },
         ],
