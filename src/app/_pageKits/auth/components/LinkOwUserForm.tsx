@@ -1,5 +1,5 @@
 'use client'
-import { sendLinkFeideAccountEmailAction } from '@/services/auth/actions'
+import { sendLinkFeideAccountEmailAction } from '@/capabilities/auth/actions'
 import { configureAction } from '@/services/configureAction'
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'

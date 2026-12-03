@@ -1,13 +1,13 @@
 import { siteNameSchema } from '@/lib/sites/site'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const authDataFieldSchemas = z.object({
     usernameOrEmail: z.string().min(1),
     fromUsername: z.string().min(1),
     toUsername: z.string().min(1),
 })
 
-const paramsFieldSchemas = z.object({
+export const authParamsFieldSchemas = z.object({
     token: z.string(),
     userId: z.number(),
     site: siteNameSchema,
@@ -21,29 +21,3 @@ export const linkFeideAccountClaimsSchema = z.object({
     feideName: z.string(),
     feideEmail: z.string(),
 }).transform(({ sub, ...claims }) => ({ targetUserId: sub, ...claims }))
-
-const token = paramsFieldSchemas.pick({
-    token: true,
-})
-
-const userId = paramsFieldSchemas.pick({
-    userId: true,
-})
-
-export const authSchemas = {
-    data: {
-        sendLinkFeideAccountEmail: dataFieldSchemas.pick({
-            usernameOrEmail: true,
-        }),
-        adminLinkFeideAccount: dataFieldSchemas.pick({
-            fromUsername: true,
-            toUsername: true,
-        }),
-    },
-    params: {
-        sendLinkFeideAccountEmail: paramsFieldSchemas.pick({ userId: true, site: true }),
-        readFeideLoginMatch: userId,
-        verifyLinkFeideAccountToken: token,
-        linkFeideAccount: token,
-    },
-}

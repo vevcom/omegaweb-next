@@ -1,5 +1,5 @@
 'use client'
-import { linkFeideAccountAction } from '@/services/auth/actions'
+import { linkFeideAccountAction } from '@/capabilities/auth/actions'
 import { configureAction } from '@/services/configureAction'
 import Form from '@/components/Form/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
