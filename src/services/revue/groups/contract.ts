@@ -2,18 +2,61 @@ import { revueAdminUnlessPensioned, revueGroupAuth } from './auth'
 import { revueGroupDataFieldSchemas, revueGroupParamsFieldSchemas, revueGroupSchemas } from './schemas'
 import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
+import { requireReadMembershipsOfUser } from '@/services/groups/auth'
+import { Require } from '@/auth/authorizer/Require'
 import { revueAdmin } from '@/services/revue/auth'
 import { defineContract } from '@/services/serviceContract'
 
 const updateArticleSectionImage = cmsImageAuth.updateRule(revueGroupAuth.updateArticleSection)
 
 const revueGroupId = revueGroupParamsFieldSchemas.pick({ revueGroupId: true })
+const revueId = revueGroupParamsFieldSchemas.pick({ revueId: true })
+const inRevue = revueGroupParamsFieldSchemas.pick({ year: true, name: true })
 
 export const revueGroupContract = defineContract('revueGroups', {
     create: {
         params: revueGroupSchemas.params.create,
         data: revueGroupSchemas.data.create,
         authorizer: revueAdmin,
+    },
+    addToRevue: {
+        params: revueId,
+        data: revueGroupDataFieldSchemas.pick({ revueGroupId: true, order: true }),
+        authorizer: revueAdmin,
+    },
+    removeFromRevue: {
+        params: revueGroupParamsFieldSchemas.pick({ revueId: true, revueGroupId: true }),
+        authorizer: revueAdmin,
+    },
+    readManyForNewRevue: {
+        authorizer: revueAdmin,
+    },
+    readMany: {
+        authorizer: revueAdmin,
+    },
+    read: {
+        params: revueGroupParamsFieldSchemas.pick({ name: true }),
+        authorizer: revueAdmin,
+    },
+    readManyInRevue: {
+        params: revueId,
+        authorizer: Require.nothing(),
+    },
+    readMembersAtOrder: {
+        params: revueGroupParamsFieldSchemas.pick({ revueGroupId: true, order: true }),
+        authorizer: revueAdmin,
+    },
+    readInRevue: {
+        params: inRevue,
+        authorizer: Require.nothing(),
+    },
+    readManyOfUser: {
+        params: revueGroupParamsFieldSchemas.pick({ userId: true }),
+        authorizer: requireReadMembershipsOfUser('USERS_USE'),
+    },
+    readMemberProfilesInRevue: {
+        params: inRevue,
+        authorizer: Require.permission('USERS_USE'),
     },
     update: {
         params: revueGroupId,

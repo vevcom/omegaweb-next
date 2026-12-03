@@ -1,6 +1,6 @@
 import { userAuth } from '@/services/users/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
+import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
@@ -156,7 +156,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'revue-sub-groups',
                 name: 'Revyundergrupper',
                 href: revueAdminLinks.groups(),
-                authorizers: () => [revueGroupAuth.readMany],
+                needsCapabilities: () => [{ capability: revueGroupCapabilities.readMany }],
             },
             {
                 key: 'chat-spaces',
