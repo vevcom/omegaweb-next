@@ -245,6 +245,75 @@ describe('updateTheme', () => {
     })
 })
 
+describe('archive, unarchive and destroy', () => {
+    test('a user archives their own account, a users admin anyone, and nobody else', async () => {
+        const user = await createInvitedUser('archiveself')
+        const other = await createInvitedUser('archiveother')
+        const member = await createInvitedUser('archivemember')
+
+        await expect(userOperations.archive({
+            params: { id: other.id },
+            session: Session.empty(),
+        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        await expect(userOperations.archive({
+            params: { id: other.id },
+            session: sessionOf(member),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        expect(await isArchived(other.id)).toBe(false)
+
+        await userOperations.archive({ params: { id: user.id }, session: sessionOf(user) })
+        await userOperations.archive({ params: { id: other.id }, session: await usersAdminSession('archiveadmin') })
+        expect(await isArchived(user.id)).toBe(true)
+        expect(await isArchived(other.id)).toBe(true)
+    })
+
+    test('only a users admin unarchives', async () => {
+        const user = await createInvitedUser('unarchiveself')
+        const member = await createInvitedUser('unarchivemember')
+        await userOperations.archive({ params: { id: user.id }, bypassAuth: true })
+
+        await expect(userOperations.unarchive({
+            params: { id: user.id },
+            session: sessionOf(user),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(userOperations.unarchive({
+            params: { id: user.id },
+            session: sessionOf(member),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        expect(await isArchived(user.id)).toBe(true)
+
+        await userOperations.unarchive({ params: { id: user.id }, session: await usersAdminSession('unarchiveadmin') })
+        expect(await isArchived(user.id)).toBe(false)
+    })
+
+    test('only a users admin destroys', async () => {
+        const user = await createInvitedUser('destroyself')
+        const member = await createInvitedUser('destroymember')
+
+        await expect(userOperations.destroy({
+            params: { id: user.id },
+            session: sessionOf(user),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(userOperations.destroy({
+            params: { id: user.id },
+            session: sessionOf(member),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        expect(await prisma.user.findUnique({ where: { id: user.id } })).not.toBeNull()
+
+        await userOperations.destroy({ params: { id: user.id }, session: await usersAdminSession('destroyadmin') })
+        expect(await prisma.user.findUnique({ where: { id: user.id } })).toBeNull()
+    })
+
+    async function isArchived(userId: number) {
+        return (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).archived
+    }
+
+    async function usersAdminSession(username: string) {
+        const admin = await createInvitedUser(username)
+        return Session.fromJsObject({ user: admin, permissions: ['USERS_ADMIN'], memberships: [] })
+    }
+})
+
 describe('readUnarchivedPage', () => {
     const firstPage = { pageSize: 10, page: 0, cursor: null } as const
 

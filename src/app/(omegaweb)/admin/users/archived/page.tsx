@@ -1,5 +1,5 @@
+import ArchivedUserList from './ArchivedUserList'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import UserList from '@/components/User/UserList/UserList'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -9,7 +9,7 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Arkiverte brukere' }),
     render: () => (
         <PageWrapper fillHeight>
-            <UserList partition="archived" onRowClick={null} />
+            <ArchivedUserList />
         </PageWrapper>
     ),
 })

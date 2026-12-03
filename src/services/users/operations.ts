@@ -603,9 +603,7 @@ export const userOperations = {
      * Deletes a user from the database, together with the bio paragraph and the mail address only
      * they owned. The mail server sync then destroys their mailbox.
      */
-    destroy: defineOperation({
-        paramsSchema: userSchemas.params.destroy,
-        authorizer: () => userAuth.destroy,
+    destroy: defineOperation(userContract.destroy, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const user = await prisma.user.delete({
@@ -632,9 +630,8 @@ export const userOperations = {
      * request, and no read of users covers them unless it asks for the archived ones. Their data
      * stays, so an admin can let them back in with unarchive.
      */
-    archive: defineOperation({
-        paramsSchema: userSchemas.params.archive,
-        authorizer: ({ params }) => userAuth.archive.data({ userId: params.id }),
+    archive: defineOperation(userContract.archive, {
+        authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params }) => {
             await prisma.user.update({
                 where: { id: params.id, ...userPartitions.unarchived },
@@ -643,9 +640,7 @@ export const userOperations = {
         }
     }),
 
-    unarchive: defineOperation({
-        paramsSchema: userSchemas.params.unarchive,
-        authorizer: () => userAuth.unarchive,
+    unarchive: defineOperation(userContract.unarchive, {
         operation: async ({ prisma, params }) => {
             await prisma.user.update({
                 where: { id: params.id, ...userPartitions.archived },
