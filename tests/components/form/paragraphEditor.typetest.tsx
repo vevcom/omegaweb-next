@@ -104,6 +104,21 @@ export const takenByImplementations = <>
     </BioParagraphSubmitter>
 </>
 
+// The editor stands outside edit mode with `standing`, and then has no read paragraph to show in its place.
+
+export const takenByStandingEditor = (
+    <BioParagraphSubmitter implementationParams={{ userId: 1 }} authorizerData={{ userId: 1 }}>
+        <ParagraphEditor cmsParagraph={paragraph} standing />
+    </BioParagraphSubmitter>
+)
+
+export const refusedByEditor = <>
+    {/* @ts-expect-error A standing editor is never shown in place of the read paragraph. */}
+    <ParagraphEditor cmsParagraph={paragraph} standing>Hei</ParagraphEditor>
+    {/* @ts-expect-error An editor in edit mode shows the read paragraph outside it. */}
+    <ParagraphEditor cmsParagraph={paragraph} />
+</>
+
 // @ts-expect-error An implementation of another sub-contract's entry, though its schemas are the same.
 export const OtherParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateOther)
 // @ts-expect-error An implementation of another sub-contract whose entries are the very same.

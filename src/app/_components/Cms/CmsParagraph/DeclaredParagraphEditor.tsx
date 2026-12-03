@@ -14,17 +14,20 @@ export const {
 
 /**
  * The editor of a paragraph in edit mode, as a form that saves itself, and the paragraph as it is read,
- * its children, otherwise. It is placed inside the submitter an owner makes with
- * `ParagraphSubSubmitter.implement`, which saves it and decides who may.
+ * its children, otherwise. `standing` shows it outside edit mode too, on a page whose purpose is
+ * editing, such as the user's settings, and nothing to one who may not. It is placed inside the
+ * submitter an owner makes with `ParagraphSubSubmitter.implement`, which saves it and decides who may.
  */
-export function ParagraphEditor({ cmsParagraph, children }: {
+export function ParagraphEditor({ cmsParagraph, standing, children }: {
     cmsParagraph: Pick<CmsParagraph, 'id' | 'contentMd' | 'contentHtml'>,
-    children: ReactNode,
-}) {
+} & (
+    | { standing?: false, children: ReactNode }
+    | { standing: true, children?: undefined }
+)) {
     return (
         <ParagraphSubSubmitter
             params={{ paragraphId: cmsParagraph.id }}
-            editMode
+            editMode={standing ? undefined : true}
             fallback={children}
             defaultValues={{ markdown: cmsParagraph.contentMd }}
             autosave
