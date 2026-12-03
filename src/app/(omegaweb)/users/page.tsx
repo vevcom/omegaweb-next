@@ -2,9 +2,9 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserList from '@/components/User/UserList/UserList'
 import CreateUserForm from '@/components/User/CreateUserForm'
+import { CreateUserAllowed } from '@/components/User/createUserSubmitters'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
-import { userAuth } from '@/services/users/auth'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -13,11 +13,8 @@ const { page, generateMetadata } = serverPage({
     operation: ({ searchParams }: PageOperationArgs) => ({
         search: QueryParams.search.decode(searchParams) ?? '',
     }),
-    capabilities: () => ({
-        create: userAuth.create,
-    }),
     metadata: () => ({ title: 'Brukere' }),
-    render: ({ data, allowed }) => (
+    render: ({ data }) => (
         <UserListFiltersProvider>
             <PageWrapper fillHeight search={{ value: data.search, label: 'Søk etter navn' }} headerItem={
                 <div className="
@@ -25,11 +22,11 @@ const { page, generateMetadata } = serverPage({
                     max-mobile:justify-between
                 ">
                     <UserListFiltersToggle />
-                    {allowed.create.authorized && (
+                    <CreateUserAllowed>
                         <AddHeaderItemPopUp popUpKey="createUser">
                             <CreateUserForm className="min-w-[30vw] flex flex-col items-center justify-center" />
                         </AddHeaderItemPopUp>
-                    )}
+                    </CreateUserAllowed>
                 </div>
             }>
                 <div className="h-full">

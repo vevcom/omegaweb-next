@@ -1,10 +1,5 @@
-'use client'
-import Form from '@/components/Form/Form'
-import Checkbox from '@/components/UI/Checkbox'
-import TextInput from '@/components/UI/TextInput'
-import Dropdown from '@/components/UI/Dropdown'
-import { configureAction } from '@/services/configureAction'
-import { updateUserProfileAction } from '@/services/users/actions'
+import { UpdateUserProfileField, UpdateUserProfileSubmitter } from './userSettingsSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { sexConfig, relationshipStatusConfig } from '@/services/users/constants'
 import { RelationshipStatus, Sex } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -26,35 +21,34 @@ export default function UserProfileSettingsForm({ user, emailDomain } : PropType
     }))
 
     return (
-        <Form
+        <UpdateUserProfileSubmitter
+            params={{ username: user.username }}
+            authorizerData={{ userField: { username: user.username } }}
             title="Profilinnstillinger"
             submitText="Lagre"
-            action={configureAction(updateUserProfileAction, { params: { username: user.username } })}
+            defaultValues={{
+                mobile: user.mobile ?? '',
+                allergies: user.allergies || '',
+                sex: user.sex ?? Sex.OTHER,
+                relationshipStatusText: user.relationshipStatusText || '',
+                relationshipStatus: user.relationshipStatus,
+                imageConsent: user.imageConsent,
+            }}
         >
-            <p>Har du andre brukerinnstillinger du ønsker å endre? Kontakt HS på hs@{emailDomain}</p>
-            <TextInput label="Mobilnummer" name="mobile" defaultValue={user.mobile ?? ''} />
-            <TextInput label="Allergier / diett" name="allergies" defaultValue={user.allergies || ''} />
-            <Dropdown
-                label="Kjønn"
-                name="sex"
-                options={sexOptions}
-                defaultValue={user.sex ?? Sex.OTHER}
-            />
-            <TextInput
-                label="Sivilstatus"
-                name="relationshipStatusText"
-                defaultValue={user.relationshipStatusText || ''}
-            />
-            <Dropdown
+            <Form.Text>
+                <p>Har du andre brukerinnstillinger du ønsker å endre? Kontakt HS på hs@{emailDomain}</p>
+            </Form.Text>
+            <UpdateUserProfileField kind="string" label="Mobilnummer" name="mobile" />
+            <UpdateUserProfileField kind="string" label="Allergier / diett" name="allergies" />
+            <UpdateUserProfileField kind="select" label="Kjønn" name="sex" options={sexOptions} />
+            <UpdateUserProfileField kind="string" label="Sivilstatus" name="relationshipStatusText" />
+            <UpdateUserProfileField
+                kind="select"
                 label="Sivilstatus"
                 name="relationshipStatus"
                 options={relationshipOptions}
-                defaultValue={user.relationshipStatus}
             />
-            <Checkbox
-                label="Jeg samtykker til å bli tatt bilde av"
-                name="imageConsent"
-                defaultChecked={user.imageConsent} />
-        </Form>
+            <UpdateUserProfileField kind="boolean" label="Jeg samtykker til å bli tatt bilde av" name="imageConsent" />
+        </UpdateUserProfileSubmitter>
     )
 }
