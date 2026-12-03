@@ -14,6 +14,7 @@ const dataFieldSchemas = z.object({
 })
 
 const paramsFieldSchemas = z.object({
+    collectionId: z.number(),
     id: z.number(),
     showOnlyCollectionsSessionAdministrates: z.boolean(),
 })
@@ -27,7 +28,7 @@ export const dynamicImageSchemas = {
         }),
     },
     params: {
-        visibility: imageCollectionIdOrNameSchema,
+        visibility: paramsFieldSchemas.pick({ collectionId: true }),
         readCollection: imageCollectionIdOrNameSchema,
         readCollectionPage: readPageInputSchemaObject(
             paramsFieldSchemas.pick({

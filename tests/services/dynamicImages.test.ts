@@ -216,6 +216,20 @@ describe('reading a collection', () => {
             session: Session.empty(),
         })).resolves.toMatchObject({ id: collection.id })
     })
+
+    test('the regular level gates reading by name too', async () => {
+        const collection = await createCollection({ regularLevel: activeIn(groupOne) })
+
+        await expect(dynamicImageOperations.readCollection({
+            params: { collectionName: collection.name },
+            session: sessionInGroups(groupOne),
+        })).resolves.toMatchObject({ id: collection.id })
+
+        await expect(dynamicImageOperations.readCollection({
+            params: { collectionName: collection.name },
+            session: sessionInGroups(groupTwo),
+        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+    })
 })
 
 describe('changing a collection', () => {
