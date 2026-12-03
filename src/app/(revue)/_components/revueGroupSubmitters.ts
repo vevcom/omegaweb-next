@@ -5,11 +5,27 @@ import { Form } from '@/components/Form/Declared/Form'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 
-/** Where a revue group is shown after it is renamed: in the revue of the year, or on its admin page. */
+/** Where a revue group is shown after it is made or renamed: in the revue of the year, or on its admin page. */
 export type RevueGroupShownIn = { year: number } | 'admin'
 
-export const { Editable: CreateRevueGroupEditable, Allowed: CreateRevueGroupAllowed } = Form.Submitter({
+export const {
+    Submitter: CreateRevueSubGroupSubmitter,
+    Field: CreateRevueSubGroupField,
+    Editable: CreateRevueSubGroupEditable,
+    Allowed: CreateRevueSubGroupAllowed,
+} = Form.Submitter({
     capability: revueGroupCapabilities.create,
+    member: { type: 'REVUE_SUB_GROUP' },
+    navigateOnSuccess: (saved, shownIn: RevueGroupShownIn, group) => revueGroupHref(shownIn, group),
+})
+
+export const {
+    Submitter: CreateCommitteeRevueGroupSubmitter,
+    Field: CreateCommitteeRevueGroupField,
+} = Form.Submitter({
+    capability: revueGroupCapabilities.create,
+    member: { type: 'COMMITTEE' },
+    navigateOnSuccess: (saved, shownIn: RevueGroupShownIn, group) => revueGroupHref(shownIn, group),
 })
 
 export const {

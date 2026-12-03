@@ -1,5 +1,5 @@
 'use client'
-import { revueGroupOrderKind } from '@/app/(revue)/_components/RevueGroupOrderField'
+import { revueGroupOrderKind } from '@/app/(revue)/_components/RevueGroupOrderKinds'
 import { Form } from '@/components/Form/Declared/Form'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 

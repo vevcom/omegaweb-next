@@ -107,16 +107,12 @@ describe('the palette of a revue', () => {
     }
 
     test('is needed to create one', async () => {
-        const formWithoutAccent = new FormData()
-        formWithoutAccent.set('year', '2026')
-        formWithoutAccent.set('name', 'Revyen')
-        formWithoutAccent.set('themeBackground', palette.themeBackground)
-        formWithoutAccent.set('themePrimary', palette.themePrimary)
-        formWithoutAccent.set('themeSecondary', palette.themeSecondary)
-        await expect(revueOperations.create({ data: formWithoutAccent, session: revueAdmin })).rejects.toThrow(Smorekopp)
+        const { themeAccent, ...withoutAccent } = palette
+        const revue = { year: 2026, name: 'Revyen', ...withoutAccent }
+        // @ts-expect-error -- the accent left out, as a direct caller may, to test that the operation refuses it
+        await expect(revueOperations.create({ data: revue, session: revueAdmin })).rejects.toThrow(Smorekopp)
 
-        formWithoutAccent.set('themeAccent', palette.themeAccent)
-        const created = await revueOperations.create({ data: formWithoutAccent, session: revueAdmin })
+        const created = await revueOperations.create({ data: { ...revue, themeAccent }, session: revueAdmin })
         expect(created).toMatchObject(palette)
     })
 
