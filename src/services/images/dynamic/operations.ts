@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { dynamicImageAuth } from './auth'
+import { dynamicImageContract } from './contract'
 import { dynamicImageSchemas } from './schemas'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -18,16 +19,7 @@ async function readDefaultCollectionCover() {
     })
 }
 
-const visibility = implementDoubleLevelVisibilityOperations({
-    implementationParamsSchema: dynamicImageSchemas.params.visibility,
-    authorizers: {
-        readDoubleLevelMatrix: ({ doubleLevelMatrix }) =>
-            dynamicImageAuth.readDoubleLevelMatrix.data({ visibility: doubleLevelMatrix }),
-        updateRegularLevel: ({ doubleLevelMatrix }) =>
-            dynamicImageAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix }),
-        updateAdminLevel: ({ doubleLevelMatrix }) =>
-            dynamicImageAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix })
-    },
+const visibility = implementDoubleLevelVisibilityOperations(dynamicImageContract.visibility, {
     readDoubleLevel: async ({ prisma, implementationParams, include }) => {
         const collection = await prisma.imageCollection.findFirstOrThrow({
             where: whereConditionWithOwnershipCheck(implementationParams),
@@ -50,7 +42,7 @@ const visibility = implementDoubleLevelVisibilityOperations({
 const readCollection = defineOperation({
     paramsSchema: dynamicImageSchemas.params.readCollection,
     authorizer: async ({ params, prisma }) => dynamicImageAuth.readCollection.data({
-        visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+        visibility: await readDoubleLevelMatrixOfCollection({ params, prisma })
     }),
     operation: async ({ prisma, params }) => {
         const collection = await prisma.imageCollection.findFirstOrThrow({
@@ -123,21 +115,21 @@ export const dynamicImageOperations = {
 
     destroyCollection: imageOperations.destroyCollection.implement({
         authorizer: async ({ params, prisma }) => dynamicImageAuth.destroyCollection.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+            visibility: await readDoubleLevelMatrixOfCollection({ params, prisma })
         }),
         ownershipCheck,
     }),
 
     updateCollection: imageOperations.updateCollection.implement({
         authorizer: async ({ params, prisma }) => dynamicImageAuth.updateCollection.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+            visibility: await readDoubleLevelMatrixOfCollection({ params, prisma })
         }),
         ownershipCheck,
     }),
 
     uploadImage: imageOperations.uploadImage.implement({
         authorizer: async ({ params, prisma }) => dynamicImageAuth.uploadImage.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+            visibility: await readDoubleLevelMatrixOfCollection({ params, prisma })
         }),
         ownershipCheck,
         operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
@@ -145,7 +137,7 @@ export const dynamicImageOperations = {
 
     uploadManyImages: imageOperations.uploadManyImages.implement({
         authorizer: async ({ params, prisma }) => dynamicImageAuth.uploadManyImages.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+            visibility: await readDoubleLevelMatrixOfCollection({ params, prisma })
         }),
         ownershipCheck,
         operationImplementationFields: { allowedExtensions }
@@ -218,6 +210,25 @@ async function ownershipCheck({
         select: { special: true }
     })
     return collection !== null && collection.special === null
+}
+
+/**
+ * The sub-service and the page address a collection by its id or by its name, the visibility by its id.
+ */
+async function readDoubleLevelMatrixOfCollection({
+    params,
+    prisma
+}: {
+    params: z.infer<typeof imageCollectionIdOrNameSchema>
+    prisma: PrismaPossibleTransaction<false>
+}) {
+    const collectionId = 'collectionId' in params ? params.collectionId : (
+        await prisma.imageCollection.findFirstOrThrow({
+            where: whereConditionWithOwnershipCheck(params),
+            select: { id: true },
+        })
+    ).id
+    return visibility.internal.readDoubleLevelMatrix.internalCall({ params: { collectionId }, prisma })
 }
 
 /**

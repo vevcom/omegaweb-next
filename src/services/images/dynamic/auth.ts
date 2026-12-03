@@ -7,8 +7,8 @@ import type { DoubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFi
  * images), its regular level who may merely see it. IMAGE_ADMIN bypasses both for every collection.
  * Both still need `{ visibility: DoubleLevelVisibilityMatrix }` supplied via `.data()`.
  */
-const regularLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'REGULAR' })
-const adminLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
+export const regularLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'REGULAR' })
+export const adminLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
 
 export const dynamicImageAuth = {
     readDoubleLevelMatrix: regularLevel,

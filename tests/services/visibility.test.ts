@@ -24,23 +24,6 @@ import type { DoubleLevelVisibilityMatrix, VisibilityCondition, VisibilityMatrix
  * updates and the ownership check) is exercised without dragging in image collections or any other
  * owning service.
  */
-const testDoubleLevelVisibility = implementDoubleLevelVisibilityOperations({
-    implementationParamsSchema: z.object({
-        regularId: z.number(),
-        adminId: z.number(),
-    }),
-    authorizers: {
-        readDoubleLevelMatrix: ({ doubleLevelMatrix }) =>
-            Require.levelOfDoubleVisibility({ level: 'REGULAR' }).data({ visibility: doubleLevelMatrix }),
-        updateRegularLevel: ({ doubleLevelMatrix }) =>
-            Require.levelOfDoubleVisibility({ level: 'ADMIN' }).data({ visibility: doubleLevelMatrix }),
-        updateAdminLevel: ({ doubleLevelMatrix }) =>
-            Require.levelOfDoubleVisibility({ level: 'ADMIN' }).data({ visibility: doubleLevelMatrix }),
-    },
-    readDoubleLevel: readPair,
-})
-
-/** The same, implemented whole from `doubleLevelVisibilityContract`, as an owner in the contract form implements it. */
 const implementedDoubleLevelVisibility = implementDoubleLevelVisibilityOperations(
     doubleLevelVisibilityContract.implement({
         implementationParams: z.object({ regularId: z.number(), adminId: z.number() }),
@@ -140,7 +123,7 @@ async function arrangeLevels(
     const admin = adminLevel ?? regularLevel
 
     if (admin) {
-        await testDoubleLevelVisibility.updateAdminLevel({
+        await implementedDoubleLevelVisibility.updateAdminLevel({
             implementationParams: pair,
             params: { visibilityId: pair.adminId },
             data: admin,
@@ -148,7 +131,7 @@ async function arrangeLevels(
         })
     }
     if (regularLevel) {
-        await testDoubleLevelVisibility.updateRegularLevel({
+        await implementedDoubleLevelVisibility.updateRegularLevel({
             implementationParams: pair,
             params: { visibilityId: pair.regularId },
             data: regularLevel,
@@ -424,10 +407,8 @@ describe('visibility operations', () => {
     })
 })
 
-describe.each([
-    ['of before', testDoubleLevelVisibility],
-    ['implemented from the sub-contract', implementedDoubleLevelVisibility],
-])('double level visibility implementation %s', (_form, implementation) => {
+describe('double level visibility implementation', () => {
+    const implementation = implementedDoubleLevelVisibility
     let pair: { regularId: number, adminId: number }
 
     beforeEach(async () => {
