@@ -1,8 +1,6 @@
 'use client'
-import Form from '@/components/Form/Form'
+import { UnarchiveUserStep, UnarchiveUserSubmitter } from './unarchiveUserSubmitters'
 import { UserPagingContext } from '@/contexts/paging/UserPaging'
-import { configureAction } from '@/services/configureAction'
-import { unarchiveUserAction } from '@/capabilities/users/actions'
 import { useContext } from 'react'
 
 /**
@@ -12,12 +10,15 @@ export default function UnarchiveUserForm({ userId }: { userId: number }) {
     const userPaging = useContext(UserPagingContext)
 
     return (
-        <Form
-            action={configureAction(unarchiveUserAction, { params: { id: userId } })}
+        <UnarchiveUserSubmitter
+            params={{ id: userId }}
             submitText="Åpne igjen"
             submitColor="neutral"
             confirmation={{ confirm: true, text: 'Brukeren kan da logge inn igjen.' }}
-            successCallback={() => userPaging?.refetch()}
-        />
+        >
+            <UnarchiveUserStep afterSave={() => {
+                void userPaging?.refetch()
+            }} />
+        </UnarchiveUserSubmitter>
     )
 }
