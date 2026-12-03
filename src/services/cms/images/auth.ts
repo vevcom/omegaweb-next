@@ -16,20 +16,10 @@ const linkImageErrorMessage = 'Du kan bare bruke bilder fra samlinger du adminis
 
 export const cmsImageAuth = {
     /**
-     * The rule of every implementer of the cms image update: its own rule for the cms image, and for
-     * an image linked into it, administrating the collection the image is in, which the implementer's
-     * rule does not cover. `linkedImageCollection` is null when no image is linked.
-     */
-    update: (implementerRule: Authorizer, linkedImageCollection: CollectionOfImage | null): Authorizer => (
-        Require
-            .custom(asOneCheck(implementerRule))
-            .custom<LinkedImageRuleData>(linksAdministratedImage, { errorMessage: linkImageErrorMessage })
-            .data({ linkedImageCollection })
-    ),
-
-    /**
-     * The same rule as one const, for an owner whose update is an entry of its contract and so runs
-     * no rule but the entry's. Its data is the owner's rule's and the linked image's collection.
+     * The rule of every implementer of the cms image update, a const in its contract: its own rule for
+     * the cms image, and for an image linked into it, administrating the collection the image is in,
+     * which the implementer's rule does not cover. Its data is the owner's rule's and the linked image's
+     * collection, null when no image is linked.
      */
     updateRule,
 } as const
