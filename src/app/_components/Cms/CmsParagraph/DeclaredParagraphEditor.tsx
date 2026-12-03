@@ -4,7 +4,11 @@ import { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 
-export const { Submitter: ParagraphSubSubmitter, Field: ParagraphField } = Form.SubSubmitter({
+export const {
+    Submitter: ParagraphSubSubmitter,
+    Field: ParagraphField,
+    Allowed: ParagraphAllowed,
+} = Form.SubSubmitter({
     subContract: cmsParagraphContract.updateContent,
 })
 
