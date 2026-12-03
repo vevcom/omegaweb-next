@@ -78,7 +78,7 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
             </TabPanel>}
 
             {seatingBoard && <TabPanel tab="seating">
-                <EventSeating eventId={event.id} board={seatingBoard} />
+                <EventSeating eventId={event.id} access={setup.access} board={seatingBoard} />
             </TabPanel>}
 
             {canNotify && <TabPanel tab="notifications">

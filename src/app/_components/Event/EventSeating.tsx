@@ -1,18 +1,19 @@
 'use client'
 import AdminSection from './AdminSection'
+import {
+    OpenSeatingWishesField,
+    OpenSeatingWishesSubmitter,
+    SetSeatingPublishedField,
+    SetSeatingPublishedSubmitter,
+} from './eventSeatingSubmitters'
 import Form from '@/components/Form/Form'
 import JsonFieldInput from '@/components/Form/JsonFieldInput'
 import Button from '@/components/UI/Button'
-import DateInput from '@/components/UI/DateInput'
 import NumberInput from '@/components/UI/NumberInput'
 import StatTile from '@/components/UI/StatTile'
 import TextInput from '@/components/UI/TextInput'
 import { configureAction } from '@/services/configureAction'
-import {
-    openEventSeatingWishesAction,
-    saveEventSeatingPlanAction,
-    setEventSeatingPublishedAction,
-} from '@/services/events/seating/actions'
+import { saveEventSeatingPlanAction } from '@/capabilities/events/seating/actions'
 import { DEFAULT_SEATING_POINTS, NEARNESSES } from '@/services/events/seating/constants'
 import {
     createSeatingPlan,
@@ -35,6 +36,7 @@ import { Fragment, useState } from 'react'
 import type { DragEvent } from 'react'
 import type { Nearness, SeatPlace, SeatingPlan, SeatingPoints } from '@/services/events/seating/plan'
 import type { SeatingBoard } from '@/services/events/seating/types'
+import type { EventAccess } from '@/services/events/types'
 
 const DEFAULT_SEATS_PER_TABLE = 8
 
@@ -106,8 +108,9 @@ function placementsOf(plan: SeatingPlan, locked: number[]) {
         .sort((first, second) => first.registrationId - second.registrationId)
 }
 
-function SeatingEditor({ eventId, board, onDiscard, points, setPoints }: {
+function SeatingEditor({ eventId, access, board, onDiscard, points, setPoints }: {
     eventId: number,
+    access: EventAccess,
     board: SeatingBoard,
     onDiscard: () => void,
     points: SeatingPoints,
@@ -327,18 +330,15 @@ function SeatingEditor({ eventId, board, onDiscard, points, setPoints }: {
                             ? `${wishing} av ${guests.length} har sendt ønsker.`
                             : 'Gjestene får beskjed når du åpner, og kan velge hvem de vil sitte med.'}
                     </p>
-                    <Form
-                        action={configureAction(openEventSeatingWishesAction, { params: { id: eventId } })}
+                    <OpenSeatingWishesSubmitter
+                        params={{ id: eventId }}
+                        authorizerData={access}
+                        defaultValues={{ wishesEnd: board.wishesEnd ?? undefined }}
                         submitText={board.wishesEnd ? 'Endre fristen' : 'Åpne for ønsker'}
                         refreshOnSuccess
                     >
-                        <DateInput
-                            name="wishesEnd"
-                            label="Frist for ønsker"
-                            includeTime
-                            defaultValue={board.wishesEnd ?? undefined}
-                        />
-                    </Form>
+                        <OpenSeatingWishesField kind="date" name="wishesEnd" label="Frist for ønsker" includeTime />
+                    </OpenSeatingWishesSubmitter>
                 </AdminSection>
                 <AdminSection title="Publisering">
                     <p>
@@ -347,20 +347,24 @@ function SeatingEditor({ eventId, board, onDiscard, points, setPoints }: {
                             : 'Gjestene ser ikke bordene før du publiserer, og får beskjed når du gjør det.'}
                     </p>
                     {hasUnsavedPlan && <p className="text-base-content/80">Lagre plasseringen før du publiserer.</p>}
-                    <Form
-                        action={() => configureAction(setEventSeatingPublishedAction, { params: { id: eventId } })({
-                            data: { published: !board.publishedAt },
-                        })}
+                    <SetSeatingPublishedSubmitter
+                        params={{ id: eventId }}
+                        authorizerData={access}
+                        defaultValues={{ published: !board.publishedAt }}
                         submitText={board.publishedAt ? 'Skjul bordene' : 'Publiser bordene'}
                         submitColor={board.publishedAt ? 'error' : 'success'}
                         disabled={!board.publishedAt && hasUnsavedPlan}
                         refreshOnSuccess
-                    />
+                    >
+                        <SetSeatingPublishedField kind="hidden" name="published" label="Publisert" />
+                    </SetSeatingPublishedSubmitter>
                 </AdminSection>
             </div>
 
             <Form
-                action={configureAction(saveEventSeatingPlanAction, { params: { id: eventId } })}
+                action={() => configureAction(saveEventSeatingPlanAction, { params: { id: eventId } })({
+                    data: { seats, placements, version: board.version },
+                })}
                 saveBar
                 submitText="Lagre"
                 disabled={!seatsAreValid}
@@ -369,7 +373,6 @@ function SeatingEditor({ eventId, board, onDiscard, points, setPoints }: {
                 {/* The plan is held in state, so discarding starts the editor over from what is saved. */}
                 <JsonFieldInput name="seats" value={seats} onReset={onDiscard} />
                 <JsonFieldInput name="placements" value={placements} />
-                <input type="hidden" name="version" value={board.version} />
                 <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-end gap-3">
                         <TextInput
@@ -456,13 +459,18 @@ function SeatingEditor({ eventId, board, onDiscard, points, setPoints }: {
 }
 
 /** Collecting wishes, placing the guests at tables, and publishing the result to them. */
-export default function EventSeating({ eventId, board }: { eventId: number, board: SeatingBoard }) {
+export default function EventSeating({ eventId, access, board }: {
+    eventId: number,
+    access: EventAccess,
+    board: SeatingBoard,
+}) {
     const [discards, setDiscards] = useState(0)
     const [points, setPoints] = useState(DEFAULT_SEATING_POINTS)
     // The plan is state, so the editor starts over with every saved version, or it would save an old plan as the newest.
     return <SeatingEditor
         key={`${board.version}-${discards}`}
         eventId={eventId}
+        access={access}
         board={board}
         onDiscard={() => setDiscards(discards + 1)}
         points={points}
