@@ -252,7 +252,7 @@ function typedStore(check: (values: FormValues) => { path?: string[], message: s
 }
 
 function revertingStore() {
-    const store = createFormStore(() => [], { name: 'standard' }, undefined, undefined, true)
+    const store = createFormStore(() => [], { name: 'standard' }, undefined, undefined, { revertToDefaultsOnError: true })
     store.mount('name', '')
     store.setValue('name', 'skrevet')
     return store

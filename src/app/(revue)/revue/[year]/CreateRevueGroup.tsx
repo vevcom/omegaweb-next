@@ -1,11 +1,10 @@
 'use client'
-import { revueLinks } from '@/app/(revue)/links'
-import { CreateRevueGroupEditable } from '@/app/(revue)/_components/revueGroupSubmitters'
-import Form from '@/components/Form/Form'
+import {
+    CreateRevueSubGroupEditable,
+    CreateRevueSubGroupField,
+    CreateRevueSubGroupSubmitter,
+} from '@/app/(revue)/_components/revueGroupSubmitters'
 import PopUp from '@/components/PopUp/PopUp'
-import TextInput from '@/components/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
-import { createRevueGroupAction } from '@/capabilities/revue/groups/actions'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 
@@ -15,9 +14,8 @@ type PropTypes = {
 
 export default function CreateRevueGroup({ revue }: PropTypes) {
     const popUpKey = `CreateRevueGroup${revue.id}`
-    const createGroup = configureAction(createRevueGroupAction, { params: { revueId: revue.id } })
 
-    return <CreateRevueGroupEditable>
+    return <CreateRevueSubGroupEditable>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -30,16 +28,15 @@ export default function CreateRevueGroup({ revue }: PropTypes) {
                 Legg til undergruppe
             </>}
         >
-            <Form
+            <CreateRevueSubGroupSubmitter
+                params={{ revueId: revue.id }}
                 title="Ny undergruppe"
-                action={createGroup}
                 submitText="Legg til"
                 closePopUpOnSuccess={popUpKey}
-                navigateOnSuccess={group => revueLinks.revueGroup(revue, group)}
+                navigateWith={{ year: revue.year }}
             >
-                <input type="hidden" name="type" value="REVUE_SUB_GROUP" />
-                <TextInput name="name" label="Navn" />
-            </Form>
+                <CreateRevueSubGroupField kind="string" name="name" label="Navn" />
+            </CreateRevueSubGroupSubmitter>
         </PopUp>
-    </CreateRevueGroupEditable>
+    </CreateRevueSubGroupEditable>
 }

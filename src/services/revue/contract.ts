@@ -1,5 +1,6 @@
 import { revueAdmin, revueAuth } from './auth'
 import { revueDataFieldSchemas, revueParamsFieldSchemas, revueSchemas } from './schemas'
+import { revueGroupDataFieldSchemas } from './groups/schemas'
 import { articleContract } from '@/services/cms/articles/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { Require } from '@/auth/authorizer/Require'
@@ -11,7 +12,7 @@ const revueId = revueParamsFieldSchemas.pick({ revueId: true })
 
 export const revueContract = defineContract('revue', {
     create: {
-        data: revueSchemas.data.create,
+        data: revueDataFieldSchemas.extend({ groups: revueGroupDataFieldSchemas.shape.groupsAtOrders.optional() }),
         authorizer: revueAdmin,
     },
     readMany: {

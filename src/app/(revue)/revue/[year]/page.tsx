@@ -3,7 +3,7 @@ import RevueSettings from './RevueSettings'
 import { getRevue } from './getRevue'
 import { RevueArticleEditor } from './revueArticleEditor'
 import { revueLinks } from '@/app/(revue)/links'
-import { CreateRevueGroupAllowed } from '@/app/(revue)/_components/revueGroupSubmitters'
+import { CreateRevueSubGroupAllowed } from '@/app/(revue)/_components/revueGroupSubmitters'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
@@ -103,7 +103,7 @@ const { page, generateMetadata } = serverPage({
                     articleClassName="empty:hidden"
                 />
             </RevueArticleEditor>
-            {groups.length > 0 ? groupsSection : <CreateRevueGroupAllowed>{groupsSection}</CreateRevueGroupAllowed>}
+            {groups.length > 0 ? groupsSection : <CreateRevueSubGroupAllowed>{groupsSection}</CreateRevueSubGroupAllowed>}
         </div>
     },
 })
