@@ -99,7 +99,7 @@ describe('ordering committee members', () => {
 
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: userIds.map(userId => ({ userId, admin: false })) },
+            data: { userIds },
             session,
         })
         const readUserIds = async () => (await committeeOperations.readMembers({
@@ -131,12 +131,17 @@ describe('ordering committee members', () => {
         const [leader, member, outsider] = await createUsers('regel', 3)
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: leader.id, admin: true }, { userId: member.id, admin: false }] },
+            data: { userIds: [leader.id], admin: true },
+            session,
+        })
+        await committeeOperations.addMembers({
+            params: { groupId: committee.groupId },
+            data: { userIds: [member.id] },
             session,
         })
         await committeeOperations.addMembers({
             params: { groupId: other.groupId },
-            data: { users: [{ userId: outsider.id, admin: false }] },
+            data: { userIds: [outsider.id] },
             session,
         })
         const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })

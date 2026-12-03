@@ -1,6 +1,6 @@
 import { groupAdminOrInterestGroupAdminUnlessPensioned, interestGroupAuth } from './auth'
 import { interestGroupDataFieldSchemas, interestGroupParamsFieldSchemas } from './schemas'
-import { groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import { groupMemberManagementContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
 import {
     groupNotPensioned,
     requireReadManagedGroupMembers,
@@ -43,6 +43,15 @@ export const interestGroupContract = defineContract('interestGroups', {
             readExpanded: interestGroupAuth.readExpanded,
             readMembers: requireReadManagedGroupMembers('INTEREST_GROUP_USE'),
             readMembershipsOfUser: requireReadMembershipsOfUser('INTEREST_GROUP_USE'),
+        },
+    }),
+    members: groupMemberManagementContract.implement({
+        authorizers: {
+            addMembers: groupAdminOrInterestGroupAdminUnlessPensioned,
+            removeMembers: groupAdminOrInterestGroupAdminUnlessPensioned,
+            setMemberAdmin: groupAdminOrInterestGroupAdminUnlessPensioned,
+            setMemberTitle: groupAdminOrInterestGroupAdminUnlessPensioned,
+            destroyMembership: groupAdminOrInterestGroupAdminUnlessPensioned,
         },
     }),
     migration: groupMigrationContract.implement({

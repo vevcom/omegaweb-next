@@ -2,7 +2,12 @@ import '@ow-server-only'
 import { assertGroupValidity } from './assertGroupValidity'
 import { isGroupPensioned } from './groupChecks'
 import { groupSchemas } from './schemas'
-import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from './contract'
+import {
+    groupMemberManagementContract,
+    groupMembersOrderContract,
+    groupMigrationContract,
+    groupTypeContract,
+} from './contract'
 import {
     groupMembershipIncluder,
     groupsExpandedIncluder,
@@ -113,28 +118,26 @@ export const groupOperations = {
      * follow omega's order have no such rule - a user keeps the active membership of the order they
      * got it in - so for those the order makes no difference.
      */
-    addMembers: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.addMembers,
-        dataSchema: () => groupSchemas.data.addMembers,
+    addMembers: defineSubOperation(groupMemberManagementContract.addMembers, {
         // Its writes and the session invalidation have to land together.
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
-            const userIds = data.users.map(user => user.userId)
+            const admin = data.admin ?? false
 
             const active = order === group.order ||
                 MigratedStraightAwayOnIncrement[group.groupType]
 
             if (active) {
-                await Promise.all([true, false].map(admin => prisma.membership.updateMany({
+                await prisma.membership.updateMany({
                     where: {
                         groupId: params.groupId,
-                        userId: { in: data.users.filter(user => user.admin === admin).map(user => user.userId) },
+                        userId: { in: data.userIds },
                         order,
                     },
                     data: { active: true, admin },
-                })))
+                })
             }
 
             const { _max: { position: lastPosition } } = await prisma.membership.aggregate({
@@ -143,7 +146,7 @@ export const groupOperations = {
             })
 
             await prisma.membership.createMany({
-                data: data.users.map(({ userId, admin }, index) => ({
+                data: data.userIds.map((userId, index) => ({
                     groupId: params.groupId,
                     userId,
                     admin,
@@ -154,7 +157,7 @@ export const groupOperations = {
                 skipDuplicates: true,
             })
 
-            await invalidateManyUserSessionData(prisma, userIds)
+            await invalidateManyUserSessionData(prisma, data.userIds)
         },
     }),
 
@@ -163,12 +166,10 @@ export const groupOperations = {
      * none is given. The memberships are kept rather than deleted, so that the group's history of
      * the order stays intact.
      */
-    removeMembers: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.removeMembers,
-        dataSchema: () => groupSchemas.data.removeMembers,
+    removeMembers: defineSubOperation(groupMemberManagementContract.removeMembers, {
         // Its writes and the session invalidation have to land together.
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
@@ -190,12 +191,10 @@ export const groupOperations = {
      * good. Removing a member keeps the membership as the group's history, so this is for one that should never
      * have been there, at any order.
      */
-    destroyMembership: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.destroyMembership,
-        dataSchema: () => groupSchemas.data.destroyMembership,
+    destroyMembership: defineSubOperation(groupMemberManagementContract.destroyMembership, {
         // Its write and the session invalidation have to land together.
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
@@ -214,12 +213,10 @@ export const groupOperations = {
      * A group admin may administer the group itself - see `RequirePermissionOrGroupAdmin` - so the
      * user's session has to be invalidated for the change to take effect.
      */
-    setMemberAdmin: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.setMemberAdmin,
-        dataSchema: () => groupSchemas.data.setMemberAdmin,
+    setMemberAdmin: defineSubOperation(groupMemberManagementContract.setMemberAdmin, {
         // Its writes and the session invalidation have to land together.
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
@@ -246,10 +243,8 @@ export const groupOperations = {
      * Unlike the admin flag the title is not part of the session (see `membershipFieldsToExpose`),
      * so no session has to be invalidated for it.
      */
-    setMemberTitle: defineSubOperation({
-        paramsSchema: () => groupSchemas.params.setMemberTitle,
-        dataSchema: () => groupSchemas.data.setMemberTitle,
-        operation: () => async ({ prisma, params, data }) => {
+    setMemberTitle: defineSubOperation(groupMemberManagementContract.setMemberTitle, {
+        operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 

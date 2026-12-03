@@ -5,12 +5,14 @@ import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
+import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
@@ -36,9 +38,21 @@ const { page, generateMetadata } = serverPage({
         const members: { name: string, title: string, username?: string }[] = memberProfiles ?? group.members
         return { group, members, memberships }
     },
-    capabilities: ({ group }) => ({
-        edit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
-    }),
+    capabilities: ({ group }) => {
+        const subGroup = { groupId: group.group.id, pensioned: group.group.pensioned }
+        return {
+            edit: { capability: revueGroupCapabilities.articleSection.update, authorizerData: { groupId: group.group.id } },
+            addMembers: { capability: revueSubGroupCapabilities.members.addMembers, authorizerData: subGroup },
+            removeMembers: { capability: revueSubGroupCapabilities.members.removeMembers, authorizerData: subGroup },
+            setMemberAdmin: { capability: revueSubGroupCapabilities.members.setMemberAdmin, authorizerData: subGroup },
+            setMemberTitle: { capability: revueSubGroupCapabilities.members.setMemberTitle, authorizerData: subGroup },
+            destroyMembership: {
+                capability: revueSubGroupCapabilities.members.destroyMembership,
+                authorizerData: subGroup,
+            },
+            reorderMembers: { capability: revueSubGroupCapabilities.reorderMembers, authorizerData: subGroup },
+        }
+    },
     metadata: ({ group }) => ({ title: `${group.name} - ${group.revue.name}` }),
     render: ({ data: { group, members, memberships }, allowed }) => {
         const subGroupPensioned = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
@@ -117,6 +131,7 @@ const { page, generateMetadata } = serverPage({
                         pensioned={group.group.pensioned}
                         groupOrder={group.group.order}
                         orders={groupMembersByOrder(memberships, group.group.order)}
+                        allowed={allowedToJsObject(allowed)}
                     />
                 )}
             </div>

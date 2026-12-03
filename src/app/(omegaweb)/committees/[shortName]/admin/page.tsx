@@ -2,25 +2,18 @@ import UpdateCommitteeForm from './UpdateCommitteeForm'
 import { UpdateCommitteeLogoField, UpdateCommitteeLogoSubmitter } from './committeeSubmitters'
 import { CommitteeMigrateGroupSubmitter, CommitteePensionSubmitter } from './committeeMigrationSubmitters'
 import { CommitteeReorderMembersSubmitter } from './committeeMembersOrderSubmitter'
+import { CommitteeManageGroupMembers } from './committeeManageGroupMembers'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
 import MigrateGroup from '@/components/Group/MigrateGroup'
-import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
-import {
-    addCommitteeMembersAction,
-    destroyCommitteeMembershipAction,
-    removeCommitteeMembersAction,
-    setCommitteeMemberAdminAction,
-    setCommitteeMemberTitleAction,
-} from '@/capabilities/groups/committees/actions'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { licenseOperations } from '@/services/licenses/operations'
-import { committeeAuth } from '@/services/groups/committees/auth'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -52,12 +45,12 @@ const { page, generateMetadata } = serverPage({
             update: { capability: committeeCapabilities.update, authorizerData: { pensioned: committee.group.pensioned } },
             editLogo: { capability: committeeCapabilities.updateLogo, authorizerData: group },
             migrate: { capability: committeeCapabilities.migration.migrateGroup, authorizerData: group },
-            addMembers: committeeAuth.addMembers.data(group),
-            setMemberAdmin: committeeAuth.setMemberAdmin.data(group),
-            setMemberTitle: committeeAuth.setMemberTitle.data(group),
+            addMembers: { capability: committeeCapabilities.members.addMembers, authorizerData: group },
+            removeMembers: { capability: committeeCapabilities.members.removeMembers, authorizerData: group },
+            setMemberAdmin: { capability: committeeCapabilities.members.setMemberAdmin, authorizerData: group },
+            setMemberTitle: { capability: committeeCapabilities.members.setMemberTitle, authorizerData: group },
+            destroyMembership: { capability: committeeCapabilities.members.destroyMembership, authorizerData: group },
             reorderMembers: { capability: committeeCapabilities.reorderMembers, authorizerData: group },
-            removeMembers: committeeAuth.removeMembers.data(group),
-            destroyMembership: committeeAuth.destroyMembership.data(group),
             pension: { capability: committeeCapabilities.migration.pension },
         }
     },
@@ -148,26 +141,13 @@ const { page, generateMetadata } = serverPage({
                     <section className={sectionClassName}>
                         <h3>Medlemmer</h3>
                         <CommitteeReorderMembersSubmitter authorizerData={group}>
-                            <ManageGroupMembers
+                            <CommitteeManageGroupMembers
+                                authorizerData={group}
+                                allowed={allowedToJsObject(allowed)}
                                 groupId={committee.groupId}
                                 groupOrder={expanded.order}
                                 orders={groupMembersByOrder(members, expanded.order)}
-                                addMembersAction={
-                                    allowed.addMembers.authorized ? addCommitteeMembersAction : undefined
-                                }
-                                setMemberAdminAction={
-                                    allowed.setMemberAdmin.authorized ? setCommitteeMemberAdminAction : undefined
-                                }
-                                setMemberTitleAction={
-                                    allowed.setMemberTitle.authorized ? setCommitteeMemberTitleAction : undefined
-                                }
-                                removeMembersAction={
-                                    allowed.removeMembers.authorized ? removeCommitteeMembersAction : undefined
-                                }
                                 reordersMembers={allowed.reorderMembers.authorized}
-                                destroyMembershipAction={allowed.destroyMembership.authorized
-                                    ? destroyCommitteeMembershipAction
-                                    : undefined}
                             />
                         </CommitteeReorderMembersSubmitter>
                     </section>

@@ -1,24 +1,32 @@
 'use client'
 import { ReorderGroupMembersField, ReorderGroupMembersSubSubmitter } from './reorderGroupMembersSubSubmitter'
+import {
+    AddGroupMembersField,
+    AddGroupMembersStep,
+    AddGroupMembersSubSubmitter,
+    AddGroupMembersValues,
+    DestroyGroupMembershipField,
+    DestroyGroupMembershipSubSubmitter,
+    RemoveGroupMembersField,
+    RemoveGroupMembersSubSubmitter,
+    SetGroupMemberAdminField,
+    SetGroupMemberAdminSubSubmitter,
+    SetGroupMemberTitleField,
+    SetGroupMemberTitleSubSubmitter,
+} from './groupMemberManagementSubSubmitters'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import Form from '@/components/Form/Form'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
-import TextInput from '@/components/UI/TextInput'
 import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
-import UserList from '@/components/User/UserList/UserList'
-import { configureAction } from '@/services/configureAction'
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import type { UserPageReader, UserPagingReturn } from '@/services/users/types'
-import type {
-    AddGroupMembersAction,
-    DestroyGroupMembershipAction,
-    RemoveGroupMembersAction,
-    SetGroupMemberAdminAction,
-    SetGroupMemberTitleAction,
-} from '@/services/groups/types'
+import type { AuthorizerDataInput, ImplementedCapabilities } from '@/hooks/useCapability'
+import type { groupMemberManagementContract } from '@/services/groups/contract'
+import type { Rule } from '@/services/serviceContract'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { UserPageReader } from '@/services/users/types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 /**
@@ -30,6 +38,78 @@ const stackings = [
     { belowRem: 57.5, row: '@max-[57.5rem]:grid-cols-1 @max-[57.5rem]:gap-2', header: '@max-[57.5rem]:hidden' },
     { belowRem: 60, row: '@max-[60rem]:grid-cols-1 @max-[60rem]:gap-2', header: '@max-[60rem]:hidden' },
 ]
+
+/**
+ * The management of a group's members, from the capabilities of a group type's implementation of
+ * `groupMemberManagementContract`. `ManageGroupMembers` is given the rules' data once, and what its page
+ * decided of each, which lays out its columns. Each of its forms stands inside the type's submitter of its
+ * entry and shows to those its rule lets in.
+ */
+export function implementManageGroupMembers<EntryRule extends Rule>({ capabilities }: {
+    capabilities: ManageGroupMembersCapabilities<EntryRule>,
+}) {
+    const AddMembersSubmitter = AddGroupMembersSubSubmitter.implement(capabilities.addMembers)
+    const RemoveMembersSubmitter = RemoveGroupMembersSubSubmitter.implement(capabilities.removeMembers)
+    const SetMemberAdminSubmitter = SetGroupMemberAdminSubSubmitter.implement(capabilities.setMemberAdmin)
+    const SetMemberTitleSubmitter = SetGroupMemberTitleSubSubmitter.implement(capabilities.setMemberTitle)
+    const DestroyMembershipSubmitter = DestroyGroupMembershipSubSubmitter.implement(capabilities.destroyMembership)
+
+    function ManageGroupMembers(props: OwnerProps<EntryRule, MemberManagementKey>) {
+        const { allowed } = props
+        const offers = {
+            addMembers: allowed.addMembers.authorized,
+            removeMembers: allowed.removeMembers.authorized,
+            setMemberAdmin: allowed.setMemberAdmin.authorized,
+            setMemberTitle: allowed.setMemberTitle.authorized,
+            destroyMembership: allowed.destroyMembership.authorized,
+        }
+        return <AddMembersSubmitter {...props}>
+            <RemoveMembersSubmitter {...props}>
+                <SetMemberAdminSubmitter {...props}>
+                    <SetMemberTitleSubmitter {...props}>
+                        <DestroyMembershipSubmitter {...props}>
+                            <GroupMembers {...props} offers={offers} />
+                        </DestroyMembershipSubmitter>
+                    </SetMemberTitleSubmitter>
+                </SetMemberAdminSubmitter>
+            </RemoveMembersSubmitter>
+        </AddMembersSubmitter>
+    }
+
+    return { ManageGroupMembers } as const
+}
+
+/**
+ * The management of a group's members for a group type whose members' titles and admins are not set by
+ * hand, as a study programme's, whose memberships follow Feide: it adds, removes and deletes memberships.
+ */
+export function implementManageGroupMemberships<EntryRule extends Rule>({ capabilities }: {
+    capabilities: ManageGroupMembershipsCapabilities<EntryRule>,
+}) {
+    const AddMembersSubmitter = AddGroupMembersSubSubmitter.implement(capabilities.addMembers)
+    const RemoveMembersSubmitter = RemoveGroupMembersSubSubmitter.implement(capabilities.removeMembers)
+    const DestroyMembershipSubmitter = DestroyGroupMembershipSubSubmitter.implement(capabilities.destroyMembership)
+
+    function ManageGroupMembers(props: OwnerProps<EntryRule, MembershipKey>) {
+        const { allowed } = props
+        const offers = {
+            addMembers: allowed.addMembers.authorized,
+            removeMembers: allowed.removeMembers.authorized,
+            setMemberAdmin: false,
+            setMemberTitle: false,
+            destroyMembership: allowed.destroyMembership.authorized,
+        }
+        return <AddMembersSubmitter {...props}>
+            <RemoveMembersSubmitter {...props}>
+                <DestroyMembershipSubmitter {...props}>
+                    <GroupMembers {...props} offers={offers} />
+                </DestroyMembershipSubmitter>
+            </RemoveMembersSubmitter>
+        </AddMembersSubmitter>
+    }
+
+    return { ManageGroupMembers } as const
+}
 
 export type ManageGroupMembersMember = {
     userId: number,
@@ -44,7 +124,7 @@ export type ManageGroupMembersOrder = {
     members: ManageGroupMembersMember[],
 }
 
-type PropTypes = {
+type ManageGroupMembersProps = {
     groupId: number,
     /**
      * The order the group itself stands in. It is what the UI opens on, and the only order whose
@@ -57,95 +137,57 @@ type PropTypes = {
      */
     orders: ManageGroupMembersOrder[],
     /**
-     * The member management actions of the group type in question. Every group type that implements
-     * simple member management exposes the same shapes, which is what this component is written
-     * against. Leave one out and that part of the UI is not offered.
-     */
-    addMembersAction?: AddGroupMembersAction,
-    removeMembersAction?: RemoveGroupMembersAction,
-    setMemberAdminAction?: SetGroupMemberAdminAction,
-    setMemberTitleAction?: SetGroupMemberTitleAction,
-    /**
      * The members can be dragged into the order they are listed in, saved by the group type's submitter of
      * `ReorderGroupMembersSubSubmitter` placed around this.
      */
     reordersMembers?: boolean,
-    /** Given, any membership can be deleted for good, at every order. */
-    destroyMembershipAction?: DestroyGroupMembershipAction,
     /** The group's own order lists its active members, with a switch to show the inactive ones too. */
     hidesInactiveByDefault?: boolean,
     /** For a group type that follows Omega's order, where a membership added to an earlier order is active too. */
     keepsEarlierOrdersActive?: boolean,
     /** Reads the users to add among. Left out, they are the user list's own: the active students. */
-    readAddableUsers?: (page: { params: Parameters<UserPageReader>[0]['params'] & { groupId: number } }) =>
-        ReturnType<UserPageReader>,
+    readAddableUsers?: UserPageReader,
 }
+
+/** What the viewer may do here, by the rule of each entry. */
+type Offers = Record<MemberManagementKey, boolean>
+
+type MemberManagementKey = 'addMembers' | 'removeMembers' | 'setMemberAdmin' | 'setMemberTitle' | 'destroyMembership'
+
+type MembershipKey = 'addMembers' | 'removeMembers' | 'destroyMembership'
+
+/** What the type's page gives: the rules' data, and what it decided of each entry its forms are offered by. */
+type OwnerProps<EntryRule extends Rule, Key extends MemberManagementKey> =
+    & AuthorizerDataInput<EntryRule>
+    & ManageGroupMembersProps
+    & { allowed: AllowedCapabilitiesJsObject<Key> }
+
+/** The capabilities of a type's implementation of `groupMemberManagementContract`, as `defineCapabilities` gives them. */
+export type ManageGroupMembersCapabilities<EntryRule extends Rule> =
+    ImplementedCapabilities<typeof groupMemberManagementContract, MemberManagementKey, EntryRule>
+
+/** Those of a type that offers only who is a member, whose titles and admins have no actions. */
+export type ManageGroupMembershipsCapabilities<EntryRule extends Rule> =
+    ImplementedCapabilities<typeof groupMemberManagementContract, MembershipKey, EntryRule>
 
 /**
- * Picks users out of the user list and adds them to the group at the order being managed.
- *
- * Removing deactivates the membership rather than deleting it, so the group's history of the order
- * stays intact - which is why a removed member goes inactive here rather than disappearing.
- *
- * Adding to an order below the group's own gives an inactive membership, since a group migrated by
- * hand holds no active memberships below its own order. A group type that follows Omega's order keeps
- * them active, which its mount says with `keepsEarlierOrdersActive`.
+ * Removing deactivates the membership rather than deleting it, so the group's history of the order stays
+ * intact - which is why a removed member goes inactive here rather than disappearing.
  */
-function AddMembers({ groupId, order, addMembersAction, popUpKey, readPage, onAdded }: {
-    groupId: number,
-    /** Null while no order is chosen, which keeps the users picked and offers nothing to submit. */
-    order: number | null,
-    addMembersAction: AddGroupMembersAction,
-    popUpKey: PopUpKeyType,
-    readPage: UserPageReader | undefined,
-    onAdded?: () => void,
-}) {
-    const [selectedIds, setSelectedIds] = useState<number[]>([])
-    const toggle = (user: UserPagingReturn) => setSelectedIds(previous => (
-        previous.includes(user.id) ? previous.filter(userId => userId !== user.id) : [...previous, user.id]
-    ))
-
-    return (
-        <div className="flex flex-col gap-2 min-w-[min(80vw,700px)]">
-            {order !== null && selectedIds.length > 0 && (
-                <Form
-                    submitText={`Legg til ${selectedIds.length} bruker(e) i orden ${order}`}
-                    action={() => configureAction(addMembersAction, { params: { groupId, order } })({
-                        data: {
-                            users: selectedIds.map(userId => ({ userId, admin: false })),
-                        },
-                    })}
-                    refreshOnSuccess
-                    closePopUpOnSuccess={popUpKey}
-                    successCallback={onAdded}
-                />
-            )}
-            <UserList readPage={readPage} onRowClick={null} selected={selectedIds} onToggleClick={toggle} />
-        </div>
-    )
-}
-
-export default function ManageGroupMembers({
+function GroupMembers({
     groupId,
     groupOrder,
     orders,
-    addMembersAction,
-    removeMembersAction,
-    setMemberAdminAction,
-    setMemberTitleAction,
     reordersMembers = false,
-    destroyMembershipAction,
     hidesInactiveByDefault = false,
     keepsEarlierOrdersActive = false,
     readAddableUsers,
-}: PropTypes) {
+    offers,
+}: ManageGroupMembersProps & { offers: Offers }) {
     const [pickedOrder, setSelectedOrder] = useState(groupOrder)
     // An order whose last membership was deleted is no longer one of the group's.
     const selectedOrder = orders.some(order => order.order === pickedOrder) ? pickedOrder : groupOrder
     const [showsInactive, setShowsInactive] = useState(false)
-    // The same function across renders, since the list starts over when its reader is replaced.
-    const readPage = useMemo((): UserPageReader | undefined => readAddableUsers
-        && (({ params }) => readAddableUsers({ params: { ...params, groupId } })), [readAddableUsers, groupId])
     const addPopUpKey: PopUpKeyType = `Add members to group ${groupId} order ${selectedOrder}`
     const addAtTypedOrderPopUpKey: PopUpKeyType = `Add members to group ${groupId} at a typed order`
 
@@ -162,18 +204,19 @@ export default function ManageGroupMembers({
     )
     const shownUserIds = useMemo(() => members.map(member => member.userId), [members])
     const membersById = new Map(membersOfOrder.map(member => [member.userId, member]))
+    const params = { groupId, order: selectedOrder }
 
     // Removing and deleting share a column, so a row needs no more width for the one than for the other.
-    const takesOut = Boolean(removeMembersAction) || Boolean(destroyMembershipAction)
+    const takesOut = offers.removeMembers || offers.destroyMembership
     // Every row is its own grid, so the columns only line up across rows if they are all laid out
     // against the same track list. The actions that are not offered at all drop their column rather
     // than leaving a gap.
     const memberColumns = [
         ...(reordersMembers ? [{ track: '1.5rem', minRem: 1.5 }] : []),
         { track: 'minmax(6rem, 1fr)', minRem: 6 },
-        setMemberTitleAction ? { track: '20rem', minRem: 20 } : { track: 'minmax(6rem, 1fr)', minRem: 6 },
+        offers.setMemberTitle ? { track: '20rem', minRem: 20 } : { track: 'minmax(6rem, 1fr)', minRem: 6 },
         { track: '9rem', minRem: 9 },
-        ...(setMemberAdminAction ? [{ track: '10.5rem', minRem: 10.5 }] : []),
+        ...(offers.setMemberAdmin ? [{ track: '10.5rem', minRem: 10.5 }] : []),
         ...(takesOut ? [{ track: '6rem', minRem: 6 }] : []),
     ]
     const columnStyle = { '--member-columns': memberColumns.map(column => column.track).join(' ') } as CSSProperties
@@ -189,26 +232,28 @@ export default function ManageGroupMembers({
     const memberCells = (member: ManageGroupMembersMember) => (
         <>
             <span className="min-w-0 text-base-content truncate">{member.name}</span>
-            {setMemberTitleAction ? (
-                <Form
+            {offers.setMemberTitle ? (
+                <SetGroupMemberTitleSubSubmitter
+                    params={params}
+                    defaultValues={{ userId: member.userId, title: member.title }}
                     className="
                         flex flex-row items-center gap-2 w-auto!
                         [&>*:last-child]:mt-0
                     "
-                    buttonClassName="w-[5.5rem]!"
-                    submitText="Lagre"
+                    submitButton={false}
                     submitColor="neutral"
-                    action={configureAction(setMemberTitleAction, { params: { groupId, order: selectedOrder } })}
                     refreshOnSuccess
                 >
-                    <input type="hidden" name="userId" value={member.userId} />
-                    <TextInput
-                        className="w-[12rem]"
+                    <SetGroupMemberTitleField kind="hidden" name="userId" label="Medlem" />
+                    <SetGroupMemberTitleField
+                        kind="string"
                         name="title"
                         label="Tittel"
-                        defaultValue={member.title}
+                        className="w-[12rem]"
+                        errorRoom={false}
                     />
-                </Form>
+                    <Form.SubmitButton className="w-[5.5rem]!">Lagre</Form.SubmitButton>
+                </SetGroupMemberTitleSubSubmitter>
             ) : (
                 <span className="text-base-content/80 text-s">{member.title}</span>
             )}
@@ -222,21 +267,22 @@ export default function ManageGroupMembers({
             </span>
             {/* The action cells are rendered even when this member cannot use them,
                 so that a row without them keeps the grid's columns. */}
-            {setMemberAdminAction && (
+            {offers.setMemberAdmin && (
                 <span className="
                     min-w-0
                     [&_button]:w-full
                     [&>*:last-child]:mt-0
                 ">
-                    <Form
+                    <SetGroupMemberAdminSubSubmitter
+                        params={params}
+                        defaultValues={{ userId: member.userId, admin: !member.admin }}
                         submitText={member.admin ? 'Fjern admin' : 'Gjør til admin'}
                         submitColor="neutral"
-                        action={configureAction(setMemberAdminAction, { params: { groupId, order: selectedOrder } })}
                         refreshOnSuccess
                     >
-                        <input type="hidden" name="userId" value={member.userId} />
-                        {!member.admin && <input type="hidden" name="admin" value="on" />}
-                    </Form>
+                        <SetGroupMemberAdminField kind="hidden" name="userId" label="Medlem" />
+                        <SetGroupMemberAdminField kind="hidden" name="admin" label="Administrator" />
+                    </SetGroupMemberAdminSubSubmitter>
                 </span>
             )}
             {takesOut && (
@@ -245,11 +291,12 @@ export default function ManageGroupMembers({
                     [&_button]:w-full
                     [&>*]:mt-0
                 ">
-                    {removeMembersAction && member.active && (
-                        <Form
+                    {member.active && (
+                        <RemoveGroupMembersSubSubmitter
+                            params={params}
+                            defaultValues={{ userIds: [member.userId] }}
                             submitText="Fjern"
                             submitColor="error"
-                            action={configureAction(removeMembersAction, { params: { groupId, order: selectedOrder } })}
                             refreshOnSuccess
                             confirmation={{
                                 confirm: true,
@@ -257,20 +304,19 @@ export default function ManageGroupMembers({
                                     + `${selectedOrder}? Medlemskapet blir satt inaktivt.`
                             }}
                         >
-                            <input type="hidden" name="userIds" value={member.userId} />
-                        </Form>
+                            <RemoveGroupMembersField kind="hidden" name="userIds" label="Medlem" />
+                        </RemoveGroupMembersSubSubmitter>
                     )}
-                    {destroyMembershipAction && (
-                        <Form
-                            submitText="Slett"
-                            submitColor="neutral"
-                            action={configureAction(destroyMembershipAction, { params: { groupId, order: selectedOrder } })}
-                            refreshOnSuccess
-                            confirmation={{ confirm: true, text: destroyConfirmation(member, selectedOrder) }}
-                        >
-                            <input type="hidden" name="userId" value={member.userId} />
-                        </Form>
-                    )}
+                    <DestroyGroupMembershipSubSubmitter
+                        params={params}
+                        defaultValues={{ userId: member.userId }}
+                        submitText="Slett"
+                        submitColor="neutral"
+                        refreshOnSuccess
+                        confirmation={{ confirm: true, text: destroyConfirmation(member, selectedOrder) }}
+                    >
+                        <DestroyGroupMembershipField kind="hidden" name="userId" label="Medlem" />
+                    </DestroyGroupMembershipSubSubmitter>
                 </span>
             )}
         </>
@@ -308,7 +354,7 @@ export default function ManageGroupMembers({
                 )}
             </div>
 
-            {addMembersAction && (
+            {offers.addMembers && (
                 <div className="flex flex-wrap gap-2">
                     <PopUp
                         key={selectedOrder}
@@ -316,13 +362,14 @@ export default function ManageGroupMembers({
                         showButtonClass={buttonClassName({ color: 'neutral', size: 's' })}
                         showButtonContent={<>Legg til medlemmer i orden {selectedOrder}</>}
                     >
-                        <AddMembers
-                            groupId={groupId}
-                            order={selectedOrder}
-                            addMembersAction={addMembersAction}
-                            popUpKey={addPopUpKey}
-                            readPage={readPage}
-                        />
+                        <div className="flex flex-col gap-2 min-w-[min(80vw,700px)]">
+                            <AddMembers
+                                groupId={groupId}
+                                order={selectedOrder}
+                                popUpKey={addPopUpKey}
+                                readPage={readAddableUsers}
+                            />
+                        </div>
                     </PopUp>
                     <PopUp
                         popUpKey={addAtTypedOrderPopUpKey}
@@ -332,9 +379,8 @@ export default function ManageGroupMembers({
                         <AddMembersAtTypedOrder
                             groupId={groupId}
                             groupOrder={groupOrder}
-                            addMembersAction={addMembersAction}
                             popUpKey={addAtTypedOrderPopUpKey}
-                            readPage={readPage}
+                            readPage={readAddableUsers}
                             keepsEarlierOrdersActive={keepsEarlierOrdersActive}
                             onAdded={setSelectedOrder}
                         />
@@ -356,14 +402,12 @@ export default function ManageGroupMembers({
                         <span>Navn</span>
                         <span>Tittel</span>
                         <span>Status</span>
-                        {setMemberAdminAction && <span />}
+                        {offers.setMemberAdmin && <span />}
                         {takesOut && <span />}
                     </div>
                     {reordersMembers ? (
-                        // Remounted per order, since the title inputs are uncontrolled.
                         <ReorderGroupMembersSubSubmitter
-                            key={selectedOrder}
-                            params={{ groupId, order: selectedOrder }}
+                            params={params}
                             autosave
                             errorRoom={false}
                             refreshOnSuccess
@@ -385,15 +429,7 @@ export default function ManageGroupMembers({
                             />
                         </ReorderGroupMembersSubSubmitter>
                     ) : members.map(member => (
-                        // Keyed by order as well as user: the title input is uncontrolled, so a row
-                        // React reuses across an order change would keep the value it already has
-                        // and ignore the new order's `defaultValue`. The same user is usually a
-                        // member of several orders, which is exactly when that bites.
-                        <div
-                            className={memberRowClassName}
-                            style={columnStyle}
-                            key={`${selectedOrder}-${member.userId}`}
-                        >
+                        <div className={memberRowClassName} style={columnStyle} key={member.userId}>
                             {memberCells(member)}
                         </div>
                     ))}
@@ -404,13 +440,42 @@ export default function ManageGroupMembers({
 }
 
 /**
+ * Picks users in a user list of the form's own and adds them to the group at the order. Adding to an order
+ * below the group's own gives an inactive membership, since a group migrated by hand holds no active
+ * memberships below its own order. A group type that follows Omega's order keeps them active, which its
+ * mount says with `keepsEarlierOrdersActive`.
+ */
+function AddMembers({ groupId, order, popUpKey, readPage, onAdded }: {
+    groupId: number,
+    order: number,
+    popUpKey: PopUpKeyType,
+    readPage: UserPageReader | undefined,
+    onAdded?: () => void,
+}) {
+    return <AddGroupMembersSubSubmitter
+        params={{ groupId, order }}
+        defaultValues={{ userIds: [] }}
+        submitButton={false}
+        refreshOnSuccess
+        closePopUpOnSuccess={popUpKey}
+    >
+        {onAdded && <AddGroupMembersStep afterSave={onAdded} />}
+        <AddGroupMembersValues of={['userIds']}>
+            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
+                Legg til {userIds.length} bruker(e) i orden {order}
+            </Form.SubmitButton>}
+        </AddGroupMembersValues>
+        <AddGroupMembersField kind="users" name="userIds" label="Nye medlemmer" readPage={readPage} />
+    </AddGroupMembersSubSubmitter>
+}
+
+/**
  * The order picker lists only the orders the group has memberships in, so this is how the first member of any
- * other order is added: the order is typed, up to the group's own.
+ * other order is added: the order is typed, up to the group's own, and the users are picked for it.
  */
 function AddMembersAtTypedOrder({
     groupId,
     groupOrder,
-    addMembersAction,
     popUpKey,
     readPage,
     keepsEarlierOrdersActive,
@@ -418,7 +483,6 @@ function AddMembersAtTypedOrder({
 }: {
     groupId: number,
     groupOrder: number,
-    addMembersAction: AddGroupMembersAction,
     popUpKey: PopUpKeyType,
     readPage: UserPageReader | undefined,
     keepsEarlierOrdersActive: boolean,
@@ -428,7 +492,7 @@ function AddMembersAtTypedOrder({
     const order = orderOf(typed, groupOrder)
 
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 min-w-[min(80vw,700px)]">
             <NumberInput label="Orden" min={1} max={groupOrder} onChange={event => setTyped(event.target.value)} />
             <p className="text-base-content/80 text-s">
                 Velg en orden til og med gruppens egen, {groupOrder}.
@@ -437,14 +501,15 @@ function AddMembersAtTypedOrder({
             {typed.trim() !== '' && order === null && (
                 <p className="text-error text-s" role="alert">Ordenen må være et helt tall fra 1 til {groupOrder}.</p>
             )}
-            <AddMembers
-                groupId={groupId}
-                order={order}
-                addMembersAction={addMembersAction}
-                popUpKey={popUpKey}
-                readPage={readPage}
-                onAdded={() => order !== null && onAdded(order)}
-            />
+            {order !== null && (
+                <AddMembers
+                    groupId={groupId}
+                    order={order}
+                    popUpKey={popUpKey}
+                    readPage={readPage}
+                    onAdded={() => onAdded(order)}
+                />
+            )}
         </div>
     )
 }

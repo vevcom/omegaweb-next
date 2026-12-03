@@ -4,29 +4,29 @@ import { InterestGroupParagraphSubmitter } from './interestGroupParagraphSubmitt
 import SpecialCmsParagraph from '@/cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/types'
+import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
  * What may be done with one interest group: its section, and what its page offers, which `InterestGroup`
  * links to. Whoever may pension it still gets the link to the page of a pensioned group, as bringing it
  * back is reached from there.
  */
-const interestGroupAuthorizers = (interestGroup: ExpandedInterestGroup) => {
+function allowedOnInterestGroup(session: SessionMaybeUser, interestGroup: ExpandedInterestGroup) {
     const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
-    return {
+    return runCapabilities(session, {
         editArticleSection: { capability: interestGroupCapabilities.articleSection.update, authorizerData: group },
-        addMembers: interestGroupAuth.addMembers.data(group),
-        removeMembers: interestGroupAuth.removeMembers.data(group),
-        setMemberAdmin: interestGroupAuth.setMemberAdmin.data(group),
-        setMemberTitle: interestGroupAuth.setMemberTitle.data(group),
+        addMembers: { capability: interestGroupCapabilities.members.addMembers, authorizerData: group },
+        removeMembers: { capability: interestGroupCapabilities.members.removeMembers, authorizerData: group },
+        setMemberAdmin: { capability: interestGroupCapabilities.members.setMemberAdmin, authorizerData: group },
+        setMemberTitle: { capability: interestGroupCapabilities.members.setMemberTitle, authorizerData: group },
         migrate: { capability: interestGroupCapabilities.migration.migrateGroup, authorizerData: group },
         pension: { capability: interestGroupCapabilities.migration.pension },
-    }
+    })
 }
 
 const { page, generateMetadata } = serverPage({
@@ -63,7 +63,7 @@ const { page, generateMetadata } = serverPage({
                                 <InterestGroup
                                     key={interestGroup.id}
                                     interestGroup={interestGroup}
-                                    allowed={runCapabilities(session, interestGroupAuthorizers(interestGroup))}
+                                    allowed={allowedOnInterestGroup(session, interestGroup)}
                                 />
                             ))
                     }

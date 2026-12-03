@@ -1,7 +1,12 @@
 import { adminOrGroupAdmin, adminOrGroupAdminUnlessPensioned, adminUnlessPensioned, committeeAuth } from './auth'
 import { committeeDataFieldSchemas, committeeParamsFieldSchemas } from './schemas'
 import { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
-import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import {
+    groupMemberManagementContract,
+    groupMembersOrderContract,
+    groupMigrationContract,
+    groupTypeContract,
+} from '@/services/groups/contract'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { categorySearchContract } from '@/services/search/contract'
 import { articleContract } from '@/services/cms/articles/contract'
@@ -100,6 +105,15 @@ export const committeeContract = defineContract('committees', {
             readExpanded: committeeAuth.readExpanded,
             readMembers: committeeAuth.readMembers,
             readMembershipsOfUser: requireReadMembershipsOfUser('COMMITTEE_USE'),
+        },
+    }),
+    members: groupMemberManagementContract.implement({
+        authorizers: {
+            addMembers: adminOrGroupAdminUnlessPensioned,
+            removeMembers: adminOrGroupAdminUnlessPensioned,
+            setMemberAdmin: adminOrGroupAdminUnlessPensioned,
+            setMemberTitle: adminOrGroupAdminUnlessPensioned,
+            destroyMembership: adminOrGroupAdminUnlessPensioned,
         },
     }),
     reorderMembers: groupMembersOrderContract.reorderMembers.implement({ authorizer: adminOrGroupAdminUnlessPensioned }),
