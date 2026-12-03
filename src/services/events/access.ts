@@ -27,15 +27,6 @@ export async function readEventAccess(prisma: PrismaPossibleTransaction<false>, 
     }
 }
 
-/** The event a variant belongs to. */
-export async function readEventIdOfVariant(prisma: PrismaPossibleTransaction<false>, variantId: number): Promise<number> {
-    const variant = await prisma.eventVariant.findUniqueOrThrow({
-        where: { id: variantId },
-        select: { eventId: true },
-    })
-    return variant.eventId
-}
-
 /** The event a quota belongs to, through its variant. */
 export async function readEventIdOfQuota(prisma: PrismaPossibleTransaction<false>, quotaId: number): Promise<number> {
     const quota = await prisma.eventQuota.findUniqueOrThrow({
