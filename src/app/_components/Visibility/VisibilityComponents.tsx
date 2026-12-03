@@ -6,7 +6,6 @@ import { visibilityKind } from './VisibilityKinds'
 import VisibilityAdmin from './VisibilityAdmin/VisibilityAdmin'
 import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
 import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import useFlatGroups from '@/hooks/useFlatGroups'
 import type {
     DoubleLevelVisibilityCapabilities,
@@ -15,7 +14,6 @@ import type {
 } from './DoubleLevelVisibilityForms'
 import type { VisibilityCapabilities, VisibilityFormProps } from './VisibilityForm'
 import type { DefaultMembershipRequirements } from './pickedGroups'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { ReactNode } from 'react'
 import type {
@@ -147,11 +145,6 @@ type VisibilityComponents<FormProps> = {
     readonly label: string,
 }
 
-type LevelConfig<Params> = VisibilityComponentsConfig<Params> & {
-    /** Who may change this level, which decides whether `Forms` shows its form. */
-    updateAuthorizer: (doubleLevelVisibility: DoubleLevelVisibilityMatrix) => Authorizer,
-}
-
 /**
  * The components of an owner's double level visibility, given the capabilities of the owner's
  * implementation of `doubleLevelVisibilityContract` and the wording of each level: `regular` and
@@ -159,30 +152,14 @@ type LevelConfig<Params> = VisibilityComponentsConfig<Params> & {
  * `kinds` are those of a form that creates the owner: every kind, and each level's as
  * `adminVisibility` and `regularVisibility`.
  * `Forms` is both levels to change, each inside the owner's submitter of that level, made here from
- * the capabilities, and takes the implementation params where the implementation has them.
+ * the capabilities, and takes the implementation params where the implementation has them. `Allowed`
+ * is shown to those who may change either level, such as the button of a pop-up of `Forms`.
  */
 export function implementDoubleLevelVisibilityComponents<ImplementationParams = never>(config: {
     capabilities: DoubleLevelVisibilityCapabilities<ImplementationParams>,
     regular: LevelWording,
     admin: LevelWording,
-}): DoubleLevelComponents<never, DoubleLevelVisibilityFormsProps<ImplementationParams>>
-
-/**
- * The form of before, for an owner whose service is not yet in the contract form: each level is
- * given its update action and who may change it, and `Forms` takes the implementation params.
- */
-export function implementDoubleLevelVisibilityComponents<Params = never>(config: {
-    regular: LevelConfig<Params>,
-    admin: LevelConfig<Params>,
-}): DoubleLevelComponents<Params, FormsWithParamsProps<Params>>
-
-export function implementDoubleLevelVisibilityComponents<Params>(
-    config:
-        | { capabilities: DoubleLevelVisibilityCapabilities<Params>, regular: LevelWording, admin: LevelWording }
-        | { regular: LevelConfig<Params>, admin: LevelConfig<Params> },
-):
-    | DoubleLevelComponents<never, DoubleLevelVisibilityFormsProps<Params>>
-    | DoubleLevelComponents<Params, FormsWithParamsProps<Params>> {
+}): DoubleLevelComponents<ImplementationParams> {
     const { regular, admin } = config
     const levels = {
         regular: implementVisibilityComponents(regular),
@@ -202,61 +179,22 @@ export function implementDoubleLevelVisibilityComponents<Params>(
         </p>
     }
 
-    if ('capabilities' in config) {
-        return {
-            ...levels,
-            kinds,
-            Forms: implementDoubleLevelVisibilityForms(config.capabilities, {
-                regular: { ...config.regular, heading: levels.regular.heading },
-                admin: { ...config.admin, heading: levels.admin.heading },
-            }),
-            Description,
-        } as const
-    }
+    const { Forms, Allowed } = implementDoubleLevelVisibilityForms(config.capabilities, {
+        regular: { ...config.regular, heading: levels.regular.heading },
+        admin: { ...config.admin, heading: levels.admin.heading },
+    })
 
-    const updateAuthorizers = { regular: config.regular.updateAuthorizer, admin: config.admin.updateAuthorizer }
-
-    function Forms({ doubleLevelVisibility, visibilityIds, params }: FormsWithParamsProps<Params>) {
-        const canUpdate = {
-            regular: useAuthorizer({ authorizer: updateAuthorizers.regular(doubleLevelVisibility) }).authorized,
-            admin: useAuthorizer({ authorizer: updateAuthorizers.admin(doubleLevelVisibility) }).authorized,
-        }
-        return <>
-            {canUpdate.regular && <div className="flex flex-col gap-2">
-                <h3 className="m-0">{levels.regular.heading}</h3>
-                <levels.regular.Form
-                    visibility={doubleLevelVisibility.regularLevel}
-                    visibilityId={visibilityIds.regular}
-                    params={params}
-                />
-            </div>}
-            {canUpdate.admin && <div className="flex flex-col gap-2">
-                <h3 className="m-0">{levels.admin.heading}</h3>
-                <levels.admin.Form
-                    visibility={doubleLevelVisibility.adminLevel}
-                    visibilityId={visibilityIds.admin}
-                    params={params}
-                />
-            </div>}
-        </>
-    }
-
-    return { ...levels, kinds, Forms, Description } as const
+    return { ...levels, kinds, Forms, Allowed, Description } as const
 }
 
-type FormsWithParamsProps<Params> = {
-    doubleLevelVisibility: DoubleLevelVisibilityMatrix,
-    visibilityIds: { regular: number, admin: number },
-    params: Params,
-}
-
-type DoubleLevelComponents<Params, FormsProps> = {
-    readonly regular: ReturnType<typeof implementVisibilityComponents<Params>>,
-    readonly admin: ReturnType<typeof implementVisibilityComponents<Params>>,
+type DoubleLevelComponents<ImplementationParams> = {
+    readonly regular: ReturnType<typeof implementVisibilityComponents<never>>,
+    readonly admin: ReturnType<typeof implementVisibilityComponents<never>>,
     readonly kinds: typeof DeclaredForm.kinds & {
         readonly adminVisibility: ReturnType<typeof visibilityKind>,
         readonly regularVisibility: ReturnType<typeof visibilityKind>,
     },
-    readonly Forms: (props: FormsProps) => ReactNode,
+    readonly Forms: (props: DoubleLevelVisibilityFormsProps<ImplementationParams>) => ReactNode,
+    readonly Allowed: ReturnType<typeof implementDoubleLevelVisibilityForms<ImplementationParams>>['Allowed'],
     readonly Description: (props: { doubleLevelVisibility: DoubleLevelVisibilityMatrix }) => ReactNode,
 }
