@@ -1,6 +1,5 @@
 import EmailRegistrationForm from '@/pageKits/auth/components/EmailRegistrationForm'
 import { authLinks } from '@/pageKits/auth/links'
-import { Require } from '@/auth/authorizer/Require'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { userOperations } from '@/services/users/operations'
 import { authOperations } from '@/services/auth/operations'
@@ -17,17 +16,16 @@ export function registerEmailPage(config: AuthPagesConfig) {
         allowUnregistered: true,
         operation: async ({ searchParams, session }: PageOperationArgs) => {
             const callbackUrl = QueryParams.callbackUrl.decode(searchParams) ?? links.afterLogin()
-            const authResult = Require.user().auth(session)
-            if (!authResult.authorized) return notFound()
+            if (!session.user) notFound()
 
-            const updatedUser = await userOperations.read({ params: { id: authResult.session.user.id } })
+            const updatedUser = await userOperations.read({ params: { id: session.user.id } })
             if (updatedUser.acceptedTerms) await siteRedirect(callbackUrl)
             if (updatedUser.emailVerified) {
                 await siteRedirect(links.register({ callbackUrl }), { servedOn: 'auth-domain' })
             }
 
             const feideLoginMatch = await authOperations.readFeideLoginMatch({
-                params: { userId: authResult.session.user.id },
+                params: { userId: session.user.id },
             })
             return { updatedUser, feideLoginMatch, callbackUrl }
         },
