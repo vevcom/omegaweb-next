@@ -16,7 +16,6 @@ export const userAuth = {
     readUnarchivedPage: Require.permission('USERS_ADMIN'),
     readArchivedPage: Require.permission('USERS_ADMIN'),
     create: Require.permission('USERS_ADMIN'),
-    registerNewEmail: userIdOrUsersAdmin,
     update: Require.permission('USERS_ADMIN'),
     updateProfile: userFieldOrUsersAdmin,
     updateProfileImage: userFieldOrUsersAdmin,

@@ -93,6 +93,11 @@ export const userPasswordSchema = userDataFieldSchemas.pick({
     confirmPassword: true,
 }).refine(passwordsMatch, passwordsMatchMessage)
 
+// The email a verification mail is sent to, validated by sendVerifyEmail.
+export const userEmailSchema = userDataFieldSchemas.pick({
+    email: true,
+})
+
 export const userSchemas = {
     data: {
         create: userDataFieldSchemas.pick({
@@ -138,16 +143,6 @@ export const userSchemas = {
             acceptedTerms: true,
         }).refine(passwordsMatch, passwordsMatchMessage),
 
-        registerNewEmail: userDataFieldSchemas.pick({
-            email: true,
-            currentPassword: true,
-        }),
-
-        // Not an operation: the email a verification mail is sent to, validated by sendVerifyEmail.
-        verifyEmail: userDataFieldSchemas.pick({
-            email: true,
-        }),
-
         // Only the file: the operation fills in the image's name and alt text itself.
         updateProfileImage: imageDataFieldSchemas.pick({ imageFile: true }),
     },
@@ -174,7 +169,6 @@ export const userSchemas = {
             userId: true,
         }),
         updateTheme: username,
-        registerNewEmail: userParamsFieldSchemas.pick({ id: true, site: true }),
         register: id,
         updateProfileImage: username,
     },
