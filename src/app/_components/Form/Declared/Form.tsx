@@ -1,3 +1,4 @@
+import { anyAllowed } from './EditMode'
 import { defineKind } from './Kinds/kind'
 import { kinds } from './Kinds/kinds'
 import { useRow } from './rowContext'
@@ -22,6 +23,7 @@ import Text from './Text'
  * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.ShowLoading`,
  * `Form.ShowSucceeded` and `Form.SubmitError` place what the shared button shows of a submit.
  * `Form.Text` is text among the fields, with the room below it that a field keeps for its error.
+ * `Form.anyAllowed` joins the `Allowed`s of several submitters into one, shown to those any of them lets in.
  */
 export const Form = {
     Submitter: makeSubmitter,
@@ -38,4 +40,5 @@ export const Form = {
     kinds,
     defineKind,
     useRow,
+    anyAllowed,
 }
