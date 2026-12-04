@@ -62,6 +62,7 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
                     params={{ id: event.id }}
                     authorizerData={access}
                     navigateWith={config}
+                    refreshOnSuccess
                     submitText="Slett arrangementet"
                     submitColor="error"
                     confirmation={{

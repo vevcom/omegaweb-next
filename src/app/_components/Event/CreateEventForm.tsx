@@ -28,6 +28,7 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
         className="min-w-[min(80vw,28rem)]"
         submitText="Opprett utkast"
         navigateWith={config}
+        refreshOnSuccess
         defaultValues={{
             hostedByCommitteeId: defaultHostCommitteeId,
             ...(lockedTag ? { tagIds: [lockedTag.id] } : {}),
