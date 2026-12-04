@@ -454,6 +454,24 @@ describe('wiring the mail server as an owner', () => {
         await rename(sessionWith(['MAILSERVER_ADMIN']))
     })
 
+    test('the address of an alias is read by its owners and by MAILSERVER_USE, by no one else', async () => {
+        const owners = await createGroup('read-owners')
+        const others = await createGroup('read-others')
+        const member = await createUser('read-member')
+        const alias = await aliasOperations.create({
+            data: {
+                localPart: 'test-read', domain: 'omega.ntnu.no', description: '', ownerRequirements: activeIn(owners.id),
+            },
+            bypassAuth: true,
+        })
+        const read = (session: SessionMaybeUser) =>
+            aliasMailAddressOperations.read({ implementationParams: { id: alias.id }, session })
+
+        await expect(read(memberSession(member, [owners.membership]))).resolves.toMatchObject({ address: alias.address })
+        await expect(read(sessionWith(['MAILSERVER_USE']))).resolves.toMatchObject({ address: alias.address })
+        await rejectsSaying(read(memberSession(member, [others.membership])), 'Bare eierne av aliaset ser det')
+    })
+
     test('the aliases a user receives mail on are read by that user alone', async () => {
         const reader = await createUser('received-reader')
         const other = await createUser('received-other')

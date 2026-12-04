@@ -30,7 +30,7 @@ const { page, generateMetadata } = serverPage({
         const userId = profile.user.id
         const [aliases, vevenMailAddress] = await Promise.all([
             withFallback(aliasOperations.readReceived({ params: { userId } }), null, ['UNAUTHORIZED']),
-            vevenMailAddressOperations.read({ params: { userId } }),
+            vevenMailAddressOperations.read({ implementationParams: { userId } }),
         ])
         return {
             userId,
