@@ -153,6 +153,16 @@ test('opening the wishes and publishing leave the version of the setup form alon
     expect(await updatedAt()).toEqual(before)
 })
 
+test('opening the wishes and publishing are only for those administrating the event', async () => {
+    const { params, sessionOf } = await setUp('seat-open-admin')
+
+    await expect(eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, session: sessionOf(0) }))
+        .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    await expect(eventSeatingOperations.setPublished({ params, data: { published: true }, session: sessionOf(0) }))
+        .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    expect(await prisma.eventSeating.findUnique({ where: { eventId: params.id } })).toBeNull()
+})
+
 describe('the plan', () => {
     test('is hidden from guests until it is published', async () => {
         const { params, first, second, third, guestOf } = await setUp('seat-plan')
@@ -161,12 +171,14 @@ describe('the plan', () => {
             params,
             data: {
                 version: 0,
-                seats: [2, 2],
-                placements: [
-                    { registrationId: first.id, table: 1, seat: 0, locked: true },
-                    { registrationId: second.id, table: 1, seat: 1, locked: false },
-                    { registrationId: third.id, table: 0, seat: 1, locked: false },
-                ],
+                plan: {
+                    seats: [2, 2],
+                    placements: [
+                        { registrationId: first.id, table: 1, seat: 0, locked: true },
+                        { registrationId: second.id, table: 1, seat: 1, locked: false },
+                        { registrationId: third.id, table: 0, seat: 1, locked: false },
+                    ],
+                },
             },
             bypassAuth: true,
         })
@@ -193,8 +205,10 @@ describe('the plan', () => {
         const save = async (table: number, version?: number) => eventSeatingOperations.savePlan({
             params,
             data: {
-                seats: [1, 1],
-                placements: [{ registrationId: first.id, table, seat: 0, locked: false }],
+                plan: {
+                    seats: [1, 1],
+                    placements: [{ registrationId: first.id, table, seat: 0, locked: false }],
+                },
                 version: version ?? (await eventSeatingOperations.readBoard({ params, bypassAuth: true })).version,
             },
             bypassAuth: true,
@@ -209,10 +223,14 @@ describe('the plan', () => {
     test('refuses a save from a board someone else has since saved', async () => {
         const { params, first } = await setUp('seat-version')
         const placements = [{ registrationId: first.id, table: 0, seat: 0, locked: false }]
-        await eventSeatingOperations.savePlan({ params, data: { seats: [1], placements, version: 0 }, bypassAuth: true })
+        await eventSeatingOperations.savePlan({
+            params,
+            data: { plan: { seats: [1], placements }, version: 0 },
+            bypassAuth: true,
+        })
         await expectRefused(eventSeatingOperations.savePlan({
             params,
-            data: { seats: [1], placements: [], version: 0 },
+            data: { plan: { seats: [1], placements: [] }, version: 0 },
             bypassAuth: true,
         }))
         expect((await eventSeatingOperations.readBoard({ params, bypassAuth: true })).plan.tables).toEqual([[first.id]])
@@ -230,11 +248,13 @@ describe('the plan', () => {
             params,
             data: {
                 version: 0,
-                seats: [2],
-                placements: [
-                    { registrationId: first.id, table: 0, seat: 0, locked: true },
-                    { registrationId: second.id, table: 0, seat: 1, locked: false },
-                ],
+                plan: {
+                    seats: [2],
+                    placements: [
+                        { registrationId: first.id, table: 0, seat: 0, locked: true },
+                        { registrationId: second.id, table: 0, seat: 1, locked: false },
+                    ],
+                },
             },
             bypassAuth: true,
         })
@@ -254,11 +274,13 @@ describe('the plan', () => {
             params,
             data: {
                 version: 0,
-                seats: [2],
-                placements: [
-                    { registrationId: first.id, table: 0, seat: 0, locked: false },
-                    { registrationId: second.id, table: 0, seat: 1, locked: false },
-                ],
+                plan: {
+                    seats: [2],
+                    placements: [
+                        { registrationId: first.id, table: 0, seat: 0, locked: false },
+                        { registrationId: second.id, table: 0, seat: 1, locked: false },
+                    ],
+                },
             },
             bypassAuth: true,
         })
@@ -274,18 +296,23 @@ describe('the plan', () => {
         await expectRefused(eventSeatingOperations.savePlan({
             params,
             data: {
-                seats: [1],
-                placements: [
-                    { registrationId: first.id, table: 0, seat: 0, locked: false },
-                    { registrationId: second.id, table: 0, seat: 0, locked: false },
-                ],
+                plan: {
+                    seats: [1],
+                    placements: [
+                        { registrationId: first.id, table: 0, seat: 0, locked: false },
+                        { registrationId: second.id, table: 0, seat: 0, locked: false },
+                    ],
+                },
                 version: 0,
             },
             bypassAuth: true,
         }))
         await expectRefused(eventSeatingOperations.savePlan({
             params,
-            data: { seats: [1], placements: [{ registrationId: first.id, table: 0, seat: 1, locked: false }], version: 0 },
+            data: {
+                plan: { seats: [1], placements: [{ registrationId: first.id, table: 0, seat: 1, locked: false }] },
+                version: 0,
+            },
             bypassAuth: true,
         }))
     })
@@ -295,7 +322,7 @@ describe('the plan', () => {
         await expectRefused(eventSeatingOperations.readBoard({ params, session: sessionOf(0) }))
         await expectRefused(eventSeatingOperations.savePlan({
             params,
-            data: { seats: [1], placements: [], version: 0 },
+            data: { plan: { seats: [1], placements: [] }, version: 0 },
             session: sessionOf(0),
         }))
     })

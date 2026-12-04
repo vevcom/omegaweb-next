@@ -1,11 +1,13 @@
 import {
     createSeatingPlan,
     displaySeats,
+    locksAfterDraft,
     moveGuest,
     nearnessOf,
     parseSeats,
     placesOf,
     reconcilePlan,
+    resizeKeepingLocks,
     resizePlan,
     seatingSummary,
     sidesOf,
@@ -153,6 +155,16 @@ describe('tables', () => {
         const plan = { tables: [[1, 2, 3, 4], [5]], unseated: [6] }
         expect(resizePlan(plan, [6])).toEqual({ tables: [[1, 2, null, 3, 4, null]], unseated: [6, 5] })
         expect(resizePlan(plan, [2])).toEqual({ tables: [[1, 3]], unseated: [6, 2, 4, 5] })
+    })
+
+    test('keep the lock of a guest they leave without a seat, for the draft that seats them again', () => {
+        const resized = resizeKeepingLocks({ tables: [[1, 2], [3, null]], unseated: [4] }, [2], [1, 3], [])
+        expect(resized).toEqual({ plan: { tables: [[1, 2]], unseated: [4, 3] }, lockedWithoutSeat: [3] })
+
+        const drafted = createSeatingPlan({ guests: manyGuests(4), wishes: {}, seats: [4] })
+        expect(locksAfterDraft(drafted, [1], resized.lockedWithoutSeat)).toEqual({ locked: [1, 3], lockedWithoutSeat: [] })
+        expect(locksAfterDraft({ tables: [[1, 2, 4]], unseated: [3] }, [1], [3]))
+            .toEqual({ locked: [1, 3], lockedWithoutSeat: [3] })
     })
 
     test('follows who is registered', () => {
