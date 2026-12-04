@@ -1,4 +1,4 @@
-.coverImage *:not(.overlay, .overlay *) {
+.coverImage *:not(.overlay, .overlay *, svg, svg *) {
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;

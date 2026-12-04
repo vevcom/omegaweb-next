@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { prisma } from '@/prisma-pn-client-instance'
 import { ruleOfRequest } from '@/auth/authorizer/capabilities'
 import { AuthResult } from '@/auth/authorizer/AuthResult'
+import { isAppPath } from '@/lib/sites/href'
 import type { AnyCapabilityRequest, CapabilityRequestOf } from '@/auth/authorizer/capabilities'
 import type { Authorizer, UserRequiredOutOpt } from '@/auth/authorizer/Authorizer'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -33,11 +34,14 @@ export type NavItem = {
      * The capabilities of the page the item points at, each as a `can…` key of `serverPage` takes
      * it, `{ capability, authorizerData }`, and the compiler holds each to its own capability's rule.
      * Passing **any** of their rules, or of `authorizers`, is enough to be shown it, so a link is
-     * never offered to a page that would turn the viewer away. Filtering rules are welcome: only
-     * whether they pass is looked at, not the filter they hand back. Data a rule needs is read
-     * through the context, as the page's operation would.
+     * never offered to a page that would turn the viewer away. A page that needs several is given
+     * them as one member, `{ allOf: [...] }`, which passes when all of them do. Filtering rules are
+     * welcome: only whether they pass is looked at, not the filter they hand back. Data a rule needs
+     * is read through the context, as the page's operation would. An item with no rule at all is
+     * nobody's, unless it leads outside the app, which nothing here decides: it is shown to everyone
+     * of its audience.
      */
-    needsCapabilities?: (context: NavAuthorizerContext) => Awaitable<readonly AnyCapabilityRequest[]>,
+    needsCapabilities?: (context: NavAuthorizerContext) => Awaitable<readonly NavRequest[]>,
     /**
      * @deprecated The rules of the page of a service not in the contract form, read as
      * `needsCapabilities` is; it goes when the services are moved.
@@ -49,6 +53,11 @@ export type NavItem = {
      */
     audience?: 'loggedIn' | 'loggedOut',
 }
+
+/** One capability request, or several that must all pass. */
+export type NavRequest =
+    | AnyCapabilityRequest
+    | { allOf: readonly [AnyCapabilityRequest, ...AnyCapabilityRequest[]], capability?: never }
 
 /** What of an item the nav components render, so the authorizers stay on the server. */
 export type NavLink<Item extends NavItem = NavItem> = {
@@ -76,7 +85,11 @@ export type CheckedNavItems<Items, Item extends Partial<NavItem> = NavItem> = {
         : Item
 }
 
-type CheckedNavRequest<Request> = AnyCapabilityRequest extends Request ? AnyCapabilityRequest : CapabilityRequestOf<Request>
+type CheckedNavRequest<Request> = AnyCapabilityRequest extends Request
+    ? NavRequest
+    : Request extends { allOf: readonly (infer Inner)[] }
+        ? { allOf: readonly [CapabilityRequestOf<Inner>, ...CapabilityRequestOf<Inner>[]], capability?: never }
+        : CapabilityRequestOf<Request>
 
 /**
  * A nav from its items, in the order they are shown. It remembers each item's href type by its key,
@@ -101,7 +114,7 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
     async function needsCapabilities(
         session: SessionMaybeUser,
         { except }: { except?: Key } = {},
-    ): Promise<AnyCapabilityRequest[]> {
+    ): Promise<NavRequest[]> {
         const ofItems = await Promise.all(items
             .filter(item => item.key !== except)
             .map(async item => item.needsCapabilities?.({ prisma, session }) ?? []))
@@ -113,11 +126,12 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
             item.authorizers?.({ prisma, session }) ?? [],
             item.needsCapabilities?.({ prisma, session }) ?? [],
         ])
-        return [...itemAuthorizers, ...requests.map(ruleOfRequest)]
+        return [...itemAuthorizers, ...requests.map(ruleOfNavRequest)]
     }
 
     async function opens(item: Item, session: SessionMaybeUser): Promise<boolean> {
         const rules = await rulesOf(item, session)
+        if (rules.length === 0) return !isAppPath(item.href)
         return rules.some(rule => rule.auth(session).authorized)
     }
 
@@ -170,6 +184,17 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
         async authorizeAny(session: SessionMaybeUser): Promise<void> {
             const ofItems = await Promise.all(items.map(item => rulesOf(item, session)))
             requireAny(ofItems.flat(), session)
+        },
+    }
+}
+
+function ruleOfNavRequest(request: NavRequest): NavAuthorizer {
+    if (!('allOf' in request)) return ruleOfRequest(request)
+    const rules = request.allOf.map(ruleOfRequest)
+    return {
+        auth: session => {
+            const results = rules.map(rule => rule.auth(session))
+            return results.find(result => !result.authorized) ?? results[0]
         },
     }
 }
