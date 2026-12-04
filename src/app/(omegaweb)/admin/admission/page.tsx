@@ -1,7 +1,7 @@
 import MembershipStatusUserSearch from './MembershipStatusUserSearch'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
-import { userAuth } from '@/services/users/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -13,7 +13,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ session }: PageOperationArgs) => authorizeAdminPage('admission', session),
     capabilities: () => ({
-        searchUsers: userAuth.readPage,
+        searchUsers: { capability: userCapabilities.readPage },
     }),
     metadata: () => ({ title: 'Opptak' }),
     render: ({ allowed }) => (

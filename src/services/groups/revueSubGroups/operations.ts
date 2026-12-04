@@ -74,7 +74,7 @@ export const revueSubGroupOperations = {
             if (!await isGroupOfType(prisma, params.groupId, GroupType.REVUE_SUB_GROUP)) {
                 throw new ServiceError('NOT FOUND', 'Fant ikke revyundergruppen')
             }
-            return userOperations.readPageOf.internalCall({
+            return userOperations.internal.readPageOf.internalCall({
                 prisma,
                 params: { paging: params.paging },
                 operationImplementationFields: { where: {} },

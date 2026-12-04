@@ -81,7 +81,7 @@ export const chatSpaceOperations = {
      * user list itself only shows to a user admin.
      */
     readAddableUsers: defineSubOperation(chatSpaceContract.readAddableUsers, {
-        operation: ({ prisma, params }) => userOperations.readPageOf.internalCall({
+        operation: ({ prisma, params }) => userOperations.internal.readPageOf.internalCall({
             prisma,
             params: { paging: params.paging },
             operationImplementationFields: { where: hasChatAccount },

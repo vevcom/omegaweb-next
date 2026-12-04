@@ -5,9 +5,6 @@ export const userIdOrUsersAdmin = Require.permission('USERS_ADMIN').or().userId(
 
 export const userAuth = {
     readUserWithBalance: Require.permission('LEDGER_ADMIN').or().userField(),
-    readPage: Require.permission('USERS_USE'),
-    readUnarchivedPage: Require.permission('USERS_ADMIN'),
-    readArchivedPage: Require.permission('USERS_ADMIN'),
     // The address a user has on our mail domains is given to them, and changed by a user admin alone.
     readVevenMailAddress: userIdOrUsersAdmin,
     updateVevenMailAddress: Require.permission('USERS_ADMIN'),

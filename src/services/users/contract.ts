@@ -4,6 +4,7 @@ import {
     userParamsFieldSchemas,
     userPasswordSchema,
     userReadBasicParamsSchema,
+    userReadPageParamsSchema,
     userReadParamsSchema,
     userRegisterDataSchema,
     userSchemas,
@@ -48,6 +49,18 @@ export const userContract = defineContract('users', {
     readProfile: {
         params: username,
         authorizer: userFieldOrUsersUse,
+    },
+    readPage: {
+        params: userReadPageParamsSchema,
+        authorizer: Require.permission('USERS_USE'),
+    },
+    readUnarchivedPage: {
+        params: userReadPageParamsSchema,
+        authorizer: Require.permission('USERS_ADMIN'),
+    },
+    readArchivedPage: {
+        params: userReadPageParamsSchema,
+        authorizer: Require.permission('USERS_ADMIN'),
     },
     update: {
         params: z.union([id, username]),

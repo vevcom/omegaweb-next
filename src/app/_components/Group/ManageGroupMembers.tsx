@@ -27,7 +27,7 @@ import type { AuthorizerDataInput, ImplementedCapabilities } from '@/hooks/useCa
 import type { groupMemberManagementContract } from '@/services/groups/contract'
 import type { Rule } from '@/services/serviceContract'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
-import type { UserPageReader } from '@/services/users/types'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 /**

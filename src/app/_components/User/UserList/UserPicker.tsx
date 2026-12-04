@@ -3,7 +3,8 @@ import UserList from './UserList'
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import type { UserBasic, UserPageReader, UserPagingReturn } from '@/services/users/types'
+import type { UserBasic, UserPagingReturn } from '@/services/users/types'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
 
 export type UserName = Pick<UserBasic, 'id' | 'firstname' | 'lastname'>
 

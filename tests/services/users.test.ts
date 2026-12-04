@@ -5,6 +5,8 @@ import { userOperations } from '@/services/users/operations'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
 import { describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
+import type { Permission } from '@/prisma-generated-pn-types'
+import type { Page } from '@/lib/paging/types'
 
 const PASSWORD = 'et-godt-passord-123'
 
@@ -365,6 +367,47 @@ describe('the profile picture', () => {
         await expect(userOperations.imageCollection.readPageOfImagesInCollection({
             params: { paging: { page: { pageSize: 10, page: 0, cursor: null } } },
             session: admin,
+        })).resolves.toBeInstanceOf(Array)
+    })
+})
+
+describe('the user list\'s pages', () => {
+    const startOfList: Page<number, { id: number }> = { pageSize: 10, page: 0, cursor: null }
+    const firstPage = { paging: { page: startOfList, details: { partOfName: '', groups: [] } } }
+
+    async function sessionWith(username: string, permissions: Permission[]) {
+        const user = await createInvitedUser(username)
+        return Session.fromJsObject({ user, permissions, memberships: [] })
+    }
+
+    test('the active students are read with USERS_USE', async () => {
+        await expect(userOperations.readPage({ params: firstPage, session: Session.empty() }))
+            .rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        await expect(userOperations.readPage({ params: firstPage, session: await sessionWith('pagesmember', []) }))
+            .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(userOperations.readPage({ params: firstPage, session: await sessionWith('pagesuser', ['USERS_USE']) }))
+            .resolves.toBeInstanceOf(Array)
+    })
+
+    test('everyone not archived is read by a users admin alone', async () => {
+        await expect(userOperations.readUnarchivedPage({
+            params: firstPage,
+            session: await sessionWith('unarchiveduser', ['USERS_USE']),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(userOperations.readUnarchivedPage({
+            params: firstPage,
+            session: await usersAdminSession('unarchivedadmin'),
+        })).resolves.toBeInstanceOf(Array)
+    })
+
+    test('the archived are read by a users admin alone', async () => {
+        await expect(userOperations.readArchivedPage({
+            params: firstPage,
+            session: await sessionWith('archiveduser', ['USERS_USE']),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(userOperations.readArchivedPage({
+            params: firstPage,
+            session: await usersAdminSession('archivedadmin'),
         })).resolves.toBeInstanceOf(Array)
     })
 })
