@@ -1,6 +1,7 @@
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
-import { defineOperation, isPrismaClient } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation, isPrismaClient } from '@/services/serviceOperation'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { withPrismaLog } from 'tests/utils'
@@ -197,6 +198,24 @@ describe('service operation', () => {
             await globalPrisma.$transaction(async tx => {
                 await expect(opensTransaction({ prisma: tx as unknown as PrismaClient })).rejects.toThrow(Smorekopp)
             })
+        })
+    })
+
+    describe('a sub-operation made from an entry', () => {
+        const ownedContract = defineSubContract('ownedByName', { read: {} })
+        const ownerContract = defineContract('ownerByName', {
+            readOwned: ownedContract.read.implement({
+                implementationParams: z.object({ name: z.string().trim() }),
+                authorizer: Require.nothing(),
+            }),
+        })
+        const readOwned = defineSubOperation(ownedContract.read, {
+            implementationParams: ownerContract.readOwned.implementationParams,
+            operation: ({ implementationParams }) => implementationParams.name,
+        }).implement(ownerContract.readOwned, { ownershipCheck: () => true })
+
+        test('is handed the owner\'s implementation params, parsed, when it reads them', async () => {
+            await expect(readOwned({ implementationParams: { name: '  Kongen ' } })).resolves.toBe('Kongen')
         })
     })
 })
