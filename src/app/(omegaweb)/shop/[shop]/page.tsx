@@ -47,10 +47,6 @@ const { page, generateMetadata } = serverPage({
             purchase: session.user
                 ? purchaseAuth.create.data({ userId: session.user.id, visibility: data.shop.visibility })
                 : Require.user(),
-            connectToLedgerAccount: {
-                capability: shopCapabilities.connectToLedgerAccount,
-                authorizerData: { ...authorizerData, accounts: data.ledgerAccounts.map(account => account.ownership) },
-            },
             updateProduct: { capability: shopCapabilities.updateProduct, authorizerData },
         }
     },
@@ -70,14 +66,7 @@ const { page, generateMetadata } = serverPage({
                     <UpdateShopAllowed authorizerData={{ visibility: shop.visibility }}>
                         <SettingsHeaderItemPopUp scale={30} popUpKey="shopSettings">
                             <UpdateShopForm shop={shop} />
-                            {allowed.connectToLedgerAccount.authorized && <>
-                                <p>
-                                    Konto: {shop.ledgerAccount
-                                        ? (shop.ledgerAccount.name ?? `Konto ${shop.ledgerAccount.id}`)
-                                        : 'ingen. Kjøp fungerer ikke før butikken er knyttet til en konto.'}
-                                </p>
-                                <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
-                            </>}
+                            <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
                             <ShopVisibilityAdmin shop={shop} />
                         </SettingsHeaderItemPopUp>
                     </UpdateShopAllowed>

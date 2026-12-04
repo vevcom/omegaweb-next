@@ -23,7 +23,11 @@ export const {
     capability: shopCapabilities.update,
 })
 
-export const { Submitter: ConnectShopToLedgerSubmitter, Field: ConnectShopToLedgerField } = Form.Submitter({
+export const {
+    Submitter: ConnectShopToLedgerSubmitter,
+    Field: ConnectShopToLedgerField,
+    Allowed: ConnectShopToLedgerAllowed,
+} = Form.Submitter({
     capability: shopCapabilities.connectToLedgerAccount,
 })
 
