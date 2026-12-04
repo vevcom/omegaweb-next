@@ -221,6 +221,37 @@ filteredRead.implement(filteredOwner.readUnfiltered, { ownershipCheck: () => tru
 // @ts-expect-error The rule hands a filter of another shape than the body reads.
 filteredRead.implement(filteredOwner.readOtherwiseFiltered, { ownershipCheck: () => true })
 
+// A body that finds its row through the owner reads the owner's implementation params, which it declares.
+
+const ownedContract = defineSubContract('owned', { read: {} })
+const ownerName = z.object({ name: z.string() })
+const ownedOwner = defineContract('ownedOwner', {
+    read: ownedContract.read.implement({ implementationParams: ownerId, authorizer: permitted }),
+    readByName: ownedContract.read.implement({ implementationParams: ownerName, authorizer: permitted }),
+    readOfNoParams: ownedContract.read.implement({ authorizer: permitted }),
+})
+const ownedRead = defineSubOperation(ownedContract.read, {
+    implementationParams: ownerId,
+    operation: ({ implementationParams }) => implementationParams.ownerId,
+})
+const readOwned = ownedRead.implement(ownedOwner.read, noCheck)
+expectTrue<Equal<Awaited<ReturnType<typeof readOwned>>, number>>()
+void readOwned({ implementationParams: { ownerId: 1 } })
+
+// @ts-expect-error The owner's implementation params are of another schema than the body reads.
+ownedRead.implement(ownedOwner.readByName, noCheck)
+// @ts-expect-error The owner has no implementation params to hand the body.
+ownedRead.implement(ownedOwner.readOfNoParams, noCheck)
+// @ts-expect-error The config form hands the body no owner's implementation params.
+ownedRead.implement({ implementationParamsSchema: ownerId, authorizer: () => permitted, ownershipCheck: () => true })
+// @ts-expect-error Nor does an internal call.
+void ownedRead.internalCall({})
+
+defineSubOperation(ownedContract.read, {
+    // @ts-expect-error A body that declares none is handed no implementation params.
+    operation: ({ implementationParams }) => Boolean(implementationParams),
+})
+
 // The actions and the capabilities. With implementation params they come first.
 
 const ownerActions = {
