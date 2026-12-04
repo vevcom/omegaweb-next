@@ -243,12 +243,7 @@ const doubleLevelVisibilityOperations = {
     }),
     updateAdminLevel: defineSubOperation(doubleLevelVisibilityContract.updateAdminLevel, {
         transaction: 'RUNS_IN',
-        operation: ({ prisma, params, data }) => {
-            if (data.requirements.length === 0) {
-                throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
-            }
-            return visibilityOperations.update.internalCall({ prisma, params, data })
-        },
+        operation: ({ prisma, params, data }) => visibilityOperations.update.internalCall({ prisma, params, data }),
     }),
 }
 
