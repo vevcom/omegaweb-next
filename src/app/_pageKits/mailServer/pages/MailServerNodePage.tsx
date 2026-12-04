@@ -71,7 +71,7 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
             mailOperations.readMailOptions({}),
             readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
             readOwners(filter, id),
-            filter === 'alias' ? aliasMailAddressOperations.read({ params: { id } }) : null,
+            filter === 'alias' ? aliasMailAddressOperations.read({ implementationParams: { id } }) : null,
         ])
 
         const groups = flattenExpandedGroups(allGroupTypes)
