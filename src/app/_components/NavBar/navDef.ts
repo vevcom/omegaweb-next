@@ -24,7 +24,6 @@ import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { adminNavItemHref } from '@/components/NavBar/adminNavItemHref'
-import { Require } from '@/auth/authorizer/Require'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
 import { externalHref } from '@/lib/sites/href'
@@ -190,8 +189,6 @@ export const navDef = defineNavDef([
         name: 'Phinans',
         href: externalHref('https://phinans.com/'),
         icon: faChartLine,
-        // An external site, so nothing here decides who may open it.
-        authorizers: () => [Require.nothing()],
     },
     {
         key: 'admin',

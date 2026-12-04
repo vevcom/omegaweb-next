@@ -1,7 +1,5 @@
-import { committeeAuth } from '@/services/groups/committees/auth'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
-import { Require } from '@/auth/authorizer/Require'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -22,7 +20,10 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             name: 'Innstillinger',
             href: appHref(`/committees/${shortName}/admin`),
             icon: faCog,
-            authorizers: () => [Require.allOf(committeeAuth.readExpanded, committeeAuth.readMembers.data({ groupId }))],
+            needsCapabilities: () => [{ allOf: [
+                { capability: committeeCapabilities.groupType.readExpanded },
+                { capability: committeeCapabilities.groupType.readMembers, authorizerData: { groupId } },
+            ] }],
         },
         {
             key: 'application-periods',

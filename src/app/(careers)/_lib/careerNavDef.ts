@@ -7,7 +7,7 @@ import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { companyAuth } from '@/services/careers/companies/auth'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { Require } from '@/auth/authorizer/Require'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import {
     faBriefcase,
@@ -57,7 +57,10 @@ export const careerAccountNavDef = defineNavDef([
         name: 'Min side',
         href: careerLinks.profile(),
         icon: faUser,
-        authorizers: () => [Require.user()],
+        needsCapabilities: ({ session }) => [{
+            capability: userCapabilities.read,
+            authorizerData: session.user ? { userField: { id: session.user.id } } : null,
+        }],
     },
     {
         key: 'admin',

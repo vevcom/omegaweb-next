@@ -161,6 +161,62 @@ export const navRefusedRule = defineNavDef([
     },
 ])
 
+export const navTakenAllOf = defineNavDef([
+    {
+        ...item,
+        key: 'both',
+        needsCapabilities: () => [
+            { capability: capabilities.readAll },
+            { allOf: [
+                { capability: capabilities.readAll },
+                { capability: capabilities.update, authorizerData: { userId: 1 } },
+            ] },
+        ],
+    },
+])
+
+export const navRefusedDataOfAnotherInAllOf = defineNavDef([
+    {
+        ...item,
+        key: 'both',
+        // @ts-expect-error Data of another shape than the rule needs, inside an "all of".
+        needsCapabilities: () => [{ allOf: [
+            { capability: capabilities.readAll },
+            { capability: capabilities.update, authorizerData: { groupId: 1 } },
+        ] }],
+    },
+])
+
+export const navRefusedWithoutDataInAllOf = defineNavDef([
+    {
+        ...item,
+        key: 'both',
+        // @ts-expect-error A capability whose rule needs data, given without it, inside an "all of".
+        needsCapabilities: () => [{ allOf: [
+            { capability: capabilities.readAll },
+            { capability: capabilities.update },
+        ] }],
+    },
+])
+
+export const navRefusedEmptyAllOf = defineNavDef([
+    {
+        ...item,
+        key: 'none',
+        // @ts-expect-error An "all of" of nothing, which every session would pass.
+        needsCapabilities: () => [{ allOf: [] }],
+    },
+])
+
+export const navRefusedCapabilityBesideAllOf = defineNavDef([
+    {
+        ...item,
+        key: 'both',
+        // @ts-expect-error A capability beside an "all of" in one member, which would be dropped.
+        needsCapabilities: () => [{ capability: capabilities.readAll, allOf: [{ capability: capabilities.readAll }] }],
+    },
+])
+
 export const groupedNavRefusedWithoutData = defineGroupedNavDef([
     {
         header: { icon: faStar, title: 'Gruppe' },
