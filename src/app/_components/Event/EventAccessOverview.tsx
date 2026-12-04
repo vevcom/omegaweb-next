@@ -5,7 +5,7 @@ import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Session } from '@/auth/session/Session'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import useFlatGroups from '@/hooks/useFlatGroups'
-import { creatorHoldsDraft, eventAuth, visibilitiesShowingEvent } from '@/services/events/auth'
+import { creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { canRegisterSelf } from '@/services/events/registration/auth'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
@@ -83,7 +83,7 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {
     const declared = {
-        see: eventAuth.read.data(access),
+        see: { capability: eventCapabilities.read, authorizerData: access },
         register: canRegisterSelf.data(access),
         administer: { capability: eventCapabilities.saveSetup, authorizerData: access },
     }
@@ -92,7 +92,7 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
         {
             who: 'Deg',
             allowed: {
-                see: useAuthorizer({ authorizer: declared.see }),
+                see: useAuthorizer(declared.see),
                 register: useAuthorizer({ authorizer: declared.register }),
                 administer: useAuthorizer(declared.administer),
             },

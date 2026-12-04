@@ -123,7 +123,7 @@ async function createEvent(
         variants.push({ ...variant, quotas })
     }
     // An event without registration may not have a waiting list, so it is switched on once the quotas are there.
-    await eventOperations.update({ params: { id: event.id }, data: { waitingList }, bypassAuth: true })
+    await eventOperations.saveSetup({ params: { id: event.id }, data: { waitingList }, bypassAuth: true })
     await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
     return { eventId: event.id, variants }
 }
@@ -617,7 +617,7 @@ describe('who sees an event with quotas', () => {
         await expect(createEvent([], { canBeViewedBy: 'CAN_REGISTER' })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         const { eventId: openEvent } = await createEvent([])
-        await expect(eventOperations.update({
+        await expect(eventOperations.saveSetup({
             params: { id: openEvent }, data: { canBeViewedBy: 'CAN_REGISTER' }, bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
@@ -630,7 +630,7 @@ describe('who sees an event with quotas', () => {
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         await expect(removeVariant(variantId))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
-        await eventOperations.update({ params: { id: eventId }, data: { canBeViewedBy: 'ALL' }, bypassAuth: true })
+        await eventOperations.saveSetup({ params: { id: eventId }, data: { canBeViewedBy: 'ALL' }, bypassAuth: true })
         await removeVariant(variantId)
         expect(await prisma.eventQuota.findUnique({ where: { id: quota.id } })).toBeNull()
     })
@@ -668,7 +668,7 @@ describe('notifications are written with the change they report', () => {
         const { eventId } = await createEvent([{ quotas: [{ name: 'Alle', places: 1 }] }])
         notifySpy.mockRejectedValueOnce(failure)
 
-        await expect(eventOperations.update({
+        await expect(eventOperations.saveSetup({
             params: { id: eventId },
             data: { name: 'Nytt navn', location: 'Et annet sted', notifyAboutChange: true },
             bypassAuth: true,

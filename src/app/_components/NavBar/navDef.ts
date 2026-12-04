@@ -8,7 +8,7 @@ import { revueLinks } from '@/app/(revue)/links'
 import { careerLinks } from '@/app/(careers)/links'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
-import { eventAuth } from '@/services/events/auth'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
@@ -64,7 +64,7 @@ export const navDef = defineNavDef([
         name: 'Hvad der hender',
         href: omegaEventLinks.list(),
         icon: faCalendar,
-        authorizers: () => [eventAuth.readManyCurrent],
+        needsCapabilities: () => [{ capability: eventCapabilities.readManyCurrent }],
     },
     {
         key: 'shops',

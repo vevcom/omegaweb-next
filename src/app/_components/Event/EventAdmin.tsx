@@ -20,7 +20,7 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     event: EventDetailed,
     eventHref: AppHref,
     allowed: AllowedCapabilitiesJsObject<
-        'update' | 'setPublished' | 'destroy' | 'registerAsAdmin' | 'registerGuest'
+        'saveSetup' | 'setPublished' | 'destroy' | 'registerAsAdmin' | 'registerGuest'
         | 'createNotification'
     >,
     /** Null when the event takes no registration, or they could not be read. */
@@ -33,7 +33,7 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
  * one form over several tabs. Registering others, publishing and deleting are done on the spot, next to the statistics.
  */
 export default function EventAdmin({ event, eventHref, allowed, statistics, seatingBoard, ...setup }: PropTypes) {
-    const canUpdate = allowed.update.authorized
+    const canSaveSetup = allowed.saveSetup.authorized
     const canRegisterOthers = allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
     const showRegisterOthers = event.takesRegistration && canRegisterOthers
     const showPublishing = allowed.setPublished.authorized || allowed.destroy.authorized
@@ -50,7 +50,7 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
         <Tabs
             label="Administrer arrangementet"
             tabs={[
-                ...(canUpdate ? eventSetupTabs : []),
+                ...(canSaveSetup ? eventSetupTabs : []),
                 ...(showRegisterOthers ? [{ key: 'others', label: 'Meld på andre' }] : []),
                 ...(statistics ? [{ key: 'statistics', label: 'Statistikk' }] : []),
                 ...(seatingBoard ? [{ key: 'seating', label: 'Bordplassering' }] : []),
@@ -58,7 +58,7 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
                 ...(showPublishing ? [{ key: 'publishing', label: 'Publisering', dot: publishingDot() }] : []),
             ]}
         >
-            {canUpdate && <TabPanel tab={eventSetupTabs.map(tab => tab.key)}>
+            {canSaveSetup && <TabPanel tab={eventSetupTabs.map(tab => tab.key)}>
                 <EventSetupForm event={event} {...setup} />
             </TabPanel>}
 
@@ -90,7 +90,6 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
                     event={event}
                     access={setup.access}
                     config={setup.config}
-                    allowed={{ destroy: allowed.destroy }}
                 />
             </TabPanel>}
         </Tabs>

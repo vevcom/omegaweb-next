@@ -1,5 +1,14 @@
 import { canSeeEvent, eventAdminLevel, visibleEvents } from './auth'
-import { eventParamsFieldSchemas, eventSetupDataFieldSchemas, eventSetupFields } from './schemas'
+import {
+    bindingRegistrationMessage,
+    bindingRegistrationRefiner,
+    eventCreateFields,
+    eventDataFieldSchemas,
+    eventParamsFieldSchemas,
+    eventSetupFields,
+    waitingListMessage,
+    waitingListRefiner,
+} from './schemas'
 import { eventSetupChecks } from './setupChecks'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Require } from '@/auth/authorizer/Require'
@@ -12,24 +21,59 @@ import { categorySearchContract } from '@/services/search/contract'
 import { defineContract } from '@/services/serviceContract'
 
 /**
- * The operations of events in the contract form. The others are still written in the form beside
- * it, in `operations.ts` with their rules in `auth.ts`.
+ * The operations of events. `connectToLedgerAccount` is still written in the form beside it, in
+ * `operations.ts` with its rule in `auth.ts`, until the ledger is moved.
  */
 export const eventContract = defineContract('events', {
+    // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
+    // sets the event's admin visibility, which then governs every operation below. The creator
+    // written down, as `callerId`, is the session's user, or none for a session without one.
+    create: {
+        params: eventParamsFieldSchemas.pick({ createdById: true }),
+        data: eventDataFieldSchemas.pick(eventCreateFields)
+            .partial({
+                location: true,
+                eventStart: true,
+                eventEnd: true,
+                canBeViewedBy: true,
+                tagIds: true,
+                waitingList: true,
+                takesRegistration: true,
+                visibilityAdminRequirements: true,
+            })
+            .refine(waitingListRefiner, waitingListMessage)
+            .refine(bindingRegistrationRefiner, bindingRegistrationMessage),
+        authorizer: Require.allOf(
+            Require.permission('EVENT_ADMIN').or().permission('EVENT_CREATE'),
+            Require.callerIdOrNone(),
+        ),
+    },
+    read: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: canSeeEvent,
+    },
+    readStatistics: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: eventAdminLevel,
+    },
+    readManyCurrent: {
+        params: eventParamsFieldSchemas.pick({ tags: true, name: true }),
+        authorizer: visibleEvents,
+    },
     saveSetup: {
         params: eventParamsFieldSchemas.pick({ id: true }),
-        data: eventSetupDataFieldSchemas.pick(eventSetupFields).partial(),
+        data: eventDataFieldSchemas.pick(eventSetupFields).partial(),
         authorizer: eventAdminLevel,
     },
     setPublished: {
         params: eventParamsFieldSchemas.pick({ id: true }),
-        data: eventSetupDataFieldSchemas.pick({ published: true }),
+        data: eventDataFieldSchemas.pick({ published: true }),
         authorizer: eventAdminLevel,
         softCheck: eventSetupChecks,
     },
     updateName: {
         params: eventParamsFieldSchemas.pick({ id: true }),
-        data: eventSetupDataFieldSchemas.pick({ name: true }),
+        data: eventDataFieldSchemas.pick({ name: true }),
         authorizer: eventAdminLevel,
     },
     updateCmsCoverImage: cmsImageContract.update.implement({
@@ -53,4 +97,8 @@ export const eventContract = defineContract('events', {
         authorizer: visibleEvents,
     },
     search: categorySearchContract.search.implement({ authorizer: visibleEvents }),
+    destroy: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        authorizer: eventAdminLevel,
+    },
 })
