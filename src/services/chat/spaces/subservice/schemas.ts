@@ -1,4 +1,4 @@
-import { userSchemas } from '@/services/users/schemas'
+import { userReadPageParamsSchema } from '@/services/users/schemas'
 import { z } from 'zod'
 
 export const chatSpaceDataFieldSchemas = z.object({
@@ -36,7 +36,7 @@ export const chatSpaceSchemas = {
         addMembers: ofSpace,
         removeMembers: ofSpace,
         readRooms: ofSpace,
-        readAddableUsers: userSchemas.params.readPage.merge(ofSpace),
+        readAddableUsers: userReadPageParamsSchema.merge(ofSpace),
         createRoom: ofSpace,
         updateRoom: ofRoom,
         destroyRoom: ofRoom,

@@ -36,6 +36,7 @@ import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
 import crypto from 'node:crypto'
 import type { UserPagingReturn } from './types'
+import type { userReadPageParamsSchema } from './schemas'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
@@ -222,9 +223,7 @@ export const userOperations = {
      * study programme and omega membership, and their title and admin flag in the selected group.
      * Covers the active omega students only, see userPartitions.
      */
-    readPage: defineOperation({
-        paramsSchema: userSchemas.params.readPage,
-        authorizer: () => userAuth.readPage,
+    readPage: defineOperation(userContract.readPage, {
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.activeOmegaStudents),
     }),
 
@@ -232,28 +231,14 @@ export const userOperations = {
      * A page of the user list as readPage, but covering everyone who is not archived, for admins
      * and for server code.
      */
-    readUnarchivedPage: defineOperation({
-        paramsSchema: userSchemas.params.readUnarchivedPage,
-        authorizer: () => userAuth.readUnarchivedPage,
+    readUnarchivedPage: defineOperation(userContract.readUnarchivedPage, {
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.unarchived),
-    }),
-
-    /**
-     * A page of the user list as readPage, covering the users the implementing service says, for a
-     * service whose own rule decides who may be picked from it. Archived users are never among them.
-     */
-    readPageOf: defineSubOperation({
-        paramsSchema: () => userSchemas.params.readPageOf,
-        operation: ({ where }: { where: Prisma.UserWhereInput }) => ({ prisma, params }) =>
-            readUserPage(prisma, params, { AND: [userPartitions.unarchived, where] }),
     }),
 
     /**
      * A page of the archived users, as readPage lists the active omega students.
      */
-    readArchivedPage: defineOperation({
-        paramsSchema: userSchemas.params.readArchivedPage,
-        authorizer: () => userAuth.readArchivedPage,
+    readArchivedPage: defineOperation(userContract.readArchivedPage, {
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.archived),
     }),
 
@@ -676,6 +661,17 @@ export const userOperations = {
     }),
 
     imageCollection: profileImageCollection,
+    internal: {
+        /**
+         * A page of the user list as readPage, covering the users the implementing service says, for a
+         * service whose own rule decides who may be picked from it. Archived users are never among them.
+         */
+        readPageOf: defineSubOperation({
+            paramsSchema: () => userSchemas.params.readPageOf,
+            operation: ({ where }: { where: Prisma.UserWhereInput }) => ({ prisma, params }) =>
+                readUserPage(prisma, params, { AND: [userPartitions.unarchived, where] }),
+        }),
+    },
 } as const
 
 function everyWordInSomeNamePart(search: string): Prisma.UserWhereInput[] {
@@ -688,7 +684,7 @@ function everyWordInSomeNamePart(search: string): Prisma.UserWhereInput[] {
     }))
 }
 
-type ReadUserPageParams = z.infer<typeof userSchemas.params.readPage>
+type ReadUserPageParams = z.infer<typeof userReadPageParamsSchema>
 
 async function readUserPage(
     prisma: Prisma.TransactionClient,
