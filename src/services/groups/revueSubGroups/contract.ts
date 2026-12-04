@@ -7,7 +7,7 @@ import {
     groupTypeContract,
 } from '@/services/groups/contract'
 import { groupNotPensioned, requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
-import { userSchemas } from '@/services/users/schemas'
+import { userReadPageParamsSchema } from '@/services/users/schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
@@ -34,7 +34,7 @@ export const revueSubGroupContract = defineContract('revueSubGroups', {
      * alone.
      */
     readAddableUsers: {
-        params: userSchemas.params.readPage.merge(revueSubGroupParamsFieldSchemas.pick({ groupId: true })),
+        params: userReadPageParamsSchema.merge(revueSubGroupParamsFieldSchemas.pick({ groupId: true })),
         authorizer: revueAdminOrGroupAdmin,
     },
     reorderMembers: groupMembersOrderContract.reorderMembers.implement({

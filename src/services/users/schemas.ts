@@ -77,7 +77,7 @@ export const userReadBasicParamsSchema = userParamsFieldSchemas.pick({
     id: true,
 }).partial().extend({ id: coercedId })
 
-const readPage = readPageInputSchemaObject(
+export const userReadPageParamsSchema = readPageInputSchemaObject(
     id,
     userParamsFieldSchemas.pick({
         partOfName: true,
@@ -110,10 +110,7 @@ export const userSchemas = {
     params: {
         readUserWithBalance: userLookup,
 
-        readPage,
-        readPageOf: readPage,
-        readUnarchivedPage: readPage,
-        readArchivedPage: readPage,
+        readPageOf: userReadPageParamsSchema,
 
         createDefaultVevenMailAddress: id,
         // The user whose veven mail address the operations of vevenMailAddress.ts act on.

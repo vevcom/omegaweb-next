@@ -1,30 +1,14 @@
 'use client'
 import { generatePaging } from './PagingGenerator'
-import {
-    readArchivedUserPageAction,
-    readUnarchivedUserPageAction,
-    readUserPageAction,
-} from '@/services/users/actions'
-import type { UserDetails, UserPagingReturn, UserCursor, UserPartition } from '@/services/users/types'
+import type { PagingReader } from './PagingGenerator'
+import type { UserCursor, UserDetails, UserPagingReturn } from '@/services/users/types'
 
-export type PageSizeUsers = 50;
+/**
+ * Reads the pages of a user list: one of the user service's own page reads, or the users another
+ * service lets be picked, such as those a chat space may take as members.
+ */
+export type UserPageReader = PagingReader<UserPagingReturn, UserCursor, UserDetails>
 
-const readPageActions = {
-    activeOmegaStudents: readUserPageAction,
-    unarchived: readUnarchivedUserPageAction,
-    archived: readArchivedUserPageAction,
-} as const satisfies Record<UserPartition, unknown>
-
-export const [UserPagingContext, UserPagingProvider] = generatePaging<
-    UserPagingReturn,
-    UserCursor,
-    PageSizeUsers,
-    UserDetails
->({
-    fetcher: async ({ paging }) => {
-        const { partition, readPage, ...details } = paging.details
-        const read = readPage ?? readPageActions[partition ?? 'activeOmegaStudents']
-        return await read({ params: { paging: { ...paging, details } } })
-    },
+export const [UserPagingContext, UserPagingProvider] = generatePaging<UserPagingReturn, UserCursor, UserDetails>({
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

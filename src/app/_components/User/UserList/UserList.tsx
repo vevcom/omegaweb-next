@@ -2,8 +2,8 @@
 import Dropdown from '@/components/UI/Dropdown'
 import TextInput from '@/components/UI/TextInput'
 import Checkbox from '@/components/UI/Checkbox'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { userAuth } from '@/services/users/auth'
+import useAction from '@/hooks/useAction'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { UserPagingContext, UserPagingProvider } from '@/contexts/paging/UserPaging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
@@ -15,11 +15,15 @@ import { UserListFiltersContext } from '@/contexts/UserListFilters'
 import { FiltersToggleButton } from '@/components/User/UserList/UserListFiltersToggle'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons'
-import type { UserDetails, UserPageReader, UserPagingReturn, UserPartition } from '@/services/users/types'
+import type { UserCursor, UserDetails, UserPagingReturn, UserPartition } from '@/services/users/types'
+import type { PagingCapability } from '@/contexts/paging/PagingGenerator'
+import type { AuthorizerDataInput } from '@/hooks/useCapability'
+import type { Rule } from '@/services/serviceContract'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ChangeEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup, ExpandedGroupsOfAllTypes } from '@/services/groups/types'
@@ -111,17 +115,32 @@ const sortButtonClassName = `
  * search apart. It starts from the name in the `search` query param when it takes the name from there.
  */
 export default function UserList(props: PropTypes) {
-    const { partition, readPage, nameFromSearchParam } = props
+    const { readPage, nameFromSearchParam } = props
     const searchParamName = useSearchParams().get(QueryParams.search.name) ?? ''
     const [startName] = useState(nameFromSearchParam ? searchParamName : '')
     // The same object across renders, since the list starts over when its details are replaced.
-    const details = useMemo(
-        (): UserDetails => ({ groups: [], partOfName: startName, partition, readPage }),
-        [startName, partition, readPage],
-    )
+    const details = useMemo((): UserDetails => ({ groups: [], partOfName: startName }), [startName])
+    const [partition, setPartition] = useState<UserPartition>(props.partition ?? 'activeOmegaStudents')
+    const ownReaders = {
+        activeOmegaStudents: useOwnReader(userCapabilities.readPage, {}),
+        unarchived: useOwnReader(userCapabilities.readUnarchivedPage, {}),
+        archived: useOwnReader(userCapabilities.readArchivedPage, {}),
+    }
 
-    return <UserPagingProvider serverRenderedData={NO_USERS} startPage={START_PAGE} details={details}>
-        <PagedUserList {...props} />
+    return <UserPagingProvider
+        serverRenderedData={NO_USERS}
+        startPage={START_PAGE}
+        details={details}
+        reader={readPage ?? ownReaders[partition].reader}
+    >
+        <PagedUserList
+            {...props}
+            partition={partition}
+            // The list covers the active omega students. An admin may widen it to everyone who is not archived.
+            // A list read from elsewhere covers whom its reader says, and is not widened.
+            canWiden={ownReaders.unarchived.authorized && !readPage && partition !== 'archived'}
+            onWiden={widened => setPartition(widened ? 'unarchived' : 'activeOmegaStudents')}
+        />
     </UserPagingProvider>
 }
 
@@ -149,7 +168,14 @@ function PagedUserList({
     nameFromSearchParam = false,
     onToggleClick,
     selected = [],
-}: PropTypes) {
+    partition,
+    canWiden,
+    onWiden,
+}: PropTypes & {
+    partition: UserPartition,
+    canWiden: boolean,
+    onWiden: (widened: boolean) => void,
+}) {
     const userPaging = useContext(UserPagingContext)
     const router = useSiteRouter()
     const clickRow = onRowClick === undefined ? (user: UserPagingReturn) => router.push(userHref(user)) : onRowClick
@@ -162,12 +188,6 @@ function PagedUserList({
     const filtersOpen = filtersContext?.open ?? localFiltersOpen
 
     const groupSelected = !!userPaging?.details.selectedGroup
-    const partition = userPaging?.details.partition ?? 'activeOmegaStudents'
-    // The list covers the active omega students. An admin may widen it to everyone who is not archived.
-    // A list read from elsewhere covers whom its reader says, and is not widened.
-    const readsItsOwnPartitions = userPaging?.details.readPage === undefined
-    const mayWiden = useAuthorizer({ authorizer: userAuth.readUnarchivedPage }).authorized
-    const canWiden = mayWiden && readsItsOwnPartitions && partition !== 'archived'
 
     const groupsResult = useGroups()
     const groups = groupsResult.status === 'success' ? groupsResult.groups : null
@@ -233,11 +253,6 @@ function PagedUserList({
 
     const handleChangeName = (e: ChangeEvent<HTMLInputElement>) => {
         userPaging.setDetails({ ...userPaging.details, partOfName: e.target.value })
-    }
-
-    const handleWiden = (event: ChangeEvent<HTMLInputElement>) => {
-        const widened = event.target.checked
-        userPaging.setDetails({ ...userPaging.details, partition: widened ? 'unarchived' : 'activeOmegaStudents' })
     }
 
     const handleSort = (field: SortField) => {
@@ -402,7 +417,7 @@ function PagedUserList({
                                 name="widen"
                                 label="Vis også uteksaminerte og ikke opptatte"
                                 checked={partition === 'unarchived'}
-                                onChange={handleWiden}
+                                onChange={event => onWiden(event.target.checked)}
                             />
                         )
                     }
@@ -494,6 +509,16 @@ function PagedUserList({
             </div>
         </div>
     )
+}
+
+/** The reader of one of the user service's own page reads, and whether the user may read it. */
+function useOwnReader<EntryRule extends Rule>(
+    capability: PagingCapability<UserPagingReturn, UserCursor, UserDetails, EntryRule>,
+    input: AuthorizerDataInput<EntryRule>,
+) {
+    const { authorized, sessionLoading, run } = useAction(capability, input)
+    const read = useCallback<UserPageReader['read']>(paging => run({ params: { paging } }), [run])
+    return { authorized, reader: { sessionLoading, read } }
 }
 
 /** Enter in a filter narrows the list, and submits no form the list is in. */

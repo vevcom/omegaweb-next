@@ -4,7 +4,7 @@ import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import UserList from '@/components/User/UserList/UserList'
 import { CreateAdmissionTrialField, CreateAdmissionTrialSubmitter } from '@/components/Admission/admissionSubmitters'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { userAuth } from '@/services/users/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import useAction from '@/hooks/useAction'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { Admission } from '@/prisma-generated-pn-types'
@@ -20,7 +20,7 @@ export default function RegisterAdmissiontrial({
     registrarId: number | undefined,
     omegaIdPublicKey: string,
 }) {
-    const canSearchUsers = useAuthorizer({ authorizer: userAuth.readPage }).authorized
+    const canSearchUsers = useAuthorizer({ capability: userCapabilities.readPage }).authorized
     const createTrial = useAction(admissionCapabilities.createTrial, { authorizerData: { callerId: registrarId } })
     return <div>
         <h4>Registrer med QR-kode</h4>
