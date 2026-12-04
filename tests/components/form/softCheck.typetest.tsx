@@ -46,10 +46,10 @@ const contract = defineContract('softCheckTest', {
     },
 })
 
-// @ts-expect-error A schema not made by defineSoftCheck, which would refuse before the check runs.
 defineContract('softCheckTestRefused', {
     publishPlace: {
         authorizer: Require.nothing(),
+        // @ts-expect-error A schema not made by defineSoftCheck, which would refuse before the check runs.
         softCheck: z.object({ location: z.string() }).superRefine(() => undefined),
     },
 })

@@ -221,28 +221,25 @@ type KnownKeysOnly<Entries> = {
 
 /**
  * A group's entries are checked as the contract's are, and no branch gives one on as it is, since
- * an entry in a group would then lose the data type of its rule as above. A group may be keyed as
- * a part of an entry is, `data`, `params` or `softCheck`, so such a key is told from the part by
- * what it holds. It is never keyed `authorizer`, which is what marks an entry, so only a rule is
- * taken there.
+ * an entry in a group would then lose the data type of its rule as above. Below the contract's top
+ * a key named as a part of an entry or of a capability takes that part alone, never a group. At run
+ * time `authorizer` is what marks an entry, a rule written in a group keyed as another part would
+ * lose its data type, and the lint rule against reaching into a capability takes such a key for a part.
  */
 type KnownPartsOnly<EntryOrGroup> = {
     [Part in keyof EntryOrGroup]: Part extends symbol
         ? EntryOrGroup[Part]
-        : Part extends 'authorizer'
-            ? KnownRule<EntryOrGroup[Part]>
-            : Part extends keyof PlainEntryConfig
-                ? KnownPartOrGroup<EntryOrGroup[Part]>
-                : Part extends 'name' | 'implementationParams'
-                    ? EntryOrGroup[Part] & KnownPartOfEntry<EntryOrGroup, Part>
-                    : EntryOrGroup extends EntryConfig ? never : KnownPartsOnly<EntryOrGroup[Part]>
+        : Part extends keyof PlainEntryConfig
+            ? KnownPart<EntryOrGroup[Part], PlainEntryConfig[Part]>
+            : Part extends 'implementationParams'
+                ? KnownPart<EntryOrGroup[Part], Schema> & KnownPartOfEntry<EntryOrGroup, Part>
+                : Part extends 'name'
+                    ? KnownPart<EntryOrGroup[Part], string> & KnownPartOfEntry<EntryOrGroup, Part>
+                    : Part extends 'action' ? never
+                        : EntryOrGroup extends EntryConfig ? never : KnownPartsOnly<EntryOrGroup[Part]>
 }
 
-type KnownRule<RuleOrGroup> = RuleOrGroup extends Rule ? RuleOrGroup : Rule
-
-type KnownPartOrGroup<PartOrGroup> = PartOrGroup extends z.ZodTypeAny | Rule | AnySoftCheck
-    ? PartOrGroup
-    : KnownPartsOnly<PartOrGroup>
+type KnownPart<PartOrGroup, PartType> = PartOrGroup extends PartType ? PartOrGroup : PartType
 
 /** Nothing for a part of a group or of an entry already made, and never for a part an entry to be made does not take. */
 type KnownPartOfEntry<EntryOrGroup, Part> = EntryOrGroup extends Marked<unknown>

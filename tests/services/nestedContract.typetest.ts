@@ -3,6 +3,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineSoftCheck } from '@/services/softCheck'
 import { z } from 'zod'
 import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
@@ -211,26 +212,47 @@ defineContract('nestedMisspeltTwo', {
     },
 })
 
-defineContract('nestedMisspeltInGroupKeyedAsPart', {
+const partsInGroup = defineContract('nestedPartsInGroup', {
     outer: {
-        data: {
-            // @ts-expect-error In a group whose key is the name of a part of an entry.
-            update: { parms: partId, authorizer: permitted },
+        update: {
+            params: partId,
+            data: text,
+            authorizer: Require.filter(() => ({ id: 1 })),
+            softCheck: defineSoftCheck<{ text?: string }>({ text: true }, () => undefined),
         },
     },
 })
+expectTrue<Equal<RuleData<typeof partsInGroup.outer.update.authorizer>, RuleData<typeof Require>>>()
+void partsInGroup
 
-const keyedAsParts = defineContract('nestedKeyedAsParts', {
+defineContract('nestedGroupsKeyedAsParts', {
     outer: {
-        data: { update: { authorizer: ownedByUser } },
-        params: { update: { authorizer: ownedByUser } },
-        softCheck: { update: { authorizer: ownedByUser } },
+        // @ts-expect-error A group keyed `data`, in which a rule written in place would lose its data type.
+        data: { read: { authorizer: Require.filter(() => ({ id: 1 })) } },
+        // @ts-expect-error A group keyed `params`.
+        params: { read: { authorizer: Require.filter(() => ({ id: 1 })) } },
+        // @ts-expect-error A group keyed `softCheck`.
+        softCheck: { read: { authorizer: Require.filter(() => ({ id: 1 })) } },
+        // @ts-expect-error A group keyed `implementationParams`, which the lint rule takes for a part of a capability.
+        implementationParams: { read: { authorizer: permitted } },
+        // @ts-expect-error A group keyed `action`, which the lint rule takes for a part of a capability.
+        action: { read: { authorizer: permitted } },
+        // @ts-expect-error A group keyed `name`, which an entry already made holds.
+        name: { read: { authorizer: Require.filter(() => ({ id: 1 })) } },
+        inner: {
+            // @ts-expect-error Deeper.
+            data: { read: { authorizer: permitted } },
+            // @ts-expect-error Deeper.
+            params: { read: { authorizer: permitted } },
+            // @ts-expect-error Deeper.
+            softCheck: { read: { authorizer: permitted } },
+            // @ts-expect-error Deeper.
+            implementationParams: { read: { authorizer: permitted } },
+            // @ts-expect-error Deeper.
+            action: { read: { authorizer: permitted } },
+        },
     },
 })
-expectTrue<Equal<RuleData<typeof keyedAsParts.outer.data.update.authorizer>, RuleData<typeof ownedByUser>>>()
-expectTrue<Equal<RuleData<typeof keyedAsParts.outer.params.update.authorizer>, RuleData<typeof ownedByUser>>>()
-expectTrue<Equal<RuleData<typeof keyedAsParts.outer.softCheck.update.authorizer>, RuleData<typeof ownedByUser>>>()
-void keyedAsParts
 
 defineContract('nestedGroupKeyedAuthorizer', {
     outer: {
@@ -245,10 +267,10 @@ defineContract('nestedHeldKeyedAuthorizer', {
     held: keyedAuthorizerSubContract.implement({ authorizers: { authorizer: { update: permitted, destroy: permitted } } }),
 })
 
-// @ts-expect-error Three levels down, where an entry without its rule is no entry and no group.
 defineContract('nestedMisspeltThree', {
     outer: {
         inner: {
+            // @ts-expect-error Three levels down, where an entry without its rule is no entry and no group.
             update: { params: partId, authorizr: permitted },
         },
     },
