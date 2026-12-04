@@ -16,15 +16,14 @@ import {
 } from './profileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
-import CmsParagraphEditorForm from '@/components/Cms/CmsParagraph/CmsParagraphEditorForm'
-import { updateUserBioParagraphContentAction } from '@/capabilities/users/actions'
+import { ParagraphAllowed, ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { BioParagraphSubmitter } from '@/components/User/bioParagraphSubmitter'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { userOperations } from '@/services/users/operations'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
-import { configureAction } from '@/services/configureAction'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -53,8 +52,7 @@ const { page, generateMetadata } = serverPage({
 
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
     },
-    capabilities: ({ profile }) => ({
-        updateBio: { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId: profile.user.id } },
+    capabilities: () => ({
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
     }),
     render: ({ data, allowed }) => {
@@ -79,18 +77,17 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     </UserProfileSettingsCard>
                 </UpdateProfileImageAllowed>
-                {allowed.updateBio.authorized && (
-                    <UserProfileSettingsCard>
-                        <h2>Bio</h2>
-                        <CmsParagraphEditorForm
-                            cmsParagraph={profile.user.bioParagraph}
-                            updateCmsParagraphAction={configureAction(
-                                updateUserBioParagraphContentAction,
-                                { implementationParams: { userId: profile.user.id } }
-                            )}
-                        />
-                    </UserProfileSettingsCard>
-                )}
+                <BioParagraphSubmitter
+                    implementationParams={{ userId: profile.user.id }}
+                    authorizerData={{ userId: profile.user.id }}
+                >
+                    <ParagraphAllowed>
+                        <UserProfileSettingsCard>
+                            <h2>Bio</h2>
+                            <ParagraphEditor cmsParagraph={profile.user.bioParagraph} standing />
+                        </UserProfileSettingsCard>
+                    </ParagraphAllowed>
+                </BioParagraphSubmitter>
                 {privateUser && (
                     <UpdateUserProfileAllowed authorizerData={{ userField: { username: profile.user.username } }}>
                         <UserProfileSettingsCard>
