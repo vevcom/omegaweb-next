@@ -468,17 +468,17 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
 }
 
 type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith> =
-    CapabilityInput<Params, EntryRule, ImplementationParams> & FormProps<Data, NavigateWith>
+    CapabilityInput<Params, EntryRule, ImplementationParams> & FormProps<Data, NavigateWith> & { children?: ReactNode }
 
-type DecidedFormProps<Data, NavigateWith, Result, Sent> =
+export type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
-    & { decided: DecidedCapability<Sent, Result> }
+    & { decided: DecidedCapability<Sent, Result>, children?: ReactNode }
 
 /**
  * A key of every member of a union of objects with a literal one member holds there, as
  * `{ type: 'COMMITTEE' }`. Nothing for a schema of one object.
  */
-type MemberOf<Data> = [IsUnion<Data>] extends [true]
+export type MemberOf<Data> = [IsUnion<Data>] extends [true]
     ? { [Key in keyof Data]: Data extends unknown ? Discriminated<Key, Data[Key]> : never }[keyof Data]
     : never
 
@@ -487,19 +487,19 @@ type Discriminated<Key extends PropertyKey, Value> = Value extends string | numb
     : never
 
 /** The discriminator and nothing beside it, since every key of `member` is sent with every submit. */
-type OneKey<Member> = [IsUnion<keyof Member>] extends [true] ? never : unknown
+export type OneKey<Member> = [IsUnion<keyof Member>] extends [true] ? never : unknown
 
 type IsUnion<Data, Whole = Data> = Data extends unknown ? [Whole] extends [Data] ? false : true : never
 
 /** What the form holds and sends: the member it is of, or the whole input of the schema without one. */
-type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
+export type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
 
 /**
  * The capability of an operation whose entry has a soft check that reads names of this form, each
  * taking what the form holds there. A capability with no soft check is refused, and so is one
  * whose check reads a name the form lacks or takes less than the form holds under it.
  */
-type SoftCheckedCapability<Data, SoftInput> =
+export type SoftCheckedCapability<Data, SoftInput> =
     & { readonly softCheck: SoftCheck<SoftInput> }
     & ([Exclude<keyof SoftInput, keyof Data>] extends [never]
         ? [Pick<Data, keyof SoftInput & keyof Data>] extends [SoftInput] ? unknown : never
@@ -546,7 +546,7 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
 
 type Kept<Result> = { result?: Result }
 
-/** What a submitter and a sub-submitter take of the form itself, and how it presents itself. */
+/** What a submitter and a sub-submitter take of the form itself, and how it presents itself, beside its body. */
 export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
     title?: string,
     submitText?: string,
@@ -570,7 +570,6 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & Sa
     /** False leaves the form's own button out, for a `Form.SubmitButton` placed among the children. */
     submitButton?: boolean,
     className?: string,
-    children?: ReactNode,
 }
 
 /**

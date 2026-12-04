@@ -1087,6 +1087,14 @@ const eslintConfig = defineConfig([
         }
     },
     {
+        // The body of a declared form with values of its own is `members => (props: Props) => ...`, whose inner
+        // function the rule takes for a component with no name, and a body may be written in any client file.
+        files: ['**/*.tsx'],
+        rules: {
+            'react/display-name': 'off',
+        },
+    },
+    {
         // Module augmentation (e.g. next-auth) relies on interface declaration merging
         files: ['**/*.d.ts'],
         rules: {

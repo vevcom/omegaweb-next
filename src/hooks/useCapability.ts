@@ -200,7 +200,7 @@ type GroupKeyOf<SubContractType> = Exclude<keyof SubContractType, 'implement'>
  * a conditional one, since a component whose props hold a conditional type cannot be rendered with its props
  * spread where they are still generic, as a factory of forms renders a submitter.
  */
-type InputPart<Key extends string, Value, None extends boolean> =
+export type InputPart<Key extends string, Value, None extends boolean> =
     & { [Part in Key as None extends true ? never : Part]: Value }
     & { [Part in Key as None extends true ? Part : never]?: undefined }
 

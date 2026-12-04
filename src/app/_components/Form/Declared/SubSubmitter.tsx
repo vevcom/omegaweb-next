@@ -1,5 +1,6 @@
 'use client'
 import { AllowedContent, EditableContent, Presented } from './EditMode'
+import { submitterOfForm } from './NewSubmitter'
 import { makeForm, targetKeyOf } from './Submitter'
 import { useSubmission } from '@/hooks/useCapability'
 import { createContext, useContext } from 'react'
@@ -7,6 +8,7 @@ import type { AllowedProps, EditableProps } from './EditMode'
 import type { FormValues } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
 import type { kinds as everyKind } from './Kinds/kinds'
+import type { BodyOfNoProps, FormBody, FormSide, OwnerValues, Submitter } from './NewSubmitter'
 import type { FormMembers, FormProps } from './Submitter'
 import type {
     AuthorizerDataInput,
@@ -133,6 +135,70 @@ export function makeSubSubmitter<
     }
 }
 
+/**
+ * Binds an entry of a sub-contract to a form declared with its body, in the UI of a sub-service, which knows no
+ * owner. The config is what `Form.SubSubmitter` takes, and the body is as `Form.NewSubmitter` takes it, typed
+ * from the entry alone. It gives no component and no submitter: an owner's `implement(capability)`, given the
+ * capability of the owner's implementation of the entry, gives the owner's submitter of the form, which
+ * `Form.Form` mounts as it mounts a plain form's. It is placed around nothing, and nothing is placed around it.
+ */
+export function makeNewSubSubmitter<
+    SubEntry extends AnySubContractEntry,
+    Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
+    NavigateWith = never,
+    Props = never,
+>(
+    {
+        subContract,
+        kinds,
+        navigateOnSuccess,
+        revertToDefaultsOnError,
+    }: {
+        subContract: SubEntry,
+        kinds?: Kinds<Specs>,
+        navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
+        revertToDefaultsOnError?: boolean,
+    },
+    body?: FormBody<DataOf<SubEntry>, Specs, ResultOf<SubEntry>, Props> & BodyOfNoProps<Props>,
+) {
+    const { DecidedForm, ...members } = makeForm<DataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
+        dataSchema: subContract.data,
+        kinds,
+        navigateOnSuccess,
+        revertToDefaultsOnError,
+    })
+    const written = body?.(members)
+
+    return { implement }
+
+    function implement<EntryRule extends Rule, ImplementationParams = never>(
+        capability: ImplementedCapability<SubEntry, EntryRule, ImplementationParams>,
+    ): ImplementedSubmitter<SubEntry, EntryRule, ImplementationParams, NavigateWith, Props> {
+        return submitterOfForm<
+            ParamsOf<SubEntry>,
+            DataOf<SubEntry>,
+            EntryRule,
+            ImplementationParams,
+            NavigateWith,
+            ResultOf<SubEntry>,
+            DataOf<SubEntry>,
+            Props
+        >(capability, DecidedForm, written)
+    }
+}
+
+/** An owner's submitter of an entry of a sub-contract, which a sub-service's component asks for by this type. */
+export type ImplementedSubmitter<
+    SubEntry extends AnySubContractEntry,
+    EntryRule extends Rule,
+    ImplementationParams,
+    NavigateWith = never,
+    Props = never,
+> = Submitter<
+    FormSide<ParamsOf<SubEntry>, DataOf<SubEntry>, NavigateWith, Props>,
+    OwnerValues<EntryRule, ImplementationParams>
+>
+
 /** The form of the sub-service, which is a component, with what makes an owner's submitter that submits for it. */
 type SubSubmitter<SubEntry extends AnySubContractEntry, NavigateWith> =
     & ((props: SubSubmitterProps<SubEntry, NavigateWith>) => ReactNode)
@@ -154,7 +220,7 @@ type OwnerSubmitter<EntryRule extends Rule, ImplementationParams> =
 type SubSubmitterProps<SubEntry extends AnySubContractEntry, NavigateWith> =
     & ParamsInput<ParamsOf<SubEntry>>
     & FormProps<DataOf<SubEntry>, NavigateWith>
-    & { implementationParams?: undefined, authorizerData?: undefined, capability?: undefined }
+    & { implementationParams?: undefined, authorizerData?: undefined, capability?: undefined, children?: ReactNode }
 
 type OwnerSubmitterProps<EntryRule extends Rule, ImplementationParams> =
     & ImplementationParamsInput<ImplementationParams>
