@@ -6,17 +6,17 @@ import DateDisplay from '@/components/Date/Date'
 import type { SeatingPlanProps } from './SeatingPlanInput'
 import type { OwnSeating } from '@/services/events/seating/types'
 
-export const OpenSeatingWishesSubmitter = Form.NewSubmitter(
+export const OpenSeatingWishesSubmitter = Form.Submitter(
     { capability: eventSeatingCapabilities.openWishes },
     ({ Field }) => <Field kind="date" name="wishesEnd" label="Frist for ønsker" includeTime />,
 )
 
-export const SetSeatingPublishedSubmitter = Form.NewSubmitter(
+export const SetSeatingPublishedSubmitter = Form.Submitter(
     { capability: eventSeatingCapabilities.setPublished },
     ({ Field }) => <Field kind="hidden" name="published" label="Publisert" />,
 )
 
-export const SaveSeatingPlanSubmitter = Form.NewSubmitter(
+export const SaveSeatingPlanSubmitter = Form.Submitter(
     { capability: eventSeatingCapabilities.savePlan, kinds: seatingKinds },
     ({ Field }) => ({ board, onState }: SeatingPlanProps) => <>
         <Field
@@ -31,7 +31,7 @@ export const SaveSeatingPlanSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateSeatingWishesSubmitter = Form.NewSubmitter(
+export const UpdateSeatingWishesSubmitter = Form.Submitter(
     { capability: eventSeatingCapabilities.updateWishes, kinds: seatingKinds },
     ({ Field }) => ({ seating }: { seating: Pick<OwnSeating, 'wishesEnd' | 'options'> }) => <>
         <p className="m-0 text-base-content/80">

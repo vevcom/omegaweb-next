@@ -50,7 +50,7 @@ jest.mock('react/jsx-dev-runtime', () => {
     const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
     return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
 })
-const loading = Promise.all([import('./newShapeFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([import('./submitterFixtures'), import('@/components/Form/Declared/Form')])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
 
@@ -153,8 +153,8 @@ describe('the gates', () => {
 
     test('with "overlay" draws the pencil over its box in edit mode, and keeps the form for the pop-up', () => {
         const { RenameSubmitter } = fixtures
-        const rendered = renderToStaticMarkup(
-            <WithPopUps><InEditMode editing>
+        const rendered = (editing: boolean) => renderToStaticMarkup(
+            <WithPopUps><InEditMode editing={editing}>
                 <Form.Form
                     submitter={RenameSubmitter}
                     params={{ id: 1 }}
@@ -164,8 +164,9 @@ describe('the gates', () => {
             </InEditMode></WithPopUps>
         )
 
-        expect(rendered).toContain('fa-pencil')
-        expect(rendered).not.toContain('<form')
+        expect(rendered(true)).toContain('fa-pencil')
+        expect(rendered(true)).not.toContain('<form')
+        expect(rendered(false)).toBe('')
     })
 
     test('Form.Editable and Form.Allowed of a submitter with nothing bound are decided with the rule\'s data given', () => {
@@ -265,7 +266,7 @@ describe('an owner\'s submitters bound with its values', () => {
     })
 })
 
-describe('what a form does, in the new shape', () => {
+describe('what a form does', () => {
     test('navigates after a save to where navigateOnSuccess says, from what it is given', async () => {
         const { CreateSubmitter, received } = fixtures
         jest.useFakeTimers()

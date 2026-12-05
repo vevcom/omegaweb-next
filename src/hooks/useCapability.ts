@@ -48,7 +48,7 @@ export function useVerdict<EntryRule extends Rule>(
 }
 
 /** What a form submits with: the verdict of the rule, and the action bound to the params the form is given. */
-export type Submission<Params, Data, Result = unknown> = {
+type Submission<Params, Data, Result = unknown> = {
     verdict: Verdict,
     decide: (params: Params | undefined) => DecidedCapability<Data, Result>,
 }
@@ -113,7 +113,7 @@ export type ImplementedCapabilities<
  * `params` and `implementationParams` are refused for a capability that takes none, and
  * `authorizerData` for a rule that needs none.
  */
-export type CapabilityInput<Params, EntryRule extends Rule, ImplementationParams = never> =
+type CapabilityInput<Params, EntryRule extends Rule, ImplementationParams = never> =
     & ParamsInput<Params>
     & ImplementationParamsInput<ImplementationParams>
     & AuthorizerDataInput<EntryRule>

@@ -8,7 +8,7 @@ const classLevelOptions = [
     ...CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name })),
 ]
 
-export const CreateStudyProgrammeSubmitter = Form.NewSubmitter(
+export const CreateStudyProgrammeSubmitter = Form.Submitter(
     { capability: studyProgrammeCapabilities.create },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -20,7 +20,7 @@ export const CreateStudyProgrammeSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateStudyProgrammeSubmitter = Form.NewSubmitter(
+export const UpdateStudyProgrammeSubmitter = Form.Submitter(
     { capability: studyProgrammeCapabilities.update },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />

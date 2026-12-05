@@ -5,7 +5,7 @@ import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { Rule } from '@/services/serviceContract'
 import type { CSSProperties, ReactNode } from 'react'
 
-const ReorderGroupMembersSubSubmitter = Form.NewSubSubmitter(
+const ReorderGroupMembersSubSubmitter = Form.SubSubmitter(
     { subContract: groupMembersOrderContract.reorderMembers, revertToDefaultsOnError: true },
     ({ Field }) => ({ shown, itemClassName, itemStyle, renderItem }: ReorderGroupMembersProps) => <Field
         kind="order"
@@ -24,8 +24,7 @@ const ReorderGroupMembersSubSubmitter = Form.NewSubSubmitter(
 export function implementReorderGroupMembersSubmitter<EntryRule extends Rule, ImplementationParams = never>(
     capability: ImplementedCapability<typeof groupMembersOrderContract.reorderMembers, EntryRule, ImplementationParams>,
 ): ReorderGroupMembersSubmitter<EntryRule, ImplementationParams> {
-    const reorderMembers = ReorderGroupMembersSubSubmitter.implement(capability)
-    return reorderMembers
+    return ReorderGroupMembersSubSubmitter.implement(capability)
 }
 
 export type ReorderGroupMembersSubmitter<EntryRule extends Rule, ImplementationParams> = Form.ImplementedSubmitter<

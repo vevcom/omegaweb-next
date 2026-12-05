@@ -20,11 +20,11 @@ const eventSetupConfig = {
 /** What the body of the setup form and each part it is split into is given. */
 export type EventSetupBody = Form.BodyOf<typeof eventSetupConfig, EventSetupProps>
 
-export const EventSetupSubmitter = Form.NewSubmitter(eventSetupConfig, members => (props: EventSetupProps) => (
+export const EventSetupSubmitter = Form.Submitter(eventSetupConfig, members => (props: EventSetupProps) => (
     <EventSetupFields members={members} props={props} />
 ))
 
-export const SetEventPublishedSubmitter = Form.NewSubmitter(
+export const SetEventPublishedSubmitter = Form.Submitter(
     { capability: eventCapabilities.setPublished },
     ({ Field }) => <Field kind="hidden" name="published" label="Publisert" />,
 )

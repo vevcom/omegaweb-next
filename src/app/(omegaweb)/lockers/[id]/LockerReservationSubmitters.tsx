@@ -9,7 +9,7 @@ type GroupOptions = {
     }[],
 }
 
-export const CreateLockerReservationSubmitter = Form.NewSubmitter(
+export const CreateLockerReservationSubmitter = Form.Submitter(
     { capability: lockerReservationCapabilities.create },
     ({ Field, Show }) => ({ groupOptions }: GroupOptions) => <>
         <Field
@@ -25,7 +25,7 @@ export const CreateLockerReservationSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateLockerReservationSubmitter = Form.NewSubmitter(
+export const UpdateLockerReservationSubmitter = Form.Submitter(
     { capability: lockerReservationCapabilities.update },
     ({ Field, Show }) => ({ groupOptions }: GroupOptions) => <>
         <Field
@@ -41,6 +41,6 @@ export const UpdateLockerReservationSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const DeactivateLockerReservationSubmitter = Form.NewSubmitter({
+export const DeactivateLockerReservationSubmitter = Form.Submitter({
     capability: lockerReservationCapabilities.deactivate,
 })

@@ -24,19 +24,19 @@ export type LockerLocationBody = {
     props: LockerLocationProps,
 }
 
-export const CreateLockerSubmitter = Form.NewSubmitter({
+export const CreateLockerSubmitter = Form.Submitter({
     capability: lockerCapabilities.create,
 }, members => (props: LockerLocationProps) => <>
     <LockerLocationFields members={members} props={props} />
     <members.Field kind="number" name="id" label="Skapnummer" min={0} />
 </>)
 
-export const UpdateLockerSubmitter = Form.NewSubmitter(
+export const UpdateLockerSubmitter = Form.Submitter(
     updateLockerConfig,
     members => (props: LockerLocationProps) => <LockerLocationFields members={members} props={props} />,
 )
 
-export const DestroyLockerSubmitter = Form.NewSubmitter({
+export const DestroyLockerSubmitter = Form.Submitter({
     capability: lockerCapabilities.destroy,
     navigateOnSuccess: (saved, lockersHref: AppHref) => lockersHref,
 })

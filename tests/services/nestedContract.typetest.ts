@@ -344,16 +344,20 @@ defineCapabilities(owner, {
 
 // The UI of a sub-service takes the capability where its entry is, at any depth.
 
-export const { Submitter: PartSubSubmitter } = Form.SubSubmitter({ subContract: partContract.update })
-export const { Submitter: SectionSubSubmitter } = Form.SubSubmitter({ subContract: sectionContract.update })
+const PartSubSubmitter = Form.SubSubmitter({ subContract: partContract.update })
+const SectionSubSubmitter = Form.SubSubmitter({ subContract: sectionContract.update })
 
-export const OwnerPartSubmitter = PartSubSubmitter.implement(ownerCapabilities.article.sections.part.update)
-export const OwnerCoverSubmitter = PartSubSubmitter.implement(ownerCapabilities.article.cover)
-export const OwnerSectionSubmitter = SectionSubSubmitter.implement(ownerCapabilities.article.sections.update)
-// @ts-expect-error The part's capability is not the section's.
-export const PartAsSectionSubmitter = SectionSubSubmitter.implement(ownerCapabilities.article.sections.part.update)
-// @ts-expect-error The lookalike's capability, three levels down.
-export const LookalikePartSubmitter = PartSubSubmitter.implement(ownerCapabilities.article.sections.otherPart.update)
+export function implementNestedSubmitters() {
+    return {
+        part: PartSubSubmitter.implement(ownerCapabilities.article.sections.part.update),
+        cover: PartSubSubmitter.implement(ownerCapabilities.article.cover),
+        section: SectionSubSubmitter.implement(ownerCapabilities.article.sections.update),
+        // @ts-expect-error The part's capability is not the section's.
+        partAsSection: SectionSubSubmitter.implement(ownerCapabilities.article.sections.part.update),
+        // @ts-expect-error The lookalike's capability, three levels down.
+        lookalikePart: PartSubSubmitter.implement(ownerCapabilities.article.sections.otherPart.update),
+    }
+}
 
 // The capabilities of a whole implementation, held to the sub-contract through its groups.
 

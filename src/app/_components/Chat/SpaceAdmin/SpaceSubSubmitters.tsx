@@ -21,12 +21,12 @@ export const roomMemberKinds = {
     oneUser: Form.defineKind.controlled<OneUserSpec>([], OneUserInput),
 }
 
-const SpaceNameSubSubmitter = Form.NewSubSubmitter(
+const SpaceNameSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceNameContract.update },
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-const CreateRoomSubSubmitter = Form.NewSubSubmitter(
+const CreateRoomSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.createRoom },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -34,26 +34,26 @@ const CreateRoomSubSubmitter = Form.NewSubSubmitter(
     </>,
 )
 
-const UpdateRoomSubSubmitter = Form.NewSubSubmitter(
+const UpdateRoomSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.updateRoom },
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-const DestroyRoomSubSubmitter = Form.NewSubSubmitter({ subContract: chatSpaceContract.destroyRoom })
+const DestroyRoomSubSubmitter = Form.SubSubmitter({ subContract: chatSpaceContract.destroyRoom })
 
-const AddRoomMembersSubSubmitter = Form.NewSubSubmitter(
+const AddRoomMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.addRoomMembers, kinds: roomMemberKinds },
     ({ Field }) => ({ options }: AddRoomMembersProps) => (
         <Field kind="oneUser" name="userIds" label="Medlem av chatområdet" options={options} />
     ),
 )
 
-const RemoveRoomMembersSubSubmitter = Form.NewSubSubmitter(
+const RemoveRoomMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.removeRoomMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
 )
 
-const AddMembersSubSubmitter = Form.NewSubSubmitter(
+const AddMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.addMembers },
     ({ Field, Values }) => ({ readPage }: AddMembersProps) => (readPage ? <>
         <Values of={['userIds']}>
@@ -65,7 +65,7 @@ const AddMembersSubSubmitter = Form.NewSubSubmitter(
     </> : <Field kind="hidden" name="userIds" label="Medlem" />),
 )
 
-const RemoveMembersSubSubmitter = Form.NewSubSubmitter(
+const RemoveMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.removeMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
 )
@@ -144,10 +144,10 @@ export type ChatSpaceNameSubmitters<EntryRule extends Rule, ImplementationParams
  * Given a reader, the users to add are picked among those it reads; given none, the form adds the user its
  * default values hold.
  */
-export type AddMembersProps = { readPage: UserPageReader | null }
+type AddMembersProps = { readPage: UserPageReader | null }
 
 /** The members of the space who are not in the room, to pick the one to add among. */
-export type AddRoomMembersProps = { options: { value: number, label: string }[] }
+type AddRoomMembersProps = { options: { value: number, label: string }[] }
 
 /**
  * The select is given positions, as the select kind's is, so it is always given a value. A browser

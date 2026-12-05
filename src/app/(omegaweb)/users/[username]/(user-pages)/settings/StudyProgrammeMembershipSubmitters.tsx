@@ -5,7 +5,7 @@ import { SelectNumber } from '@/components/UI/Select'
 import type { StudyProgrammeOption } from './ManageUserStudyProgrammes'
 
 /** Puts the user on the study programme picked in it, which is what the form is sent to. */
-export const StudyProgrammeAddMembersSubmitter = Form.NewSubmitter(
+export const StudyProgrammeAddMembersSubmitter = Form.Submitter(
     { capability: studyProgrammeCapabilities.members.addMembers },
     ({ Field }) => ({ available, groupId, pick }: AddStudyProgrammeMembershipProps) => <>
         <Field kind="hidden" name="userIds" label="Bruker" />
@@ -23,7 +23,7 @@ export const StudyProgrammeAddMembersSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const StudyProgrammeRemoveMembersSubmitter = Form.NewSubmitter(
+export const StudyProgrammeRemoveMembersSubmitter = Form.Submitter(
     { capability: studyProgrammeCapabilities.members.removeMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Bruker" />,
 )

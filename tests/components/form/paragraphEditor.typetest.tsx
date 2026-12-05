@@ -177,11 +177,11 @@ export const refusedByForm = <>
 
 // A plain submitter of an owner's implementation takes its implementation params beside its params.
 
-export const BioSubmitter = Form.NewSubmitter({ capability: ownerCapabilities.updateBio }, ({ Field }) => (
+export const BioSubmitter = Form.Submitter({ capability: ownerCapabilities.updateBio }, ({ Field }) => (
     <Field kind="richText" name="markdown" label="Innhold" />
 ))
-export const ParagraphSubmitter = Form.NewSubmitter({ capability: ownerCapabilities.updateParagraph })
-export const RemoveBioSubmitter = Form.NewSubmitter({ capability: ownerCapabilities.removeBio })
+export const ParagraphSubmitter = Form.Submitter({ capability: ownerCapabilities.updateParagraph })
+export const RemoveBioSubmitter = Form.Submitter({ capability: ownerCapabilities.removeBio })
 
 export const takenBySubmitters = <>
     <Form.Form

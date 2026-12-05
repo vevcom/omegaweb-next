@@ -18,7 +18,7 @@ export default function ChangeEmailForm({ user }: PropTypes) {
             submitter={ChangeEmailSubmitter}
             params={{ id: user.id, site: 'OMEGAWEB' }}
             authorizerData={{ userId: user.id }}
-            props={{ user }}
+            props={{ user: { email: user.email, emailVerified: user.emailVerified, acceptedTerms: user.acceptedTerms } }}
             defaultValues={{ email: user.email }}
             title="E-post"
             submitButton={false}

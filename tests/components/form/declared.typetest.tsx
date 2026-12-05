@@ -9,7 +9,7 @@ import { z } from 'zod'
 import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { Rule } from '@/services/serviceContract'
 
-// The new shape of a declared form. Checked by `npx tsc --noEmit` and never run, so jest does not match its name.
+// The declared form. Checked by `npx tsc --noEmit` and never run, so jest does not match its name.
 // The `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
 
 const allowedByData = Require.custom<{ allowed: boolean }>(
@@ -83,7 +83,7 @@ const createConfig = { capability: capabilities.create }
 type CreateBody = Form.BodyOf<typeof createConfig, CreateProps>
 declare const otherMembers: Form.BodyOf<{ capability: typeof capabilities.rename }>['members']
 
-export const CreateSubmitter = Form.NewSubmitter(createConfig, members => (props: CreateProps) => <>
+export const CreateSubmitter = Form.Submitter(createConfig, members => (props: CreateProps) => <>
     <members.Field kind="string" name="name" label="Navn" />
     {/* @ts-expect-error -- a name the schema lacks */}
     <members.Field kind="string" name="nope" label="Navn" />
@@ -104,7 +104,7 @@ function Rows({ members: { Field, List, Show, Values }, props: { committees } }:
     </>
 }
 
-const RenameSubmitter = Form.NewSubmitter({ capability: capabilities.rename }, ({ Field }) => (
+const RenameSubmitter = Form.Submitter({ capability: capabilities.rename }, ({ Field }) => (
     <Field kind="string" name="name" label="Navn" />
 ))
 
@@ -136,6 +136,12 @@ export const plain = <>
     <Form.Form submitter={RenameSubmitter} authorizerData={{ allowed: true }} />
     {/* @ts-expect-error -- and the rule's data of its gate */}
     <Form.Allowed submitter={RenameSubmitter}>knapp</Form.Allowed>
+    {/* @ts-expect-error -- edit mode is on or "overlay", not a word of its own */}
+    <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} authorizerData={{ allowed: true }} editMode="inline" />
+    {/* @ts-expect-error -- a gate decides only the rule, so it takes no params */}
+    <Form.Editable submitter={RenameSubmitter} authorizerData={{ allowed: true }} params={{ id: 1 }}>knapp</Form.Editable>
+    {/* @ts-expect-error -- and Allowed has no edit mode */}
+    <Form.Allowed submitter={RenameSubmitter} authorizerData={{ allowed: true }} overlay>knapp</Form.Allowed>
     {/* @ts-expect-error -- a capability with no implementation params takes none */}
     <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} authorizerData={{ allowed: true }} implementationParams={{}} />
     {/* @ts-expect-error -- another form's members are not this helper's */}
@@ -144,27 +150,30 @@ export const plain = <>
 
 // What else the config takes, as `Form.Submitter` takes it.
 
-const CommitteeSubmitter = Form.NewSubmitter(
+const CommitteeSubmitter = Form.Submitter(
     { capability: capabilities.group, member: { type: 'COMMITTEE' } },
     ({ Field }) => <>
         <Field kind="number" name="committeeId" label="Komité" />
         <Field kind="string" name="name" label="Navn" />
     </>,
 )
-Form.NewSubmitter({ capability: capabilities.group, member: { type: 'SUB_GROUP' } }, ({ Field }) => <>
-    {/* @ts-expect-error -- a key of another member than the form's */}
-    <Field kind="number" name="committeeId" label="Komité" />
-</>)
+export const SubGroupSubmitter = Form.Submitter(
+    { capability: capabilities.group, member: { type: 'SUB_GROUP' } },
+    ({ Field }) => <>
+        {/* @ts-expect-error -- a key of another member than the form's */}
+        <Field kind="number" name="committeeId" label="Komité" />
+    </>,
+)
 // @ts-expect-error -- a member of a schema that is no union
-Form.NewSubmitter({ capability: capabilities.create, member: { type: 'COMMITTEE' } })
+export const NoUnionSubmitter = Form.Submitter({ capability: capabilities.create, member: { type: 'COMMITTEE' } })
 // @ts-expect-error -- a value of the discriminator that names no member
-Form.NewSubmitter({ capability: capabilities.group, member: { type: 'BAND' } })
+export const NoMemberSubmitter = Form.Submitter({ capability: capabilities.group, member: { type: 'BAND' } })
 
-Form.NewSubmitter({ capability: capabilities.place, softCheck: capabilities.publishPlace })
+export const PlaceSubmitter = Form.Submitter({ capability: capabilities.place, softCheck: capabilities.publishPlace })
 // @ts-expect-error -- the soft check of a capability that has none
-Form.NewSubmitter({ capability: capabilities.place, softCheck: capabilities.rename })
+export const UncheckedSubmitter = Form.Submitter({ capability: capabilities.place, softCheck: capabilities.rename })
 
-const NavigatingSubmitter = Form.NewSubmitter({
+const NavigatingSubmitter = Form.Submitter({
     capability: capabilities.create,
     navigateOnSuccess: (_saved, under: string, result) => appHref(`${under}/${result.id}`),
 })
@@ -183,10 +192,10 @@ type NoteProps = { heading: string }
 const noteConfig = { subContract: noteContract.update }
 type NoteBody = Form.BodyOf<typeof noteConfig, NoteProps>
 
-const UpdateNoteSubSubmitter = Form.NewSubSubmitter(noteConfig, members => (props: NoteProps) => (
+const UpdateNoteSubSubmitter = Form.SubSubmitter(noteConfig, members => (props: NoteProps) => (
     <NoteText members={members} props={props} />
 ))
-const DestroyNoteSubSubmitter = Form.NewSubSubmitter({ subContract: noteContract.destroy })
+const DestroyNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.destroy })
 
 function NoteText({ members: { Field }, props: { heading } }: NoteBody) {
     return <>
@@ -355,10 +364,10 @@ export const boundApart = [
 // A body that is a function takes the form's own values.
 
 // @ts-expect-error -- a function of no values, which no mount could give
-export const HookedSubmitter = Form.NewSubmitter({ capability: capabilities.rename }, ({ Field }) => () => (
+export const HookedSubmitter = Form.Submitter({ capability: capabilities.rename }, ({ Field }) => () => (
     <Field kind="string" name="name" label="Navn" />
 ))
 // @ts-expect-error -- the same of a sub-service's form
-export const HookedSubSubmitter = Form.NewSubSubmitter({ subContract: noteContract.update }, ({ Field }) => () => (
+export const HookedSubSubmitter = Form.SubSubmitter({ subContract: noteContract.update }, ({ Field }) => () => (
     <Field kind="string" name="text" label="Tekst" />
 ))

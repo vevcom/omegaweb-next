@@ -24,34 +24,34 @@ type ApplicationPeriodFieldsProps = {
     props: ApplicationPeriodProps,
 }
 
-export const CreateApplicationPeriodSubmitter = Form.NewSubmitter({
+export const CreateApplicationPeriodSubmitter = Form.Submitter({
     capability: applicationPeriodCapabilities.create,
     navigateOnSuccess: periodBySavedName,
 }, members => (props: ApplicationPeriodProps) => <ApplicationPeriodFields members={members} props={props} />)
 
-export const UpdateApplicationPeriodSubmitter = Form.NewSubmitter(
+export const UpdateApplicationPeriodSubmitter = Form.Submitter(
     updateApplicationPeriodConfig,
     members => (props: ApplicationPeriodProps) => <ApplicationPeriodFields members={members} props={props} />,
 )
 
-export const RemoveAllApplicationTextsSubmitter = Form.NewSubmitter({
+export const RemoveAllApplicationTextsSubmitter = Form.Submitter({
     capability: applicationPeriodCapabilities.removeAllApplicationTexts,
 })
 
-export const DestroyApplicationPeriodSubmitter = Form.NewSubmitter({
+export const DestroyApplicationPeriodSubmitter = Form.Submitter({
     capability: applicationPeriodCapabilities.destroy,
     navigateOnSuccess: (saved, applicationsHref: AppHref) => applicationsHref,
 })
 
-export const CreateApplicationSubmitter = Form.NewSubmitter({
+export const CreateApplicationSubmitter = Form.Submitter({
     capability: applicationCapabilities.create,
 }, ({ Field }) => <Field kind="text" name="text" label="Søknadstekst" className="min-w-[50vw] h-[20vh]" />)
 
-export const UpdateApplicationSubmitter = Form.NewSubmitter({
+export const UpdateApplicationSubmitter = Form.Submitter({
     capability: applicationCapabilities.update,
 }, ({ Field }) => <Field kind="text" name="text" label="Søknadstekst" className="min-w-[50vw] h-[20vh]" />)
 
-export const DestroyApplicationSubmitter = Form.NewSubmitter({
+export const DestroyApplicationSubmitter = Form.Submitter({
     capability: applicationCapabilities.destroy,
 })
 

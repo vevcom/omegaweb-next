@@ -4,7 +4,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { appHref } from '@/lib/sites/href'
 
-export const ArchiveUserSubmitter = Form.NewSubmitter({
+export const ArchiveUserSubmitter = Form.Submitter({
     capability: userCapabilities.archive,
     // Archiving your own account ends your session, so it leads to the logout page.
     navigateOnSuccess: (saved, { ownAccount }: { ownAccount: boolean }) => (

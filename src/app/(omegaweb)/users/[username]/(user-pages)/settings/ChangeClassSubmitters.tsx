@@ -4,7 +4,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
 import type { ClassLevel } from '@/prisma-generated-pn-types'
 
-export const ChangeClassSubmitter = Form.NewSubmitter(
+export const ChangeClassSubmitter = Form.Submitter(
     { capability: classCapabilities.changeClassOfUser },
     ({ Field, Values }) => ({ currentLevel }: { currentLevel: ClassLevel | null }) => <>
         <Field

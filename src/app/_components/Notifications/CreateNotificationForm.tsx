@@ -27,7 +27,7 @@ const audienceRequirements = implementVisibilityUI({
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })
 
-const CreateNotificationSubSubmitter = Form.NewSubSubmitter(
+const CreateNotificationSubSubmitter = Form.SubSubmitter(
     {
         subContract: notificationChannelContract.createNotification,
         kinds: {
@@ -144,11 +144,10 @@ export function implementCreateNotificationSubmitter<EntryRule extends Rule, Imp
         ImplementationParams
     >,
 ): CreateNotificationSubmitter<EntryRule, ImplementationParams> {
-    const createNotification = CreateNotificationSubSubmitter.implement(capability)
-    return createNotification
+    return CreateNotificationSubSubmitter.implement(capability)
 }
 
-export type CreateNotificationSubmitter<EntryRule extends Rule, ImplementationParams> = Form.ImplementedSubmitter<
+type CreateNotificationSubmitter<EntryRule extends Rule, ImplementationParams> = Form.ImplementedSubmitter<
     typeof notificationChannelContract.createNotification,
     EntryRule,
     ImplementationParams,

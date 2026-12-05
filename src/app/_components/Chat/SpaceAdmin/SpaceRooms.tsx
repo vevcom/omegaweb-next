@@ -62,7 +62,10 @@ export default function SpaceRooms<EntryRule extends Rule, ImplementationParams>
                         {room.isPrivate && (
                             <PrivateRoomMembers
                                 submitters={submitters}
-                                spaceId={spaceId} room={room} spaceMembers={spaceMembers} />
+                                spaceId={spaceId}
+                                room={room}
+                                spaceMembers={spaceMembers}
+                            />
                         )}
                     </div>
                 )

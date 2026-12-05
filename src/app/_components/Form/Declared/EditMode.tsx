@@ -64,23 +64,6 @@ export function AllowedContent({ verdict, fallback, children }: AllowedProps & {
     return <Presented verdict={verdict} fallback={fallback}>{children}</Presented>
 }
 
-/**
- * The `Allowed`s of several submitters joined into one, shown to those any of them lets in: each is the next
- * one's `fallback`, and each is given the same props. It decides no rule itself.
- */
-export function anyAllowed<Props extends AllowedProps>(
-    first: (props: Props) => ReactNode,
-    ...rest: ((props: NoInfer<Props>) => ReactNode)[]
-) {
-    const gates = [first, ...rest]
-    return function AnyAllowed(props: Props) {
-        return gates.reduceRight<ReactNode>(
-            (fallback, Gate) => <Gate {...props} fallback={fallback} />,
-            props.fallback,
-        )
-    }
-}
-
 /** Registers with the edit mode context while `registered`, and gives whether edit mode is on. */
 function useEditable(registered: boolean) {
     const context = useContext(EditModeContext)

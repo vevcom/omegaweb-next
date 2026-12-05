@@ -1,28 +1,21 @@
 'use client'
+import { controlClassName } from './teamControlClassName'
 import { Form } from '@/components/Form/Declared/Form'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
-import { buttonClassName } from '@/components/UI/buttonClassName'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 
-/** The look of the buttons that edit a department: the pencil and the moves. */
-export const controlClassName = buttonClassName({
-    variant: 'icon',
-    color: 'neutral',
-    className: 'bg-base-300! rounded-full!',
-})
-
-export const CreateTeamDepartmentSubmitter = Form.NewSubmitter(
+export const CreateTeamDepartmentSubmitter = Form.Submitter(
     { capability: careersTeamCapabilities.createDepartment },
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-export const UpdateTeamDepartmentSubmitter = Form.NewSubmitter(
+export const UpdateTeamDepartmentSubmitter = Form.Submitter(
     { capability: careersTeamCapabilities.updateDepartment },
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-export const MoveTeamDepartmentSubmitter = Form.NewSubmitter(
+export const MoveTeamDepartmentSubmitter = Form.Submitter(
     { capability: careersTeamCapabilities.moveDepartment },
     ({ Field }) => ({ label, icon }: { label: string, icon: IconDefinition }) => <>
         <Field kind="hidden" name="direction" label="Retning" />
@@ -33,6 +26,6 @@ export const MoveTeamDepartmentSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const DestroyTeamDepartmentSubmitter = Form.NewSubmitter({
+export const DestroyTeamDepartmentSubmitter = Form.Submitter({
     capability: careersTeamCapabilities.destroyDepartment,
 })

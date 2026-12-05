@@ -8,7 +8,7 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 const allowedAsDefault = permissionsAllowedAsDefault()
 
-export const UpdateDefaultPermissionsSubmitter = Form.NewSubmitter(
+export const UpdateDefaultPermissionsSubmitter = Form.Submitter(
     { capability: permissionCapabilities.updateDefaultPermissions },
     ({ Field }) => ({ defaultPermissions }: { defaultPermissions: Permission[] }) => (
         <DisplayAllPermissions renderBesidePermission={permission => (allowedAsDefault.includes(permission)

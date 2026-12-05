@@ -4,12 +4,12 @@ import { groupMigrationContract } from '@/services/groups/contract'
 import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { Rule } from '@/services/serviceContract'
 
-const MigrateGroupSubSubmitter = Form.NewSubSubmitter(
+const MigrateGroupSubSubmitter = Form.SubSubmitter(
     { subContract: groupMigrationContract.migrateGroup },
     ({ Field }) => <Field kind="hidden" name="keep" label="Medlemmer som blir med videre" />,
 )
 
-const PensionGroupSubSubmitter = Form.NewSubSubmitter(
+const PensionGroupSubSubmitter = Form.SubSubmitter(
     { subContract: groupMigrationContract.pension },
     ({ Field }) => <Field kind="hidden" name="pensioned" label="Pensjonert" />,
 )

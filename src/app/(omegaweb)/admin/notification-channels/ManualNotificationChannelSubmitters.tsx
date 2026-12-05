@@ -9,7 +9,7 @@ import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { MailAlias } from '@/prisma-generated-pn-types'
 
-export const CreateNotificationChannelSubmitter = Form.NewSubmitter({
+export const CreateNotificationChannelSubmitter = Form.Submitter({
     capability: manualNotificationChannelCapabilities.create,
     kinds: notificationChannelKinds,
     navigateOnSuccess: (saved, channelsHref: AppHref, channel) => appHref(`${channelsHref}/${channel.id}`),
@@ -33,7 +33,7 @@ export const CreateNotificationChannelSubmitter = Form.NewSubmitter({
     </Values>
 </>)
 
-export const UpdateNotificationChannelSubmitter = Form.NewSubmitter({
+export const UpdateNotificationChannelSubmitter = Form.Submitter({
     capability: manualNotificationChannelCapabilities.update,
     kinds: notificationChannelKinds,
 }, ({ Field, Values }) => ({ channels, validParents, mailAliases }: {
@@ -87,7 +87,7 @@ export const UpdateNotificationChannelSubmitter = Form.NewSubmitter({
     </div>
 </>)
 
-export const DestroyNotificationChannelSubmitter = Form.NewSubmitter({
+export const DestroyNotificationChannelSubmitter = Form.Submitter({
     capability: manualNotificationChannelCapabilities.destroy,
     navigateOnSuccess: (saved, channelsHref: AppHref) => channelsHref,
 })

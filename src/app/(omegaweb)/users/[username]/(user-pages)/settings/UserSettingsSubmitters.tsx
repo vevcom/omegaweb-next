@@ -16,7 +16,7 @@ const relationshipOptions = Object.values(RelationshipStatus).map(relationshipSt
     label: relationshipStatusConfig[relationshipStatus].label
 }))
 
-export const UpdateUserSubmitter = Form.NewSubmitter({
+export const UpdateUserSubmitter = Form.Submitter({
     capability: userCapabilities.update,
     // The user's pages live under the username, so a new one moves them.
     navigateOnSuccess: (saved, path: UserNavPath, user) => appHref(`/users/${user.username}/${path}`),
@@ -26,7 +26,7 @@ export const UpdateUserSubmitter = Form.NewSubmitter({
     <Field kind="string" label="Brukernavn" name="username" />
 </>)
 
-export const UpdateUserProfileSubmitter = Form.NewSubmitter(
+export const UpdateUserProfileSubmitter = Form.Submitter(
     { capability: userCapabilities.updateProfile },
     ({ Field }) => ({ emailDomain }: { emailDomain: string | undefined }) => <>
         <Form.Text>

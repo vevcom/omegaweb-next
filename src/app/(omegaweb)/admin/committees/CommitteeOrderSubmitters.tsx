@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 
-export const ReorderCommitteesSubmitter = Form.NewSubmitter(
+export const ReorderCommitteesSubmitter = Form.Submitter(
     { capability: committeeCapabilities.reorder, revertToDefaultsOnError: true },
     ({ Field }) => ({ committees }: { committees: { id: number, name: string }[] }) => {
         const names = new Map(committees.map(committee => [committee.id, committee.name]))

@@ -41,7 +41,7 @@ type PropTypes = {
     rows: FlairRow[],
 }
 
-const ReorderFlairsSubmitter = Form.NewSubmitter(
+const ReorderFlairsSubmitter = Form.Submitter(
     { capability: flairCapabilities.reorder, revertToDefaultsOnError: true },
     ({ Field }) => ({ rows }: PropTypes) => {
         const rowsById = new Map(rows.map(row => [row.id, row]))

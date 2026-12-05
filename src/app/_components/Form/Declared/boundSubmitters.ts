@@ -1,4 +1,4 @@
-import type { Submitter } from './NewSubmitter'
+import type { Submitter } from './Submitter'
 import type { ReactNode } from 'react'
 
 declare const part: unique symbol

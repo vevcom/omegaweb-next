@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 
-export const CreateBulshitSubmitter = Form.NewSubmitter({
+export const CreateBulshitSubmitter = Form.Submitter({
     capability: bulshitCapabilities.create,
 }, ({ Field }) => (
     <Field

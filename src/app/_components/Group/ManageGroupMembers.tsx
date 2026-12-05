@@ -68,7 +68,7 @@ export function ManageGroupMemberships<EntryRule extends Rule, ImplementationPar
     return <GroupMembers {...props} submitters={submitters} offers={offers} />
 }
 
-export type ManageGroupMembersMember = {
+type ManageGroupMembersMember = {
     userId: number,
     name: string,
     title: string,

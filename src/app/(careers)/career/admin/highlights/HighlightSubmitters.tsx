@@ -14,22 +14,19 @@ type HighlightProps = {
 
 const createHighlightConfig = { capability: careerFrontpageHighlightCapabilities.create }
 
-/** What the fields of a highlight are given: the create form's field, which the update's fits, since they take alike. */
-export type HighlightBody = {
-    members: Pick<Form.BodyOf<typeof createHighlightConfig>['members'], 'Field'>,
-    props: HighlightProps,
-}
+/** What the fields of a highlight are given, which the update form's members fit too. */
+export type HighlightBody = Form.BodyOf<typeof createHighlightConfig, HighlightProps>
 
-export const CreateHighlightSubmitter = Form.NewSubmitter(
+export const CreateHighlightSubmitter = Form.Submitter(
     createHighlightConfig,
     members => (props: HighlightProps) => <HighlightFields members={members} props={props} />,
 )
 
-export const UpdateHighlightSubmitter = Form.NewSubmitter(
+export const UpdateHighlightSubmitter = Form.Submitter(
     { capability: careerFrontpageHighlightCapabilities.update },
     members => (props: HighlightProps) => <HighlightFields members={members} props={props} />,
 )
 
-export const DestroyHighlightSubmitter = Form.NewSubmitter({
+export const DestroyHighlightSubmitter = Form.Submitter({
     capability: careerFrontpageHighlightCapabilities.destroy,
 })

@@ -16,9 +16,8 @@ import {
     faPlus,
 } from '@fortawesome/free-solid-svg-icons'
 import { useContext } from 'react'
-import type { ArticleSectionSubmitters } from './ArticleSectionSubmitters'
+import type { ArticleSectionSubmitters, SectionLook, ToolbarButtonLooks } from './ArticleSectionSubmitters'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
-import type { ReactNode } from 'react'
 import type { ArticleSection } from '@/prisma-generated-pn-types'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
 import type { Rule } from '@/services/serviceContract'
@@ -43,17 +42,6 @@ type PropTypes<EntryRule extends Rule, ImageRule extends Rule, ImplementationPar
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
-}
-
-export type SectionLook = { background?: SectionBackground, imageSize?: number, position?: ArticleSection['imagePosition'] }
-
-export type ToolbarButtonLooks = {
-    title: string,
-    'aria-label': string,
-    'aria-pressed'?: boolean,
-    disabled?: boolean,
-    className: string,
-    children?: ReactNode,
 }
 
 const swatchClassName = `

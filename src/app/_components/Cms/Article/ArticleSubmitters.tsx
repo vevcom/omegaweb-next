@@ -28,7 +28,7 @@ const inserterButtonClassName = `
  * name and id, so once it is saved the page goes to the address of the new name, and stays where it is on a page
  * whose address ends in none.
  */
-const UpdateArticleSubSubmitter = Form.NewSubSubmitter(
+const UpdateArticleSubSubmitter = Form.SubSubmitter(
     {
         subContract: articleContract.update,
         navigateOnSuccess: (_, path: string, article) => {
@@ -59,7 +59,7 @@ const UpdateArticleSubSubmitter = Form.NewSubSubmitter(
 )
 
 /** A section added where its button stands, with the parts it starts with. */
-const AddSectionSubSubmitter = Form.NewSubSubmitter({ subContract: articleContract.addSection }, ({ Field }) => <>
+const AddSectionSubSubmitter = Form.SubSubmitter({ subContract: articleContract.addSection }, ({ Field }) => <>
     <Field kind="hidden" name="includeParts" label="Deler" />
     <Field kind="hidden" name="afterSectionId" label="Etter seksjon" />
     <Form.UnstyledSubmitButton title="Ny seksjon her" aria-label="Ny seksjon her" className={inserterButtonClassName}>
@@ -69,7 +69,7 @@ const AddSectionSubSubmitter = Form.NewSubSubmitter({ subContract: articleContra
 </>)
 
 /** The order of the sections, dragged into place and saved whole, which a refused drag puts back. */
-const ReorderSectionsSubSubmitter = Form.NewSubSubmitter(
+const ReorderSectionsSubSubmitter = Form.SubSubmitter(
     { subContract: articleContract.reorderSections, revertToDefaultsOnError: true },
     ({ Field }) => ({ renderItem }: ReorderSectionsProps) => (
         <Field kind="order" name="sectionIds" label="Rekkefølge" errorRoom={false} renderItem={renderItem} />
@@ -112,7 +112,7 @@ type ArticleEntryKey = Exclude<keyof ArticleContract, 'implement' | 'coverImage'
  * The capabilities of an owner's implementation of `articleContract`, as `defineCapabilities` gives them on the
  * owner's key, its sections' under `sections`. The cms images have a rule of their own.
  */
-export type ArticleCapabilities<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> =
+type ArticleCapabilities<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> =
     & { readonly [Key in ArticleEntryKey]: ImplementedCapability<ArticleContract[Key], EntryRule, ImplementationParams> }
     & { readonly coverImage: ImplementedCapability<ArticleContract['coverImage'], ImageRule, ImplementationParams> }
     & { readonly sections: ArticleSectionCapabilities<EntryRule, ImageRule, ImplementationParams> }

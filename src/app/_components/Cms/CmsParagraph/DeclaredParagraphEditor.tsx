@@ -7,7 +7,7 @@ import type { Rule } from '@/services/serviceContract'
 import type { ReactNode } from 'react'
 
 /** The paragraph's form, which saves itself, and shows where its save is. */
-const UpdateParagraphSubSubmitter = Form.NewSubSubmitter(
+const UpdateParagraphSubSubmitter = Form.SubSubmitter(
     { subContract: cmsParagraphContract.updateContent },
     ({ Field }) => ({ defaultHtml }: { defaultHtml: string }) => <>
         <Field kind="richText" name="markdown" label="Innhold" defaultHtml={defaultHtml} errorRoom={false} />
@@ -52,8 +52,7 @@ export function ParagraphEditor<EntryRule extends Rule, ImplementationParams>({
 export function implementCmsParagraphSubmitter<EntryRule extends Rule, ImplementationParams = never>(
     capability: ImplementedCapability<typeof cmsParagraphContract.updateContent, EntryRule, ImplementationParams>,
 ): CmsParagraphSubmitter<EntryRule, ImplementationParams> {
-    const update = UpdateParagraphSubSubmitter.implement(capability)
-    return update
+    return UpdateParagraphSubSubmitter.implement(capability)
 }
 
 export type CmsParagraphSubmitter<EntryRule extends Rule, ImplementationParams> = Form.ImplementedSubmitter<

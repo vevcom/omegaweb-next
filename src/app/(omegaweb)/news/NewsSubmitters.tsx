@@ -6,7 +6,7 @@ import { formatVevenUri } from '@/lib/urlEncoding'
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 
-export const CreateNewsSubmitter = Form.NewSubmitter(
+export const CreateNewsSubmitter = Form.Submitter(
     {
         capability: newsCapabilities.create,
         kinds: newsVisibility.kinds,
@@ -28,7 +28,7 @@ export const CreateNewsSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateNewsSubmitter = Form.NewSubmitter(
+export const UpdateNewsSubmitter = Form.Submitter(
     {
         capability: newsCapabilities.update,
         navigateOnSuccess: (saved, newsHref: AppHref, news) => newsPage(newsHref, news),
@@ -40,12 +40,12 @@ export const UpdateNewsSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const DestroyNewsSubmitter = Form.NewSubmitter({
+export const DestroyNewsSubmitter = Form.Submitter({
     capability: newsCapabilities.destroy,
     navigateOnSuccess: (saved, newsHref: AppHref) => newsHref,
 })
 
-export const SetNewsPublishedSubmitter = Form.NewSubmitter(
+export const SetNewsPublishedSubmitter = Form.Submitter(
     { capability: newsCapabilities.setPublished },
     ({ Field }) => <Field kind="hidden" name="published" label="Publisert" />,
 )

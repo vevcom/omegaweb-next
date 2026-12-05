@@ -8,7 +8,7 @@ import type { RevueGroupType } from '@/prisma-generated-pn-types'
 /** A group of the revue's, or one to put in it, each with its own order, which the order to put it in at starts at. */
 export type RevueGroupOfRevue = { id: number, name: string, type: RevueGroupType, order: number }
 
-export const AddRevueGroupToRevueSubmitter = Form.NewSubmitter(
+export const AddRevueGroupToRevueSubmitter = Form.Submitter(
     { capability: revueGroupCapabilities.addToRevue, kinds: { ...Form.kinds, revueGroupOrder: revueGroupOrderKind } },
     ({ Field, Values }) => ({ groupsNotInRevue, first }: AddRevueGroupToRevueProps) => <>
         <Field
@@ -36,7 +36,7 @@ export const AddRevueGroupToRevueSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const RemoveRevueGroupFromRevueSubmitter = Form.NewSubmitter(
+export const RemoveRevueGroupFromRevueSubmitter = Form.Submitter(
     { capability: revueGroupCapabilities.removeFromRevue },
     () => ({ groupName }: { groupName: string }) => <Form.SubmitButton
         className="w-24!"

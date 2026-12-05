@@ -12,7 +12,7 @@ import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { Awaitable } from '@/lib/awaitable'
 import type { Rule } from '@/services/serviceContract'
 
-// Forms of the new shape: plain ones, and a sub-service of notes with an owner whose rules pass when their data says so.
+// Declared forms: plain ones, and a sub-service of notes with an owner whose rules pass when their data says so.
 
 /** What each action was given, in the order it was given. */
 export const received: { rename: unknown[], create: unknown[], group: unknown[], note: unknown[] } = {
@@ -30,7 +30,7 @@ const allowedByData = Require.custom<{ allowed: boolean, by?: string }>(
     ({ allowed }) => (allowed ? { success: true } : { success: false })
 )
 
-const noteContract = defineSubContract('newShapeTestNote', {
+const noteContract = defineSubContract('submitterTestNote', {
     update: { params: z.object({ noteId: z.number() }), data: z.object({ text: z.string() }) },
     destroy: { params: z.object({ noteId: z.number() }) },
 })
@@ -44,7 +44,7 @@ const noteOperations = {
     destroy: defineSubOperation(noteContract.destroy, { operation: () => undefined }),
 }
 
-const contract = defineContract('newShapeTest', {
+const contract = defineContract('submitterTest', {
     rename: { params: z.object({ id: z.number() }), data: z.object({ name: z.string() }), authorizer: allowedByData },
     create: { data: z.object({ name: z.string(), location: z.string().optional() }), authorizer: Require.nothing() },
     publish: {
@@ -90,20 +90,20 @@ const capabilities = defineCapabilities(contract, {
     },
 })
 
-export const RenameSubmitter = Form.NewSubmitter({ capability: capabilities.rename }, ({ Field }) => (
+export const RenameSubmitter = Form.Submitter({ capability: capabilities.rename }, ({ Field }) => (
     <Field kind="string" name="name" label="Navn" />
 ))
 
 /** A form whose body is only a probe, with a label of the form's own. */
-export const ProbedSubmitter = Form.NewSubmitter({ capability: capabilities.rename }, () => (props: { label: string }) => (
+export const ProbedSubmitter = Form.Submitter({ capability: capabilities.rename }, () => (props: { label: string }) => (
     <Probe label={props.label} />
 ))
 
 /** A form with no field, which is a button. */
-export const ButtonSubmitter = Form.NewSubmitter({ capability: capabilities.group, member: { type: 'COMMITTEE' } })
+export const ButtonSubmitter = Form.Submitter({ capability: capabilities.group, member: { type: 'COMMITTEE' } })
 
 /** A form whose steps and placed button its page gives, as values of its own, and which shows what its action gave. */
-export const CreateSubmitter = Form.NewSubmitter(
+export const CreateSubmitter = Form.Submitter(
     { capability: capabilities.create, navigateOnSuccess: ({ name }, under: string) => appHref(`${under}/${String(name)}`) },
     ({ Field, Step, Result }) => (props: { beforeSave?: (values: { name: string }) => Awaitable<string | void> }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -114,7 +114,7 @@ export const CreateSubmitter = Form.NewSubmitter(
 )
 
 /** A form that saves itself, whose body is a field and nothing that needs a button. */
-export const PlaceSubmitter = Form.NewSubmitter(
+export const PlaceSubmitter = Form.Submitter(
     {
         capability: capabilities.create,
         softCheck: capabilities.publish,
@@ -128,13 +128,13 @@ export const PlaceSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const StepInAutosaveSubmitter = Form.NewSubmitter({ capability: capabilities.create }, ({ Step }) => <Step />)
+export const StepInAutosaveSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Step }) => <Step />)
 
-const UpdateNoteSubSubmitter = Form.NewSubSubmitter({ subContract: noteContract.update }, ({ Field }) => (
+const UpdateNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.update }, ({ Field }) => (
     <Field kind="string" name="text" label="Tekst" />
 ))
-const DestroyNoteSubSubmitter = Form.NewSubSubmitter({ subContract: noteContract.destroy })
-const ProbedNoteSubSubmitter = Form.NewSubSubmitter(
+const DestroyNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.destroy })
+const ProbedNoteSubSubmitter = Form.SubSubmitter(
     { subContract: noteContract.update },
     () => (props: { label: string }) => <Probe label={props.label} />,
 )

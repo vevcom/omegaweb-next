@@ -8,7 +8,7 @@ import type { AppHref } from '@/lib/sites/href'
 
 const emailRegistrationConfig = { capability: userCapabilities.registerNewEmail }
 
-export const EmailRegistrationSubmitter = Form.NewSubmitter(
+export const EmailRegistrationSubmitter = Form.Submitter(
     emailRegistrationConfig,
     members => (props: EmailRegistrationProps) => <>
         {props.createdByFeideLoginOnOmegawebNext && <Form.Text><p>

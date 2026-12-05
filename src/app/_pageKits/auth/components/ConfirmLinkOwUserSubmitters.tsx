@@ -4,7 +4,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { AppHref } from '@/lib/sites/href'
 
-export const ConfirmLinkOwUserSubmitter = Form.NewSubmitter(
+export const ConfirmLinkOwUserSubmitter = Form.Submitter(
     { capability: authCapabilities.linkFeideAccount },
     ({ Result }) => ({ loginPath, linkRequest }: ConfirmLinkOwUserProps) => <Result>
         {linked => (linked === undefined

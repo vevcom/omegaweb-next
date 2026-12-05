@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import type { Rule } from '@/services/serviceContract'
 import type { VisibilityRule } from '@/services/visibility/types'
 
-const UpdateVisibilitySubSubmitter = Form.NewSubSubmitter(
+const UpdateVisibilitySubSubmitter = Form.SubSubmitter(
     { subContract: visibilityContract.update, kinds: visibilityKinds },
     ({ Field }) => ({ above, wording: { heading, ...wording } }: VisibilityFormProps) => <>
         {above}
@@ -41,7 +41,7 @@ export type VisibilitySubmitters<UpdateRule extends Rule, ImplementationParams> 
  * The capabilities of an owner's implementation of the whole sub-contract, as `defineCapabilities`
  * gives them on the owner's key. Its rules are given the owner's matrix, as on the server.
  */
-export type VisibilityCapabilities<ImplementationParams> = ImplementedCapabilities<
+type VisibilityCapabilities<ImplementationParams> = ImplementedCapabilities<
     typeof visibilityContract,
     'update',
     VisibilityRule,

@@ -2,7 +2,7 @@
 import { authCapabilities } from '@/capabilities/auth/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
 
-export const LinkFeideAccountSubmitter = Form.NewSubmitter({
+export const LinkFeideAccountSubmitter = Form.Submitter({
     capability: authCapabilities.adminLinkFeideAccount,
 }, ({ Field, Result }) => <>
     <Form.Text><p>

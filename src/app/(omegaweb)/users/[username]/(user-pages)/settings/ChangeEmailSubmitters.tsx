@@ -7,7 +7,7 @@ type ChangeEmailProps = {
     user: Pick<UserFiltered, 'email' | 'emailVerified' | 'acceptedTerms'>,
 }
 
-export const ChangeEmailSubmitter = Form.NewSubmitter(
+export const ChangeEmailSubmitter = Form.Submitter(
     { capability: userCapabilities.registerNewEmail },
     ({ Field, Result }) => ({ user }: ChangeEmailProps) => <>
         <Form.Text>

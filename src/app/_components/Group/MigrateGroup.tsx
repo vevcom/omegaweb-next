@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { GroupMigrationSubmitters } from './GroupMigrationSubmitters'
 import type { Rule } from '@/services/serviceContract'
 
-export type MigrateGroupCandidate = {
+type MigrateGroupCandidate = {
     userId: number,
     name: string,
     title: string,

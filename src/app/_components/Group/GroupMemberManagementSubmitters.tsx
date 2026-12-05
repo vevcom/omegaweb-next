@@ -5,7 +5,7 @@ import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { Rule } from '@/services/serviceContract'
 
-const AddGroupMembersSubSubmitter = Form.NewSubSubmitter(
+const AddGroupMembersSubSubmitter = Form.SubSubmitter(
     { subContract: groupMemberManagementContract.addMembers },
     ({ Field, Step, Values }) => ({ order, readPage, onAdded }: AddGroupMembersProps) => <>
         {onAdded && <Step afterSave={onAdded} />}
@@ -18,12 +18,12 @@ const AddGroupMembersSubSubmitter = Form.NewSubSubmitter(
     </>,
 )
 
-const RemoveGroupMembersSubSubmitter = Form.NewSubSubmitter(
+const RemoveGroupMembersSubSubmitter = Form.SubSubmitter(
     { subContract: groupMemberManagementContract.removeMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
 )
 
-const SetGroupMemberAdminSubSubmitter = Form.NewSubSubmitter(
+const SetGroupMemberAdminSubSubmitter = Form.SubSubmitter(
     { subContract: groupMemberManagementContract.setMemberAdmin },
     ({ Field }) => <>
         <Field kind="hidden" name="userId" label="Medlem" />
@@ -31,7 +31,7 @@ const SetGroupMemberAdminSubSubmitter = Form.NewSubSubmitter(
     </>,
 )
 
-const SetGroupMemberTitleSubSubmitter = Form.NewSubSubmitter(
+const SetGroupMemberTitleSubSubmitter = Form.SubSubmitter(
     { subContract: groupMemberManagementContract.setMemberTitle },
     ({ Field }) => <>
         <Field kind="hidden" name="userId" label="Medlem" />
@@ -40,7 +40,7 @@ const SetGroupMemberTitleSubSubmitter = Form.NewSubSubmitter(
     </>,
 )
 
-const DestroyGroupMembershipSubSubmitter = Form.NewSubSubmitter(
+const DestroyGroupMembershipSubSubmitter = Form.SubSubmitter(
     { subContract: groupMemberManagementContract.destroyMembership },
     ({ Field }) => <Field kind="hidden" name="userId" label="Medlem" />,
 )

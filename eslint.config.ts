@@ -127,45 +127,88 @@ const restrictedSyntax = [
         message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
             + 'depends on the host\'s local timezone and differs between server and client.'
     },
-    // A server component cannot reach into an object exported from a 'use client' file, so a
-    // bound submitter behind a key fails when the page renders, with an error that does not
-    // say why.
+]
+// A form is declared once, as the whole right side of a constant at the top of a module named for what it is, so a
+// render never declares a new one, and a form of a sub-service is implemented only by the sub-service's factory.
+// Calls are read as they are written, so Form under another name is not seen, and an .implement( is known by the
+// name of the form it is called on.
+const topLevelConst = (declarator: string) => [
+    `Program > VariableDeclaration[kind='const'] > ${declarator}`,
+    `Program > ExportNamedDeclaration > VariableDeclaration[kind='const'] > ${declarator}`,
+]
+const notInitOfTopLevelConstNamed = (name: string) => topLevelConst(`VariableDeclarator[id.name=${name}]`)
+    .map(place => `:not(${place} > CallExpression.init)`)
+    .join('')
+const declaredFormCall = (name: string) => `CallExpression[callee.object.name='Form'][callee.property.name='${name}']`
+const subSubmitterImplement = "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
+const subServiceFactory = 'Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^implement/]'
+const subServiceFactoryBody = `${subServiceFactory} > BlockStatement`
+const declaredFormSyntax = [
     {
-        selector: "CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]"
-            + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
-            + " > VariableDeclarator[id.type='ObjectPattern']"
-            + ':not(:has(> ObjectPattern.id:has(> :matches(RestElement, '
-            + 'Property[value.name=/^(Submitter|Field|Show|List|Values|Result|Step)$/], '
-            + "Property[value.type!='Identifier']))))"
-            + ' > CallExpression.init)',
-        message: 'Bind a submitter, its field and its shown part as named exports of their own, each under a '
-            + 'name of the file\'s own, at the top of a \'use client\' file: export const { Submitter: FooSubmitter, '
-            + 'Field: FooField, Show: FooShow } = Form.Submitter({ ... }), and the same for Form.SubSubmitter.'
+        selector: declaredFormCall('Submitter') + notInitOfTopLevelConstNamed('/Submitter$/'),
+        message: 'Declare a form once, at the top of a \'use client\' file, as the whole right side of a constant '
+            + 'named for it: const FooSubmitter = Form.Submitter(config, body).',
     },
     {
-        selector: "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
-            + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
-            + " > VariableDeclarator[id.type='Identifier'] > CallExpression.init)"
-            + ':not(Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^implement/]'
-            + ' > BlockStatement > VariableDeclaration > VariableDeclarator > CallExpression.init)',
-        message: 'Make an owner\'s submitter as a named export of its own, at the top of a \'use client\' '
-            + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability), '
-            + 'or in a sub-service\'s factory that an owner calls so, such as implementFooForms.'
-    }
+        selector: declaredFormCall('SubSubmitter') + notInitOfTopLevelConstNamed('/SubSubmitter$/'),
+        message: 'Declare a form of a sub-service once, at the top of its \'use client\' file, as the whole right side '
+            + 'of a constant named for it: const FooSubSubmitter = Form.SubSubmitter(config, body).',
+    },
+    {
+        selector: `${subSubmitterImplement}:not(${subServiceFactoryBody} ${subSubmitterImplement}), `
+            + `${subServiceFactoryBody} :function ${subSubmitterImplement}`,
+        message: 'Implement a form of a sub-service only in the sub-service\'s factory, directly in the body of an '
+            + 'exported function named implementFooSubmitters, which an owner calls at the top of a \'use client\' file.',
+    },
+    {
+        selector: `:function:not(${subServiceFactory}) CallExpression[callee.name=/^implement\\w*Submitters?$/]`,
+        message: 'Call a sub-service\'s implementFooSubmitters(capabilities) once, at the top of a \'use client\' file. '
+            + 'A call in a component makes the forms anew at every render, and what was typed is lost.',
+    },
 ]
-// A submitter is bound for client components alone, so the file that binds one is a client file. Only src is
-// held to it, since the test fixtures are no modules of the app.
+// A submitter is mounted by Form.Form, Form.Editable and Form.Allowed alone, and an owner's object of submitters is
+// bound by Form.boundSubmitters and stepped down in by Form.under alone, which the compiler holds to the object.
+// Only Form/Declared and its tests make a bound object or read the parts of a submitter.
+const submitterHolder = '/[sS]ubmitters?$/'
+const submitterPart = '/^(Mount|Editable|Allowed)$/'
+const formInternalsSyntax = [
+    {
+        selector: "ObjectExpression:has(> Property:matches([key.name='at'], [key.value='at']))"
+            + ":matches(:has(> Property:matches([key.name='submitters'], [key.value='submitters'])), :has(> SpreadElement))",
+        message: 'Bind an owner\'s submitters with Form.boundSubmitters(submitters, { implementationParams, '
+            + 'authorizerData }), and step down in them with Form.under(submitters, key). One written by hand '
+            + 'is checked by nothing.',
+    },
+    {
+        selector: `MemberExpression[property.name=${submitterPart}]:matches([object.name=${submitterHolder}], `
+            + `[object.property.name=${submitterHolder}], [object.object.name=${submitterHolder}], `
+            + `[object.object.property.name=${submitterHolder}], `
+            + '[object.callee.property.name=/^(under|boundSubmitters)$/]), '
+            + `JSXMemberExpression[property.name=${submitterPart}]:matches([object.name=${submitterHolder}], `
+            + `[object.property.name=${submitterHolder}], [object.object.name=${submitterHolder}]), `
+            + `VariableDeclarator[init.name=${submitterHolder}] > ObjectPattern > Property[key.name=${submitterPart}], `
+            + `Property[key.name=${submitterHolder}] > ObjectPattern > Property[key.name=${submitterPart}]`,
+        message: 'A submitter is no component: mount it with <Form.Form submitter={...} />, and gate content by its '
+            + 'rule with <Form.Editable submitter={...}> or <Form.Allowed submitter={...}>.',
+    },
+]
+// A submitter is bound for client components alone, so the file that declares one, or makes an owner's submitters
+// at its top with a sub-service's factory, is a client file. Only src is held to it, since the test fixtures are
+// no modules of the app.
 const notOfClientFile = "Program:not(:has(> ExpressionStatement:first-child[directive='use client']))"
 const submittersInClientFiles = [
     {
-        selector: `${notOfClientFile} CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]`,
+        selector: `${notOfClientFile} CallExpression[callee.object.name='Form']`
+            + '[callee.property.name=/^(Sub)?Submitter$/]',
         message: 'A file that calls Form.Submitter or Form.SubSubmitter starts with \'use client\'.',
     },
     {
-        selector: `${notOfClientFile} > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator`
-            + " > CallExpression.init[callee.object.name=/SubSubmitter$/][callee.property.name='implement']",
-        message: 'A file that makes an owner\'s submitter with FooSubSubmitter.implement(capability) at its top '
-            + 'starts with \'use client\'.',
+        selector: [notOfClientFile, `${notOfClientFile} > ExportNamedDeclaration`]
+            .map(parent => `${parent} > VariableDeclaration > VariableDeclarator`
+                + ' > CallExpression.init[callee.name=/^implement\\w*Submitters?$/]')
+            .join(', '),
+        message: 'A file that makes an owner\'s submitters with a sub-service\'s implementFooSubmitters(capabilities) '
+            + 'at its top starts with \'use client\'.',
     },
 ]
 // A capability is opened by the few things made for it: Form.Submitter, useAction, useCapability,
@@ -1058,13 +1101,44 @@ const eslintConfig = defineConfig([
     {
         files: ['**/*.{ts,tsx}'],
         rules: {
-            'no-restricted-syntax': ['error', ...restrictedSyntax],
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+            ],
         },
     },
     {
         files: ['src/**/*.{ts,tsx}'],
         rules: {
-            'no-restricted-syntax': ['error', ...restrictedSyntax, noReachingIntoCapability, ...submittersInClientFiles],
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+                noReachingIntoCapability,
+                ...submittersInClientFiles,
+            ],
+        },
+    },
+    {
+        // The declared form's own folder, and its tests, which make what the folder makes to show it works.
+        files: ['tests/components/form/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': ['error', ...restrictedSyntax, ...declaredFormSyntax],
+        },
+    },
+    {
+        files: ['src/app/_components/Form/Declared/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                noReachingIntoCapability,
+                ...submittersInClientFiles,
+            ],
         },
     },
     {

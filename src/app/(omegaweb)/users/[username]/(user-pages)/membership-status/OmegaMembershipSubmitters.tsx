@@ -2,11 +2,11 @@
 import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
 
-export const UpdateOmegaMembershipLevelSubmitter = Form.NewSubmitter({
+export const UpdateOmegaMembershipLevelSubmitter = Form.Submitter({
     capability: omegaMembershipGroupCapabilities.updateUserLevel,
 })
 
-export const UpdateOmegaMembershipOrderSubmitter = Form.NewSubmitter(
+export const UpdateOmegaMembershipOrderSubmitter = Form.Submitter(
     { capability: omegaMembershipGroupCapabilities.updateUserOrder },
     ({ Field }) => <Field kind="number" name="order" label="Orden" min={1} />,
 )

@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import type { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 
-export const CreateCommitteeSubmitter = Form.NewSubmitter(
+export const CreateCommitteeSubmitter = Form.Submitter(
     { capability: committeeCapabilities.create },
     ({ Field }) => ({ licenses }: { licenses: ReturnType<typeof licenseOptions> }) => <>
         <Field kind="string" name="name" label="Navn" />
