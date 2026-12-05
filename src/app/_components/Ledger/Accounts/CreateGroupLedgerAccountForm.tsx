@@ -1,4 +1,5 @@
-import { CreateLedgerAccountField, CreateLedgerAccountSubmitter } from './ledgerAccountSubmitters'
+import { CreateLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Props = {
@@ -9,14 +10,12 @@ type Props = {
 // (LedgerAccountGroupsCard) - not chosen up front here.
 export default function CreateGroupLedgerAccountForm({ popUpKey }: Props) {
     return (
-        <CreateLedgerAccountSubmitter
+        <Form.Form
+            submitter={CreateLedgerAccountSubmitter}
             title="Ny gruppekonto"
             submitText="Opprett konto"
             closePopUpOnSuccess={popUpKey}
             refreshOnSuccess
-        >
-            <CreateLedgerAccountField kind="string" name="name" label="Navn" />
-            <CreateLedgerAccountField kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
-        </CreateLedgerAccountSubmitter>
+        />
     )
 }

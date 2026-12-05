@@ -1,5 +1,5 @@
 'use client'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
-import { ImageSubSubmitter } from '@/cms/CmsImage/imageSubSubmitter'
+import { implementCmsImageSubmitter } from '@/components/Cms/CmsImage/CmsImageSubmitter'
 
-export const CommitteeCoverImageSubmitter = ImageSubSubmitter.implement(committeeCapabilities.article.coverImage)
+export const committeeCoverImageSubmitter = implementCmsImageSubmitter(committeeCapabilities.article.coverImage)

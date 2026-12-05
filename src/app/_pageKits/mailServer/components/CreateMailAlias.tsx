@@ -1,5 +1,5 @@
-import OwnersField from './OwnersField'
-import { CreateMailAliasField, CreateMailAliasSubmitter } from './mailAliasSubmitters'
+import { CreateMailAliasSubmitter } from './MailAliasSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
 /** The form creating an alias. Who the creator makes the owners is checked on submit. */
@@ -12,23 +12,13 @@ export default function CreateMailAlias({
     domains: string[],
     defaultDomain: string,
 }) {
-    return <CreateMailAliasSubmitter
+    return <Form.Form
+        submitter={CreateMailAliasSubmitter}
         title="Opprett nytt alias"
         submitText="Opprett"
         authorizerData={{ ownerVisibility: { requirements: [] } }}
         defaultValues={{ domain: defaultDomain }}
         navigateWith={config}
-    >
-        <CreateMailAliasField kind="string" name="localPart" label="Alias" />
-        <CreateMailAliasField
-            kind="select"
-            name="domain"
-            label="Domene"
-            options={domains.map(domain => ({ value: domain, label: `@${domain}` }))}
-        />
-        <CreateMailAliasField kind="string" name="description" label="Beskrivelse" />
-        <OwnersField>
-            <CreateMailAliasField kind="owners" name="ownerRequirements" />
-        </OwnersField>
-    </CreateMailAliasSubmitter>
+        props={{ domains }}
+    />
 }

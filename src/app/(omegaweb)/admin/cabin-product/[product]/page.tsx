@@ -1,5 +1,6 @@
 import { UpdateCabinProductPriceForm } from './UpdateCabinProductPriceForm'
-import { CreateCabinProductPriceAllowed } from '@/app/(omegaweb)/admin/cabin-product/cabinProductSubmitters'
+import { CreateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
@@ -26,7 +27,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data }) => (
         <PageWrapper
             headerItem={
-                <CreateCabinProductPriceAllowed>
+                <Form.Allowed submitter={CreateCabinProductPriceSubmitter}>
                     <AddHeaderItemPopUp popUpKey="AddCabinProductPrice">
                         <UpdateCabinProductPriceForm
                             productId={data.product.id}
@@ -34,7 +35,7 @@ const { page, generateMetadata } = serverPage({
                             pricePeriods={data.pricePeriods}
                         />
                     </AddHeaderItemPopUp>
-                </CreateCabinProductPriceAllowed>
+                </Form.Allowed>
             }
         >
             <div className="[&_p]:mt-[1rem]">

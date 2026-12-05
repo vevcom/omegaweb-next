@@ -1,16 +1,6 @@
-import {
-    CreateStudyProgrammeField,
-    CreateStudyProgrammeSubmitter,
-    UpdateStudyProgrammeField,
-    UpdateStudyProgrammeSubmitter,
-} from './studyProgrammeSubmitters'
-import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
+import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { StudyProgramme } from '@/prisma-generated-pn-types'
-
-const classLevelOptions = [
-    { value: null, label: 'Ikke satt' },
-    ...CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name })),
-]
 
 export default function UpdateStudyProgrammeForm({
     studyProgramme,
@@ -19,19 +9,13 @@ export default function UpdateStudyProgrammeForm({
 }) {
     if (studyProgramme === undefined) {
         return (
-            <CreateStudyProgrammeSubmitter title="Legg til studieprogram" submitText="Legg til">
-                <CreateStudyProgrammeField kind="string" name="name" label="Navn" />
-                <CreateStudyProgrammeField kind="string" name="code" label="Kode" />
-                <CreateStudyProgrammeField kind="string" name="instituteCode" label="Instituttkode" />
-                <CreateStudyProgrammeField kind="select" name="classLevel" label="Startklasse" options={classLevelOptions} />
-                <CreateStudyProgrammeField kind="number" name="yearsLength" label="Studiets lengde" />
-                <CreateStudyProgrammeField kind="boolean" name="partOfOmega" label="Del av Omega" />
-            </CreateStudyProgrammeSubmitter>
+            <Form.Form submitter={CreateStudyProgrammeSubmitter} title="Legg til studieprogram" submitText="Legg til" />
         )
     }
 
     return (
-        <UpdateStudyProgrammeSubmitter
+        <Form.Form
+            submitter={UpdateStudyProgrammeSubmitter}
             params={{ id: studyProgramme.id }}
             defaultValues={{
                 name: studyProgramme.name,
@@ -43,13 +27,6 @@ export default function UpdateStudyProgrammeForm({
             }}
             title="Oppdater studieprogram"
             submitText="Oppdater"
-        >
-            <UpdateStudyProgrammeField kind="string" name="name" label="Navn" />
-            <UpdateStudyProgrammeField kind="string" name="code" label="Kode" />
-            <UpdateStudyProgrammeField kind="string" name="instituteCode" label="Instituttkode" />
-            <UpdateStudyProgrammeField kind="select" name="classLevel" label="Startklasse" options={classLevelOptions} />
-            <UpdateStudyProgrammeField kind="number" name="yearsLength" label="Studiets lengde" />
-            <UpdateStudyProgrammeField kind="boolean" name="partOfOmega" label="Del av Omega" />
-        </UpdateStudyProgrammeSubmitter>
+        />
     )
 }

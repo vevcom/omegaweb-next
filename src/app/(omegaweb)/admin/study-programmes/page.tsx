@@ -1,6 +1,7 @@
 import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
 import StudyProgrammeTableBody from './StudyProgrammeTableBody'
-import { CreateStudyProgrammeAllowed, UpdateStudyProgrammeAllowed } from './studyProgrammeSubmitters'
+import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -17,17 +18,17 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: studyprogrammes }) => (
         <PageWrapper
             headerItem={
-                <CreateStudyProgrammeAllowed>
+                <Form.Allowed submitter={CreateStudyProgrammeSubmitter}>
                     <AddHeaderItemPopUp popUpKey="CreateStudyProgramme">
                         <UpdateStudyProgrammeForm />
                     </AddHeaderItemPopUp>
-                </CreateStudyProgrammeAllowed>
+                </Form.Allowed>
             }
         >
             <table className="ohma-table">
                 <thead>
                     <tr>
-                        <UpdateStudyProgrammeAllowed><th>Rediger</th></UpdateStudyProgrammeAllowed>
+                        <Form.Allowed submitter={UpdateStudyProgrammeSubmitter}><th>Rediger</th></Form.Allowed>
                         <th>Navn</th>
                         <th>Kode</th>
                         <th>Instituttkode</th>

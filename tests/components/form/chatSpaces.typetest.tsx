@@ -1,10 +1,22 @@
-import { CommitteeSpaceAdmin } from '@/app/(omegaweb)/committees/[shortName]/chat/committeeSpaceAdmin'
-import { ManualSpaceAdmin } from '@/app/(omegaweb)/admin/chat-spaces/[spaceId]/manualSpaceAdmin'
+import {
+    CommitteeSpaceAdmin,
+    committeeSpaceAdminSubmitters,
+} from '@/app/(omegaweb)/committees/[shortName]/chat/committeeSpaceAdmin'
+import {
+    ManualSpaceAdmin,
+    manualSpaceAdminSubmitters,
+    manualSpaceNameSubmitters,
+} from '@/app/(omegaweb)/admin/chat-spaces/[spaceId]/manualSpaceAdmin'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { implementSpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
-import { SpaceNameSubSubmitter } from '@/components/Chat/SpaceAdmin/SpaceSubSubmitters'
+import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
+import {
+    implementChatSpaceNameSubmitters,
+    implementChatSpaceSubmitters,
+} from '@/components/Chat/SpaceAdmin/SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { Require } from '@/auth/authorizer/Require'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
@@ -96,42 +108,98 @@ export const refused = [
 ]
 
 export const frontend = [
+    implementChatSpaceSubmitters(committeeCapabilities.chatSpace),
+    // @ts-expect-error The capabilities of another sub-contract's implementation.
+    implementChatSpaceSubmitters(newsCapabilities.visibility),
+    // @ts-expect-error The name's capabilities are not the space's.
+    implementChatSpaceSubmitters(manualChatSpaceCapabilities.chatSpaceName),
+    implementChatSpaceSubmitters({
+        ...committeeCapabilities.chatSpace,
+        // @ts-expect-error Two entries of the very same schemas, each given the other's capability.
+        addMembers: committeeCapabilities.chatSpace.removeMembers,
+        // @ts-expect-error The other half of the swap.
+        removeMembers: committeeCapabilities.chatSpace.addMembers,
+    }),
+    implementChatSpaceSubmitters(
+        // @ts-expect-error A capability of the manual spaces among the committee's.
+        { ...committeeCapabilities.chatSpace, createRoom: manualChatSpaceCapabilities.chatSpace.createRoom },
+    ),
+    implementChatSpaceNameSubmitters(manualChatSpaceCapabilities.chatSpaceName),
+    // @ts-expect-error The space's capabilities are not the name's.
+    implementChatSpaceNameSubmitters(manualChatSpaceCapabilities.chatSpace),
     implementSpaceAdmin({ capabilities: committeeCapabilities.chatSpace }),
     // @ts-expect-error The capabilities of another sub-contract's implementation.
     implementSpaceAdmin({ capabilities: newsCapabilities.visibility }),
-    // @ts-expect-error The name's capabilities are not the space's.
-    implementSpaceAdmin({ capabilities: manualChatSpaceCapabilities.chatSpaceName }),
-    implementSpaceAdmin({
-        capabilities: {
-            ...committeeCapabilities.chatSpace,
-            // @ts-expect-error Two entries of the very same schemas, each given the other's capability.
-            addMembers: committeeCapabilities.chatSpace.removeMembers,
-            // @ts-expect-error The other half of the swap.
-            removeMembers: committeeCapabilities.chatSpace.addMembers,
-        },
-    }),
-    implementSpaceAdmin({
-        // @ts-expect-error A capability of the manual spaces among the committee's.
-        capabilities: { ...committeeCapabilities.chatSpace, createRoom: manualChatSpaceCapabilities.chatSpace.createRoom },
-    }),
-    // eslint-disable-next-line no-restricted-syntax -- Only the type of the owner's submitter is checked here.
-    SpaceNameSubSubmitter.implement(
-        // @ts-expect-error The capability of a room's rename is no implementation of the space's.
-        committeeCapabilities.chatSpace.updateRoom,
-    ),
 ]
 
 const space = { id: 1, name: 'Spillkveld' }
 const committee = { groupId: 1 }
 const admins = { adminUserIds: [1] }
+const ofCommittee = {
+    addMembers: committee,
+    removeMembers: committee,
+    createRoom: committee,
+    updateRoom: committee,
+    destroyRoom: committee,
+    addRoomMembers: committee,
+    removeRoomMembers: committee,
+}
+const ofAdmins = {
+    addMembers: admins,
+    removeMembers: admins,
+    createRoom: admins,
+    updateRoom: admins,
+    destroyRoom: admins,
+    addRoomMembers: admins,
+    removeRoomMembers: admins,
+}
+const committeeSubmitters = Form.boundSubmitters(
+    committeeSpaceAdminSubmitters,
+    { implementationParams: committee, authorizerData: ofCommittee },
+)
+const manualSubmitters = Form.boundSubmitters(manualSpaceAdminSubmitters, { authorizerData: ofAdmins })
+const shown = { space, rooms: [], members: [] }
+
+export const bound = [
+    // @ts-expect-error The committee's implementation params are left out.
+    Form.boundSubmitters(committeeSpaceAdminSubmitters, { authorizerData: ofCommittee }),
+    Form.boundSubmitters(committeeSpaceAdminSubmitters, {
+        implementationParams: committee,
+        // @ts-expect-error A rule's data is left out.
+        authorizerData: { ...ofCommittee, createRoom: undefined },
+    }),
+    // @ts-expect-error The manual spaces' rules are given a group, not the admins.
+    Form.boundSubmitters(manualSpaceAdminSubmitters, { authorizerData: ofCommittee }),
+    // @ts-expect-error The name's rule needs no data.
+    Form.boundSubmitters(manualSpaceNameSubmitters, { authorizerData: { update: admins } }),
+]
 
 export const placed = <>
-    <CommitteeSpaceAdmin space={space} rooms={[]} members={[]} implementationParams={committee} authorizerData={committee} />
-    {/* @ts-expect-error The committee's implementation params are left out. */}
-    <CommitteeSpaceAdmin space={space} rooms={[]} members={[]} authorizerData={committee} />
-    {/* @ts-expect-error The rules' data is left out. */}
-    <CommitteeSpaceAdmin space={space} rooms={[]} members={[]} implementationParams={committee} />
-    <ManualSpaceAdmin space={space} rooms={[]} members={[]} authorizerData={admins} />
+    <CommitteeSpaceAdmin
+        submitters={committeeSubmitters}
+        space={space}
+        rooms={[]}
+        members={[]}
+        implementationParams={committee}
+        authorizerData={committee}
+    />
+    {/* @ts-expect-error The reader's implementation params are left out. */}
+    <CommitteeSpaceAdmin submitters={committeeSubmitters} {...shown} authorizerData={committee} />
+    {/* @ts-expect-error The reader's rule data is left out. */}
+    <CommitteeSpaceAdmin submitters={committeeSubmitters} {...shown} implementationParams={committee} />
+    <CommitteeSpaceAdmin
+        // @ts-expect-error The manual spaces' submitters given to the committee's.
+        submitters={manualSubmitters}
+        space={space}
+        rooms={[]}
+        members={[]}
+        implementationParams={committee}
+        authorizerData={committee}
+    />
+    <ManualSpaceAdmin submitters={manualSubmitters} space={space} rooms={[]} members={[]} authorizerData={admins} />
     {/* @ts-expect-error The manual spaces' rules are given the admins, not a group. */}
-    <ManualSpaceAdmin space={space} rooms={[]} members={[]} authorizerData={{ groupId: 1 }} />
+    <ManualSpaceAdmin submitters={manualSubmitters} space={space} rooms={[]} members={[]} authorizerData={{ groupId: 1 }} />
+    <SpaceName submitters={Form.boundSubmitters(manualSpaceNameSubmitters, {})} space={space} />
+    {/* @ts-expect-error The space's submitters are not the name's. */}
+    <SpaceName submitters={manualSubmitters} space={space} />
 </>

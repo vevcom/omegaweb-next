@@ -2,11 +2,15 @@ import CmsLinkEditor from './CmsLinkEditor'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
+import type { CmsLinkSubmitter } from './CmsLinkSubmitter'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
+import type { Form } from '@/components/Form/Declared/Form'
+import type { Rule } from '@/services/serviceContract'
 
-/** The link, which the submitter its owner places around it saves, and which decides who may. */
-export type PropTypes = {
+export type PropTypes<EntryRule extends Rule, ImplementationParams> = {
     cmsLink: CmsLinkT
+    /** The owner's submitter of the link, which saves it and decides who may. */
+    submitter: Form.BoundSubmitters<CmsLinkSubmitter<EntryRule, ImplementationParams>>
     className?: string
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
@@ -24,12 +28,13 @@ const colorClassNames = {
     neutral: secondaryClassName,
 } as const
 
-export default function CmsLink({
+export default function CmsLink<EntryRule extends Rule, ImplementationParams>({
     cmsLink,
+    submitter,
     className,
     color = 'secondary',
     disabled = false,
-}: PropTypes) {
+}: PropTypes<EntryRule, ImplementationParams>) {
     const buttonClass = `
         flex justify-center items-center
         ${colorClassNames[color]}
@@ -54,7 +59,7 @@ export default function CmsLink({
                     </span>
                     : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
             }
-            <CmsLinkEditor cmsLink={cmsLink} />
+            <CmsLinkEditor cmsLink={cmsLink} submitter={submitter} />
         </div>
     )
 }

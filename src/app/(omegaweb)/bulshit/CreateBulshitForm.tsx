@@ -1,4 +1,5 @@
-import { CreateBulshitAllowed, CreateBulshitField, CreateBulshitSubmitter } from './bulshitSubmitters'
+import { CreateBulshitSubmitter } from './BulshitSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 type PropTypes = {
@@ -7,25 +8,18 @@ type PropTypes = {
 
 export default function CreateBulshitForm({ bulshitPosterId }: PropTypes) {
     return (
-        <CreateBulshitAllowed authorizerData={{ userId: bulshitPosterId }}>
+        <Form.Allowed submitter={CreateBulshitSubmitter} authorizerData={{ userId: bulshitPosterId }}>
             <AddHeaderItemPopUp popUpKey="new_omega_bulshit">
-                <CreateBulshitSubmitter
+                <Form.Form
+                    submitter={CreateBulshitSubmitter}
                     params={{ bulshitPosterId }}
                     authorizerData={{ userId: bulshitPosterId }}
                     title="Ny Bulshit"
                     submitText="Legg til"
                     refreshOnSuccess
                     className="w-[400px]"
-                >
-                    <CreateBulshitField
-                        kind="text"
-                        name="quote"
-                        label="Bulshit"
-                        placeholder="Bulshit"
-                        className="h-[100px] max-h-[300px]"
-                    />
-                </CreateBulshitSubmitter>
+                />
             </AddHeaderItemPopUp>
-        </CreateBulshitAllowed>
+        </Form.Allowed>
     )
 }

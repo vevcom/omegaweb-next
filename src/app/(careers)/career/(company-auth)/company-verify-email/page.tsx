@@ -1,4 +1,4 @@
-import { VerifyEmail } from '@/app/(careers)/career/(company-auth)/companyUserAccountFlowComponents'
+import { VerifyEmail } from '@/app/(careers)/career/(company-auth)/CompanyUserAccountFlowComponents'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'

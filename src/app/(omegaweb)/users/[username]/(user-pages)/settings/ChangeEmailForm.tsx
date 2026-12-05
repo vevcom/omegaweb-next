@@ -1,5 +1,5 @@
 'use client'
-import { ChangeEmailField, ChangeEmailResult, ChangeEmailSubmitter } from './changeEmailSubmitters'
+import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import type { UserFiltered } from '@/services/users/types'
 
@@ -14,27 +14,15 @@ type PropTypes = {
  */
 export default function ChangeEmailForm({ user }: PropTypes) {
     return (
-        <ChangeEmailSubmitter
+        <Form.Form
+            submitter={ChangeEmailSubmitter}
             params={{ id: user.id, site: 'OMEGAWEB' }}
             authorizerData={{ userId: user.id }}
+            props={{ user: { email: user.email, emailVerified: user.emailVerified, acceptedTerms: user.acceptedTerms } }}
             defaultValues={{ email: user.email }}
             title="E-post"
             submitButton={false}
             refreshOnSuccess
-        >
-            <Form.Text>
-                <p>Nåværende e-post: {user.email}{user.emailVerified ? '' : ' (ikke bekreftet)'}</p>
-            </Form.Text>
-            <ChangeEmailField kind="string" name="email" label="Ny e-post" />
-            {user.acceptedTerms && (
-                <ChangeEmailField kind="password" name="currentPassword" label="Nåværende passord" current />
-            )}
-            <Form.SubmitButton>Endre e-post</Form.SubmitButton>
-            <ChangeEmailResult>{result => result && <p>
-                {result.verified
-                    ? `E-posten er ${result.email}.`
-                    : `Vi har sendt en bekreftelseslenke til ${result.email}. E-posten endres når lenken er fulgt.`}
-            </p>}</ChangeEmailResult>
-        </ChangeEmailSubmitter>
+        />
     )
 }

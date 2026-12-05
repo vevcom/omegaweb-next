@@ -27,56 +27,56 @@ const capabilities = defineCapabilities(contract, {
     rename: makeAction(defineOperation(contract.rename, { operation: ({ data }) => data.name })),
 })
 
-export const { Submitter: CommitteeSubmitter, Field: CommitteeField } = Form.Submitter({
-    capability: capabilities.create,
-    member: { type: 'COMMITTEE' },
-})
-export const { Submitter: SubGroupSubmitter, Field: SubGroupField } = Form.Submitter({
-    capability: capabilities.create,
-    member: { type: 'SUB_GROUP' },
-})
-export const { Field: WholeField } = Form.Submitter({ capability: capabilities.create })
+export const CommitteeSubmitter = Form.Submitter(
+    { capability: capabilities.create, member: { type: 'COMMITTEE' } },
+    ({ Field }) => <>
+        <Field kind="number" name="committeeId" label="Komité" />
+        <Field kind="string" name="name" label="Navn" />
+    </>,
+)
 
-export const taken = <>
-    <CommitteeSubmitter defaultValues={{ committeeId: 3 }}>
-        <CommitteeField kind="number" name="committeeId" label="Komité" />
-        <CommitteeField kind="string" name="name" label="Navn" />
-    </CommitteeSubmitter>
-    <SubGroupSubmitter>
-        <SubGroupField kind="string" name="name" label="Navn" />
-    </SubGroupSubmitter>
+export const SubGroupSubmitter = Form.Submitter(
+    { capability: capabilities.create, member: { type: 'SUB_GROUP' } },
+    ({ Field }) => <>
+        <Field kind="string" name="name" label="Navn" />
+        {/* @ts-expect-error A key of another member. */}
+        <Field kind="number" name="committeeId" label="Komité" />
+    </>,
+)
+
+export const WholeSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Field }) => <>
     {/* Without a member the field takes the keys every member has. */}
-    <WholeField kind="string" name="name" label="Navn" />
-</>
-
-export const refused = <>
-    {/* @ts-expect-error A key of another member. */}
-    <SubGroupField kind="number" name="committeeId" label="Komité" />
-    {/* @ts-expect-error A default value under a key of another member. */}
-    <SubGroupSubmitter defaultValues={{ committeeId: 3 }} />
+    <Field kind="string" name="name" label="Navn" />
     {/* @ts-expect-error A key of one member, without a member. */}
-    <WholeField kind="number" name="committeeId" label="Komité" />
+    <Field kind="number" name="committeeId" label="Komité" />
+</>)
+
+export const mounted = <>
+    <Form.Form submitter={CommitteeSubmitter} defaultValues={{ committeeId: 3 }} />
+    <Form.Form submitter={SubGroupSubmitter} />
+    {/* @ts-expect-error A default value under a key of another member. */}
+    <Form.Form submitter={SubGroupSubmitter} defaultValues={{ committeeId: 3 }} />
 </>
 
-export const { Submitter: NoUnionSubmitter } = Form.Submitter({
+export const NoUnionSubmitter = Form.Submitter({
     capability: capabilities.rename,
     // @ts-expect-error A member of a schema that is no union.
     member: { type: 'SUB_GROUP' },
 })
 
-export const { Submitter: UnknownMemberSubmitter } = Form.Submitter({
+export const UnknownMemberSubmitter = Form.Submitter({
     capability: capabilities.create,
     // @ts-expect-error A value the discriminator does not take.
     member: { type: 'BAND' },
 })
 
-export const { Submitter: NoDiscriminatorSubmitter } = Form.Submitter({
+export const NoDiscriminatorSubmitter = Form.Submitter({
     capability: capabilities.create,
     // @ts-expect-error A key that does not tell the members apart.
     member: { name: 'Band' },
 })
 
-export const { Submitter: MemberAndMoreSubmitter } = Form.Submitter({
+export const MemberAndMoreSubmitter = Form.Submitter({
     capability: capabilities.create,
     // @ts-expect-error A key beside the discriminator.
     member: { type: 'COMMITTEE', name: 'Band' },

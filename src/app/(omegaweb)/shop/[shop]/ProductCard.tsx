@@ -5,8 +5,9 @@ import Button from '@/components/UI/Button'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
-import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
-import { UpdateShopProductAllowed } from '@/app/(omegaweb)/shop/shopSubmitters'
+import { productImageSubmitter } from '@/app/(omegaweb)/shop/products/productImageSubmitter'
+import { Form } from '@/components/Form/Declared/Form'
+import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -37,19 +38,21 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
             ${product.active ? '' : 'opacity-60'}
         `}>
             <div className="relative aspect-square overflow-hidden bg-base-300">
-                <ProductImageSubmitter implementationParams={{ productId: product.id }} authorizerData={imageRuleData}>
-                    <CmsImage
-                        cmsImage={product.image}
-                        width={400}
-                        alt={product.name}
-                        className="
-                            block! size-full
-                            [&_div]:size-full
-                            [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
-                            group-hover/card:[&_img]:scale-105
-                        "
-                    />
-                </ProductImageSubmitter>
+                <CmsImage
+                    cmsImage={product.image}
+                    width={400}
+                    alt={product.name}
+                    submitter={Form.boundSubmitters(productImageSubmitter, {
+                        implementationParams: { productId: product.id },
+                        authorizerData: imageRuleData,
+                    })}
+                    className="
+                        block! size-full
+                        [&_div]:size-full
+                        [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
+                        group-hover/card:[&_img]:scale-105
+                    "
+                />
                 {!product.active && (
                     <span className="absolute top-2 left-2 z-1 rounded-full bg-base-100/90 px-3 py-1 text-s font-medium">
                         Ikke i salg
@@ -68,7 +71,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
             <div className="flex flex-1 flex-col gap-1 p-4">
                 <div className="flex items-start justify-between gap-2">
                     <h3 className="m-0 text-m font-bold leading-tight wrap-anywhere">{product.name}</h3>
-                    <UpdateShopProductAllowed authorizerData={{ visibility: shop.visibility }}>
+                    <Form.Allowed submitter={UpdateShopProductSubmitter} authorizerData={{ visibility: shop.visibility }}>
                         <PopUp
                             popUpKey={`editProductForShop-${product.id}`}
                             showButtonContent={<FontAwesomeIcon icon={faPencil} />}
@@ -85,7 +88,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                                 closePopUpOnSuccess={`editProductForShop-${product.id}`}
                             />
                         </PopUp>
-                    </UpdateShopProductAllowed>
+                    </Form.Allowed>
                 </div>
                 {product.description && (
                     <p className="m-0 text-s text-base-content/80 line-clamp-2">{product.description}</p>

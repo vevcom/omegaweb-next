@@ -1,22 +1,24 @@
 'use client'
 import Tag from './Tag'
 import PrivateRoomMembers from './PrivateRoomMembers'
-import {
-    CreateRoomField,
-    CreateRoomSubSubmitter,
-    DestroyRoomSubSubmitter,
-    UpdateRoomField,
-    UpdateRoomSubSubmitter,
-} from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { ChatSpaceSubmitters } from './SpaceSubSubmitters'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
+import type { Rule } from '@/services/serviceContract'
 
-type PropTypes = {
+type PropTypes<EntryRule extends Rule, ImplementationParams> = {
+    submitters: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>>,
     spaceId: number,
     rooms: ChatSpaceRoomOverview[],
     spaceMembers: ChatSpaceMemberOverview[],
 }
 
-export default function SpaceRooms({ spaceId, rooms, spaceMembers }: PropTypes) {
+export default function SpaceRooms<EntryRule extends Rule, ImplementationParams>({
+    submitters,
+    spaceId,
+    rooms,
+    spaceMembers,
+}: PropTypes<EntryRule, ImplementationParams>) {
     return (
         <section className="flex flex-col gap-2">
             <h2>Rom</h2>
@@ -32,19 +34,19 @@ export default function SpaceRooms({ spaceId, rooms, spaceMembers }: PropTypes) 
                                 [&_form>*:last-child]:mt-0
                             "
                         >
-                            <UpdateRoomSubSubmitter
+                            <Form.Form
+                                submitter={Form.under(submitters, 'updateRoom')}
                                 params={ofRoom}
                                 defaultValues={{ name: room.name }}
                                 className="flex flex-row items-center gap-2 w-auto! grow"
                                 submitText="Lagre"
                                 submitColor="neutral"
                                 refreshOnSuccess
-                            >
-                                <UpdateRoomField kind="string" name="name" label="Navn" />
-                            </UpdateRoomSubSubmitter>
+                            />
                             {room.isPrivate && <Tag>Privat</Tag>}
                             {!room.onHomeserver && <Tag>Opprettes</Tag>}
-                            <DestroyRoomSubSubmitter
+                            <Form.Form
+                                submitter={Form.under(submitters, 'destroyRoom')}
                                 params={ofRoom}
                                 className="w-auto!"
                                 submitText="Slett"
@@ -58,20 +60,23 @@ export default function SpaceRooms({ spaceId, rooms, spaceMembers }: PropTypes) 
                             />
                         </div>
                         {room.isPrivate && (
-                            <PrivateRoomMembers spaceId={spaceId} room={room} spaceMembers={spaceMembers} />
+                            <PrivateRoomMembers
+                                submitters={submitters}
+                                spaceId={spaceId}
+                                room={room}
+                                spaceMembers={spaceMembers}
+                            />
                         )}
                     </div>
                 )
             })}
-            <CreateRoomSubSubmitter
+            <Form.Form
+                submitter={Form.under(submitters, 'createRoom')}
                 params={{ spaceId }}
                 title="Nytt rom"
                 submitText="Opprett"
                 refreshOnSuccess
-            >
-                <CreateRoomField kind="string" name="name" label="Navn" />
-                <CreateRoomField kind="boolean" slider name="isPrivate" label="Privat, bare for dem som legges til" />
-            </CreateRoomSubSubmitter>
+            />
         </section>
     )
 }

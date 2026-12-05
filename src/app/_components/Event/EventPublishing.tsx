@@ -1,7 +1,8 @@
 'use client'
 import AdminSection from './AdminSection'
-import { SetEventPublishedAllowed, SetEventPublishedField, SetEventPublishedSubmitter } from './eventSetupSubmitters'
-import { DestroyEventAllowed, DestroyEventSubmitter } from './eventSubmitters'
+import { SetEventPublishedSubmitter } from './EventSetupSubmitters'
+import { DestroyEventSubmitter } from './EventSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventSetupCheckedOf } from '@/services/events/setupDraft'
 import { missingOf } from '@/services/softCheck'
@@ -24,7 +25,7 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
     return <div className="flex flex-col gap-4 min-w-0">
         <h2 className="m-0">Publisering</h2>
 
-        <SetEventPublishedAllowed authorizerData={access}>
+        <Form.Allowed submitter={SetEventPublishedSubmitter} authorizerData={access}>
             <AdminSection>
                 <p>
                     {event.published
@@ -37,7 +38,8 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
                         {problems.map(problem => <li key={problem}>{problem}</li>)}
                     </ul>
                 </>}
-                <SetEventPublishedSubmitter
+                <Form.Form
+                    submitter={SetEventPublishedSubmitter}
                     params={{ id: event.id }}
                     authorizerData={access}
                     defaultValues={{ published: !event.published }}
@@ -46,19 +48,18 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
                     submitColor={event.published ? 'error' : 'success'}
                     disabled={!event.published && problems.length > 0}
                     className="w-auto!"
-                >
-                    <SetEventPublishedField kind="hidden" name="published" label="Publisert" />
-                </SetEventPublishedSubmitter>
+                />
             </AdminSection>
-        </SetEventPublishedAllowed>
+        </Form.Allowed>
 
-        <DestroyEventAllowed authorizerData={access}>
+        <Form.Allowed submitter={DestroyEventSubmitter} authorizerData={access}>
             <AdminSection title="Slett arrangementet">
                 <p>
                     Arrangementet slettes med alle påmeldingene sine. Har noen betalt, må de meldes av først, så de
                     får pengene tilbake.
                 </p>
-                <DestroyEventSubmitter
+                <Form.Form
+                    submitter={DestroyEventSubmitter}
                     params={{ id: event.id }}
                     authorizerData={access}
                     navigateWith={config}
@@ -71,6 +72,6 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
                     }}
                 />
             </AdminSection>
-        </DestroyEventAllowed>
+        </Form.Allowed>
     </div>
 }

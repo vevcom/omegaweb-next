@@ -1,16 +1,13 @@
 'use client'
-import { mailAliasOwners } from './mailOwnersVisibility'
-import { AliasMailAddressForwardingSubmitter, AliasMailAddressSubmitter } from './aliasMailAddressSubmitters'
-import {
-    DestroyMailAliasSubmitter,
-    UpdateMailAliasDescriptionField,
-    UpdateMailAliasDescriptionSubmitter,
-} from './mailAliasSubmitters'
-import { CreateAliasMailingListRelationField, CreateAliasMailingListRelationSubmitter } from './mailRelationSubmitters'
+import { mailAliasOwnersSubmitters, mailOwners } from './mailOwnersVisibility'
+import { aliasMailAddressSubmitters } from './aliasMailAddressSubmitters'
+import { DestroyMailAliasSubmitter, UpdateMailAliasDescriptionSubmitter } from './MailAliasSubmitters'
+import { CreateAliasMailingListRelationOfAliasSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
@@ -47,23 +44,30 @@ export default function EditMailAlias({
         authorizerData: { visibility: owners },
     }).authorized
 
+    const addressSubmitters = Form.boundSubmitters(aliasMailAddressSubmitters, {
+        implementationParams: { id: focusedAlias.id },
+        authorizerData: { update: { visibility: owners }, updateForwarding: { visibility: owners } },
+    })
+
     const connectedListIds = new Set(data.mailingList.map(list => list.id))
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
-        <AliasMailAddressSubmitter implementationParams={{ id: focusedAlias.id }} authorizerData={{ visibility: owners }}>
-            <MailAddressForm mailAddressId={mailAddress.id} address={focusedAlias.address} domains={domains} />
-        </AliasMailAddressSubmitter>
+        <MailAddressForm
+            submitter={Form.under(addressSubmitters, 'update')}
+            mailAddressId={mailAddress.id}
+            address={focusedAlias.address}
+            domains={domains}
+        />
 
-        <UpdateMailAliasDescriptionSubmitter
+        <Form.Form
+            submitter={UpdateMailAliasDescriptionSubmitter}
             params={{ id: focusedAlias.id }}
             authorizerData={{ visibility: owners }}
             defaultValues={{ description: focusedAlias.description }}
             title="Rediger beskrivelse"
             submitText="Oppdater"
-        >
-            <UpdateMailAliasDescriptionField kind="string" name="description" label="Beskrivelse" />
-        </UpdateMailAliasDescriptionSubmitter>
+        />
 
         {mailboxes && <div className="flex flex-col gap-2">
             <h3 className="m-0">Postkasse</h3>
@@ -79,43 +83,40 @@ export default function EditMailAlias({
             </p>}
         </div>}
 
-        {mailboxes && <AliasMailAddressForwardingSubmitter
-            implementationParams={{ id: focusedAlias.id }}
-            authorizerData={{ visibility: owners }}
+        {mailboxes && <MailForwardingForm
+            submitter={Form.under(addressSubmitters, 'updateForwarding')}
+            mailAddressId={mailAddress.id}
+            forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}
         >
-            <MailForwardingForm mailAddressId={mailAddress.id} forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}>
-                <p className="m-0 text-base-content/80">
-                    Med videresending får hver mottaker også en kopi til sin private e-post. Uten leses e-posten
-                    bare i postkassen.
-                </p>
-            </MailForwardingForm>
-        </AliasMailAddressForwardingSubmitter>}
+            <p className="m-0 text-base-content/80">
+                Med videresending får hver mottaker også en kopi til sin private e-post. Uten leses e-posten
+                bare i postkassen.
+            </p>
+        </MailForwardingForm>}
 
-        <mailAliasOwners.Form
+        <mailOwners.Form
+            submitters={Form.boundSubmitters(mailAliasOwnersSubmitters, {
+                implementationParams: { id: focusedAlias.id },
+                authorizerData: { update: { visibility: owners } },
+            })}
             visibility={owners}
             visibilityId={focusedAlias.ownerVisibilityId}
-            implementationParams={{ id: focusedAlias.id }}
         >
             <h3 className="m-0">Eiere</h3>
-        </mailAliasOwners.Form>
+        </mailOwners.Form>
 
-        {availableLists.length > 0 && <CreateAliasMailingListRelationSubmitter
+        {availableLists.length > 0 && <Form.Form
+            submitter={CreateAliasMailingListRelationOfAliasSubmitter}
             authorizerData={{ aliasVisibility: owners, listVisibility: ownersNotKnownHere }}
             defaultValues={{ mailAliasId: focusedAlias.id }}
             title="Koble til e-postliste"
             submitText="Legg til"
             refreshOnSuccess
-        >
-            <CreateAliasMailingListRelationField kind="hidden" name="mailAliasId" label="E-postalias" />
-            <CreateAliasMailingListRelationField
-                kind="select"
-                name="mailingListId"
-                label="E-postliste"
-                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
-            />
-        </CreateAliasMailingListRelationSubmitter>}
+            props={{ options: availableLists.map(list => ({ value: list.id, label: list.name })) }}
+        />}
 
-        <DestroyMailAliasSubmitter
+        <Form.Form
+            submitter={DestroyMailAliasSubmitter}
             params={{ id: focusedAlias.id }}
             authorizerData={{ visibility: owners }}
             navigateWith={config}

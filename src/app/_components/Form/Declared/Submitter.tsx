@@ -12,7 +12,7 @@ import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { PopUpContext } from '@/contexts/PopUp'
-import useCapability, { useVerdict } from '@/hooks/useCapability'
+import { useSubmission, useVerdict } from '@/hooks/useCapability'
 import useDomainContext from '@/hooks/useDomainContext'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
@@ -35,12 +35,12 @@ import type { ListOf } from './List'
 import type { ShowOf, ValuesOf } from './Show'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
-import type { AuthorizerDataInput, CallableCapability, CapabilityInput, DecidedCapability } from '@/hooks/useCapability'
+import type { CallableCapability, DecidedCapability, InputPart, ParamsInput } from '@/hooks/useCapability'
 import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
 import type { Awaitable } from '@/lib/awaitable'
-import type { Rule, RuleData } from '@/services/serviceContract'
+import type { AnySubContractEntry, ResultOf, Rule, RuleData } from '@/services/serviceContract'
 import type { AnySoftCheck, SoftCheck } from '@/services/softCheck'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
 import type { z } from 'zod'
@@ -50,33 +50,13 @@ const POP_UP_CLOSE_TIME = 2000
 const AUTOSAVE_DELAY = 1000
 
 /**
- * Binds a capability to a form. It is called at module scope in a `'use client'` file, since
- * that is where the schema of the capability can be imported, and gives an object of the submitter,
- * `Submitter`, its field, `Field`, what it shows by the value of a field, `Show`, its list, `List`,
- * what renders by some of its values, `Values`, what renders by what its action gave for the last
- * submit that succeeded, typed by the action, `Result`, what the submitter runs and awaits
- * around its save, `Step`, content shown as its form is with `editMode`, `Editable`, and content shown
- * to those its rule lets in, with no edit mode, `Allowed`. The submitter
- * is rendered around the fields: it holds the values, checks them with the schema of the capability
- * and submits them to its action. It renders its `fallback`, or nothing, for a user who may not submit.
- * The field takes the names of that schema, and writes to that submitter alone. With no field in
- * it, the submitter is a button that calls the action. With `autosave` it has no button, saves
- * itself and renders no `<form>`, so it may hold other submitters, which one with a button may not.
- * `kinds` is the table of kinds its field takes, `Form.kinds` when left out, and
- * `navigateOnSuccess` where to go after a save, from what was saved, the submitter's
- * `navigateWith` and what the action gave. `softCheck` is the capability of the operation a soft
- * check stands in the way of, whose check the form runs on its values as they change: what it
- * finds is shown at the field of its path and marks its tab, and never stops a save. With
- * `revertToDefaultsOnError` a refused save or submit puts back what the form started from or last
- * saved, and still shows why. A form that starts over, by a discard, a revert or new defaults, makes
- * anew only the input of each uncontrolled kind and the rows of each list, so what else it holds,
- * such as the forms in the items of an order, keeps its state. `member` is the member of a union data
- * schema the form is of, named by its discriminator, as `{ type: 'COMMITTEE' }`: the form is typed as
- * that member, and starts from the discriminator at that value and sends it with every submit, while
- * the whole union is what checks it.
- *
- * The submitter takes no function as a prop. What happens after a save is one of its props, and
- * what none of them covers is a `Step`.
+ * Binds a capability to a form declared with its body. The config is what `Form.Submitter` takes. The body is
+ * given the form's members, `Field`, `Show`, `List`, `Values`, `Result` and `Step`, which exist nowhere else,
+ * and gives what the form holds: for a form with no values of its own the content itself, and for one with
+ * them a function of those values, its `props`, which is rendered as a component inside the form. The body is
+ * called once, here, and a form with no fields has none. What is given back is a submitter, which is no
+ * component: `Form.Form` mounts it, and `Form.Editable` and `Form.Allowed` are its gates, each given the
+ * params, the implementation params and the rule's data as the capability needs them.
  */
 export function makeSubmitter<
     Params = never,
@@ -88,27 +68,18 @@ export function makeSubmitter<
     Result = unknown,
     SoftInput = never,
     Member extends MemberOf<Data> = never,
->({
-    capability,
-    kinds,
-    navigateOnSuccess,
-    softCheck,
-    revertToDefaultsOnError,
-    member,
-}: {
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
-    kinds?: Kinds<Specs>,
-    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
-    softCheck?: SoftCheckedCapability<FormDataOf<Data, Member>, SoftInput>,
-    revertToDefaultsOnError?: boolean,
-    member?: Member & OneKey<Member>,
-}): {
-    Submitter: (
-        props: SubmitterProps<Params, FormDataOf<Data, Member>, EntryRule, ImplementationParams, NavigateWith>,
-    ) => ReactNode,
-    Editable: (props: EditableProps & AuthorizerDataInput<EntryRule>) => ReactNode,
-    Allowed: (props: AllowedProps & AuthorizerDataInput<EntryRule>) => ReactNode,
-} & FormMembers<FormDataOf<Data, Member>, Specs, Result> {
+    Props = never,
+>(
+    {
+        capability,
+        kinds,
+        navigateOnSuccess,
+        softCheck,
+        revertToDefaultsOnError,
+        member,
+    }: SubmitterConfig<Params, Data, EntryRule, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member>,
+    body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props> & BodyOfNoProps<Props>,
+): PlainSubmitter<Params, FormDataOf<Data, Member>, EntryRule, ImplementationParams, NavigateWith, Props> {
     const { DecidedForm, ...members } = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data>({
         dataSchema: capability.data,
         kinds,
@@ -117,48 +88,153 @@ export function makeSubmitter<
         revertToDefaultsOnError,
         member,
     })
+    return submitterOfForm(capability, DecidedForm, body?.(members))
+}
 
-    return { Submitter, Editable, Allowed, ...members }
+/**
+ * The submitter of a capability around a form whose body is written already, as a plain form's is and an owner's
+ * of a sub-service's form. Its form is made anew when its params or implementation params change, compared by
+ * value, and keeps what it holds when the rule's data or its own values change.
+ */
+export function submitterOfForm<
+    Params,
+    Data,
+    EntryRule extends Rule,
+    ImplementationParams,
+    NavigateWith,
+    Result,
+    Sent,
+    Props,
+>(
+    capability: CallableCapability<Params, Sent, EntryRule, ImplementationParams, Result>,
+    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,
+    body: ReactNode | ((props: Props) => ReactNode),
+): Submitter<FormSide<Params, Data, NavigateWith, Props>, OwnerValues<EntryRule, ImplementationParams>> {
+    return { Mount, Editable, Allowed }
 
-    function Submitter(
-        props: SubmitterProps<Params, FormDataOf<Data, Member>, EntryRule, ImplementationParams, NavigateWith>,
-    ) {
-        const params = 'params' in props ? props.params : undefined
-        const implementationParams = 'implementationParams' in props ? props.implementationParams : undefined
-        const decided = useCapability(capability, props)
+    function Mount({ side, owner }: {
+        side: FormSide<Params, Data, NavigateWith, Props>,
+        owner: OwnerValues<EntryRule, ImplementationParams>,
+    }) {
+        const given: { params?: Params, props?: Props } & PresentedProps = side
+        const decided = useSubmission(capability, owner).decide(given.params)
         return <Presented
-            key={targetKeyOf([params, implementationParams])}
+            key={targetKeyOf([given.params, owner.implementationParams])}
             verdict={decided}
-            editMode={props.editMode}
-            fallback={props.fallback}
+            editMode={given.editMode}
+            fallback={given.fallback}
         >
-            <DecidedForm {...props} decided={decided} />
+            <DecidedForm {...side} decided={decided}>
+                {typeof body === 'function' ? <Body render={body} own={given.props} /> : body}
+            </DecidedForm>
         </Presented>
     }
 
-    /**
-     * Content the caller lays out, shown as the form is with `editMode`: in edit mode, to those the
-     * capability's rule lets in, whom it gives the pencil, and with `overlay` in the pop-up of the
-     * pencil overlay. Only the rule is decided, so it takes the rule's data and no params.
-     */
-    function Editable(props: EditableProps & AuthorizerDataInput<EntryRule>) {
-        const given: { authorizerData?: RuleData<EntryRule>, children: ReactNode } = props
-        return <EditableContent {...props} verdict={useVerdict(capability, given.authorizerData)} />
+    function Editable({ gate, owner }: { gate: EditableProps, owner: OwnerValues<EntryRule, ImplementationParams> }) {
+        return <EditableContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
     }
 
-    /**
-     * Content the caller lays out, such as the button of a pop-up around the form, shown to those the
-     * capability's rule lets in, with no edit mode and nothing registered, and `fallback` to the others.
-     */
-    function Allowed(props: AllowedProps & AuthorizerDataInput<EntryRule>) {
-        const given: { authorizerData?: RuleData<EntryRule>, children: ReactNode } = props
-        return <AllowedContent {...props} verdict={useVerdict(capability, given.authorizerData)} />
+    function Allowed({ gate, owner }: { gate: AllowedProps, owner: OwnerValues<EntryRule, ImplementationParams> }) {
+        return <AllowedContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
+    }
+
+    /** The body of a form that takes values of its own, which the compiler holds every mount to give. */
+    function Body({ render, own }: { render: (props: Props) => ReactNode, own: Props | undefined }) {
+        if (own === undefined) throw new Error('A form that takes props of its own was mounted without them.')
+        return render(own)
     }
 }
 
 /**
- * What `Form.Submitter` and `Form.SubSubmitter` give, with the form taking its capability decided,
- * `DecidedForm`, in place of the submitter. `dataSchema` is the schema the capability's
+ * A submitter, which is no component: what `Form.Form`, `Form.Editable` and `Form.Allowed` render of it, given
+ * what the form takes of itself, `Side`, and its owner's values, `Owner`.
+ */
+export type Submitter<Side, Owner> = {
+    Mount: (props: { side: Side, owner: Owner }) => ReactNode,
+    Editable: (props: { gate: EditableProps, owner: Owner }) => ReactNode,
+    Allowed: (props: { gate: AllowedProps, owner: Owner }) => ReactNode,
+}
+
+/** The submitter of a plain form, whose owner's values, when its capability needs them, are given at the tag. */
+type PlainSubmitter<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith, Props> =
+    Submitter<FormSide<Params, Data, NavigateWith, Props>, OwnerValues<EntryRule, ImplementationParams>>
+
+/** What a form takes of itself, and not of an owner: its params, the form's props and its own values. */
+export type FormSide<Params, Data, NavigateWith, Props> =
+    & ParamsInput<Params>
+    & FormProps<Data, NavigateWith>
+    & InputPart<'props', Props, [Props] extends [never] ? true : false>
+
+/** What an owner gives a submitter, as the code that reads it sees it. */
+export type OwnerValues<EntryRule extends Rule, ImplementationParams> = {
+    implementationParams?: ImplementationParams,
+    authorizerData?: RuleData<EntryRule>,
+}
+
+/**
+ * A body that is a function takes the form's own values, so one that takes none is refused: such a form's body
+ * is its content, and what of it needs a hook is a component the content renders.
+ */
+export type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) => ReactNode : unknown
+
+/** The body of a declared form: what it renders, given its members, or a function of the form's own values. */
+export type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props> =
+    (members: FormMembers<Data, Specs, Result>) => ReactNode | ((props: Props) => ReactNode)
+
+type SubmitterConfig<
+    Params,
+    Data extends FormValues,
+    EntryRule extends Rule,
+    ImplementationParams,
+    Specs extends Record<string, KindSpec>,
+    NavigateWith,
+    Result,
+    SoftInput,
+    Member extends MemberOf<Data>,
+> = {
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
+    kinds?: Kinds<Specs>,
+    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
+    softCheck?: SoftCheckedCapability<FormDataOf<Data, Member>, SoftInput>,
+    revertToDefaultsOnError?: boolean,
+    member?: Member & OneKey<Member>,
+}
+
+/**
+ * What the body of the form of a config is given, its members and its own values, as one object, for the
+ * helpers a body is split into: `<Helper members={members} props={props} />`. The config is a plain form's or a
+ * sub-service's form's, declared apart from the call so both can name it.
+ */
+export type BodyOf<Config, Props = never> = { members: MembersOf<Config>, props: Props }
+
+type MembersOf<Config> = Config extends { subContract: infer SubEntry extends AnySubContractEntry }
+    ? FormMembers<SubEntryDataOf<SubEntry>, SpecsOfConfig<Config>, ResultOf<SubEntry>>
+    : Config extends { capability: infer Capability }
+        ? FormMembers<
+            FormDataOf<CapabilityDataOf<Capability>, MemberOfConfig<Config>>,
+            SpecsOfConfig<Config>,
+            CapabilityResultOf<Capability>
+        >
+        : never
+
+/** The kinds a config binds, which are every kind when it names none. */
+type SpecsOfConfig<Config> = Config extends { kinds: Kinds<infer Specs> } ? Specs : SpecsOf<typeof everyKind>
+
+type MemberOfConfig<Config> = Config extends { member: infer Member } ? Member : never
+
+type CapabilityDataOf<Capability> = Capability extends { readonly data: z.ZodType<unknown, z.ZodTypeDef, infer Data> }
+    ? Data
+    : never
+
+type CapabilityResultOf<Capability> =
+    Capability extends { readonly action: (...input: never[]) => Promise<ActionReturn<infer Result>> } ? Result : never
+
+type SubEntryDataOf<SubEntry extends AnySubContractEntry> =
+    SubEntry['data'] extends z.ZodTypeAny ? z.input<SubEntry['data']> : never
+
+/**
+ * What `Form.Submitter` and `Form.SubSubmitter` build on: the form taking its capability decided,
+ * `DecidedForm`, and its members. `dataSchema` is the schema the capability's
  * data is checked with, and `softCheck` the one its values are checked with softly. `Sent` is what
  * the capability takes, of which the form's `Data` is the `member`, when it is given one.
  */
@@ -467,12 +543,9 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
     return { values, result: result.data }
 }
 
-type SubmitterProps<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith> =
-    CapabilityInput<Params, EntryRule, ImplementationParams> & FormProps<Data, NavigateWith>
-
 type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
-    & { decided: DecidedCapability<Sent, Result> }
+    & { decided: DecidedCapability<Sent, Result>, children?: ReactNode }
 
 /**
  * A key of every member of a union of objects with a literal one member holds there, as
@@ -509,7 +582,7 @@ type SoftCheckedCapability<Data, SoftInput> =
  * What a function of what the action gave for the last submit of its form that succeeded renders,
  * given undefined before one has. It is for showing what came back, and runs no effect on it.
  */
-export type ResultShownOf<Result> = (props: { children: (result: Result | undefined) => ReactNode }) => ReactNode
+type ResultShownOf<Result> = (props: { children: (result: Result | undefined) => ReactNode }) => ReactNode
 
 /**
  * What a submitter runs and awaits around its save, placed inside its form. `beforeSave` runs once
@@ -522,7 +595,7 @@ export type ResultShownOf<Result> = (props: { children: (result: Result | undefi
  * the steps mounted when it starts. The form waits for each, so a step must settle: resolve, refuse
  * or throw. It renders nothing, and throws in a form that saves itself.
  */
-export type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
+type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
 
 type StepProps<Data, Result> = {
     beforeSave?: (values: Data) => Awaitable<string | void>,
@@ -534,8 +607,8 @@ type Steps<Data, Result> = Set<MountedStep<Data, Result>>
 
 type MountedStep<Data, Result> = { current: StepProps<Data, Result> }
 
-/** What `Form.Submitter` and `Form.SubSubmitter` give beside the submitter, each named by whoever takes it. */
-export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
+/** What the body of a declared form is given. */
+type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
     Field: FieldOf<Data, Specs>,
     Show: ShowOf<Data>,
     List: ListOf<Data>,
@@ -546,8 +619,8 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
 
 type Kept<Result> = { result?: Result }
 
-/** What a submitter and a sub-submitter take of the form itself, and how it presents itself. */
-export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
+/** What a submitter and a sub-submitter take of the form itself, and how it presents itself, beside its body. */
+type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
     title?: string,
     submitText?: string,
     submitColor?: Colors,
@@ -567,10 +640,9 @@ export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & Sa
      * discard it. The form takes no input while a save and its refresh are under way.
      */
     saveBar?: boolean,
-    /** False leaves the form's own button out, for a `Form.SubmitButton` placed among the children. */
+    /** False leaves the form's own button out, for a `Form.SubmitButton` placed in the body. */
     submitButton?: boolean,
     className?: string,
-    children?: ReactNode,
 }
 
 /**

@@ -1,22 +1,18 @@
 'use client'
 import MailServerTag from './MailServerTag'
 import {
-    DestroyAliasMailingListRelationField,
     DestroyAliasMailingListRelationSubmitter,
-    DestroyMailingListExternalRelationField,
     DestroyMailingListExternalRelationSubmitter,
-    DestroyMailingListGroupRelationField,
     DestroyMailingListGroupRelationSubmitter,
-    DestroyMailingListUserRelationField,
     DestroyMailingListUserRelationSubmitter,
-} from './mailRelationSubmitters'
+} from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { Form } from '@/components/Form/Declared/Form'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
-    faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup, faXmark
+    faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup
 } from '@fortawesome/free-solid-svg-icons'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
@@ -84,15 +80,13 @@ export default function MailFlow({
         label: alias.address,
         paths: alias,
         tag: ownerTag(alias.owned),
-        remove: (filter === 'mailingList' && alias.direct) && <DestroyAliasMailingListRelationSubmitter
+        remove: (filter === 'mailingList' && alias.direct) && <Form.Form
+            submitter={DestroyAliasMailingListRelationSubmitter}
             authorizerData={{ aliasVisibility: ownersNotKnownHere, listVisibility: owners }}
             defaultValues={{ mailingListId: id, mailAliasId: alias.id }}
             {...removeProps}
-        >
-            <DestroyAliasMailingListRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-            <DestroyAliasMailingListRelationField kind="hidden" name="mailAliasId" label="E-postalias" />
-            <RemoveButton label={alias.address} />
-        </DestroyAliasMailingListRelationSubmitter>,
+            props={{ label: alias.address }}
+        />,
     }))
 
     const mailingListChips: Chip[] = data.mailingList.map(list => ({
@@ -110,15 +104,13 @@ export default function MailFlow({
         label: group.name,
         paths: group,
         tag: group.admin ? 'Gruppeleder' : undefined,
-        remove: (filter === 'mailingList' && group.direct) && <DestroyMailingListGroupRelationSubmitter
+        remove: (filter === 'mailingList' && group.direct) && <Form.Form
+            submitter={DestroyMailingListGroupRelationSubmitter}
             authorizerData={{ listVisibility: owners, groupId: group.id }}
             defaultValues={{ mailingListId: id, groupId: group.id }}
             {...removeProps}
-        >
-            <DestroyMailingListGroupRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-            <DestroyMailingListGroupRelationField kind="hidden" name="groupId" label="Gruppe" />
-            <RemoveButton label={group.name} />
-        </DestroyMailingListGroupRelationSubmitter>,
+            props={{ label: group.name }}
+        />,
     }))
 
     // A group stands in for its members, so users that are only reached via a group are left
@@ -132,15 +124,13 @@ export default function MailFlow({
             id: user.id,
             label: `${user.firstname} ${user.lastname}`,
             paths: user,
-            remove: (filter === 'mailingList' && user.direct) && <DestroyMailingListUserRelationSubmitter
+            remove: (filter === 'mailingList' && user.direct) && <Form.Form
+                submitter={DestroyMailingListUserRelationSubmitter}
                 authorizerData={{ listVisibility: owners, userId: user.id }}
                 defaultValues={{ mailingListId: id, userId: user.id }}
                 {...removeProps}
-            >
-                <DestroyMailingListUserRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-                <DestroyMailingListUserRelationField kind="hidden" name="userId" label="Bruker" />
-                <RemoveButton label={`${user.firstname} ${user.lastname}`} />
-            </DestroyMailingListUserRelationSubmitter>,
+                props={{ label: `${user.firstname} ${user.lastname}` }}
+            />,
         }))
 
     const externalChips: Chip[] = data.mailaddressExternal.map(external => ({
@@ -148,70 +138,52 @@ export default function MailFlow({
         id: external.id,
         label: external.address,
         paths: external,
-        remove: (filter === 'mailingList' && external.direct) && <DestroyMailingListExternalRelationSubmitter
+        remove: (filter === 'mailingList' && external.direct) && <Form.Form
+            submitter={DestroyMailingListExternalRelationSubmitter}
             authorizerData={{ listVisibility: owners }}
             defaultValues={{ mailingListId: id, mailAddressExternalId: external.id }}
             {...removeProps}
-        >
-            <DestroyMailingListExternalRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-            <DestroyMailingListExternalRelationField
-                kind="hidden"
-                name="mailAddressExternalId"
-                label="Ekstern adresse"
-            />
-            <RemoveButton label={external.address} />
-        </DestroyMailingListExternalRelationSubmitter>,
+            props={{ label: external.address }}
+        />,
     }))
 
     /** The form removing a list's relation to the focused alias, external address, user or group. */
     function removeFromList(list: MailingListWithOwned) {
         if (filter === 'alias') {
-            return <DestroyAliasMailingListRelationSubmitter
+            return <Form.Form
+                submitter={DestroyAliasMailingListRelationSubmitter}
                 authorizerData={{ aliasVisibility: owners, listVisibility: ownersNotKnownHere }}
                 defaultValues={{ mailAliasId: id, mailingListId: list.id }}
                 {...removeProps}
-            >
-                <DestroyAliasMailingListRelationField kind="hidden" name="mailAliasId" label="E-postalias" />
-                <DestroyAliasMailingListRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-                <RemoveButton label={list.name} />
-            </DestroyAliasMailingListRelationSubmitter>
+                props={{ label: list.name }}
+            />
         }
         if (filter === 'mailaddressExternal') {
-            return <DestroyMailingListExternalRelationSubmitter
+            return <Form.Form
+                submitter={DestroyMailingListExternalRelationSubmitter}
                 authorizerData={{ listVisibility: ownersNotKnownHere }}
                 defaultValues={{ mailAddressExternalId: id, mailingListId: list.id }}
                 {...removeProps}
-            >
-                <DestroyMailingListExternalRelationField
-                    kind="hidden"
-                    name="mailAddressExternalId"
-                    label="Ekstern adresse"
-                />
-                <DestroyMailingListExternalRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-                <RemoveButton label={list.name} />
-            </DestroyMailingListExternalRelationSubmitter>
+                props={{ label: list.name }}
+            />
         }
         if (filter === 'user') {
-            return <DestroyMailingListUserRelationSubmitter
+            return <Form.Form
+                submitter={DestroyMailingListUserRelationSubmitter}
                 authorizerData={{ listVisibility: ownersNotKnownHere, userId: id }}
                 defaultValues={{ userId: id, mailingListId: list.id }}
                 {...removeProps}
-            >
-                <DestroyMailingListUserRelationField kind="hidden" name="userId" label="Bruker" />
-                <DestroyMailingListUserRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-                <RemoveButton label={list.name} />
-            </DestroyMailingListUserRelationSubmitter>
+                props={{ label: list.name }}
+            />
         }
         if (filter === 'group') {
-            return <DestroyMailingListGroupRelationSubmitter
+            return <Form.Form
+                submitter={DestroyMailingListGroupRelationSubmitter}
                 authorizerData={{ listVisibility: ownersNotKnownHere, groupId: id }}
                 defaultValues={{ groupId: id, mailingListId: list.id }}
                 {...removeProps}
-            >
-                <DestroyMailingListGroupRelationField kind="hidden" name="groupId" label="Gruppe" />
-                <DestroyMailingListGroupRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-                <RemoveButton label={list.name} />
-            </DestroyMailingListGroupRelationSubmitter>
+                props={{ label: list.name }}
+            />
         }
         return undefined
     }
@@ -302,20 +274,4 @@ export default function MailFlow({
             ])}
         </div>
     </div>
-}
-
-/** The cross of a chip, in the form removing its relation, with the form's error laid over what is below it. */
-function RemoveButton({ label }: { label: string }) {
-    return <>
-        <Form.UnstyledSubmitButton
-            className="
-                bg-transparent border-none cursor-pointer text-base-content/80 p-1 leading-none
-                hover:text-error
-            "
-            aria-label={`Fjern ${label}`}
-        >
-            <FontAwesomeIcon icon={faXmark} />
-        </Form.UnstyledSubmitButton>
-        <Form.SubmitError errorRoom={false} />
-    </>
 }
