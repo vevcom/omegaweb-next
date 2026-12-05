@@ -1,8 +1,8 @@
 'use client'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { ImageSubSubmitter } from '@/components/Cms/CmsImage/imageSubSubmitter'
-import { ParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { implementCmsImageSubmitter } from '@/components/Cms/CmsImage/CmsImageSubmitter'
+import { implementCmsParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 
-export const EventCoverImageSubmitter = ImageSubSubmitter.implement(eventCapabilities.updateCmsCoverImage)
+export const eventCoverImageSubmitter = implementCmsImageSubmitter(eventCapabilities.updateCmsCoverImage)
 
-export const EventParagraphSubmitter = ParagraphSubSubmitter.implement(eventCapabilities.updateParagraphContent)
+export const eventParagraphSubmitter = implementCmsParagraphSubmitter(eventCapabilities.updateParagraphContent)

@@ -3,12 +3,12 @@ import AdminSection from './AdminSection'
 import { eventQuotaVisibility } from './eventVisibility'
 import EventQuotaBar from './EventQuotaBar'
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
-import { EventSetupField, EventSetupList, EventSetupShow, EventSetupValues } from './eventSetupSubmitters'
 import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { Form } from '@/components/Form/Declared/Form'
 import Button from '@/components/UI/Button'
 import { useState } from 'react'
 import type { RegistrationCounts } from './EventSetupKinds'
+import type { EventSetupBody } from './EventSetupSubmitters'
 
 const flowStepClassName = 'm-0 py-1 pl-3 text-s text-base-content/80'
 
@@ -16,15 +16,16 @@ const flowStepClassName = 'm-0 py-1 pl-3 text-s text-base-content/80'
  * Where the variants and quotas of an event are edited. Nothing here is saved until the form is,
  * so the cards at the top only change what the form will send.
  */
-export default function EventRegistrationFields({ eventStart, counts }: {
-    eventStart: Date,
-    counts: RegistrationCounts,
-}) {
-    return <EventSetupValues of={['variants']}>{([variants = []]) => {
+export default function EventRegistrationFields({ members, props: { event } }: EventSetupBody) {
+    const { Field, List, Values } = members
+    const { eventStart } = event
+    const counts = registrationCountsOf(event.variants)
+
+    return <Values of={['variants']}>{([variants = []]) => {
         const shape = shapeOf(variants)
 
         return <div className="flex flex-col gap-4 min-w-0 pb-4">
-            <EventSetupField
+            <Field
                 kind="registrationShape"
                 name="variants"
                 label="Påmelding"
@@ -34,28 +35,30 @@ export default function EventRegistrationFields({ eventStart, counts }: {
 
             {shape === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}
 
-            <EventSetupList
+            <List
                 name="variants"
                 namedBy="name"
                 className="flex flex-col gap-4"
                 addText={variants.length > 1 ? 'Legg til variant' : undefined}
                 newRow={newVariantSetup(`Variant ${variants.length + 1}`, eventStart, variants.at(0))}
             >
-                <VariantRegistration counts={counts} quotasAdded={shape === 'QUOTAS'} />
-            </EventSetupList>
+                <VariantRegistration members={members} counts={counts} quotasAdded={shape === 'QUOTAS'} />
+            </List>
         </div>
-    }}</EventSetupValues>
+    }}</Values>
 }
 
 /** A variant's name, its period and its quotas. Its name is asked for only where there are several. */
-function VariantRegistration({ counts, quotasAdded }: {
+function VariantRegistration({ members, counts, quotasAdded }: {
+    members: EventSetupBody['members'],
     counts: RegistrationCounts,
     /** Whether a single variant offers to add quotas, which it does once it has been split into quotas. */
     quotasAdded: boolean,
 }) {
+    const { Field, List, Show, Values } = members
     const { count, remove } = Form.useRow()
 
-    return <EventSetupValues of={['variants.id', 'variants.quotas']}>{([id, quotas = []]) => {
+    return <Values of={['variants.id', 'variants.quotas']}>{([id, quotas = []]) => {
         const several = count > 1
         const registered = hasRegistrants(id, counts)
         const waiting = id === undefined ? 0 : counts.variants[id]?.waiting ?? 0
@@ -65,7 +68,7 @@ function VariantRegistration({ counts, quotasAdded }: {
         return <AdminSection>
             {several && <div className="flex items-center gap-2">
                 <div className="flex-1">
-                    <EventSetupField
+                    <Field
                         kind="string"
                         name="variants.name"
                         label="Navn på varianten"
@@ -87,14 +90,14 @@ function VariantRegistration({ counts, quotasAdded }: {
                 grid grid-cols-2 gap-x-4
                 max-mobile:grid-cols-1
             ">
-                <EventSetupField
+                <Field
                     kind="date"
                     name="variants.registrationStart"
                     label="Påmelding åpner"
                     includeTime
                     required
                 />
-                <EventSetupField
+                <Field
                     kind="date"
                     name="variants.registrationEnd"
                     label="Påmelding stenger"
@@ -102,7 +105,7 @@ function VariantRegistration({ counts, quotasAdded }: {
                     required
                 />
             </div>
-            <EventSetupField
+            <Field
                 kind="string"
                 name="variants.description"
                 label="Kort info over påmeldingen, for eksempel når de skal møte"
@@ -111,31 +114,34 @@ function VariantRegistration({ counts, quotasAdded }: {
             />
             {/* The order places are given out in, from the first quota down to the waiting list. A quota is dragged. */}
             <div className="flex flex-col gap-3">
-                <EventSetupList
+                <List
                     name="variants.quotas"
                     reorderable
                     addText={addLabel}
                     newRow={newQuotaSetup(`Kvote ${quotas.length + 1}`)}
-                    after={<EventSetupShow field="waitingList" is={true}>
+                    after={<Show field="waitingList" is={true}>
                         <p className={flowStepClassName}>↓ Når alt er fullt</p>
                         <div className="flex items-center justify-between gap-2 p-3 rounded-inner bg-base-100">
                             <h4 className="m-0">Venteliste</h4>
                             <span className="tabular-nums">{waiting} venter</span>
                         </div>
-                    </EventSetupShow>}
+                    </Show>}
                 >
-                    <QuotaRow counts={counts} />
-                </EventSetupList>
+                    <QuotaRow members={members} counts={counts} />
+                </List>
             </div>
         </AdminSection>
-    }}</EventSetupValues>
+    }}</Values>
 }
 
-function QuotaRow({ counts }: { counts: RegistrationCounts }) {
+function QuotaRow({ members: { Field, Values }, counts }: {
+    members: EventSetupBody['members'],
+    counts: RegistrationCounts,
+}) {
     const { index, count, remove, handle } = Form.useRow()
     const [editingWho, setEditingWho] = useState(false)
 
-    return <EventSetupValues of={['variants.quotas.id', 'variants.quotas.places', 'variants.quotas.visibilityRequirements']}>
+    return <Values of={['variants.quotas.id', 'variants.quotas.places', 'variants.quotas.visibilityRequirements']}>
         {([id, places, requirements = []]) => {
             const registrations = id === undefined ? 0 : counts.quotas[id] ?? 0
             const several = count > 1
@@ -152,7 +158,7 @@ function QuotaRow({ counts }: { counts: RegistrationCounts }) {
                         ">{index + 1}</span>}
                         {several
                             ? <div className="flex-1 min-w-40">
-                                <EventSetupField
+                                <Field
                                     kind="string"
                                     name="variants.quotas.name"
                                     label="Navn på kvoten"
@@ -161,7 +167,7 @@ function QuotaRow({ counts }: { counts: RegistrationCounts }) {
                             </div>
                             : <span className="flex-1">Antall plasser</span>}
                         <div className="w-28">
-                            <EventSetupField
+                            <Field
                                 kind="number"
                                 name="variants.quotas.places"
                                 label="Plasser"
@@ -201,9 +207,21 @@ function QuotaRow({ counts }: { counts: RegistrationCounts }) {
                     {over > 0 && <p className="m-0 text-s text-warning">
                         Når du lagrer, flyttes {over} til neste kvote de kan melde seg på, eller til ventelisten.
                     </p>}
-                    {editingWho && <EventSetupField kind="quotaVisibility" name="variants.quotas.visibilityRequirements" />}
+                    {editingWho && <Field kind="quotaVisibility" name="variants.quotas.visibilityRequirements" />}
                 </section>
             </>
         }}
-    </EventSetupValues>
+    </Values>
+}
+
+function registrationCountsOf(variants: EventSetupBody['props']['event']['variants']): RegistrationCounts {
+    return {
+        variants: Object.fromEntries(variants.map(variant => [variant.id, {
+            registrations: variant.numOfRegistrations,
+            waiting: variant.numOnWaitingList,
+        }])),
+        quotas: Object.fromEntries(variants.flatMap(variant => variant.quotas.map(quota => (
+            [quota.id, quota.numOfRegistrations]
+        )))),
+    }
 }

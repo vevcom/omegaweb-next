@@ -16,8 +16,9 @@ import {
 } from './profileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
-import { ParagraphAllowed, ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
-import { BioParagraphSubmitter } from '@/components/User/bioParagraphSubmitter'
+import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { bioParagraphSubmitter } from '@/components/User/bioParagraphSubmitter'
+import { Form } from '@/components/Form/Declared/Form'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { userOperations } from '@/services/users/operations'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
@@ -57,6 +58,10 @@ const { page, generateMetadata } = serverPage({
     }),
     render: ({ data, allowed }) => {
         const { profile, studyProgrammes, privateUser, ownAccount } = data
+        const bioSubmitter = Form.boundSubmitters(bioParagraphSubmitter, {
+            implementationParams: { userId: profile.user.id },
+            authorizerData: { userId: profile.user.id },
+        })
 
         return (
             <div className="flex flex-col gap-2">
@@ -77,17 +82,12 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     </UserProfileSettingsCard>
                 </UpdateProfileImageAllowed>
-                <BioParagraphSubmitter
-                    implementationParams={{ userId: profile.user.id }}
-                    authorizerData={{ userId: profile.user.id }}
-                >
-                    <ParagraphAllowed>
-                        <UserProfileSettingsCard>
-                            <h2>Bio</h2>
-                            <ParagraphEditor cmsParagraph={profile.user.bioParagraph} standing />
-                        </UserProfileSettingsCard>
-                    </ParagraphAllowed>
-                </BioParagraphSubmitter>
+                <Form.Allowed submitter={bioSubmitter}>
+                    <UserProfileSettingsCard>
+                        <h2>Bio</h2>
+                        <ParagraphEditor submitter={bioSubmitter} cmsParagraph={profile.user.bioParagraph} standing />
+                    </UserProfileSettingsCard>
+                </Form.Allowed>
                 {privateUser && (
                     <UpdateUserProfileAllowed authorizerData={{ userField: { username: profile.user.username } }}>
                         <UserProfileSettingsCard>

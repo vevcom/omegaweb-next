@@ -1,10 +1,6 @@
 'use client'
-import {
-    CreateShopProductField,
-    CreateShopProductSubmitter,
-    UpdateShopProductField,
-    UpdateShopProductSubmitter,
-} from '@/app/(omegaweb)/shop/shopSubmitters'
+import { CreateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopFormSubmitters'
+import { UpdateShopProductField, UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/shopSubmitters'
 import { UpdateProductField, UpdateProductSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -27,22 +23,14 @@ export function EditProductForShopForm({
     const productRuleData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
 
     if (!product) {
-        return <CreateShopProductSubmitter
+        return <Form.Form
+            submitter={CreateShopProductSubmitter}
             params={{ shopId: shop.id }}
             authorizerData={{ visibility: shop.visibility }}
             submitText="Lag nytt produkt"
             refreshOnSuccess
             closePopUpOnSuccess={closePopUpOnSuccess}
-        >
-            <h3>Nytt produkt</h3>
-            <CreateShopProductField kind="string" name="name" label="Navn" />
-            <CreateShopProductField kind="string" name="description" label="Beskrivelse" />
-            <CreateShopProductField kind="string" name="barcode" label="Strekkode" />
-            <CreateShopProductField kind="number" name="price" label="Pris" step={0.01} min={1} />
-            <Form.Text className="text-s text-base-content/80">
-                Bilde legges til på produktkortet når produktet er laget.
-            </Form.Text>
-        </CreateShopProductSubmitter>
+        />
     }
 
     return <>

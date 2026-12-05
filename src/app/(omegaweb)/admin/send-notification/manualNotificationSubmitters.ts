@@ -1,7 +1,7 @@
 'use client'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
-import { CreateNotificationSubSubmitter } from '@/components/Notifications/CreateNotificationForm'
+import { implementCreateNotificationSubmitter } from '@/components/Notifications/CreateNotificationForm'
 
-export const ManualChannelNotificationSubmitter = CreateNotificationSubSubmitter.implement(
+export const manualChannelNotificationSubmitter = implementCreateNotificationSubmitter(
     manualNotificationChannelCapabilities.createNotification,
 )

@@ -1,7 +1,7 @@
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
 import {
-    CommitteeParticipationParagraphSubmitter,
-    CommitteeParticipationVideoLinkSubmitter,
+    committeeParticipationParagraphSubmitter,
+    committeeParticipationVideoLinkSubmitter,
 } from './committeeParticipationCmsSubmitters'
 import PrioritizedCommittees from './PrioritizedCommittees'
 import ButtonLink from '@/components/UI/ButtonLink'
@@ -12,6 +12,7 @@ import CountDown from '@/components/CountDown/CountDown'
 import BackdropImage from '@/components/BackdropImage/BackdropImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import CreateUpdateApplicationPeriodForm from '@/app/(omegaweb)/applications/CreateUpdateApplicationPeriodForm'
@@ -102,19 +103,18 @@ const { page, generateMetadata } = serverPage({
                 [&>h2]:shrink-0 [&>h2]:text-l [&>h2]:font-bold [&>h2]:mb-2
             ">
                 <h2>{part.committee.name}</h2>
-                <CommitteeParticipationParagraphSubmitter
-                    implementationParams={{ participationId: part.id }}
-                    authorizerData={{ groupId: part.committee.groupId }}
-                >
-                    <CmsParagraph
-                        className="
-                            flex-[1_1_auto] min-h-0 mb-2 overflow-hidden
-                            max-mobile:max-h-[calc(14*var(--gap))]
-                            [mask-image:linear-gradient(to_bottom,black_calc(100%-2*var(--gap)),transparent)]
-                        "
-                        cmsParagraph={part.paragraph}
-                    />
-                </CommitteeParticipationParagraphSubmitter>
+                <CmsParagraph
+                    className="
+                        flex-[1_1_auto] min-h-0 mb-2 overflow-hidden
+                        max-mobile:max-h-[calc(14*var(--gap))]
+                        [mask-image:linear-gradient(to_bottom,black_calc(100%-2*var(--gap)),transparent)]
+                    "
+                    cmsParagraph={part.paragraph}
+                    submitter={Form.boundSubmitters(committeeParticipationParagraphSubmitter, {
+                        implementationParams: { participationId: part.id },
+                        authorizerData: { groupId: part.committee.groupId },
+                    })}
+                />
                 <div className="shrink-0 flex gap-[0.5em] items-center flex-wrap">
                     {
                         userId ? (
@@ -188,20 +188,19 @@ const { page, generateMetadata } = serverPage({
                     >
                         Les mer
                     </ButtonLink>
-                    <CommitteeParticipationVideoLinkSubmitter
-                        implementationParams={{ participationId: part.id }}
-                        authorizerData={{ groupId: part.committee.groupId }}
-                    >
-                        <CmsLink
-                            className="
-                                min-w-0! h-auto!
-                                [&>a]:static! [&>a]:w-auto! [&>a]:h-auto!
-                                [&>span]:static! [&>span]:w-auto! [&>span]:h-auto!
-                            "
-                            cmsLink={part.videoLink}
-                            disabled={!videoLinkIsSet(part.videoLink)}
-                        />
-                    </CommitteeParticipationVideoLinkSubmitter>
+                    <CmsLink
+                        className="
+                            min-w-0! h-auto!
+                            [&>a]:static! [&>a]:w-auto! [&>a]:h-auto!
+                            [&>span]:static! [&>span]:w-auto! [&>span]:h-auto!
+                        "
+                        cmsLink={part.videoLink}
+                        disabled={!videoLinkIsSet(part.videoLink)}
+                        submitter={Form.boundSubmitters(committeeParticipationVideoLinkSubmitter, {
+                            implementationParams: { participationId: part.id },
+                            authorizerData: { groupId: part.committee.groupId },
+                        })}
+                    />
                 </div>
             </div>
         </BackdropImage>)

@@ -5,7 +5,8 @@ import Button from '@/components/UI/Button'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
-import { ProductImageSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
+import { productImageSubmitter } from '@/app/(omegaweb)/shop/products/productImageSubmitter'
+import { Form } from '@/components/Form/Declared/Form'
 import { UpdateShopProductAllowed } from '@/app/(omegaweb)/shop/shopSubmitters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -37,19 +38,21 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
             ${product.active ? '' : 'opacity-60'}
         `}>
             <div className="relative aspect-square overflow-hidden bg-base-300">
-                <ProductImageSubmitter implementationParams={{ productId: product.id }} authorizerData={imageRuleData}>
-                    <CmsImage
-                        cmsImage={product.image}
-                        width={400}
-                        alt={product.name}
-                        className="
-                            block! size-full
-                            [&_div]:size-full
-                            [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
-                            group-hover/card:[&_img]:scale-105
-                        "
-                    />
-                </ProductImageSubmitter>
+                <CmsImage
+                    cmsImage={product.image}
+                    width={400}
+                    alt={product.name}
+                    submitter={Form.boundSubmitters(productImageSubmitter, {
+                        implementationParams: { productId: product.id },
+                        authorizerData: imageRuleData,
+                    })}
+                    className="
+                        block! size-full
+                        [&_div]:size-full
+                        [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
+                        group-hover/card:[&_img]:scale-105
+                    "
+                />
                 {!product.active && (
                     <span className="absolute top-2 left-2 z-1 rounded-full bg-base-100/90 px-3 py-1 text-s font-medium">
                         Ikke i salg

@@ -1,5 +1,6 @@
 import AddCategory from './AddCategory'
-import { CreateArticleCategoryAllowed } from './articleCategorySubmitters'
+import { CreateArticleCategorySubmitter } from './ArticleCategorySubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ImageCard from '@/components/ImageCard/ImageCard'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
@@ -12,11 +13,11 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Artikler' }),
     render: ({ data: categories }) => (
         <PageWrapper headerItem={
-            <CreateArticleCategoryAllowed>
+            <Form.Allowed submitter={CreateArticleCategorySubmitter}>
                 <AddHeaderItemPopUp popUpKey="CreateCategory">
                     <AddCategory />
                 </AddHeaderItemPopUp>
-            </CreateArticleCategoryAllowed>
+            </Form.Allowed>
         }>
             <main className="image-card-list">
                 {

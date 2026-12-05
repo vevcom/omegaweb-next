@@ -1,6 +1,7 @@
 import { revueLinks } from '@/app/(revue)/links'
 import RevueGroupMetaForms from '@/app/(revue)/_components/RevueGroupMetaForms'
-import { UpdateRevueGroupEditable } from '@/app/(revue)/_components/revueGroupSubmitters'
+import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGear } from '@fortawesome/free-solid-svg-icons'
@@ -17,7 +18,7 @@ export default function RevueGroupSettings({ group, pensioned, revue }: PropType
     const popUpKey = `RevueGroupSettings${group.id}`
 
     return (
-        <UpdateRevueGroupEditable authorizerData={{ pensioned }}>
+        <Form.Editable submitter={UpdateRevueGroupSubmitter} authorizerData={{ pensioned }}>
             <PopUp
                 popUpKey={popUpKey}
                 showButtonClass="
@@ -35,6 +36,6 @@ export default function RevueGroupSettings({ group, pensioned, revue }: PropType
                     hrefAfterDestroy={revueLinks.revue(revue)}
                 />
             </PopUp>
-        </UpdateRevueGroupEditable>
+        </Form.Editable>
     )
 }

@@ -1,7 +1,7 @@
 'use client'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
-import { ReorderGroupMembersSubSubmitter } from '@/components/Group/reorderGroupMembersSubSubmitter'
+import { implementReorderGroupMembersSubmitter } from '@/components/Group/ReorderGroupMembersSubmitter'
 
-export const RevueSubGroupReorderMembersSubmitter = ReorderGroupMembersSubSubmitter.implement(
+export const revueSubGroupReorderMembersSubmitter = implementReorderGroupMembersSubmitter(
     revueSubGroupCapabilities.reorderMembers,
 )

@@ -1,6 +1,7 @@
 import ManualGroupForm from './ManualGroupForm'
 import DestroyManualGroup from './DestroyManualGroup'
-import { CreateManualGroupAllowed, DestroyManualGroupAllowed, UpdateManualGroupAllowed } from './manualGroupSubmitters'
+import { CreateManualGroupSubmitter, DestroyManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -34,11 +35,11 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper
                 headerItem={
-                    <CreateManualGroupAllowed>
+                    <Form.Allowed submitter={CreateManualGroupSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create manual group">
                             <ManualGroupForm />
                         </AddHeaderItemPopUp>
-                    </CreateManualGroupAllowed>
+                    </Form.Allowed>
                 }
             >
                 <p className="text-base-content/80 max-w-[70ch]">
@@ -50,17 +51,17 @@ const { page, generateMetadata } = serverPage({
                     <thead>
                         {/* The columns are for one who may change the groups that still run. */}
                         <tr>
-                            <UpdateManualGroupAllowed authorizerData={{ pensioned: false }}>
+                            <Form.Allowed submitter={UpdateManualGroupSubmitter} authorizerData={{ pensioned: false }}>
                                 <th>Rediger</th>
-                            </UpdateManualGroupAllowed>
+                            </Form.Allowed>
                             <th>Navn</th>
                             <th>Kortnavn</th>
                             <th>Orden</th>
                             <th>Aktive medlemmer</th>
                             <th>Status</th>
-                            <DestroyManualGroupAllowed authorizerData={{ pensioned: false }}>
+                            <Form.Allowed submitter={DestroyManualGroupSubmitter} authorizerData={{ pensioned: false }}>
                                 <th></th>
-                            </DestroyManualGroupAllowed>
+                            </Form.Allowed>
                         </tr>
                     </thead>
                     <tbody>
@@ -69,9 +70,13 @@ const { page, generateMetadata } = serverPage({
                             .sort((one, two) => Number(one.group.pensioned) - Number(two.group.pensioned))
                             .map(manualGroup => (
                                 <tr key={manualGroup.id}>
-                                    <UpdateManualGroupAllowed authorizerData={{ pensioned: false }}>
+                                    <Form.Allowed
+                                        submitter={UpdateManualGroupSubmitter}
+                                        authorizerData={{ pensioned: false }}
+                                    >
                                         <td className="text-center">
-                                            <UpdateManualGroupAllowed
+                                            <Form.Allowed
+                                                submitter={UpdateManualGroupSubmitter}
                                                 authorizerData={{ pensioned: manualGroup.group.pensioned }}
                                             >
                                                 <PopUp
@@ -81,9 +86,9 @@ const { page, generateMetadata } = serverPage({
                                                 >
                                                     <ManualGroupForm manualGroup={manualGroup} />
                                                 </PopUp>
-                                            </UpdateManualGroupAllowed>
+                                            </Form.Allowed>
                                         </td>
-                                    </UpdateManualGroupAllowed>
+                                    </Form.Allowed>
                                     <th>
                                         <SiteLink href={appHref(`/admin/manual-groups/${manualGroup.id}`)}>
                                             {manualGroup.name}
@@ -93,7 +98,10 @@ const { page, generateMetadata } = serverPage({
                                     <td>{orderOfGroup(manualGroup.groupId)}</td>
                                     <td>{membersOfGroup(manualGroup.groupId)}</td>
                                     <td>{manualGroup.group.pensioned ? 'Pensjonert' : 'Aktiv'}</td>
-                                    <DestroyManualGroupAllowed authorizerData={{ pensioned: false }}>
+                                    <Form.Allowed
+                                        submitter={DestroyManualGroupSubmitter}
+                                        authorizerData={{ pensioned: false }}
+                                    >
                                         <td className="flex gap-2 items-center">
                                             <DestroyManualGroup
                                                 id={manualGroup.id}
@@ -101,7 +109,7 @@ const { page, generateMetadata } = serverPage({
                                                 pensioned={manualGroup.group.pensioned}
                                             />
                                         </td>
-                                    </DestroyManualGroupAllowed>
+                                    </Form.Allowed>
                                 </tr>
                             ))}
                     </tbody>

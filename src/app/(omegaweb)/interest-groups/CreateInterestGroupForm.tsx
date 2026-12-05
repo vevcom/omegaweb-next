@@ -1,4 +1,5 @@
-import { CreateInterestGroupField, CreateInterestGroupSubmitter } from './interestGroupSubmitters'
+import { CreateInterestGroupSubmitter } from './InterestGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 export default function CreateInterestGroupForm() {
     return (
@@ -10,9 +11,7 @@ export default function CreateInterestGroupForm() {
             [&_form>*:has(>button[type=submit])]:w-[220px]
         ">
             <h2>Lag interessegruppe</h2>
-            <CreateInterestGroupSubmitter refreshOnSuccess submitText="Lag interessegruppe">
-                <CreateInterestGroupField kind="string" name="name" label="Navn" />
-            </CreateInterestGroupSubmitter>
+            <Form.Form submitter={CreateInterestGroupSubmitter} refreshOnSuccess submitText="Lag interessegruppe" />
         </div>
     )
 }

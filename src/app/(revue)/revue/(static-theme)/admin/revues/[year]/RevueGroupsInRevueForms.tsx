@@ -1,21 +1,13 @@
 'use client'
-import {
-    AddRevueGroupToRevueField,
-    AddRevueGroupToRevueSubmitter,
-    AddRevueGroupToRevueValues,
-    RemoveRevueGroupFromRevueSubmitter,
-} from './revueGroupsInRevueSubmitters'
+import { AddRevueGroupToRevueSubmitter, RemoveRevueGroupFromRevueSubmitter } from './RevueGroupsInRevueSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import { groupTypesConfig } from '@/services/groups/constants'
-import type { RevueGroupType } from '@/prisma-generated-pn-types'
-
-type Group = { id: number, name: string, type: RevueGroupType, order: number }
+import type { RevueGroupOfRevue } from './RevueGroupsInRevueSubmitters'
 
 type PropTypes = {
     revueId: number,
-    groupsInRevue: Group[],
-    /** Each with its own order, which the order to put it in at starts at. */
-    groupsNotInRevue: Group[],
+    groupsInRevue: RevueGroupOfRevue[],
+    groupsNotInRevue: RevueGroupOfRevue[],
 }
 
 /** The groups of a revue with the orders whose members are the revue's, to put in and take out. */
@@ -38,55 +30,26 @@ export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groups
                                     {' '}· {groupTypesConfig[group.type].name} · orden {group.order}
                                 </span>
                             </span>
-                            <RemoveRevueGroupFromRevueSubmitter
+                            <Form.Form
+                                submitter={RemoveRevueGroupFromRevueSubmitter}
                                 params={{ revueId, revueGroupId: group.id }}
                                 submitColor="error"
                                 submitButton={false}
                                 refreshOnSuccess
-                            >
-                                <Form.SubmitButton
-                                    className="w-24!"
-                                    confirmation={{
-                                        confirm: true,
-                                        text: `Ta ${group.name} ut av revyen? Gruppen og medlemmene dens blir som de er.`,
-                                    }}
-                                >
-                                    Ta ut
-                                </Form.SubmitButton>
-                            </RemoveRevueGroupFromRevueSubmitter>
+                                props={{ groupName: group.name }}
+                            />
                         </li>
                     ))}
                 </ul>}
-            {first && <AddRevueGroupToRevueSubmitter
+            {first && <Form.Form
+                submitter={AddRevueGroupToRevueSubmitter}
                 params={{ revueId }}
                 title="Legg til gruppe"
                 submitText="Legg til"
                 defaultValues={{ revueGroupId: first.id, order: first.order }}
                 refreshOnSuccess
-            >
-                <AddRevueGroupToRevueField
-                    kind="select"
-                    name="revueGroupId"
-                    label="Gruppe"
-                    options={groupsNotInRevue.map(group => ({
-                        value: group.id,
-                        label: `${group.name} (${groupTypesConfig[group.type].name.toLowerCase()})`,
-                    }))}
-                />
-                <AddRevueGroupToRevueValues of={['revueGroupId']}>
-                    {([revueGroupId]) => {
-                        const picked = groupsNotInRevue.find(group => group.id === revueGroupId) ?? first
-                        return <AddRevueGroupToRevueField
-                            key={picked.id}
-                            kind="revueGroupOrder"
-                            name="order"
-                            label="Orden"
-                            revueGroupId={picked.id}
-                            defaultOrder={picked.order}
-                        />
-                    }}
-                </AddRevueGroupToRevueValues>
-            </AddRevueGroupToRevueSubmitter>}
+                props={{ groupsNotInRevue, first }}
+            />}
         </div>
     )
 }

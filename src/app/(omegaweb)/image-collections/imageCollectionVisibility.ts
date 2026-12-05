@@ -1,13 +1,13 @@
 'use client'
-import { implementDoubleLevelVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { implementDoubleLevelVisibilitySubmitters } from '@/components/Visibility/DoubleLevelVisibilityForms'
+import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 
-export const imageCollectionVisibility = implementDoubleLevelVisibilityComponents({
-    capabilities: dynamicImageCapabilities.visibility,
+export const imageCollectionVisibility = implementDoubleLevelVisibilityUI({
     regular: {
         verb: 'kan se albumet',
         everyone: 'Alle',
@@ -18,3 +18,7 @@ export const imageCollectionVisibility = implementDoubleLevelVisibilityComponent
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
     },
 })
+
+export const imageCollectionVisibilitySubmitters = implementDoubleLevelVisibilitySubmitters(
+    dynamicImageCapabilities.visibility,
+)

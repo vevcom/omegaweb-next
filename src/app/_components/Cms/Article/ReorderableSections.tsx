@@ -1,19 +1,13 @@
 'use client'
-import {
-    AddSectionField,
-    AddSectionSubSubmitter,
-    ReorderSectionsEditable,
-    ReorderSectionsField,
-    ReorderSectionsSubSubmitter,
-} from './articleSubSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import { SectionHandleContext } from '@/cms/ArticleSection/sectionHandleContext'
 import { maxSections } from '@/cms/articles/constants'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faPlus } from '@fortawesome/free-solid-svg-icons'
+import type { ArticleSubmitters } from './ArticleSubmitters'
+import type { Rule } from '@/services/serviceContract'
 import type { ReactNode } from 'react'
 
-type PropTypes = {
+type PropTypes<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> = {
+    submitters: Form.BoundSubmitters<ArticleSubmitters<EntryRule, ImageRule, ImplementationParams>>
     articleId: number
     /** The sections in the order they are shown, each already rendered. */
     sections: { id: number, node: ReactNode }[]
@@ -25,22 +19,15 @@ const inserterLineClassName = `
     group-focus-within/inserter:opacity-100
 `
 
-const inserterButtonClassName = `
-    relative size-6 rounded-full border-none bg-primary text-primary-content grid place-items-center cursor-pointer
-    opacity-40 transition-opacity
-    hover:opacity-100
-    focus-visible:opacity-100
-    group-hover/inserter:opacity-100
-`
-
 /**
  * The sections of an article. In edit mode they are dragged into a new order by their handles, and
  * between them, before the first and after the last is a place to put a new one in.
  */
-export default function ReorderableSections({
+export default function ReorderableSections<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams>({
+    submitters,
     articleId,
     sections,
-}: PropTypes) {
+}: PropTypes<EntryRule, ImageRule, ImplementationParams>) {
     const read = sections.map(section => (
         <span key={section.id} className="relative block">{section.node}</span>
     ))
@@ -49,24 +36,14 @@ export default function ReorderableSections({
     const inserter = (afterSectionId: number | null) => !full && (
         <div className="group/inserter relative h-6 flex items-center justify-center">
             <span className={inserterLineClassName} />
-            <AddSectionSubSubmitter
+            <Form.Form
+                submitter={Form.under(submitters, 'addSection')}
                 params={{ articleId }}
                 defaultValues={{ includeParts: { cmsParagraph: true }, afterSectionId }}
                 submitButton={false}
                 refreshOnSuccess
                 className="w-auto!"
-            >
-                <AddSectionField kind="hidden" name="includeParts" label="Deler" />
-                <AddSectionField kind="hidden" name="afterSectionId" label="Etter seksjon" />
-                <Form.UnstyledSubmitButton
-                    title="Ny seksjon her"
-                    aria-label="Ny seksjon her"
-                    className={inserterButtonClassName}
-                >
-                    <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                </Form.UnstyledSubmitButton>
-                <Form.SubmitError errorRoom={false} />
-            </AddSectionSubSubmitter>
+            />
         </div>
     )
 
@@ -79,23 +56,17 @@ export default function ReorderableSections({
     const fullText = full && <p className="text-center text-s text-base-content/80">Maks {maxSections} seksjoner er nådd.</p>
 
     const byId = new Map(sections.map(section => [section.id, section]))
-    return <ReorderSectionsEditable fallback={read}>
+    return <Form.Editable submitter={Form.under(submitters, 'reorderSections')} fallback={read}>
         {inserter(null)}
-        <ReorderSectionsSubSubmitter
+        <Form.Form
+            submitter={Form.under(submitters, 'reorderSections')}
             params={{ articleId }}
+            props={{ renderItem: (id, { handle }) => sectionWithInserter(byId.get(id), handle) }}
             autosave
             errorRoom={false}
             refreshOnSuccess
             defaultValues={{ sectionIds: sections.map(section => section.id) }}
-        >
-            <ReorderSectionsField
-                kind="order"
-                name="sectionIds"
-                label="Rekkefølge"
-                errorRoom={false}
-                renderItem={(id, { handle }) => sectionWithInserter(byId.get(id), handle)}
-            />
-        </ReorderSectionsSubSubmitter>
+        />
         {fullText}
-    </ReorderSectionsEditable>
+    </Form.Editable>
 }

@@ -1,4 +1,5 @@
-import { CreateCommitteeField, CreateCommitteeSubmitter } from './createCommitteeSubmitters'
+import { CreateCommitteeSubmitter } from './CreateCommitteeSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import type { License } from '@/prisma-generated-pn-types'
 
@@ -14,19 +15,11 @@ type PropTypes = {
 export default function CreateCommitteeForm({ licenses }: PropTypes) {
     return (
         <div>
-            <CreateCommitteeSubmitter defaultValues={{ imageLicenseId: null }}>
-                <CreateCommitteeField kind="string" name="name" label="Navn" />
-                <CreateCommitteeField kind="string" name="shortName" label="Kortnavn" />
-                <CreateCommitteeField kind="file" name="imageFile" label="Logo" />
-                <CreateCommitteeField kind="string" name="imageAlt" label="Alternativ tekst for logo" />
-                <CreateCommitteeField kind="string" name="imageCredit" label="Kreditert" />
-                <CreateCommitteeField
-                    kind="select"
-                    name="imageLicenseId"
-                    label="Lisens"
-                    options={licenseOptions(licenses)}
-                />
-            </CreateCommitteeSubmitter>
+            <Form.Form
+                submitter={CreateCommitteeSubmitter}
+                defaultValues={{ imageLicenseId: null }}
+                props={{ licenses: licenseOptions(licenses) }}
+            />
         </div>
     )
 }

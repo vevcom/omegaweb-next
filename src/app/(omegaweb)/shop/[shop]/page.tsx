@@ -5,7 +5,8 @@ import ShopVisibilityAdmin from './ShopVisibilityAdmin'
 import FindProductForm from './FindProductForm'
 import { EditProductForShopForm } from './EditProductForShopForm'
 import { administersShop } from './administersShop'
-import { CreateShopProductAllowed, UpdateShopAllowed } from '@/app/(omegaweb)/shop/shopSubmitters'
+import { CreateShopProductSubmitter, UpdateShopSubmitter } from '@/app/(omegaweb)/shop/ShopFormSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -56,20 +57,20 @@ const { page, generateMetadata } = serverPage({
             headerItem={
                 <div className="flex items-center gap-[0.5rem]">
                     {/* Connecting a product and making one are one rule, the shop's admin level. */}
-                    <CreateShopProductAllowed authorizerData={{ visibility: shop.visibility }}>
+                    <Form.Allowed submitter={CreateShopProductSubmitter} authorizerData={{ visibility: shop.visibility }}>
                         <AddHeaderItemPopUp popUpKey="addProductToShop" label="Produkt">
                             <FindProductForm shop={shop} products={unconnectedProducts} />
                             <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
                         </AddHeaderItemPopUp>
-                    </CreateShopProductAllowed>
+                    </Form.Allowed>
                     {/* Every setting is the shop's admin level, and the ledger account asks for more. */}
-                    <UpdateShopAllowed authorizerData={{ visibility: shop.visibility }}>
+                    <Form.Allowed submitter={UpdateShopSubmitter} authorizerData={{ visibility: shop.visibility }}>
                         <SettingsHeaderItemPopUp scale={30} popUpKey="shopSettings">
                             <UpdateShopForm shop={shop} />
                             <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
                             <ShopVisibilityAdmin shop={shop} />
                         </SettingsHeaderItemPopUp>
-                    </UpdateShopAllowed>
+                    </Form.Allowed>
                 </div>
             }
         >

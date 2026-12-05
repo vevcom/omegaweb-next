@@ -1,16 +1,16 @@
 import CreateRevueGroup from './CreateRevueGroup'
 import RevueSettings from './RevueSettings'
 import { getRevue } from './getRevue'
-import { RevueArticleEditor } from './revueArticleEditor'
+import { revueArticleSubmitters } from './revueArticleSubmitters'
 import { revueLinks } from '@/app/(revue)/links'
-import { CreateRevueSubGroupAllowed } from '@/app/(revue)/_components/revueGroupSubmitters'
+import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/components/Cms/Article/Article'
 import ArticleName from '@/components/Cms/Article/ArticleName'
-import CoverImageEditor from '@/components/Cms/Article/CoverImageEditor'
 import CmsImageEditor from '@/components/Cms/CmsImage/CmsImageEditor'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -61,49 +61,56 @@ const { page, generateMetadata } = serverPage({
             </section>
         )
 
+        const articleSubmitters = Form.boundSubmitters(revueArticleSubmitters, {
+            implementationParams: { revueId: revue.id },
+            authorizerData: {
+                coverImage: { linkedImageCollection: null },
+                sections: { cmsImage: { linkedImageCollection: null } },
+            },
+        })
+
         return <div className="flex flex-col gap-8">
-            <RevueArticleEditor
-                implementationParams={{ revueId: revue.id }}
-                image={{ authorizerData: { linkedImageCollection: null } }}
-            >
-                <div className="flex flex-col gap-4">
-                    <div className="flex justify-between items-center">
-                        <SiteLink href={revueLinks.frontpage()} className="
-                            inline-flex items-center gap-2 text-m
-                            [&_svg]:size-[0.85em]!
-                        ">
-                            <FontAwesomeIcon icon={faArrowLeft} />
-                            Alle revyer
-                        </SiteLink>
-                        <RevueSettings revue={revue} />
-                    </div>
-                    <RevueCover
-                        image={revue.article.coverImage.image}
-                        year={revue.year}
-                        imageWidth={1100}
-                        className="min-h-[clamp(18rem,45vw,26rem)]"
-                        editor={
-                            <CoverImageEditor>
-                                <CmsImageEditor cmsImage={revue.article.coverImage} />
-                            </CoverImageEditor>
-                        }
-                    >
-                        <div className="
-                            [&_h1]:text-[clamp(2.25rem,7cqw,4.5rem)] [&_h1]:font-bold [&_h1]:leading-[1.05]
-                            [&_h1]:text-balance [&_h1]:text-inherit [&_h1]:normal-case
-                        ">
-                            <ArticleName article={revue.article} />
-                        </div>
-                    </RevueCover>
+            <div className="flex flex-col gap-4">
+                <div className="flex justify-between items-center">
+                    <SiteLink href={revueLinks.frontpage()} className="
+                        inline-flex items-center gap-2 text-m
+                        [&_svg]:size-[0.85em]!
+                    ">
+                        <FontAwesomeIcon icon={faArrowLeft} />
+                        Alle revyer
+                    </SiteLink>
+                    <RevueSettings revue={revue} />
                 </div>
-                <Article
-                    article={revue.article}
-                    hideCoverImage
-                    emptyTextOnlyInEditMode
-                    articleClassName="empty:hidden"
-                />
-            </RevueArticleEditor>
-            {groups.length > 0 ? groupsSection : <CreateRevueSubGroupAllowed>{groupsSection}</CreateRevueSubGroupAllowed>}
+                <RevueCover
+                    image={revue.article.coverImage.image}
+                    year={revue.year}
+                    imageWidth={1100}
+                    className="min-h-[clamp(18rem,45vw,26rem)]"
+                    editor={
+                        <CmsImageEditor
+                            cmsImage={revue.article.coverImage}
+                            submitter={Form.under(articleSubmitters, 'coverImage')}
+                        />
+                    }
+                >
+                    <div className="
+                        [&_h1]:text-[clamp(2.25rem,7cqw,4.5rem)] [&_h1]:font-bold [&_h1]:leading-[1.05]
+                        [&_h1]:text-balance [&_h1]:text-inherit [&_h1]:normal-case
+                    ">
+                        <ArticleName article={revue.article} submitter={Form.under(articleSubmitters, 'update')} />
+                    </div>
+                </RevueCover>
+            </div>
+            <Article
+                article={revue.article}
+                hideCoverImage
+                emptyTextOnlyInEditMode
+                articleClassName="empty:hidden"
+                submitters={articleSubmitters}
+            />
+            {groups.length > 0
+                ? groupsSection
+                : <Form.Allowed submitter={CreateRevueSubGroupSubmitter}>{groupsSection}</Form.Allowed>}
         </div>
     },
 })

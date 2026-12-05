@@ -1,14 +1,8 @@
 'use client'
 import AdminSection from './AdminSection'
-import {
-    OpenSeatingWishesField,
-    OpenSeatingWishesSubmitter,
-    SaveSeatingPlanField,
-    SaveSeatingPlanSubmitter,
-    SetSeatingPublishedField,
-    SetSeatingPublishedSubmitter,
-} from './eventSeatingSubmitters'
+import { OpenSeatingWishesSubmitter, SaveSeatingPlanSubmitter, SetSeatingPublishedSubmitter } from './EventSeatingSubmitters'
 import { startingPlanOf } from './SeatingPlanInput'
+import { Form } from '@/components/Form/Declared/Form'
 import { useMemo, useState } from 'react'
 import type { SeatingBoardState } from './SeatingPlanInput'
 import type { SeatingBoard } from '@/services/events/seating/types'
@@ -39,15 +33,14 @@ export default function EventSeating({ eventId, access, board }: {
                         ? `${wishing} av ${guests.length} har sendt ønsker.`
                         : 'Gjestene får beskjed når du åpner, og kan velge hvem de vil sitte med.'}
                 </p>
-                <OpenSeatingWishesSubmitter
+                <Form.Form
+                    submitter={OpenSeatingWishesSubmitter}
                     params={{ id: eventId }}
                     authorizerData={access}
                     defaultValues={{ wishesEnd: board.wishesEnd ?? undefined }}
                     submitText={board.wishesEnd ? 'Endre fristen' : 'Åpne for ønsker'}
                     refreshOnSuccess
-                >
-                    <OpenSeatingWishesField kind="date" name="wishesEnd" label="Frist for ønsker" includeTime />
-                </OpenSeatingWishesSubmitter>
+                />
             </AdminSection>
             <AdminSection title="Publisering">
                 <p>
@@ -56,7 +49,8 @@ export default function EventSeating({ eventId, access, board }: {
                         : 'Gjestene ser ikke bordene før du publiserer, og får beskjed når du gjør det.'}
                 </p>
                 {state.planIsUnsaved && <p className="text-base-content/80">Lagre plasseringen før du publiserer.</p>}
-                <SetSeatingPublishedSubmitter
+                <Form.Form
+                    submitter={SetSeatingPublishedSubmitter}
                     params={{ id: eventId }}
                     authorizerData={access}
                     defaultValues={{ published: !board.publishedAt }}
@@ -64,13 +58,12 @@ export default function EventSeating({ eventId, access, board }: {
                     submitColor={board.publishedAt ? 'error' : 'success'}
                     disabled={!board.publishedAt && state.planIsUnsaved}
                     refreshOnSuccess
-                >
-                    <SetSeatingPublishedField kind="hidden" name="published" label="Publisert" />
-                </SetSeatingPublishedSubmitter>
+                />
             </AdminSection>
         </div>
 
-        <SaveSeatingPlanSubmitter
+        <Form.Form
+            submitter={SaveSeatingPlanSubmitter}
             params={{ id: eventId }}
             authorizerData={access}
             defaultValues={defaultValues}
@@ -78,16 +71,7 @@ export default function EventSeating({ eventId, access, board }: {
             submitText="Lagre"
             disabled={!state.seatsAreValid}
             refreshOnSuccess
-        >
-            <SaveSeatingPlanField
-                kind="seatingPlan"
-                name="plan"
-                label="Bordplassering"
-                board={board}
-                onState={setState}
-                errorRoom={false}
-            />
-            <SaveSeatingPlanField kind="hidden" name="version" label="Versjon" />
-        </SaveSeatingPlanSubmitter>
+            props={{ board, onState: setState }}
+        />
     </div>
 }

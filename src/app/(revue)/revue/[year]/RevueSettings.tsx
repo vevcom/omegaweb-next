@@ -1,7 +1,8 @@
 import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import RevueMetaForms from '@/app/(revue)/_components/RevueMetaForms'
-import { UpdateRevueEditable } from '@/app/(revue)/_components/revueSubmitters'
+import { UpdateRevueSubmitter } from '@/app/(revue)/_components/RevueSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -17,7 +18,7 @@ export default function RevueSettings({ revue }: PropTypes) {
     const popUpKey = `RevueSettings${revue.id}`
 
     return (
-        <UpdateRevueEditable>
+        <Form.Editable submitter={UpdateRevueSubmitter}>
             <PopUp
                 popUpKey={popUpKey}
                 showButtonClass="
@@ -37,6 +38,6 @@ export default function RevueSettings({ revue }: PropTypes) {
                     <SiteLink href={revueAdminLinks.revue(revue)}>Grupper i revyen</SiteLink>
                 </div>
             </PopUp>
-        </UpdateRevueEditable>
+        </Form.Editable>
     )
 }

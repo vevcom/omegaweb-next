@@ -1,7 +1,7 @@
 'use client'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
-import { ParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { implementCmsParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 
-export const TeamParagraphSubmitter = ParagraphSubSubmitter.implement(
+export const teamParagraphSubmitter = implementCmsParagraphSubmitter(
     careersTeamCapabilities.updateDepartmentParagraph,
 )

@@ -1,13 +1,6 @@
 'use client'
 import { sectionBackgrounds } from './sectionBackgrounds'
 import { SectionHandleContext } from './sectionHandleContext'
-import {
-    AddPartField,
-    AddPartSubSubmitter,
-    SectionUpdateEditable,
-    SectionUpdateField,
-    SectionUpdateSubSubmitter,
-} from './articleSectionSubSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { imageSizeIncrement, maxImageSize, minImageSize } from '@/cms/articleSections/constants'
@@ -23,10 +16,12 @@ import {
     faPlus,
 } from '@fortawesome/free-solid-svg-icons'
 import { useContext } from 'react'
+import type { ArticleSectionSubmitters } from './ArticleSectionSubmitters'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
 import type { ArticleSection } from '@/prisma-generated-pn-types'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
+import type { Rule } from '@/services/serviceContract'
 
 const swatchClassNames: Record<SectionBackground, string> = {
     NONE: 'bg-transparent border-dashed',
@@ -43,15 +38,16 @@ const parts: { part: ArticleSectionPart, label: string, icon: IconDefinition }[]
 
 const dividerClassName = 'w-px self-stretch bg-base-content/20'
 
-type PropTypes = {
+type PropTypes<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> = {
+    submitters: Form.BoundSubmitters<ArticleSectionSubmitters<EntryRule, ImageRule, ImplementationParams>>
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
 }
 
-type SectionLook = { background?: SectionBackground, imageSize?: number, position?: ArticleSection['imagePosition'] }
+export type SectionLook = { background?: SectionBackground, imageSize?: number, position?: ArticleSection['imagePosition'] }
 
-type ToolbarButtonLooks = {
+export type ToolbarButtonLooks = {
     title: string,
     'aria-label': string,
     'aria-pressed'?: boolean,
@@ -72,10 +68,11 @@ const iconClassName = buttonClassName({ variant: 'icon', color: 'neutral' })
  * section is pointed at or worked in: its place among the sections, its background, its image's
  * side and size, and the parts it can still be given.
  */
-export default function SectionToolbar({
+export default function SectionToolbar<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams>({
+    submitters,
     articleSection,
     has,
-}: PropTypes) {
+}: PropTypes<EntryRule, ImageRule, ImplementationParams>) {
     const handle = useContext(SectionHandleContext)
 
     const params = { articleSectionName: articleSection.name }
@@ -83,40 +80,36 @@ export default function SectionToolbar({
      * A button of the toolbar that sets one thing of how the section is shown. It is a form of its
      * own, keyed by what it sets, so the form after a save is a new one, which takes the next press at once.
      */
-    const updateButton = (data: SectionLook, looks: ToolbarButtonLooks) => {
-        const { disabled, ...buttonLooks } = looks
-        return <SectionUpdateSubSubmitter
-            key={JSON.stringify(data)}
+    const updateButton = (look: SectionLook, looks: ToolbarButtonLooks) => {
+        const { disabled, ...button } = looks
+        return <Form.Form
+            key={JSON.stringify(look)}
+            submitter={Form.under(submitters, 'update')}
             params={params}
-            defaultValues={data}
+            props={{ look, button }}
+            defaultValues={look}
             disabled={disabled}
             submitButton={false}
             refreshOnSuccess
             className="w-auto!"
-        >
-            {data.background !== undefined && <SectionUpdateField kind="hidden" name="background" label="Bakgrunn" />}
-            {data.imageSize !== undefined && <SectionUpdateField kind="hidden" name="imageSize" label="Bildestørrelse" />}
-            {data.position !== undefined && <SectionUpdateField kind="hidden" name="position" label="Bildets side" />}
-            <ToolbarSubmitButton {...buttonLooks} />
-        </SectionUpdateSubSubmitter>
+        />
     }
-    const addPartButton = (part: ArticleSectionPart, looks: ToolbarButtonLooks) => (
-        <AddPartSubSubmitter
+    const addPartButton = (part: ArticleSectionPart, button: Omit<ToolbarButtonLooks, 'disabled'>) => (
+        <Form.Form
             key={part}
+            submitter={Form.under(submitters, 'addPart')}
             params={params}
+            props={{ button }}
             defaultValues={{ part }}
             submitButton={false}
             refreshOnSuccess
             className="w-auto!"
-        >
-            <AddPartField kind="hidden" name="part" label="Del" />
-            <ToolbarSubmitButton {...looks} />
-        </AddPartSubSubmitter>
+        />
     )
     const missingParts = parts.filter(({ part }) => !has[part])
 
     return (
-        <SectionUpdateEditable>
+        <Form.Editable submitter={Form.under(submitters, 'update')}>
             <div
                 role="toolbar"
                 aria-label="Seksjon"
@@ -178,16 +171,6 @@ export default function SectionToolbar({
                     </>,
                 }))}
             </div>
-        </SectionUpdateEditable>
+        </Form.Editable>
     )
-}
-
-/** The button of one of the toolbar's forms, with the error that belongs to no field under it, over what is below. */
-function ToolbarSubmitButton({ children, ...attributes }: Omit<ToolbarButtonLooks, 'disabled'>) {
-    return <>
-        <Form.UnstyledSubmitButton {...attributes}>{children}</Form.UnstyledSubmitButton>
-        <Form.SubmitError className="
-            absolute top-full right-0 z-4 mt-1 px-2 py-1 rounded-inner whitespace-nowrap bg-base-100 text-s
-        " />
-    </>
 }
