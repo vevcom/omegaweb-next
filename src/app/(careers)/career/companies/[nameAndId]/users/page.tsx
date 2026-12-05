@@ -1,4 +1,4 @@
-import { CreateCompanyUserField, CreateCompanyUserSubmitter } from './companyUserSubmitters'
+import { CreateCompanyUserSubmitter } from './CompanyUserSubmitters'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
 import { careerLinks } from '@/app/(careers)/links'
 import { Form } from '@/components/Form/Declared/Form'
@@ -55,21 +55,14 @@ const { page, generateMetadata } = serverPage({
 
             {allowed.create.authorized && (
                 <section className={sectionClassName}>
-                    <CreateCompanyUserSubmitter
+                    <Form.Form
+                        submitter={CreateCompanyUserSubmitter}
                         params={{ companyId: company.id }}
                         authorizerData={{ companyId: company.id }}
                         title="Registrer en bruker"
                         refreshOnSuccess
                         submitText="Registrer"
-                    >
-                        <CreateCompanyUserField kind="string" name="firstname" label="Fornavn" />
-                        <CreateCompanyUserField kind="string" name="lastname" label="Etternavn" />
-                        <CreateCompanyUserField kind="string" name="email" label="E-post" />
-                        <CreateCompanyUserField kind="boolean" name="admin" label="Administrator for bedriften" />
-                        <Form.Text>
-                            <p>Brukeren får en e-post med en lenke for å velge passord.</p>
-                        </Form.Text>
-                    </CreateCompanyUserSubmitter>
+                    />
                 </section>
             )}
         </>

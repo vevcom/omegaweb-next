@@ -1,16 +1,12 @@
 'use client'
 import {
     DestroyOmbulSubmitter,
-    UpdateOmbulCoverImageField,
     UpdateOmbulCoverImageSubmitter,
-    UpdateOmbulEditable,
-    UpdateOmbulField,
-    UpdateOmbulFileField,
     UpdateOmbulFileSubmitter,
     UpdateOmbulSubmitter,
-} from '@/app/(omegaweb)/ombul/ombulSubmitters'
+} from '@/app/(omegaweb)/ombul/OmbulSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import Image from '@/components/Image/Image'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { appHref } from '@/lib/sites/href'
 import type { License } from '@/prisma-generated-pn-types'
 import type { ExpandedOmbul } from '@/services/ombul/types'
@@ -29,7 +25,7 @@ type PropTypes = {
 export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
     const ombulsHref = appHref('/ombul')
 
-    return <UpdateOmbulEditable>
+    return <Form.Editable submitter={UpdateOmbulSubmitter}>
         <div className="
             mt-8 p-6 border border-base-300 rounded-round flex flex-row flex-wrap items-start gap-8
             [&>h2]:flex-[1_1_100%] [&>h2]:text-m [&>h2]:font-medium [&>h2]:text-base-content/80 [&>h2]:uppercase
@@ -41,7 +37,8 @@ export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
                 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-base-300 [&>*:not(:last-child)]:pb-6
                 [&>*:not(:last-child)]:mb-6
             ">
-                <UpdateOmbulSubmitter
+                <Form.Form
+                    submitter={UpdateOmbulSubmitter}
                     params={{ id: ombul.id }}
                     defaultValues={{
                         year: ombul.year,
@@ -51,20 +48,16 @@ export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
                     refreshOnSuccess
                     navigateWith={ombulsHref}
                     submitText="Oppdater"
-                >
-                    <UpdateOmbulField kind="number" name="year" label="År" required />
-                    <UpdateOmbulField kind="number" name="issueNumber" label="Nummer" />
-                    <UpdateOmbulField kind="text" name="description" label="Beskrivelse" />
-                </UpdateOmbulSubmitter>
-                <UpdateOmbulFileSubmitter
+                />
+                <Form.Form
+                    submitter={UpdateOmbulFileSubmitter}
                     params={{ id: ombul.id }}
                     refreshOnSuccess
                     navigateWith={ombulsHref}
                     submitText="Oppdater fil"
-                >
-                    <UpdateOmbulFileField kind="file" name="ombulFile" label="Ombul-fil" />
-                </UpdateOmbulFileSubmitter>
-                <DestroyOmbulSubmitter
+                />
+                <Form.Form
+                    submitter={DestroyOmbulSubmitter}
                     params={{ id: ombul.id }}
                     navigateWith={ombulsHref}
                     submitText="Slett"
@@ -81,26 +74,17 @@ export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
                     [&>*:first-child]:rounded-round [&>*:first-child]:overflow-hidden
                 ">
                     <Image image={ombul.coverImage} width={200} />
-                    <UpdateOmbulCoverImageSubmitter
+                    <Form.Form
+                        submitter={UpdateOmbulCoverImageSubmitter}
                         params={{ ombulId: ombul.id }}
                         defaultValues={{ imageLicenseId: null }}
                         title="Endre forsidebilde"
                         submitText="Last opp"
                         refreshOnSuccess
-                    >
-                        <UpdateOmbulCoverImageField kind="string" name="imageName" label="Navn" />
-                        <UpdateOmbulCoverImageField kind="string" name="imageAlt" label="Alternativ tekst" />
-                        <UpdateOmbulCoverImageField kind="string" name="imageCredit" label="Kreditert" />
-                        <UpdateOmbulCoverImageField
-                            kind="select"
-                            name="imageLicenseId"
-                            label="Lisens"
-                            options={licenseOptions(licenses)}
-                        />
-                        <UpdateOmbulCoverImageField kind="file" name="imageFile" label="Fil" />
-                    </UpdateOmbulCoverImageSubmitter>
+                        props={{ licenses }}
+                    />
                 </div>
             </div>
         </div>
-    </UpdateOmbulEditable>
+    </Form.Editable>
 }

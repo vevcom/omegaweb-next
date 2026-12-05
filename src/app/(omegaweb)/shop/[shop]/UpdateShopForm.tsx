@@ -1,5 +1,5 @@
 'use client'
-import { UpdateShopSubmitter } from '@/app/(omegaweb)/shop/ShopFormSubmitters'
+import { UpdateShopSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import type { ExtendedShop } from '@/services/shop/shop/types'
 

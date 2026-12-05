@@ -1,12 +1,10 @@
-import { CreateCabinProductField, CreateCabinProductSubmitter } from './cabinProductSubmitters'
+import { CreateCabinProductSubmitter } from './CabinProductSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 export function UpdateCabinProductForm() {
-    return <CreateCabinProductSubmitter
+    return <Form.Form
+        submitter={CreateCabinProductSubmitter}
         submitText="Opprett nytt produkt"
         defaultValues={{ type: 'BED', amount: 1 }}
-    >
-        <CreateCabinProductField kind="hidden" name="type" label="Type" />
-        <CreateCabinProductField kind="string" name="name" label="Produktnavn" />
-        <CreateCabinProductField kind="number" name="amount" label="Antall på hytta" />
-    </CreateCabinProductSubmitter>
+    />
 }

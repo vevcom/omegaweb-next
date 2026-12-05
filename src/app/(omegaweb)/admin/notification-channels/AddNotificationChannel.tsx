@@ -1,9 +1,6 @@
 'use client'
-import {
-    CreateNotificationChannelField,
-    CreateNotificationChannelSubmitter,
-    CreateNotificationChannelValues,
-} from './manualNotificationChannelSubmitters'
+import { CreateNotificationChannelSubmitter } from './ManualNotificationChannelSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
@@ -13,7 +10,8 @@ type PropTypes = {
 }
 
 export default function AddNotificationChannel({ channels }: PropTypes) {
-    return <CreateNotificationChannelSubmitter
+    return <Form.Form
+        submitter={CreateNotificationChannelSubmitter}
         title="Legg til varslingskanal"
         submitText="Legg til"
         defaultValues={{
@@ -21,23 +19,6 @@ export default function AddNotificationChannel({ channels }: PropTypes) {
             availableMethods: allNotificationMethodsOn,
         }}
         navigateWith={appHref('/admin/notification-channels')}
-    >
-        <CreateNotificationChannelField kind="string" name="name" label="Navn" />
-        <CreateNotificationChannelField kind="string" name="description" label="Beskrivelse" />
-        <CreateNotificationChannelField
-            kind="select"
-            name="parentId"
-            label="Overordnet kanal"
-            options={channels.map(channel => ({ value: channel.id, label: channel.name }))}
-        />
-        {/* A method the parent does not offer cannot be picked. */}
-        <CreateNotificationChannelValues of={['parentId']}>
-            {([parentId]) => <CreateNotificationChannelField
-                kind="methods"
-                name="availableMethods"
-                label="Tilgjengelige metoder"
-                editable={channels.find(channel => channel.id === parentId)?.availableMethods ?? allNotificationMethodsOn}
-            />}
-        </CreateNotificationChannelValues>
-    </CreateNotificationChannelSubmitter>
+        props={{ channels }}
+    />
 }

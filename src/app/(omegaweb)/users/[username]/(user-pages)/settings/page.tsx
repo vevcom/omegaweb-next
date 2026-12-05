@@ -1,19 +1,15 @@
 import UserSettingsForm from './UserProfileSettingsForm'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import ChangeEmailForm from './ChangeEmailForm'
-import { ChangeEmailAllowed } from './changeEmailSubmitters'
+import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
 import AdminUserSettingsForm from './AdminUserSettingsForm'
 import ChangeClassForm from './ChangeClassForm'
-import { ChangeClassAllowed } from './changeClassSubmitters'
-import { UpdateUserAllowed, UpdateUserProfileAllowed } from './userSettingsSubmitters'
+import { ChangeClassSubmitter } from './ChangeClassSubmitters'
+import { UpdateUserProfileSubmitter, UpdateUserSubmitter } from './UserSettingsSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
-import { ArchiveUserAllowed } from './archiveUserSubmitters'
-import {
-    UpdateProfileImageAllowed,
-    UpdateProfileImageField,
-    UpdateProfileImageSubmitter,
-} from './profileImageSubmitters'
+import { ArchiveUserSubmitter } from './ArchiveUserSubmitters'
+import { UpdateProfileImageSubmitter } from './ProfileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
 import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
@@ -65,23 +61,25 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <div className="flex flex-col gap-2">
-                <UpdateProfileImageAllowed authorizerData={{ userField: { username: profile.user.username } }}>
+                <Form.Allowed
+                    submitter={UpdateProfileImageSubmitter}
+                    authorizerData={{ userField: { username: profile.user.username } }}
+                >
                     <UserProfileSettingsCard>
                         <h2>Profilbilde</h2>
                         <div className="flex flex-wrap items-start gap-[1em]">
                             <Image width={300} image={profile.user.image} alt={profile.user.image.alt} />
-                            <UpdateProfileImageSubmitter
+                            <Form.Form
+                                submitter={UpdateProfileImageSubmitter}
                                 params={{ username: profile.user.username }}
                                 authorizerData={{ userField: { username: profile.user.username } }}
                                 className="w-fit!"
                                 submitText="Last opp"
                                 refreshOnSuccess
-                            >
-                                <UpdateProfileImageField kind="file" name="imageFile" label="Velg bilde" accept="image/*" />
-                            </UpdateProfileImageSubmitter>
+                            />
                         </div>
                     </UserProfileSettingsCard>
-                </UpdateProfileImageAllowed>
+                </Form.Allowed>
                 <Form.Allowed submitter={bioSubmitter}>
                     <UserProfileSettingsCard>
                         <h2>Bio</h2>
@@ -89,32 +87,35 @@ const { page, generateMetadata } = serverPage({
                     </UserProfileSettingsCard>
                 </Form.Allowed>
                 {privateUser && (
-                    <UpdateUserProfileAllowed authorizerData={{ userField: { username: profile.user.username } }}>
+                    <Form.Allowed
+                        submitter={UpdateUserProfileSubmitter}
+                        authorizerData={{ userField: { username: profile.user.username } }}
+                    >
                         <UserProfileSettingsCard>
                             <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
                         </UserProfileSettingsCard>
-                    </UpdateUserProfileAllowed>
+                    </Form.Allowed>
                 )}
                 {privateUser && (
-                    <ChangeEmailAllowed authorizerData={{ userId: profile.user.id }}>
+                    <Form.Allowed submitter={ChangeEmailSubmitter} authorizerData={{ userId: profile.user.id }}>
                         <UserProfileSettingsCard>
                             <ChangeEmailForm user={privateUser} />
                         </UserProfileSettingsCard>
-                    </ChangeEmailAllowed>
+                    </Form.Allowed>
                 )}
-                <UpdateUserAllowed>
+                <Form.Allowed submitter={UpdateUserSubmitter}>
                     <UserProfileSettingsCard>
                         <AdminUserSettingsForm user={profile.user} />
                     </UserProfileSettingsCard>
-                </UpdateUserAllowed>
-                <ChangeClassAllowed>
+                </Form.Allowed>
+                <Form.Allowed submitter={ChangeClassSubmitter}>
                     <UserProfileSettingsCard>
                         <ChangeClassForm
                             userId={profile.user.id}
                             currentLevel={profile.class?.level ?? null}
                         />
                     </UserProfileSettingsCard>
-                </ChangeClassAllowed>
+                </Form.Allowed>
                 {allowed.manageStudyProgrammes.authorized && (
                     <UserProfileSettingsCard>
                         <ManageUserStudyProgrammes
@@ -127,11 +128,11 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                <ArchiveUserAllowed authorizerData={{ userId: profile.user.id }}>
+                <Form.Allowed submitter={ArchiveUserSubmitter} authorizerData={{ userId: profile.user.id }}>
                     <UserProfileSettingsCard>
                         <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
                     </UserProfileSettingsCard>
-                </ArchiveUserAllowed>
+                </Form.Allowed>
             </div>
         )
     },

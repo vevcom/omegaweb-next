@@ -1,14 +1,8 @@
 'use client'
-import {
-    DestroyMailAddressExternalSubmitter,
-    UpdateMailAddressExternalField,
-    UpdateMailAddressExternalSubmitter,
-} from './mailAddressExternalSubmitters'
-import {
-    CreateMailingListExternalRelationField,
-    CreateMailingListExternalRelationSubmitter,
-} from './mailRelationSubmitters'
+import { DestroyMailAddressExternalSubmitter, UpdateMailAddressExternalSubmitter } from './MailAddressExternalSubmitters'
+import { CreateMailingListExternalRelationOfExternalSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
+import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
@@ -31,33 +25,26 @@ export default function EditMailAddressExternal({
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
-        <UpdateMailAddressExternalSubmitter
+        <Form.Form
+            submitter={UpdateMailAddressExternalSubmitter}
             params={{ id: focusedExternal.id }}
             defaultValues={{ address: focusedExternal.address, description: focusedExternal.description ?? '' }}
             title="Rediger ekstern adresse"
             submitText="Oppdater"
-        >
-            <UpdateMailAddressExternalField kind="string" name="address" label="Adresse" />
-            <UpdateMailAddressExternalField kind="string" name="description" label="Beskrivelse" />
-        </UpdateMailAddressExternalSubmitter>
+        />
 
-        {availableLists.length > 0 && <CreateMailingListExternalRelationSubmitter
+        {availableLists.length > 0 && <Form.Form
+            submitter={CreateMailingListExternalRelationOfExternalSubmitter}
             authorizerData={{ listVisibility: ownersNotKnownHere }}
             defaultValues={{ mailAddressExternalId: focusedExternal.id }}
             title="Sett på e-postliste"
             submitText="Legg til"
             refreshOnSuccess
-        >
-            <CreateMailingListExternalRelationField kind="hidden" name="mailAddressExternalId" label="Ekstern adresse" />
-            <CreateMailingListExternalRelationField
-                kind="select"
-                name="mailingListId"
-                label="E-postliste"
-                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
-            />
-        </CreateMailingListExternalRelationSubmitter>}
+            props={{ options: availableLists.map(list => ({ value: list.id, label: list.name })) }}
+        />}
 
-        <DestroyMailAddressExternalSubmitter
+        <Form.Form
+            submitter={DestroyMailAddressExternalSubmitter}
             params={{ id: focusedExternal.id }}
             navigateWith={config}
             submitText="Slett adressen"

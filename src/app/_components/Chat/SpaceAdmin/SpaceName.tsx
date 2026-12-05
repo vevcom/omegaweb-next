@@ -1,15 +1,19 @@
 'use client'
-import { SpaceNameField, SpaceNameSubSubmitter } from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { ChatSpaceNameSubmitters } from './SpaceSubSubmitters'
+import type { Rule } from '@/services/serviceContract'
 
-/** The form that renames a space, placed inside the submitter of an owner that offers it. */
-export default function SpaceName({ space }: { space: { id: number, name: string } }) {
-    return <SpaceNameSubSubmitter
+/** The form that renames a space, given the submitters of an owner that offers it. */
+export default function SpaceName<EntryRule extends Rule, ImplementationParams>({ submitters, space }: {
+    submitters: Form.BoundSubmitters<ChatSpaceNameSubmitters<EntryRule, ImplementationParams>>,
+    space: { id: number, name: string },
+}) {
+    return <Form.Form
+        submitter={Form.under(submitters, 'update')}
         params={{ spaceId: space.id }}
         defaultValues={{ name: space.name }}
         title="Navn"
         submitText="Lagre"
         refreshOnSuccess
-    >
-        <SpaceNameField kind="string" name="name" label="Navn" />
-    </SpaceNameSubSubmitter>
+    />
 }

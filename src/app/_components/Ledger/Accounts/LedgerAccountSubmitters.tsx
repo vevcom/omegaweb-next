@@ -1,0 +1,60 @@
+'use client'
+import { ledgerAccountKinds } from './LedgerAccountKinds'
+import { Form } from '@/components/Form/Declared/Form'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { faXmark } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+
+const updateLedgerAccountConfig = { capability: ledgerAccountCapabilities.update }
+
+const updateLedgerAccountAsAdminConfig = {
+    capability: ledgerAccountCapabilities.updateAsAdmin,
+    kinds: ledgerAccountKinds,
+}
+
+export const CreateLedgerAccountSubmitter = Form.NewSubmitter({
+    capability: ledgerAccountCapabilities.create,
+}, ({ Field }) => <>
+    <Field kind="string" name="name" label="Navn" />
+    <Field kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
+</>)
+
+export const UpdateLedgerAccountSubmitter = Form.NewSubmitter(updateLedgerAccountConfig, ({ Field }) => <>
+    <Field kind="string" name="name" label="Navn" />
+    <Field kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
+</>)
+
+export const FreezeLedgerAccountSubmitter = Form.NewSubmitter(
+    updateLedgerAccountConfig,
+    ({ Field }) => <Field kind="hidden" name="frozen" label="Fryst" />,
+)
+
+export const UnfreezeLedgerAccountSubmitter = Form.NewSubmitter(
+    updateLedgerAccountAsAdminConfig,
+    ({ Field }) => <Field kind="hidden" name="frozen" label="Fryst" />,
+)
+
+export const AddGroupToLedgerAccountSubmitter = Form.NewSubmitter(
+    updateLedgerAccountAsAdminConfig,
+    ({ Field }) => ({ options }: { options: { value: number, label: string }[] }) => <Field
+        kind="oneGroup"
+        name="addGroupIds"
+        label="Gruppe"
+        options={options}
+    />,
+)
+
+export const RemoveGroupFromLedgerAccountSubmitter = Form.NewSubmitter(
+    updateLedgerAccountAsAdminConfig,
+    ({ Field }) => ({ groupName }: { groupName: string }) => <>
+        <Field kind="hidden" name="removeGroupIds" label="Gruppe" />
+        <Form.SubmitError className="m-0 text-s" />
+        <Form.UnstyledSubmitButton aria-label={`Fjern ${groupName}`} className="
+            text-l text-base-content/80 justify-self-end size-[20px] bg-base-100 border-none rounded-full cursor-pointer
+            transition-[background] duration-500 flex justify-center items-center
+            hover:bg-base-200
+        ">
+            <FontAwesomeIcon icon={faXmark} className="text-base-content" />
+        </Form.UnstyledSubmitButton>
+    </>,
+)

@@ -1,6 +1,7 @@
 import CreateApiKeyForm from './CreateApiKeyForm'
 import { apiKeyHref } from './apiKeyHref'
-import { CreateApiKeyAllowed } from './apiKeySubmitters'
+import { CreateApiKeySubmitter } from './ApiKeySubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
@@ -23,11 +24,11 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'API-nøkler' }),
     render: ({ data: apiKeys }) => (
         <PageWrapper headerItem={
-            <CreateApiKeyAllowed>
+            <Form.Allowed submitter={CreateApiKeySubmitter}>
                 <AddHeaderItemPopUp popUpKey={popUpKey}>
                     <CreateApiKeyForm popUpKey={popUpKey} />
                 </AddHeaderItemPopUp>
-            </CreateApiKeyAllowed>
+            </Form.Allowed>
         }>
             <div className="max-mobile:max-w-[80vw] max-mobile:overflow-y-scroll">
                 <table className="ohma-table">

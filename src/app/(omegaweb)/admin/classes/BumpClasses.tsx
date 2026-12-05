@@ -1,8 +1,10 @@
 import { BumpClassesSubmitter } from './bumpClassesSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 export default function BumpClasses() {
     return (
-        <BumpClassesSubmitter
+        <Form.Form
+            submitter={BumpClassesSubmitter}
             refreshOnSuccess
             submitText="Rykk opp klassene"
             confirmation={{

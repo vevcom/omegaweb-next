@@ -1,19 +1,12 @@
 'use client'
 import { mailingListOwnersSubmitters, mailOwners } from './mailOwnersVisibility'
 import MailingListUsers from './MailingListUsers'
+import { DestroyMailingListSubmitter, UpdateMailingListSubmitter } from './MailingListSubmitters'
 import {
-    DestroyMailingListSubmitter,
-    UpdateMailingListField,
-    UpdateMailingListSubmitter,
-} from './mailingListSubmitters'
-import {
-    CreateAliasMailingListRelationField,
-    CreateAliasMailingListRelationSubmitter,
-    CreateMailingListExternalRelationField,
-    CreateMailingListExternalRelationSubmitter,
-    CreateMailingListGroupRelationField,
-    CreateMailingListGroupRelationSubmitter,
-} from './mailRelationSubmitters'
+    CreateAliasMailingListRelationOfMailingListSubmitter,
+    CreateMailingListExternalRelationOfMailingListSubmitter,
+    CreateMailingListGroupRelationOfMailingListSubmitter,
+} from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 import { Form } from '@/components/Form/Declared/Form'
 
@@ -58,16 +51,14 @@ export default function EditMailingList({
     const availableExternal = mailAddressExternal.filter(external => !connectedExternalIds.has(external.id))
 
     return <>
-        <UpdateMailingListSubmitter
+        <Form.Form
+            submitter={UpdateMailingListSubmitter}
             params={{ id: focusedMailingList.id }}
             authorizerData={{ visibility: owners }}
             defaultValues={{ name: focusedMailingList.name, description: focusedMailingList.description }}
             title="Rediger e-postliste"
             submitText="Oppdater"
-        >
-            <UpdateMailingListField kind="string" name="name" label="Navn" />
-            <UpdateMailingListField kind="string" name="description" label="Beskrivelse" />
-        </UpdateMailingListSubmitter>
+        />
 
         <mailOwners.Form
             submitters={Form.boundSubmitters(mailingListOwnersSubmitters, {
@@ -80,23 +71,18 @@ export default function EditMailingList({
             <h3 className="m-0">Eiere</h3>
         </mailOwners.Form>
 
-        {availableAliases.length > 0 && <CreateAliasMailingListRelationSubmitter
+        {availableAliases.length > 0 && <Form.Form
+            submitter={CreateAliasMailingListRelationOfMailingListSubmitter}
             authorizerData={{ aliasVisibility: ownersNotKnownHere, listVisibility: owners }}
             defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Koble til alias"
             submitText="Legg til"
             refreshOnSuccess
-        >
-            <CreateAliasMailingListRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-            <CreateAliasMailingListRelationField
-                kind="select"
-                name="mailAliasId"
-                label="E-postalias"
-                options={availableAliases.map(alias => ({ value: alias.id, label: alias.address }))}
-            />
-        </CreateAliasMailingListRelationSubmitter>}
+            props={{ options: availableAliases.map(alias => ({ value: alias.id, label: alias.address })) }}
+        />}
 
-        {availableGroups.length > 0 && <CreateMailingListGroupRelationSubmitter
+        {availableGroups.length > 0 && <Form.Form
+            submitter={CreateMailingListGroupRelationOfMailingListSubmitter}
             authorizerData={{
                 listVisibility: owners,
                 groupId: ledGroupIds.find(groupId => availableGroups.some(group => group.id === groupId))
@@ -106,33 +92,21 @@ export default function EditMailingList({
             title="Legg til gruppe"
             submitText="Legg til"
             refreshOnSuccess
-        >
-            <CreateMailingListGroupRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-            <CreateMailingListGroupRelationField
-                kind="select"
-                name="groupId"
-                label="Gruppe"
-                options={availableGroups.map(group => ({ value: group.id, label: group.name }))}
-            />
-        </CreateMailingListGroupRelationSubmitter>}
+            props={{ options: availableGroups.map(group => ({ value: group.id, label: group.name })) }}
+        />}
 
-        {availableExternal.length > 0 && <CreateMailingListExternalRelationSubmitter
+        {availableExternal.length > 0 && <Form.Form
+            submitter={CreateMailingListExternalRelationOfMailingListSubmitter}
             authorizerData={{ listVisibility: owners }}
             defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Legg til ekstern adresse"
             submitText="Legg til"
             refreshOnSuccess
-        >
-            <CreateMailingListExternalRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-            <CreateMailingListExternalRelationField
-                kind="select"
-                name="mailAddressExternalId"
-                label="Ekstern e-postadresse"
-                options={availableExternal.map(external => ({ value: external.id, label: external.address }))}
-            />
-        </CreateMailingListExternalRelationSubmitter>}
+            props={{ options: availableExternal.map(external => ({ value: external.id, label: external.address })) }}
+        />}
 
-        <DestroyMailingListSubmitter
+        <Form.Form
+            submitter={DestroyMailingListSubmitter}
             params={{ id: focusedMailingList.id }}
             authorizerData={{ visibility: owners }}
             navigateWith={config}

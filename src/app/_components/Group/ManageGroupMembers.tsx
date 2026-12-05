@@ -111,10 +111,10 @@ type MembershipKey = 'addMembers' | 'removeMembers' | 'destroyMembership'
 /** The entries whose columns the rows lay out, which the page decides for them all at once. */
 type LaidOutKey = Exclude<MemberManagementKey, 'addMembers'>
 
-/** The submitters of the titles and the admins, which a type whose titles and admins are not set by hand lacks. */
 type AddSubmitter<EntryRule extends Rule, ImplementationParams> =
     Form.BoundSubmitters<GroupMembershipSubmitters<EntryRule, ImplementationParams>['addMembers']>
 
+/** The submitters of the titles and the admins, which a type whose titles and admins are not set by hand lacks. */
 type TitleSubmitters<EntryRule extends Rule, ImplementationParams> =
     Pick<GroupMemberSubmitters<EntryRule, ImplementationParams>, 'setMemberAdmin' | 'setMemberTitle'>
 

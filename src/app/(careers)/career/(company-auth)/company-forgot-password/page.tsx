@@ -1,4 +1,4 @@
-import { SendResetPasswordEmailForm } from '@/app/(careers)/career/(company-auth)/companyUserAccountFlowComponents'
+import { SendResetPasswordEmailForm } from '@/app/(careers)/career/(company-auth)/CompanyUserAccountFlowComponents'
 import { serverPage } from '@/app/ServerPage'
 
 /** Where a company user who has forgotten their password asks for a link to choose a new one. */

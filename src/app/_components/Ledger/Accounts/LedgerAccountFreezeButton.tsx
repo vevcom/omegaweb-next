@@ -1,9 +1,5 @@
-import {
-    UpdateLedgerAccountAsAdminField,
-    UpdateLedgerAccountAsAdminSubmitter,
-    UpdateLedgerAccountField,
-    UpdateLedgerAccountSubmitter,
-} from './ledgerAccountSubmitters'
+import { FreezeLedgerAccountSubmitter, UnfreezeLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
 const freezeWarning = 'Dersom du mistenker at kontoen din er misbrukt, kan du fryse den. ' +
@@ -25,7 +21,8 @@ export default function LedgerAccountFreezeButton({
     // admin can undo a freeze, so the owner is warned before doing it.
     if (ledgerAccount.frozen) {
         return (
-            <UpdateLedgerAccountAsAdminSubmitter
+            <Form.Form
+                submitter={UnfreezeLedgerAccountSubmitter}
                 params={params}
                 authorizerData={authorizerData}
                 defaultValues={{ frozen: false }}
@@ -33,13 +30,12 @@ export default function LedgerAccountFreezeButton({
                 submitText="Tin konto"
                 submitColor="neutral"
                 refreshOnSuccess
-            >
-                <UpdateLedgerAccountAsAdminField kind="hidden" name="frozen" label="Fryst" />
-            </UpdateLedgerAccountAsAdminSubmitter>
+            />
         )
     }
     return (
-        <UpdateLedgerAccountSubmitter
+        <Form.Form
+            submitter={FreezeLedgerAccountSubmitter}
             params={params}
             authorizerData={authorizerData}
             defaultValues={{ frozen: true }}
@@ -48,8 +44,6 @@ export default function LedgerAccountFreezeButton({
             submitColor="neutral"
             confirmation={{ confirm: true, text: freezeWarning }}
             refreshOnSuccess
-        >
-            <UpdateLedgerAccountField kind="hidden" name="frozen" label="Fryst" />
-        </UpdateLedgerAccountSubmitter>
+        />
     )
 }

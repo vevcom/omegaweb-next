@@ -1,17 +1,26 @@
 'use client'
 import Tag from './Tag'
 import { RemoveMember } from './MemberForms'
+import type { ChatSpaceSubmitters } from './SpaceSubSubmitters'
+import type { Form } from '@/components/Form/Declared/Form'
 import type { ChatSpaceMemberOverview } from '@/services/chat/spaces/types'
+import type { Rule } from '@/services/serviceContract'
 import type { ReactNode } from 'react'
 
-type PropTypes = {
+type PropTypes<EntryRule extends Rule, ImplementationParams> = {
+    submitter: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>['removeMembers']>,
     spaceId: number,
     members: ChatSpaceMemberOverview[],
     /** The pop-up that adds members. */
     addMembers: ReactNode,
 }
 
-export default function SpaceMembers({ spaceId, members, addMembers }: PropTypes) {
+export default function SpaceMembers<EntryRule extends Rule, ImplementationParams>({
+    submitter,
+    spaceId,
+    members,
+    addMembers,
+}: PropTypes<EntryRule, ImplementationParams>) {
     return (
         <section className="flex flex-col gap-2">
             <h2>Medlemmer</h2>
@@ -29,7 +38,7 @@ export default function SpaceMembers({ spaceId, members, addMembers }: PropTypes
                     >
                         <span className="grow truncate">{name}</span>
                         {!member.onHomeserver && <Tag>Venter på chatkonto</Tag>}
-                        <RemoveMember spaceId={spaceId} userId={member.id} name={name} />
+                        <RemoveMember submitter={submitter} spaceId={spaceId} userId={member.id} name={name} />
                     </div>
                 )
             })}

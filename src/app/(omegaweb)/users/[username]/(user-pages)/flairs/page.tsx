@@ -1,5 +1,6 @@
 import Card from '@/components/UI/Card'
-import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/flairSubmitters'
+import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { flairOperations } from '@/services/flairs/operations'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
@@ -42,14 +43,16 @@ const { page, generateMetadata } = serverPage({
                                 <td><Flair flair={flair} width={100} /></td>
                                 <td>
                                     {flair.assignedToUser ? (
-                                        <UnAssignFlairSubmitter
+                                        <Form.Form
+                                            submitter={UnAssignFlairSubmitter}
                                             params={{ userId: data.profile.user.id, flairId: flair.id }}
                                             submitText="Fjern"
                                             submitColor="error"
                                             refreshOnSuccess
                                         />
                                     ) : (
-                                        <AssignFlairSubmitter
+                                        <Form.Form
+                                            submitter={AssignFlairSubmitter}
                                             params={{ userId: data.profile.user.id, flairId: flair.id }}
                                             submitText="Tildel"
                                             submitColor="success"
