@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import type { UserName } from '@/components/User/UserList/UserPicker'
 
-export const CreateAliasMailingListRelationOfAliasSubmitter = Form.NewSubmitter(
+export const CreateAliasMailingListRelationOfAliasSubmitter = Form.Submitter(
     { capability: mailCapabilities.createAliasMailingListRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailAliasId" label="E-postalias" />
@@ -13,7 +13,7 @@ export const CreateAliasMailingListRelationOfAliasSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const CreateAliasMailingListRelationOfMailingListSubmitter = Form.NewSubmitter(
+export const CreateAliasMailingListRelationOfMailingListSubmitter = Form.Submitter(
     { capability: mailCapabilities.createAliasMailingListRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -21,7 +21,7 @@ export const CreateAliasMailingListRelationOfMailingListSubmitter = Form.NewSubm
     </>,
 )
 
-export const CreateMailingListExternalRelationOfExternalSubmitter = Form.NewSubmitter(
+export const CreateMailingListExternalRelationOfExternalSubmitter = Form.Submitter(
     { capability: mailCapabilities.createMailingListExternalRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailAddressExternalId" label="Ekstern adresse" />
@@ -29,7 +29,7 @@ export const CreateMailingListExternalRelationOfExternalSubmitter = Form.NewSubm
     </>,
 )
 
-export const CreateMailingListExternalRelationOfMailingListSubmitter = Form.NewSubmitter(
+export const CreateMailingListExternalRelationOfMailingListSubmitter = Form.Submitter(
     { capability: mailCapabilities.createMailingListExternalRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -37,7 +37,7 @@ export const CreateMailingListExternalRelationOfMailingListSubmitter = Form.NewS
     </>,
 )
 
-export const CreateMailingListGroupRelationOfGroupSubmitter = Form.NewSubmitter(
+export const CreateMailingListGroupRelationOfGroupSubmitter = Form.Submitter(
     { capability: mailCapabilities.createMailingListGroupRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="groupId" label="Gruppe" />
@@ -45,7 +45,7 @@ export const CreateMailingListGroupRelationOfGroupSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const CreateMailingListGroupRelationOfMailingListSubmitter = Form.NewSubmitter(
+export const CreateMailingListGroupRelationOfMailingListSubmitter = Form.Submitter(
     { capability: mailCapabilities.createMailingListGroupRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -53,7 +53,7 @@ export const CreateMailingListGroupRelationOfMailingListSubmitter = Form.NewSubm
     </>,
 )
 
-export const CreateMailingListUserRelationOfUserSubmitter = Form.NewSubmitter(
+export const CreateMailingListUserRelationOfUserSubmitter = Form.Submitter(
     { capability: mailCapabilities.createMailingListUserRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="userId" label="Bruker" />
@@ -62,7 +62,7 @@ export const CreateMailingListUserRelationOfUserSubmitter = Form.NewSubmitter(
 )
 
 /** The viewer put on the list, from the list's page. */
-export const CreateMailingListUserRelationOfMailingListSubmitter = Form.NewSubmitter(
+export const CreateMailingListUserRelationOfMailingListSubmitter = Form.Submitter(
     { capability: mailCapabilities.createMailingListUserRelation },
     ({ Field }) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -70,7 +70,7 @@ export const CreateMailingListUserRelationOfMailingListSubmitter = Form.NewSubmi
     </>,
 )
 
-export const DestroyAliasMailingListRelationSubmitter = Form.NewSubmitter(
+export const DestroyAliasMailingListRelationSubmitter = Form.Submitter(
     { capability: mailCapabilities.destroyAliasMailingListRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -79,7 +79,7 @@ export const DestroyAliasMailingListRelationSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const DestroyMailingListExternalRelationSubmitter = Form.NewSubmitter(
+export const DestroyMailingListExternalRelationSubmitter = Form.Submitter(
     { capability: mailCapabilities.destroyMailingListExternalRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -88,7 +88,7 @@ export const DestroyMailingListExternalRelationSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const DestroyMailingListGroupRelationSubmitter = Form.NewSubmitter(
+export const DestroyMailingListGroupRelationSubmitter = Form.Submitter(
     { capability: mailCapabilities.destroyMailingListGroupRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -97,7 +97,7 @@ export const DestroyMailingListGroupRelationSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const DestroyMailingListUserRelationSubmitter = Form.NewSubmitter(
+export const DestroyMailingListUserRelationSubmitter = Form.Submitter(
     { capability: mailCapabilities.destroyMailingListUserRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -106,7 +106,7 @@ export const DestroyMailingListUserRelationSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const SetMailingListUsersSubmitter = Form.NewSubmitter(
+export const SetMailingListUsersSubmitter = Form.Submitter(
     { capability: mailCapabilities.setMailingListUsers },
     ({ Field }) => ({ known }: { known: UserName[] }) => (
         <Field kind="users" name="userIds" label="Direkte på listen" known={known} />

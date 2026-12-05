@@ -8,7 +8,7 @@ import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 import type { License } from '@/prisma-generated-pn-types'
 
-export const CreateOmbulSubmitter = Form.NewSubmitter({
+export const CreateOmbulSubmitter = Form.Submitter({
     capability: ombulCapabilities.create,
     navigateOnSuccess: (saved, ombulsHref: AppHref, ombul) => ombulHref(ombulsHref, ombul),
 }, ({ Field, Values }) => <>
@@ -45,7 +45,7 @@ export const CreateOmbulSubmitter = Form.NewSubmitter({
 </>)
 
 /** The ombul's name, edited in place, with its button shown while the name typed differs from the name saved. */
-export const UpdateOmbulNameSubmitter = Form.NewSubmitter({
+export const UpdateOmbulNameSubmitter = Form.Submitter({
     capability: ombulCapabilities.update,
     navigateOnSuccess: (saved, ombulsHref: AppHref, ombul) => ombulHref(ombulsHref, ombul),
 }, ({ Field, Values }) => <>
@@ -57,7 +57,7 @@ export const UpdateOmbulNameSubmitter = Form.NewSubmitter({
     )}</Values>
 </>)
 
-export const UpdateOmbulSubmitter = Form.NewSubmitter({
+export const UpdateOmbulSubmitter = Form.Submitter({
     capability: ombulCapabilities.update,
     navigateOnSuccess: (saved, ombulsHref: AppHref, ombul) => ombulHref(ombulsHref, ombul),
 }, ({ Field }) => <>
@@ -66,12 +66,12 @@ export const UpdateOmbulSubmitter = Form.NewSubmitter({
     <Field kind="text" name="description" label="Beskrivelse" />
 </>)
 
-export const UpdateOmbulFileSubmitter = Form.NewSubmitter({
+export const UpdateOmbulFileSubmitter = Form.Submitter({
     capability: ombulCapabilities.updateFile,
     navigateOnSuccess: (saved, ombulsHref: AppHref, ombul) => ombulHref(ombulsHref, ombul),
 }, ({ Field }) => <Field kind="file" name="ombulFile" label="Ombul-fil" />)
 
-export const UpdateOmbulCoverImageSubmitter = Form.NewSubmitter({
+export const UpdateOmbulCoverImageSubmitter = Form.Submitter({
     capability: ombulCapabilities.updateCoverImage,
 }, ({ Field }) => ({ licenses }: { licenses: Pick<License, 'id' | 'name'>[] }) => <>
     <Field kind="string" name="imageName" label="Navn" />
@@ -81,7 +81,7 @@ export const UpdateOmbulCoverImageSubmitter = Form.NewSubmitter({
     <Field kind="file" name="imageFile" label="Fil" />
 </>)
 
-export const DestroyOmbulSubmitter = Form.NewSubmitter({
+export const DestroyOmbulSubmitter = Form.Submitter({
     capability: ombulCapabilities.destroy,
     navigateOnSuccess: (saved, ombulsHref: AppHref) => ombulsHref,
 })

@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 
-export const CreateFreezePeriodSubmitter = Form.NewSubmitter({
+export const CreateFreezePeriodSubmitter = Form.Submitter({
     capability: dotFreezePeriodCapabilities.create,
 }, ({ Field }) => <>
     <Field kind="date" name="start" label="Start" />
@@ -10,7 +10,7 @@ export const CreateFreezePeriodSubmitter = Form.NewSubmitter({
     <Field kind="string" name="reason" label="Grunn" />
 </>)
 
-export const UpdateFreezePeriodSubmitter = Form.NewSubmitter({
+export const UpdateFreezePeriodSubmitter = Form.Submitter({
     capability: dotFreezePeriodCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="date" name="start" label="Start" />
@@ -18,6 +18,6 @@ export const UpdateFreezePeriodSubmitter = Form.NewSubmitter({
     <Field kind="string" name="reason" label="Grunn" />
 </>)
 
-export const DestroyFreezePeriodSubmitter = Form.NewSubmitter({
+export const DestroyFreezePeriodSubmitter = Form.Submitter({
     capability: dotFreezePeriodCapabilities.destroy,
 })

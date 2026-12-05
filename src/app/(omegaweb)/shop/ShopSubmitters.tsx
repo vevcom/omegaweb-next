@@ -6,7 +6,7 @@ import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 import type { LedgerAccount, Product } from '@/prisma-generated-pn-types'
 
-export const CreateShopSubmitter = Form.NewSubmitter(
+export const CreateShopSubmitter = Form.Submitter(
     {
         capability: shopCapabilities.create,
         kinds: shopVisibility.kinds,
@@ -28,12 +28,12 @@ export const CreateShopSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateShopSubmitter = Form.NewSubmitter({ capability: shopCapabilities.update }, ({ Field }) => <>
+export const UpdateShopSubmitter = Form.Submitter({ capability: shopCapabilities.update }, ({ Field }) => <>
     <Field kind="string" name="name" label="Butikk" />
     <Field kind="string" name="description" label="Beskrivelse" />
 </>)
 
-export const ConnectShopToLedgerSubmitter = Form.NewSubmitter(
+export const ConnectShopToLedgerSubmitter = Form.Submitter(
     { capability: shopCapabilities.connectToLedgerAccount },
     ({ Field }) => ({ ledgerAccounts }: { ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[] }) => <Field
         kind="select"
@@ -46,7 +46,7 @@ export const ConnectShopToLedgerSubmitter = Form.NewSubmitter(
     />,
 )
 
-export const CreateShopProductSubmitter = Form.NewSubmitter({ capability: shopCapabilities.createProduct }, ({ Field }) => <>
+export const CreateShopProductSubmitter = Form.Submitter({ capability: shopCapabilities.createProduct }, ({ Field }) => <>
     <h3>Nytt produkt</h3>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="description" label="Beskrivelse" />
@@ -57,7 +57,7 @@ export const CreateShopProductSubmitter = Form.NewSubmitter({ capability: shopCa
     </Form.Text>
 </>)
 
-export const ConnectShopProductSubmitter = Form.NewSubmitter(
+export const ConnectShopProductSubmitter = Form.Submitter(
     { capability: shopCapabilities.connectProduct },
     ({ Field }) => ({ products }: { products: Pick<Product, 'id' | 'name'>[] }) => <>
         <h3>Eksisterende produkt</h3>
@@ -75,7 +75,7 @@ export const ConnectShopProductSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateShopProductSubmitter = Form.NewSubmitter(
+export const UpdateShopProductSubmitter = Form.Submitter(
     { capability: shopCapabilities.updateProduct },
     ({ Field }) => ({ productName }: { productName: string }) => <>
         <h3>{productName} i butikken</h3>

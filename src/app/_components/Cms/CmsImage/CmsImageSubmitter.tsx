@@ -5,7 +5,7 @@ import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { Rule } from '@/services/serviceContract'
 
 /** The image's form, which saves the image picked in the editor's pop-up. */
-const UpdateImageSubSubmitter = Form.NewSubSubmitter({ subContract: cmsImageContract.update }, ({ Field }) => (
+const UpdateImageSubSubmitter = Form.SubSubmitter({ subContract: cmsImageContract.update }, ({ Field }) => (
     <Field kind="hidden" name="imageId" label="Bilde" />
 ))
 
@@ -13,8 +13,7 @@ const UpdateImageSubSubmitter = Form.NewSubSubmitter({ subContract: cmsImageCont
 export function implementCmsImageSubmitter<EntryRule extends Rule, ImplementationParams = never>(
     capability: ImplementedCapability<typeof cmsImageContract.update, EntryRule, ImplementationParams>,
 ): CmsImageSubmitter<EntryRule, ImplementationParams> {
-    const update = UpdateImageSubSubmitter.implement(capability)
-    return update
+    return UpdateImageSubSubmitter.implement(capability)
 }
 
 export type CmsImageSubmitter<EntryRule extends Rule, ImplementationParams> =

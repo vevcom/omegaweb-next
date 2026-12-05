@@ -1,4 +1,5 @@
 import { Session } from '@/auth/session/Session'
+import { EditModeContext } from '@/contexts/EditMode'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -49,7 +50,7 @@ jest.mock('react/jsx-dev-runtime', () => {
     const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
     return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
 })
-const loading = Promise.all([import('./newShapeFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([import('./submitterFixtures'), import('@/components/Form/Declared/Form')])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
 
@@ -162,6 +163,56 @@ describe('a step and a result in the body', () => {
     })
 })
 
+describe('a form shown in edit mode', () => {
+    test('registers while its rule passes, from the mount to the unmount, and not while it refuses', async () => {
+        const { RenameSubmitter } = fixtures
+        const forms: Record<string, (allowed: boolean) => ReactNode> = {
+            'plain form': allowed => (
+                <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} authorizerData={{ allowed }} editMode />
+            ),
+            'bound form': allowed => <Form.Form submitter={boundNote(allowed)} params={{ noteId: 1 }} editMode />,
+            editable: allowed => <Form.Editable submitter={boundNote(allowed)}>Innhold</Form.Editable>,
+        }
+
+        for (const [what, form] of Object.entries(forms)) {
+            const registered = new Set<string>()
+            const page = mounted(registered)
+
+            await page.render(form(false))
+            expect([what, registered.size]).toEqual([what, 0])
+            await page.render(form(true))
+            expect([what, registered.size]).toEqual([what, 1])
+            await page.render(form(false))
+            expect([what, registered.size]).toEqual([what, 0])
+            await page.render(form(true))
+            expect([what, registered.size]).toEqual([what, 1])
+            await page.render(null)
+            expect([what, registered.size]).toEqual([what, 0])
+        }
+    })
+
+    test('Form.Allowed never registers', async () => {
+        const { RenameSubmitter } = fixtures
+        const registered = new Set<string>()
+        const page = mounted(registered)
+
+        await page.render(<>
+            <Form.Allowed submitter={RenameSubmitter} authorizerData={{ allowed: true }}>Knappen</Form.Allowed>
+            <Form.Allowed submitter={boundNote(true)}>Knappen</Form.Allowed>
+        </>)
+        expect([page.text(), registered.size]).toEqual(['KnappenKnappen', 0])
+    })
+})
+
+/** The owner's submitter of a note's update, bound with a rule's data that lets the viewer in or not. */
+function boundNote(allowed: boolean) {
+    const bound = Form.boundSubmitters(fixtures.ownerSubmitters, {
+        implementationParams: { ownerId: 1 },
+        authorizerData: { notes: { update: { allowed }, destroy: { allowed }, probed: { allowed } } },
+    })
+    return Form.under(Form.under(bound, 'notes'), 'update')
+}
+
 /** Mounts the given values in the first form, as its fields would, and presses its button. */
 async function typedAndSubmitted(values: Record<string, string>) {
     const [store] = mockStores
@@ -173,10 +224,10 @@ async function typedAndSubmitted(values: Record<string, string>) {
 }
 
 /**
- * A root that runs effects, rendered into a node of a document that holds only what a form with no input and its
- * text need, since the tests have no browser.
+ * A root that runs effects, with edit mode off and what registers with it kept in `registered`, rendered into a node
+ * of a document that holds only what a form with no input and its text need, since the tests have no browser.
  */
-function mounted() {
+function mounted(registered = new Set<string>()) {
     const document = elementsOnlyDocument()
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView })
     if (!isElement(document.body)) throw new Error('The body is no element.')
@@ -184,7 +235,13 @@ function mounted() {
     return {
         render: async (children: ReactNode) => {
             // An act given a function that returns no promise is not awaited, and its effects run after it.
-            await act(() => Promise.resolve(root.render(children)))
+            await act(() => Promise.resolve(root.render(<EditModeContext.Provider value={{
+                editMode: false,
+                setEditMode: () => undefined,
+                somethingToEdit: registered.size > 0,
+                addEditableContent: key => registered.add(key),
+                removeEditableContent: key => registered.delete(key),
+            }}>{children}</EditModeContext.Provider>)))
         },
         text: () => textOf(document.body),
     }

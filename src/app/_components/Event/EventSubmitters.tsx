@@ -5,12 +5,12 @@ import { eventLinks } from '@/pageKits/events/links'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { Committee } from '@/prisma-generated-pn-types'
 
-export const DestroyEventSubmitter = Form.NewSubmitter({
+export const DestroyEventSubmitter = Form.Submitter({
     capability: eventCapabilities.destroy,
     navigateOnSuccess: (saved, config: EventPagesConfig) => eventLinks(config).list(),
 })
 
-export const CreateEventSubmitter = Form.NewSubmitter(
+export const CreateEventSubmitter = Form.Submitter(
     {
         capability: eventCapabilities.create,
         navigateOnSuccess: (saved, config: EventPagesConfig, event) => eventLinks(config).event(event),

@@ -6,7 +6,7 @@ import { jobAdOptions } from '@/services/careers/jobAds/constants'
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
-export const CreateJobAdSubmitter = Form.NewSubmitter({
+export const CreateJobAdSubmitter = Form.Submitter({
     capability: jobAdCapabilities.create,
     kinds: jobAdKinds,
 }, ({ Field }) => <>
@@ -19,7 +19,7 @@ export const CreateJobAdSubmitter = Form.NewSubmitter({
     <Field kind="boolean" name="rollingDueDate" label="Løpende" slider />
 </>)
 
-export const UpdateJobAdSubmitter = Form.NewSubmitter({
+export const UpdateJobAdSubmitter = Form.Submitter({
     capability: jobAdCapabilities.update,
     kinds: jobAdKinds,
     navigateOnSuccess: (saved, config: JobAdPagesConfig, jobAd) => jobAdLinks(config).jobAd(jobAd),
@@ -33,7 +33,7 @@ export const UpdateJobAdSubmitter = Form.NewSubmitter({
     <Field kind="boolean" name="rollingDueDate" label="Løpende" slider />
 </>)
 
-export const DestroyJobAdSubmitter = Form.NewSubmitter({
+export const DestroyJobAdSubmitter = Form.Submitter({
     capability: jobAdCapabilities.destroy,
     navigateOnSuccess: (saved, config: JobAdPagesConfig) => jobAdLinks(config).list(),
 })

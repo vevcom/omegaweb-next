@@ -8,7 +8,7 @@ import type { AppHref } from '@/lib/sites/href'
 /** Where a revue group is shown after it is made or renamed: in the revue of the year, or on its admin page. */
 export type RevueGroupShownIn = { year: number } | 'admin'
 
-export const CreateRevueSubGroupSubmitter = Form.NewSubmitter(
+export const CreateRevueSubGroupSubmitter = Form.Submitter(
     {
         capability: revueGroupCapabilities.create,
         member: { type: 'REVUE_SUB_GROUP' },
@@ -17,7 +17,7 @@ export const CreateRevueSubGroupSubmitter = Form.NewSubmitter(
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-export const CreateCommitteeRevueGroupSubmitter = Form.NewSubmitter(
+export const CreateCommitteeRevueGroupSubmitter = Form.Submitter(
     {
         capability: revueGroupCapabilities.create,
         member: { type: 'COMMITTEE' },
@@ -34,7 +34,7 @@ export const CreateCommitteeRevueGroupSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateRevueGroupSubmitter = Form.NewSubmitter(
+export const UpdateRevueGroupSubmitter = Form.Submitter(
     {
         capability: revueGroupCapabilities.update,
         navigateOnSuccess: (saved, shownIn: RevueGroupShownIn, group) => revueGroupHref(shownIn, group),
@@ -42,7 +42,7 @@ export const UpdateRevueGroupSubmitter = Form.NewSubmitter(
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-export const DestroyRevueGroupSubmitter = Form.NewSubmitter({
+export const DestroyRevueGroupSubmitter = Form.Submitter({
     capability: revueGroupCapabilities.destroy,
     navigateOnSuccess: (saved, afterDestroy: AppHref) => afterDestroy,
 })

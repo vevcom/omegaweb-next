@@ -7,7 +7,7 @@ import type { License } from '@/prisma-generated-pn-types'
 
 type Licenses = { licenses: Pick<License, 'id' | 'name'>[] }
 
-export const CreatePromoSubmitter = Form.NewSubmitter({
+export const CreatePromoSubmitter = Form.Submitter({
     capability: promoCapabilities.create,
 }, ({ Field }) => ({ licenses }: Licenses) => <>
     <Field kind="string" name="title" label="Tittel" />
@@ -21,7 +21,7 @@ export const CreatePromoSubmitter = Form.NewSubmitter({
     <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
 </>)
 
-export const UpdatePromoSubmitter = Form.NewSubmitter({
+export const UpdatePromoSubmitter = Form.Submitter({
     capability: promoCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="string" name="title" label="Tittel" />
@@ -31,7 +31,7 @@ export const UpdatePromoSubmitter = Form.NewSubmitter({
     <Field kind="date" name="endDate" label="Til" includeTime />
 </>)
 
-export const UpdatePromoImageSubmitter = Form.NewSubmitter({
+export const UpdatePromoImageSubmitter = Form.Submitter({
     capability: promoCapabilities.updateImage,
 }, ({ Field }) => ({ licenses }: Licenses) => <>
     <Field kind="string" name="imageName" label="Navn" />
@@ -41,7 +41,7 @@ export const UpdatePromoImageSubmitter = Form.NewSubmitter({
     <Field kind="file" name="imageFile" label="Fil" />
 </>)
 
-export const DestroyPromoSubmitter = Form.NewSubmitter({
+export const DestroyPromoSubmitter = Form.Submitter({
     capability: promoCapabilities.destroy,
     navigateOnSuccess: (saved, promosHref: AppHref) => promosHref,
 })

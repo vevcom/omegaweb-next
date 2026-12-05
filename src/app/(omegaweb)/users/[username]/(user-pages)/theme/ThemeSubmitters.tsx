@@ -25,7 +25,7 @@ const preview = {
     button: 'mt-[calc(0.6*var(--gap))] h-4 w-16 rounded-[calc(0.4*var(--gap))]',
 }
 
-export const UpdateThemeSubmitter = Form.NewSubmitter(
+export const UpdateThemeSubmitter = Form.Submitter(
     { capability: userCapabilities.updateTheme },
     ({ Field }) => ({ theme }: { theme: Theme }) => {
         const colors = themes[theme]

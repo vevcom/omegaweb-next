@@ -1,6 +1,6 @@
 'use client'
+import { controlClassName } from './teamControlClassName'
 import {
-    controlClassName,
     DestroyTeamPersonSubmitter,
     MoveTeamPersonSubmitter,
     UpdateTeamPersonImageSubmitter,

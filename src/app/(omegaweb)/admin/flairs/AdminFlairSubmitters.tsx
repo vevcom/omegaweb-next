@@ -7,7 +7,7 @@ import type { License } from '@/prisma-generated-pn-types'
 
 type Licenses = { licenses: Pick<License, 'id' | 'name'>[] }
 
-export const CreateFlairSubmitter = Form.NewSubmitter({
+export const CreateFlairSubmitter = Form.Submitter({
     capability: flairCapabilities.create,
 }, ({ Field }) => ({ licenses }: Licenses) => <>
     <Field kind="string" name="name" label="Navn" />
@@ -18,14 +18,14 @@ export const CreateFlairSubmitter = Form.NewSubmitter({
     <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
 </>)
 
-export const UpdateFlairSubmitter = Form.NewSubmitter({
+export const UpdateFlairSubmitter = Form.Submitter({
     capability: flairCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="colour" name="color" label="Farge" />
 </>)
 
-export const UpdateFlairImageSubmitter = Form.NewSubmitter({
+export const UpdateFlairImageSubmitter = Form.Submitter({
     capability: flairCapabilities.updateImage,
 }, ({ Field }) => ({ licenses }: Licenses) => <>
     <Field kind="string" name="imageName" label="Navn" />
@@ -35,15 +35,15 @@ export const UpdateFlairImageSubmitter = Form.NewSubmitter({
     <Field kind="file" name="imageFile" label="Fil" />
 </>)
 
-export const DestroyFlairSubmitter = Form.NewSubmitter({
+export const DestroyFlairSubmitter = Form.Submitter({
     capability: flairCapabilities.destroy,
     navigateOnSuccess: (saved, flairsHref: AppHref) => flairsHref,
 })
 
-export const AssignFlairSubmitter = Form.NewSubmitter({
+export const AssignFlairSubmitter = Form.Submitter({
     capability: flairCapabilities.assignToUser,
 })
 
-export const UnAssignFlairSubmitter = Form.NewSubmitter({
+export const UnAssignFlairSubmitter = Form.Submitter({
     capability: flairCapabilities.unAssignToUser,
 })

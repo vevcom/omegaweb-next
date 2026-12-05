@@ -13,7 +13,7 @@ type DepositProps = {
     customerSessionClientSecret: string | undefined,
 }
 
-export const CreateDepositSubmitter = Form.NewSubmitter({
+export const CreateDepositSubmitter = Form.Submitter({
     capability: ledgerMovementCapabilities.createDeposit,
     kinds: ledgerMovementKinds,
 }, ({ Field, Show, Values, Step }) => ({
@@ -45,7 +45,7 @@ export const CreateDepositSubmitter = Form.NewSubmitter({
     </Show>
 </>)
 
-export const CreatePayoutSubmitter = Form.NewSubmitter({
+export const CreatePayoutSubmitter = Form.Submitter({
     capability: ledgerMovementCapabilities.createPayout,
     kinds: ledgerMovementKinds,
 }, ({ Field }) => <>

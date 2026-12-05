@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 
-export const AddManualChatSpaceAdminsSubmitter = Form.NewSubmitter(
+export const AddManualChatSpaceAdminsSubmitter = Form.Submitter(
     { capability: manualChatSpaceCapabilities.addAdmins },
     ({ Field, Values }) => <>
         <Values of={['userIds']}>
@@ -15,12 +15,12 @@ export const AddManualChatSpaceAdminsSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const RemoveManualChatSpaceAdminsSubmitter = Form.NewSubmitter(
+export const RemoveManualChatSpaceAdminsSubmitter = Form.Submitter(
     { capability: manualChatSpaceCapabilities.removeAdmins },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Styrer" />,
 )
 
-export const DestroyManualChatSpaceSubmitter = Form.NewSubmitter({
+export const DestroyManualChatSpaceSubmitter = Form.Submitter({
     capability: manualChatSpaceCapabilities.chatSpace.destroy,
     navigateOnSuccess: (saved, spacesHref: AppHref) => spacesHref,
 })

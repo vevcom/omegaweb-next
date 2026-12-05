@@ -14,7 +14,7 @@ const sexOptions = Object.values(Sex).map(sex => ({
     label: sexConfig[sex].label
 }))
 
-export const RegisterSubmitter = Form.NewSubmitter(
+export const RegisterSubmitter = Form.Submitter(
     { capability: userCapabilities.register, kinds: registrationKinds },
     ({ Field, Step }) => ({ config, username, callbackUrl }: RegisterProps) => <>
         <Field kind="string" name="allergies" label="Allergier / diett" />

@@ -5,7 +5,7 @@ import type * as FormStoreModule from '@/components/Form/Declared/formStore'
 import type { FormStore } from '@/components/Form/Declared/formStore'
 import type * as JsxRuntime from 'react/jsx-runtime'
 import type * as JsxDevRuntime from 'react/jsx-dev-runtime'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 
 const mockSignedOut = { loading: false, session: Session.empty() }
 const mockStores: FormStore[] = []
@@ -50,28 +50,36 @@ jest.mock('react/jsx-dev-runtime', () => {
     const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
     return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
 })
-const loadingFixtures = import('./nestedFixtures')
-let fixtures: Awaited<typeof loadingFixtures>
+const loading = Promise.all([import('./nestedFixtures'), import('@/components/Form/Declared/Form')])
+let fixtures: Awaited<typeof loading>[0]
+let Form: Awaited<typeof loading>[1]['Form']
 
 beforeAll(async () => {
-    fixtures = await loadingFixtures
+    const [loadedFixtures, loadedForm] = await loading
+    fixtures = loadedFixtures
+    Form = loadedForm.Form
 })
 
 describe('a submitter inside another', () => {
     test('inside one that saves itself renders, and each saves its own values to its own action', async () => {
-        const { OrderSubmitter, OrderField, NoteSubmitter, NoteField, received } = fixtures
+        const { OrderSubmitter, NoteSubmitter, received } = fixtures
         mockStores.length = 0
         mockForms.length = 0
         // The check mark of a submit is taken away by a timer, which would outlast the test.
         jest.useFakeTimers()
 
         const rendered = renderToStaticMarkup(
-            <OrderSubmitter autosave defaultValues={{ ids: [1, 2] }}>
-                <OrderField kind="order" name="ids" label="Rekkefølge" renderItem={id => <span>{id}</span>} />
-                <NoteSubmitter defaultValues={{ text: '' }} submitText="Lagre">
-                    <NoteField kind="string" name="text" label="Tekst" />
-                </NoteSubmitter>
-            </OrderSubmitter>
+            <Form.Form
+                submitter={OrderSubmitter}
+                autosave
+                defaultValues={{ ids: [1, 2] }}
+                props={{ inside: <Form.Form
+                    submitter={NoteSubmitter}
+                    defaultValues={{ text: '' }}
+                    submitText="Lagre"
+                    props={{}}
+                /> }}
+            />
         )
         expect(rendered.match(/<form/g)).toHaveLength(1)
 
@@ -92,8 +100,11 @@ describe('a submitter inside another', () => {
         const { OrderSubmitter, NoteSubmitter } = fixtures
         const message = 'A submitter is inside another submitter that has a button'
 
-        expect(() => renderToStaticMarkup(<NoteSubmitter><NoteSubmitter /></NoteSubmitter>)).toThrow(message)
-        expect(() => renderToStaticMarkup(<NoteSubmitter><OrderSubmitter autosave /></NoteSubmitter>)).toThrow(message)
+        const around = (inside: ReactNode) => <Form.Form submitter={NoteSubmitter} props={{ inside }} />
+
+        expect(() => renderToStaticMarkup(around(<Form.Form submitter={NoteSubmitter} props={{}} />))).toThrow(message)
+        expect(() => renderToStaticMarkup(around(<Form.Form submitter={OrderSubmitter} autosave props={{}} />)))
+            .toThrow(message)
     })
 })
 

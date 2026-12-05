@@ -49,11 +49,14 @@ jest.mock('react/jsx-dev-runtime', () => {
     const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
     return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
 })
-const loadingFixtures = import('./refreshFixtures')
-let fixtures: Awaited<typeof loadingFixtures>
+const loading = Promise.all([import('./refreshFixtures'), import('@/components/Form/Declared/Form')])
+let fixtures: Awaited<typeof loading>[0]
+let Form: Awaited<typeof loading>[1]['Form']
 
 beforeAll(async () => {
-    fixtures = await loadingFixtures
+    const [loadedFixtures, loadedForm] = await loading
+    fixtures = loadedFixtures
+    Form = loadedForm.Form
 })
 
 beforeEach(() => {
@@ -73,7 +76,7 @@ describe('a save that refreshes and navigates', () => {
     test('refreshes at once when it only refreshes', async () => {
         const { RenameSubmitter } = fixtures
 
-        await saved(<RenameSubmitter refreshOnSuccess />, 'b')
+        await saved(<Form.Form submitter={RenameSubmitter} refreshOnSuccess />, 'b')
         expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
 
         await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
@@ -84,7 +87,7 @@ describe('a save that refreshes and navigates', () => {
     test('pushes after the check mark and refreshes nothing when it only navigates', async () => {
         const { RenameAndGoSubmitter } = fixtures
 
-        await saved(<RenameAndGoSubmitter navigateWith="/committees" />, 'b')
+        await saved(<Form.Form submitter={RenameAndGoSubmitter} navigateWith="/committees" />, 'b')
         await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 1)
         expect(mockRouter.push).not.toHaveBeenCalled()
 
@@ -96,7 +99,7 @@ describe('a save that refreshes and navigates', () => {
     test('refreshes at once and pushes after the check mark when the push gives the page it is on', async () => {
         const { RenameAndGoSubmitter } = fixtures
 
-        await saved(<RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess />, 'a/admin')
+        await saved(<Form.Form submitter={RenameAndGoSubmitter} navigateWith="/committees" refreshOnSuccess />, 'a/admin')
         expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
         expect(mockRouter.push).not.toHaveBeenCalled()
 
@@ -109,14 +112,17 @@ describe('a save that refreshes and navigates', () => {
         const { RenameAndGoSubmitter } = fixtures
         mockHere.path = '/committees/bl%C3%A5/admin'
 
-        await saved(<RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess />, 'bl%c3%a5/admin')
+        await saved(
+            <Form.Form submitter={RenameAndGoSubmitter} navigateWith="/committees" refreshOnSuccess />,
+            'bl%c3%a5/admin',
+        )
         expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
     })
 
     test('refreshes with the push, and not before, when the push leaves the page', async () => {
         const { RenameAndGoSubmitter } = fixtures
 
-        await saved(<RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess />, 'b')
+        await saved(<Form.Form submitter={RenameAndGoSubmitter} navigateWith="/committees" refreshOnSuccess />, 'b')
         await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 1)
         expect(mockRouter.refresh).not.toHaveBeenCalled()
 
@@ -130,7 +136,12 @@ describe('a save that refreshes and navigates', () => {
 
         await saved(
             <WithPopUp remove={remove}>
-                <RenameAndGoSubmitter navigateWith="/committees" refreshOnSuccess closePopUpOnSuccess="rename" />
+                <Form.Form
+                    submitter={RenameAndGoSubmitter}
+                    navigateWith="/committees"
+                    refreshOnSuccess
+                    closePopUpOnSuccess="rename"
+                />
             </WithPopUp>,
             'b',
         )

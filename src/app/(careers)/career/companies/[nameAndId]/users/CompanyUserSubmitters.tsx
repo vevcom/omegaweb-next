@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 
-export const CreateCompanyUserSubmitter = Form.NewSubmitter({
+export const CreateCompanyUserSubmitter = Form.Submitter({
     capability: companyUserCapabilities.create,
 }, ({ Field }) => <>
     <Field kind="string" name="firstname" label="Fornavn" />
@@ -15,14 +15,14 @@ export const CreateCompanyUserSubmitter = Form.NewSubmitter({
     </Form.Text>
 </>)
 
-export const UpdateCompanyUserSubmitter = Form.NewSubmitter({
+export const UpdateCompanyUserSubmitter = Form.Submitter({
     capability: companyUserCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="string" name="firstname" label="Fornavn" />
     <Field kind="string" name="lastname" label="Etternavn" />
 </>)
 
-export const UpdateCompanyUserRoleSubmitter = Form.NewSubmitter({
+export const UpdateCompanyUserRoleSubmitter = Form.Submitter({
     capability: companyUserCapabilities.updateRole,
 }, ({ Field }) => <>
     <Field kind="boolean" name="admin" label="Administrator for bedriften" />
@@ -35,7 +35,7 @@ export const UpdateCompanyUserRoleSubmitter = Form.NewSubmitter({
     </Form.Text>
 </>)
 
-export const DestroyCompanyUserSubmitter = Form.NewSubmitter({
+export const DestroyCompanyUserSubmitter = Form.Submitter({
     capability: companyUserCapabilities.destroy,
     navigateOnSuccess: (saved, usersHref: AppHref) => usersHref,
 })

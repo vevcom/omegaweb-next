@@ -12,29 +12,29 @@ const updateLedgerAccountAsAdminConfig = {
     kinds: ledgerAccountKinds,
 }
 
-export const CreateLedgerAccountSubmitter = Form.NewSubmitter({
+export const CreateLedgerAccountSubmitter = Form.Submitter({
     capability: ledgerAccountCapabilities.create,
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
 </>)
 
-export const UpdateLedgerAccountSubmitter = Form.NewSubmitter(updateLedgerAccountConfig, ({ Field }) => <>
+export const UpdateLedgerAccountSubmitter = Form.Submitter(updateLedgerAccountConfig, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
 </>)
 
-export const FreezeLedgerAccountSubmitter = Form.NewSubmitter(
+export const FreezeLedgerAccountSubmitter = Form.Submitter(
     updateLedgerAccountConfig,
     ({ Field }) => <Field kind="hidden" name="frozen" label="Fryst" />,
 )
 
-export const UnfreezeLedgerAccountSubmitter = Form.NewSubmitter(
+export const UnfreezeLedgerAccountSubmitter = Form.Submitter(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => <Field kind="hidden" name="frozen" label="Fryst" />,
 )
 
-export const AddGroupToLedgerAccountSubmitter = Form.NewSubmitter(
+export const AddGroupToLedgerAccountSubmitter = Form.Submitter(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => ({ options }: { options: { value: number, label: string }[] }) => <Field
         kind="oneGroup"
@@ -44,7 +44,7 @@ export const AddGroupToLedgerAccountSubmitter = Form.NewSubmitter(
     />,
 )
 
-export const RemoveGroupFromLedgerAccountSubmitter = Form.NewSubmitter(
+export const RemoveGroupFromLedgerAccountSubmitter = Form.Submitter(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => ({ groupName }: { groupName: string }) => <>
         <Field kind="hidden" name="removeGroupIds" label="Gruppe" />

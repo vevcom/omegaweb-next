@@ -4,7 +4,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import type { ReactNode } from 'react'
 
-export type PrioritizedCommittee = {
+type PrioritizedCommittee = {
     /** The id of the committee's participation in this period - what an application points at. */
     committeeParticipationId: number,
     card: ReactNode,
@@ -16,7 +16,7 @@ type PropTypes = {
     periodId: number,
 }
 
-const PrioritizeApplicationsSubmitter = Form.NewSubmitter(
+const PrioritizeApplicationsSubmitter = Form.Submitter(
     { capability: applicationCapabilities.prioritize, revertToDefaultsOnError: true },
     ({ Field }) => ({ items }: Pick<PropTypes, 'items'>) => {
         const cards = new Map(items.map(item => [item.committeeParticipationId, item.card]))

@@ -1,7 +1,7 @@
 'use client'
 import type { BoundSubmitters } from './boundSubmitters'
 import type { AllowedProps, EditableProps } from './EditMode'
-import type { OwnerValues, Submitter } from './NewSubmitter'
+import type { OwnerValues, Submitter } from './Submitter'
 import type { AuthorizerDataInput, ImplementationParamsInput } from '@/hooks/useCapability'
 import type { Rule } from '@/services/serviceContract'
 import type { ReactNode } from 'react'

@@ -7,7 +7,7 @@ import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { Rule } from '@/services/serviceContract'
 import type { DoubleLevelVisibilityRule } from '@/services/visibility/types'
 
-const UpdateRegularLevelSubSubmitter = Form.NewSubSubmitter(
+const UpdateRegularLevelSubSubmitter = Form.SubSubmitter(
     { subContract: doubleLevelVisibilityContract.updateRegularLevel, kinds: visibilityKinds },
     ({ Field }) => ({ wording: { heading, ...wording } }: LevelFormProps) => <>
         <h3 className="m-0">{heading}</h3>
@@ -15,7 +15,7 @@ const UpdateRegularLevelSubSubmitter = Form.NewSubSubmitter(
     </>,
 )
 
-const UpdateAdminLevelSubSubmitter = Form.NewSubSubmitter(
+const UpdateAdminLevelSubSubmitter = Form.SubSubmitter(
     { subContract: doubleLevelVisibilityContract.updateAdminLevel, kinds: visibilityKinds },
     ({ Field }) => ({ wording: { heading, ...wording } }: LevelFormProps) => <>
         <h3 className="m-0">{heading}</h3>
@@ -61,7 +61,7 @@ export type DoubleLevelVisibilitySubmitters<
  * The capabilities of an owner's implementation of the whole sub-contract, as `defineCapabilities`
  * gives them on the owner's key. Its rules are given the matrix of both levels, as on the server.
  */
-export type DoubleLevelVisibilityCapabilities<ImplementationParams> = ImplementedCapabilities<
+type DoubleLevelVisibilityCapabilities<ImplementationParams> = ImplementedCapabilities<
     typeof doubleLevelVisibilityContract,
     'updateRegularLevel' | 'updateAdminLevel',
     DoubleLevelVisibilityRule,
@@ -69,6 +69,6 @@ export type DoubleLevelVisibilityCapabilities<ImplementationParams> = Implemente
 >
 
 /** A level's own values: the wording of its editor, whose heading stands above it. */
-export type LevelFormProps = { wording: LevelWording & { heading: string } }
+type LevelFormProps = { wording: LevelWording & { heading: string } }
 
 export type LevelWording = VisibilityWording

@@ -10,12 +10,12 @@ const createApiKeyConfig = { capability: apiKeyCapabilities.create }
 
 export type CreateApiKeyBody = Form.BodyOf<typeof createApiKeyConfig>
 
-export const CreateApiKeySubmitter = Form.NewSubmitter(createApiKeyConfig, members => <>
+export const CreateApiKeySubmitter = Form.Submitter(createApiKeyConfig, members => <>
     <members.Field kind="string" name="name" label="Navn" />
     <ShownApiKey members={members} />
 </>)
 
-export const UpdateApiKeySubmitter = Form.NewSubmitter({
+export const UpdateApiKeySubmitter = Form.Submitter({
     capability: apiKeyCapabilities.update,
     kinds: apiKeyKinds,
     // An update goes to the page of the key by the name saved.
@@ -29,7 +29,7 @@ export const UpdateApiKeySubmitter = Form.NewSubmitter({
     <Field kind="permissions" name="permissions" label="Tillatelser" />
 </>)
 
-export const DestroyApiKeySubmitter = Form.NewSubmitter({
+export const DestroyApiKeySubmitter = Form.Submitter({
     capability: apiKeyCapabilities.destroy,
     navigateOnSuccess: (saved, apiKeysHref: AppHref) => apiKeysHref,
 })

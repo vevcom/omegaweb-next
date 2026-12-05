@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 
-export const CreateQuoteSubmitter = Form.NewSubmitter({
+export const CreateQuoteSubmitter = Form.Submitter({
     capability: omegaquoteCapabilities.create,
 }, ({ Field }) => <>
     <Field

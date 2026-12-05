@@ -9,7 +9,7 @@ import type { SiteName } from '@/lib/sites/site'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ReactNode } from 'react'
 
-const SendResetPasswordEmailSubSubmitter = Form.NewSubSubmitter(
+const SendResetPasswordEmailSubSubmitter = Form.SubSubmitter(
     { subContract: accountFlowsContract.sendResetPasswordEmail },
     ({ Field, Result }) => <>
         <Field kind="string" name="email" label="E-post" />
@@ -27,7 +27,7 @@ const resetPasswordConfig = {
     navigateOnSuccess: (saved: unknown, after: AppHref | null) => after,
 }
 
-const ResetPasswordSubSubmitter = Form.NewSubSubmitter(
+const ResetPasswordSubSubmitter = Form.SubSubmitter(
     resetPasswordConfig,
     members => (props: ResetPasswordProps) => <>
         <members.Field kind="password" name="password" label="Passord" />
@@ -36,7 +36,7 @@ const ResetPasswordSubSubmitter = Form.NewSubSubmitter(
     </>,
 )
 
-const VerifyEmailSubSubmitter = Form.NewSubSubmitter(
+const VerifyEmailSubSubmitter = Form.SubSubmitter(
     { subContract: accountFlowsContract.verifyEmail },
     ({ Result }) => ({ verified }: VerifyEmailProps) => <Result>
         {account => (account === undefined
@@ -115,13 +115,13 @@ export function implementAccountFlowComponents<Mount extends object = object>({
 }
 
 /** The capabilities of a kind's implementation of `accountFlowsContract`, as `defineCapabilities` gives them on its key. */
-export type AccountFlowCapabilities = ImplementedCapabilities<
+type AccountFlowCapabilities = ImplementedCapabilities<
     typeof accountFlowsContract,
     'resetPassword' | 'sendResetPasswordEmail' | 'verifyEmail',
     AccountFlowRule
 >
 
-export type AccountFlowSubmitters = {
+type AccountFlowSubmitters = {
     sendResetPasswordEmail: Form.ImplementedSubmitter<
         typeof accountFlowsContract.sendResetPasswordEmail,
         AccountFlowRule,

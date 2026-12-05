@@ -6,7 +6,7 @@ import { useContext } from 'react'
 
 const unarchiveUserConfig = { capability: userCapabilities.unarchive }
 
-export const UnarchiveUserSubmitter = Form.NewSubmitter(
+export const UnarchiveUserSubmitter = Form.Submitter(
     unarchiveUserConfig,
     members => <RefetchUserList members={members} />,
 )

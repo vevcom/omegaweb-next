@@ -18,7 +18,7 @@ export type RevueSettingsOn = { year: number, on: 'revue' | 'admin' }
 export type RevueCreatedOn = 'frontpage' | 'admin'
 
 /** A revue's year, name and colours, whose preview shows the colours saved until others are picked. */
-export const UpdateRevueSubmitter = Form.NewSubmitter(
+export const UpdateRevueSubmitter = Form.Submitter(
     {
         capability: revueCapabilities.update,
         kinds: revueKinds,
@@ -51,7 +51,7 @@ export const UpdateRevueSubmitter = Form.NewSubmitter(
  * A new revue, and the revue groups it starts with, none to begin with, each at an order chosen for it. Given groups
  * to choose from, the revue and its groups are each a tab.
  */
-export const CreateRevueSubmitter = Form.NewSubmitter(
+export const CreateRevueSubmitter = Form.Submitter(
     {
         capability: revueCapabilities.create,
         kinds: {
@@ -113,7 +113,7 @@ export const CreateRevueSubmitter = Form.NewSubmitter(
     },
 )
 
-export const DestroyRevueSubmitter = Form.NewSubmitter({
+export const DestroyRevueSubmitter = Form.Submitter({
     capability: revueCapabilities.destroy,
     navigateOnSuccess: (saved, afterDestroy: AppHref) => afterDestroy,
 })

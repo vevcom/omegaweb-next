@@ -7,7 +7,7 @@ export const eventNotificationSubmitter = implementCreateNotificationSubmitter(
     eventNotificationCapabilities.createNotification,
 )
 
-export const EventPaymentReminderSubmitter = Form.NewSubmitter(
+export const EventPaymentReminderSubmitter = Form.Submitter(
     { capability: eventNotificationCapabilities.createPaymentReminder },
     ({ Result }) => <>
         <Form.SubmitButton confirmation={{ confirm: true, text: 'Vil du minne alle som ikke har betalt på å betale?' }}>

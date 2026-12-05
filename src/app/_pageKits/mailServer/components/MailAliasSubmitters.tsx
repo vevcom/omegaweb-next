@@ -6,7 +6,7 @@ import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const CreateMailAliasSubmitter = Form.NewSubmitter(
+export const CreateMailAliasSubmitter = Form.Submitter(
     {
         capability: mailAliasCapabilities.create,
         kinds: { ...Form.kinds, owners: newMailOwners.kind },
@@ -29,12 +29,12 @@ export const CreateMailAliasSubmitter = Form.NewSubmitter(
     </>,
 )
 
-export const UpdateMailAliasDescriptionSubmitter = Form.NewSubmitter(
+export const UpdateMailAliasDescriptionSubmitter = Form.Submitter(
     { capability: mailAliasCapabilities.updateDescription },
     ({ Field }) => <Field kind="string" name="description" label="Beskrivelse" />,
 )
 
-export const DestroyMailAliasSubmitter = Form.NewSubmitter({
+export const DestroyMailAliasSubmitter = Form.Submitter({
     capability: mailAliasCapabilities.destroy,
     navigateOnSuccess: (saved, config: MailServerPagesConfig) => mailServerLinks(config).part('alias'),
 })

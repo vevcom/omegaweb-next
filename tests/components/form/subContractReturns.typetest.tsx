@@ -46,49 +46,20 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
     renameTag: makeAction(tagOperations.rename.implement(ownerContract.renameTag, { ownershipCheck: () => true })),
 })
 
-// The result under a sub-submitter is what its entry says.
+// The result in a sub-service's form is what its entry says, and so is what a step is given.
 
-export const {
-    Submitter: TagSubSubmitter,
-    Result: TagResult,
-    Step: TagStep,
-} = Form.SubSubmitter({ subContract: tagContract.create })
-export const { Submitter: RenameTagSubSubmitter, Result: RenamedTagResult } = Form.SubSubmitter({
-    subContract: tagContract.rename,
-})
-export const OwnerTagSubmitter = TagSubSubmitter.implement(ownerCapabilities.tag)
-export const OwnerRenameTagSubmitter = RenameTagSubSubmitter.implement(ownerCapabilities.renameTag)
-
-declare const givingAString: Omit<typeof ownerCapabilities.tag, 'action'> & {
-    readonly action: (data: { data: { name: string } }) => Promise<ActionReturn<string>>,
-}
-// @ts-expect-error A capability whose action gives another shape than its entry says.
-export const MisgivingTagSubmitter = TagSubSubmitter.implement(givingAString)
-
-export function ShownTag() {
-    return <>
-        <TagResult>
-            {created => {
-                const tag: { id: number, name: string } | undefined = created
-                // @ts-expect-error What the operation gives beyond what its entry says is not read.
-                void created?.createdAt
-                // @ts-expect-error It may be undefined, before a submit has succeeded.
-                void created.id
-                return tag?.name
-            }}
-        </TagResult>
-        <RenamedTagResult>
-            {renamed => {
-                // @ts-expect-error A result read where the entry says nothing of it.
-                void renamed?.length
-                return null
-            }}
-        </RenamedTagResult>
-    </>
-}
-
-export function TagSteps() {
-    return <TagStep
+const TagSubSubmitter = Form.SubSubmitter({ subContract: tagContract.create }, ({ Result, Step }) => <>
+    <Result>
+        {created => {
+            const tag: { id: number, name: string } | undefined = created
+            // @ts-expect-error What the operation gives beyond what its entry says is not read.
+            void created?.createdAt
+            // @ts-expect-error It may be undefined, before a submit has succeeded.
+            void created.id
+            return tag?.name
+        }}
+    </Result>
+    <Step
         afterSave={async (created, sent) => {
             const tag: { id: number, name: string } = created
             // @ts-expect-error What the operation gives beyond what its entry says is not read.
@@ -100,4 +71,27 @@ export function TagSteps() {
             await Promise.resolve([tag, name])
         }}
     />
+</>)
+
+const RenameTagSubSubmitter = Form.SubSubmitter({ subContract: tagContract.rename }, ({ Result }) => (
+    <Result>
+        {renamed => {
+            // @ts-expect-error A result read where the entry says nothing of it.
+            void renamed?.length
+            return null
+        }}
+    </Result>
+))
+
+declare const givingAString: Omit<typeof ownerCapabilities.tag, 'action'> & {
+    readonly action: (data: { data: { name: string } }) => Promise<ActionReturn<string>>,
+}
+
+export function implementTagSubmitters() {
+    return {
+        tag: TagSubSubmitter.implement(ownerCapabilities.tag),
+        renameTag: RenameTagSubSubmitter.implement(ownerCapabilities.renameTag),
+        // @ts-expect-error A capability whose action gives another shape than its entry says.
+        misgiving: TagSubSubmitter.implement(givingAString),
+    }
 }

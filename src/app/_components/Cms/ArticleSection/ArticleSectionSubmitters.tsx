@@ -8,12 +8,13 @@ import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { useState } from 'react'
 import { faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { SectionLook, ToolbarButtonLooks } from './SectionToolbar'
 import type { CmsImageSubmitter } from '@/cms/CmsImage/CmsImageSubmitter'
 import type { CmsLinkSubmitter } from '@/cms/CmsLink/CmsLinkSubmitter'
 import type { CmsParagraphSubmitter } from '@/cms/CmsParagraph/DeclaredParagraphEditor'
 import type { ImplementedCapability } from '@/hooks/useCapability'
+import type { ArticleSection, SectionBackground } from '@/prisma-generated-pn-types'
 import type { Rule } from '@/services/serviceContract'
+import type { ReactNode } from 'react'
 
 const toolbarButtonClassName = `
     h-8 rounded-inner border-none flex items-center gap-1 cursor-pointer text-s whitespace-nowrap
@@ -28,7 +29,7 @@ const askingClassName = 'px-2 bg-error text-error-content'
  * How a section is shown: each button of its toolbar is one of these, sending the one value it sets, which is
  * `look`, and drawn as `button` says.
  */
-const UpdateSectionSubSubmitter = Form.NewSubSubmitter(
+const UpdateSectionSubSubmitter = Form.SubSubmitter(
     { subContract: articleSectionContract.update },
     ({ Field }) => ({ look, button }: SectionUpdateProps) => <>
         {look.background !== undefined && <Field kind="hidden" name="background" label="Bakgrunn" />}
@@ -39,7 +40,7 @@ const UpdateSectionSubSubmitter = Form.NewSubSubmitter(
 )
 
 /** A part added to a section by a button of its toolbar, drawn as `button` says. */
-const AddPartSubSubmitter = Form.NewSubSubmitter(
+const AddPartSubSubmitter = Form.SubSubmitter(
     { subContract: articleSectionContract.addPart },
     ({ Field }) => ({ button }: AddPartProps) => <>
         <Field kind="hidden" name="part" label="Del" />
@@ -48,7 +49,7 @@ const AddPartSubSubmitter = Form.NewSubSubmitter(
 )
 
 /** A part removed from a section. The first click asks, on the button itself, and the second removes. */
-const RemovePartSubSubmitter = Form.NewSubSubmitter({ subContract: articleSectionContract.removePart }, ({ Field }) => <>
+const RemovePartSubSubmitter = Form.SubSubmitter({ subContract: articleSectionContract.removePart }, ({ Field }) => <>
     <Field kind="hidden" name="part" label="Del" />
     <AskThenRemove />
 </>)
@@ -160,4 +161,15 @@ function AskThenRemove() {
             )}
         </div>
     )
+}
+
+export type SectionLook = { background?: SectionBackground, imageSize?: number, position?: ArticleSection['imagePosition'] }
+
+export type ToolbarButtonLooks = {
+    title: string,
+    'aria-label': string,
+    'aria-pressed'?: boolean,
+    disabled?: boolean,
+    className: string,
+    children?: ReactNode,
 }
