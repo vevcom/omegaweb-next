@@ -1,8 +1,9 @@
 import CreateInterestGroupForm from './CreateInterestGroupForm'
 import InterestGroup from './InterestGroup'
-import { InterestGroupParagraphSubmitter } from './interestGroupParagraphSubmitter'
-import { CreateInterestGroupAllowed } from './interestGroupSubmitters'
+import { interestGroupParagraphSubmitter } from './interestGroupParagraphSubmitter'
+import { CreateInterestGroupSubmitter } from './InterestGroupSubmitters'
 import SpecialCmsParagraph from '@/cms/CmsParagraph/SpecialCmsParagraph'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
@@ -36,17 +37,16 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper transparent>
             <div>
                 <div className="bg-base-100 rounded-round p-4">
-                    <CreateInterestGroupAllowed>
+                    <Form.Allowed submitter={CreateInterestGroupSubmitter}>
                         <AddHeaderItemPopUp popUpKey="Create interest group">
                             <CreateInterestGroupForm/>
                         </AddHeaderItemPopUp>
-                    </CreateInterestGroupAllowed>
-                    <InterestGroupParagraphSubmitter>
-                        <SpecialCmsParagraph
-                            special="INTEREST_GROUP_GENERAL_INFO"
-                            readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
-                        />
-                    </InterestGroupParagraphSubmitter>
+                    </Form.Allowed>
+                    <SpecialCmsParagraph
+                        special="INTEREST_GROUP_GENERAL_INFO"
+                        readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
+                        submitter={Form.boundSubmitters(interestGroupParagraphSubmitter, {})}
+                    />
                 </div>
                 <main className="flex flex-col gap-2 mt-2">
                     {

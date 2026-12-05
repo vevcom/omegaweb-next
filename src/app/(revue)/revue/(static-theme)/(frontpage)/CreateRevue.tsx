@@ -1,6 +1,7 @@
 'use client'
 import CreateRevueForm from '@/app/(revue)/_components/CreateRevueForm'
-import { CreateRevueEditable } from '@/app/(revue)/_components/revueSubmitters'
+import { CreateRevueSubmitter } from '@/app/(revue)/_components/RevueSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -9,7 +10,7 @@ import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
 const popUpKey = 'CreateRevue'
 
 export default function CreateRevue({ groups }: { groups: RevueGroupsForNewRevue | null }) {
-    return <CreateRevueEditable>
+    return <Form.Editable submitter={CreateRevueSubmitter}>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -24,5 +25,5 @@ export default function CreateRevue({ groups }: { groups: RevueGroupsForNewRevue
         >
             <CreateRevueForm closePopUpOnSuccess={popUpKey} on="frontpage" groups={groups} />
         </PopUp>
-    </CreateRevueEditable>
+    </Form.Editable>
 }

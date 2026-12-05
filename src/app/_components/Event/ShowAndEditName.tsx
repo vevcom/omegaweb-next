@@ -1,5 +1,5 @@
 'use client'
-import { EventNameField, EventNameSubmitter, EventNameValues } from './eventNameSubmitters'
+import { EventNameSubmitter } from './EventNameSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import type { Event } from '@/prisma-generated-pn-types'
 import type { EventAccess } from '@/services/events/types'
@@ -13,7 +13,8 @@ export default function ShowAndEditName({ event, config, access }: {
     access: EventAccess,
 }) {
     return (
-        <EventNameSubmitter
+        <Form.Form
+            submitter={EventNameSubmitter}
             editMode
             fallback={<h1>{event.name}</h1>}
             params={{ id: event.id }}
@@ -22,16 +23,6 @@ export default function ShowAndEditName({ event, config, access }: {
             navigateWith={config}
             submitButton={false}
             className="w-auto!"
-        >
-            <EventNameField kind="inPlaceText" name="name" label="Navn" as="h1" errorRoom={false} />
-            <EventNameValues of={['name']}>{([name]) => (
-                <EventNameValues of={['name']} saved>{([saved]) => name !== saved && (
-                    // The room above the button is where the name's error is laid.
-                    <div className="pt-8">
-                        <Form.SubmitButton>Lagre</Form.SubmitButton>
-                    </div>
-                )}</EventNameValues>
-            )}</EventNameValues>
-        </EventNameSubmitter>
+        />
     )
 }

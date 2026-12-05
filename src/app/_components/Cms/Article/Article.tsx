@@ -1,15 +1,19 @@
 import styles from './Article.module.scss'
 import ReorderableSections from './ReorderableSections'
 import ArticleName from './ArticleName'
-import CoverImageEditor from './CoverImageEditor'
 import EmptyArticle from './EmptyArticle'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import ArticleSection from '@/cms/ArticleSection/ArticleSection'
+import { Form } from '@/components/Form/Declared/Form'
+import type { ArticleSubmitters } from './ArticleSubmitters'
 import type { ReactNode } from 'react'
 import type { ExpandedArticle } from '@/cms/articles/types'
+import type { Rule } from '@/services/serviceContract'
 
-export type PropTypes = {
+export type PropTypes<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> = {
     article: ExpandedArticle,
+    /** The owner's submitters of its article, which save its forms and decide who may. */
+    submitters: Form.BoundSubmitters<ArticleSubmitters<EntryRule, ImageRule, ImplementationParams>>,
     coverImageClass?: string,
     hideCoverImage?: boolean
     noMargin?: boolean
@@ -22,8 +26,9 @@ export type PropTypes = {
     emptyTextOnlyInEditMode?: boolean
 }
 
-export default function Article({
+export default function Article<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams>({
     article,
+    submitters,
     coverImageClass,
     hideCoverImage = false,
     noMargin = false,
@@ -32,7 +37,7 @@ export default function Article({
     sideBarClassName,
     articleClassName,
     emptyTextOnlyInEditMode = false,
-}: PropTypes) {
+}: PropTypes<EntryRule, ImageRule, ImplementationParams>) {
     return (
         <span className="
             h-full grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_1fr]
@@ -48,22 +53,21 @@ export default function Article({
                     [&>*:nth-child(3)]:absolute [&>*:nth-child(3)]:left-4 [&>*:nth-child(3)]:bottom-4
                     [&>*:nth-child(3)]:right-4 [&>*:nth-child(3)]:wrap-anywhere
                 `}>
-                    <CoverImageEditor>
-                        <CmsImage
-                            className="
-                                relative w-full h-full
-                                after:absolute after:top-0 after:left-0 after:w-full after:h-full after:z-1
-                                [&_div]:w-full [&_div]:h-full
-                                [&_img]:absolute [&_img]:top-0 [&_img]:left-0 [&_img]:w-full [&_img]:h-[min(300px,40vh)]!
-                                [&_img]:object-cover
-                            "
-                            width={500}
-                            sizes="100vw"
-                            cmsImage={article.coverImage}
-                        />
-                    </CoverImageEditor>
+                    <CmsImage
+                        className="
+                            relative w-full h-full
+                            after:absolute after:top-0 after:left-0 after:w-full after:h-full after:z-1
+                            [&_div]:w-full [&_div]:h-full
+                            [&_img]:absolute [&_img]:top-0 [&_img]:left-0 [&_img]:w-full [&_img]:h-[min(300px,40vh)]!
+                            [&_img]:object-cover
+                        "
+                        width={500}
+                        sizes="100vw"
+                        cmsImage={article.coverImage}
+                        submitter={Form.under(submitters, 'coverImage')}
+                    />
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
-                    <ArticleName article={article} />
+                    <ArticleName article={article} submitter={Form.under(submitters, 'update')} />
                 </span>
             )}
             <article
@@ -83,13 +87,20 @@ export default function Article({
             >
                 {
                     article.articleSections.length === 0 &&
-                        <EmptyArticle onlyInEditMode={emptyTextOnlyInEditMode} />
+                        <EmptyArticle
+                            onlyInEditMode={emptyTextOnlyInEditMode}
+                            submitter={Form.under(submitters, 'update')}
+                        />
                 }
                 <ReorderableSections
+                    submitters={submitters}
                     articleId={article.id}
                     sections={article.articleSections.toSorted((a, b) => a.order - b.order).map(section => ({
                         id: section.id,
-                        node: <ArticleSection articleSection={section} />,
+                        node: <ArticleSection
+                            articleSection={section}
+                            submitters={Form.under(submitters, 'sections')}
+                        />,
                     }))}
                 />
 

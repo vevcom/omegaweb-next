@@ -1,7 +1,5 @@
 'use client'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
-import { ReorderGroupMembersSubSubmitter } from '@/components/Group/reorderGroupMembersSubSubmitter'
+import { implementReorderGroupMembersSubmitter } from '@/components/Group/ReorderGroupMembersSubmitter'
 
-export const CommitteeReorderMembersSubmitter = ReorderGroupMembersSubSubmitter.implement(
-    committeeCapabilities.reorderMembers,
-)
+export const committeeReorderMembersSubmitter = implementReorderGroupMembersSubmitter(committeeCapabilities.reorderMembers)

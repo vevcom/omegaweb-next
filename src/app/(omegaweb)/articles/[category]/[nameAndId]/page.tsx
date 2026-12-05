@@ -1,5 +1,6 @@
-import { ArticleCategoryArticleEditor } from './articleCategoryArticleEditor'
+import { articleCategoryArticleSubmitters } from './articleCategoryArticleSubmitters'
 import Article from '@/cms/Article/Article'
+import { Form } from '@/components/Form/Declared/Form'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
@@ -21,20 +22,35 @@ const { page, generateMetadata } = serverPage({
         return { articleCategory, article }
     },
     metadata: (data) => ({ title: data.article.name }),
-    render: ({ data }) => (
-        <div>
-            <ArticleCategoryArticleEditor
-                implementationParams={{ articleCategoryId: data.articleCategory.id }}
-                authorizerData={{ visibility: data.articleCategory.visibility }}
-                image={{ authorizerData: { visibility: data.articleCategory.visibility, linkedImageCollection: null } }}
-            >
+    render: ({ data }) => {
+        const entry = { visibility: data.articleCategory.visibility }
+        const image = { ...entry, linkedImageCollection: null }
+        return (
+            <div>
                 <Article
                     coverImageClass="mobile:rounded-t-round! mobile:p-0!"
                     article={data.article}
+                    submitters={Form.boundSubmitters(articleCategoryArticleSubmitters, {
+                        implementationParams: { articleCategoryId: data.articleCategory.id },
+                        authorizerData: {
+                            update: entry,
+                            addSection: entry,
+                            reorderSections: entry,
+                            coverImage: image,
+                            sections: {
+                                update: entry,
+                                addPart: entry,
+                                removePart: entry,
+                                cmsParagraph: entry,
+                                cmsImage: image,
+                                cmsLink: entry,
+                            },
+                        },
+                    })}
                 />
-            </ArticleCategoryArticleEditor>
-        </div>
-    ),
+            </div>
+        )
+    },
 })
 
 export default page

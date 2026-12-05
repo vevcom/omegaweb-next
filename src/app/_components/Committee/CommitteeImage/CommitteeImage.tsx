@@ -1,6 +1,7 @@
-import { CommitteeCoverImageSubmitter } from './committeeCoverImageSubmitter'
+import { committeeCoverImageSubmitter } from './committeeCoverImageSubmitter'
 import CommitteeLogo from '@/components/Committee/CommitteeLogo/CommitteeLogo'
 import CmsImage from '@/cms/CmsImage/CmsImage'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ReactNode } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { ExpandedCmsImage } from '@/cms/images/types'
@@ -45,22 +46,21 @@ export default function CommitteeImage({
                 relative flex-1 min-w-0 h-80 bg-base-100 rounded-round overflow-hidden
                 max-mobile:absolute max-mobile:inset-0 max-mobile:h-auto max-mobile:rounded-none
             ">
-                <CommitteeCoverImageSubmitter
-                    implementationParams={{ shortName }}
-                    authorizerData={{ groupId, pensioned, linkedImageCollection: null }}
-                >
-                    <CmsImage
-                        className="
-                            absolute! inset-0 w-full! h-full!
-                            [&>*]:absolute [&>*]:inset-0 [&>*]:w-full! [&>*]:h-full!
-                            [&>*_div]:w-full! [&>*_div]:h-full!
-                            [&>*_img]:w-full! [&>*_img]:h-full! [&>*_img]:object-cover [&>*_img]:object-center
-                        "
-                        cmsImage={coverImage}
-                        width={600}
-                        sizes="100vw"
-                    />
-                </CommitteeCoverImageSubmitter>
+                <CmsImage
+                    className="
+                        absolute! inset-0 w-full! h-full!
+                        [&>*]:absolute [&>*]:inset-0 [&>*]:w-full! [&>*]:h-full!
+                        [&>*_div]:w-full! [&>*_div]:h-full!
+                        [&>*_img]:w-full! [&>*_img]:h-full! [&>*_img]:object-cover [&>*_img]:object-center
+                    "
+                    cmsImage={coverImage}
+                    width={600}
+                    sizes="100vw"
+                    submitter={Form.boundSubmitters(committeeCoverImageSubmitter, {
+                        implementationParams: { shortName },
+                        authorizerData: { groupId, pensioned, linkedImageCollection: null },
+                    })}
+                />
             </div>
             <div className="relative">
                 {children}

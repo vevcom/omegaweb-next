@@ -1,5 +1,5 @@
 'use client'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
-import { ParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { implementCmsParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 
-export const CommitteeParagraphSubmitter = ParagraphSubSubmitter.implement(committeeCapabilities.updateParagraphContent)
+export const committeeParagraphSubmitter = implementCmsParagraphSubmitter(committeeCapabilities.updateParagraphContent)

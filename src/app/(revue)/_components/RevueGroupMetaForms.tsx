@@ -1,5 +1,6 @@
-import { DestroyRevueGroupSubmitter, UpdateRevueGroupField, UpdateRevueGroupSubmitter } from './revueGroupSubmitters'
-import type { RevueGroupShownIn } from './revueGroupSubmitters'
+import { DestroyRevueGroupSubmitter, UpdateRevueGroupSubmitter } from './RevueGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { RevueGroupShownIn } from './RevueGroupSubmitters'
 import type { AppHref } from '@/lib/sites/href'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'
 
@@ -25,7 +26,8 @@ export default function RevueGroupMetaForms({
 
     return (
         <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-            <UpdateRevueGroupSubmitter
+            <Form.Form
+                submitter={UpdateRevueGroupSubmitter}
                 params={params}
                 authorizerData={{ pensioned }}
                 defaultValues={{ name: group.name }}
@@ -33,10 +35,9 @@ export default function RevueGroupMetaForms({
                 submitText="Lagre"
                 closePopUpOnSuccess={closePopUpOnSuccess}
                 navigateWith={shownIn}
-            >
-                <UpdateRevueGroupField kind="string" name="name" label="Navn" />
-            </UpdateRevueGroupSubmitter>
-            <DestroyRevueGroupSubmitter
+            />
+            <Form.Form
+                submitter={DestroyRevueGroupSubmitter}
                 params={params}
                 authorizerData={{ pensioned }}
                 submitText="Slett gruppen"

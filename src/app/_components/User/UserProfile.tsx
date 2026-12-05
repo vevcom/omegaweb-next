@@ -1,8 +1,8 @@
-import { BioParagraphSubmitter } from './bioParagraphSubmitter'
+import { bioParagraphSubmitter } from './bioParagraphSubmitter'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { ParagraphAllowed } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { Form } from '@/components/Form/Declared/Form'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
@@ -55,10 +55,14 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
         return 'Kunne ikke finne tittel'
     }
 
+    const bioSubmitter = Form.boundSubmitters(bioParagraphSubmitter, {
+        implementationParams: { userId: profile.user.id },
+        authorizerData: { userId: profile.user.id },
+    })
     const bio = (
         <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
             <h2>Bio:</h2>
-            <CmsParagraph cmsParagraph={profile.user.bioParagraph} />
+            <CmsParagraph cmsParagraph={profile.user.bioParagraph} submitter={bioSubmitter} />
         </div>
     )
 
@@ -125,13 +129,10 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
             >
 
 
-                <BioParagraphSubmitter
-                    implementationParams={{ userId: profile.user.id }}
-                    authorizerData={{ userId: profile.user.id }}
-                >
-                    {/* An empty bio is only worth showing to someone who can write it. */}
-                    {profile.user.bioParagraph.contentHtml !== '' ? bio : <ParagraphAllowed>{bio}</ParagraphAllowed>}
-                </BioParagraphSubmitter>
+                {/* An empty bio is only worth showing to someone who can write it. */}
+                {profile.user.bioParagraph.contentHtml !== ''
+                    ? bio
+                    : <Form.Allowed submitter={bioSubmitter}>{bio}</Form.Allowed>}
 
                 {details}
 

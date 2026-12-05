@@ -1,9 +1,6 @@
 'use client'
-import {
-    CreateRevueSubGroupEditable,
-    CreateRevueSubGroupField,
-    CreateRevueSubGroupSubmitter,
-} from '@/app/(revue)/_components/revueGroupSubmitters'
+import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -15,7 +12,7 @@ type PropTypes = {
 export default function CreateRevueGroup({ revue }: PropTypes) {
     const popUpKey = `CreateRevueGroup${revue.id}`
 
-    return <CreateRevueSubGroupEditable>
+    return <Form.Editable submitter={CreateRevueSubGroupSubmitter}>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -28,15 +25,14 @@ export default function CreateRevueGroup({ revue }: PropTypes) {
                 Legg til undergruppe
             </>}
         >
-            <CreateRevueSubGroupSubmitter
+            <Form.Form
+                submitter={CreateRevueSubGroupSubmitter}
                 params={{ revueId: revue.id }}
                 title="Ny undergruppe"
                 submitText="Legg til"
                 closePopUpOnSuccess={popUpKey}
                 navigateWith={{ year: revue.year }}
-            >
-                <CreateRevueSubGroupField kind="string" name="name" label="Navn" />
-            </CreateRevueSubGroupSubmitter>
+            />
         </PopUp>
-    </CreateRevueSubGroupEditable>
+    </Form.Editable>
 }

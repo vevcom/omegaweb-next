@@ -1,5 +1,5 @@
 'use client'
-import { mailingListOwners } from './mailOwnersVisibility'
+import { mailingListOwnersSubmitters, mailOwners } from './mailOwnersVisibility'
 import MailingListUsers from './MailingListUsers'
 import {
     DestroyMailingListSubmitter,
@@ -15,6 +15,7 @@ import {
     CreateMailingListGroupRelationSubmitter,
 } from './mailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
+import { Form } from '@/components/Form/Declared/Form'
 
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
@@ -68,13 +69,16 @@ export default function EditMailingList({
             <UpdateMailingListField kind="string" name="description" label="Beskrivelse" />
         </UpdateMailingListSubmitter>
 
-        <mailingListOwners.Form
+        <mailOwners.Form
+            submitters={Form.boundSubmitters(mailingListOwnersSubmitters, {
+                implementationParams: { id: focusedMailingList.id },
+                authorizerData: { update: { visibility: owners } },
+            })}
             visibility={owners}
             visibilityId={focusedMailingList.ownerVisibilityId}
-            implementationParams={{ id: focusedMailingList.id }}
         >
             <h3 className="m-0">Eiere</h3>
-        </mailingListOwners.Form>
+        </mailOwners.Form>
 
         {availableAliases.length > 0 && <CreateAliasMailingListRelationSubmitter
             authorizerData={{ aliasVisibility: ownersNotKnownHere, listVisibility: owners }}

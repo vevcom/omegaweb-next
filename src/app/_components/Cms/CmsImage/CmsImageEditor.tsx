@@ -1,7 +1,7 @@
 'use client'
 import ChangeImage from './ChangeImage'
 import ChangeImageForm from './ChangeImageForm'
-import { ImageEditable } from './imageSubSubmitter'
+import { Form } from '@/components/Form/Declared/Form'
 import ButtonLink from '@/components/UI/ButtonLink'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'
@@ -16,28 +16,34 @@ import { appHref } from '@/lib/sites/href'
 import { useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faInfo } from '@fortawesome/free-solid-svg-icons'
+import type { CmsImageSubmitter } from './CmsImageSubmitter'
 import type { ReadPageOfImagesInCollectionAction } from '@/components/Image/ImagePanel/ImagePanel'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { CmsImage } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
+import type { Rule } from '@/services/serviceContract'
 
 const collectionPagingDetails = { showOnlyCollectionsSessionAdministrates: true } as const
 const imagePageSize = 30
 
-type PropTypes = {
+type PropTypes<EntryRule extends Rule, ImplementationParams> = {
     cmsImage: CmsImage & {
         image: ExpandedImage | null
     },
+    submitter: Form.BoundSubmitters<CmsImageSubmitter<EntryRule, ImplementationParams>>,
 }
 
 /**
  * A component to edit a cms image, in a pop-up opened from the pencil drawn over the image in edit
- * mode. The owner's submitter around the image saves it. If cmsImage.image is null the user is choosing
+ * mode, which the owner's submitter of the image saves. If cmsImage.image is null the user is choosing
  * an image for the slot for the first time - no collection is pre-selected until they pick one.
  * @param cmsImage - the cms image to edit
  * @returns
  */
-export default function CmsImageEditor({ cmsImage }: PropTypes) {
+export default function CmsImageEditor<EntryRule extends Rule, ImplementationParams>({
+    cmsImage,
+    submitter,
+}: PropTypes<EntryRule, ImplementationParams>) {
     const [currentCollectionId, setCurrentCollectionId] = useState<number | null>(
         cmsImage.image?.collectionId ?? null
     )
@@ -133,6 +139,7 @@ export default function CmsImageEditor({ cmsImage }: PropTypes) {
                     </div>
                 </div>
                 <ChangeImage
+                    submitter={submitter}
                     currentImage={cmsImage.image}
                     selectedImage={selectedImage}
                     cmsImageId={cmsImage.id}
@@ -140,6 +147,7 @@ export default function CmsImageEditor({ cmsImage }: PropTypes) {
             </div>
             {hasNewSelection && selectedImage && (
                 <ChangeImageForm
+                    submitter={submitter}
                     className="
                         row-[3/4]
                         mobile:hidden
@@ -214,5 +222,5 @@ export default function CmsImageEditor({ cmsImage }: PropTypes) {
         </div>
     )
 
-    return <ImageEditable overlay>{picker}</ImageEditable>
+    return <Form.Editable submitter={submitter} overlay>{picker}</Form.Editable>
 }

@@ -1,11 +1,11 @@
 'use client'
 import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
-import { ParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
-import { LinkSubSubmitter } from '@/components/Cms/CmsLink/linkSubSubmitter'
+import { implementCmsParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { implementCmsLinkSubmitter } from '@/components/Cms/CmsLink/CmsLinkSubmitter'
 
-export const CommitteeParticipationParagraphSubmitter = ParagraphSubSubmitter.implement(
+export const committeeParticipationParagraphSubmitter = implementCmsParagraphSubmitter(
     committeeParticipationCapabilities.updateParagraphContent,
 )
-export const CommitteeParticipationVideoLinkSubmitter = LinkSubSubmitter.implement(
+export const committeeParticipationVideoLinkSubmitter = implementCmsLinkSubmitter(
     committeeParticipationCapabilities.updateVideoLink,
 )

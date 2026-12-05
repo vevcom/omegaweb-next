@@ -1,16 +1,10 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
-import { groupMigrationContract } from '@/services/groups/contract'
+import type { GroupMigrationSubmitters } from './GroupMigrationSubmitters'
+import type { Rule } from '@/services/serviceContract'
 
-export const {
-    Submitter: PensionGroupSubSubmitter,
-    Field: PensionGroupField,
-    Allowed: PensionGroupAllowed,
-} = Form.SubSubmitter({
-    subContract: groupMigrationContract.pension,
-})
-
-type PropTypes = {
+type PropTypes<PensionRule extends Rule, ImplementationParams> = {
+    submitter: Form.BoundSubmitters<GroupMigrationSubmitters<Rule, PensionRule, ImplementationParams>['pension']>,
     groupId: number,
     groupName: string,
     /**
@@ -26,15 +20,16 @@ type PropTypes = {
  *
  * Pensioning is the way out for a group that has run its course: it ends every active membership and
  * stops the group holding omega back from incrementing. Nothing about a pensioned group can be
- * changed afterwards, which is why the wording spells out what is about to happen. It is placed
- * inside the submitter of the group type's implementation of `groupMigrationContract.pension`.
+ * changed afterwards, which is why the wording spells out what is about to happen. Its submitter
+ * is the group type's of `groupMigrationContract.pension`.
  */
-export default function PensionGroup({
+export default function PensionGroup<PensionRule extends Rule, ImplementationParams>({
+    submitter,
     groupId,
     groupName,
     pensioned,
     currentOmegaOrder,
-}: PropTypes) {
+}: PropTypes<PensionRule, ImplementationParams>) {
     return (
         <div className="flex flex-col gap-2">
             <p className="text-base-content/80 max-w-[70ch]">
@@ -46,7 +41,8 @@ export default function PensionGroup({
                         + 'teller ikke lenger med i kravene for å inkrementere Omega.'}
             </p>
 
-            <PensionGroupSubSubmitter
+            <Form.Form
+                submitter={submitter}
                 params={{ groupId }}
                 defaultValues={{ pensioned: !pensioned }}
                 refreshOnSuccess
@@ -60,9 +56,7 @@ export default function PensionGroup({
                         : `Pensjonere ${groupName}? Alle aktive medlemskap blir satt inaktive, og `
                             + 'gruppen kan ikke endres før den eventuelt gjenopprettes.',
                 }}
-            >
-                <PensionGroupField kind="hidden" name="pensioned" label="Pensjonert" />
-            </PensionGroupSubSubmitter>
+            />
         </div>
     )
 }

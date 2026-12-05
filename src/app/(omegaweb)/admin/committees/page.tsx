@@ -1,7 +1,8 @@
 import CreateCommitteeForm from './CreateCommitteeForm'
 import CommitteeOrder from './CommitteeOrder'
-import { CreateCommitteeAllowed } from './createCommitteeSubmitters'
-import { ReorderCommitteesAllowed } from './committeeOrderSubmitters'
+import { CreateCommitteeSubmitter } from './CreateCommitteeSubmitters'
+import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { licenseOperations } from '@/services/licenses/operations'
@@ -41,15 +42,15 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper
                 headerItem={
-                    <CreateCommitteeAllowed>
+                    <Form.Allowed submitter={CreateCommitteeSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create committee">
                             <CreateCommitteeForm licenses={data.licenses} />
                         </AddHeaderItemPopUp>
-                    </CreateCommitteeAllowed>
+                    </Form.Allowed>
                 }
             >
                 <GroupTypeTable rows={rows} currentOrder={data.currentOrder.order} emptyText="Ingen komitéer" />
-                <ReorderCommitteesAllowed>
+                <Form.Allowed submitter={ReorderCommitteesSubmitter}>
                     <section className="mt-8">
                         <h2>Rekkefølge</h2>
                         <p className="text-base-content/80">
@@ -60,7 +61,7 @@ const { page, generateMetadata } = serverPage({
                             .map(committee => ({ id: committee.id, name: committee.name }))}
                         />
                     </section>
-                </ReorderCommitteesAllowed>
+                </Form.Allowed>
             </PageWrapper>
         )
     },

@@ -1,11 +1,7 @@
 'use client'
-import {
-    EventNotificationSubmitter,
-    EventPaymentReminderResult,
-    EventPaymentReminderSubmitter,
-} from './eventNotificationSubmitters'
+import { eventNotificationSubmitter, EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import CreateNotificationForm, { CreateNotificationField } from '@/components/Notifications/CreateNotificationForm'
+import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import type { AppHref } from '@/lib/sites/href'
 import type { EventAccess } from '@/services/events/types'
 
@@ -43,32 +39,27 @@ export default function EventNotificationsAdmin({
                 Minner dem som har plass, men ikke har betalt, på å betale. Varselet går i kanalen for viktig
                 informasjon om arrangementet.
             </p>
-            <EventPaymentReminderSubmitter params={{ eventId: event.id }} authorizerData={access} submitButton={false}>
-                <Form.SubmitButton
-                    confirmation={{ confirm: true, text: 'Vil du minne alle som ikke har betalt på å betale?' }}
-                >
-                    Send betalingspåminnelse
-                </Form.SubmitButton>
-                <EventPaymentReminderResult>
-                    {sent => sent !== undefined && <p className="mt-3 text-s text-base-content/80">
-                        Påminnelsen er lagt i køen.
-                    </p>}
-                </EventPaymentReminderResult>
-            </EventPaymentReminderSubmitter>
+            <Form.Form
+                submitter={EventPaymentReminderSubmitter}
+                params={{ eventId: event.id }}
+                authorizerData={access}
+                submitButton={false}
+            />
         </section>}
 
         <section className={sectionClassName}>
             <h3>Nytt varsel</h3>
             <p>Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.</p>
-            <EventNotificationSubmitter implementationParams={{ eventId: event.id }} authorizerData={access}>
-                <CreateNotificationForm
-                    channelId={event.generalNotificationChannelId}
-                    defaultAudience={audienceOptions[0].audience}
-                    defaultUrl={eventHref}
-                >
-                    <CreateNotificationField kind="audienceOption" name="audience" label="Til" options={audienceOptions} />
-                </CreateNotificationForm>
-            </EventNotificationSubmitter>
+            <CreateNotificationForm
+                submitter={Form.boundSubmitters(eventNotificationSubmitter, {
+                    implementationParams: { eventId: event.id },
+                    authorizerData: access,
+                })}
+                channelId={event.generalNotificationChannelId}
+                audience={{ options: audienceOptions }}
+                defaultAudience={audienceOptions[0].audience}
+                defaultUrl={eventHref}
+            />
         </section>
     </div>
 }

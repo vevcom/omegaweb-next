@@ -2,18 +2,23 @@ import { ParagraphEditor } from './DeclaredParagraphEditor'
 import { htmlContentClassName } from './htmlContentClassName'
 import { sanitizeHtml } from '@/lib/html/sanitizeHtml'
 import React from 'react'
+import type { CmsParagraphSubmitter } from './DeclaredParagraphEditor'
 import type { CmsParagraph as CmsParagraphT } from '@/prisma-generated-pn-types'
+import type { Form } from '@/components/Form/Declared/Form'
+import type { Rule } from '@/services/serviceContract'
 
-/**
- * In edit mode the paragraph is edited in its place, by `ParagraphEditor` inside the owner's submitter,
- * which the owner places around the paragraph.
- */
-export type PropTypes = {
+/** In edit mode the paragraph is edited in its place, by `ParagraphEditor` with the owner's submitter of it. */
+export type PropTypes<EntryRule extends Rule, ImplementationParams> = {
     cmsParagraph: CmsParagraphT
+    submitter: Form.BoundSubmitters<CmsParagraphSubmitter<EntryRule, ImplementationParams>>
     className?: string
 }
 
-export default function CmsParagraph({ cmsParagraph, className }: PropTypes) {
+export default function CmsParagraph<EntryRule extends Rule, ImplementationParams>({
+    cmsParagraph,
+    submitter,
+    className,
+}: PropTypes<EntryRule, ImplementationParams>) {
     const read = cmsParagraph.contentHtml ? (
         <div
             className={htmlContentClassName}
@@ -30,7 +35,7 @@ export default function CmsParagraph({ cmsParagraph, className }: PropTypes) {
             w-full relative
             ${className}
         `}>
-            <ParagraphEditor cmsParagraph={cmsParagraph}>{read}</ParagraphEditor>
+            <ParagraphEditor submitter={submitter} cmsParagraph={cmsParagraph}>{read}</ParagraphEditor>
         </div>
     )
 }

@@ -1,6 +1,10 @@
 'use client'
 import CollectionAdminUpload from './CollectionAdminUpload'
-import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
+import {
+    imageCollectionVisibility,
+    imageCollectionVisibilitySubmitters,
+} from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
+import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import ImageUploader from '@/components/Image/ImageUploader'
@@ -160,23 +164,27 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
     )
     if (!doubleLevelVisibility) return uploadAndEditAlone
 
+    const visibilitySubmitters = DeclaredForm.boundSubmitters(imageCollectionVisibilitySubmitters, {
+        implementationParams: { collectionId },
+        authorizerData: {
+            updateRegularLevel: { visibility: doubleLevelVisibility },
+            updateAdminLevel: { visibility: doubleLevelVisibility },
+        },
+    })
+
     return (
-        <imageCollectionVisibility.Allowed
-            authorizerData={{ visibility: doubleLevelVisibility }}
-            implementationParams={{ collectionId }}
-            fallback={uploadAndEditAlone}
-        >
+        <imageCollectionVisibility.Allowed submitters={visibilitySubmitters} fallback={uploadAndEditAlone}>
             <div className={itemsClass}>
                 {uploadAndEdit}
                 <VisibilityHeaderItemPopUp popUpKey="Visibility">
                     <div className="flex flex-col gap-4">
                         <imageCollectionVisibility.Forms
+                            submitters={visibilitySubmitters}
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{
                                 regular: collection.visibilityRegularId,
                                 admin: collection.visibilityAdminId,
                             }}
-                            implementationParams={{ collectionId }}
                         />
                     </div>
                 </VisibilityHeaderItemPopUp>

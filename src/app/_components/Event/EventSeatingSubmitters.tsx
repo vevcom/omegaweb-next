@@ -1,0 +1,48 @@
+'use client'
+import { seatingKinds } from './SeatingKinds'
+import { Form } from '@/components/Form/Declared/Form'
+import { eventSeatingCapabilities } from '@/capabilities/events/seating/capabilities'
+import DateDisplay from '@/components/Date/Date'
+import type { SeatingPlanProps } from './SeatingPlanInput'
+import type { OwnSeating } from '@/services/events/seating/types'
+
+export const OpenSeatingWishesSubmitter = Form.NewSubmitter(
+    { capability: eventSeatingCapabilities.openWishes },
+    ({ Field }) => <Field kind="date" name="wishesEnd" label="Frist for ønsker" includeTime />,
+)
+
+export const SetSeatingPublishedSubmitter = Form.NewSubmitter(
+    { capability: eventSeatingCapabilities.setPublished },
+    ({ Field }) => <Field kind="hidden" name="published" label="Publisert" />,
+)
+
+export const SaveSeatingPlanSubmitter = Form.NewSubmitter(
+    { capability: eventSeatingCapabilities.savePlan, kinds: seatingKinds },
+    ({ Field }) => ({ board, onState }: SeatingPlanProps) => <>
+        <Field
+            kind="seatingPlan"
+            name="plan"
+            label="Bordplassering"
+            board={board}
+            onState={onState}
+            errorRoom={false}
+        />
+        <Field kind="hidden" name="version" label="Versjon" />
+    </>,
+)
+
+export const UpdateSeatingWishesSubmitter = Form.NewSubmitter(
+    { capability: eventSeatingCapabilities.updateWishes, kinds: seatingKinds },
+    ({ Field }) => ({ seating }: { seating: Pick<OwnSeating, 'wishesEnd' | 'options'> }) => <>
+        <p className="m-0 text-base-content/80">
+            Hvem vil du sitte med? Svar innen <DateDisplay date={seating.wishesEnd ?? new Date()} includeSeconds={false} />.
+        </p>
+        <Field
+            kind="seatingWishes"
+            name="wishes"
+            label="Ønsker"
+            options={seating.options}
+            errorRoom={false}
+        />
+    </>,
+)

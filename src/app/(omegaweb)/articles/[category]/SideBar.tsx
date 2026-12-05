@@ -4,10 +4,7 @@ import useScroll from '@/hooks/useScroll'
 import useOnNavigation from '@/hooks/useOnNavigation'
 import useViewPort from '@/hooks/useViewPort'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
-import {
-    RemoveArticleFromCategoryStep,
-    RemoveArticleFromCategorySubmitter,
-} from '@/app/(omegaweb)/articles/articleCategorySubmitters'
+import { RemoveArticleFromCategorySubmitter } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import { formatVevenUri } from '@/lib/urlEncoding'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -15,7 +12,7 @@ import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
 import React, { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faChevronUp, faX } from '@fortawesome/free-solid-svg-icons'
+import { faChevronUp } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedArticleCategoryWithVisibility } from '@/services/articleCategories/types'
 
 type PropTypes = {
@@ -121,29 +118,20 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
                         <SiteLink href={appHref(`/articles/${category.name}/${formatVevenUri(article.name, article.id)}`)}>
                             {article.name.toUpperCase()}
                         </SiteLink>
-                        <RemoveArticleFromCategorySubmitter
+                        <Form.Form
+                            submitter={RemoveArticleFromCategorySubmitter}
                             implementationParams={{ articleCategoryId: category.id }}
                             params={{ articleId: article.id }}
                             authorizerData={{ visibility: category.visibility }}
                             submitButton={false}
                             className="w-auto!"
-                        >
-                            {/* The article removed may be the one shown, so the category's page is gone to at once. */}
-                            <RemoveArticleFromCategoryStep afterSave={() => {
-                                push(categoryHref)
-                                refresh()
-                            }} />
-                            <Form.UnstyledSubmitButton
-                                className="
-                                    w-[20px] h-[20px] bg-error border-none rounded-full cursor-pointer
-                                    transition-[background] duration-500 flex justify-center items-center
-                                    hover:bg-[color-mix(in_srgb,var(--color-error),black_10%)]
-                                "
-                            >
-                                <FontAwesomeIcon icon={faX} />
-                            </Form.UnstyledSubmitButton>
-                            <Form.SubmitError errorRoom={false} />
-                        </RemoveArticleFromCategorySubmitter>
+                            props={{
+                                afterSave: () => {
+                                    push(categoryHref)
+                                    refresh()
+                                },
+                            }}
+                        />
                     </li>
                 ))
             }

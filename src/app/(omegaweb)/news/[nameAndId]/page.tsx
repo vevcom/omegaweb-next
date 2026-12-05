@@ -1,7 +1,8 @@
 import EditNews from './EditNews'
-import { NewsArticleEditor } from './newsArticleEditor'
+import { newsArticleSubmitters } from './newsArticleSubmitters'
 import CurrentNews from '@/app/(omegaweb)/news/CurrentNews'
 import Article from '@/cms/Article/Article'
+import { Form } from '@/components/Form/Declared/Form'
 import { newsOperations } from '@/services/news/operations'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
@@ -29,22 +30,35 @@ const { page, generateMetadata } = serverPage({
     render: ({ data }) => {
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
+        const entry = { visibility }
+        const image = { visibility, linkedImageCollection: null }
 
         return (
             <div className="flex flex-col gap-2">
                 {!news.published && <DraftBanner>
                     Nyheten er ikke publisert. Bare de som administrerer den ser den. Publiser den nederst på siden.
                 </DraftBanner>}
-                <NewsArticleEditor
-                    implementationParams={{ newsId: news.id }}
-                    authorizerData={{ visibility }}
-                    image={{ authorizerData: { visibility, linkedImageCollection: null } }}
-                >
-                    <Article
-                        articleClassName="bg-base-100 grow"
-                        article={news.article}
-                    />
-                </NewsArticleEditor>
+                <Article
+                    articleClassName="bg-base-100 grow"
+                    article={news.article}
+                    submitters={Form.boundSubmitters(newsArticleSubmitters, {
+                        implementationParams: { newsId: news.id },
+                        authorizerData: {
+                            update: entry,
+                            addSection: entry,
+                            reorderSections: entry,
+                            coverImage: image,
+                            sections: {
+                                update: entry,
+                                addPart: entry,
+                                removePart: entry,
+                                cmsParagraph: entry,
+                                cmsImage: image,
+                                cmsLink: entry,
+                            },
+                        },
+                    })}
+                />
                 <div className="bg-base-100 rounded-b-round border-t border-t-base-300">
                     <SlideInOnView>
                         <EditNews news={news} doubleLevelVisibility={doubleLevelVisibility}>

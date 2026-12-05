@@ -1,5 +1,5 @@
 'use client'
-import { mailAliasOwners } from './mailOwnersVisibility'
+import { mailAliasOwnersSubmitters, mailOwners } from './mailOwnersVisibility'
 import { AliasMailAddressForwardingSubmitter, AliasMailAddressSubmitter } from './aliasMailAddressSubmitters'
 import {
     DestroyMailAliasSubmitter,
@@ -11,6 +11,7 @@ import { ownersNotKnownHere } from './relationEnds'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
@@ -91,13 +92,16 @@ export default function EditMailAlias({
             </MailForwardingForm>
         </AliasMailAddressForwardingSubmitter>}
 
-        <mailAliasOwners.Form
+        <mailOwners.Form
+            submitters={Form.boundSubmitters(mailAliasOwnersSubmitters, {
+                implementationParams: { id: focusedAlias.id },
+                authorizerData: { update: { visibility: owners } },
+            })}
             visibility={owners}
             visibilityId={focusedAlias.ownerVisibilityId}
-            implementationParams={{ id: focusedAlias.id }}
         >
             <h3 className="m-0">Eiere</h3>
-        </mailAliasOwners.Form>
+        </mailOwners.Form>
 
         {availableLists.length > 0 && <CreateAliasMailingListRelationSubmitter
             authorizerData={{ aliasVisibility: owners, listVisibility: ownersNotKnownHere }}

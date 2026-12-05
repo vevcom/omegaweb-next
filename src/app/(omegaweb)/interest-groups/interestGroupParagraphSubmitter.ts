@@ -1,7 +1,7 @@
 'use client'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
-import { ParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { implementCmsParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 
-export const InterestGroupParagraphSubmitter = ParagraphSubSubmitter.implement(
+export const interestGroupParagraphSubmitter = implementCmsParagraphSubmitter(
     interestGroupCapabilities.cmsParagraphs.updateContent,
 )

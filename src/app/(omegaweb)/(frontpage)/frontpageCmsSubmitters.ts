@@ -1,9 +1,9 @@
 'use client'
 import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
-import { ImageSubSubmitter } from '@/components/Cms/CmsImage/imageSubSubmitter'
-import { LinkSubSubmitter } from '@/components/Cms/CmsLink/linkSubSubmitter'
-import { ParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { implementCmsImageSubmitter } from '@/components/Cms/CmsImage/CmsImageSubmitter'
+import { implementCmsLinkSubmitter } from '@/components/Cms/CmsLink/CmsLinkSubmitter'
+import { implementCmsParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 
-export const FrontpageParagraphSubmitter = ParagraphSubSubmitter.implement(frontpageCapabilities.cmsParagraphs.updateContent)
-export const FrontpageImageSubmitter = ImageSubSubmitter.implement(frontpageCapabilities.cmsImages.update)
-export const FrontpageLinkSubmitter = LinkSubSubmitter.implement(frontpageCapabilities.cmsLinks.update)
+export const frontpageParagraphSubmitter = implementCmsParagraphSubmitter(frontpageCapabilities.cmsParagraphs.updateContent)
+export const frontpageImageSubmitter = implementCmsImageSubmitter(frontpageCapabilities.cmsImages.update)
+export const frontpageLinkSubmitter = implementCmsLinkSubmitter(frontpageCapabilities.cmsLinks.update)

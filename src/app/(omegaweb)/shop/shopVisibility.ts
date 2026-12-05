@@ -1,13 +1,13 @@
 'use client'
-import { implementDoubleLevelVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { implementDoubleLevelVisibilitySubmitters } from '@/components/Visibility/DoubleLevelVisibilityForms'
+import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 
-export const shopVisibility = implementDoubleLevelVisibilityComponents({
-    capabilities: shopCapabilities.visibility,
+export const shopVisibility = implementDoubleLevelVisibilityUI({
     regular: {
         verb: 'kan handle i butikken',
         everyone: 'Alle',
@@ -18,3 +18,5 @@ export const shopVisibility = implementDoubleLevelVisibilityComponents({
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
     },
 })
+
+export const shopVisibilitySubmitters = implementDoubleLevelVisibilitySubmitters(shopCapabilities.visibility)

@@ -1,16 +1,9 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
 import Checkbox from '@/components/UI/Checkbox'
-import { groupMigrationContract } from '@/services/groups/contract'
 import { useState } from 'react'
-
-export const {
-    Submitter: MigrateGroupSubSubmitter,
-    Field: MigrateGroupField,
-    Allowed: MigrateGroupAllowed,
-} = Form.SubSubmitter({
-    subContract: groupMigrationContract.migrateGroup,
-})
+import type { GroupMigrationSubmitters } from './GroupMigrationSubmitters'
+import type { Rule } from '@/services/serviceContract'
 
 export type MigrateGroupCandidate = {
     userId: number,
@@ -23,7 +16,8 @@ export type MigrateGroupCandidate = {
     admin: boolean,
 }
 
-type PropTypes = {
+type PropTypes<MigrateRule extends Rule, ImplementationParams> = {
+    submitter: Form.BoundSubmitters<GroupMigrationSubmitters<MigrateRule, Rule, ImplementationParams>['migrateGroup']>,
     groupId: number,
     /**
      * The order the group itself is in. When it is behind the current omega order the group needs
@@ -42,15 +36,16 @@ type PropTypes = {
  * making the ones ticked as admin administer it in the new order.
  *
  * Everyone's membership of the old order is deactivated either way; the ticked members additionally
- * get a fresh active membership of the new order. It is placed inside the submitter of the group
- * type's implementation of `groupMigrationContract.migrateGroup`, which decides who may do this.
+ * get a fresh active membership of the new order. Its submitter is the group type's of
+ * `groupMigrationContract.migrateGroup`, which decides who may do this.
  */
-export default function MigrateGroup({
+export default function MigrateGroup<MigrateRule extends Rule, ImplementationParams>({
+    submitter,
     groupId,
     groupOrder,
     currentOmegaOrder,
     candidates,
-}: PropTypes) {
+}: PropTypes<MigrateRule, ImplementationParams>) {
     // Keyed by user: present means kept, and the value is whether they administer the new order.
     const [keep, setKeep] = useState<Map<number, boolean>>(new Map())
 
@@ -133,7 +128,8 @@ export default function MigrateGroup({
                 </p>
             )}
 
-            <MigrateGroupSubSubmitter
+            <Form.Form
+                submitter={submitter}
                 params={{ groupId }}
                 defaultValues={{ keep: kept }}
                 refreshOnSuccess
@@ -144,9 +140,7 @@ export default function MigrateGroup({
                         + `hvorav ${admins.length} admin? `
                         + 'Medlemskapene i forrige orden blir satt inaktive.'
                 }}
-            >
-                <MigrateGroupField kind="hidden" name="keep" label="Medlemmer som blir med videre" />
-            </MigrateGroupSubSubmitter>
+            />
         </div>
     )
 }

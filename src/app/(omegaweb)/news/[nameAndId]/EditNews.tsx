@@ -1,13 +1,11 @@
 'use client'
-import { newsVisibility } from '@/app/(omegaweb)/news/newsVisibility'
+import { newsVisibility, newsVisibilitySubmitters } from '@/app/(omegaweb)/news/newsVisibility'
 import {
     DestroyNewsSubmitter,
-    SetNewsPublishedField,
     SetNewsPublishedSubmitter,
-    UpdateNewsEditable,
-    UpdateNewsField,
     UpdateNewsSubmitter,
-} from '@/app/(omegaweb)/news/newsSubmitters'
+} from '@/app/(omegaweb)/news/NewsSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { appHref } from '@/lib/sites/href'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
@@ -27,10 +25,11 @@ type PropTypes = {
 export default function EditNews({ news, doubleLevelVisibility, children }: PropTypes) {
     const authorizerData = { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY }
 
-    return <UpdateNewsEditable authorizerData={authorizerData} fallback={children}>
+    return <Form.Editable submitter={UpdateNewsSubmitter} authorizerData={authorizerData} fallback={children}>
         <div className="p-4 rounded-round bg-base-100 text-base-content flex flex-wrap gap-[1em]">
             <div className="max-w-[200px]">
-                <UpdateNewsSubmitter
+                <Form.Form
+                    submitter={UpdateNewsSubmitter}
                     params={{ id: news.id }}
                     authorizerData={authorizerData}
                     defaultValues={{
@@ -40,12 +39,9 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                     }}
                     navigateWith={appHref('/news')}
                     submitText="Oppdater"
-                >
-                    <UpdateNewsField kind="string" name="name" label="Navn" />
-                    <UpdateNewsField kind="date" name="endDateTime" label="Sluttdato" required />
-                    <UpdateNewsField kind="text" name="description" label="Beskrivelse" />
-                </UpdateNewsSubmitter>
-                <DestroyNewsSubmitter
+                />
+                <Form.Form
+                    submitter={DestroyNewsSubmitter}
                     params={{ id: news.id }}
                     authorizerData={authorizerData}
                     navigateWith={appHref('/news')}
@@ -67,9 +63,15 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                         [&_button[type=submit]]:w-[200px]
                     ">
                         <newsVisibility.Forms
+                            submitters={Form.boundSubmitters(newsVisibilitySubmitters, {
+                                implementationParams: { id: news.id },
+                                authorizerData: {
+                                    updateRegularLevel: { visibility: doubleLevelVisibility },
+                                    updateAdminLevel: { visibility: doubleLevelVisibility },
+                                },
+                            })}
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{ regular: news.visibilityRegularId, admin: news.visibilityAdminId }}
-                            implementationParams={{ id: news.id }}
                         />
                     </div>
                 )
@@ -80,7 +82,8 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                 [&_p]:mb-[.5em] [&_p]:italic
             ">
                 <p>{news.published ? 'Publisert' : 'Ikke publisert'}</p>
-                <SetNewsPublishedSubmitter
+                <Form.Form
+                    submitter={SetNewsPublishedSubmitter}
                     params={{ id: news.id }}
                     authorizerData={authorizerData}
                     defaultValues={{ published: !news.published }}
@@ -95,10 +98,8 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                             : 'Er du sikker på at du vil publisere denne nyheten? ' +
                                 'Det sender ut et varsel til alle som kan se den.'
                     }}
-                >
-                    <SetNewsPublishedField kind="hidden" name="published" label="Publisert" />
-                </SetNewsPublishedSubmitter>
+                />
             </div>
         </div>
-    </UpdateNewsEditable>
+    </Form.Editable>
 }

@@ -1,6 +1,7 @@
-import { CommitteeArticleEditor } from './committeeArticleEditor'
+import { committeeArticleSubmitters } from './committeeArticleSubmitters'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import Article from '@/components/Cms/Article/Article'
+import { Form } from '@/components/Form/Declared/Form'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -11,27 +12,36 @@ const { page, generateMetadata } = serverPage({
         const article = await committeeOperations.readArticle({ params: { shortName: committee.shortName } })
         return { article, committee }
     },
-    render: ({ data: { article, committee } }) => (
-        <div className="min-h-[500px]">
-            <CommitteeArticleEditor
-                implementationParams={{ shortName: committee.shortName }}
-                authorizerData={{ groupId: committee.groupId, pensioned: committee.group.pensioned }}
-                image={{
-                    authorizerData: {
-                        groupId: committee.groupId,
-                        pensioned: committee.group.pensioned,
-                        linkedImageCollection: null,
-                    },
-                }}
-            >
+    render: ({ data: { article, committee } }) => {
+        const entry = { groupId: committee.groupId, pensioned: committee.group.pensioned }
+        const image = { ...entry, linkedImageCollection: null }
+        return (
+            <div className="min-h-[500px]">
                 <Article
                     article={article}
                     hideCoverImage
                     noMargin
+                    submitters={Form.boundSubmitters(committeeArticleSubmitters, {
+                        implementationParams: { shortName: committee.shortName },
+                        authorizerData: {
+                            update: entry,
+                            addSection: entry,
+                            reorderSections: entry,
+                            coverImage: image,
+                            sections: {
+                                update: entry,
+                                addPart: entry,
+                                removePart: entry,
+                                cmsParagraph: entry,
+                                cmsImage: image,
+                                cmsLink: entry,
+                            },
+                        },
+                    })}
                 />
-            </CommitteeArticleEditor>
-        </div>
-    ),
+            </div>
+        )
+    },
 })
 
 export default page
