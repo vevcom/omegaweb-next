@@ -1,6 +1,7 @@
 import CreateOmbul from './CreateOmbul'
 import OmbulCover from './OmbulCover'
-import { CreateOmbulAllowed } from './ombulSubmitters'
+import { CreateOmbulSubmitter } from './OmbulSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { ombulOperations } from '@/services/ombul/operations'
@@ -31,11 +32,11 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper
                 headerItem={
-                    <CreateOmbulAllowed>
+                    <Form.Allowed submitter={CreateOmbulSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create ombul">
                             <CreateOmbul latestOmbul={data.latestOmbul} />
                         </AddHeaderItemPopUp>
-                    </CreateOmbulAllowed>
+                    </Form.Allowed>
                 }
             >
                 <div className="mt-4 flex flex-col">

@@ -1,4 +1,4 @@
-import { ResetPasswordForm } from '@/app/(careers)/career/(company-auth)/companyUserAccountFlowComponents'
+import { ResetPasswordForm } from '@/app/(careers)/career/(company-auth)/CompanyUserAccountFlowComponents'
 import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage, withFallback } from '@/app/ServerPage'

@@ -1,8 +1,7 @@
-import { UpdateDefaultPermissionsField, UpdateDefaultPermissionsSubmitter } from './defaultPermissionsSubmitters'
+import { UpdateDefaultPermissionsSubmitter } from './DefaultPermissionsSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { permissionOperations } from '@/services/permissions/operations'
 import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
-import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
-import Checkbox from '@/components/UI/Checkbox'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -19,24 +18,14 @@ const { page, generateMetadata } = serverPage({
         <>
             <h1 className="text-base-content">Standardtilganger</h1>
             <i>Dette er tilganger alle har på nettsiden, uavhengig av innlogging og gruppetilhørighet.</i>
-            <UpdateDefaultPermissionsSubmitter submitText="Lagre" defaultValues={{
-                permissions: defaultPermissions.filter(permission => allowedAsDefault.includes(permission)),
-            }}>
-                <DisplayAllPermissions renderBesidePermission={permission => (allowedAsDefault.includes(permission)
-                    ? <UpdateDefaultPermissionsField
-                        kind="choices"
-                        name="permissions"
-                        label={permission}
-                        errorRoom={false}
-                        options={[{ value: permission, label: null }]}
-                    />
-                    : <Checkbox
-                        disabled
-                        defaultChecked={defaultPermissions.includes(permission)}
-                        title="Denne tilgangen kan ikke være en standardtilgang"
-                    />
-                )} />
-            </UpdateDefaultPermissionsSubmitter>
+            <Form.Form
+                submitter={UpdateDefaultPermissionsSubmitter}
+                submitText="Lagre"
+                defaultValues={{
+                    permissions: defaultPermissions.filter(permission => allowedAsDefault.includes(permission)),
+                }}
+                props={{ defaultPermissions }}
+            />
         </>
     ),
 })

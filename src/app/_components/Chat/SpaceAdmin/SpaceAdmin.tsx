@@ -2,79 +2,47 @@
 import SpaceRooms from './SpaceRooms'
 import SpaceMembers from './SpaceMembers'
 import AddUsersPopUp from './AddUsersPopUp'
-import {
-    AddMembersField,
-    AddMembersSubSubmitter,
-    AddMembersValues,
-    AddRoomMembersSubSubmitter,
-    CreateRoomSubSubmitter,
-    DestroyRoomSubSubmitter,
-    RemoveMembersSubSubmitter,
-    RemoveRoomMembersSubSubmitter,
-    UpdateRoomSubSubmitter,
-} from './SpaceSubSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import useAction from '@/hooks/useAction'
 import { useCallback } from 'react'
-import type { ImplementationParamsInput, ImplementedCapabilities, AuthorizerDataInput } from '@/hooks/useCapability'
-import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
+import type { ChatSpaceCapabilities, ChatSpaceSubmitters } from './SpaceSubSubmitters'
+import type { ImplementationParamsInput, AuthorizerDataInput } from '@/hooks/useCapability'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 import type { Rule } from '@/services/serviceContract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ReactNode } from 'react'
 
 /**
- * Where a space's rooms and members are managed, from the capabilities of an owner's implementation
- * of `chatSpaceContract`. Each form of it is placed inside the owner's submitter of its entry,
- * given the implementation params and the rules' data once, and shown to those its rule lets in.
- * `AddMembersPopUp` is the pop-up that adds members, reading those who can be added through the
- * owner, for an owner whose members section is its own.
+ * Where a space's rooms and members are managed, given the owner's submitters of `implementChatSpaceSubmitters`,
+ * bound, each form shown to those its rule lets in. Those who can be added are read through the owner's
+ * `readAddableUsers`, given the implementation params and the rule's data. `AddMembersPopUp` is the pop-up that
+ * adds members, for an owner whose members section is its own.
  */
 export function implementSpaceAdmin<EntryRule extends Rule, ImplementationParams = never>({ capabilities }: {
-    capabilities: ChatSpaceCapabilities<EntryRule, ImplementationParams>,
+    capabilities: Pick<ChatSpaceCapabilities<EntryRule, ImplementationParams>, 'readAddableUsers'>,
 }) {
-    const CreateRoomSubmitter = CreateRoomSubSubmitter.implement(capabilities.createRoom)
-    const UpdateRoomSubmitter = UpdateRoomSubSubmitter.implement(capabilities.updateRoom)
-    const DestroyRoomSubmitter = DestroyRoomSubSubmitter.implement(capabilities.destroyRoom)
-    const AddRoomMembersSubmitter = AddRoomMembersSubSubmitter.implement(capabilities.addRoomMembers)
-    const RemoveRoomMembersSubmitter = RemoveRoomMembersSubSubmitter.implement(capabilities.removeRoomMembers)
-    const AddMembersSubmitter = AddMembersSubSubmitter.implement(capabilities.addMembers)
-    const RemoveMembersSubmitter = RemoveMembersSubSubmitter.implement(capabilities.removeMembers)
-
     function SpaceAdmin(props: SpaceAdminProps<EntryRule, ImplementationParams>) {
-        const { space, rooms, members, membersSection } = props
-        return <CreateRoomSubmitter {...props}>
-            <UpdateRoomSubmitter {...props}>
-                <DestroyRoomSubmitter {...props}>
-                    <AddRoomMembersSubmitter {...props}>
-                        <RemoveRoomMembersSubmitter {...props}>
-                            <AddMembersSubmitter {...props}>
-                                <RemoveMembersSubmitter {...props}>
-                                    <div className="flex flex-col gap-8">
-                                        <SpaceRooms spaceId={space.id} rooms={rooms} spaceMembers={members} />
-                                        {membersSection ?? <SpaceMembers
-                                            spaceId={space.id}
-                                            members={members}
-                                            addMembers={<AddMembersPopUp
-                                                {...props}
-                                                spaceId={space.id}
-                                                buttonText="Legg til medlemmer"
-                                                whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
-                                            />}
-                                        />}
-                                    </div>
-                                </RemoveMembersSubmitter>
-                            </AddMembersSubmitter>
-                        </RemoveRoomMembersSubmitter>
-                    </AddRoomMembersSubmitter>
-                </DestroyRoomSubmitter>
-            </UpdateRoomSubmitter>
-        </CreateRoomSubmitter>
+        const { submitters, space, rooms, members, membersSection } = props
+        return <div className="flex flex-col gap-8">
+            <SpaceRooms submitters={submitters} spaceId={space.id} rooms={rooms} spaceMembers={members} />
+            {membersSection ?? <SpaceMembers
+                submitter={Form.under(submitters, 'removeMembers')}
+                spaceId={space.id}
+                members={members}
+                addMembers={<AddMembersPopUp
+                    {...props}
+                    submitter={Form.under(submitters, 'addMembers')}
+                    spaceId={space.id}
+                    buttonText="Legg til medlemmer"
+                    whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
+                />}
+            />}
+        </div>
     }
 
-    /** Shown to those who may set the space's members, and inside the owner's submitter of `addMembers`. */
+    /** Shown to those who may read who can be added, with the form shown to those who may add them. */
     function AddMembersPopUp(props: AddMembersPopUpProps<EntryRule, ImplementationParams>) {
-        const { spaceId, buttonText, whoCanBeAdded } = props
+        const { submitter, spaceId, buttonText, whoCanBeAdded } = props
         const readAddableUsers = useAction(capabilities.readAddableUsers, props)
         const { sessionLoading, run } = readAddableUsers
         const read = useCallback<UserPageReader['read']>(
@@ -85,52 +53,28 @@ export function implementSpaceAdmin<EntryRule extends Rule, ImplementationParams
 
         const popUpKey = `${buttonText} in chat space ${spaceId}`
         return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={whoCanBeAdded}>
-            <AddMembersSubSubmitter
+            <Form.Form
+                submitter={submitter}
                 params={{ spaceId }}
                 defaultValues={{ userIds: [] }}
                 submitButton={false}
                 refreshOnSuccess
                 closePopUpOnSuccess={popUpKey}
-            >
-                <AddMembersValues of={['userIds']}>
-                    {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
-                        Legg til {userIds.length} bruker(e)
-                    </Form.SubmitButton>}
-                </AddMembersValues>
-                <AddMembersField
-                    kind="users"
-                    name="userIds"
-                    label="Nye medlemmer"
-                    readPage={{ sessionLoading, read }}
-                />
-            </AddMembersSubSubmitter>
+                props={{ readPage: { sessionLoading, read } }}
+            />
         </AddUsersPopUp>
     }
 
     return { SpaceAdmin, AddMembersPopUp } as const
 }
 
-/** The capabilities of an owner's implementation of `chatSpaceContract`, as `defineCapabilities` gives them on its key. */
-export type ChatSpaceCapabilities<EntryRule extends Rule, ImplementationParams> = ImplementedCapabilities<
-    typeof chatSpaceContract,
-    | 'readAddableUsers'
-    | 'addMembers'
-    | 'removeMembers'
-    | 'createRoom'
-    | 'updateRoom'
-    | 'destroyRoom'
-    | 'addRoomMembers'
-    | 'removeRoomMembers',
-    EntryRule,
-    ImplementationParams
->
-
-/** What the owner gives once, for every form of the space. */
+/** What the owner gives the reading of those who can be added. */
 type OwnerProps<EntryRule extends Rule, ImplementationParams> =
     & ImplementationParamsInput<ImplementationParams>
     & AuthorizerDataInput<EntryRule>
 
 type SpaceAdminProps<EntryRule extends Rule, ImplementationParams> = OwnerProps<EntryRule, ImplementationParams> & {
+    submitters: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>>,
     space: { id: number, name: string },
     rooms: ChatSpaceRoomOverview[],
     members: ChatSpaceMemberOverview[],
@@ -139,6 +83,7 @@ type SpaceAdminProps<EntryRule extends Rule, ImplementationParams> = OwnerProps<
 }
 
 type AddMembersPopUpProps<EntryRule extends Rule, ImplementationParams> = OwnerProps<EntryRule, ImplementationParams> & {
+    submitter: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>['addMembers']>,
     spaceId: number,
     buttonText: string,
     whoCanBeAdded: string,

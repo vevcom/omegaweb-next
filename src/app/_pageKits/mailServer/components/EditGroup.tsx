@@ -1,6 +1,7 @@
 'use client'
-import { CreateMailingListGroupRelationField, CreateMailingListGroupRelationSubmitter } from './mailRelationSubmitters'
+import { CreateMailingListGroupRelationOfGroupSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
+import { Form } from '@/components/Form/Declared/Form'
 import type { MailFlowObject } from '@/services/mail/types'
 import type { MailingList } from '@/prisma-generated-pn-types'
 
@@ -17,20 +18,14 @@ export default function EditGroup({
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
-        {availableLists.length > 0 && <CreateMailingListGroupRelationSubmitter
+        {availableLists.length > 0 && <Form.Form
+            submitter={CreateMailingListGroupRelationOfGroupSubmitter}
             authorizerData={{ listVisibility: ownersNotKnownHere, groupId: id }}
             defaultValues={{ groupId: id }}
             title="Sett på e-postliste"
             submitText="Legg til"
             refreshOnSuccess
-        >
-            <CreateMailingListGroupRelationField kind="hidden" name="groupId" label="Gruppe" />
-            <CreateMailingListGroupRelationField
-                kind="select"
-                name="mailingListId"
-                label="E-postliste"
-                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
-            />
-        </CreateMailingListGroupRelationSubmitter>}
+            props={{ options: availableLists.map(list => ({ value: list.id, label: list.name })) }}
+        />}
     </>
 }

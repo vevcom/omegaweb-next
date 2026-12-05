@@ -1,5 +1,5 @@
 import CreateShopForm from './CreateShopForm'
-import { CreateShopSubmitter } from './ShopFormSubmitters'
+import { CreateShopSubmitter } from './ShopSubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { Form } from '@/components/Form/Declared/Form'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'

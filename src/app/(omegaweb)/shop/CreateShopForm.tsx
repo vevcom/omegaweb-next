@@ -1,5 +1,5 @@
 'use client'
-import { CreateShopSubmitter } from './ShopFormSubmitters'
+import { CreateShopSubmitter } from './ShopSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import { appHref } from '@/lib/sites/href'
 

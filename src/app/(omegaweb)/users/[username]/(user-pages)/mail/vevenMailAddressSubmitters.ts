@@ -1,10 +1,5 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { MailAddressSubSubmitter } from '@/components/Mail/MailAddressForm'
-import { MailForwardingSubSubmitter } from '@/components/Mail/MailForwardingForm'
+import { implementMailAddressSubmitters } from '@/components/Mail/MailAddressSubmitters'
 
-export const VevenMailAddressSubmitter = MailAddressSubSubmitter.implement(userCapabilities.vevenMailAddress.update)
-
-export const VevenMailAddressForwardingSubmitter = MailForwardingSubSubmitter.implement(
-    userCapabilities.vevenMailAddress.updateForwarding,
-)
+export const vevenMailAddressSubmitters = implementMailAddressSubmitters(userCapabilities.vevenMailAddress)

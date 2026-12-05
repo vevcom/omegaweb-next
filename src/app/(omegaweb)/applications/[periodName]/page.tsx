@@ -17,17 +17,13 @@ import PopUp from '@/components/PopUp/PopUp'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import CreateUpdateApplicationPeriodForm from '@/app/(omegaweb)/applications/CreateUpdateApplicationPeriodForm'
 import {
-    CreateApplicationField,
     CreateApplicationSubmitter,
-    DestroyApplicationPeriodAllowed,
     DestroyApplicationPeriodSubmitter,
     DestroyApplicationSubmitter,
-    RemoveAllApplicationTextsAllowed,
     RemoveAllApplicationTextsSubmitter,
-    UpdateApplicationField,
-    UpdateApplicationPeriodAllowed,
+    UpdateApplicationPeriodSubmitter,
     UpdateApplicationSubmitter,
-} from '@/app/(omegaweb)/applications/applicationSubmitters'
+} from '@/app/(omegaweb)/applications/ApplicationSubmitters'
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
@@ -130,39 +126,28 @@ const { page, generateMetadata } = serverPage({
                                 <h1>Søknad til {part.committee.name}</h1>
                                 {
                                     part.priority === null
-                                        ? <CreateApplicationSubmitter
+                                        ? <Form.Form
+                                            submitter={CreateApplicationSubmitter}
                                             params={{ userId, committeeParticipationId: part.id }}
                                             authorizerData={{ userId }}
                                             closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
                                             refreshOnSuccess
                                             submitText="Send søknad"
-                                        >
-                                            <CreateApplicationField
-                                                kind="text"
-                                                name="text"
-                                                label="Søknadstekst"
-                                                className="min-w-[50vw] h-[20vh]"
-                                            />
-                                        </CreateApplicationSubmitter>
-                                        : <UpdateApplicationSubmitter
+                                        />
+                                        : <Form.Form
+                                            submitter={UpdateApplicationSubmitter}
                                             params={{ userId, committeeParticipationId: part.id }}
                                             authorizerData={{ userId }}
                                             defaultValues={{ text: part.text }}
                                             closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
                                             refreshOnSuccess
                                             submitText="Endre søknad"
-                                        >
-                                            <UpdateApplicationField
-                                                kind="text"
-                                                name="text"
-                                                label="Søknadstekst"
-                                                className="min-w-[50vw] h-[20vh]"
-                                            />
-                                        </UpdateApplicationSubmitter>
+                                        />
                                 }
                                 {
                                     part.priority !== null && (
-                                        <DestroyApplicationSubmitter
+                                        <Form.Form
+                                            submitter={DestroyApplicationSubmitter}
                                             refreshOnSuccess
                                             closePopUpOnSuccess={
                                                 `committee-${part.committee.shortName}-apply`
@@ -208,21 +193,22 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper headerItem={
                 // Whoever may change the period may also empty or delete it: the three are one rule.
-                <UpdateApplicationPeriodAllowed>
+                <Form.Allowed submitter={UpdateApplicationPeriodSubmitter}>
                     <SettingsHeaderItemPopUp popUpKey={`period-${period.name}-settings`} scale={35}>
                         <CreateUpdateApplicationPeriodForm
                             committees={committees}
                             closePopUpOnSuccess={`period-${period.name}-settings`}
                             period={period}
                         />
-                        <RemoveAllApplicationTextsAllowed>
+                        <Form.Allowed submitter={RemoveAllApplicationTextsSubmitter}>
                             <p>
                                 Når søknadsperioden er over og plassene er fordelt, anbefaler vi av
                                 personvernhensyn å fjerne alle søknadstekstene. Det kan gjøres her. Historikken
                                 over hvem som har søkt på hva, blir ikke slettet, men alle søknadstekstene
                                 byttes ut med teksten «SLETTET TEKST».
                             </p>
-                            <RemoveAllApplicationTextsSubmitter
+                            <Form.Form
+                                submitter={RemoveAllApplicationTextsSubmitter}
                                 params={{ name: period.name }}
                                 confirmation={{
                                     confirm: true,
@@ -236,14 +222,15 @@ const { page, generateMetadata } = serverPage({
                                 closePopUpOnSuccess={`period-${period.name}-settings`}
                                 refreshOnSuccess
                             />
-                        </RemoveAllApplicationTextsAllowed>
-                        <DestroyApplicationPeriodAllowed>
+                        </Form.Allowed>
+                        <Form.Allowed submitter={DestroyApplicationPeriodSubmitter}>
                             <p>
                                 Du kan slette søknadsperioden, men da slettes også alle søknadene i den.
                                 Vi anbefaler heller å fjerne alle søknadstekstene i stedet for å slette
                                 søknadsperioden.
                             </p>
-                            <DestroyApplicationPeriodSubmitter
+                            <Form.Form
+                                submitter={DestroyApplicationPeriodSubmitter}
                                 params={{ name: period.name }}
                                 confirmation={{
                                     confirm: true,
@@ -258,9 +245,9 @@ const { page, generateMetadata } = serverPage({
                                 refreshOnSuccess
                                 navigateWith={appHref('/applications')}
                             />
-                        </DestroyApplicationPeriodAllowed>
+                        </Form.Allowed>
                     </SettingsHeaderItemPopUp>
-                </UpdateApplicationPeriodAllowed>
+                </Form.Allowed>
             }>
                 <div className="
                     rounded-round grid grid-cols-1 gap-2

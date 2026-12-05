@@ -1,10 +1,6 @@
 'use client'
-import {
-    CreateMailingListUserRelationField,
-    CreateMailingListUserRelationSubmitter,
-    SetMailingListUsersField,
-    SetMailingListUsersSubmitter,
-} from './mailRelationSubmitters'
+import { CreateMailingListUserRelationOfMailingListSubmitter, SetMailingListUsersSubmitter } from './MailRelationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { UserName } from '@/components/User/UserList/UserPicker'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
@@ -21,7 +17,8 @@ export default function MailingListUsers({ mailingListId, users, owners, viewerI
     const viewerIsOnList = users.some(user => user.id === viewerId)
 
     return <>
-        <SetMailingListUsersSubmitter
+        <Form.Form
+            submitter={SetMailingListUsersSubmitter}
             params={{ mailingListId }}
             defaultValues={{ userIds: users.map(user => user.id) }}
             title="Brukere på listen"
@@ -29,18 +26,15 @@ export default function MailingListUsers({ mailingListId, users, owners, viewerI
             saveBar
             refreshOnSuccess
             className="flex-[1_1_100%]"
-        >
-            <SetMailingListUsersField kind="users" name="userIds" label="Direkte på listen" known={users} />
-        </SetMailingListUsersSubmitter>
+            props={{ known: users }}
+        />
 
-        {viewerId !== undefined && !viewerIsOnList && <CreateMailingListUserRelationSubmitter
+        {viewerId !== undefined && !viewerIsOnList && <Form.Form
+            submitter={CreateMailingListUserRelationOfMailingListSubmitter}
             authorizerData={{ listVisibility: owners, userId: viewerId }}
             defaultValues={{ mailingListId, userId: viewerId }}
             submitText="Sett meg på listen"
             refreshOnSuccess
-        >
-            <CreateMailingListUserRelationField kind="hidden" name="mailingListId" label="E-postliste" />
-            <CreateMailingListUserRelationField kind="hidden" name="userId" label="Bruker" />
-        </CreateMailingListUserRelationSubmitter>}
+        />}
     </>
 }

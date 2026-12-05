@@ -1,4 +1,5 @@
-import { UpdateLedgerAccountAsAdminField, UpdateLedgerAccountAsAdminSubmitter } from './ledgerAccountSubmitters'
+import { AddGroupToLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
@@ -12,23 +13,18 @@ export default function AddGroupToLedgerAccount({ ledgerAccountId, ownership, av
     if (availableGroups.length === 0) return null
 
     return (
-        <UpdateLedgerAccountAsAdminSubmitter
+        <Form.Form
+            submitter={AddGroupToLedgerAccountSubmitter}
             // What is picked is taken from the first of those not added, which change once one is added.
             key={availableGroups.length}
             params={{ ledgerAccountId }}
             authorizerData={{ accounts: [ownership] }}
+            props={{ options: availableGroups.map(group => ({ value: group.id, label: group.name })) }}
             defaultValues={{ addGroupIds: [availableGroups[0].id] }}
             className="flex items-end gap-2 mt-2 w-auto!"
             submitText="Legg til"
             submitColor="neutral"
             refreshOnSuccess
-        >
-            <UpdateLedgerAccountAsAdminField
-                kind="oneGroup"
-                name="addGroupIds"
-                label="Gruppe"
-                options={availableGroups.map(group => ({ value: group.id, label: group.name }))}
-            />
-        </UpdateLedgerAccountAsAdminSubmitter>
+        />
     )
 }

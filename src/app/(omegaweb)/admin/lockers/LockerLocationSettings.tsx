@@ -1,10 +1,5 @@
-import {
-    DestroyLockerLocationAllowed,
-    DestroyLockerLocationSubmitter,
-    UpdateLockerLocationAllowed,
-    UpdateLockerLocationField,
-    UpdateLockerLocationSubmitter,
-} from './lockerLocationSubmitters'
+import { DestroyLockerLocationSubmitter, UpdateLockerLocationSubmitter } from './LockerLocationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 type PropTypes = {
@@ -25,27 +20,26 @@ export default function LockerLocationSettings({ location }: PropTypes) {
     const name = `${location.building} ${location.floor}. etasje`
 
     return (
-        <UpdateLockerLocationAllowed>
+        <Form.Allowed submitter={UpdateLockerLocationSubmitter}>
             <SettingsHeaderItemPopUp popUpKey={popUpKey}>
                 <div className="flex flex-col gap-4 min-w-[min(360px,80vw)]">
-                    <UpdateLockerLocationSubmitter
+                    <Form.Form
+                        submitter={UpdateLockerLocationSubmitter}
                         params={{ id: location.id }}
                         defaultValues={{ building: location.building, floor: location.floor }}
                         title={`Endre ${name}`}
                         submitText="Lagre"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
-                    >
-                        <UpdateLockerLocationField kind="string" name="building" label="Bygning" />
-                        <UpdateLockerLocationField kind="number" name="floor" label="Etasje" />
-                    </UpdateLockerLocationSubmitter>
-                    <DestroyLockerLocationAllowed>
+                    />
+                    <Form.Allowed submitter={DestroyLockerLocationSubmitter}>
                         {location._count.lockers > 0 ? (
                             <p className="max-w-[360px] text-base-content/80">
                                 Lokasjonen har {location._count.lockers} skap, og kan ikke slettes før de er slettet.
                             </p>
                         ) : (
-                            <DestroyLockerLocationSubmitter
+                            <Form.Form
+                                submitter={DestroyLockerLocationSubmitter}
                                 params={{ id: location.id }}
                                 submitText="Slett lokasjonen"
                                 submitColor="error"
@@ -57,9 +51,9 @@ export default function LockerLocationSettings({ location }: PropTypes) {
                                 }}
                             />
                         )}
-                    </DestroyLockerLocationAllowed>
+                    </Form.Allowed>
                 </div>
             </SettingsHeaderItemPopUp>
-        </UpdateLockerLocationAllowed>
+        </Form.Allowed>
     )
 }

@@ -1,12 +1,13 @@
 import CreateLockerForm from './CreateLockerForm'
 import CreateLockerLocationForm from './CreateLockerLocationForm'
 import LockerLocationSettings from './LockerLocationSettings'
-import { CreateLockerLocationAllowed } from './lockerLocationSubmitters'
+import { CreateLockerLocationSubmitter } from './LockerLocationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import SimpleTable from '@/components/Table/SimpleTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
-import { CreateLockerAllowed } from '@/app/(omegaweb)/lockers/lockerSubmitters'
+import { CreateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -25,16 +26,16 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper headerItem={
                 <div className="flex justify-end items-center gap-2 w-full">
-                    <CreateLockerLocationAllowed>
+                    <Form.Allowed submitter={CreateLockerLocationSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create_locker_location" label="Ny lokasjon">
                             <CreateLockerLocationForm />
                         </AddHeaderItemPopUp>
-                    </CreateLockerLocationAllowed>
-                    <CreateLockerAllowed>
+                    </Form.Allowed>
+                    <Form.Allowed submitter={CreateLockerSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create_locker" label="Nytt skap">
                             <CreateLockerForm locations={sortedLocations} />
                         </AddHeaderItemPopUp>
-                    </CreateLockerAllowed>
+                    </Form.Allowed>
                 </div>
             }>
                 <h2>Skaplokasjoner</h2>

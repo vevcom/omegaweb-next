@@ -1,5 +1,6 @@
 import CreateUpdateApplicationPeriodForm from './CreateUpdateApplicationPeriodForm'
-import { CreateApplicationPeriodAllowed } from './applicationSubmitters'
+import { CreateApplicationPeriodSubmitter } from './ApplicationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -20,14 +21,14 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Søknadsperioder' }),
     render: ({ data }) => (
         <PageWrapper headerItem={
-            <CreateApplicationPeriodAllowed>
+            <Form.Allowed submitter={CreateApplicationPeriodSubmitter}>
                 <AddHeaderItemPopUp popUpKey="addApplicationPeriod">
                     <CreateUpdateApplicationPeriodForm
                         committees={data.committees}
                         closePopUpOnSuccess="addApplicationPeriod"
                     />
                 </AddHeaderItemPopUp>
-            </CreateApplicationPeriodAllowed>
+            </Form.Allowed>
         }>
             <ol className="
                 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2 mt-2 p-0 list-none

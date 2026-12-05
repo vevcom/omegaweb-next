@@ -1,5 +1,6 @@
 import { UpdateCabinProductForm } from './UpdateCabinProductForm'
-import { CreateCabinProductAllowed } from './cabinProductSubmitters'
+import { CreateCabinProductSubmitter } from './CabinProductSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
@@ -18,11 +19,11 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: products }) => (
         <PageWrapper
             headerItem={
-                <CreateCabinProductAllowed>
+                <Form.Allowed submitter={CreateCabinProductSubmitter}>
                     <AddHeaderItemPopUp popUpKey="UpdateCabinProductForm">
                         <UpdateCabinProductForm />
                     </AddHeaderItemPopUp>
-                </CreateCabinProductAllowed>
+                </Form.Allowed>
             }
         >
             <SimpleTable

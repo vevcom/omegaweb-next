@@ -1,7 +1,7 @@
 'use client'
-import { ChangeClassField, ChangeClassSubmitter, ChangeClassValues } from './changeClassSubmitters'
+import { ChangeClassSubmitter } from './ChangeClassSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
+import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
 import type { ClassLevel } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
@@ -20,28 +20,14 @@ type PropTypes = {
  */
 export default function ChangeClassForm({ userId, currentLevel }: PropTypes) {
     return (
-        <ChangeClassSubmitter
+        <Form.Form
+            submitter={ChangeClassSubmitter}
             params={{ userId }}
+            props={{ currentLevel }}
             defaultValues={{ level: currentLevel ?? CLASS_LEVEL_ORDERING[0] }}
             title="Klasse"
             submitButton={false}
             refreshOnSuccess
-        >
-            <ChangeClassField
-                kind="select"
-                name="level"
-                label="Klasse"
-                options={CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name }))}
-            />
-            <ChangeClassValues of={['level']}>{([level]) => (
-                <Form.SubmitButton confirmation={{
-                    confirm: true,
-                    text: `Sette brukeren i ${ClassLevelConfig[level ?? CLASS_LEVEL_ORDERING[0]].name}? `
-                        + 'Klassen brukeren står i nå blir stående som historikk.',
-                }}>
-                    {currentLevel ? 'Endre klasse' : 'Sett klasse'}
-                </Form.SubmitButton>
-            )}</ChangeClassValues>
-        </ChangeClassSubmitter>
+        />
     )
 }

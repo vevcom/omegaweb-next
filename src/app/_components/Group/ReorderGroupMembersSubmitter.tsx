@@ -37,7 +37,7 @@ export type ReorderGroupMembersSubmitter<EntryRule extends Rule, ImplementationP
 >
 
 /** The members shown of the order, which the others keep their places among, and how each row is drawn. */
-export type ReorderGroupMembersProps = {
+type ReorderGroupMembersProps = {
     shown: readonly number[],
     itemClassName: string,
     itemStyle: CSSProperties,

@@ -1,4 +1,4 @@
-import { CreateUserField, CreateUserSubmitter } from './createUserSubmitters'
+import { CreateUserSubmitter } from './CreateUserSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
@@ -11,17 +11,7 @@ export default function CreateUserForm({ className }: PropTypes) {
             ${'w-full'}
             ${className}
         `}>
-            <CreateUserSubmitter title="Lag en bruker" submitText="Lag bruker" refreshOnSuccess>
-                <CreateUserField kind="string" label="E-post" name="email"/>
-                <CreateUserField kind="string" label="Brukernavn" name="username"/>
-                <CreateUserField kind="string" label="Fornavn" name="firstname"/>
-                <CreateUserField kind="string" label="Etternavn" name="lastname"/>
-                <Form.Text>
-                    <p>
-                        Når en bruker opprettes, får brukeren tilsendt en e-post med en lenke for å fullføre registreringen.
-                    </p>
-                </Form.Text>
-            </CreateUserSubmitter>
+            <Form.Form submitter={CreateUserSubmitter} title="Lag en bruker" submitText="Lag bruker" refreshOnSuccess />
         </div>
     )
 }

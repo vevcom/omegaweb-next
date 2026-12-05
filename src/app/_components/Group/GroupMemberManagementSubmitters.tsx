@@ -116,7 +116,7 @@ export type GroupMembershipSubmitters<EntryRule extends Rule, ImplementationPara
 }
 
 /** The order the users are added at, which the button names, and what the user list reads its users with. */
-export type AddGroupMembersProps = {
+type AddGroupMembersProps = {
     order: number,
     readPage: UserPageReader | undefined,
     onAdded?: () => void,

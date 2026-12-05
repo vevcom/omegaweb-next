@@ -1,14 +1,11 @@
 'use client'
 import {
+    controlClassName,
     DestroyTeamDepartmentSubmitter,
-    MoveTeamDepartmentField,
     MoveTeamDepartmentSubmitter,
-    UpdateTeamDepartmentEditable,
-    UpdateTeamDepartmentField,
     UpdateTeamDepartmentSubmitter,
-} from './teamDepartmentSubmitters'
+} from './TeamDepartmentSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp, faPencil } from '@fortawesome/free-solid-svg-icons'
@@ -20,13 +17,11 @@ type PropTypes = {
     canMoveDown: boolean
 }
 
-const controlClassName = buttonClassName({ variant: 'icon', color: 'neutral', className: 'bg-base-300! rounded-full!' })
-
 export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDown }: PropTypes) {
     const popUpKey = `EditCareersTeamDepartment${department.id}`
     const params = { departmentId: department.id }
 
-    return <UpdateTeamDepartmentEditable>
+    return <Form.Editable submitter={UpdateTeamDepartmentSubmitter}>
         <div className="flex items-center gap-2 mt-4">
             <MoveButton
                 departmentId={department.id}
@@ -49,17 +44,17 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 ariaLabel={`Rediger ${department.name}`}
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-                    <UpdateTeamDepartmentSubmitter
+                    <Form.Form
+                        submitter={UpdateTeamDepartmentSubmitter}
                         params={params}
                         title="Rediger avdeling"
                         submitText="Lagre"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                         defaultValues={{ name: department.name }}
-                    >
-                        <UpdateTeamDepartmentField kind="string" name="name" label="Navn" />
-                    </UpdateTeamDepartmentSubmitter>
-                    <DestroyTeamDepartmentSubmitter
+                    />
+                    <Form.Form
+                        submitter={DestroyTeamDepartmentSubmitter}
                         params={params}
                         submitText="Slett avdeling"
                         submitColor="error"
@@ -75,7 +70,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 </div>
             </PopUp>
         </div>
-    </UpdateTeamDepartmentEditable>
+    </Form.Editable>
 }
 
 /**
@@ -90,19 +85,15 @@ function MoveButton({ departmentId, direction, disabled, label, icon }: {
     icon: IconDefinition,
 }) {
     return (
-        <MoveTeamDepartmentSubmitter
+        <Form.Form
+            submitter={MoveTeamDepartmentSubmitter}
             params={{ departmentId }}
+            props={{ label, icon }}
             defaultValues={{ direction }}
             disabled={disabled}
             submitButton={false}
             refreshOnSuccess
             className="flex flex-col w-auto!"
-        >
-            <MoveTeamDepartmentField kind="hidden" name="direction" label="Retning" />
-            <Form.UnstyledSubmitButton className={controlClassName} aria-label={label}>
-                <FontAwesomeIcon icon={icon} />
-            </Form.UnstyledSubmitButton>
-            <Form.SubmitError errorRoom={false} />
-        </MoveTeamDepartmentSubmitter>
+        />
     )
 }

@@ -2,13 +2,14 @@
 import ReleasePeriodForm from './ReleasePeriodForm'
 import PricePeriodForm from './PricePeriodForm'
 import {
-    CreatePricePeriodAllowed,
-    CreateReleasePeriodAllowed,
+    CreatePricePeriodSubmitter,
+    CreateReleasePeriodSubmitter,
     DestroyPricePeriodSubmitter,
     DestroyReleasePeriodSubmitter,
-    UpdatePricePeriodAllowed,
-    UpdateReleasePeriodAllowed,
-} from './cabinPeriodSubmitters'
+    UpdatePricePeriodSubmitter,
+    UpdateReleasePeriodSubmitter,
+} from './CabinPeriodSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/app/_components/PopUp/PopUp'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -31,7 +32,7 @@ export default function PageStateWrapper({
 
     return <>
 
-        <CreateReleasePeriodAllowed>
+        <Form.Allowed submitter={CreateReleasePeriodSubmitter}>
             <PopUp
                 popUpKey="CreateNewReleasePeriod"
                 showButtonContent="Nytt slipp"
@@ -39,7 +40,7 @@ export default function PageStateWrapper({
             >
                 <ReleasePeriodForm closePopUpOnSuccess="CreateNewReleasePeriod" />
             </PopUp>
-        </CreateReleasePeriodAllowed>
+        </Form.Allowed>
 
         {releasePeriods && <SimpleTable
             header={[
@@ -52,17 +53,18 @@ export default function PageStateWrapper({
                 displayDate(period.releaseTime, false),
                 displayDate(period.releaseUntil, false),
                 period.releaseTime < new Date() ? '' :
-                    <UpdateReleasePeriodAllowed key={period.id}>
+                    <Form.Allowed key={period.id} submitter={UpdateReleasePeriodSubmitter}>
                         <PopUp popUpKey={`UpdateReleasePeriod${period.id}`} showButtonContent="Endre">
                             <ReleasePeriodForm
                                 period={period}
                                 closePopUpOnSuccess={`UpdateReleasePeriod${period.id}`}
                             />
                         </PopUp>
-                    </UpdateReleasePeriodAllowed>,
+                    </Form.Allowed>,
                 period.releaseTime < new Date() ? 'Slippet er publisert.' :
-                    <DestroyReleasePeriodSubmitter
+                    <Form.Form
                         key={period.id}
+                        submitter={DestroyReleasePeriodSubmitter}
                         params={{ id: period.id }}
                         submitText="Slett"
                         submitColor="error"
@@ -75,7 +77,7 @@ export default function PageStateWrapper({
             ])}
         />}
 
-        <CreatePricePeriodAllowed>
+        <Form.Allowed submitter={CreatePricePeriodSubmitter}>
             <PopUp
                 popUpKey="CreateNewPricePeriod"
                 showButtonContent="Ny prisperiode"
@@ -83,7 +85,7 @@ export default function PageStateWrapper({
             >
                 <PricePeriodForm closePopUpOnSuccess="CreateNewPricePeriod" />
             </PopUp>
-        </CreatePricePeriodAllowed>
+        </Form.Allowed>
 
         {pricePeriods && <SimpleTable
             header={[
@@ -94,14 +96,15 @@ export default function PageStateWrapper({
             body={pricePeriods.map(period => [
                 displayDate(period.validFrom, false),
                 isPricePeriodReleased(period) ? '' :
-                    <UpdatePricePeriodAllowed key={period.id}>
+                    <Form.Allowed key={period.id} submitter={UpdatePricePeriodSubmitter}>
                         <PopUp popUpKey={`UpdatePricePeriod${period.id}`} showButtonContent="Endre">
                             <PricePeriodForm period={period} closePopUpOnSuccess={`UpdatePricePeriod${period.id}`} />
                         </PopUp>
-                    </UpdatePricePeriodAllowed>,
+                    </Form.Allowed>,
                 isPricePeriodReleased(period) ? 'Prisperioden er publisert.' :
-                    <DestroyPricePeriodSubmitter
+                    <Form.Form
                         key={period.id}
+                        submitter={DestroyPricePeriodSubmitter}
                         params={{ id: period.id }}
                         submitText="Slett"
                         submitColor="error"

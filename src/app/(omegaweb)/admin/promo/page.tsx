@@ -1,10 +1,10 @@
-import { CreatePromoAllowed, CreatePromoField, CreatePromoSubmitter } from './promoSubmitters'
+import { CreatePromoSubmitter } from './PromoSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { promoOperations } from '@/services/promo/operations'
 import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import SimpleTable from '@/components/Table/SimpleTable'
 import Image from '@/components/Image/Image'
 import DateDisplay from '@/components/Date/Date'
@@ -24,32 +24,19 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper headerItem={
-                <CreatePromoAllowed>
+                <Form.Allowed submitter={CreatePromoSubmitter}>
                     <AddHeaderItemPopUp popUpKey="CreatePromo">
-                        <CreatePromoSubmitter
+                        <Form.Form
+                            submitter={CreatePromoSubmitter}
                             title="Opprett ny promo"
                             submitText="Opprett promo"
                             closePopUpOnSuccess="CreatePromo"
                             refreshOnSuccess
                             defaultValues={{ imageLicenseId: null }}
-                        >
-                            <CreatePromoField kind="string" name="title" label="Tittel" />
-                            <CreatePromoField kind="text" name="text" label="Tekst" />
-                            <CreatePromoField kind="string" name="link" label="Lenke" />
-                            <CreatePromoField kind="date" name="startDate" label="Fra" includeTime />
-                            <CreatePromoField kind="date" name="endDate" label="Til" includeTime />
-                            <CreatePromoField kind="file" name="imageFile" label="Bakgrunnsbilde" />
-                            <CreatePromoField kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
-                            <CreatePromoField kind="string" name="imageCredit" label="Kreditert" />
-                            <CreatePromoField
-                                kind="select"
-                                name="imageLicenseId"
-                                label="Lisens"
-                                options={licenseOptions(licenses)}
-                            />
-                        </CreatePromoSubmitter>
+                            props={{ licenses }}
+                        />
                     </AddHeaderItemPopUp>
-                </CreatePromoAllowed>
+                </Form.Allowed>
             }>
                 <p>
                     Promoen vises som en stripe under forsidebildet, bare mellom fra- og til-datoen.

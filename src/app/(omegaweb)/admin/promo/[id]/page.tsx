@@ -1,15 +1,12 @@
 import {
     DestroyPromoSubmitter,
-    UpdatePromoField,
-    UpdatePromoImageAllowed,
-    UpdatePromoImageField,
     UpdatePromoImageSubmitter,
     UpdatePromoSubmitter,
-} from '@/app/(omegaweb)/admin/promo/promoSubmitters'
+} from '@/app/(omegaweb)/admin/promo/PromoSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import Image from '@/components/Image/Image'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { promoOperations } from '@/services/promo/operations'
 import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -30,7 +27,7 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper>
             <div className="flex flex-col items-start gap-2 mb-4">
                 <Image width={400} image={promo.image} hideCredit hideCopyRight />
-                <UpdatePromoImageAllowed>
+                <Form.Allowed submitter={UpdatePromoImageSubmitter}>
                     <PopUp
                         popUpKey="EditPromoImage"
                         showButtonContent="Endre bilde"
@@ -40,29 +37,21 @@ const { page, generateMetadata } = serverPage({
                             className: 'block whitespace-nowrap',
                         })}
                     >
-                        <UpdatePromoImageSubmitter
+                        <Form.Form
+                            submitter={UpdatePromoImageSubmitter}
                             params={{ promoId: promo.id }}
                             title="Endre bilde for promo"
                             submitText="Last opp"
                             refreshOnSuccess
                             closePopUpOnSuccess="EditPromoImage"
                             defaultValues={{ imageLicenseId: null }}
-                        >
-                            <UpdatePromoImageField kind="string" name="imageName" label="Navn" />
-                            <UpdatePromoImageField kind="string" name="imageAlt" label="Alternativ tekst" />
-                            <UpdatePromoImageField kind="string" name="imageCredit" label="Kreditert" />
-                            <UpdatePromoImageField
-                                kind="select"
-                                name="imageLicenseId"
-                                label="Lisens"
-                                options={licenseOptions(licenses)}
-                            />
-                            <UpdatePromoImageField kind="file" name="imageFile" label="Fil" />
-                        </UpdatePromoImageSubmitter>
+                            props={{ licenses }}
+                        />
                     </PopUp>
-                </UpdatePromoImageAllowed>
+                </Form.Allowed>
             </div>
-            <UpdatePromoSubmitter
+            <Form.Form
+                submitter={UpdatePromoSubmitter}
                 params={{ promoId: promo.id }}
                 title="Oppdater promo"
                 submitText="Oppdater promo"
@@ -74,14 +63,9 @@ const { page, generateMetadata } = serverPage({
                     startDate: promo.startDate,
                     endDate: promo.endDate,
                 }}
-            >
-                <UpdatePromoField kind="string" name="title" label="Tittel" />
-                <UpdatePromoField kind="text" name="text" label="Tekst" />
-                <UpdatePromoField kind="string" name="link" label="Lenke" />
-                <UpdatePromoField kind="date" name="startDate" label="Fra" includeTime />
-                <UpdatePromoField kind="date" name="endDate" label="Til" includeTime />
-            </UpdatePromoSubmitter>
-            <DestroyPromoSubmitter
+            />
+            <Form.Form
+                submitter={DestroyPromoSubmitter}
                 params={{ promoId: promo.id }}
                 title="Slett promo"
                 submitText="Slett promo"

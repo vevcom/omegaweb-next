@@ -1,13 +1,11 @@
 'use client'
-import {
-    AddRoomMembersField,
-    AddRoomMembersSubSubmitter,
-    RemoveRoomMembersField,
-    RemoveRoomMembersSubSubmitter,
-} from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { ChatSpaceSubmitters } from './SpaceSubSubmitters'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
+import type { Rule } from '@/services/serviceContract'
 
-type PropTypes = {
+type PropTypes<EntryRule extends Rule, ImplementationParams> = {
+    submitters: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>>,
     spaceId: number,
     room: ChatSpaceRoomOverview,
     spaceMembers: ChatSpaceMemberOverview[],
@@ -15,7 +13,12 @@ type PropTypes = {
 
 const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
-export default function PrivateRoomMembers({ spaceId, room, spaceMembers }: PropTypes) {
+export default function PrivateRoomMembers<EntryRule extends Rule, ImplementationParams>({
+    submitters,
+    spaceId,
+    room,
+    spaceMembers,
+}: PropTypes<EntryRule, ImplementationParams>) {
     const ofRoom = { spaceId, roomId: room.id }
     const spaceMembersNotPicked = spaceMembers.filter(
         spaceMember => !room.pickedMembers.some(pickedMember => pickedMember.id === spaceMember.id)
@@ -32,20 +35,20 @@ export default function PrivateRoomMembers({ spaceId, room, spaceMembers }: Prop
             {room.pickedMembers.map(pickedMember => (
                 <div key={pickedMember.id} className="flex flex-row items-center gap-4">
                     <span className="grow truncate">{nameOf(pickedMember)}</span>
-                    <RemoveRoomMembersSubSubmitter
+                    <Form.Form
+                        submitter={Form.under(submitters, 'removeRoomMembers')}
                         params={ofRoom}
                         defaultValues={{ userIds: [pickedMember.id] }}
                         className="w-auto!"
                         submitText="Fjern"
                         submitColor="error"
                         refreshOnSuccess
-                    >
-                        <RemoveRoomMembersField kind="hidden" name="userIds" label="Medlem" />
-                    </RemoveRoomMembersSubSubmitter>
+                    />
                 </div>
             ))}
             {spaceMembersNotPicked.length > 0 && (
-                <AddRoomMembersSubSubmitter
+                <Form.Form
+                    submitter={Form.under(submitters, 'addRoomMembers')}
                     // What is picked is taken from the first of those not picked, which change once one is added.
                     key={spaceMembersNotPicked.length}
                     params={ofRoom}
@@ -54,17 +57,13 @@ export default function PrivateRoomMembers({ spaceId, room, spaceMembers }: Prop
                     submitText="Legg til"
                     submitColor="neutral"
                     refreshOnSuccess
-                >
-                    <AddRoomMembersField
-                        kind="oneUser"
-                        name="userIds"
-                        label="Medlem av chatområdet"
-                        options={spaceMembersNotPicked.map(spaceMember => ({
+                    props={{
+                        options: spaceMembersNotPicked.map(spaceMember => ({
                             value: spaceMember.id,
                             label: nameOf(spaceMember),
-                        }))}
-                    />
-                </AddRoomMembersSubSubmitter>
+                        })),
+                    }}
+                />
             )}
         </div>
     )

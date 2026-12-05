@@ -1,6 +1,7 @@
 'use client'
-import { CreateMailingListUserRelationField, CreateMailingListUserRelationSubmitter } from './mailRelationSubmitters'
+import { CreateMailingListUserRelationOfUserSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
+import { Form } from '@/components/Form/Declared/Form'
 import type { MailFlowObject } from '@/services/mail/types'
 import type { MailingList } from '@/prisma-generated-pn-types'
 
@@ -22,20 +23,14 @@ export default function EditUser({
     const availableLists = mailingLists.filter(list => !directListIds.has(list.id))
 
     return <>
-        {availableLists.length > 0 && <CreateMailingListUserRelationSubmitter
+        {availableLists.length > 0 && <Form.Form
+            submitter={CreateMailingListUserRelationOfUserSubmitter}
             authorizerData={{ listVisibility: ownersNotKnownHere, userId: focusedUser.id }}
             defaultValues={{ userId: focusedUser.id }}
             title="Sett på e-postliste"
             submitText="Legg til"
             refreshOnSuccess
-        >
-            <CreateMailingListUserRelationField kind="hidden" name="userId" label="Bruker" />
-            <CreateMailingListUserRelationField
-                kind="select"
-                name="mailingListId"
-                label="E-postliste"
-                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
-            />
-        </CreateMailingListUserRelationSubmitter>}
+            props={{ options: availableLists.map(list => ({ value: list.id, label: list.name })) }}
+        />}
     </>
 }

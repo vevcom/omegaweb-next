@@ -7,7 +7,7 @@ import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
 import { productImageSubmitter } from '@/app/(omegaweb)/shop/products/productImageSubmitter'
 import { Form } from '@/components/Form/Declared/Form'
-import { UpdateShopProductAllowed } from '@/app/(omegaweb)/shop/shopSubmitters'
+import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -71,7 +71,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
             <div className="flex flex-1 flex-col gap-1 p-4">
                 <div className="flex items-start justify-between gap-2">
                     <h3 className="m-0 text-m font-bold leading-tight wrap-anywhere">{product.name}</h3>
-                    <UpdateShopProductAllowed authorizerData={{ visibility: shop.visibility }}>
+                    <Form.Allowed submitter={UpdateShopProductSubmitter} authorizerData={{ visibility: shop.visibility }}>
                         <PopUp
                             popUpKey={`editProductForShop-${product.id}`}
                             showButtonContent={<FontAwesomeIcon icon={faPencil} />}
@@ -88,7 +88,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                                 closePopUpOnSuccess={`editProductForShop-${product.id}`}
                             />
                         </PopUp>
-                    </UpdateShopProductAllowed>
+                    </Form.Allowed>
                 </div>
                 {product.description && (
                     <p className="m-0 text-s text-base-content/80 line-clamp-2">{product.description}</p>

@@ -1,4 +1,5 @@
 import { CreateOmegaOrderSubmitter } from './omegaOrderSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     allRequirementsFulfilled: boolean
@@ -6,7 +7,8 @@ type PropTypes = {
 
 export default function CreateOrder({ allRequirementsFulfilled }: PropTypes) {
     return (
-        <CreateOmegaOrderSubmitter
+        <Form.Form
+            submitter={CreateOmegaOrderSubmitter}
             refreshOnSuccess
             submitText="Inkrementer Omega"
             submitColor={allRequirementsFulfilled ? 'primary' : 'error'}

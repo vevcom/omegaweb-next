@@ -1,8 +1,9 @@
 import ChatSpacePeople from './ChatSpacePeople'
-import { CommitteeSpaceAdmin } from './committeeSpaceAdmin'
+import { CommitteeSpaceAdmin, committeeSpaceAdminSubmitters } from './committeeSpaceAdmin'
 import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
+import { Form } from '@/components/Form/Declared/Form'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -22,7 +23,8 @@ const { page, generateMetadata } = serverPage({
                         {committee.name} har ikke noe chatområde. Et chatområde er komiteens egne rom på chatten, der
                         de aktive medlemmene er med av seg selv.
                     </p>
-                    <CreateCommitteeChatSpaceSubmitter
+                    <Form.Form
+                        submitter={CreateCommitteeChatSpaceSubmitter}
                         params={{ groupId: committee.groupId }}
                         authorizerData={{ groupId: committee.groupId, pensioned: committee.group.pensioned }}
                         submitText="Opprett chatområde"
@@ -34,6 +36,18 @@ const { page, generateMetadata } = serverPage({
 
         const { space, rooms, members, people } = chatSpace
         const { groupId } = committee
+        const submitters = Form.boundSubmitters(committeeSpaceAdminSubmitters, {
+            implementationParams: { groupId },
+            authorizerData: {
+                addMembers: { groupId },
+                removeMembers: { groupId },
+                createRoom: { groupId },
+                updateRoom: { groupId },
+                destroyRoom: { groupId },
+                addRoomMembers: { groupId },
+                removeRoomMembers: { groupId },
+            },
+        })
 
         return (
             <div className="flex flex-col gap-8">
@@ -48,14 +62,21 @@ const { page, generateMetadata } = serverPage({
                     </p>
                 </header>
                 <CommitteeSpaceAdmin
+                    submitters={submitters}
                     space={space}
                     rooms={rooms}
                     members={members}
                     implementationParams={{ groupId }}
                     authorizerData={{ groupId }}
-                    membersSection={<ChatSpacePeople spaceId={space.id} groupId={groupId} people={people} />}
+                    membersSection={<ChatSpacePeople
+                        submitters={submitters}
+                        spaceId={space.id}
+                        groupId={groupId}
+                        people={people}
+                    />}
                 />
-                <DestroyCommitteeChatSpaceSubmitter
+                <Form.Form
+                    submitter={DestroyCommitteeChatSpaceSubmitter}
                     params={{ spaceId: space.id }}
                     implementationParams={{ groupId }}
                     authorizerData={{ groupId }}

@@ -1,11 +1,9 @@
 'use client'
 import {
     DestroyCompanyUserSubmitter,
-    UpdateCompanyUserField,
-    UpdateCompanyUserRoleField,
     UpdateCompanyUserRoleSubmitter,
     UpdateCompanyUserSubmitter,
-} from '@/app/(careers)/career/companies/[nameAndId]/users/companyUserSubmitters'
+} from '@/app/(careers)/career/companies/[nameAndId]/users/CompanyUserSubmitters'
 import Form from '@/components/Form/Form'
 import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import TextInput from '@/components/UI/TextInput'
@@ -42,17 +40,15 @@ export default function CompanyUserSettings({ companyUser, allowed, usersHref, v
 
     return (
         <>
-            <UpdateCompanyUserSubmitter
+            <DeclaredForm.Form
+                submitter={UpdateCompanyUserSubmitter}
                 params={{ id: companyUser.id }}
                 authorizerData={ownership}
                 defaultValues={{ firstname: companyUser.firstname, lastname: companyUser.lastname }}
                 title="Navn"
                 refreshOnSuccess
                 submitText="Lagre"
-            >
-                <UpdateCompanyUserField kind="string" name="firstname" label="Fornavn" />
-                <UpdateCompanyUserField kind="string" name="lastname" label="Etternavn" />
-            </UpdateCompanyUserSubmitter>
+            />
             {allowed.sendPasswordLink.authorized && companyUser.active && (
                 <Form
                     title="Innlogging"
@@ -84,24 +80,17 @@ export default function CompanyUserSettings({ companyUser, allowed, usersHref, v
                     {emailFeedback && <p>{emailFeedback}</p>}
                 </Form>
             )}
-            <UpdateCompanyUserRoleSubmitter
+            <DeclaredForm.Form
+                submitter={UpdateCompanyUserRoleSubmitter}
                 params={{ id: companyUser.id }}
                 authorizerData={ownership}
                 defaultValues={{ admin: companyUser.admin, active: companyUser.active }}
                 title="Rolle"
                 refreshOnSuccess
                 submitText="Lagre rolle"
-            >
-                <UpdateCompanyUserRoleField kind="boolean" name="admin" label="Administrator for bedriften" />
-                <UpdateCompanyUserRoleField kind="boolean" name="active" label="Aktiv" />
-                <DeclaredForm.Text>
-                    <p>
-                        En administrator registrerer og endrer bedriftens brukere. En deaktivert bruker kan ikke
-                        logge inn.
-                    </p>
-                </DeclaredForm.Text>
-            </UpdateCompanyUserRoleSubmitter>
-            <DestroyCompanyUserSubmitter
+            />
+            <DeclaredForm.Form
+                submitter={DestroyCompanyUserSubmitter}
                 params={{ id: companyUser.id }}
                 authorizerData={ownership}
                 navigateWith={usersHref}
