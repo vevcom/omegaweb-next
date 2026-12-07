@@ -1,7 +1,7 @@
 import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
-import { teamParagraphSubmitter } from './teamParagraphSubmitter'
+import { teamParagraphClientCapability } from './teamParagraphClientCapability'
 import TeamPerson from './TeamPerson'
 import {
     badgeClassName,
@@ -13,8 +13,8 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { careersFrontpageImageSubmitter } from '@/app/(careers)/_components/careersFrontpageCmsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { careersFrontpageImageClientCapability } from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
@@ -43,7 +43,7 @@ const { page, generateMetadata } = serverPage({
                         width={1600}
                         hideCredit
                         readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                        submitter={Form.boundSubmitters(careersFrontpageImageSubmitter, {
+                        capability={Form.bind(careersFrontpageImageClientCapability, {
                             authorizerData: { linkedImageCollection: null },
                         })}
                     />
@@ -113,7 +113,7 @@ const { page, generateMetadata } = serverPage({
                             </div>
                             <CmsParagraph
                                 cmsParagraph={department.paragraph}
-                                submitter={Form.boundSubmitters(teamParagraphSubmitter, {})}
+                                capability={teamParagraphClientCapability}
                                 className="
                                     mb-0!
                                     [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]

@@ -1,8 +1,9 @@
-import { bioParagraphSubmitter } from './bioParagraphSubmitter'
+import { bioParagraphClientCapability } from './bioParagraphClientCapability'
+import { UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
@@ -55,14 +56,14 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
         return 'Kunne ikke finne tittel'
     }
 
-    const bioSubmitter = Form.boundSubmitters(bioParagraphSubmitter, {
+    const bioParagraph = Form.bind(bioParagraphClientCapability, {
         implementationParams: { userId: profile.user.id },
         authorizerData: { userId: profile.user.id },
     })
     const bio = (
         <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
             <h2>Bio:</h2>
-            <CmsParagraph cmsParagraph={profile.user.bioParagraph} submitter={bioSubmitter} />
+            <CmsParagraph cmsParagraph={profile.user.bioParagraph} capability={bioParagraph} />
         </div>
     )
 
@@ -132,7 +133,9 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
                 {/* An empty bio is only worth showing to someone who can write it. */}
                 {profile.user.bioParagraph.contentHtml !== ''
                     ? bio
-                    : <Form.Allowed submitter={bioSubmitter}>{bio}</Form.Allowed>}
+                    : <Form.Allowed submitter={Form.implement(UpdateParagraphSubSubmitter, bioParagraph)}>
+                        {bio}
+                    </Form.Allowed>}
 
                 {details}
 

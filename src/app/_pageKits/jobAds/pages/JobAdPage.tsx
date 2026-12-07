@@ -1,7 +1,7 @@
 import EditJobAd from '@/components/JobAds/EditJobAd'
-import { jobAdArticleSubmitters } from '@/components/JobAds/jobAdArticleSubmitters'
+import { jobAdArticleClientCapabilities } from '@/components/JobAds/jobAdArticleClientCapabilities'
 import Article from '@/components/Cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
 import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
 import Company from '@/components/Company/Company'
@@ -32,7 +32,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
             <main className="flex-[1_0_auto]">
                 <Article
                     article={jobAd.article}
-                    submitters={Form.boundSubmitters(jobAdArticleSubmitters, {
+                    capabilities={Form.bind(jobAdArticleClientCapabilities, {
                         implementationParams: { jobAdId: jobAd.id },
                         authorizerData: {
                             coverImage: { linkedImageCollection: null },

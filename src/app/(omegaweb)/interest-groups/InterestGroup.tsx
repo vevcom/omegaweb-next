@@ -1,7 +1,7 @@
 import InterestGroupSettings from './InterestGroupSettings'
-import { interestGroupSectionSubmitters } from './interestGroupSectionSubmitters'
+import { interestGroupSectionClientCapabilities } from './interestGroupSectionClientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -69,7 +69,7 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                 key={interestGroup.id}
                 articleSection={interestGroup.articleSection}
                 imageFit="contain"
-                submitters={Form.boundSubmitters(interestGroupSectionSubmitters, {
+                capabilities={Form.bind(interestGroupSectionClientCapabilities, {
                     implementationParams: { interestGroupId: interestGroup.id },
                     authorizerData: {
                         update: entry,

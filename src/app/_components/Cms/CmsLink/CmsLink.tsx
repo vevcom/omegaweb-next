@@ -2,15 +2,14 @@ import CmsLinkEditor from './CmsLinkEditor'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
-import type { CmsLinkSubmitter } from './CmsLinkSubmitter'
+import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
-import type { Form } from '@/components/Form/Declared/Form'
-import type { Rule } from '@/services/serviceContract'
+import type { Form } from '@/components/Form/Declared/BoundForm'
 
-export type PropTypes<EntryRule extends Rule, ImplementationParams> = {
+export type PropTypes = {
     cmsLink: CmsLinkT
-    /** The owner's submitter of the link, which saves it and decides who may. */
-    submitter: Form.BoundSubmitters<CmsLinkSubmitter<EntryRule, ImplementationParams>>
+    /** The owner's capability of the link, which saves it and decides who may. */
+    capability: Form.BoundCapability<typeof cmsLinkContract.update>
     className?: string
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
@@ -28,13 +27,13 @@ const colorClassNames = {
     neutral: secondaryClassName,
 } as const
 
-export default function CmsLink<EntryRule extends Rule, ImplementationParams>({
+export default function CmsLink({
     cmsLink,
-    submitter,
+    capability,
     className,
     color = 'secondary',
     disabled = false,
-}: PropTypes<EntryRule, ImplementationParams>) {
+}: PropTypes) {
     const buttonClass = `
         flex justify-center items-center
         ${colorClassNames[color]}
@@ -59,7 +58,7 @@ export default function CmsLink<EntryRule extends Rule, ImplementationParams>({
                     </span>
                     : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
             }
-            <CmsLinkEditor cmsLink={cmsLink} submitter={submitter} />
+            <CmsLinkEditor cmsLink={cmsLink} capability={capability} />
         </div>
     )
 }

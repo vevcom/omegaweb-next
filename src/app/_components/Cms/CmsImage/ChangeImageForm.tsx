@@ -1,27 +1,25 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import type { CmsImageSubmitter } from './CmsImageSubmitter'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { UpdateImageSubSubmitter } from './CmsImageSubmitter'
 import type { ExpandedImage } from '@/services/images/subservice/types'
-import type { Rule } from '@/services/serviceContract'
 
-type PropTypes<EntryRule extends Rule, ImplementationParams> = {
-    submitter: Form.BoundSubmitters<CmsImageSubmitter<EntryRule, ImplementationParams>>
+type PropTypes = {
+    submitter: Form.Implemented<typeof UpdateImageSubSubmitter>
     cmsImageId: number
     selectedImage: ExpandedImage
     className?: string
 }
 
-export default function ChangeImageForm<EntryRule extends Rule, ImplementationParams>({
+export default function ChangeImageForm({
     submitter,
     cmsImageId,
     selectedImage,
     className,
-}: PropTypes<EntryRule, ImplementationParams>) {
+}: PropTypes) {
     return (
         <Form.Form
-            submitter={submitter}
+            submitter={Form.bind(submitter, { params: { cmsImageId } })}
             className={className}
-            params={{ cmsImageId }}
             defaultValues={{ imageId: selectedImage.id }}
             submitText="Endre"
             refreshOnSuccess

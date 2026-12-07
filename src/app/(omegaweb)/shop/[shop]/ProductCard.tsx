@@ -5,8 +5,8 @@ import Button from '@/components/UI/Button'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
-import { productImageSubmitter } from '@/app/(omegaweb)/shop/products/productImageSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { productCapabilities } from '@/capabilities/shop/product/capabilities'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -42,7 +42,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                     cmsImage={product.image}
                     width={400}
                     alt={product.name}
-                    submitter={Form.boundSubmitters(productImageSubmitter, {
+                    capability={Form.bind(productCapabilities.updateCmsImage, {
                         implementationParams: { productId: product.id },
                         authorizerData: imageRuleData,
                     })}
@@ -71,7 +71,11 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
             <div className="flex flex-1 flex-col gap-1 p-4">
                 <div className="flex items-start justify-between gap-2">
                     <h3 className="m-0 text-m font-bold leading-tight wrap-anywhere">{product.name}</h3>
-                    <Form.Allowed submitter={UpdateShopProductSubmitter} authorizerData={{ visibility: shop.visibility }}>
+                    <Form.Allowed
+                        submitter={Form.bind(UpdateShopProductSubmitter, {
+                            authorizerData: { visibility: shop.visibility },
+                        })}
+                    >
                         <PopUp
                             popUpKey={`editProductForShop-${product.id}`}
                             showButtonContent={<FontAwesomeIcon icon={faPencil} />}

@@ -1,6 +1,6 @@
 'use client'
 import { CreateShopSubmitter } from './ShopSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { appHref } from '@/lib/sites/href'
 
 export default function CreateShopForm() {

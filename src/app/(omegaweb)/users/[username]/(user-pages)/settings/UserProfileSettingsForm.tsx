@@ -1,5 +1,5 @@
 import { UpdateUserProfileSubmitter } from './UserSettingsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { Sex } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
 
@@ -11,9 +11,10 @@ type PropTypes = {
 export default function UserProfileSettingsForm({ user, emailDomain } : PropTypes) {
     return (
         <Form.Form
-            submitter={UpdateUserProfileSubmitter}
-            params={{ username: user.username }}
-            authorizerData={{ userField: { username: user.username } }}
+            submitter={Form.bind(UpdateUserProfileSubmitter, {
+                params: { username: user.username },
+                authorizerData: { userField: { username: user.username } },
+            })}
             props={{ emailDomain }}
             title="Profilinnstillinger"
             submitText="Lagre"

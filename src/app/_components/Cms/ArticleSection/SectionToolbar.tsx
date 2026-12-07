@@ -1,7 +1,8 @@
 'use client'
 import { sectionBackgrounds } from './sectionBackgrounds'
 import { SectionHandleContext } from './sectionHandleContext'
-import { Form } from '@/components/Form/Declared/Form'
+import { AddPartSubSubmitter, UpdateSectionSubSubmitter } from './ArticleSectionSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { imageSizeIncrement, maxImageSize, minImageSize } from '@/cms/articleSections/constants'
 import { SectionBackground } from '@/prisma-generated-pn-types'
@@ -16,11 +17,11 @@ import {
     faPlus,
 } from '@fortawesome/free-solid-svg-icons'
 import { useContext } from 'react'
-import type { ArticleSectionSubmitters, SectionLook, ToolbarButtonLooks } from './ArticleSectionSubmitters'
+import type { SectionLook, ToolbarButtonLooks } from './ArticleSectionSubmitters'
+import type { articleSectionContract } from '@/cms/articleSections/contract'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ArticleSection } from '@/prisma-generated-pn-types'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
-import type { Rule } from '@/services/serviceContract'
 
 const swatchClassNames: Record<SectionBackground, string> = {
     NONE: 'bg-transparent border-dashed',
@@ -37,8 +38,8 @@ const parts: { part: ArticleSectionPart, label: string, icon: IconDefinition }[]
 
 const dividerClassName = 'w-px self-stretch bg-base-content/20'
 
-type PropTypes<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> = {
-    submitters: Form.BoundSubmitters<ArticleSectionSubmitters<EntryRule, ImageRule, ImplementationParams>>
+type PropTypes = {
+    capabilities: Form.BoundCapabilities<typeof articleSectionContract, 'update' | 'addPart'>
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
@@ -56,13 +57,11 @@ const iconClassName = buttonClassName({ variant: 'icon', color: 'neutral' })
  * section is pointed at or worked in: its place among the sections, its background, its image's
  * side and size, and the parts it can still be given.
  */
-export default function SectionToolbar<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams>({
-    submitters,
-    articleSection,
-    has,
-}: PropTypes<EntryRule, ImageRule, ImplementationParams>) {
+export default function SectionToolbar({ capabilities, articleSection, has }: PropTypes) {
     const handle = useContext(SectionHandleContext)
 
+    const update = Form.implement(UpdateSectionSubSubmitter, Form.under(capabilities, 'update'))
+    const addPart = Form.implement(AddPartSubSubmitter, Form.under(capabilities, 'addPart'))
     const params = { articleSectionName: articleSection.name }
     /**
      * A button of the toolbar that sets one thing of how the section is shown. It is a form of its
@@ -72,8 +71,7 @@ export default function SectionToolbar<EntryRule extends Rule, ImageRule extends
         const { disabled, ...button } = looks
         return <Form.Form
             key={JSON.stringify(look)}
-            submitter={Form.under(submitters, 'update')}
-            params={params}
+            submitter={Form.bind(update, { params })}
             props={{ look, button }}
             defaultValues={look}
             disabled={disabled}
@@ -85,8 +83,7 @@ export default function SectionToolbar<EntryRule extends Rule, ImageRule extends
     const addPartButton = (part: ArticleSectionPart, button: Omit<ToolbarButtonLooks, 'disabled'>) => (
         <Form.Form
             key={part}
-            submitter={Form.under(submitters, 'addPart')}
-            params={params}
+            submitter={Form.bind(addPart, { params })}
             props={{ button }}
             defaultValues={{ part }}
             submitButton={false}
@@ -97,7 +94,7 @@ export default function SectionToolbar<EntryRule extends Rule, ImageRule extends
     const missingParts = parts.filter(({ part }) => !has[part])
 
     return (
-        <Form.Editable submitter={Form.under(submitters, 'update')}>
+        <Form.Editable submitter={update}>
             <div
                 role="toolbar"
                 aria-label="Seksjon"

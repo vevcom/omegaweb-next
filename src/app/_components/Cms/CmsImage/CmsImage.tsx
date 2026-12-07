@@ -1,19 +1,18 @@
 import CmsImageEditor from './CmsImageEditor'
 import Image from '@/components/Image/Image'
 import StandardImageClient from '@/components/Image/StandardImageClient'
-import type { CmsImageSubmitter } from './CmsImageSubmitter'
+import type { cmsImageContract } from '@/cms/images/contract'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
-import type { Form } from '@/components/Form/Declared/Form'
-import type { Rule } from '@/services/serviceContract'
+import type { Form } from '@/components/Form/Declared/BoundForm'
 import type React from 'react'
 
-export type PropTypes<EntryRule extends Rule, ImplementationParams> =
+export type PropTypes =
     & Omit<ImagePropTypes, 'className' | 'image' | 'children'>
     & {
         cmsImage: ExpandedCmsImage,
-        /** The owner's submitter of the image, which saves it and decides who may. */
-        submitter: Form.BoundSubmitters<CmsImageSubmitter<EntryRule, ImplementationParams>>,
+        /** The owner's capability of the image, which saves it and decides who may. */
+        capability: Form.BoundCapability<typeof cmsImageContract.update>,
         children?: React.ReactNode
         className?: string
         classNameImage?: string
@@ -29,21 +28,21 @@ export type PropTypes<EntryRule extends Rule, ImplementationParams> =
  * @param children - the children to display besides image
  * @returns
  */
-export default function CmsImage<EntryRule extends Rule, ImplementationParams>({
+export default function CmsImage({
     cmsImage,
-    submitter,
+    capability,
     children,
     className = '',
     classNameImage,
     disableEditor = false,
     ...props
-}: PropTypes<EntryRule, ImplementationParams>) {
+}: PropTypes) {
     return (
         <div className={`
             relative isolate table
             ${className}
         `}>
-            {!disableEditor && <CmsImageEditor cmsImage={cmsImage} submitter={submitter} />}
+            {!disableEditor && <CmsImageEditor cmsImage={cmsImage} capability={capability} />}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
             {cmsImage.image ? (
                 <Image className={classNameImage} image={cmsImage.image} {...props}/>

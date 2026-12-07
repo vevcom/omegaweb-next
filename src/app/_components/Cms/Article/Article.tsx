@@ -4,16 +4,15 @@ import ArticleName from './ArticleName'
 import EmptyArticle from './EmptyArticle'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import ArticleSection from '@/cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/Form'
-import type { ArticleSubmitters } from './ArticleSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { ReactNode } from 'react'
+import type { articleContract } from '@/cms/articles/contract'
 import type { ExpandedArticle } from '@/cms/articles/types'
-import type { Rule } from '@/services/serviceContract'
 
-export type PropTypes<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> = {
+export type PropTypes = {
     article: ExpandedArticle,
-    /** The owner's submitters of its article, which save its forms and decide who may. */
-    submitters: Form.BoundSubmitters<ArticleSubmitters<EntryRule, ImageRule, ImplementationParams>>,
+    /** The owner's capabilities of its article, which save its forms and decide who may. */
+    capabilities: Form.BoundCapabilities<typeof articleContract>,
     coverImageClass?: string,
     hideCoverImage?: boolean
     noMargin?: boolean
@@ -26,9 +25,9 @@ export type PropTypes<EntryRule extends Rule, ImageRule extends Rule, Implementa
     emptyTextOnlyInEditMode?: boolean
 }
 
-export default function Article<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams>({
+export default function Article({
     article,
-    submitters,
+    capabilities,
     coverImageClass,
     hideCoverImage = false,
     noMargin = false,
@@ -37,7 +36,7 @@ export default function Article<EntryRule extends Rule, ImageRule extends Rule, 
     sideBarClassName,
     articleClassName,
     emptyTextOnlyInEditMode = false,
-}: PropTypes<EntryRule, ImageRule, ImplementationParams>) {
+}: PropTypes) {
     return (
         <span className="
             h-full grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_1fr]
@@ -64,10 +63,10 @@ export default function Article<EntryRule extends Rule, ImageRule extends Rule, 
                         width={500}
                         sizes="100vw"
                         cmsImage={article.coverImage}
-                        submitter={Form.under(submitters, 'coverImage')}
+                        capability={Form.under(capabilities, 'coverImage')}
                     />
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
-                    <ArticleName article={article} submitter={Form.under(submitters, 'update')} />
+                    <ArticleName article={article} capability={Form.under(capabilities, 'update')} />
                 </span>
             )}
             <article
@@ -89,17 +88,17 @@ export default function Article<EntryRule extends Rule, ImageRule extends Rule, 
                     article.articleSections.length === 0 &&
                         <EmptyArticle
                             onlyInEditMode={emptyTextOnlyInEditMode}
-                            submitter={Form.under(submitters, 'update')}
+                            capability={Form.under(capabilities, 'update')}
                         />
                 }
                 <ReorderableSections
-                    submitters={submitters}
+                    capabilities={capabilities}
                     articleId={article.id}
                     sections={article.articleSections.toSorted((a, b) => a.order - b.order).map(section => ({
                         id: section.id,
                         node: <ArticleSection
                             articleSection={section}
-                            submitters={Form.under(submitters, 'sections')}
+                            capabilities={Form.under(capabilities, 'sections')}
                         />,
                     }))}
                 />

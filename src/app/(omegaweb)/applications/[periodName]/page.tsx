@@ -1,8 +1,8 @@
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
 import {
-    committeeParticipationParagraphSubmitter,
-    committeeParticipationVideoLinkSubmitter,
-} from './committeeParticipationCmsSubmitters'
+    committeeParticipationParagraphClientCapability,
+    committeeParticipationVideoLinkClientCapability,
+} from './committeeParticipationCmsClientCapabilities'
 import PrioritizedCommittees from './PrioritizedCommittees'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
@@ -12,7 +12,7 @@ import CountDown from '@/components/CountDown/CountDown'
 import BackdropImage from '@/components/BackdropImage/BackdropImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PopUp from '@/components/PopUp/PopUp'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import CreateUpdateApplicationPeriodForm from '@/app/(omegaweb)/applications/CreateUpdateApplicationPeriodForm'
@@ -106,7 +106,7 @@ const { page, generateMetadata } = serverPage({
                         [mask-image:linear-gradient(to_bottom,black_calc(100%-2*var(--gap)),transparent)]
                     "
                     cmsParagraph={part.paragraph}
-                    submitter={Form.boundSubmitters(committeeParticipationParagraphSubmitter, {
+                    capability={Form.bind(committeeParticipationParagraphClientCapability, {
                         implementationParams: { participationId: part.id },
                         authorizerData: { groupId: part.committee.groupId },
                     })}
@@ -127,17 +127,19 @@ const { page, generateMetadata } = serverPage({
                                 {
                                     part.priority === null
                                         ? <Form.Form
-                                            submitter={CreateApplicationSubmitter}
-                                            params={{ userId, committeeParticipationId: part.id }}
-                                            authorizerData={{ userId }}
+                                            submitter={Form.bind(CreateApplicationSubmitter, {
+                                                params: { userId, committeeParticipationId: part.id },
+                                                authorizerData: { userId },
+                                            })}
                                             closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
                                             refreshOnSuccess
                                             submitText="Send søknad"
                                         />
                                         : <Form.Form
-                                            submitter={UpdateApplicationSubmitter}
-                                            params={{ userId, committeeParticipationId: part.id }}
-                                            authorizerData={{ userId }}
+                                            submitter={Form.bind(UpdateApplicationSubmitter, {
+                                                params: { userId, committeeParticipationId: part.id },
+                                                authorizerData: { userId },
+                                            })}
                                             defaultValues={{ text: part.text }}
                                             closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
                                             refreshOnSuccess
@@ -147,13 +149,14 @@ const { page, generateMetadata } = serverPage({
                                 {
                                     part.priority !== null && (
                                         <Form.Form
-                                            submitter={DestroyApplicationSubmitter}
+                                            submitter={Form.bind(DestroyApplicationSubmitter, {
+                                                params: { userId, committeeParticipationId: part.id },
+                                                authorizerData: { userId },
+                                            })}
                                             refreshOnSuccess
                                             closePopUpOnSuccess={
                                                 `committee-${part.committee.shortName}-apply`
                                             }
-                                            params={{ userId, committeeParticipationId: part.id }}
-                                            authorizerData={{ userId }}
                                             confirmation={{
                                                 confirm: true,
                                                 text: 'Er du sikker på at du vil slette søknaden?',
@@ -181,7 +184,7 @@ const { page, generateMetadata } = serverPage({
                         "
                         cmsLink={part.videoLink}
                         disabled={!videoLinkIsSet(part.videoLink)}
-                        submitter={Form.boundSubmitters(committeeParticipationVideoLinkSubmitter, {
+                        capability={Form.bind(committeeParticipationVideoLinkClientCapability, {
                             implementationParams: { participationId: part.id },
                             authorizerData: { groupId: part.committee.groupId },
                         })}
@@ -208,8 +211,9 @@ const { page, generateMetadata } = serverPage({
                                 byttes ut med teksten «SLETTET TEKST».
                             </p>
                             <Form.Form
-                                submitter={RemoveAllApplicationTextsSubmitter}
-                                params={{ name: period.name }}
+                                submitter={Form.bind(RemoveAllApplicationTextsSubmitter, {
+                                    params: { name: period.name },
+                                })}
                                 confirmation={{
                                     confirm: true,
                                     text: `
@@ -230,8 +234,9 @@ const { page, generateMetadata } = serverPage({
                                 søknadsperioden.
                             </p>
                             <Form.Form
-                                submitter={DestroyApplicationPeriodSubmitter}
-                                params={{ name: period.name }}
+                                submitter={Form.bind(DestroyApplicationPeriodSubmitter, {
+                                    params: { name: period.name },
+                                })}
                                 confirmation={{
                                     confirm: true,
                                     text: `

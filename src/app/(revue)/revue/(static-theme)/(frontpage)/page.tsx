@@ -1,12 +1,12 @@
 import CreateRevue from './CreateRevue'
-import { mainRevueInfoArticleSubmitters } from './mainRevueInfoArticleSubmitters'
+import { mainRevueInfoArticleClientCapabilities } from './mainRevueInfoArticleClientCapabilities'
 import { revueLinks } from '@/app/(revue)/links'
 import { revueFrontpageOperations } from '@/services/revue/frontpage/operations'
 import { revueOperations } from '@/services/revue/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -69,7 +69,7 @@ const { page, generateMetadata } = serverPage({
             <Article
                 article={article}
                 coverImageClass="[&_h1]:normal-case"
-                submitters={Form.boundSubmitters(mainRevueInfoArticleSubmitters, {
+                capabilities={Form.bind(mainRevueInfoArticleClientCapabilities, {
                     authorizerData: {
                         coverImage: { linkedImageCollection: null },
                         sections: { cmsImage: { linkedImageCollection: null } },

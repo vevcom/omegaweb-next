@@ -1,5 +1,5 @@
 import { CreateApplicationPeriodSubmitter, UpdateApplicationPeriodSubmitter } from './ApplicationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
@@ -31,8 +31,7 @@ export default function CreateUpdateApplicationPeriodForm({ committees, period, 
     }
     return (
         <Form.Form
-            submitter={UpdateApplicationPeriodSubmitter}
-            params={{ name: period.name }}
+            submitter={Form.bind(UpdateApplicationPeriodSubmitter, { params: { name: period.name } })}
             defaultValues={{
                 name: period.name,
                 startDate: period.startDate,

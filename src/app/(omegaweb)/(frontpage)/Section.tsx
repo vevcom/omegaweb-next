@@ -1,8 +1,12 @@
-import { frontpageImageSubmitter, frontpageLinkSubmitter, frontpageParagraphSubmitter } from './frontpageCmsSubmitters'
+import {
+    frontpageImageClientCapability,
+    frontpageLinkClientCapability,
+    frontpageParagraphClientCapability,
+} from './frontpageCmsClientCapabilities'
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import type {
@@ -53,7 +57,7 @@ async function Section({
                 special={specialCmsImage}
                 width={imgWidth}
                 readSpecialCmsImage={frontpageOperations.cmsImages.read}
-                submitter={Form.boundSubmitters(frontpageImageSubmitter, {
+                capability={Form.bind(frontpageImageClientCapability, {
                     authorizerData: { linkedImageCollection: null },
                 })}
             />
@@ -79,13 +83,13 @@ async function Section({
                     className={position === 'right' ? '[&_:is(h1,h2,h3,h4,h5,h6,p,i)]:text-base-content' : ''}
                     special={specialCmsParagraph}
                     readSpecialCmsParagraph={frontpageOperations.cmsParagraphs.read}
-                    submitter={Form.boundSubmitters(frontpageParagraphSubmitter, {})}
+                    capability={frontpageParagraphClientCapability}
                 />
                 {cmsLink && (
                     <CmsLink
                         className="w-30 h-14!"
                         cmsLink={cmsLink}
-                        submitter={Form.boundSubmitters(frontpageLinkSubmitter, {})}
+                        capability={frontpageLinkClientCapability}
                     />
                 )}
                 {children}

@@ -1,26 +1,23 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import type { ArticleSectionSubmitters } from './ArticleSectionSubmitters'
+import { RemovePartSubSubmitter } from './ArticleSectionSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { articleSectionContract } from '@/cms/articleSections/contract'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
-import type { Rule } from '@/services/serviceContract'
 
-type PropTypes<EntryRule extends Rule, ImplementationParams> = {
-    submitter: Form.BoundSubmitters<ArticleSectionSubmitters<EntryRule, Rule, ImplementationParams>['removePart']>,
+type PropTypes = {
+    capability: Form.BoundCapability<typeof articleSectionContract.removePart>,
     part: ArticleSectionPart,
     articleSectionName: string,
 }
 
 /** Removes a part of a section. The first click asks, on the button itself, and the second removes. */
-export default function RemovePart<EntryRule extends Rule, ImplementationParams>({
-    submitter,
-    part,
-    articleSectionName,
-}: PropTypes<EntryRule, ImplementationParams>) {
+export default function RemovePart({ capability, part, articleSectionName }: PropTypes) {
+    const submitter = Form.implement(RemovePartSubSubmitter, capability)
+
     return (
         <Form.Form
-            submitter={submitter}
+            submitter={Form.bind(submitter, { params: { articleSectionName } })}
             editMode
-            params={{ articleSectionName }}
             defaultValues={{ part }}
             submitButton={false}
             refreshOnSuccess

@@ -19,8 +19,11 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
-import { eventCoverImageSubmitter, eventParagraphSubmitter } from '@/components/Event/eventCmsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import {
+    eventCoverImageClientCapability,
+    eventParagraphClientCapability,
+} from '@/components/Event/eventCmsClientCapabilities'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -238,7 +241,7 @@ export function eventPage(config: EventPagesConfig) {
                             cmsImage={event.coverImage}
                             width={900}
                             sizes="100vw"
-                            submitter={Form.boundSubmitters(eventCoverImageSubmitter, {
+                            capability={Form.bind(eventCoverImageClientCapability, {
                                 implementationParams: { eventId: event.id },
                                 authorizerData: { ...access, linkedImageCollection: null },
                             })}
@@ -419,7 +422,7 @@ export function eventPage(config: EventPagesConfig) {
                         <main className="min-w-0 p-4 bg-base-100 rounded-round">
                             <CmsParagraph
                                 cmsParagraph={event.paragraph}
-                                submitter={Form.boundSubmitters(eventParagraphSubmitter, {
+                                capability={Form.bind(eventParagraphClientCapability, {
                                     implementationParams: { eventId: event.id },
                                     authorizerData: access,
                                 })}

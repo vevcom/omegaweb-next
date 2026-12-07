@@ -1,11 +1,10 @@
 import CareersWordmark from './CareersWordmark'
-import { careersFrontpageLinkSubmitter } from './careersFrontpageCmsSubmitters'
+import { careersFrontpageLinkClientCapability } from './careersFrontpageCmsClientCapabilities'
 import { careerLinks } from '@/app/(careers)/links'
 import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
-import { Form } from '@/components/Form/Declared/Form'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -64,7 +63,7 @@ export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropT
                             [&>a:hover]:text-white
                         `}
                         readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
-                        submitter={Form.boundSubmitters(careersFrontpageLinkSubmitter, {})}
+                        capability={careersFrontpageLinkClientCapability}
                     />
                 </div>
                 <div>

@@ -1,8 +1,7 @@
 import StateWrapper from './StateWrapper'
 import ConnectCabinToLedgerForm from './ConnectCabinToLedgerForm'
-import { cabinBookingParagraphSubmitter } from './cabinBookingParagraphSubmitter'
+import { cabinBookingParagraphClientCapability } from './cabinBookingParagraphClientCapability'
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { default as DateComponent } from '@/components/Date/Date'
@@ -138,7 +137,7 @@ const { page, generateMetadata } = serverPage({
             <SpecialCmsParagraph
                 special="CABIN_CONTRACT"
                 readSpecialCmsParagraph={cabinBookingOperations.contract.read}
-                submitter={Form.boundSubmitters(cabinBookingParagraphSubmitter, {})}
+                capability={cabinBookingParagraphClientCapability}
             />
         </PageWrapper>
     },

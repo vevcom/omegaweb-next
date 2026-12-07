@@ -1,7 +1,7 @@
 import CreateRevueGroup from './CreateRevueGroup'
 import RevueSettings from './RevueSettings'
 import { getRevue } from './getRevue'
-import { revueArticleSubmitters } from './revueArticleSubmitters'
+import { revueArticleClientCapabilities } from './revueArticleClientCapabilities'
 import { revueLinks } from '@/app/(revue)/links'
 import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
@@ -10,7 +10,7 @@ import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/components/Cms/Article/Article'
 import ArticleName from '@/components/Cms/Article/ArticleName'
 import CmsImageEditor from '@/components/Cms/CmsImage/CmsImageEditor'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -61,7 +61,7 @@ const { page, generateMetadata } = serverPage({
             </section>
         )
 
-        const articleSubmitters = Form.boundSubmitters(revueArticleSubmitters, {
+        const boundArticle = Form.bind(revueArticleClientCapabilities, {
             implementationParams: { revueId: revue.id },
             authorizerData: {
                 coverImage: { linkedImageCollection: null },
@@ -89,7 +89,7 @@ const { page, generateMetadata } = serverPage({
                     editor={
                         <CmsImageEditor
                             cmsImage={revue.article.coverImage}
-                            submitter={Form.under(articleSubmitters, 'coverImage')}
+                            capability={Form.under(boundArticle, 'coverImage')}
                         />
                     }
                 >
@@ -97,7 +97,7 @@ const { page, generateMetadata } = serverPage({
                         [&_h1]:text-[clamp(2.25rem,7cqw,4.5rem)] [&_h1]:font-bold [&_h1]:leading-[1.05]
                         [&_h1]:text-balance [&_h1]:text-inherit [&_h1]:normal-case
                     ">
-                        <ArticleName article={revue.article} submitter={Form.under(articleSubmitters, 'update')} />
+                        <ArticleName article={revue.article} capability={Form.under(boundArticle, 'update')} />
                     </div>
                 </RevueCover>
             </div>
@@ -106,7 +106,7 @@ const { page, generateMetadata } = serverPage({
                 hideCoverImage
                 emptyTextOnlyInEditMode
                 articleClassName="empty:hidden"
-                submitters={articleSubmitters}
+                capabilities={boundArticle}
             />
             {groups.length > 0
                 ? groupsSection

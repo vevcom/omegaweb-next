@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { appHref } from '@/lib/sites/href'

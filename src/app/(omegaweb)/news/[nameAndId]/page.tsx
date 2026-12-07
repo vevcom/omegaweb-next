@@ -1,8 +1,8 @@
 import EditNews from './EditNews'
-import { newsArticleSubmitters } from './newsArticleSubmitters'
+import { newsArticleClientCapabilities } from './newsArticleClientCapabilities'
 import CurrentNews from '@/app/(omegaweb)/news/CurrentNews'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { newsOperations } from '@/services/news/operations'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
@@ -41,7 +41,7 @@ const { page, generateMetadata } = serverPage({
                 <Article
                     articleClassName="bg-base-100 grow"
                     article={news.article}
-                    submitters={Form.boundSubmitters(newsArticleSubmitters, {
+                    capabilities={Form.bind(newsArticleClientCapabilities, {
                         implementationParams: { newsId: news.id },
                         authorizerData: {
                             update: entry,

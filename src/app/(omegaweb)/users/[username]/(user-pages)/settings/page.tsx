@@ -12,9 +12,9 @@ import { ArchiveUserSubmitter } from './ArchiveUserSubmitters'
 import { UpdateProfileImageSubmitter } from './ProfileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
-import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
-import { bioParagraphSubmitter } from '@/components/User/bioParagraphSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { ParagraphEditor, UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { bioParagraphClientCapability } from '@/components/User/bioParagraphClientCapability'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { userOperations } from '@/services/users/operations'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
@@ -54,25 +54,23 @@ const { page, generateMetadata } = serverPage({
     }),
     render: ({ data, allowed }) => {
         const { profile, studyProgrammes, privateUser, ownAccount } = data
-        const bioSubmitter = Form.boundSubmitters(bioParagraphSubmitter, {
+        const profileImage = Form.bind(UpdateProfileImageSubmitter, {
+            authorizerData: { userField: { username: profile.user.username } },
+        })
+        const bio = Form.bind(bioParagraphClientCapability, {
             implementationParams: { userId: profile.user.id },
             authorizerData: { userId: profile.user.id },
         })
 
         return (
             <div className="flex flex-col gap-2">
-                <Form.Allowed
-                    submitter={UpdateProfileImageSubmitter}
-                    authorizerData={{ userField: { username: profile.user.username } }}
-                >
+                <Form.Allowed submitter={profileImage}>
                     <UserProfileSettingsCard>
                         <h2>Profilbilde</h2>
                         <div className="flex flex-wrap items-start gap-[1em]">
                             <Image width={300} image={profile.user.image} alt={profile.user.image.alt} />
                             <Form.Form
-                                submitter={UpdateProfileImageSubmitter}
-                                params={{ username: profile.user.username }}
-                                authorizerData={{ userField: { username: profile.user.username } }}
+                                submitter={Form.bind(profileImage, { params: { username: profile.user.username } })}
                                 className="w-fit!"
                                 submitText="Last opp"
                                 refreshOnSuccess
@@ -80,16 +78,17 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     </UserProfileSettingsCard>
                 </Form.Allowed>
-                <Form.Allowed submitter={bioSubmitter}>
+                <Form.Allowed submitter={Form.implement(UpdateParagraphSubSubmitter, bio)}>
                     <UserProfileSettingsCard>
                         <h2>Bio</h2>
-                        <ParagraphEditor submitter={bioSubmitter} cmsParagraph={profile.user.bioParagraph} standing />
+                        <ParagraphEditor capability={bio} cmsParagraph={profile.user.bioParagraph} standing />
                     </UserProfileSettingsCard>
                 </Form.Allowed>
                 {privateUser && (
                     <Form.Allowed
-                        submitter={UpdateUserProfileSubmitter}
-                        authorizerData={{ userField: { username: profile.user.username } }}
+                        submitter={Form.bind(UpdateUserProfileSubmitter, {
+                            authorizerData: { userField: { username: profile.user.username } },
+                        })}
                     >
                         <UserProfileSettingsCard>
                             <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
@@ -97,7 +96,9 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
                 )}
                 {privateUser && (
-                    <Form.Allowed submitter={ChangeEmailSubmitter} authorizerData={{ userId: profile.user.id }}>
+                    <Form.Allowed
+                        submitter={Form.bind(ChangeEmailSubmitter, { authorizerData: { userId: profile.user.id } })}
+                    >
                         <UserProfileSettingsCard>
                             <ChangeEmailForm user={privateUser} />
                         </UserProfileSettingsCard>
@@ -128,7 +129,7 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                <Form.Allowed submitter={ArchiveUserSubmitter} authorizerData={{ userId: profile.user.id }}>
+                <Form.Allowed submitter={Form.bind(ArchiveUserSubmitter, { authorizerData: { userId: profile.user.id } })}>
                     <UserProfileSettingsCard>
                         <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
                     </UserProfileSettingsCard>

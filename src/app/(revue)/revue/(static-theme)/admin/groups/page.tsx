@@ -3,7 +3,7 @@ import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGro
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'

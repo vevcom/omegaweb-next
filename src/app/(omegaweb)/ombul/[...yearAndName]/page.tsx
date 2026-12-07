@@ -1,6 +1,6 @@
 import ChangeName from './ChangeName'
 import OmbulAdmin from './OmbulAdmin'
-import { ombulParagraphSubmitter } from '@/app/(omegaweb)/ombul/ombulParagraphSubmitter'
+import { ombulParagraphClientCapability } from '@/app/(omegaweb)/ombul/ombulParagraphClientCapability'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { ombulOperations } from '@/services/ombul/operations'
@@ -8,7 +8,7 @@ import { licenseOperations } from '@/services/licenses/operations'
 import PdfDocument from '@/components/PdfDocument/PdfDocument'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import Image from '@/components/Image/Image'
 import PopUp from '@/components/PopUp/PopUp'
 import { serverPage } from '@/app/ServerPage'
@@ -76,7 +76,7 @@ const { page, generateMetadata } = serverPage({
                     <CmsParagraph
                         className="max-w-[75ch]"
                         cmsParagraph={ombul.paragraph}
-                        submitter={Form.boundSubmitters(ombulParagraphSubmitter, {
+                        capability={Form.bind(ombulParagraphClientCapability, {
                             implementationParams: { ombulId: ombul.id },
                         })}
                     />

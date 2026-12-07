@@ -1,7 +1,7 @@
-import { reportArticleSubmitters } from './reportArticleSubmitters'
+import { reportArticleClientCapabilities } from './reportArticleClientCapabilities'
 import { reportOperations } from '@/services/report/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
             <Article
                 islands
                 article={article}
-                submitters={Form.boundSubmitters(reportArticleSubmitters, {
+                capabilities={Form.bind(reportArticleClientCapabilities, {
                     authorizerData: {
                         coverImage: { linkedImageCollection: null },
                         sections: { cmsImage: { linkedImageCollection: null } },

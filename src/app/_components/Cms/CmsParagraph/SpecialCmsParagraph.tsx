@@ -3,25 +3,24 @@ import { readSpecialCmsPart } from '@/cms/readSpecialCmsPart'
 import type { PropTypes as PropTypesCmsParapraph } from './CmsParagraph'
 import type { SpecialCmsParagraph as SpecialCmsParagraphT } from '@/prisma-generated-pn-types'
 import type { ReadSpecialCmsParagraph } from '@/cms/paragraphs/types'
-import type { Rule } from '@/services/serviceContract'
 
-type PropTypes<EntryRule extends Rule, ImplementationParams> =
-    & Pick<PropTypesCmsParapraph<EntryRule, ImplementationParams>, 'submitter' | 'className'>
+type PropTypes =
+    & Pick<PropTypesCmsParapraph, 'capability' | 'className'>
     & {
         special: SpecialCmsParagraphT,
         readSpecialCmsParagraph: ReadSpecialCmsParagraph
     }
 
 /**
- * Reads a special paragraph and renders it with the standard CmsParagraph, given the owner's submitter of it.
+ * Reads a special paragraph and renders it with the standard CmsParagraph, given the owner's capability of it.
  * @param special - the special paragraph to read
  * @param readSpecialCmsParagraph - the read operation of the service that owns the paragraph
  */
-export default async function SpecialCmsParagraph<EntryRule extends Rule, ImplementationParams>({
+export default async function SpecialCmsParagraph({
     special,
     readSpecialCmsParagraph,
     ...props
-}: PropTypes<EntryRule, ImplementationParams>) {
+}: PropTypes) {
     const res = await readSpecialCmsPart(() => readSpecialCmsParagraph({ params: { special } }))
     if (!res.success) return <i>Feil: {res.message}</i>
 

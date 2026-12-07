@@ -1,8 +1,8 @@
 import getCommittee from './getCommittee'
-import { committeeParagraphSubmitter } from './committeeParagraphSubmitter'
+import { committeeParagraphClientCapability } from './committeeParagraphClientCapability'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import UserCard from '@/components/User/UserCard'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -34,7 +34,7 @@ const { page, generateMetadata } = serverPage({
         <div>
             <CmsParagraph
                 cmsParagraph={data.paragraph}
-                submitter={Form.boundSubmitters(committeeParagraphSubmitter, {
+                capability={Form.bind(committeeParagraphClientCapability, {
                     implementationParams: { shortName: data.committee.shortName },
                     authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
                 })}
