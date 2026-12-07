@@ -1,27 +1,19 @@
-import {
-    CommitteeSpaceAdmin,
-    committeeSpaceAdminSubmitters,
-} from '@/app/(omegaweb)/committees/[shortName]/chat/committeeSpaceAdmin'
-import {
-    ManualSpaceAdmin,
-    manualSpaceAdminSubmitters,
-    manualSpaceNameSubmitters,
-} from '@/app/(omegaweb)/admin/chat-spaces/[spaceId]/manualSpaceAdmin'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
-import { implementSpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
+import { AddMembersPopUp, SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
-import {
-    implementChatSpaceNameSubmitters,
-    implementChatSpaceSubmitters,
-} from '@/components/Chat/SpaceAdmin/SpaceSubSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import SpaceRooms from '@/components/Chat/SpaceAdmin/SpaceRooms'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { Require } from '@/auth/authorizer/Require'
+import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
+import { chatSpaceSchemas } from '@/services/chat/spaces/subservice/schemas'
+import { makeAction } from '@/services/serverAction'
+import { defineSubOperation } from '@/services/serviceOperation'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
-import { defineContract } from '@/services/serviceContract'
+import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
@@ -107,35 +99,18 @@ export const refused = [
     }),
 ]
 
-export const frontend = [
-    implementChatSpaceSubmitters(committeeCapabilities.chatSpace),
-    // @ts-expect-error The capabilities of another sub-contract's implementation.
-    implementChatSpaceSubmitters(newsCapabilities.visibility),
-    // @ts-expect-error The name's capabilities are not the space's.
-    implementChatSpaceSubmitters(manualChatSpaceCapabilities.chatSpaceName),
-    implementChatSpaceSubmitters({
-        ...committeeCapabilities.chatSpace,
-        // @ts-expect-error Two entries of the very same schemas, each given the other's capability.
-        addMembers: committeeCapabilities.chatSpace.removeMembers,
-        // @ts-expect-error The other half of the swap.
-        removeMembers: committeeCapabilities.chatSpace.addMembers,
-    }),
-    implementChatSpaceSubmitters(
-        // @ts-expect-error A capability of the manual spaces among the committee's.
-        { ...committeeCapabilities.chatSpace, createRoom: manualChatSpaceCapabilities.chatSpace.createRoom },
-    ),
-    implementChatSpaceNameSubmitters(manualChatSpaceCapabilities.chatSpaceName),
-    // @ts-expect-error The space's capabilities are not the name's.
-    implementChatSpaceNameSubmitters(manualChatSpaceCapabilities.chatSpace),
-    implementSpaceAdmin({ capabilities: committeeCapabilities.chatSpace }),
-    // @ts-expect-error The capabilities of another sub-contract's implementation.
-    implementSpaceAdmin({ capabilities: newsCapabilities.visibility }),
-]
+// The forms, given an owner's capabilities bound.
 
 const space = { id: 1, name: 'Spillkveld' }
+const shown = { space, rooms: [], members: [] }
 const committee = { groupId: 1 }
 const admins = { adminUserIds: [1] }
 const ofCommittee = {
+    read: committee,
+    readMembers: committee,
+    readRooms: committee,
+    destroy: committee,
+    readAddableUsers: committee,
     addMembers: committee,
     removeMembers: committee,
     createRoom: committee,
@@ -144,7 +119,12 @@ const ofCommittee = {
     addRoomMembers: committee,
     removeRoomMembers: committee,
 }
+// The manual spaces' destroy is the permission's alone, so its rule takes no data.
 const ofAdmins = {
+    read: admins,
+    readMembers: admins,
+    readRooms: admins,
+    readAddableUsers: admins,
     addMembers: admins,
     removeMembers: admins,
     createRoom: admins,
@@ -153,53 +133,108 @@ const ofAdmins = {
     addRoomMembers: admins,
     removeRoomMembers: admins,
 }
-const committeeSubmitters = Form.boundSubmitters(
-    committeeSpaceAdminSubmitters,
-    { implementationParams: committee, authorizerData: ofCommittee },
-)
-const manualSubmitters = Form.boundSubmitters(manualSpaceAdminSubmitters, { authorizerData: ofAdmins })
-const shown = { space, rooms: [], members: [] }
+const committeeSpace = Form.bind(committeeCapabilities.chatSpace, {
+    implementationParams: committee,
+    authorizerData: ofCommittee,
+})
+const manualSpace = Form.bind(manualChatSpaceCapabilities.chatSpace, { authorizerData: ofAdmins })
+const added = { spaceId: 1, buttonText: 'Legg til', whoCanBeAdded: '' }
 
-export const bound = [
-    // @ts-expect-error The committee's implementation params are left out.
-    Form.boundSubmitters(committeeSpaceAdminSubmitters, { authorizerData: ofCommittee }),
-    Form.boundSubmitters(committeeSpaceAdminSubmitters, {
+export const bindings = [
+    Form.bind(committeeCapabilities.chatSpace, {
         implementationParams: committee,
         // @ts-expect-error A rule's data is left out.
         authorizerData: { ...ofCommittee, createRoom: undefined },
     }),
-    // @ts-expect-error The manual spaces' rules are given a group, not the admins.
-    Form.boundSubmitters(manualSpaceAdminSubmitters, { authorizerData: ofCommittee }),
+    Form.bind(manualChatSpaceCapabilities.chatSpace, {
+        // @ts-expect-error The entries no form calls are given their rules' data too.
+        authorizerData: { ...ofAdmins, read: undefined, readMembers: undefined, readRooms: undefined },
+    }),
+    // @ts-expect-error The manual spaces' rules are given the admins, not a group.
+    Form.bind(manualChatSpaceCapabilities.chatSpace, { authorizerData: ofCommittee }),
     // @ts-expect-error The name's rule needs no data.
-    Form.boundSubmitters(manualSpaceNameSubmitters, { authorizerData: { update: admins } }),
+    Form.bind(manualChatSpaceCapabilities.chatSpaceName, { authorizerData: { update: admins } }),
+    Form.bind(
+        { ...committeeCapabilities.chatSpace, createRoom: manualChatSpaceCapabilities.chatSpace.createRoom },
+        // @ts-expect-error A capability of the manual spaces among the committee's, its rule given the committee's data.
+        { implementationParams: committee, authorizerData: ofCommittee },
+    ),
 ]
 
+const withoutReader = defineCapabilities(ownerContract, {
+    chatSpace: {
+        addMembers: makeAction(taken.addMembers),
+        removeMembers: makeAction(taken.removeMembers),
+        createRoom: makeAction(taken.createRoom),
+        updateRoom: makeAction(taken.updateRoom),
+        destroyRoom: makeAction(taken.destroyRoom),
+        addRoomMembers: makeAction(taken.addRoomMembers),
+        removeRoomMembers: makeAction(taken.removeRoomMembers),
+    },
+})
+const withoutReaderBound = Form.bind(withoutReader.chatSpace, {
+    implementationParams: committee,
+    authorizerData: ofCommittee,
+})
+const swapped = Form.bind({
+    ...committeeCapabilities.chatSpace,
+    addMembers: committeeCapabilities.chatSpace.removeMembers,
+    removeMembers: committeeCapabilities.chatSpace.addMembers,
+}, { implementationParams: committee, authorizerData: ofCommittee })
+
+const levels = { visibility: EMPTY_VISIBILITY }
+
+const lookalikeNameContract = defineSubContract('lookalikeChatSpaceName', {
+    update: { params: chatSpaceSchemas.params.update, data: chatSpaceSchemas.data.update },
+})
+const lookalikeNameOwner = defineContract('lookalikeChatSpaceNameOwner', {
+    chatSpaceName: lookalikeNameContract.implement({ authorizers: { update: permission } }),
+})
+const lookalikeNameUpdate = defineSubOperation(lookalikeNameContract.update, { operation: () => undefined })
+const lookalikeNameCapabilities = defineCapabilities(lookalikeNameOwner, {
+    chatSpaceName: {
+        update: makeAction(lookalikeNameUpdate.implement(lookalikeNameOwner.chatSpaceName.update, {
+            ownershipCheck: () => true,
+        })),
+    },
+})
+
 export const placed = <>
-    <CommitteeSpaceAdmin
-        submitters={committeeSubmitters}
-        space={space}
-        rooms={[]}
-        members={[]}
-        implementationParams={committee}
-        authorizerData={committee}
+    <SpaceAdmin capabilities={committeeSpace} {...shown} />
+    {/* The manual spaces give their reads no action, and no component calls them. */}
+    <SpaceAdmin capabilities={manualSpace} {...shown} />
+    <AddMembersPopUp capabilities={committeeSpace} {...added} />
+    <SpaceName capabilities={manualChatSpaceCapabilities.chatSpaceName} space={space} />
+    {/* A component deeper down names fewer entries, so it takes an owner with no action for the others. */}
+    <SpaceRooms capabilities={withoutReaderBound} spaceId={1} rooms={[]} spaceMembers={[]} />
+</>
+
+export const refusedProps = <>
+    {/* @ts-expect-error The committee's capabilities unbound. */}
+    <SpaceAdmin capabilities={committeeCapabilities.chatSpace} {...shown} />
+    <SpaceAdmin
+        // @ts-expect-error The committee's implementation params are left out.
+        capabilities={Form.bind(committeeCapabilities.chatSpace, { authorizerData: ofCommittee })}
+        {...shown}
     />
-    {/* @ts-expect-error The reader's implementation params are left out. */}
-    <CommitteeSpaceAdmin submitters={committeeSubmitters} {...shown} authorizerData={committee} />
-    {/* @ts-expect-error The reader's rule data is left out. */}
-    <CommitteeSpaceAdmin submitters={committeeSubmitters} {...shown} implementationParams={committee} />
-    <CommitteeSpaceAdmin
-        // @ts-expect-error The manual spaces' submitters given to the committee's.
-        submitters={manualSubmitters}
-        space={space}
-        rooms={[]}
-        members={[]}
-        implementationParams={committee}
-        authorizerData={committee}
+    {/* @ts-expect-error An owner given no action for the read of those who can be added, which the space's admin calls. */}
+    <SpaceAdmin capabilities={withoutReaderBound} {...shown} />
+    {/* @ts-expect-error The same at the pop-up that reads them. */}
+    <AddMembersPopUp capabilities={withoutReaderBound} {...added} />
+    {/* @ts-expect-error Two entries of the very same schemas, each given the other's capability. */}
+    <SpaceAdmin capabilities={swapped} {...shown} />
+    <SpaceAdmin
+        // @ts-expect-error The capabilities of another sub-contract's implementation, whose entries are others.
+        capabilities={Form.bind(newsCapabilities.visibility, {
+            implementationParams: { id: 1 },
+            authorizerData: { readDoubleLevelMatrix: levels, updateRegularLevel: levels, updateAdminLevel: levels },
+        })}
+        {...shown}
     />
-    <ManualSpaceAdmin submitters={manualSubmitters} space={space} rooms={[]} members={[]} authorizerData={admins} />
-    {/* @ts-expect-error The manual spaces' rules are given the admins, not a group. */}
-    <ManualSpaceAdmin submitters={manualSubmitters} space={space} rooms={[]} members={[]} authorizerData={{ groupId: 1 }} />
-    <SpaceName submitters={Form.boundSubmitters(manualSpaceNameSubmitters, {})} space={space} />
-    {/* @ts-expect-error The space's submitters are not the name's. */}
-    <SpaceName submitters={manualSubmitters} space={space} />
+    {/* @ts-expect-error The name's capabilities are not the space's. */}
+    <SpaceAdmin capabilities={manualChatSpaceCapabilities.chatSpaceName} {...shown} />
+    {/* @ts-expect-error The space's capabilities are not the name's. */}
+    <SpaceName capabilities={manualSpace} space={space} />
+    {/* @ts-expect-error The capabilities of another sub-contract's implementation, though its entry is the same. */}
+    <SpaceName capabilities={lookalikeNameCapabilities.chatSpaceName} space={space} />
 </>

@@ -1,23 +1,22 @@
 'use client'
-import { CommitteeAddMembersPopUp } from './committeeSpaceAdmin'
+import { AddMembersPopUp } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import Tag from '@/components/Chat/SpaceAdmin/Tag'
 import { AddMember, RemoveMember } from '@/components/Chat/SpaceAdmin/MemberForms'
-import { Form } from '@/components/Form/Declared/Form'
-import type { committeeSpaceAdminSubmitters } from './committeeSpaceAdmin'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ReactNode } from 'react'
 import type { CommitteeChatSpacePerson } from '@/services/groups/committees/chatSpace'
 
-/** Placed in the committee's `SpaceAdmin`, given its submitters of the space. */
+/** Placed in the committee's `SpaceAdmin`, given its capabilities of the space. */
 type PropTypes = {
-    submitters: Form.BoundSubmitters<typeof committeeSpaceAdminSubmitters>,
+    capabilities: Form.BoundCapabilities<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers' | 'removeMembers'>,
     spaceId: number,
-    groupId: number,
     people: CommitteeChatSpacePerson[],
 }
 
 const nameOf = (person: CommitteeChatSpacePerson) => `${person.firstname} ${person.lastname}`
 
-export default function ChatSpacePeople({ submitters, spaceId, groupId, people }: PropTypes) {
+export default function ChatSpacePeople({ capabilities, spaceId, people }: PropTypes) {
     const active = people.filter(person => person.standing === 'ACTIVE')
     const inactive = people
         .filter(person => person.standing === 'INACTIVE')
@@ -26,13 +25,13 @@ export default function ChatSpacePeople({ submitters, spaceId, groupId, people }
 
     const removeButton = (person: CommitteeChatSpacePerson) =>
         <RemoveMember
-            submitter={Form.under(submitters, 'removeMembers')}
+            capability={Form.under(capabilities, 'removeMembers')}
             spaceId={spaceId}
             userId={person.id}
             name={nameOf(person)}
         />
     const addButton = (person: CommitteeChatSpacePerson) =>
-        <AddMember submitter={Form.under(submitters, 'addMembers')} spaceId={spaceId} userId={person.id} />
+        <AddMember capability={Form.under(capabilities, 'addMembers')} spaceId={spaceId} userId={person.id} />
 
     return (
         <section className="flex flex-col gap-6">
@@ -67,10 +66,8 @@ export default function ChatSpacePeople({ submitters, spaceId, groupId, people }
 
             <div className="flex flex-col gap-2">
                 <h2>Utenfor komiteen</h2>
-                <CommitteeAddMembersPopUp
-                    submitter={Form.under(submitters, 'addMembers')}
-                    implementationParams={{ groupId }}
-                    authorizerData={{ groupId }}
+                <AddMembersPopUp
+                    capabilities={capabilities}
                     spaceId={spaceId}
                     buttonText="Inviter fra utsiden av komiteen"
                     whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."

@@ -1,18 +1,18 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import type { ChatSpaceSubmitters } from './SpaceSubSubmitters'
-import type { Rule } from '@/services/serviceContract'
+import { AddMembersSubSubmitter, RemoveMembersSubSubmitter } from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 
 /** Takes one member out of the space, and so out of its rooms. */
-export function RemoveMember<EntryRule extends Rule, ImplementationParams>({ submitter, spaceId, userId, name }: {
-    submitter: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>['removeMembers']>,
+export function RemoveMember({ capability, spaceId, userId, name }: {
+    capability: Form.BoundCapability<typeof chatSpaceContract.removeMembers>,
     spaceId: number,
     userId: number,
     name: string,
 }) {
+    const submitter = Form.implement(RemoveMembersSubSubmitter, capability)
     return <Form.Form
-        submitter={submitter}
-        params={{ spaceId }}
+        submitter={Form.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
         submitText="Fjern"
@@ -23,14 +23,14 @@ export function RemoveMember<EntryRule extends Rule, ImplementationParams>({ sub
 }
 
 /** Adds one user to the space. */
-export function AddMember<EntryRule extends Rule, ImplementationParams>({ submitter, spaceId, userId }: {
-    submitter: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>['addMembers']>,
+export function AddMember({ capability, spaceId, userId }: {
+    capability: Form.BoundCapability<typeof chatSpaceContract.addMembers>,
     spaceId: number,
     userId: number,
 }) {
+    const submitter = Form.implement(AddMembersSubSubmitter, capability)
     return <Form.Form
-        submitter={submitter}
-        params={{ spaceId }}
+        submitter={Form.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
         submitText="Legg til"

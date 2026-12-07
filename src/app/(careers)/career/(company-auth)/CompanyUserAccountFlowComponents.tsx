@@ -1,11 +1,7 @@
 'use client'
 import { signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
 import CompanyUserEmailVerified from '@/app/(careers)/career/(company-auth)/CompanyUserEmailVerified'
-import {
-    implementAccountFlowComponents,
-    implementAccountFlowSubmitters,
-} from '@/components/AccountFlows/AccountFlowComponents'
-import { Form } from '@/components/Form/Declared/Form'
+import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
 import { careerLinks } from '@/app/(careers)/links'
 import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
 
@@ -22,15 +18,16 @@ const companyUserAccountFlowComponents = implementAccountFlowComponents({
     EmailVerified: CompanyUserEmailVerified,
 })
 
-const submitters = Form.boundSubmitters(implementAccountFlowSubmitters(companyUserAuthCapabilities.accountFlows), {})
-
 export function SendResetPasswordEmailForm() {
-    return <companyUserAccountFlowComponents.SendResetPasswordEmailForm submitters={submitters} mount={{}} />
+    return <companyUserAccountFlowComponents.SendResetPasswordEmailForm
+        capabilities={companyUserAuthCapabilities.accountFlows}
+        mount={{}}
+    />
 }
 
 export function ResetPasswordForm({ token, email }: { token: string, email: string | null }) {
     return <companyUserAccountFlowComponents.ResetPasswordForm
-        submitters={submitters}
+        capabilities={companyUserAuthCapabilities.accountFlows}
         mount={{}}
         token={token}
         email={email}
@@ -38,5 +35,9 @@ export function ResetPasswordForm({ token, email }: { token: string, email: stri
 }
 
 export function VerifyEmail({ token }: { token: string }) {
-    return <companyUserAccountFlowComponents.VerifyEmail submitters={submitters} mount={{}} token={token} />
+    return <companyUserAccountFlowComponents.VerifyEmail
+        capabilities={companyUserAuthCapabilities.accountFlows}
+        mount={{}}
+        token={token}
+    />
 }

@@ -1,11 +1,11 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import type { MailAddressSubmitters } from './MailAddressSubmitters'
-import type { Rule } from '@/services/serviceContract'
+import { MailForwardingSubSubmitter } from './MailAddressSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
 
-type PropTypes<ForwardingRule extends Rule, ImplementationParams> = {
-    submitter: Form.BoundSubmitters<MailAddressSubmitters<Rule, ForwardingRule, ImplementationParams>['updateForwarding']>,
+type PropTypes = {
+    capability: Form.BoundCapability<typeof mailAddressContract.updateForwarding>,
     mailAddressId: number,
     forwardsToPrivateEmail: boolean,
     /** What forwarding means for this address. */
@@ -13,15 +13,10 @@ type PropTypes<ForwardingRule extends Rule, ImplementationParams> = {
 }
 
 /** Whether mail to an address of ours is also sent on to the private email of those behind it. */
-export default function MailForwardingForm<ForwardingRule extends Rule, ImplementationParams>({
-    submitter,
-    mailAddressId,
-    forwardsToPrivateEmail,
-    children,
-}: PropTypes<ForwardingRule, ImplementationParams>) {
+export default function MailForwardingForm({ capability, mailAddressId, forwardsToPrivateEmail, children }: PropTypes) {
+    const submitter = Form.implement(MailForwardingSubSubmitter, capability)
     return <Form.Form
-        submitter={submitter}
-        params={{ mailAddressId }}
+        submitter={Form.bind(submitter, { params: { mailAddressId } })}
         defaultValues={{ forwardsToPrivateEmail }}
         title="Videresending"
         submitText="Lagre"
