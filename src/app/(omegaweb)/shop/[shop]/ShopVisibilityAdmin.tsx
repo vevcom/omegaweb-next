@@ -1,15 +1,17 @@
 'use client'
-import { shopVisibility, shopVisibilitySubmitters } from '@/app/(omegaweb)/shop/shopVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { shopVisibility } from '@/app/(omegaweb)/shop/shopVisibility'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import type { ExtendedShop } from '@/services/shop/shop/types'
 
 /** The two visibility levels of a shop: who may shop there, and who may administer it. */
 export default function ShopVisibilityAdmin({ shop }: { shop: ExtendedShop }) {
     return <div className="flex flex-col gap-4 mt-[1em]">
         <shopVisibility.Forms
-            submitters={Form.boundSubmitters(shopVisibilitySubmitters, {
+            capabilities={Form.bind(shopCapabilities.visibility, {
                 implementationParams: { shopId: shop.id },
                 authorizerData: {
+                    readDoubleLevelMatrix: { visibility: shop.visibility },
                     updateRegularLevel: { visibility: shop.visibility },
                     updateAdminLevel: { visibility: shop.visibility },
                 },

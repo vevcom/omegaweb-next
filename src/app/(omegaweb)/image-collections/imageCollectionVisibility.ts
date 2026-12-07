@@ -1,11 +1,9 @@
 'use client'
-import { implementDoubleLevelVisibilitySubmitters } from '@/components/Visibility/DoubleLevelVisibilityForms'
 import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
-import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 
 export const imageCollectionVisibility = implementDoubleLevelVisibilityUI({
     regular: {
@@ -18,7 +16,3 @@ export const imageCollectionVisibility = implementDoubleLevelVisibilityUI({
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
     },
 })
-
-export const imageCollectionVisibilitySubmitters = implementDoubleLevelVisibilitySubmitters(
-    dynamicImageCapabilities.visibility,
-)

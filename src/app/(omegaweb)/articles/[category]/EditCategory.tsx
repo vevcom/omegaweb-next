@@ -1,13 +1,12 @@
-import {
-    articleCategoryVisibility,
-    articleCategoryVisibilitySubmitters,
-} from '@/app/(omegaweb)/articles/articleCategoryVisibility'
+'use client'
+import { articleCategoryVisibility } from '@/app/(omegaweb)/articles/articleCategoryVisibility'
 import {
     AddArticleToCategorySubmitter,
     DestroyArticleCategorySubmitter,
     UpdateArticleCategorySubmitter,
 } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import PopUp from '@/components/PopUp/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
@@ -25,19 +24,17 @@ export default function EditCategory({ category }: PropTypes) {
 
     return (
         <>
-            <Form.Allowed submitter={AddArticleToCategorySubmitter} authorizerData={authorizerData}>
+            <Form.Allowed submitter={Form.bind(AddArticleToCategorySubmitter, { authorizerData })}>
                 <li>
                     <Form.Form
-                        submitter={AddArticleToCategorySubmitter}
-                        params={{ id: category.id }}
-                        authorizerData={authorizerData}
+                        submitter={Form.bind(AddArticleToCategorySubmitter, { params: { id: category.id }, authorizerData })}
                         submitText="Lag ny artikkel"
                         refreshOnSuccess
                     />
                 </li>
             </Form.Allowed>
             {/* The category and both levels of its visibility are changed by one rule, the update's. */}
-            <Form.Allowed submitter={UpdateArticleCategorySubmitter} authorizerData={authorizerData}>
+            <Form.Allowed submitter={Form.bind(UpdateArticleCategorySubmitter, { authorizerData })}>
                 <PopUp
                     popUpKey="editCategory"
                     showButtonClass="
@@ -51,10 +48,11 @@ export default function EditCategory({ category }: PropTypes) {
                     }
                 >
                     <Form.Form
-                        submitter={UpdateArticleCategorySubmitter}
+                        submitter={Form.bind(UpdateArticleCategorySubmitter, {
+                            params: { id: category.id },
+                            authorizerData,
+                        })}
                         className="w-[50vw]"
-                        params={{ id: category.id }}
-                        authorizerData={authorizerData}
                         defaultValues={{ name: category.name, description: category.description || '' }}
                         submitText="Oppdater"
                         props={{
@@ -66,9 +64,10 @@ export default function EditCategory({ category }: PropTypes) {
                     />
                     <div className="flex flex-col gap-4 mt-[1em]">
                         <articleCategoryVisibility.Forms
-                            submitters={Form.boundSubmitters(articleCategoryVisibilitySubmitters, {
+                            capabilities={Form.bind(articleCategoryCapabilities.visibility, {
                                 implementationParams: { id: category.id },
                                 authorizerData: {
+                                    readDoubleLevelMatrix: authorizerData,
                                     updateRegularLevel: authorizerData,
                                     updateAdminLevel: authorizerData,
                                 },
@@ -82,8 +81,7 @@ export default function EditCategory({ category }: PropTypes) {
             <Form.Allowed submitter={DestroyArticleCategorySubmitter}>
                 <li>
                     <Form.Form
-                        submitter={DestroyArticleCategorySubmitter}
-                        params={{ id: category.id }}
+                        submitter={Form.bind(DestroyArticleCategorySubmitter, { params: { id: category.id } })}
                         navigateWith={appHref('/articles')}
                         submitText="Slett kategori"
                         submitColor="error"

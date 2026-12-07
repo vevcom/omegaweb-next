@@ -1,11 +1,6 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
-import { implementCreateNotificationSubmitter } from '@/components/Notifications/CreateNotificationForm'
-
-export const eventNotificationSubmitter = implementCreateNotificationSubmitter(
-    eventNotificationCapabilities.createNotification,
-)
 
 export const EventPaymentReminderSubmitter = Form.Submitter(
     { capability: eventNotificationCapabilities.createPaymentReminder },

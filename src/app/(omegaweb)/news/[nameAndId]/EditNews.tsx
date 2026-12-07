@@ -1,11 +1,12 @@
 'use client'
-import { newsVisibility, newsVisibilitySubmitters } from '@/app/(omegaweb)/news/newsVisibility'
+import { newsVisibility } from '@/app/(omegaweb)/news/newsVisibility'
 import {
     DestroyNewsSubmitter,
     SetNewsPublishedSubmitter,
     UpdateNewsSubmitter,
 } from '@/app/(omegaweb)/news/NewsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { appHref } from '@/lib/sites/href'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
@@ -25,13 +26,11 @@ type PropTypes = {
 export default function EditNews({ news, doubleLevelVisibility, children }: PropTypes) {
     const authorizerData = { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY }
 
-    return <Form.Editable submitter={UpdateNewsSubmitter} authorizerData={authorizerData} fallback={children}>
+    return <Form.Editable submitter={Form.bind(UpdateNewsSubmitter, { authorizerData })} fallback={children}>
         <div className="p-4 rounded-round bg-base-100 text-base-content flex flex-wrap gap-[1em]">
             <div className="max-w-[200px]">
                 <Form.Form
-                    submitter={UpdateNewsSubmitter}
-                    params={{ id: news.id }}
-                    authorizerData={authorizerData}
+                    submitter={Form.bind(UpdateNewsSubmitter, { params: { id: news.id }, authorizerData })}
                     defaultValues={{
                         name: news.articleName,
                         endDateTime: news.endDateTime,
@@ -41,9 +40,7 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                     submitText="Oppdater"
                 />
                 <Form.Form
-                    submitter={DestroyNewsSubmitter}
-                    params={{ id: news.id }}
-                    authorizerData={authorizerData}
+                    submitter={Form.bind(DestroyNewsSubmitter, { params: { id: news.id }, authorizerData })}
                     navigateWith={appHref('/news')}
                     submitText="Slett nyhet"
                     confirmation={{
@@ -63,9 +60,10 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                         [&_button[type=submit]]:w-[200px]
                     ">
                         <newsVisibility.Forms
-                            submitters={Form.boundSubmitters(newsVisibilitySubmitters, {
+                            capabilities={Form.bind(newsCapabilities.visibility, {
                                 implementationParams: { id: news.id },
                                 authorizerData: {
+                                    readDoubleLevelMatrix: { visibility: doubleLevelVisibility },
                                     updateRegularLevel: { visibility: doubleLevelVisibility },
                                     updateAdminLevel: { visibility: doubleLevelVisibility },
                                 },
@@ -83,9 +81,7 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
             ">
                 <p>{news.published ? 'Publisert' : 'Ikke publisert'}</p>
                 <Form.Form
-                    submitter={SetNewsPublishedSubmitter}
-                    params={{ id: news.id }}
-                    authorizerData={authorizerData}
+                    submitter={Form.bind(SetNewsPublishedSubmitter, { params: { id: news.id }, authorizerData })}
                     defaultValues={{ published: !news.published }}
                     refreshOnSuccess
                     submitText={news.published ? 'Avpubliser' : 'Publiser'}

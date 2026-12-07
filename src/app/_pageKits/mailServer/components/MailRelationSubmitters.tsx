@@ -1,6 +1,6 @@
 'use client'
 import { mailCapabilities } from '@/capabilities/mail/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import type { UserName } from '@/components/User/UserList/UserPicker'

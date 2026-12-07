@@ -1,7 +1,7 @@
 import AddNews from './AddNews'
 import CurrentNews from './CurrentNews'
 import { CreateNewsSubmitter } from './NewsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'

@@ -1,6 +1,5 @@
 'use client'
-import { manualChannelNotificationSubmitter } from './manualNotificationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { SelectNumber } from '@/components/UI/Select'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import { useState } from 'react'
@@ -29,7 +28,7 @@ export default function NotificationForm({
         />
         <CreateNotificationForm
             key={channelId}
-            submitter={Form.boundSubmitters(manualChannelNotificationSubmitter, {})}
+            capability={manualNotificationChannelCapabilities.createNotification}
             channelId={channelId}
             audience="requirements"
         />

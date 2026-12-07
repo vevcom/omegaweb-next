@@ -1,6 +1,6 @@
 'use client'
 import { newsVisibility } from './newsVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { formatVevenUri } from '@/lib/urlEncoding'
 import { appHref } from '@/lib/sites/href'

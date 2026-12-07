@@ -1,9 +1,6 @@
 'use client'
-import { implementVisibilitySubmitters } from '@/components/Visibility/VisibilityForm'
 import { implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
-import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
-import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 
 const verb = 'ser og kobler dette'
 
@@ -19,7 +16,3 @@ export const mailOwners = implementVisibilityUI({
     verb,
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })
-
-export const mailAliasOwnersSubmitters = implementVisibilitySubmitters(mailAliasCapabilities.visibility)
-
-export const mailingListOwnersSubmitters = implementVisibilitySubmitters(mailingListCapabilities.visibility)

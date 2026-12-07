@@ -1,11 +1,9 @@
 'use client'
-import { implementDoubleLevelVisibilitySubmitters } from '@/components/Visibility/DoubleLevelVisibilityForms'
 import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
-import { newsCapabilities } from '@/capabilities/news/capabilities'
 
 export const newsVisibility = implementDoubleLevelVisibilityUI({
     regular: {
@@ -18,5 +16,3 @@ export const newsVisibility = implementDoubleLevelVisibilityUI({
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
     },
 })
-
-export const newsVisibilitySubmitters = implementDoubleLevelVisibilitySubmitters(newsCapabilities.visibility)

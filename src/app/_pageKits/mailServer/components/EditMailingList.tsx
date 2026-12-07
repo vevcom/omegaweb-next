@@ -1,5 +1,5 @@
 'use client'
-import { mailingListOwnersSubmitters, mailOwners } from './mailOwnersVisibility'
+import { mailOwners } from './mailOwnersVisibility'
 import MailingListUsers from './MailingListUsers'
 import { DestroyMailingListSubmitter, UpdateMailingListSubmitter } from './MailingListSubmitters'
 import {
@@ -8,7 +8,8 @@ import {
     CreateMailingListGroupRelationOfMailingListSubmitter,
 } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
@@ -52,18 +53,19 @@ export default function EditMailingList({
 
     return <>
         <Form.Form
-            submitter={UpdateMailingListSubmitter}
-            params={{ id: focusedMailingList.id }}
-            authorizerData={{ visibility: owners }}
+            submitter={Form.bind(UpdateMailingListSubmitter, {
+                params: { id: focusedMailingList.id },
+                authorizerData: { visibility: owners },
+            })}
             defaultValues={{ name: focusedMailingList.name, description: focusedMailingList.description }}
             title="Rediger e-postliste"
             submitText="Oppdater"
         />
 
         <mailOwners.Form
-            submitters={Form.boundSubmitters(mailingListOwnersSubmitters, {
+            capabilities={Form.bind(mailingListCapabilities.visibility, {
                 implementationParams: { id: focusedMailingList.id },
-                authorizerData: { update: { visibility: owners } },
+                authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
             })}
             visibility={owners}
             visibilityId={focusedMailingList.ownerVisibilityId}
@@ -72,8 +74,9 @@ export default function EditMailingList({
         </mailOwners.Form>
 
         {availableAliases.length > 0 && <Form.Form
-            submitter={CreateAliasMailingListRelationOfMailingListSubmitter}
-            authorizerData={{ aliasVisibility: ownersNotKnownHere, listVisibility: owners }}
+            submitter={Form.bind(CreateAliasMailingListRelationOfMailingListSubmitter, {
+                authorizerData: { aliasVisibility: ownersNotKnownHere, listVisibility: owners },
+            })}
             defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Koble til alias"
             submitText="Legg til"
@@ -82,12 +85,13 @@ export default function EditMailingList({
         />}
 
         {availableGroups.length > 0 && <Form.Form
-            submitter={CreateMailingListGroupRelationOfMailingListSubmitter}
-            authorizerData={{
-                listVisibility: owners,
-                groupId: ledGroupIds.find(groupId => availableGroups.some(group => group.id === groupId))
-                    ?? availableGroups[0].id,
-            }}
+            submitter={Form.bind(CreateMailingListGroupRelationOfMailingListSubmitter, {
+                authorizerData: {
+                    listVisibility: owners,
+                    groupId: ledGroupIds.find(groupId => availableGroups.some(group => group.id === groupId))
+                        ?? availableGroups[0].id,
+                },
+            })}
             defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Legg til gruppe"
             submitText="Legg til"
@@ -96,8 +100,9 @@ export default function EditMailingList({
         />}
 
         {availableExternal.length > 0 && <Form.Form
-            submitter={CreateMailingListExternalRelationOfMailingListSubmitter}
-            authorizerData={{ listVisibility: owners }}
+            submitter={Form.bind(CreateMailingListExternalRelationOfMailingListSubmitter, {
+                authorizerData: { listVisibility: owners },
+            })}
             defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Legg til ekstern adresse"
             submitText="Legg til"
@@ -106,9 +111,10 @@ export default function EditMailingList({
         />}
 
         <Form.Form
-            submitter={DestroyMailingListSubmitter}
-            params={{ id: focusedMailingList.id }}
-            authorizerData={{ visibility: owners }}
+            submitter={Form.bind(DestroyMailingListSubmitter, {
+                params: { id: focusedMailingList.id },
+                authorizerData: { visibility: owners },
+            })}
             navigateWith={config}
             submitText="Slett e-postlisten"
             submitColor="error"
