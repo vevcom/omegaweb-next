@@ -2,23 +2,22 @@ import { ParagraphEditor } from './DeclaredParagraphEditor'
 import { htmlContentClassName } from './htmlContentClassName'
 import { sanitizeHtml } from '@/lib/html/sanitizeHtml'
 import React from 'react'
-import type { CmsParagraphSubmitter } from './DeclaredParagraphEditor'
+import type { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph as CmsParagraphT } from '@/prisma-generated-pn-types'
-import type { Form } from '@/components/Form/Declared/Form'
-import type { Rule } from '@/services/serviceContract'
+import type { Form } from '@/components/Form/Declared/BoundForm'
 
-/** In edit mode the paragraph is edited in its place, by `ParagraphEditor` with the owner's submitter of it. */
-export type PropTypes<EntryRule extends Rule, ImplementationParams> = {
+/** In edit mode the paragraph is edited in its place, by `ParagraphEditor` with the owner's capability of it. */
+export type PropTypes = {
     cmsParagraph: CmsParagraphT
-    submitter: Form.BoundSubmitters<CmsParagraphSubmitter<EntryRule, ImplementationParams>>
+    capability: Form.BoundCapability<typeof cmsParagraphContract.updateContent>
     className?: string
 }
 
-export default function CmsParagraph<EntryRule extends Rule, ImplementationParams>({
+export default function CmsParagraph({
     cmsParagraph,
-    submitter,
+    capability,
     className,
-}: PropTypes<EntryRule, ImplementationParams>) {
+}: PropTypes) {
     const read = cmsParagraph.contentHtml ? (
         <div
             className={htmlContentClassName}
@@ -35,7 +34,7 @@ export default function CmsParagraph<EntryRule extends Rule, ImplementationParam
             w-full relative
             ${className}
         `}>
-            <ParagraphEditor submitter={submitter} cmsParagraph={cmsParagraph}>{read}</ParagraphEditor>
+            <ParagraphEditor capability={capability} cmsParagraph={cmsParagraph}>{read}</ParagraphEditor>
         </div>
     )
 }

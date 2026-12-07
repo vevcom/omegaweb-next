@@ -1,7 +1,7 @@
-import { committeeArticleSubmitters } from './committeeArticleSubmitters'
+import { committeeArticleClientCapabilities } from './committeeArticleClientCapabilities'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import Article from '@/components/Cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -21,7 +21,7 @@ const { page, generateMetadata } = serverPage({
                     article={article}
                     hideCoverImage
                     noMargin
-                    submitters={Form.boundSubmitters(committeeArticleSubmitters, {
+                    capabilities={Form.bind(committeeArticleClientCapabilities, {
                         implementationParams: { shortName: committee.shortName },
                         authorizerData: {
                             update: entry,

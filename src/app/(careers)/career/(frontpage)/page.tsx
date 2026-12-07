@@ -15,11 +15,11 @@ import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagra
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import {
-    careersFrontpageImageSubmitter,
-    careersFrontpageLinkSubmitter,
-    careersFrontpageParagraphSubmitter,
-} from '@/app/(careers)/_components/careersFrontpageCmsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+    careersFrontpageImageClientCapability,
+    careersFrontpageLinkClientCapability,
+    careersFrontpageParagraphClientCapability,
+} from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -70,11 +70,11 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: highlights }) => {
         const paragraphActions = {
             readSpecialCmsParagraph: careersFrontpageOperations.cmsParagraphs.read,
-            submitter: Form.boundSubmitters(careersFrontpageParagraphSubmitter, {}),
+            capability: careersFrontpageParagraphClientCapability,
         }
         const linkActions = {
             readSpecialCmsLink: careersFrontpageOperations.cmsLinks.read,
-            submitter: Form.boundSubmitters(careersFrontpageLinkSubmitter, {}),
+            capability: careersFrontpageLinkClientCapability,
         }
         return (
             <div className="flex flex-col">
@@ -218,7 +218,7 @@ const { page, generateMetadata } = serverPage({
                                 special="CAREER_ABOUT"
                                 width={900}
                                 readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                                submitter={Form.boundSubmitters(careersFrontpageImageSubmitter, {
+                                capability={Form.bind(careersFrontpageImageClientCapability, {
                                     authorizerData: { linkedImageCollection: null },
                                 })}
                             />

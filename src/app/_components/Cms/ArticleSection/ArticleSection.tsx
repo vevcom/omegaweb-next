@@ -4,15 +4,14 @@ import { sectionBackgrounds } from './sectionBackgrounds'
 import CmsLink from '@/cms/CmsLink/CmsLink'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import CmsParagraph from '@/cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
-import type { ArticleSectionSubmitters } from './ArticleSectionSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { articleSectionContract } from '@/cms/articleSections/contract'
 import type { ExpandedArticleSection } from '@/cms/articleSections/types'
-import type { Rule } from '@/services/serviceContract'
 
-type PropTypes<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> = {
+type PropTypes = {
     articleSection: ExpandedArticleSection
-    /** The owner's submitters of its sections, which save the section's forms and decide who may. */
-    submitters: Form.BoundSubmitters<ArticleSectionSubmitters<EntryRule, ImageRule, ImplementationParams>>
+    /** The owner's capabilities of its sections, which save the section's forms and decide who may. */
+    capabilities: Form.BoundCapabilities<typeof articleSectionContract>
     imageFit?: 'cover' | 'contain'
 }
 
@@ -27,11 +26,11 @@ const imageFitClassNames = {
 }
 
 /** A section of an article, or one an owner has outside any article. */
-export default function ArticleSection<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams>({
+export default function ArticleSection({
     articleSection,
-    submitters,
+    capabilities,
     imageFit = 'cover',
-}: PropTypes<EntryRule, ImageRule, ImplementationParams>) {
+}: PropTypes) {
     const { cmsParagraph, cmsImage, cmsLink } = articleSection
 
     const cmsImageContent = (
@@ -57,12 +56,12 @@ export default function ArticleSection<EntryRule extends Rule, ImageRule extends
                     <CmsImage
                         width={articleSection.imageSize}
                         cmsImage={cmsImage}
-                        submitter={Form.under(submitters, 'cmsImage')}
+                        capability={Form.under(capabilities, 'cmsImage')}
                     />
                 </span>
                 <div className={removerClassName}>
                     <RemovePart
-                        submitter={Form.under(submitters, 'removePart')}
+                        capability={Form.under(capabilities, 'removePart')}
                         part="cmsImage"
                         articleSectionName={articleSection.name}
                     />
@@ -79,7 +78,7 @@ export default function ArticleSection<EntryRule extends Rule, ImageRule extends
             ${sectionBackgrounds[articleSection.background].className}
         `}>
             <SectionToolbar
-                submitters={submitters}
+                capabilities={capabilities}
                 articleSection={articleSection}
                 has={{ cmsParagraph: Boolean(cmsParagraph), cmsImage: Boolean(cmsImage), cmsLink: Boolean(cmsLink) }}
             />
@@ -108,14 +107,14 @@ export default function ArticleSection<EntryRule extends Rule, ImageRule extends
                         ">
                             <div className={removerClassName}>
                                 <RemovePart
-                                    submitter={Form.under(submitters, 'removePart')}
+                                    capability={Form.under(capabilities, 'removePart')}
                                     part="cmsParagraph"
                                     articleSectionName={articleSection.name}
                                 />
                             </div>
                             <CmsParagraph
                                 cmsParagraph={cmsParagraph}
-                                submitter={Form.under(submitters, 'cmsParagraph')}
+                                capability={Form.under(capabilities, 'cmsParagraph')}
                                 className="z-1"
                             />
                         </span>
@@ -125,7 +124,7 @@ export default function ArticleSection<EntryRule extends Rule, ImageRule extends
                         <div className="relative isolate mt-2 max-w-[200px]">
                             <div className={removerClassName}>
                                 <RemovePart
-                                    submitter={Form.under(submitters, 'removePart')}
+                                    capability={Form.under(capabilities, 'removePart')}
                                     part="cmsLink"
                                     articleSectionName={articleSection.name}
                                 />
@@ -133,7 +132,7 @@ export default function ArticleSection<EntryRule extends Rule, ImageRule extends
                             <CmsLink
                                 className="z-1"
                                 cmsLink={cmsLink}
-                                submitter={Form.under(submitters, 'cmsLink')}
+                                capability={Form.under(capabilities, 'cmsLink')}
                             />
                         </div>
                     }

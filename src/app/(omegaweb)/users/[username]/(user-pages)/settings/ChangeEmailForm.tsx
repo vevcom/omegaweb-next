@@ -1,6 +1,6 @@
 'use client'
 import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { UserFiltered } from '@/services/users/types'
 
 type PropTypes = {
@@ -15,9 +15,10 @@ type PropTypes = {
 export default function ChangeEmailForm({ user }: PropTypes) {
     return (
         <Form.Form
-            submitter={ChangeEmailSubmitter}
-            params={{ id: user.id, site: 'OMEGAWEB' }}
-            authorizerData={{ userId: user.id }}
+            submitter={Form.bind(ChangeEmailSubmitter, {
+                params: { id: user.id, site: 'OMEGAWEB' },
+                authorizerData: { userId: user.id },
+            })}
             props={{ user: { email: user.email, emailVerified: user.emailVerified, acceptedTerms: user.acceptedTerms } }}
             defaultValues={{ email: user.email }}
             title="E-post"

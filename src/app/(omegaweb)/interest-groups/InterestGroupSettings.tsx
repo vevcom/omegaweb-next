@@ -1,6 +1,6 @@
 'use client'
 import { DestroyInterestGroupSubmitter, UpdateInterestGroupSubmitter } from './InterestGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 type PropTypes = {
@@ -23,22 +23,24 @@ export default function InterestGroupSettings({
     const popUpKey = `Update interest group ${interestGroupName}`
 
     return (
-        <Form.Editable submitter={UpdateInterestGroupSubmitter} authorizerData={{ groupId, pensioned }}>
+        <Form.Editable submitter={Form.bind(UpdateInterestGroupSubmitter, { authorizerData: { groupId, pensioned } })}>
             <SettingsHeaderItemPopUp scale={40} popUpKey={popUpKey}>
                 <h2>Oppdater interessegruppe</h2>
                 <Form.Form
-                    submitter={UpdateInterestGroupSubmitter}
-                    params={{ id: interestGroupId }}
-                    authorizerData={{ groupId, pensioned }}
+                    submitter={Form.bind(UpdateInterestGroupSubmitter, {
+                        params: { id: interestGroupId },
+                        authorizerData: { groupId, pensioned },
+                    })}
                     defaultValues={{ name: interestGroupName }}
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
                     submitText="Endre"
                 />
                 <Form.Form
-                    submitter={DestroyInterestGroupSubmitter}
-                    params={{ id: interestGroupId }}
-                    authorizerData={{ pensioned }}
+                    submitter={Form.bind(DestroyInterestGroupSubmitter, {
+                        params: { id: interestGroupId },
+                        authorizerData: { pensioned },
+                    })}
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
                     submitText="Slett"

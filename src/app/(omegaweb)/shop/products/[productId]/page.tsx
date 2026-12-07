@@ -3,8 +3,8 @@ import CmsImage from '@/cms/CmsImage/CmsImage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
-import { productImageSubmitter } from '@/app/(omegaweb)/shop/products/productImageSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { productImageClientCapability } from '@/app/(omegaweb)/shop/products/productImageClientCapability'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -23,7 +23,7 @@ const { page, generateMetadata } = serverPage({
                         cmsImage={product.image}
                         width={400}
                         alt={product.name}
-                        submitter={Form.boundSubmitters(productImageSubmitter, {
+                        capability={Form.bind(productImageClientCapability, {
                             implementationParams: { productId: product.id },
                             authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
                         })}

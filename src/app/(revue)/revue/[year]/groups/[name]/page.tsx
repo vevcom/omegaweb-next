@@ -1,6 +1,6 @@
 import RevueGroupSettings from './RevueGroupSettings'
 import ManageMembersInEditMode from './ManageMembersInEditMode'
-import { revueGroupSectionSubmitters } from './revueGroupSectionSubmitters'
+import { revueGroupSectionClientCapabilities } from './revueGroupSectionClientCapabilities'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -9,7 +9,7 @@ import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
@@ -100,7 +100,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
                 <ArticleSection
                     articleSection={group.articleSection}
-                    submitters={Form.boundSubmitters(revueGroupSectionSubmitters, {
+                    capabilities={Form.bind(revueGroupSectionClientCapabilities, {
                         implementationParams: { revueGroupId: group.id },
                         authorizerData: {
                             update: entry,

@@ -1,6 +1,6 @@
 'use client'
 import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -26,8 +26,7 @@ export default function CreateRevueGroup({ revue }: PropTypes) {
             </>}
         >
             <Form.Form
-                submitter={CreateRevueSubGroupSubmitter}
-                params={{ revueId: revue.id }}
+                submitter={Form.bind(CreateRevueSubGroupSubmitter, { params: { revueId: revue.id } })}
                 title="Ny undergruppe"
                 submitText="Legg til"
                 closePopUpOnSuccess={popUpKey}

@@ -1,19 +1,11 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { articleSectionContract } from '@/cms/articleSections/contract'
-import { implementCmsImageSubmitter } from '@/cms/CmsImage/CmsImageSubmitter'
-import { implementCmsLinkSubmitter } from '@/cms/CmsLink/CmsLinkSubmitter'
-import { implementCmsParagraphSubmitter } from '@/cms/CmsParagraph/DeclaredParagraphEditor'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { useState } from 'react'
 import { faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { CmsImageSubmitter } from '@/cms/CmsImage/CmsImageSubmitter'
-import type { CmsLinkSubmitter } from '@/cms/CmsLink/CmsLinkSubmitter'
-import type { CmsParagraphSubmitter } from '@/cms/CmsParagraph/DeclaredParagraphEditor'
-import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { ArticleSection, SectionBackground } from '@/prisma-generated-pn-types'
-import type { Rule } from '@/services/serviceContract'
 import type { ReactNode } from 'react'
 
 const toolbarButtonClassName = `
@@ -29,7 +21,7 @@ const askingClassName = 'px-2 bg-error text-error-content'
  * How a section is shown: each button of its toolbar is one of these, sending the one value it sets, which is
  * `look`, and drawn as `button` says.
  */
-const UpdateSectionSubSubmitter = Form.SubSubmitter(
+export const UpdateSectionSubSubmitter = Form.SubSubmitter(
     { subContract: articleSectionContract.update },
     ({ Field }) => ({ look, button }: SectionUpdateProps) => <>
         {look.background !== undefined && <Field kind="hidden" name="background" label="Bakgrunn" />}
@@ -40,7 +32,7 @@ const UpdateSectionSubSubmitter = Form.SubSubmitter(
 )
 
 /** A part added to a section by a button of its toolbar, drawn as `button` says. */
-const AddPartSubSubmitter = Form.SubSubmitter(
+export const AddPartSubSubmitter = Form.SubSubmitter(
     { subContract: articleSectionContract.addPart },
     ({ Field }) => ({ button }: AddPartProps) => <>
         <Field kind="hidden" name="part" label="Del" />
@@ -49,62 +41,10 @@ const AddPartSubSubmitter = Form.SubSubmitter(
 )
 
 /** A part removed from a section. The first click asks, on the button itself, and the second removes. */
-const RemovePartSubSubmitter = Form.SubSubmitter({ subContract: articleSectionContract.removePart }, ({ Field }) => <>
+export const RemovePartSubSubmitter = Form.SubSubmitter({ subContract: articleSectionContract.removePart }, ({ Field }) => <>
     <Field kind="hidden" name="part" label="Del" />
     <AskThenRemove />
 </>)
-
-/**
- * An owner's submitters of its sections, from the capabilities of its implementation of `articleSectionContract`,
- * its own or its article's `sections`, in the same shape.
- */
-export function implementArticleSectionSubmitters<
-    EntryRule extends Rule,
-    ImageRule extends Rule,
-    ImplementationParams = never,
->(
-    capabilities: ArticleSectionCapabilities<EntryRule, ImageRule, ImplementationParams>,
-): ArticleSectionSubmitters<EntryRule, ImageRule, ImplementationParams> {
-    const update = UpdateSectionSubSubmitter.implement(capabilities.update)
-    const addPart = AddPartSubSubmitter.implement(capabilities.addPart)
-    const removePart = RemovePartSubSubmitter.implement(capabilities.removePart)
-    return {
-        update,
-        addPart,
-        removePart,
-        cmsParagraph: implementCmsParagraphSubmitter(capabilities.cmsParagraph),
-        cmsImage: implementCmsImageSubmitter(capabilities.cmsImage),
-        cmsLink: implementCmsLinkSubmitter(capabilities.cmsLink),
-    }
-}
-
-export type ArticleSectionSubmitters<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> = {
-    update: Form.ImplementedSubmitter<
-        ArticleSectionContract['update'], EntryRule, ImplementationParams, never, SectionUpdateProps
-    >,
-    addPart: Form.ImplementedSubmitter<
-        ArticleSectionContract['addPart'], EntryRule, ImplementationParams, never, AddPartProps
-    >,
-    removePart: Form.ImplementedSubmitter<ArticleSectionContract['removePart'], EntryRule, ImplementationParams>,
-    cmsParagraph: CmsParagraphSubmitter<EntryRule, ImplementationParams>,
-    cmsImage: CmsImageSubmitter<ImageRule, ImplementationParams>,
-    cmsLink: CmsLinkSubmitter<EntryRule, ImplementationParams>,
-}
-
-type ArticleSectionContract = typeof articleSectionContract
-type ArticleSectionEntryKey = Exclude<keyof ArticleSectionContract, 'implement' | 'cmsImage'>
-
-/**
- * The capabilities of an owner's implementation of `articleSectionContract`, as `defineCapabilities`
- * gives them on the owner's key or under its article's `sections`. The cms image has a rule of its own.
- */
-export type ArticleSectionCapabilities<EntryRule extends Rule, ImageRule extends Rule, ImplementationParams> =
-    & {
-        readonly [Key in ArticleSectionEntryKey]: ImplementedCapability<
-            ArticleSectionContract[Key], EntryRule, ImplementationParams
-        >
-    }
-    & { readonly cmsImage: ImplementedCapability<ArticleSectionContract['cmsImage'], ImageRule, ImplementationParams> }
 
 type ToolbarButtonProps = Omit<ToolbarButtonLooks, 'disabled'>
 type SectionUpdateProps = { look: SectionLook, button: ToolbarButtonProps }

@@ -1,6 +1,6 @@
-import { articleCategoryArticleSubmitters } from './articleCategoryArticleSubmitters'
+import { articleCategoryArticleClientCapabilities } from './articleCategoryArticleClientCapabilities'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
@@ -30,7 +30,7 @@ const { page, generateMetadata } = serverPage({
                 <Article
                     coverImageClass="mobile:rounded-t-round! mobile:p-0!"
                     article={data.article}
-                    submitters={Form.boundSubmitters(articleCategoryArticleSubmitters, {
+                    capabilities={Form.bind(articleCategoryArticleClientCapabilities, {
                         implementationParams: { articleCategoryId: data.articleCategory.id },
                         authorizerData: {
                             update: entry,

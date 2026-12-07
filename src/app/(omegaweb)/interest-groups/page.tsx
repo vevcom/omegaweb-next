@@ -1,9 +1,9 @@
 import CreateInterestGroupForm from './CreateInterestGroupForm'
 import InterestGroup from './InterestGroup'
-import { interestGroupParagraphSubmitter } from './interestGroupParagraphSubmitter'
+import { interestGroupParagraphClientCapability } from './interestGroupParagraphClientCapability'
 import { CreateInterestGroupSubmitter } from './InterestGroupSubmitters'
 import SpecialCmsParagraph from '@/cms/CmsParagraph/SpecialCmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
@@ -45,7 +45,7 @@ const { page, generateMetadata } = serverPage({
                     <SpecialCmsParagraph
                         special="INTEREST_GROUP_GENERAL_INFO"
                         readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
-                        submitter={Form.boundSubmitters(interestGroupParagraphSubmitter, {})}
+                        capability={interestGroupParagraphClientCapability}
                     />
                 </div>
                 <main className="flex flex-col gap-2 mt-2">

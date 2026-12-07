@@ -1,6 +1,6 @@
 import CreateUpdateApplicationPeriodForm from './CreateUpdateApplicationPeriodForm'
 import { CreateApplicationPeriodSubmitter } from './ApplicationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { serverPage } from '@/app/ServerPage'

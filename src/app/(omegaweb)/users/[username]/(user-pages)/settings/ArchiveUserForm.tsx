@@ -1,5 +1,5 @@
 import { ArchiveUserSubmitter } from './ArchiveUserSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 type PropTypes = {
     userId: number,
@@ -12,9 +12,7 @@ type PropTypes = {
 export default function ArchiveUserForm({ userId, ownAccount }: PropTypes) {
     return (
         <Form.Form
-            submitter={ArchiveUserSubmitter}
-            params={{ id: userId }}
-            authorizerData={{ userId }}
+            submitter={Form.bind(ArchiveUserSubmitter, { params: { id: userId }, authorizerData: { userId } })}
             navigateWith={{ ownAccount }}
             title="Arkiver bruker"
             submitText={ownAccount ? 'Arkiver kontoen min' : 'Arkiver brukeren'}

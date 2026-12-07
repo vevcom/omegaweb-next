@@ -1,7 +1,7 @@
 'use client'
 import { CreateShopProductSubmitter, UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { UpdateProductInShopSubmitter } from '@/app/(omegaweb)/shop/products/ProductSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -23,9 +23,10 @@ export function EditProductForShopForm({
 
     if (!product) {
         return <Form.Form
-            submitter={CreateShopProductSubmitter}
-            params={{ shopId: shop.id }}
-            authorizerData={{ visibility: shop.visibility }}
+            submitter={Form.bind(CreateShopProductSubmitter, {
+                params: { shopId: shop.id },
+                authorizerData: { visibility: shop.visibility },
+            })}
             submitText="Lag nytt produkt"
             refreshOnSuccess
             closePopUpOnSuccess={closePopUpOnSuccess}
@@ -34,9 +35,10 @@ export function EditProductForShopForm({
 
     return <>
         <Form.Form
-            submitter={UpdateShopProductSubmitter}
-            params={{ shopId: shop.id, productId: product.id }}
-            authorizerData={{ visibility: shop.visibility }}
+            submitter={Form.bind(UpdateShopProductSubmitter, {
+                params: { shopId: shop.id, productId: product.id },
+                authorizerData: { visibility: shop.visibility },
+            })}
             props={{ productName: product.name }}
             defaultValues={{ price: product.price / 100, active: product.active }}
             submitText="Oppdater"
@@ -44,9 +46,10 @@ export function EditProductForShopForm({
             closePopUpOnSuccess={closePopUpOnSuccess}
         />
         <Form.Form
-            submitter={UpdateProductInShopSubmitter}
-            params={{ productId: product.id }}
-            authorizerData={productRuleData}
+            submitter={Form.bind(UpdateProductInShopSubmitter, {
+                params: { productId: product.id },
+                authorizerData: productRuleData,
+            })}
             fallback={<p>
                 Produktet selges også i andre butikker, så navn, beskrivelse og strekkode endres fra produktkatalogen.
             </p>}

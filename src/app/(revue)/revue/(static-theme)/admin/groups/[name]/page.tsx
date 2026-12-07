@@ -1,7 +1,6 @@
 import RevueGroupAdminForms from './RevueGroupAdminForms'
 import { revueSubGroupMigrationSubmitters } from './revueSubGroupMigrationSubmitters'
 import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
-import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { revueLinks } from '@/app/(revue)/links'
@@ -128,11 +127,11 @@ const { page, generateMetadata } = serverPage({
                 </section>
             )}
 
-            <Form.Allowed submitter={UpdateRevueGroupSubmitter} authorizerData={{ pensioned: subGroup?.pensioned ?? false }}>
-                <section className={sectionClassName}>
-                    <RevueGroupAdminForms group={revueGroup} pensioned={subGroup?.pensioned ?? false} />
-                </section>
-            </Form.Allowed>
+            <RevueGroupAdminForms
+                group={revueGroup}
+                pensioned={subGroup?.pensioned ?? false}
+                className={sectionClassName}
+            />
         </div>
     ),
 })

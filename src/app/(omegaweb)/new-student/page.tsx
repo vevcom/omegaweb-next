@@ -1,7 +1,7 @@
-import { newStudentArticleSubmitters } from './newStudentArticleSubmitters'
+import { newStudentArticleClientCapabilities } from './newStudentArticleClientCapabilities'
 import { newStudentOperations } from '@/services/newStudent/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -12,7 +12,7 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper>
             <Article
                 article={article}
-                submitters={Form.boundSubmitters(newStudentArticleSubmitters, {
+                capabilities={Form.bind(newStudentArticleClientCapabilities, {
                     authorizerData: {
                         coverImage: { linkedImageCollection: null },
                         sections: { cmsImage: { linkedImageCollection: null } },

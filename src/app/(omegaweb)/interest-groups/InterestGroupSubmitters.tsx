@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 
 export const CreateInterestGroupSubmitter = Form.Submitter(

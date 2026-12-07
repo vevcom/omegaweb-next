@@ -1,18 +1,19 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import type { CmsLinkSubmitter } from './CmsLinkSubmitter'
+import { UpdateLinkSubSubmitter } from './CmsLinkSubmitter'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink } from '@/prisma-generated-pn-types'
-import type { Rule } from '@/services/serviceContract'
 
 /** The link's editor, in a pop-up opened from the pencil drawn over the link in edit mode. */
-export default function CmsLinkEditor<EntryRule extends Rule, ImplementationParams>({ cmsLink, submitter }: {
+export default function CmsLinkEditor({ cmsLink, capability }: {
     cmsLink: CmsLink,
-    submitter: Form.BoundSubmitters<CmsLinkSubmitter<EntryRule, ImplementationParams>>,
+    capability: Form.BoundCapability<typeof cmsLinkContract.update>,
 }) {
+    const submitter = Form.implement(UpdateLinkSubSubmitter, capability)
+
     return (
         <Form.Form
-            submitter={submitter}
-            params={{ linkId: cmsLink.id }}
+            submitter={Form.bind(submitter, { params: { linkId: cmsLink.id } })}
             defaultValues={{ text: cmsLink.text, url: cmsLink.url }}
             submitText="Endre lenke"
             refreshOnSuccess

@@ -1,24 +1,23 @@
 'use client'
-import { articleNameClassName } from './ArticleSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { articleNameClassName, UpdateArticleSubSubmitter } from './ArticleSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { usePathname } from 'next/navigation'
-import type { ArticleSubmitters } from './ArticleSubmitters'
+import type { articleContract } from '@/cms/articles/contract'
 import type { ExpandedArticle } from '@/cms/articles/types'
-import type { Rule } from '@/services/serviceContract'
 
 /** The article's name, which in edit mode is edited in place and saved with its button or Enter. */
-export default function ArticleName<EntryRule extends Rule, ImplementationParams>({ article, submitter }: {
+export default function ArticleName({ article, capability }: {
     article: ExpandedArticle,
-    submitter: Form.BoundSubmitters<ArticleSubmitters<EntryRule, Rule, ImplementationParams>['update']>,
+    capability: Form.BoundCapability<typeof articleContract.update>,
 }) {
     const path = usePathname()
+    const submitter = Form.implement(UpdateArticleSubSubmitter, capability)
 
     return (
         <Form.Form
-            submitter={submitter}
+            submitter={Form.bind(submitter, { params: { articleId: article.id } })}
             editMode
             fallback={<h1 className={articleNameClassName}>{article.name}</h1>}
-            params={{ articleId: article.id }}
             defaultValues={{ name: article.name }}
             navigateWith={path}
             submitButton={false}

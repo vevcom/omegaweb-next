@@ -1,6 +1,6 @@
 'use client'
 import { ChangeClassSubmitter } from './ChangeClassSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
 import type { ClassLevel } from '@/prisma-generated-pn-types'
 
@@ -21,8 +21,7 @@ type PropTypes = {
 export default function ChangeClassForm({ userId, currentLevel }: PropTypes) {
     return (
         <Form.Form
-            submitter={ChangeClassSubmitter}
-            params={{ userId }}
+            submitter={Form.bind(ChangeClassSubmitter, { params: { userId } })}
             props={{ currentLevel }}
             defaultValues={{ level: currentLevel ?? CLASS_LEVEL_ORDERING[0] }}
             title="Klasse"
