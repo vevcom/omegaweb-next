@@ -1,6 +1,6 @@
 'use client'
 import { seatingKinds } from './SeatingKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { eventSeatingCapabilities } from '@/capabilities/events/seating/capabilities'
 import DateDisplay from '@/components/Date/Date'
 import type { SeatingPlanProps } from './SeatingPlanInput'

@@ -1,5 +1,5 @@
 import { UpdateLedgerAccountSubmitter } from './LedgerAccountSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
@@ -11,9 +11,10 @@ type Props = {
 export default function EditLedgerAccountDetailsForm({ ledgerAccount, popUpKey }: Props) {
     return (
         <Form.Form
-            submitter={UpdateLedgerAccountSubmitter}
-            params={{ ledgerAccountId: ledgerAccount.id }}
-            authorizerData={{ accounts: [ledgerAccount.ownership] }}
+            submitter={Form.bind(UpdateLedgerAccountSubmitter, {
+                params: { ledgerAccountId: ledgerAccount.id },
+                authorizerData: { accounts: [ledgerAccount.ownership] },
+            })}
             defaultValues={{
                 name: ledgerAccount.name ?? '',
                 payoutAccountNumber: ledgerAccount.payoutAccountNumber ?? '',

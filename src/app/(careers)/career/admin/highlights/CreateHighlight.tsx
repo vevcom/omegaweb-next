@@ -1,6 +1,6 @@
 'use client'
 import { CreateHighlightSubmitter } from './HighlightSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { CareerFrontpageHighlightTargets } from '@/services/careers/frontpage/highlights/types'
 

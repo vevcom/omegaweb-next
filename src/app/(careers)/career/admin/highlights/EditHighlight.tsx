@@ -1,6 +1,6 @@
 'use client'
 import { DestroyHighlightSubmitter, UpdateHighlightSubmitter } from './HighlightSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -31,8 +31,7 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
         >
             <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
                 <Form.Form
-                    submitter={UpdateHighlightSubmitter}
-                    params={{ id: highlight.id }}
+                    submitter={Form.bind(UpdateHighlightSubmitter, { params: { id: highlight.id } })}
                     props={{ targets, highlight }}
                     defaultValues={{
                         eventId: highlight.event?.id ?? null,
@@ -46,8 +45,7 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
                     closePopUpOnSuccess={popUpKey}
                 />
                 <Form.Form
-                    submitter={DestroyHighlightSubmitter}
-                    params={{ id: highlight.id }}
+                    submitter={Form.bind(DestroyHighlightSubmitter, { params: { id: highlight.id } })}
                     submitText="Fjern fremheving"
                     submitColor="error"
                     refreshOnSuccess

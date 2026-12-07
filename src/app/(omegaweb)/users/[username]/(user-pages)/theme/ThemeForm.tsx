@@ -1,5 +1,5 @@
 import { UpdateThemeSubmitter } from './ThemeSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { Theme } from '@/lib/theme'
 
 type PropTypes = {
@@ -17,10 +17,11 @@ export default function ThemeForm({ username, activeTheme }: PropTypes) {
         <div className="flex flex-col gap-2">
             {Object.values(Theme).map(theme => (
                 <Form.Form
-                    submitter={UpdateThemeSubmitter}
+                    submitter={Form.bind(UpdateThemeSubmitter, {
+                        params: { username },
+                        authorizerData: { userField: { username } },
+                    })}
                     key={theme}
-                    params={{ username }}
-                    authorizerData={{ userField: { username } }}
                     props={{ theme }}
                     defaultValues={{ theme }}
                     className={`

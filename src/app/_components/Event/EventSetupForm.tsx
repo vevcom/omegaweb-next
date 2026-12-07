@@ -1,6 +1,6 @@
 'use client'
 import { EventSetupSubmitter } from './EventSetupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -47,9 +47,7 @@ export default function EventSetupForm(props: PropTypes) {
     const isLocked = (tag: EventTag) => lockedTag !== null && tag.special === lockedTag
 
     return <Form.Form
-        submitter={EventSetupSubmitter}
-        params={{ id: event.id }}
-        authorizerData={access}
+        submitter={Form.bind(EventSetupSubmitter, { params: { id: event.id }, authorizerData: access })}
         submitText="Lagre"
         className="flex flex-col min-h-full"
         saveBar

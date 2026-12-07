@@ -1,6 +1,6 @@
 import Card from '@/components/UI/Card'
 import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { flairOperations } from '@/services/flairs/operations'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
@@ -44,16 +44,18 @@ const { page, generateMetadata } = serverPage({
                                 <td>
                                     {flair.assignedToUser ? (
                                         <Form.Form
-                                            submitter={UnAssignFlairSubmitter}
-                                            params={{ userId: data.profile.user.id, flairId: flair.id }}
+                                            submitter={Form.bind(UnAssignFlairSubmitter, {
+                                                params: { userId: data.profile.user.id, flairId: flair.id },
+                                            })}
                                             submitText="Fjern"
                                             submitColor="error"
                                             refreshOnSuccess
                                         />
                                     ) : (
                                         <Form.Form
-                                            submitter={AssignFlairSubmitter}
-                                            params={{ userId: data.profile.user.id, flairId: flair.id }}
+                                            submitter={Form.bind(AssignFlairSubmitter, {
+                                                params: { userId: data.profile.user.id, flairId: flair.id },
+                                            })}
                                             submitText="Tildel"
                                             submitColor="success"
                                             refreshOnSuccess

@@ -1,6 +1,6 @@
 'use client'
 import { notificationChannelKinds } from './NotificationChannelKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'

@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { UserPagingContext } from '@/contexts/paging/UserPaging'
 import { useContext } from 'react'

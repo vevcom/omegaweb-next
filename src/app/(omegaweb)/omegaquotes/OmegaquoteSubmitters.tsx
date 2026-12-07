@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 
 export const CreateQuoteSubmitter = Form.Submitter({

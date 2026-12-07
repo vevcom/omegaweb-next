@@ -1,5 +1,5 @@
 import { CreateLockerReservationSubmitter } from './LockerReservationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 type PropTypes = {
     lockerId: number
@@ -13,9 +13,10 @@ type PropTypes = {
 export default function CreateLockerReservationForm({ lockerId, userId, groupOptions }: PropTypes) {
     return (
         <Form.Form
-            submitter={CreateLockerReservationSubmitter}
-            params={{ lockerId, userId }}
-            authorizerData={{ userId, groupId: null }}
+            submitter={Form.bind(CreateLockerReservationSubmitter, {
+                params: { lockerId, userId },
+                authorizerData: { userId, groupId: null },
+            })}
             props={{ groupOptions }}
             defaultValues={{ groupId: null, indefiniteDate: false }}
             refreshOnSuccess

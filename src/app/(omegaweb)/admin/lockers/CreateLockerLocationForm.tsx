@@ -1,5 +1,5 @@
 import { CreateLockerLocationSubmitter } from './LockerLocationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 export default function CreateLockerLocationForm() {
     return (

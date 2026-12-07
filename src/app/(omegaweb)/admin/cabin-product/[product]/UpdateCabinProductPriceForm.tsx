@@ -1,5 +1,5 @@
 import { CreateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { BookingType, PricePeriod } from '@/prisma-generated-pn-types'
 
 
@@ -16,8 +16,7 @@ export function UpdateCabinProductPriceForm({
         return <p>Det er ingen prisperioder som ikke er sluppet enda. Lag en ny prisperiode før du oppdaterer prisene.</p>
     }
     return <Form.Form
-        submitter={CreateCabinProductPriceSubmitter}
-        params={{ cabinProductId: productId }}
+        submitter={Form.bind(CreateCabinProductPriceSubmitter, { params: { cabinProductId: productId } })}
         defaultValues={{ price: 100, cronInterval: '* * *', memberShare: 0, pricePeriodId: pricePeriods[0].id }}
         submitText="Legg til pris"
         props={{ productType, pricePeriods }}

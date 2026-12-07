@@ -1,6 +1,6 @@
 'use client'
 import { RegisterSubmitter } from './RegistrationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import useDomainContext from '@/hooks/useDomainContext'
 import { ssoStartHref } from '@/auth/sso/links'
 import type { User } from '@/prisma-generated-pn-types'
@@ -19,9 +19,10 @@ export default function RegistrationForm({ config, userData, callbackUrl: callba
     const callbackUrl = useDomainContext().resolveHref(ssoStartHref(callbackAppPath))
 
     return <Form.Form
-        submitter={RegisterSubmitter}
-        params={{ id: userData.id }}
-        authorizerData={{ userId: userData.id }}
+        submitter={Form.bind(RegisterSubmitter, {
+            params: { id: userData.id },
+            authorizerData: { userId: userData.id },
+        })}
         title="Ekstra brukerinformasjon"
         submitText="Fullfør registrering"
         defaultValues={{ allergies: userData.allergies ?? '', sex: userData.sex }}

@@ -1,7 +1,7 @@
 import ManualGroupForm from './ManualGroupForm'
 import DestroyManualGroup from './DestroyManualGroup'
 import { CreateManualGroupSubmitter, DestroyManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -51,7 +51,11 @@ const { page, generateMetadata } = serverPage({
                     <thead>
                         {/* The columns are for one who may change the groups that still run. */}
                         <tr>
-                            <Form.Allowed submitter={UpdateManualGroupSubmitter} authorizerData={{ pensioned: false }}>
+                            <Form.Allowed
+                                submitter={Form.bind(UpdateManualGroupSubmitter, {
+                                    authorizerData: { pensioned: false },
+                                })}
+                            >
                                 <th>Rediger</th>
                             </Form.Allowed>
                             <th>Navn</th>
@@ -59,7 +63,11 @@ const { page, generateMetadata } = serverPage({
                             <th>Orden</th>
                             <th>Aktive medlemmer</th>
                             <th>Status</th>
-                            <Form.Allowed submitter={DestroyManualGroupSubmitter} authorizerData={{ pensioned: false }}>
+                            <Form.Allowed
+                                submitter={Form.bind(DestroyManualGroupSubmitter, {
+                                    authorizerData: { pensioned: false },
+                                })}
+                            >
                                 <th></th>
                             </Form.Allowed>
                         </tr>
@@ -71,13 +79,15 @@ const { page, generateMetadata } = serverPage({
                             .map(manualGroup => (
                                 <tr key={manualGroup.id}>
                                     <Form.Allowed
-                                        submitter={UpdateManualGroupSubmitter}
-                                        authorizerData={{ pensioned: false }}
+                                        submitter={Form.bind(UpdateManualGroupSubmitter, {
+                                            authorizerData: { pensioned: false },
+                                        })}
                                     >
                                         <td className="text-center">
                                             <Form.Allowed
-                                                submitter={UpdateManualGroupSubmitter}
-                                                authorizerData={{ pensioned: manualGroup.group.pensioned }}
+                                                submitter={Form.bind(UpdateManualGroupSubmitter, {
+                                                    authorizerData: { pensioned: manualGroup.group.pensioned },
+                                                })}
                                             >
                                                 <PopUp
                                                     showButtonContent={<FontAwesomeIcon icon={faPencil} />}
@@ -99,8 +109,9 @@ const { page, generateMetadata } = serverPage({
                                     <td>{membersOfGroup(manualGroup.groupId)}</td>
                                     <td>{manualGroup.group.pensioned ? 'Pensjonert' : 'Aktiv'}</td>
                                     <Form.Allowed
-                                        submitter={DestroyManualGroupSubmitter}
-                                        authorizerData={{ pensioned: false }}
+                                        submitter={Form.bind(DestroyManualGroupSubmitter, {
+                                            authorizerData: { pensioned: false },
+                                        })}
                                     >
                                         <td className="flex gap-2 items-center">
                                             <DestroyManualGroup

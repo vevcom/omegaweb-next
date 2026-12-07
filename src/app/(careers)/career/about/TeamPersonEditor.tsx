@@ -6,7 +6,7 @@ import {
     UpdateTeamPersonImageSubmitter,
     UpdateTeamPersonSubmitter,
 } from './TeamPersonSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight, faPencil } from '@fortawesome/free-solid-svg-icons'
@@ -47,8 +47,7 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
                     <Form.Form
-                        submitter={UpdateTeamPersonSubmitter}
-                        params={params}
+                        submitter={Form.bind(UpdateTeamPersonSubmitter, { params })}
                         title="Rediger person"
                         submitText="Lagre"
                         refreshOnSuccess
@@ -56,16 +55,14 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                         defaultValues={{ name: person.name, title: person.title, email: person.email ?? '' }}
                     />
                     <Form.Form
-                        submitter={UpdateTeamPersonImageSubmitter}
-                        params={params}
+                        submitter={Form.bind(UpdateTeamPersonImageSubmitter, { params })}
                         title="Bilde"
                         submitText="Last opp bilde"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                     />
                     <Form.Form
-                        submitter={DestroyTeamPersonSubmitter}
-                        params={params}
+                        submitter={Form.bind(DestroyTeamPersonSubmitter, { params })}
                         submitText="Fjern person"
                         submitColor="error"
                         refreshOnSuccess
@@ -94,8 +91,7 @@ function MoveButton({ personId, direction, disabled, label, icon }: {
 }) {
     return (
         <Form.Form
-            submitter={MoveTeamPersonSubmitter}
-            params={{ personId }}
+            submitter={Form.bind(MoveTeamPersonSubmitter, { params: { personId } })}
             props={{ label, icon }}
             defaultValues={{ direction }}
             disabled={disabled}

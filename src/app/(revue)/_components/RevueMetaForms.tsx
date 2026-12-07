@@ -1,6 +1,6 @@
 'use client'
 import { DestroyRevueSubmitter, UpdateRevueSubmitter } from './RevueSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { RevueSettingsOn } from './RevueSubmitters'
 import type { AppHref } from '@/lib/sites/href'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
@@ -20,8 +20,7 @@ export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAft
 
     return <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
         <Form.Form
-            submitter={UpdateRevueSubmitter}
-            params={params}
+            submitter={Form.bind(UpdateRevueSubmitter, { params })}
             defaultValues={{
                 year: revue.year,
                 name: revue.name,
@@ -39,8 +38,7 @@ export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAft
             props={{ palette: revue }}
         />
         <Form.Form
-            submitter={DestroyRevueSubmitter}
-            params={params}
+            submitter={Form.bind(DestroyRevueSubmitter, { params })}
             submitText="Slett revy"
             submitColor="error"
             closePopUpOnSuccess={closePopUpOnSuccess}

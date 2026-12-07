@@ -1,6 +1,6 @@
 'use client'
 import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 type PropTypes = {
     committees: { id: number, name: string }[],

@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { licenseCapabilities } from '@/capabilities/licenses/capabilities'
 
 export const CreateLicenseSubmitter = Form.Submitter({

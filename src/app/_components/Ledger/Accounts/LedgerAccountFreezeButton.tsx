@@ -1,5 +1,5 @@
 import { FreezeLedgerAccountSubmitter, UnfreezeLedgerAccountSubmitter } from './LedgerAccountSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
 const freezeWarning = 'Dersom du mistenker at kontoen din er misbrukt, kan du fryse den. ' +
@@ -22,9 +22,7 @@ export default function LedgerAccountFreezeButton({
     if (ledgerAccount.frozen) {
         return (
             <Form.Form
-                submitter={UnfreezeLedgerAccountSubmitter}
-                params={params}
-                authorizerData={authorizerData}
+                submitter={Form.bind(UnfreezeLedgerAccountSubmitter, { params, authorizerData })}
                 defaultValues={{ frozen: false }}
                 className={formClassName}
                 submitText="Tin konto"
@@ -35,9 +33,7 @@ export default function LedgerAccountFreezeButton({
     }
     return (
         <Form.Form
-            submitter={FreezeLedgerAccountSubmitter}
-            params={params}
-            authorizerData={authorizerData}
+            submitter={Form.bind(FreezeLedgerAccountSubmitter, { params, authorizerData })}
             defaultValues={{ frozen: true }}
             className={formClassName}
             submitText="Frys konto"

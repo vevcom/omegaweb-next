@@ -9,7 +9,7 @@ import {
     UpdatePricePeriodSubmitter,
     UpdateReleasePeriodSubmitter,
 } from './CabinPeriodSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/app/_components/PopUp/PopUp'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -64,8 +64,7 @@ export default function PageStateWrapper({
                 period.releaseTime < new Date() ? 'Slippet er publisert.' :
                     <Form.Form
                         key={period.id}
-                        submitter={DestroyReleasePeriodSubmitter}
-                        params={{ id: period.id }}
+                        submitter={Form.bind(DestroyReleasePeriodSubmitter, { params: { id: period.id } })}
                         submitText="Slett"
                         submitColor="error"
                         refreshOnSuccess
@@ -104,8 +103,7 @@ export default function PageStateWrapper({
                 isPricePeriodReleased(period) ? 'Prisperioden er publisert.' :
                     <Form.Form
                         key={period.id}
-                        submitter={DestroyPricePeriodSubmitter}
-                        params={{ id: period.id }}
+                        submitter={Form.bind(DestroyPricePeriodSubmitter, { params: { id: period.id } })}
                         submitText="Slett"
                         submitColor="error"
                         refreshOnSuccess

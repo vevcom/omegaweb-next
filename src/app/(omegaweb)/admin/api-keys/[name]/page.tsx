@@ -1,5 +1,5 @@
 import { DestroyApiKeySubmitter, UpdateApiKeySubmitter } from '@/app/(omegaweb)/admin/api-keys/ApiKeySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/app/_components/Date/Date'
@@ -25,8 +25,7 @@ const { page, generateMetadata } = serverPage({
                 <div className="mt-[1em] pt-[1em] border-t-[.3em] border-base-300">
                     <h2>Endre nøkkelen</h2>
                     <Form.Form
-                        submitter={UpdateApiKeySubmitter}
-                        params={{ id: apiKey.id }}
+                        submitter={Form.bind(UpdateApiKeySubmitter, { params: { id: apiKey.id } })}
                         defaultValues={{
                             name: apiKey.name,
                             active: apiKey.active,
@@ -38,8 +37,7 @@ const { page, generateMetadata } = serverPage({
                         navigateWith={appHref('/admin/api-keys')}
                     />
                     <Form.Form
-                        submitter={DestroyApiKeySubmitter}
-                        params={{ id: apiKey.id }}
+                        submitter={Form.bind(DestroyApiKeySubmitter, { params: { id: apiKey.id } })}
                         submitText="Slett nøkkel"
                         confirmation={{
                             text: 'Er du sikker på at du vil slette denne nøkkelen? ' +

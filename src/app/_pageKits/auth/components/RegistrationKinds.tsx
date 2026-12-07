@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import Checkbox from '@/components/UI/Checkbox'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { AppHref } from '@/lib/sites/href'

@@ -1,7 +1,7 @@
 import { eventLinks } from '@/pageKits/events/links'
 import CreateEventForm from '@/components/Event/CreateEventForm'
 import { CreateEventSubmitter } from '@/components/Event/EventSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventCard from '@/components/Event/EventCard'
 import EventTag from '@/components/Event/EventTag'
@@ -92,7 +92,11 @@ export function eventsPage(config: EventPagesConfig) {
                                     search={search}
                                 />
                             )}
-                            <Form.Allowed submitter={CreateEventSubmitter} authorizerData={{ callerId: session.user?.id }}>
+                            <Form.Allowed
+                                submitter={Form.bind(CreateEventSubmitter, {
+                                    authorizerData: { callerId: session.user?.id },
+                                })}
+                            >
                                 <AddHeaderItemPopUp popUpKey="CreateEventPopUp">
                                     <div className="min-w-[50vw] grid place-content-center">
                                         <CreateEventForm

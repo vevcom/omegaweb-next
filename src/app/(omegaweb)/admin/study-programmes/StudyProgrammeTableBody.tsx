@@ -2,7 +2,7 @@
 
 import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
 import { UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PopUp from '@/components/PopUp/PopUp'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'

@@ -1,6 +1,6 @@
 'use client'
 import { registrationKinds } from './RegistrationKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { sexConfig } from '@/services/users/constants'
 import { authLinks } from '@/pageKits/auth/links'

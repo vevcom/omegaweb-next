@@ -1,8 +1,12 @@
 import { ResolveManualReviewSubmitter } from './ManualReviewSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 export default function ResolveManualReviewForm({ reviewId }: { reviewId: number }) {
     return (
-        <Form.Form submitter={ResolveManualReviewSubmitter} params={{ reviewId }} submitText="Løs" refreshOnSuccess />
+        <Form.Form
+            submitter={Form.bind(ResolveManualReviewSubmitter, { params: { reviewId } })}
+            submitText="Løs"
+            refreshOnSuccess
+        />
     )
 }

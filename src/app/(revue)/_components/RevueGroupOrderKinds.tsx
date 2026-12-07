@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import Checkbox from '@/components/UI/Checkbox'
 import NumberInput from '@/components/UI/NumberInput'
 import useAction from '@/hooks/useAction'

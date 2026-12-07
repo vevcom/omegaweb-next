@@ -1,6 +1,6 @@
 'use client'
 import { CreateTeamPersonSubmitter } from './TeamPersonSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -22,8 +22,7 @@ export default function AddTeamPerson({ departmentId }: { departmentId: number }
             </>}
         >
             <Form.Form
-                submitter={CreateTeamPersonSubmitter}
-                params={{ departmentId }}
+                submitter={Form.bind(CreateTeamPersonSubmitter, { params: { departmentId } })}
                 title="Ny person"
                 submitText="Legg til"
                 refreshOnSuccess

@@ -5,7 +5,7 @@ import {
     UpdateCompanyUserSubmitter,
 } from '@/app/(careers)/career/companies/[nameAndId]/users/CompanyUserSubmitters'
 import Form from '@/components/Form/Form'
-import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
+import { Form as DeclaredForm } from '@/components/Form/Declared/BoundForm'
 import TextInput from '@/components/UI/TextInput'
 import {
     registerNewCompanyUserEmailAction,
@@ -41,9 +41,10 @@ export default function CompanyUserSettings({ companyUser, allowed, usersHref, v
     return (
         <>
             <DeclaredForm.Form
-                submitter={UpdateCompanyUserSubmitter}
-                params={{ id: companyUser.id }}
-                authorizerData={ownership}
+                submitter={DeclaredForm.bind(UpdateCompanyUserSubmitter, {
+                    params: { id: companyUser.id },
+                    authorizerData: ownership,
+                })}
                 defaultValues={{ firstname: companyUser.firstname, lastname: companyUser.lastname }}
                 title="Navn"
                 refreshOnSuccess
@@ -81,18 +82,20 @@ export default function CompanyUserSettings({ companyUser, allowed, usersHref, v
                 </Form>
             )}
             <DeclaredForm.Form
-                submitter={UpdateCompanyUserRoleSubmitter}
-                params={{ id: companyUser.id }}
-                authorizerData={ownership}
+                submitter={DeclaredForm.bind(UpdateCompanyUserRoleSubmitter, {
+                    params: { id: companyUser.id },
+                    authorizerData: ownership,
+                })}
                 defaultValues={{ admin: companyUser.admin, active: companyUser.active }}
                 title="Rolle"
                 refreshOnSuccess
                 submitText="Lagre rolle"
             />
             <DeclaredForm.Form
-                submitter={DestroyCompanyUserSubmitter}
-                params={{ id: companyUser.id }}
-                authorizerData={ownership}
+                submitter={DeclaredForm.bind(DestroyCompanyUserSubmitter, {
+                    params: { id: companyUser.id },
+                    authorizerData: ownership,
+                })}
                 navigateWith={usersHref}
                 submitText="Fjern bruker"
                 submitColor="error"

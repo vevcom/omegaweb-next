@@ -1,5 +1,5 @@
 import { CreateManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { ManualGroup } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
@@ -15,9 +15,10 @@ export default function ManualGroupForm({ manualGroup }: PropTypes) {
 
     return (
         <Form.Form
-            submitter={UpdateManualGroupSubmitter}
-            params={{ id: manualGroup.id }}
-            authorizerData={{ pensioned: manualGroup.group.pensioned }}
+            submitter={Form.bind(UpdateManualGroupSubmitter, {
+                params: { id: manualGroup.id },
+                authorizerData: { pensioned: manualGroup.group.pensioned },
+            })}
             defaultValues={{ name: manualGroup.name, shortName: manualGroup.shortName }}
             title="Oppdater gruppe"
             submitText="Oppdater"

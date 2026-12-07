@@ -8,7 +8,7 @@ import {
     UpdateLockerReservationSubmitter,
 } from './LockerReservationSubmitters'
 import { DestroyLockerSubmitter, UpdateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
 import { lockerOperations } from '@/services/lockers/operations'
@@ -111,9 +111,10 @@ const { page, generateMetadata } = serverPage({
                         )}
                         {reservation && (
                             <Form.Form
-                                submitter={DeactivateLockerReservationSubmitter}
-                                params={{ id: reservation.id }}
-                                authorizerData={{ userId: reservation.user.id }}
+                                submitter={Form.bind(DeactivateLockerReservationSubmitter, {
+                                    params: { id: reservation.id },
+                                    authorizerData: { userId: reservation.user.id },
+                                })}
                                 className="mt-4"
                                 submitText="Frigi skapet"
                                 submitColor="error"
@@ -129,8 +130,9 @@ const { page, generateMetadata } = serverPage({
 
                     {reservation ? (
                         <Form.Allowed
-                            submitter={UpdateLockerReservationSubmitter}
-                            authorizerData={{ userId: reservation.user.id, groupId: null }}
+                            submitter={Form.bind(UpdateLockerReservationSubmitter, {
+                                authorizerData: { userId: reservation.user.id, groupId: null },
+                            })}
                         >
                             <section className={cardClassName}>
                                 <UpdateLockerReservationForm
@@ -146,8 +148,9 @@ const { page, generateMetadata } = serverPage({
                         </Form.Allowed>
                     ) : (
                         <Form.Allowed
-                            submitter={CreateLockerReservationSubmitter}
-                            authorizerData={{ userId: user.id, groupId: null }}
+                            submitter={Form.bind(CreateLockerReservationSubmitter, {
+                                authorizerData: { userId: user.id, groupId: null },
+                            })}
                         >
                             <section className={cardClassName}>
                                 <CreateLockerReservationForm
@@ -173,8 +176,7 @@ const { page, generateMetadata } = serverPage({
                                     </p>
                                 ) : (
                                     <Form.Form
-                                        submitter={DestroyLockerSubmitter}
-                                        params={{ id: lockerId }}
+                                        submitter={Form.bind(DestroyLockerSubmitter, { params: { id: lockerId } })}
                                         className="mt-4"
                                         submitText="Slett skapet"
                                         submitColor="error"

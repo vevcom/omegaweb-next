@@ -1,5 +1,5 @@
 import { ConnectStudentCardSubmitter } from './ConnectStudentCardSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 /**
  * A bare link can bind any card to the clicking session, so ask before overwriting a card
@@ -18,9 +18,7 @@ export default function ConnectStudentCardForm({
 
     return (
         <Form.Form
-            submitter={ConnectStudentCardSubmitter}
-            params={{ id: userId }}
-            authorizerData={{ userId }}
+            submitter={Form.bind(ConnectStudentCardSubmitter, { params: { id: userId }, authorizerData: { userId } })}
             defaultValues={{ studentCard }}
             submitText="Registrer kort"
             confirmation={{
