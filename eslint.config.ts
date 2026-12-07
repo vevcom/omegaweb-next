@@ -71,7 +71,14 @@ const noSubContractButItsType = {
         + 'which binds it with Form.SubSubmitter.',
 }
 const noDeclaredFormInternals = {
-    group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
+    group: [
+        '**/Form/Declared/*',
+        '!**/Form/Declared/Form',
+        '!**/Form/Declared/BoundForm',
+        './Declared/*',
+        '!./Declared/Form',
+        '!./Declared/BoundForm',
+    ],
     message: 'Only Form is imported from Form/Declared. '
         + 'The store and the rest of the folder are not for whoever declares a form.',
 }
@@ -102,6 +109,12 @@ const noRuleOfRequest = {
     importNames: ['ruleOfRequest'],
     message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities, '
         + 'useAuthorizer or a nav item\'s needsCapabilities. Only the hooks and the nav decide one with ruleOfRequest.',
+}
+// The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it.
+const noBoundCapability = {
+    group: ['@/hooks/boundCapability', '**/hooks/boundCapability'],
+    message: 'A bound value is made by Form.bind, Form.under and Form.implement, and opened by Form.Form, its gates '
+        + 'and useAction alone. Only Form/Declared and the hooks import hooks/boundCapability.',
 }
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
@@ -225,6 +238,61 @@ const noReachingIntoCapability = {
     message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
         + 'runCapabilities, useAuthorizer or a nav item\'s needsCapabilities, '
         + 'to useCapability or useAction, or to Form.Submitter.',
+}
+
+// An owner's capabilities are handed to a server page as a reference to an export of its own 'use client' file, named
+// fooClientCapabilities, or fooClientCapability for one capability, which on the server is a function: a key read off
+// it is undefined, and one read off that throws.
+const clientCapabilities = '/ClientCapabilit(y|ies)$/'
+const serverCapabilities = '/(?<!Client)Capabilit(y|ies)$/'
+const rootedInServerCapabilities = `:matches(${[
+    `Identifier[name=${serverCapabilities}]`,
+    ...Array.from(
+        { length: 6 },
+        (_, depth) => `MemberExpression[${'object.'.repeat(depth + 1)}name=${serverCapabilities}]`,
+    ),
+].join(', ')})`
+const clientCapabilitiesSyntax = [
+    {
+        selector: [
+            `VariableDeclaration > VariableDeclarator[id.name=${clientCapabilities}]`,
+            `ExportSpecifier[exported.name=${clientCapabilities}]`,
+        ].map(exported => `${notOfClientFile} > ExportNamedDeclaration > ${exported}`).join(', '),
+        message: 'An owner\'s fooClientCapabilities, and fooClientCapability of one capability, are exported from a '
+            + 'file whose first statement is \'use client\', which makes them a reference a server component can hand on.',
+    },
+    {
+        selector: [
+            `MemberExpression[object.name=${clientCapabilities}]`,
+            `VariableDeclarator[init.name=${clientCapabilities}]`,
+            `AssignmentExpression[right.name=${clientCapabilities}]`,
+            `SpreadElement[argument.name=${clientCapabilities}]`,
+            `JSXSpreadAttribute[argument.name=${clientCapabilities}]`,
+            `ImportSpecifier[imported.name=${clientCapabilities}]:not([local.name=${clientCapabilities}])`,
+            `ExportSpecifier[local.name=${clientCapabilities}]:not([exported.name=${clientCapabilities}])`,
+        ].map(held => `${notOfClientFile} ${held}`).join(', '),
+        message: 'Outside a client file, fooClientCapabilities and fooClientCapability are a reference that holds '
+            + 'nothing: hand them whole and under their own name to Form.bind(fooClientCapabilities, { ... }), to '
+            + 'Form.under or to a client component, and read no key off them.',
+    },
+    {
+        selector: [
+            "CallExpression[callee.object.name='Form'][callee.property.name=/^(bind|under|implement)$/]"
+                + ` > ${rootedInServerCapabilities}.arguments`,
+            `JSXAttribute > JSXExpressionContainer.value > ${rootedInServerCapabilities}.expression`,
+        ].map(handed => `${notOfClientFile} ${handed}`).join(', '),
+        message: 'Outside a client file, fooCapabilities is the server\'s own object, which holds schemas and cannot '
+            + 'cross to a client component, so the page fails when it renders. Re-export it from a \'use client\' file '
+            + 'as fooClientCapabilities, or one capability as fooClientCapability, and hand that.',
+    },
+]
+
+const noBoundValueByHand = {
+    selector: "ObjectExpression:has(> Property:matches([key.name='at'], [key.value='at']))"
+        + ":matches(:has(> Property:matches([key.name='of'], [key.value='of'])), :has(> SpreadElement))",
+    message: 'Bind with Form.bind(x, values), step down with Form.under(x, key), and give a sub-service\'s form its '
+        + 'capability with Form.implement(form, capability). A bound value written or re-aimed by hand is checked by '
+        + 'nothing.',
 }
 
 const eslintConfig = defineConfig([
@@ -777,6 +845,7 @@ const eslintConfig = defineConfig([
                         noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -859,6 +928,26 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // The declared form's own folder makes and opens a bound value.
+        files: ['src/app/_components/Form/Declared/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -879,6 +968,7 @@ const eslintConfig = defineConfig([
                         noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBoundCapability,
                         noSessionInServices,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
@@ -899,6 +989,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBoundCapability,
                         noSessionInServices,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
@@ -918,6 +1009,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -937,6 +1029,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -956,6 +1049,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noRuleOfRequest,
+                        noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -980,6 +1074,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
                         noDeclaredFormInternals,
+                        noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -1030,6 +1125,7 @@ const eslintConfig = defineConfig([
                         noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -1118,6 +1214,23 @@ const eslintConfig = defineConfig([
                 ...declaredFormSyntax,
                 ...formInternalsSyntax,
                 noReachingIntoCapability,
+                ...clientCapabilitiesSyntax,
+                ...submittersInClientFiles,
+                noBoundValueByHand,
+            ],
+        },
+    },
+    {
+        // The hooks hold the bound value's type and its walk.
+        files: ['src/hooks/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+                noReachingIntoCapability,
+                ...clientCapabilitiesSyntax,
                 ...submittersInClientFiles,
             ],
         },

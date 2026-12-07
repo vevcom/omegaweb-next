@@ -181,7 +181,8 @@ export type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) =>
 export type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props> =
     (members: FormMembers<Data, Specs, Result>) => ReactNode | ((props: Props) => ReactNode)
 
-type SubmitterConfig<
+/** What `Form.Submitter` is given beside its body: the capability and what is bound with it. */
+export type SubmitterConfig<
     Params,
     Data extends FormValues,
     EntryRule extends Rule,
@@ -543,7 +544,8 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
     return { values, result: result.data }
 }
 
-type DecidedFormProps<Data, NavigateWith, Result, Sent> =
+/** What the form a submitter renders takes: what it is mounted with, and its capability decided for the session. */
+export type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
     & { decided: DecidedCapability<Sent, Result>, children?: ReactNode }
 
@@ -551,7 +553,7 @@ type DecidedFormProps<Data, NavigateWith, Result, Sent> =
  * A key of every member of a union of objects with a literal one member holds there, as
  * `{ type: 'COMMITTEE' }`. Nothing for a schema of one object.
  */
-type MemberOf<Data> = [IsUnion<Data>] extends [true]
+export type MemberOf<Data> = [IsUnion<Data>] extends [true]
     ? { [Key in keyof Data]: Data extends unknown ? Discriminated<Key, Data[Key]> : never }[keyof Data]
     : never
 
@@ -565,7 +567,7 @@ type OneKey<Member> = [IsUnion<keyof Member>] extends [true] ? never : unknown
 type IsUnion<Data, Whole = Data> = Data extends unknown ? [Whole] extends [Data] ? false : true : never
 
 /** What the form holds and sends: the member it is of, or the whole input of the schema without one. */
-type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
+export type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
 
 /**
  * The capability of an operation whose entry has a soft check that reads names of this form, each
