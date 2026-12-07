@@ -1,12 +1,13 @@
-import { manualGroupMigrationSubmitters } from './manualGroupMigrationSubmitters'
-import { manualGroupMemberSubmitters } from './manualGroupMemberSubmitters'
+import { manualGroupMigrationClientCapabilities } from './manualGroupMigrationClientCapabilities'
+import { manualGroupMemberClientCapabilities } from './manualGroupMemberClientCapabilities'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -49,7 +50,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data, allowed }) => {
         const { manualGroup, expanded, members, currentOrder } = data
         const group = { groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }
-        const migration = Form.boundSubmitters(manualGroupMigrationSubmitters, { authorizerData: { migrateGroup: group } })
+        const migration = Form.bind(manualGroupMigrationClientCapabilities, { authorizerData: { migrateGroup: group } })
 
         // Only the active members of the group's own order can be carried into the next one.
         const membersOfGroupOrder = members.filter(
@@ -65,11 +66,11 @@ const { page, generateMetadata } = serverPage({
                         <span>Aktive medlemmer: {expanded.members}</span>
                     </div>
 
-                    <Form.Allowed submitter={Form.under(migration, 'pension')}>
+                    <Form.Allowed submitter={Form.implement(PensionGroupSubSubmitter, Form.under(migration, 'pension'))}>
                         <div className="[&_h2]:mb-2">
                             <h2>Pensjonering</h2>
                             <PensionGroup
-                                submitter={Form.under(migration, 'pension')}
+                                capability={Form.under(migration, 'pension')}
                                 groupId={manualGroup.groupId}
                                 groupName={manualGroup.name}
                                 pensioned={manualGroup.group.pensioned}
@@ -82,7 +83,7 @@ const { page, generateMetadata } = serverPage({
                         <div className="[&_h2]:mb-2">
                             <h2>Medlemmer</h2>
                             <ManageGroupMembers
-                                submitters={Form.boundSubmitters(manualGroupMemberSubmitters, {
+                                capabilities={Form.bind(manualGroupMemberClientCapabilities, {
                                     authorizerData: {
                                         addMembers: group,
                                         removeMembers: group,
@@ -99,11 +100,13 @@ const { page, generateMetadata } = serverPage({
                         </div>
                     )}
 
-                    <Form.Allowed submitter={Form.under(migration, 'migrateGroup')}>
+                    <Form.Allowed
+                        submitter={Form.implement(MigrateGroupSubSubmitter, Form.under(migration, 'migrateGroup'))}
+                    >
                         <div className="[&_h2]:mb-2">
                             <h2>Migrering</h2>
                             <MigrateGroup
-                                submitter={Form.under(migration, 'migrateGroup')}
+                                capability={Form.under(migration, 'migrateGroup')}
                                 groupId={manualGroup.groupId}
                                 groupOrder={expanded.order}
                                 currentOmegaOrder={currentOrder.order}

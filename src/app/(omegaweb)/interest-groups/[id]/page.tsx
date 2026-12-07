@@ -1,12 +1,13 @@
-import { interestGroupMigrationSubmitters } from './interestGroupMigrationSubmitters'
-import { interestGroupMemberSubmitters } from './interestGroupMemberSubmitters'
+import { interestGroupMigrationClientCapabilities } from './interestGroupMigrationClientCapabilities'
+import { interestGroupMemberClientCapabilities } from './interestGroupMemberClientCapabilities'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -48,8 +49,8 @@ const { page, generateMetadata } = serverPage({
     render: ({ data, allowed }) => {
         const { interestGroup, members, expanded, currentOrder } = data
         const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
-        const migration = Form.boundSubmitters(
-            interestGroupMigrationSubmitters,
+        const migration = Form.bind(
+            interestGroupMigrationClientCapabilities,
             { authorizerData: { migrateGroup: group } },
         )
 
@@ -71,11 +72,11 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper>
                 {expanded && (
-                    <Form.Allowed submitter={Form.under(migration, 'pension')}>
+                    <Form.Allowed submitter={Form.implement(PensionGroupSubSubmitter, Form.under(migration, 'pension'))}>
                         <div className="mb-6">
                             <h2>Pensjonering</h2>
                             <PensionGroup
-                                submitter={Form.under(migration, 'pension')}
+                                capability={Form.under(migration, 'pension')}
                                 groupId={interestGroup.groupId}
                                 groupName={interestGroup.name}
                                 pensioned={interestGroup.group.pensioned}
@@ -88,7 +89,7 @@ const { page, generateMetadata } = serverPage({
                     <div className="mb-6">
                         <h2>Administrer medlemmer</h2>
                         <ManageGroupMembers
-                            submitters={Form.boundSubmitters(interestGroupMemberSubmitters, {
+                            capabilities={Form.bind(interestGroupMemberClientCapabilities, {
                                 authorizerData: {
                                     addMembers: group,
                                     removeMembers: group,
@@ -105,11 +106,13 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 )}
                 {expanded && (
-                    <Form.Allowed submitter={Form.under(migration, 'migrateGroup')}>
+                    <Form.Allowed
+                        submitter={Form.implement(MigrateGroupSubSubmitter, Form.under(migration, 'migrateGroup'))}
+                    >
                         <div className="mb-6">
                             <h2>Migrering</h2>
                             <MigrateGroup
-                                submitter={Form.under(migration, 'migrateGroup')}
+                                capability={Form.under(migration, 'migrateGroup')}
                                 groupId={interestGroup.groupId}
                                 groupOrder={expanded.order}
                                 currentOmegaOrder={currentOrder.order}

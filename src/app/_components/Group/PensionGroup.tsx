@@ -1,10 +1,10 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import type { GroupMigrationSubmitters } from './GroupMigrationSubmitters'
-import type { Rule } from '@/services/serviceContract'
+import { PensionGroupSubSubmitter } from './GroupMigrationSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { groupMigrationContract } from '@/services/groups/contract'
 
-type PropTypes<PensionRule extends Rule, ImplementationParams> = {
-    submitter: Form.BoundSubmitters<GroupMigrationSubmitters<Rule, PensionRule, ImplementationParams>['pension']>,
+type PropTypes = {
+    capability: Form.BoundCapability<typeof groupMigrationContract.pension>,
     groupId: number,
     groupName: string,
     /**
@@ -20,16 +20,18 @@ type PropTypes<PensionRule extends Rule, ImplementationParams> = {
  *
  * Pensioning is the way out for a group that has run its course: it ends every active membership and
  * stops the group holding omega back from incrementing. Nothing about a pensioned group can be
- * changed afterwards, which is why the wording spells out what is about to happen. Its submitter
+ * changed afterwards, which is why the wording spells out what is about to happen. Its capability
  * is the group type's of `groupMigrationContract.pension`.
  */
-export default function PensionGroup<PensionRule extends Rule, ImplementationParams>({
-    submitter,
+export default function PensionGroup({
+    capability,
     groupId,
     groupName,
     pensioned,
     currentOmegaOrder,
-}: PropTypes<PensionRule, ImplementationParams>) {
+}: PropTypes) {
+    const submitter = Form.implement(PensionGroupSubSubmitter, capability)
+
     return (
         <div className="flex flex-col gap-2">
             <p className="text-base-content/80 max-w-[70ch]">
@@ -42,8 +44,7 @@ export default function PensionGroup<PensionRule extends Rule, ImplementationPar
             </p>
 
             <Form.Form
-                submitter={submitter}
-                params={{ groupId }}
+                submitter={Form.bind(submitter, { params: { groupId } })}
                 defaultValues={{ pensioned: !pensioned }}
                 refreshOnSuccess
                 submitText={pensioned ? 'Gjenopprett gruppen' : 'Pensjoner gruppen'}

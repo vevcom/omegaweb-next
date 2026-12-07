@@ -1,10 +1,10 @@
-import { studyProgrammeMemberSubmitters } from './studyProgrammeMemberSubmitters'
+import { studyProgrammeMemberClientCapabilities } from './studyProgrammeMemberClientCapabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
@@ -72,10 +72,12 @@ const { page, generateMetadata } = serverPage({
 
                     {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                         <ManageGroupMemberships
-                            submitters={Form.boundSubmitters(studyProgrammeMemberSubmitters, {
+                            capabilities={Form.bind(studyProgrammeMemberClientCapabilities, {
                                 authorizerData: {
                                     addMembers: { groupId: studyProgramme.groupId },
                                     removeMembers: { groupId: studyProgramme.groupId },
+                                    setMemberAdmin: { groupId: studyProgramme.groupId },
+                                    setMemberTitle: { groupId: studyProgramme.groupId },
                                     destroyMembership: { groupId: studyProgramme.groupId },
                                 },
                             })}

@@ -1,14 +1,13 @@
 'use client'
-import { revueSubGroupReorderMembersSubmitter } from './revueSubGroupMembersOrderSubmitter'
-import { revueSubGroupMemberSubmitters } from './revueSubGroupMemberSubmitters'
 import useAction from '@/hooks/useAction'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import { useCallback } from 'react'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
+import type { groupMemberManagementContract } from '@/services/groups/contract'
 
 export type ManageRevueSubGroupMembersProps = {
     groupId: number,
@@ -26,13 +25,13 @@ export type ManageRevueSubGroupMembersProps = {
  * revue it stands in. Those who may read the sub group's addable users add among everyone who is not archived.
  */
 export default function ManageRevueSubGroupMembers(props: ManageRevueSubGroupMembersProps) {
-    return <RevueSubGroupMembers {...props} submitters={boundRevueSubGroupMemberSubmitters(props)} />
+    return <RevueSubGroupMembers {...props} capabilities={boundRevueSubGroupMembers(props)} />
 }
 
-/** The same, given the sub group's submitters of its member management, which a page also gates more by. */
-export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, allowed, submitters }:
+/** The same, given the sub group's capabilities of its member management, which a page also gates more by. */
+export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, allowed, capabilities }:
     & ManageRevueSubGroupMembersProps
-    & { submitters: RevueSubGroupMemberSubmitters }) {
+    & { capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract> }) {
     const readAddableUsers = useAction(revueSubGroupCapabilities.readAddableUsers, { authorizerData: { groupId } })
     const { sessionLoading, run } = readAddableUsers
     const read = useCallback<UserPageReader['read']>(
@@ -41,9 +40,9 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, a
     )
 
     return <ManageGroupMembers
-        submitters={submitters}
+        capabilities={capabilities}
         reorder={allowed.reorderMembers.authorized
-            ? Form.boundSubmitters(revueSubGroupReorderMembersSubmitter, { authorizerData: { groupId, pensioned } })
+            ? Form.bind(revueSubGroupCapabilities.reorderMembers, { authorizerData: { groupId, pensioned } })
             : undefined}
         allowed={allowed}
         groupId={groupId}
@@ -54,10 +53,10 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, a
     />
 }
 
-/** The sub group's submitters of its member management, bound with what each rule needs of the group. */
-export function boundRevueSubGroupMemberSubmitters({ groupId, pensioned }: { groupId: number, pensioned: boolean }) {
+/** The sub group's capabilities of its member management, bound with what each rule needs of the group. */
+export function boundRevueSubGroupMembers({ groupId, pensioned }: { groupId: number, pensioned: boolean }) {
     const group = { groupId, pensioned }
-    return Form.boundSubmitters(revueSubGroupMemberSubmitters, {
+    return Form.bind(revueSubGroupCapabilities.members, {
         authorizerData: {
             addMembers: group,
             removeMembers: group,
@@ -67,5 +66,3 @@ export function boundRevueSubGroupMemberSubmitters({ groupId, pensioned }: { gro
         },
     })
 }
-
-type RevueSubGroupMemberSubmitters = Form.BoundSubmitters<typeof revueSubGroupMemberSubmitters>
