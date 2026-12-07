@@ -1,6 +1,6 @@
 'use client'
 import { jobAdKinds } from './JobAdKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { jobAdOptions } from '@/services/careers/jobAds/constants'
 import { jobAdLinks } from '@/pageKits/jobAds/links'

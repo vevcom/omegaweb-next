@@ -1,5 +1,5 @@
 import { CreateReleasePeriodSubmitter, UpdateReleasePeriodSubmitter } from './CabinPeriodSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -18,8 +18,7 @@ export default function ReleasePeriodForm({ period, closePopUpOnSuccess }: PropT
         />
     }
     return <Form.Form
-        submitter={UpdateReleasePeriodSubmitter}
-        params={{ id: period.id }}
+        submitter={Form.bind(UpdateReleasePeriodSubmitter, { params: { id: period.id } })}
         defaultValues={{ releaseTime: period.releaseTime, releaseUntil: period.releaseUntil }}
         submitText="Oppdater slipp"
         refreshOnSuccess

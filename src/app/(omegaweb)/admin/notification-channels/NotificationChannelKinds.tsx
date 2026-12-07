@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import NotificationMethodSelector from '@/components/NotificationMethodSelector/NotificationMethodSelector'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationMethodSchema } from '@/services/notifications/channels/subservice/schemas'

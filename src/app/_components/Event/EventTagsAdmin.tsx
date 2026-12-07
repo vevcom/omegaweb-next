@@ -1,6 +1,6 @@
 import EventTag from './EventTag'
 import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { eventLinks } from '@/pageKits/events/links'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -79,8 +79,7 @@ export default function EventTagsAdmin({
                                 <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
                                     <span className="border-b-3 border-base-300">
                                         <Form.Form
-                                            submitter={UpdateEventTagSubmitter}
-                                            params={{ id: tag.id }}
+                                            submitter={Form.bind(UpdateEventTagSubmitter, { params: { id: tag.id } })}
                                             defaultValues={{
                                                 name: tag.name,
                                                 description: tag.description,
@@ -93,8 +92,9 @@ export default function EventTagsAdmin({
                                     <Form.Allowed submitter={DestroyEventTagSubmitter}>
                                         <span>
                                             <Form.Form
-                                                submitter={DestroyEventTagSubmitter}
-                                                params={{ id: tag.id }}
+                                                submitter={Form.bind(DestroyEventTagSubmitter, {
+                                                    params: { id: tag.id },
+                                                })}
                                                 closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
                                                 refreshOnSuccess
                                                 submitColor="error"

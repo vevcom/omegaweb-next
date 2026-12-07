@@ -1,7 +1,7 @@
 'use client'
 
 import { CreatePayoutSubmitter } from './LedgerMovementSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -19,9 +19,10 @@ export default function PayoutModal({ ledgerAccountId, ownership }: Props) {
         <div className="w-[min(500px,calc(100svw-3rem))]">
             <h2>Ny utbetaling</h2>
             <Form.Form
-                submitter={CreatePayoutSubmitter}
-                params={{ ledgerAccountId }}
-                authorizerData={{ accounts: [ownership] }}
+                submitter={Form.bind(CreatePayoutSubmitter, {
+                    params: { ledgerAccountId },
+                    authorizerData: { accounts: [ownership] },
+                })}
                 submitText="Registrer utbetaling"
                 refreshOnSuccess
                 closePopUpOnSuccess="payoutModal"

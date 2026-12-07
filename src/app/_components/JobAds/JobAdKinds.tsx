@@ -1,6 +1,6 @@
 'use client'
 import SelectedCompany from './SelectedCompany'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 /** The kinds of the job ad forms beside every kind a form has: the company picked in `CompanyChooser` beside the form. */
 export const jobAdKinds = {

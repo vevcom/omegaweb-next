@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import type { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 

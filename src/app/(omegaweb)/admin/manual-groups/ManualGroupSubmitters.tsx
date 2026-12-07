@@ -1,6 +1,6 @@
 'use client'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 export const CreateManualGroupSubmitter = Form.Submitter({ capability: manualGroupCapabilities.create }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />

@@ -1,6 +1,6 @@
 'use client'
 import LockerLocationFields from './LockerLocationFields'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 import type { ReactNode } from 'react'

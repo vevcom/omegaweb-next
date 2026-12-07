@@ -1,6 +1,6 @@
 'use client'
 import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import type { DefaultMembershipRequirements } from './pickedGroups'

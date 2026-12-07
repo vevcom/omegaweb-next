@@ -1,6 +1,6 @@
 'use client'
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import type { ReactNode } from 'react'
 
@@ -46,9 +46,10 @@ export default function PrioritizedCommittees({ items, userId, periodId }: PropT
 
     return (
         <Form.Form
-            submitter={PrioritizeApplicationsSubmitter}
-            params={{ userId, periodId }}
-            authorizerData={{ userId }}
+            submitter={Form.bind(PrioritizeApplicationsSubmitter, {
+                params: { userId, periodId },
+                authorizerData: { userId },
+            })}
             autosave
             errorRoom={false}
             refreshOnSuccess

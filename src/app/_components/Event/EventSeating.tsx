@@ -2,7 +2,7 @@
 import AdminSection from './AdminSection'
 import { OpenSeatingWishesSubmitter, SaveSeatingPlanSubmitter, SetSeatingPublishedSubmitter } from './EventSeatingSubmitters'
 import { startingPlanOf } from './SeatingPlanInput'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { useMemo, useState } from 'react'
 import type { SeatingBoardState } from './SeatingPlanInput'
 import type { SeatingBoard } from '@/services/events/seating/types'
@@ -34,9 +34,10 @@ export default function EventSeating({ eventId, access, board }: {
                         : 'Gjestene får beskjed når du åpner, og kan velge hvem de vil sitte med.'}
                 </p>
                 <Form.Form
-                    submitter={OpenSeatingWishesSubmitter}
-                    params={{ id: eventId }}
-                    authorizerData={access}
+                    submitter={Form.bind(OpenSeatingWishesSubmitter, {
+                        params: { id: eventId },
+                        authorizerData: access,
+                    })}
                     defaultValues={{ wishesEnd: board.wishesEnd ?? undefined }}
                     submitText={board.wishesEnd ? 'Endre fristen' : 'Åpne for ønsker'}
                     refreshOnSuccess
@@ -50,9 +51,10 @@ export default function EventSeating({ eventId, access, board }: {
                 </p>
                 {state.planIsUnsaved && <p className="text-base-content/80">Lagre plasseringen før du publiserer.</p>}
                 <Form.Form
-                    submitter={SetSeatingPublishedSubmitter}
-                    params={{ id: eventId }}
-                    authorizerData={access}
+                    submitter={Form.bind(SetSeatingPublishedSubmitter, {
+                        params: { id: eventId },
+                        authorizerData: access,
+                    })}
                     defaultValues={{ published: !board.publishedAt }}
                     submitText={board.publishedAt ? 'Skjul bordene' : 'Publiser bordene'}
                     submitColor={board.publishedAt ? 'error' : 'success'}
@@ -63,9 +65,7 @@ export default function EventSeating({ eventId, access, board }: {
         </div>
 
         <Form.Form
-            submitter={SaveSeatingPlanSubmitter}
-            params={{ id: eventId }}
-            authorizerData={access}
+            submitter={Form.bind(SaveSeatingPlanSubmitter, { params: { id: eventId }, authorizerData: access })}
             defaultValues={defaultValues}
             saveBar
             submitText="Lagre"

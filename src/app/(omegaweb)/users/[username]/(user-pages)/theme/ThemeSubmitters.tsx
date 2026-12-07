@@ -1,6 +1,6 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { themes, themeLabels } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
 

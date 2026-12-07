@@ -1,7 +1,7 @@
 import { CreateCompanyUserSubmitter } from './CompanyUserSubmitters'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
 import { careerLinks } from '@/app/(careers)/links'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
@@ -56,9 +56,10 @@ const { page, generateMetadata } = serverPage({
             {allowed.create.authorized && (
                 <section className={sectionClassName}>
                     <Form.Form
-                        submitter={CreateCompanyUserSubmitter}
-                        params={{ companyId: company.id }}
-                        authorizerData={{ companyId: company.id }}
+                        submitter={Form.bind(CreateCompanyUserSubmitter, {
+                            params: { companyId: company.id },
+                            authorizerData: { companyId: company.id },
+                        })}
                         title="Registrer en bruker"
                         refreshOnSuccess
                         submitText="Registrer"

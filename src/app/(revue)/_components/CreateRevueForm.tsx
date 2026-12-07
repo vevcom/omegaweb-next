@@ -1,7 +1,7 @@
 'use client'
 import { CreateRevueSubmitter } from './RevueSubmitters'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import Tabs, { TabPanel } from '@/components/UI/Tabs'
 import type { RevueCreatedOn } from './RevueSubmitters'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'

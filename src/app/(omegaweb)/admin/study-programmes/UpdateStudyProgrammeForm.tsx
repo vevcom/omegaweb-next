@@ -1,5 +1,5 @@
 import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { StudyProgramme } from '@/prisma-generated-pn-types'
 
 export default function UpdateStudyProgrammeForm({
@@ -15,8 +15,7 @@ export default function UpdateStudyProgrammeForm({
 
     return (
         <Form.Form
-            submitter={UpdateStudyProgrammeSubmitter}
-            params={{ id: studyProgramme.id }}
+            submitter={Form.bind(UpdateStudyProgrammeSubmitter, { params: { id: studyProgramme.id } })}
             defaultValues={{
                 name: studyProgramme.name,
                 code: studyProgramme.code,

@@ -1,6 +1,6 @@
 import AddNotificationChannel from './AddNotificationChannel'
 import { CreateNotificationChannelSubmitter } from './ManualNotificationChannelSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'

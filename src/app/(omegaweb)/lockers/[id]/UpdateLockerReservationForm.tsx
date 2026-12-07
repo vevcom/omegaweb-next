@@ -1,5 +1,5 @@
 import { UpdateLockerReservationSubmitter } from './LockerReservationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 type PropTypes = {
     reservation: {
@@ -17,9 +17,10 @@ type PropTypes = {
 export default function UpdateLockerReservationForm({ reservation, groupOptions }: PropTypes) {
     return (
         <Form.Form
-            submitter={UpdateLockerReservationSubmitter}
-            params={{ id: reservation.id }}
-            authorizerData={{ userId: reservation.userId, groupId: null }}
+            submitter={Form.bind(UpdateLockerReservationSubmitter, {
+                params: { id: reservation.id },
+                authorizerData: { userId: reservation.userId, groupId: null },
+            })}
             props={{ groupOptions }}
             defaultValues={{
                 groupId: reservation.groupId,

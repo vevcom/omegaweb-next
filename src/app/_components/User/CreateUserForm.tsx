@@ -1,5 +1,5 @@
 import { CreateUserSubmitter } from './CreateUserSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 type PropTypes = {
     className?: string

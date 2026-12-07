@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 
 export const CreateBulshitSubmitter = Form.Submitter({

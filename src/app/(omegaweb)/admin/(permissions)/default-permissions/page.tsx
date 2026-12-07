@@ -1,5 +1,5 @@
 import { UpdateDefaultPermissionsSubmitter } from './DefaultPermissionsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { permissionOperations } from '@/services/permissions/operations'
 import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
 import { serverPage } from '@/app/ServerPage'

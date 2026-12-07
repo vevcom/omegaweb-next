@@ -1,7 +1,7 @@
 'use client'
 import LinkOwUserForm from './LinkOwUserForm'
 import { EmailRegistrationSubmitter } from './EmailRegistrationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { UserFiltered } from '@/services/users/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -34,9 +34,10 @@ export default function EmailRegistrationForm({ config, user, feideLoginMatch, c
     </>
 
     const emailForm = <Form.Form
-        submitter={EmailRegistrationSubmitter}
-        params={{ id: user.id, site: config.site }}
-        authorizerData={{ userId: user.id }}
+        submitter={Form.bind(EmailRegistrationSubmitter, {
+            params: { id: user.id, site: config.site },
+            authorizerData: { userId: user.id },
+        })}
         defaultValues={{ email: trustedFeideEmail ?? user.email }}
         title={feideLoginMatch?.createdByFeideLoginOnOmegawebNext ? 'A: Opprett ny bruker' : 'Sett e-posten din'}
         submitButton={false}

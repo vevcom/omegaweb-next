@@ -1,7 +1,7 @@
 import CreateApiKeyForm from './CreateApiKeyForm'
 import { apiKeyHref } from './apiKeyHref'
 import { CreateApiKeySubmitter } from './ApiKeySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { apiKeyOperations } from '@/services/apiKeys/operations'

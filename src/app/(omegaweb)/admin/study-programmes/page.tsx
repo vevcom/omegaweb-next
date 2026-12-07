@@ -1,7 +1,7 @@
 import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
 import StudyProgrammeTableBody from './StudyProgrammeTableBody'
 import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'

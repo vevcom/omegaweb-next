@@ -1,6 +1,6 @@
 'use client'
 import { UpdateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 
 type LockerLocation = {
     building: string,
@@ -16,8 +16,7 @@ type PropTypes = {
 export default function UpdateLockerForm({ lockerId, current, locations }: PropTypes) {
     return (
         <Form.Form
-            submitter={UpdateLockerSubmitter}
-            params={{ id: lockerId }}
+            submitter={Form.bind(UpdateLockerSubmitter, { params: { id: lockerId } })}
             props={{ locations }}
             defaultValues={current}
             title="Flytt skapet"

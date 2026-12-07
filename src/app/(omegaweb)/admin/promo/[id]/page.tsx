@@ -3,7 +3,7 @@ import {
     UpdatePromoImageSubmitter,
     UpdatePromoSubmitter,
 } from '@/app/(omegaweb)/admin/promo/PromoSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import Image from '@/components/Image/Image'
@@ -38,8 +38,7 @@ const { page, generateMetadata } = serverPage({
                         })}
                     >
                         <Form.Form
-                            submitter={UpdatePromoImageSubmitter}
-                            params={{ promoId: promo.id }}
+                            submitter={Form.bind(UpdatePromoImageSubmitter, { params: { promoId: promo.id } })}
                             title="Endre bilde for promo"
                             submitText="Last opp"
                             refreshOnSuccess
@@ -51,8 +50,7 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
             </div>
             <Form.Form
-                submitter={UpdatePromoSubmitter}
-                params={{ promoId: promo.id }}
+                submitter={Form.bind(UpdatePromoSubmitter, { params: { promoId: promo.id } })}
                 title="Oppdater promo"
                 submitText="Oppdater promo"
                 refreshOnSuccess
@@ -65,8 +63,7 @@ const { page, generateMetadata } = serverPage({
                 }}
             />
             <Form.Form
-                submitter={DestroyPromoSubmitter}
-                params={{ promoId: promo.id }}
+                submitter={Form.bind(DestroyPromoSubmitter, { params: { promoId: promo.id } })}
                 title="Slett promo"
                 submitText="Slett promo"
                 submitColor="error"

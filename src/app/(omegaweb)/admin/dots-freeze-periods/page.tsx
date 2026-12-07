@@ -3,7 +3,7 @@ import {
     DestroyFreezePeriodSubmitter,
     UpdateFreezePeriodSubmitter,
 } from './FreezePeriodSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import DateDisplay from '@/components/Date/Date'
@@ -96,8 +96,9 @@ const { page, generateMetadata } = serverPage({
                                                     >
                                                         {allowed.updateFreezePeriod.authorized &&
                                                         <Form.Form
-                                                            submitter={UpdateFreezePeriodSubmitter}
-                                                            params={{ id: freezePeriod.id }}
+                                                            submitter={Form.bind(UpdateFreezePeriodSubmitter, {
+                                                                params: { id: freezePeriod.id },
+                                                            })}
                                                             defaultValues={{
                                                                 start: freezePeriod.start,
                                                                 end: freezePeriod.end,
@@ -111,8 +112,9 @@ const { page, generateMetadata } = serverPage({
 
                                                         {allowed.destroyFreezePeriod.authorized &&
                                                         <Form.Form
-                                                            submitter={DestroyFreezePeriodSubmitter}
-                                                            params={{ id: freezePeriod.id }}
+                                                            submitter={Form.bind(DestroyFreezePeriodSubmitter, {
+                                                                params: { id: freezePeriod.id },
+                                                            })}
                                                             submitText="Slett"
                                                             submitColor="error"
                                                             confirmation={{

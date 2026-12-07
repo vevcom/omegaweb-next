@@ -1,7 +1,7 @@
 'use client'
 import EventSetupFields from './EventSetupFields'
 import { eventSetupKinds } from './EventSetupKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventLinks } from '@/pageKits/events/links'
 import type { PropTypes as EventSetupProps } from './EventSetupForm'

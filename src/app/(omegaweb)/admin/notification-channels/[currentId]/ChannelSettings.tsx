@@ -4,7 +4,7 @@ import {
     DestroyNotificationChannelSubmitter,
     UpdateNotificationChannelSubmitter,
 } from '@/app/(omegaweb)/admin/notification-channels/ManualNotificationChannelSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
@@ -28,8 +28,7 @@ export default function ChannelSettings({
             [&>p]:[font-weight:lighter] [&>p]:mb-[1rem]
         ">
             <Form.Form
-                submitter={UpdateNotificationChannelSubmitter}
-                params={{ id: currentChannel.id }}
+                submitter={Form.bind(UpdateNotificationChannelSubmitter, { params: { id: currentChannel.id } })}
                 defaultValues={{
                     name: currentChannel.name,
                     description: currentChannel.description ?? '',
@@ -41,8 +40,7 @@ export default function ChannelSettings({
                 props={{ channels, validParents, mailAliases }}
             />
             <Form.Form
-                submitter={DestroyNotificationChannelSubmitter}
-                params={{ id: currentChannel.id }}
+                submitter={Form.bind(DestroyNotificationChannelSubmitter, { params: { id: currentChannel.id } })}
                 title="Slett kanal"
                 submitText="Slett kanal"
                 submitColor="error"

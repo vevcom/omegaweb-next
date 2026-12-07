@@ -1,6 +1,6 @@
 'use client'
 import HighlightFields from './HighlightFields'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { careerFrontpageHighlightCapabilities } from '@/capabilities/careers/frontpage/highlights/capabilities'
 import type {
     CareerFrontpageHighlightTargets,
