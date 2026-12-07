@@ -97,6 +97,23 @@ export type ImplementingNothing = { readonly [implementsMark]?: undefined }
 /** Carried by an owner's entry that implements this entry of a sub-contract, and by the capability made from it. */
 export type ImplementationOf<SubEntry extends SubMarked<unknown>> = Implementing<SubEntry[typeof subContractMark]>
 
+/**
+ * The entry of a sub-contract that an owner's entry, or the capability made from it, implements, read from the mark it
+ * carries, for what that entry takes and gives where only the owner's capability is at hand. Never for one that
+ * implements nothing.
+ */
+export type ImplementedSubEntryOf<Implementation> =
+    Implementation extends Implementing<SubMarkOf<infer Name extends string, infer Entries, infer Key>>
+        ? Key extends keyof Entries
+            ? SubContractEntry<
+                SubMarkOf<Name, Entries, Key>,
+                SchemaOf<Entries[Key], 'params'>,
+                SchemaOf<Entries[Key], 'data'>,
+                Entries[Key] extends { returns: Returns<infer Result> } ? Result : unknown
+            >
+            : never
+        : never
+
 /** An owner's entry that implements this entry of a sub-contract, as a factory of the sub-service takes it. */
 export type ImplementedEntry<
     SubEntry extends AnySubContractEntry,
