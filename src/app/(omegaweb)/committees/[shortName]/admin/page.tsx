@@ -1,11 +1,12 @@
 import UpdateCommitteeForm from './UpdateCommitteeForm'
 import { UpdateCommitteeLogoSubmitter, UpdateCommitteeSubmitter } from './CommitteeSubmitters'
-import { committeeMigrationSubmitters } from './committeeMigrationSubmitters'
-import { committeeReorderMembersSubmitter } from './committeeMembersOrderSubmitter'
-import { committeeMemberSubmitters } from './committeeMemberSubmitters'
+import { committeeMigrationClientCapabilities } from './committeeMigrationClientCapabilities'
+import { committeeMembersOrderClientCapability } from './committeeMembersOrderClientCapability'
+import { committeeMemberClientCapabilities } from './committeeMemberClientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -56,7 +57,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data, allowed }) => {
         const { committee, expanded, members, currentOrder, licenses } = data
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
-        const migration = Form.boundSubmitters(committeeMigrationSubmitters, { authorizerData: { migrateGroup: group } })
+        const migration = Form.bind(committeeMigrationClientCapabilities, { authorizerData: { migrateGroup: group } })
 
         // Only the active members of the committee's own order can be carried into the next one.
         const membersOfGroupOrder = members.filter(
@@ -77,7 +78,9 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 </header>
 
-                <Form.Allowed submitter={UpdateCommitteeSubmitter} authorizerData={{ pensioned: committee.group.pensioned }}>
+                <Form.Allowed submitter={Form.bind(UpdateCommitteeSubmitter, {
+                    authorizerData: { pensioned: committee.group.pensioned },
+                })}>
                     <section className={sectionClassName}>
                         <h3>Navn</h3>
                         <UpdateCommitteeForm
@@ -97,9 +100,10 @@ const { page, generateMetadata } = serverPage({
                     ">
                         <Image image={committee.logoImage} width={300} />
                         <Form.Form
-                            submitter={UpdateCommitteeLogoSubmitter}
-                            params={{ shortName: committee.shortName }}
-                            authorizerData={group}
+                            submitter={Form.bind(UpdateCommitteeLogoSubmitter, {
+                                params: { shortName: committee.shortName },
+                                authorizerData: group,
+                            })}
                             defaultValues={{ imageLicenseId: null }}
                             title="Endre komitélogo"
                             submitText="Last opp"
@@ -109,11 +113,11 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 </section>}
 
-                <Form.Allowed submitter={Form.under(migration, 'pension')}>
+                <Form.Allowed submitter={Form.implement(PensionGroupSubSubmitter, Form.under(migration, 'pension'))}>
                     <section className={sectionClassName}>
                         <h3>Pensjonering</h3>
                         <PensionGroup
-                            submitter={Form.under(migration, 'pension')}
+                            capability={Form.under(migration, 'pension')}
                             groupId={committee.groupId}
                             groupName={committee.name}
                             pensioned={committee.group.pensioned}
@@ -126,7 +130,7 @@ const { page, generateMetadata } = serverPage({
                     <section className={sectionClassName}>
                         <h3>Medlemmer</h3>
                         <ManageGroupMembers
-                            submitters={Form.boundSubmitters(committeeMemberSubmitters, {
+                            capabilities={Form.bind(committeeMemberClientCapabilities, {
                                 authorizerData: {
                                     addMembers: group,
                                     removeMembers: group,
@@ -136,7 +140,7 @@ const { page, generateMetadata } = serverPage({
                                 },
                             })}
                             reorder={allowed.reorderMembers.authorized
-                                ? Form.boundSubmitters(committeeReorderMembersSubmitter, { authorizerData: group })
+                                ? Form.bind(committeeMembersOrderClientCapability, { authorizerData: group })
                                 : undefined}
                             allowed={allowedToJsObject(allowed)}
                             groupId={committee.groupId}
@@ -147,11 +151,13 @@ const { page, generateMetadata } = serverPage({
                 )}
 
                 {expanded && (
-                    <Form.Allowed submitter={Form.under(migration, 'migrateGroup')}>
+                    <Form.Allowed
+                        submitter={Form.implement(MigrateGroupSubSubmitter, Form.under(migration, 'migrateGroup'))}
+                    >
                         <section className={sectionClassName}>
                             <h3>Migrering</h3>
                             <MigrateGroup
-                                submitter={Form.under(migration, 'migrateGroup')}
+                                capability={Form.under(migration, 'migrateGroup')}
                                 groupId={committee.groupId}
                                 groupOrder={expanded.order}
                                 currentOmegaOrder={currentOrder.order}

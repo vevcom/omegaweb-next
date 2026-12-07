@@ -1,9 +1,9 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { MigrateGroupSubSubmitter } from './GroupMigrationSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import Checkbox from '@/components/UI/Checkbox'
 import { useState } from 'react'
-import type { GroupMigrationSubmitters } from './GroupMigrationSubmitters'
-import type { Rule } from '@/services/serviceContract'
+import type { groupMigrationContract } from '@/services/groups/contract'
 
 type MigrateGroupCandidate = {
     userId: number,
@@ -16,8 +16,8 @@ type MigrateGroupCandidate = {
     admin: boolean,
 }
 
-type PropTypes<MigrateRule extends Rule, ImplementationParams> = {
-    submitter: Form.BoundSubmitters<GroupMigrationSubmitters<MigrateRule, Rule, ImplementationParams>['migrateGroup']>,
+type PropTypes = {
+    capability: Form.BoundCapability<typeof groupMigrationContract.migrateGroup>,
     groupId: number,
     /**
      * The order the group itself is in. When it is behind the current omega order the group needs
@@ -36,16 +36,18 @@ type PropTypes<MigrateRule extends Rule, ImplementationParams> = {
  * making the ones ticked as admin administer it in the new order.
  *
  * Everyone's membership of the old order is deactivated either way; the ticked members additionally
- * get a fresh active membership of the new order. Its submitter is the group type's of
+ * get a fresh active membership of the new order. Its capability is the group type's of
  * `groupMigrationContract.migrateGroup`, which decides who may do this.
  */
-export default function MigrateGroup<MigrateRule extends Rule, ImplementationParams>({
-    submitter,
+export default function MigrateGroup({
+    capability,
     groupId,
     groupOrder,
     currentOmegaOrder,
     candidates,
-}: PropTypes<MigrateRule, ImplementationParams>) {
+}: PropTypes) {
+    const submitter = Form.implement(MigrateGroupSubSubmitter, capability)
+
     // Keyed by user: present means kept, and the value is whether they administer the new order.
     const [keep, setKeep] = useState<Map<number, boolean>>(new Map())
 
@@ -129,8 +131,7 @@ export default function MigrateGroup<MigrateRule extends Rule, ImplementationPar
             )}
 
             <Form.Form
-                submitter={submitter}
-                params={{ groupId }}
+                submitter={Form.bind(submitter, { params: { groupId } })}
                 defaultValues={{ keep: kept }}
                 refreshOnSuccess
                 submitText={`Migrer til orden ${currentOmegaOrder}`}

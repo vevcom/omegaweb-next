@@ -1,17 +1,15 @@
 'use client'
-import {
-    boundRevueSubGroupMemberSubmitters,
-    RevueSubGroupMembers,
-} from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
-import { Form } from '@/components/Form/Declared/Form'
+import { boundRevueSubGroupMembers, RevueSubGroupMembers } from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { AddGroupMembersSubSubmitter } from '@/components/Group/GroupMemberManagementSubmitters'
 import type { ManageRevueSubGroupMembersProps } from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
 
 export default function ManageMembersInEditMode(props: ManageRevueSubGroupMembersProps) {
-    const submitters = boundRevueSubGroupMemberSubmitters(props)
-    return <Form.Editable submitter={Form.under(submitters, 'addMembers')}>
+    const capabilities = boundRevueSubGroupMembers(props)
+    return <Form.Editable submitter={Form.implement(AddGroupMembersSubSubmitter, Form.under(capabilities, 'addMembers'))}>
         <section className="flex flex-col gap-6">
             <h2 className="font-secondary text-xl">Administrer medlemmer</h2>
-            <RevueSubGroupMembers {...props} submitters={submitters} />
+            <RevueSubGroupMembers {...props} capabilities={capabilities} />
         </section>
     </Form.Editable>
 }

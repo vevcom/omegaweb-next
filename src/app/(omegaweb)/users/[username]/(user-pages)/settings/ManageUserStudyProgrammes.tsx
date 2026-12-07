@@ -3,7 +3,7 @@ import {
     StudyProgrammeAddMembersSubmitter,
     StudyProgrammeRemoveMembersSubmitter,
 } from './StudyProgrammeMembershipSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { useState } from 'react'
 
 export type StudyProgrammeOption = {
@@ -78,9 +78,10 @@ function RemoveStudyProgrammeMembershipForm({ userId, programme }: {
     programme: StudyProgrammeOption & { order: number },
 }) {
     return <Form.Form
-        submitter={StudyProgrammeRemoveMembersSubmitter}
-        authorizerData={{ groupId: programme.groupId }}
-        params={{ groupId: programme.groupId, order: programme.order }}
+        submitter={Form.bind(StudyProgrammeRemoveMembersSubmitter, {
+            params: { groupId: programme.groupId, order: programme.order },
+            authorizerData: { groupId: programme.groupId },
+        })}
         defaultValues={{ userIds: [userId] }}
         className="
             w-auto!
@@ -106,9 +107,10 @@ function AddStudyProgrammeMembershipForm({ userId, available }: {
     const [groupIdToAdd, setGroupIdToAdd] = useState(available[0].groupId)
 
     return <Form.Form
-        submitter={StudyProgrammeAddMembersSubmitter}
-        authorizerData={{ groupId: groupIdToAdd }}
-        params={{ groupId: groupIdToAdd }}
+        submitter={Form.bind(StudyProgrammeAddMembersSubmitter, {
+            params: { groupId: groupIdToAdd },
+            authorizerData: { groupId: groupIdToAdd },
+        })}
         defaultValues={{ userIds: [userId] }}
         className="max-w-[30rem]!"
         submitText="Legg til"
