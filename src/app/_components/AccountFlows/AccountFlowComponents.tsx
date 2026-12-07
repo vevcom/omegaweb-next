@@ -1,15 +1,14 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import useDomainContext from '@/hooks/useDomainContext'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
-import type { ImplementedCapabilities } from '@/hooks/useCapability'
-import type { AccountFlowRule, VerifiedAccount } from '@/services/accountFlows/contract'
+import type { VerifiedAccount } from '@/services/accountFlows/contract'
 import type { AppHref } from '@/lib/sites/href'
 import type { SiteName } from '@/lib/sites/site'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ReactNode } from 'react'
 
-const SendResetPasswordEmailSubSubmitter = Form.SubSubmitter(
+export const SendResetPasswordEmailSubSubmitter = Form.SubSubmitter(
     { subContract: accountFlowsContract.sendResetPasswordEmail },
     ({ Field, Result }) => <>
         <Field kind="string" name="email" label="E-post" />
@@ -27,7 +26,7 @@ const resetPasswordConfig = {
     navigateOnSuccess: (saved: unknown, after: AppHref | null) => after,
 }
 
-const ResetPasswordSubSubmitter = Form.SubSubmitter(
+export const ResetPasswordSubSubmitter = Form.SubSubmitter(
     resetPasswordConfig,
     members => (props: ResetPasswordProps) => <>
         <members.Field kind="password" name="password" label="Passord" />
@@ -36,7 +35,7 @@ const ResetPasswordSubSubmitter = Form.SubSubmitter(
     </>,
 )
 
-const VerifyEmailSubSubmitter = Form.SubSubmitter(
+export const VerifyEmailSubSubmitter = Form.SubSubmitter(
     { subContract: accountFlowsContract.verifyEmail },
     ({ Result }) => ({ verified }: VerifyEmailProps) => <Result>
         {account => (account === undefined
@@ -50,21 +49,10 @@ const VerifyEmailSubSubmitter = Form.SubSubmitter(
 )
 
 /**
- * The submitters of a kind's account flows, from the capabilities of the kind's implementation of
- * `accountFlowsContract`, in their shape. The components of `implementAccountFlowComponents` are given them.
- */
-export function implementAccountFlowSubmitters(capabilities: AccountFlowCapabilities): AccountFlowSubmitters {
-    const sendResetPasswordEmail = SendResetPasswordEmailSubSubmitter.implement(capabilities.sendResetPasswordEmail)
-    const resetPassword = ResetPasswordSubSubmitter.implement(capabilities.resetPassword)
-    const verifyEmail = VerifyEmailSubSubmitter.implement(capabilities.verifyEmail)
-    return { sendResetPasswordEmail, resetPassword, verifyEmail }
-}
-
-/**
  * The frontend's counterpart of `implementAccountFlows`, with what differs between the kinds: the site of the
  * mail, the password form's title and button, what follows a chosen password and what a verified email shows.
- * Each component is given the kind's submitters of `implementAccountFlowSubmitters`, bound. `Mount` is what each
- * is given besides its own props such as the token, like the config of the site's pages it is rendered on.
+ * Each component is given the kind's capabilities of the flows, bound, and implements the form it mounts. `Mount` is
+ * what each is given besides its own props such as the token, like the config of the site's pages it is rendered on.
  */
 export function implementAccountFlowComponents<Mount extends object = object>({
     site,
@@ -72,24 +60,30 @@ export function implementAccountFlowComponents<Mount extends object = object>({
     afterPasswordChosen,
     EmailVerified,
 }: AccountFlowComponentsConfig<Mount>) {
-    function SendResetPasswordEmailForm({ submitters, mount }: { submitters: BoundAccountFlowSubmitters, mount: Mount }) {
+    function SendResetPasswordEmailForm({ capabilities, mount }: {
+        capabilities: BoundAccountFlowCapabilities,
+        mount: Mount,
+    }) {
+        const submitter = Form.implement(
+            SendResetPasswordEmailSubSubmitter,
+            Form.under(capabilities, 'sendResetPasswordEmail'),
+        )
         return <Form.Form
-            submitter={Form.under(submitters, 'sendResetPasswordEmail')}
-            params={{ site: site(mount) }}
+            submitter={Form.bind(submitter, { params: { site: site(mount) } })}
             title="Glemt passord"
             submitButton={false}
         />
     }
 
-    function ResetPasswordForm({ submitters, mount, token, email }: {
-        submitters: BoundAccountFlowSubmitters,
+    function ResetPasswordForm({ capabilities, mount, token, email }: {
+        capabilities: BoundAccountFlowCapabilities,
         mount: Mount,
         token: string,
         email: string | null,
     }) {
+        const submitter = Form.implement(ResetPasswordSubSubmitter, Form.under(capabilities, 'resetPassword'))
         return <Form.Form
-            submitter={Form.under(submitters, 'resetPassword')}
-            params={{ token }}
+            submitter={Form.bind(submitter, { params: { token } })}
             title={resetPasswordForm.title}
             submitText={resetPasswordForm.submitText}
             navigateWith={'navigate' in afterPasswordChosen ? afterPasswordChosen.navigate(mount) : null}
@@ -98,14 +92,14 @@ export function implementAccountFlowComponents<Mount extends object = object>({
     }
 
     /** The form until the email is verified, and then what the kind shows of the account, in its place. */
-    function VerifyEmail({ submitters, mount, token }: {
-        submitters: BoundAccountFlowSubmitters,
+    function VerifyEmail({ capabilities, mount, token }: {
+        capabilities: BoundAccountFlowCapabilities,
         mount: Mount,
         token: string,
     }) {
+        const submitter = Form.implement(VerifyEmailSubSubmitter, Form.under(capabilities, 'verifyEmail'))
         return <Form.Form
-            submitter={Form.under(submitters, 'verifyEmail')}
-            params={{ token }}
+            submitter={Form.bind(submitter, { params: { token } })}
             submitButton={false}
             props={{ verified: account => <EmailVerified {...mount} account={account} /> }}
         />
@@ -114,36 +108,11 @@ export function implementAccountFlowComponents<Mount extends object = object>({
     return { SendResetPasswordEmailForm, ResetPasswordForm, VerifyEmail } as const
 }
 
-/** The capabilities of a kind's implementation of `accountFlowsContract`, as `defineCapabilities` gives them on its key. */
-type AccountFlowCapabilities = ImplementedCapabilities<
+/** The capabilities of a kind's implementation of `accountFlowsContract`, of the flows its forms submit. */
+type BoundAccountFlowCapabilities = Form.BoundCapabilities<
     typeof accountFlowsContract,
-    'resetPassword' | 'sendResetPasswordEmail' | 'verifyEmail',
-    AccountFlowRule
+    'resetPassword' | 'sendResetPasswordEmail' | 'verifyEmail'
 >
-
-type AccountFlowSubmitters = {
-    sendResetPasswordEmail: Form.ImplementedSubmitter<
-        typeof accountFlowsContract.sendResetPasswordEmail,
-        AccountFlowRule,
-        never
-    >,
-    resetPassword: Form.ImplementedSubmitter<
-        typeof accountFlowsContract.resetPassword,
-        AccountFlowRule,
-        never,
-        AppHref | null,
-        ResetPasswordProps
-    >,
-    verifyEmail: Form.ImplementedSubmitter<
-        typeof accountFlowsContract.verifyEmail,
-        AccountFlowRule,
-        never,
-        never,
-        VerifyEmailProps
-    >,
-}
-
-type BoundAccountFlowSubmitters = Form.BoundSubmitters<AccountFlowSubmitters>
 
 type AccountFlowComponentsConfig<Mount> = {
     site: (mount: Mount) => SiteName,

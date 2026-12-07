@@ -1,13 +1,11 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
 import { useEffect } from 'react'
 import { z } from 'zod'
-import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
-import type { Rule } from '@/services/serviceContract'
 import type { ComponentProps } from 'react'
 
 const userIdsSchema = z.number().array()
@@ -21,12 +19,12 @@ export const roomMemberKinds = {
     oneUser: Form.defineKind.controlled<OneUserSpec>([], OneUserInput),
 }
 
-const SpaceNameSubSubmitter = Form.SubSubmitter(
+export const SpaceNameSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceNameContract.update },
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-const CreateRoomSubSubmitter = Form.SubSubmitter(
+export const CreateRoomSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.createRoom },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -34,26 +32,26 @@ const CreateRoomSubSubmitter = Form.SubSubmitter(
     </>,
 )
 
-const UpdateRoomSubSubmitter = Form.SubSubmitter(
+export const UpdateRoomSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.updateRoom },
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-const DestroyRoomSubSubmitter = Form.SubSubmitter({ subContract: chatSpaceContract.destroyRoom })
+export const DestroyRoomSubSubmitter = Form.SubSubmitter({ subContract: chatSpaceContract.destroyRoom })
 
-const AddRoomMembersSubSubmitter = Form.SubSubmitter(
+export const AddRoomMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.addRoomMembers, kinds: roomMemberKinds },
     ({ Field }) => ({ options }: AddRoomMembersProps) => (
         <Field kind="oneUser" name="userIds" label="Medlem av chatområdet" options={options} />
     ),
 )
 
-const RemoveRoomMembersSubSubmitter = Form.SubSubmitter(
+export const RemoveRoomMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.removeRoomMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
 )
 
-const AddMembersSubSubmitter = Form.SubSubmitter(
+export const AddMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.addMembers },
     ({ Field, Values }) => ({ readPage }: AddMembersProps) => (readPage ? <>
         <Values of={['userIds']}>
@@ -65,80 +63,10 @@ const AddMembersSubSubmitter = Form.SubSubmitter(
     </> : <Field kind="hidden" name="userIds" label="Medlem" />),
 )
 
-const RemoveMembersSubSubmitter = Form.SubSubmitter(
+export const RemoveMembersSubSubmitter = Form.SubSubmitter(
     { subContract: chatSpaceContract.removeMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
 )
-
-/**
- * The submitters of a space's rooms and members, from the capabilities of an owner's implementation of
- * `chatSpaceContract`, in their shape: those of its entries that are forms.
- */
-export function implementChatSpaceSubmitters<EntryRule extends Rule, ImplementationParams = never>(
-    capabilities: ChatSpaceCapabilities<EntryRule, ImplementationParams>,
-): ChatSpaceSubmitters<EntryRule, ImplementationParams> {
-    const addMembers = AddMembersSubSubmitter.implement(capabilities.addMembers)
-    const removeMembers = RemoveMembersSubSubmitter.implement(capabilities.removeMembers)
-    const createRoom = CreateRoomSubSubmitter.implement(capabilities.createRoom)
-    const updateRoom = UpdateRoomSubSubmitter.implement(capabilities.updateRoom)
-    const destroyRoom = DestroyRoomSubSubmitter.implement(capabilities.destroyRoom)
-    const addRoomMembers = AddRoomMembersSubSubmitter.implement(capabilities.addRoomMembers)
-    const removeRoomMembers = RemoveRoomMembersSubSubmitter.implement(capabilities.removeRoomMembers)
-    return { addMembers, removeMembers, createRoom, updateRoom, destroyRoom, addRoomMembers, removeRoomMembers }
-}
-
-/** The submitter of a space's name, from the capabilities of an owner's implementation of `chatSpaceNameContract`. */
-export function implementChatSpaceNameSubmitters<EntryRule extends Rule, ImplementationParams = never>(
-    capabilities: ImplementedCapabilities<typeof chatSpaceNameContract, 'update', EntryRule, ImplementationParams>,
-): ChatSpaceNameSubmitters<EntryRule, ImplementationParams> {
-    const update = SpaceNameSubSubmitter.implement(capabilities.update)
-    return { update }
-}
-
-/** The capabilities of an owner's implementation of `chatSpaceContract`, as `defineCapabilities` gives them on its key. */
-export type ChatSpaceCapabilities<EntryRule extends Rule, ImplementationParams> = ImplementedCapabilities<
-    typeof chatSpaceContract,
-    | 'readAddableUsers'
-    | 'addMembers'
-    | 'removeMembers'
-    | 'createRoom'
-    | 'updateRoom'
-    | 'destroyRoom'
-    | 'addRoomMembers'
-    | 'removeRoomMembers',
-    EntryRule,
-    ImplementationParams
->
-
-export type ChatSpaceSubmitters<EntryRule extends Rule, ImplementationParams> = {
-    addMembers: Form.ImplementedSubmitter<
-        typeof chatSpaceContract.addMembers,
-        EntryRule,
-        ImplementationParams,
-        never,
-        AddMembersProps
-    >,
-    removeMembers: Form.ImplementedSubmitter<typeof chatSpaceContract.removeMembers, EntryRule, ImplementationParams>,
-    createRoom: Form.ImplementedSubmitter<typeof chatSpaceContract.createRoom, EntryRule, ImplementationParams>,
-    updateRoom: Form.ImplementedSubmitter<typeof chatSpaceContract.updateRoom, EntryRule, ImplementationParams>,
-    destroyRoom: Form.ImplementedSubmitter<typeof chatSpaceContract.destroyRoom, EntryRule, ImplementationParams>,
-    addRoomMembers: Form.ImplementedSubmitter<
-        typeof chatSpaceContract.addRoomMembers,
-        EntryRule,
-        ImplementationParams,
-        never,
-        AddRoomMembersProps
-    >,
-    removeRoomMembers: Form.ImplementedSubmitter<
-        typeof chatSpaceContract.removeRoomMembers,
-        EntryRule,
-        ImplementationParams
-    >,
-}
-
-export type ChatSpaceNameSubmitters<EntryRule extends Rule, ImplementationParams> = {
-    update: Form.ImplementedSubmitter<typeof chatSpaceNameContract.update, EntryRule, ImplementationParams>,
-}
 
 /**
  * Given a reader, the users to add are picked among those it reads; given none, the form adds the user its

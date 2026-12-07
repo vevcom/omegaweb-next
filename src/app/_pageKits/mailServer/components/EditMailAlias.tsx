@@ -1,6 +1,5 @@
 'use client'
 import { mailOwners } from './mailOwnersVisibility'
-import { boundAliasMailAddressSubmitters } from './boundAliasMailAddressSubmitters'
 import { DestroyMailAliasSubmitter, UpdateMailAliasDescriptionSubmitter } from './MailAliasSubmitters'
 import { CreateAliasMailingListRelationOfAliasSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
@@ -44,14 +43,21 @@ export default function EditMailAlias({
         authorizerData: { visibility: owners },
     }).authorized
 
-    const addressSubmitters = boundAliasMailAddressSubmitters(focusedAlias.id, owners)
+    const address = Form.bind(mailAliasCapabilities.mailAddress, {
+        implementationParams: { id: focusedAlias.id },
+        authorizerData: {
+            read: { visibility: owners },
+            update: { visibility: owners },
+            updateForwarding: { visibility: owners },
+        },
+    })
 
     const connectedListIds = new Set(data.mailingList.map(list => list.id))
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
         <MailAddressForm
-            submitter={addressSubmitters.update}
+            capability={Form.under(address, 'update')}
             mailAddressId={mailAddress.id}
             address={focusedAlias.address}
             domains={domains}
@@ -82,7 +88,7 @@ export default function EditMailAlias({
         </div>}
 
         {mailboxes && <MailForwardingForm
-            submitter={addressSubmitters.updateForwarding}
+            capability={Form.under(address, 'updateForwarding')}
             mailAddressId={mailAddress.id}
             forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}
         >

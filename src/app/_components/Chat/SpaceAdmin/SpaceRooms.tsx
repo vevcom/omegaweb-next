@@ -1,24 +1,25 @@
 'use client'
 import Tag from './Tag'
 import PrivateRoomMembers from './PrivateRoomMembers'
-import { Form } from '@/components/Form/Declared/Form'
-import type { ChatSpaceSubmitters } from './SpaceSubSubmitters'
+import { CreateRoomSubSubmitter, DestroyRoomSubSubmitter, UpdateRoomSubSubmitter } from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
-import type { Rule } from '@/services/serviceContract'
 
-type PropTypes<EntryRule extends Rule, ImplementationParams> = {
-    submitters: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>>,
+type PropTypes = {
+    capabilities: Form.BoundCapabilities<
+        typeof chatSpaceContract,
+        'createRoom' | 'updateRoom' | 'destroyRoom' | 'addRoomMembers' | 'removeRoomMembers'
+    >,
     spaceId: number,
     rooms: ChatSpaceRoomOverview[],
     spaceMembers: ChatSpaceMemberOverview[],
 }
 
-export default function SpaceRooms<EntryRule extends Rule, ImplementationParams>({
-    submitters,
-    spaceId,
-    rooms,
-    spaceMembers,
-}: PropTypes<EntryRule, ImplementationParams>) {
+export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers }: PropTypes) {
+    const createRoom = Form.implement(CreateRoomSubSubmitter, Form.under(capabilities, 'createRoom'))
+    const updateRoom = Form.implement(UpdateRoomSubSubmitter, Form.under(capabilities, 'updateRoom'))
+    const destroyRoom = Form.implement(DestroyRoomSubSubmitter, Form.under(capabilities, 'destroyRoom'))
     return (
         <section className="flex flex-col gap-2">
             <h2>Rom</h2>
@@ -35,8 +36,7 @@ export default function SpaceRooms<EntryRule extends Rule, ImplementationParams>
                             "
                         >
                             <Form.Form
-                                submitter={Form.under(submitters, 'updateRoom')}
-                                params={ofRoom}
+                                submitter={Form.bind(updateRoom, { params: ofRoom })}
                                 defaultValues={{ name: room.name }}
                                 className="flex flex-row items-center gap-2 w-auto! grow"
                                 submitText="Lagre"
@@ -46,8 +46,7 @@ export default function SpaceRooms<EntryRule extends Rule, ImplementationParams>
                             {room.isPrivate && <Tag>Privat</Tag>}
                             {!room.onHomeserver && <Tag>Opprettes</Tag>}
                             <Form.Form
-                                submitter={Form.under(submitters, 'destroyRoom')}
-                                params={ofRoom}
+                                submitter={Form.bind(destroyRoom, { params: ofRoom })}
                                 className="w-auto!"
                                 submitText="Slett"
                                 submitColor="error"
@@ -61,7 +60,7 @@ export default function SpaceRooms<EntryRule extends Rule, ImplementationParams>
                         </div>
                         {room.isPrivate && (
                             <PrivateRoomMembers
-                                submitters={submitters}
+                                capabilities={capabilities}
                                 spaceId={spaceId}
                                 room={room}
                                 spaceMembers={spaceMembers}
@@ -71,8 +70,7 @@ export default function SpaceRooms<EntryRule extends Rule, ImplementationParams>
                 )
             })}
             <Form.Form
-                submitter={Form.under(submitters, 'createRoom')}
-                params={{ spaceId }}
+                submitter={Form.bind(createRoom, { params: { spaceId } })}
                 title="Nytt rom"
                 submitText="Opprett"
                 refreshOnSuccess

@@ -1,4 +1,4 @@
-import { vevenMailAddressSubmitters } from './vevenMailAddressSubmitters'
+import { vevenMailAddressClientCapabilities } from './vevenMailAddressClientCapabilities'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { aliasOperations } from '@/services/mail/alias/operations'
@@ -8,7 +8,7 @@ import { mailServerIsManaged, mailServerWebmail, mailboxesAreAvailable } from '@
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { externalHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -64,7 +64,7 @@ const { page, generateMetadata } = serverPage({
                         : `E-post til adressen videresendes til ${email}.`}
                 </p>
                 {webmail && <MailForwardingForm
-                    submitter={Form.under(boundVevenMailAddressSubmitters(userId), 'updateForwarding')}
+                    capability={Form.under(boundVevenMailAddress(userId), 'updateForwarding')}
                     mailAddressId={vevenMailAddress.id}
                     forwardsToPrivateEmail={vevenMailAddress.forwardsToPrivateEmail}
                 >
@@ -74,7 +74,7 @@ const { page, generateMetadata } = serverPage({
                     </p>
                 </MailForwardingForm>}
                 <MailAddressForm
-                    submitter={Form.under(boundVevenMailAddressSubmitters(userId), 'update')}
+                    capability={Form.under(boundVevenMailAddress(userId), 'update')}
                     mailAddressId={vevenMailAddress.id}
                     address={vevenMailAddress.address}
                     domains={domains}
@@ -110,9 +110,9 @@ const { page, generateMetadata } = serverPage({
 export default page
 export { generateMetadata }
 
-function boundVevenMailAddressSubmitters(userId: number) {
-    return Form.boundSubmitters(vevenMailAddressSubmitters, {
+function boundVevenMailAddress(userId: number) {
+    return Form.bind(vevenMailAddressClientCapabilities, {
         implementationParams: { userId },
-        authorizerData: { updateForwarding: { userId } },
+        authorizerData: { read: { userId }, updateForwarding: { userId } },
     })
 }

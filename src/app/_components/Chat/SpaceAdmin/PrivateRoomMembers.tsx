@@ -1,11 +1,11 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import type { ChatSpaceSubmitters } from './SpaceSubSubmitters'
+import { AddRoomMembersSubSubmitter, RemoveRoomMembersSubSubmitter } from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
-import type { Rule } from '@/services/serviceContract'
 
-type PropTypes<EntryRule extends Rule, ImplementationParams> = {
-    submitters: Form.BoundSubmitters<ChatSpaceSubmitters<EntryRule, ImplementationParams>>,
+type PropTypes = {
+    capabilities: Form.BoundCapabilities<typeof chatSpaceContract, 'addRoomMembers' | 'removeRoomMembers'>,
     spaceId: number,
     room: ChatSpaceRoomOverview,
     spaceMembers: ChatSpaceMemberOverview[],
@@ -13,12 +13,9 @@ type PropTypes<EntryRule extends Rule, ImplementationParams> = {
 
 const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
-export default function PrivateRoomMembers<EntryRule extends Rule, ImplementationParams>({
-    submitters,
-    spaceId,
-    room,
-    spaceMembers,
-}: PropTypes<EntryRule, ImplementationParams>) {
+export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceMembers }: PropTypes) {
+    const addRoomMembers = Form.implement(AddRoomMembersSubSubmitter, Form.under(capabilities, 'addRoomMembers'))
+    const removeRoomMembers = Form.implement(RemoveRoomMembersSubSubmitter, Form.under(capabilities, 'removeRoomMembers'))
     const ofRoom = { spaceId, roomId: room.id }
     const spaceMembersNotPicked = spaceMembers.filter(
         spaceMember => !room.pickedMembers.some(pickedMember => pickedMember.id === spaceMember.id)
@@ -36,8 +33,7 @@ export default function PrivateRoomMembers<EntryRule extends Rule, Implementatio
                 <div key={pickedMember.id} className="flex flex-row items-center gap-4">
                     <span className="grow truncate">{nameOf(pickedMember)}</span>
                     <Form.Form
-                        submitter={Form.under(submitters, 'removeRoomMembers')}
-                        params={ofRoom}
+                        submitter={Form.bind(removeRoomMembers, { params: ofRoom })}
                         defaultValues={{ userIds: [pickedMember.id] }}
                         className="w-auto!"
                         submitText="Fjern"
@@ -48,10 +44,9 @@ export default function PrivateRoomMembers<EntryRule extends Rule, Implementatio
             ))}
             {spaceMembersNotPicked.length > 0 && (
                 <Form.Form
-                    submitter={Form.under(submitters, 'addRoomMembers')}
+                    submitter={Form.bind(addRoomMembers, { params: ofRoom })}
                     // What is picked is taken from the first of those not picked, which change once one is added.
                     key={spaceMembersNotPicked.length}
-                    params={ofRoom}
                     defaultValues={{ userIds: [spaceMembersNotPicked[0].id] }}
                     className="flex flex-row items-center gap-2 w-auto!"
                     submitText="Legg til"
