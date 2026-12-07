@@ -5,7 +5,7 @@ import useOnNavigation from '@/hooks/useOnNavigation'
 import useViewPort from '@/hooks/useViewPort'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { RemoveArticleFromCategorySubmitter } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { formatVevenUri } from '@/lib/urlEncoding'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import useSiteRouter from '@/hooks/useSiteRouter'
@@ -119,10 +119,11 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
                             {article.name.toUpperCase()}
                         </SiteLink>
                         <Form.Form
-                            submitter={RemoveArticleFromCategorySubmitter}
-                            implementationParams={{ articleCategoryId: category.id }}
-                            params={{ articleId: article.id }}
-                            authorizerData={{ visibility: category.visibility }}
+                            submitter={Form.bind(RemoveArticleFromCategorySubmitter, {
+                                params: { articleId: article.id },
+                                implementationParams: { articleCategoryId: category.id },
+                                authorizerData: { visibility: category.visibility },
+                            })}
                             submitButton={false}
                             className="w-auto!"
                             props={{

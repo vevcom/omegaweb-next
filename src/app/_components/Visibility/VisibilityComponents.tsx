@@ -3,13 +3,14 @@ import { describeVisibility } from './describeVisibility'
 import { visibilityKind } from './VisibilityKinds'
 import VisibilityAdmin from './VisibilityAdmin/VisibilityAdmin'
 import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
-import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
+import { UpdateAdminLevelSubSubmitter, UpdateRegularLevelSubSubmitter } from './DoubleLevelVisibilityForms'
+import { UpdateVisibilitySubSubmitter } from './VisibilityForm'
+import { Form as DeclaredForm } from '@/components/Form/Declared/BoundForm'
 import useFlatGroups from '@/hooks/useFlatGroups'
-import type { DoubleLevelVisibilitySubmitters, LevelWording } from './DoubleLevelVisibilityForms'
-import type { VisibilitySubmitters } from './VisibilityForm'
+import type { LevelWording } from './DoubleLevelVisibilityForms'
 import type { VisibilityWording } from './VisibilityKinds'
 import type { ExpandedGroup } from '@/services/groups/types'
-import type { Rule } from '@/services/serviceContract'
+import type { doubleLevelVisibilityContract, visibilityContract } from '@/services/visibility/contract'
 import type { ReactNode } from 'react'
 import type {
     DoubleLevelVisibilityMatrix,
@@ -41,8 +42,8 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
  *
  * `kind` is the editor as a kind of a declared form, which carries `heading` as its label, and
  * `Field` the editor as a field of a form of before. `Form` saves the visibility on its own, given the
- * owner's submitters of `implementVisibilitySubmitters`, bound, and shows what it is given as children
- * above the editor. `Description` and `describe` say who passes, and `heading` asks it.
+ * owner's capabilities of `visibilityContract`, bound, and shows what it is given as children above the
+ * editor. `Description` and `describe` say who passes, and `heading` asks it.
  */
 export function implementVisibilityUI(wording: VisibilityWording): VisibilityUI<VisibilityFormOf>
 
@@ -87,15 +88,10 @@ export function implementVisibilityUI<Params>(
 
     return update ? { ...shared, Form: FormOfBefore } : { ...shared, Form: SubmittedForm }
 
-    function SubmittedForm<UpdateRule extends Rule, ImplementationParams>({
-        submitters,
-        visibility,
-        visibilityId,
-        children,
-    }: VisibilityFormProps<UpdateRule, ImplementationParams>) {
+    function SubmittedForm({ capabilities, visibility, visibilityId, children }: VisibilityFormProps) {
+        const submitter = DeclaredForm.implement(UpdateVisibilitySubSubmitter, DeclaredForm.under(capabilities, 'update'))
         return <DeclaredForm.Form
-            submitter={DeclaredForm.under(submitters, 'update')}
-            params={{ visibilityId }}
+            submitter={DeclaredForm.bind(submitter, { params: { visibilityId } })}
             defaultValues={{ requirements: visibility.requirements }}
             className="flex flex-col gap-[0.5em] w-auto! min-w-[350px]"
             submitText="Lagre"
@@ -123,8 +119,8 @@ export function implementVisibilityUI<Params>(
  * each what `implementVisibilityUI` gives, and `Description` is both in words. `kinds` are those of a form
  * that creates the owner: every kind, and each level's as `adminVisibility` and `regularVisibility`.
  * `Forms` is both levels to change and `Allowed` is shown to those who may change either level, such as the
- * button of a pop-up of `Forms`, each given the owner's submitters of
- * `implementDoubleLevelVisibilitySubmitters`, bound.
+ * button of a pop-up of `Forms`, each given the owner's capabilities of `doubleLevelVisibilityContract`,
+ * bound.
  */
 export function implementDoubleLevelVisibilityUI({ regular, admin }: {
     regular: LevelWording,
@@ -150,19 +146,15 @@ export function implementDoubleLevelVisibilityUI({ regular, admin }: {
         </p>
     }
 
-    function Forms<RegularLevelRule extends Rule, AdminLevelRule extends Rule, ImplementationParams>({
-        submitters,
-        doubleLevelVisibility,
-        visibilityIds,
-    }: DoubleLevelVisibilityFormsProps<RegularLevelRule, AdminLevelRule, ImplementationParams>) {
+    function Forms({ capabilities, doubleLevelVisibility, visibilityIds }: DoubleLevelVisibilityFormsProps) {
+        const { regularLevel, adminLevel } = implementedLevels(capabilities)
         return <>
             <DeclaredForm.Form
                 className="flex flex-col gap-2 w-auto! min-w-[350px]"
                 submitText="Lagre"
                 submitColor="success"
                 refreshOnSuccess
-                submitter={DeclaredForm.under(submitters, 'updateRegularLevel')}
-                params={{ visibilityId: visibilityIds.regular }}
+                submitter={DeclaredForm.bind(regularLevel, { params: { visibilityId: visibilityIds.regular } })}
                 defaultValues={{ requirements: doubleLevelVisibility.regularLevel.requirements }}
                 props={{ wording: { ...regular, heading: levels.regular.heading } }}
             />
@@ -171,24 +163,17 @@ export function implementDoubleLevelVisibilityUI({ regular, admin }: {
                 submitText="Lagre"
                 submitColor="success"
                 refreshOnSuccess
-                submitter={DeclaredForm.under(submitters, 'updateAdminLevel')}
-                params={{ visibilityId: visibilityIds.admin }}
+                submitter={DeclaredForm.bind(adminLevel, { params: { visibilityId: visibilityIds.admin } })}
                 defaultValues={{ requirements: doubleLevelVisibility.adminLevel.requirements }}
                 props={{ wording: { ...admin, heading: levels.admin.heading } }}
             />
         </>
     }
 
-    function Allowed<RegularLevelRule extends Rule, AdminLevelRule extends Rule, ImplementationParams>({
-        submitters,
-        fallback,
-        children,
-    }: DoubleLevelVisibilityAllowedProps<RegularLevelRule, AdminLevelRule, ImplementationParams>) {
+    function Allowed({ capabilities, fallback, children }: DoubleLevelVisibilityAllowedProps) {
+        const { regularLevel, adminLevel } = implementedLevels(capabilities)
         return <DeclaredForm.Allowed
-            anyOf={[
-                DeclaredForm.under(submitters, 'updateRegularLevel'),
-                DeclaredForm.under(submitters, 'updateAdminLevel'),
-            ]}
+            anyOf={[regularLevel, adminLevel]}
             fallback={fallback}
         >
             {children}
@@ -206,12 +191,10 @@ type VisibilityUI<FormOf> = {
     readonly label: string,
 }
 
-type VisibilityFormOf = <UpdateRule extends Rule, ImplementationParams>(
-    props: VisibilityFormProps<UpdateRule, ImplementationParams>,
-) => ReactNode
+type VisibilityFormOf = (props: VisibilityFormProps) => ReactNode
 
-type VisibilityFormProps<UpdateRule extends Rule, ImplementationParams> = {
-    submitters: DeclaredForm.BoundSubmitters<VisibilitySubmitters<UpdateRule, ImplementationParams>>,
+type VisibilityFormProps = {
+    capabilities: DeclaredForm.BoundCapabilities<typeof visibilityContract, 'update'>,
     visibility: VisibilityMatrix,
     visibilityId: number,
     children?: ReactNode,
@@ -230,26 +213,37 @@ type DoubleLevelVisibilityUI = {
         readonly adminVisibility: ReturnType<typeof visibilityKind>,
         readonly regularVisibility: ReturnType<typeof visibilityKind>,
     },
-    readonly Forms: <RegularLevelRule extends Rule, AdminLevelRule extends Rule, ImplementationParams>(
-        props: DoubleLevelVisibilityFormsProps<RegularLevelRule, AdminLevelRule, ImplementationParams>,
-    ) => ReactNode,
-    readonly Allowed: <RegularLevelRule extends Rule, AdminLevelRule extends Rule, ImplementationParams>(
-        props: DoubleLevelVisibilityAllowedProps<RegularLevelRule, AdminLevelRule, ImplementationParams>,
-    ) => ReactNode,
+    readonly Forms: (props: DoubleLevelVisibilityFormsProps) => ReactNode,
+    readonly Allowed: (props: DoubleLevelVisibilityAllowedProps) => ReactNode,
     readonly Description: (props: { doubleLevelVisibility: DoubleLevelVisibilityMatrix }) => ReactNode,
 }
 
-type BoundDoubleLevelSubmitters<RegularLevelRule extends Rule, AdminLevelRule extends Rule, ImplementationParams> =
-    DeclaredForm.BoundSubmitters<DoubleLevelVisibilitySubmitters<RegularLevelRule, AdminLevelRule, ImplementationParams>>
+type DoubleLevelVisibilityCapabilities = DeclaredForm.BoundCapabilities<
+    typeof doubleLevelVisibilityContract,
+    'updateRegularLevel' | 'updateAdminLevel'
+>
 
-type DoubleLevelVisibilityFormsProps<RegularLevelRule extends Rule, AdminLevelRule extends Rule, ImplementationParams> = {
-    submitters: BoundDoubleLevelSubmitters<RegularLevelRule, AdminLevelRule, ImplementationParams>,
+type DoubleLevelVisibilityFormsProps = {
+    capabilities: DoubleLevelVisibilityCapabilities,
     doubleLevelVisibility: DoubleLevelVisibilityMatrix,
     visibilityIds: { regular: number, admin: number },
 }
 
-type DoubleLevelVisibilityAllowedProps<RegularLevelRule extends Rule, AdminLevelRule extends Rule, ImplementationParams> = {
-    submitters: BoundDoubleLevelSubmitters<RegularLevelRule, AdminLevelRule, ImplementationParams>,
+type DoubleLevelVisibilityAllowedProps = {
+    capabilities: DoubleLevelVisibilityCapabilities,
     fallback?: ReactNode,
     children: ReactNode,
+}
+
+function implementedLevels(capabilities: DoubleLevelVisibilityCapabilities) {
+    return {
+        regularLevel: DeclaredForm.implement(
+            UpdateRegularLevelSubSubmitter,
+            DeclaredForm.under(capabilities, 'updateRegularLevel'),
+        ),
+        adminLevel: DeclaredForm.implement(
+            UpdateAdminLevelSubSubmitter,
+            DeclaredForm.under(capabilities, 'updateAdminLevel'),
+        ),
+    }
 }

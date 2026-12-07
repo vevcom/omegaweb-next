@@ -9,7 +9,7 @@ import {
 import { ownersNotKnownHere } from './relationEnds'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup
@@ -81,8 +81,9 @@ export default function MailFlow({
         paths: alias,
         tag: ownerTag(alias.owned),
         remove: (filter === 'mailingList' && alias.direct) && <Form.Form
-            submitter={DestroyAliasMailingListRelationSubmitter}
-            authorizerData={{ aliasVisibility: ownersNotKnownHere, listVisibility: owners }}
+            submitter={Form.bind(DestroyAliasMailingListRelationSubmitter, {
+                authorizerData: { aliasVisibility: ownersNotKnownHere, listVisibility: owners },
+            })}
             defaultValues={{ mailingListId: id, mailAliasId: alias.id }}
             {...removeProps}
             props={{ label: alias.address }}
@@ -105,8 +106,9 @@ export default function MailFlow({
         paths: group,
         tag: group.admin ? 'Gruppeleder' : undefined,
         remove: (filter === 'mailingList' && group.direct) && <Form.Form
-            submitter={DestroyMailingListGroupRelationSubmitter}
-            authorizerData={{ listVisibility: owners, groupId: group.id }}
+            submitter={Form.bind(DestroyMailingListGroupRelationSubmitter, {
+                authorizerData: { listVisibility: owners, groupId: group.id },
+            })}
             defaultValues={{ mailingListId: id, groupId: group.id }}
             {...removeProps}
             props={{ label: group.name }}
@@ -125,8 +127,9 @@ export default function MailFlow({
             label: `${user.firstname} ${user.lastname}`,
             paths: user,
             remove: (filter === 'mailingList' && user.direct) && <Form.Form
-                submitter={DestroyMailingListUserRelationSubmitter}
-                authorizerData={{ listVisibility: owners, userId: user.id }}
+                submitter={Form.bind(DestroyMailingListUserRelationSubmitter, {
+                    authorizerData: { listVisibility: owners, userId: user.id },
+                })}
                 defaultValues={{ mailingListId: id, userId: user.id }}
                 {...removeProps}
                 props={{ label: `${user.firstname} ${user.lastname}` }}
@@ -139,8 +142,9 @@ export default function MailFlow({
         label: external.address,
         paths: external,
         remove: (filter === 'mailingList' && external.direct) && <Form.Form
-            submitter={DestroyMailingListExternalRelationSubmitter}
-            authorizerData={{ listVisibility: owners }}
+            submitter={Form.bind(DestroyMailingListExternalRelationSubmitter, {
+                authorizerData: { listVisibility: owners },
+            })}
             defaultValues={{ mailingListId: id, mailAddressExternalId: external.id }}
             {...removeProps}
             props={{ label: external.address }}
@@ -151,8 +155,9 @@ export default function MailFlow({
     function removeFromList(list: MailingListWithOwned) {
         if (filter === 'alias') {
             return <Form.Form
-                submitter={DestroyAliasMailingListRelationSubmitter}
-                authorizerData={{ aliasVisibility: owners, listVisibility: ownersNotKnownHere }}
+                submitter={Form.bind(DestroyAliasMailingListRelationSubmitter, {
+                    authorizerData: { aliasVisibility: owners, listVisibility: ownersNotKnownHere },
+                })}
                 defaultValues={{ mailAliasId: id, mailingListId: list.id }}
                 {...removeProps}
                 props={{ label: list.name }}
@@ -160,8 +165,9 @@ export default function MailFlow({
         }
         if (filter === 'mailaddressExternal') {
             return <Form.Form
-                submitter={DestroyMailingListExternalRelationSubmitter}
-                authorizerData={{ listVisibility: ownersNotKnownHere }}
+                submitter={Form.bind(DestroyMailingListExternalRelationSubmitter, {
+                    authorizerData: { listVisibility: ownersNotKnownHere },
+                })}
                 defaultValues={{ mailAddressExternalId: id, mailingListId: list.id }}
                 {...removeProps}
                 props={{ label: list.name }}
@@ -169,8 +175,9 @@ export default function MailFlow({
         }
         if (filter === 'user') {
             return <Form.Form
-                submitter={DestroyMailingListUserRelationSubmitter}
-                authorizerData={{ listVisibility: ownersNotKnownHere, userId: id }}
+                submitter={Form.bind(DestroyMailingListUserRelationSubmitter, {
+                    authorizerData: { listVisibility: ownersNotKnownHere, userId: id },
+                })}
                 defaultValues={{ userId: id, mailingListId: list.id }}
                 {...removeProps}
                 props={{ label: list.name }}
@@ -178,8 +185,9 @@ export default function MailFlow({
         }
         if (filter === 'group') {
             return <Form.Form
-                submitter={DestroyMailingListGroupRelationSubmitter}
-                authorizerData={{ listVisibility: ownersNotKnownHere, groupId: id }}
+                submitter={Form.bind(DestroyMailingListGroupRelationSubmitter, {
+                    authorizerData: { listVisibility: ownersNotKnownHere, groupId: id },
+                })}
                 defaultValues={{ groupId: id, mailingListId: list.id }}
                 {...removeProps}
                 props={{ label: list.name }}

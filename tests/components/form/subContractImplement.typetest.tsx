@@ -1,7 +1,10 @@
-import { implementDoubleLevelVisibilitySubmitters } from '@/components/Visibility/DoubleLevelVisibilityForms'
+import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
+import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
+import { newsCapabilities } from '@/capabilities/news/capabilities'
+import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
+import { UpdateRegularLevelSubSubmitter } from '@/components/Visibility/DoubleLevelVisibilityForms'
 import { implementDoubleLevelVisibilityUI, implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
-import { implementVisibilitySubmitters } from '@/components/Visibility/VisibilityForm'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
@@ -17,6 +20,7 @@ import { z } from 'zod'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { visibilityIncluder } from '@/services/visibility/implement'
 import type { DoubleLevelVisibilityMatrix, UpdateVisibilityAction } from '@/services/visibility/types'
+import type { EventAccess } from '@/services/events/types'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -75,16 +79,10 @@ const lookalikeContract = defineSubContract('lookalikeDoubleLevelVisibility', {
     readDoubleLevelMatrix: {},
     updateRegularLevel: { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update },
     updateAdminLevel: { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update },
-    destroy: { params: visibilitySchemas.params.destroy },
 })
 const lookalike = lookalikeContract.implement({
     implementationParams: ownerId,
-    authorizers: {
-        readDoubleLevelMatrix: regularLevel,
-        updateRegularLevel: adminLevel,
-        updateAdminLevel: adminLevel,
-        destroy: adminLevel,
-    },
+    authorizers: { readDoubleLevelMatrix: regularLevel, updateRegularLevel: adminLevel, updateAdminLevel: adminLevel },
 })
 // @ts-expect-error The implementation of another sub-contract, though the entries it calls are the same.
 implementDoubleLevelVisibilityOperations(lookalike, { readDoubleLevel })
@@ -170,9 +168,14 @@ const doubleLevelVisibility: DoubleLevelVisibilityMatrix = { regularLevel: empty
 
 const lookalikeOperations = {
     updateRegularLevel: defineSubOperation(lookalikeContract.updateRegularLevel, { operation: () => undefined }),
+    updateAdminLevel: defineSubOperation(lookalikeContract.updateAdminLevel, { operation: () => undefined }),
 }
 const lookalikeCapabilities = defineCapabilities(lookalike, {
     updateRegularLevel: makeAction(lookalikeOperations.updateRegularLevel.implement(lookalike.updateRegularLevel, {
+        authorizerData: () => ({ visibility: doubleLevelVisibility }),
+        ownershipCheck: () => true,
+    })),
+    updateAdminLevel: makeAction(lookalikeOperations.updateAdminLevel.implement(lookalike.updateAdminLevel, {
         authorizerData: () => ({ visibility: doubleLevelVisibility }),
         ownershipCheck: () => true,
     })),
@@ -204,7 +207,7 @@ const mixedGroup = defineContract('mixedGroup', {
 // @ts-expect-error A whole implementation with an entry implemented from another sub-contract.
 implementDoubleLevelVisibilityOperations(mixedGroup, { readDoubleLevel })
 
-// A single visibility: its submitters and its UI, bound to wording alone.
+// A single visibility: its UI, bound to wording alone, whose form is given the owner's capabilities bound.
 
 const wording = {
     regular: { verb: 'kan se eieren', defaultMembershipRequirements: regularDefaultMembershipRequirements },
@@ -230,150 +233,197 @@ const singleOperations = implementVisibilityOperations(singleOwnerContract.visib
 const singleCapabilities = defineCapabilities(singleOwnerContract, {
     visibility: { update: makeAction(singleOperations.update) },
 })
-const singleSubmitters = implementVisibilitySubmitters(singleCapabilities.visibility)
 const singleVisibility = implementVisibilityUI(wording.admin)
-const singleBound = Form.boundSubmitters(singleSubmitters, {
+const singleBound = Form.bind(singleCapabilities.visibility, {
     implementationParams: { ownerId: 1 },
     authorizerData: { update: { visibility: emptyMatrix } },
 })
 
 export const takenBySingleForm = <singleVisibility.Form
-    submitters={singleBound}
+    capabilities={singleBound}
     visibility={emptyMatrix}
     visibilityId={1}
 >
     <h3>Eiere</h3>
 </singleVisibility.Form>
 
-// The visibility's submitters, implemented at once from the capabilities of the owner's whole implementation, in
-// their shape, and its UI, bound to wording alone, whose components are given them bound with the owner's values.
+// The double level's UI, bound to wording alone, whose components are given the capabilities of the owner's whole
+// implementation, bound with the owner's values, and implement each level's form where they mount it.
 
 const ruleData = { visibility: doubleLevelVisibility }
-const levelsRuleData = { updateRegularLevel: ruleData, updateAdminLevel: ruleData }
+const everyRuleData = { readDoubleLevelMatrix: ruleData, updateRegularLevel: ruleData, updateAdminLevel: ruleData }
 const ownerVisibility = implementDoubleLevelVisibilityUI(wording)
-const ownerSubmitters = implementDoubleLevelVisibilitySubmitters(ownerCapabilities.visibility)
-const standingAloneSubmitters = implementDoubleLevelVisibilitySubmitters(standingAloneCapabilities)
 const visibilityIds = { regular: 1, admin: 2 }
-const bound = Form.boundSubmitters(ownerSubmitters, { implementationParams: { ownerId: 1 }, authorizerData: levelsRuleData })
+const bound = Form.bind(ownerCapabilities.visibility, {
+    implementationParams: { ownerId: 1 },
+    authorizerData: everyRuleData,
+})
 
-export const takenByFactoryForms = <>
+export const takenByForms = <>
     <ownerVisibility.Forms
-        submitters={bound}
+        capabilities={bound}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
     <ownerVisibility.Forms
-        submitters={Form.boundSubmitters(standingAloneSubmitters, {
+        capabilities={Form.bind(standingAloneCapabilities, {
             implementationParams: { ownerId: 1 },
-            authorizerData: levelsRuleData,
+            authorizerData: everyRuleData,
         })}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
-    <ownerVisibility.Allowed submitters={bound} fallback="nei">knapp</ownerVisibility.Allowed>
+    <ownerVisibility.Allowed capabilities={bound} fallback="nei">knapp</ownerVisibility.Allowed>
     <ownerVisibility.Description doubleLevelVisibility={doubleLevelVisibility} />
     <Form.Form
-        submitter={Form.under(bound, 'updateRegularLevel')}
-        params={{ visibilityId: 1 }}
+        submitter={Form.bind(
+            Form.implement(UpdateRegularLevelSubSubmitter, Form.under(bound, 'updateRegularLevel')),
+            { params: { visibilityId: 1 } },
+        )}
         props={{ wording: { ...wording.regular, heading: ownerVisibility.regular.heading } }}
     />
 </>
 
-export const refusedByFactoryForms = <>
+export const refusedByForms = <>
     <ownerVisibility.Forms
-        // @ts-expect-error The submitters are given bound, with the owner's values.
-        submitters={ownerSubmitters}
+        // @ts-expect-error The capabilities are given bound, with the owner's values.
+        capabilities={ownerCapabilities.visibility}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
     <ownerVisibility.Forms
         // @ts-expect-error A level of them where both are asked for.
-        submitters={Form.under(bound, 'updateRegularLevel')}
+        capabilities={Form.under(bound, 'updateRegularLevel')}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
     <ownerVisibility.Forms
-        // @ts-expect-error The submitters of a single visibility.
-        submitters={singleBound}
+        // @ts-expect-error The capabilities of a single visibility.
+        capabilities={singleBound}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
     <ownerVisibility.Forms
-        submitters={bound}
+        capabilities={bound}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
-        // @ts-expect-error The owner's implementation params are bound with the submitters, not given again.
+        // @ts-expect-error The owner's implementation params are bound with the capabilities, not given again.
         implementationParams={{ ownerId: 1 }}
     />
-    {/* @ts-expect-error The submitters are required of the gate too. */}
+    {/* @ts-expect-error The capabilities are required of the gate too. */}
     <ownerVisibility.Allowed fallback="nei">knapp</ownerVisibility.Allowed>
+    {/* @ts-expect-error The gate is given them bound too. */}
+    <ownerVisibility.Allowed capabilities={ownerCapabilities.visibility} fallback="nei">knapp</ownerVisibility.Allowed>
     {/* @ts-expect-error A level's form takes its wording. */}
-    <Form.Form submitter={Form.under(bound, 'updateRegularLevel')} params={{ visibilityId: 1 }} />
+    <Form.Form
+        submitter={Form.bind(
+            Form.implement(UpdateRegularLevelSubSubmitter, Form.under(bound, 'updateRegularLevel')),
+            { params: { visibilityId: 1 } },
+        )}
+    />
 </>
+
+// @ts-expect-error The regular level's form given the admin level's capability.
+Form.implement(UpdateRegularLevelSubSubmitter, Form.under(bound, 'updateAdminLevel'))
 
 export const refusedByBinding = <>
     <ownerVisibility.Forms
         // @ts-expect-error The owner's implementation params cannot be left out.
-        submitters={Form.boundSubmitters(ownerSubmitters, { authorizerData: levelsRuleData })}
+        capabilities={Form.bind(ownerCapabilities.visibility, { authorizerData: everyRuleData })}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
     <ownerVisibility.Forms
-        submitters={Form.boundSubmitters(ownerSubmitters, {
+        capabilities={Form.bind(ownerCapabilities.visibility, {
             // @ts-expect-error The owner's implementation params are its own.
             implementationParams: { id: 1 },
-            authorizerData: levelsRuleData,
+            authorizerData: everyRuleData,
         })}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
     <ownerVisibility.Forms
-        submitters={Form.boundSubmitters(ownerSubmitters, {
+        capabilities={Form.bind(ownerCapabilities.visibility, {
             implementationParams: { ownerId: 1 },
             // @ts-expect-error Each level's rule needs the matrix.
-            authorizerData: { updateRegularLevel: ruleData },
+            authorizerData: { readDoubleLevelMatrix: ruleData, updateRegularLevel: ruleData },
         })}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
     <ownerVisibility.Forms
-        submitters={Form.boundSubmitters(ownerSubmitters, {
+        capabilities={Form.bind(ownerCapabilities.visibility, {
             implementationParams: { ownerId: 1 },
             // @ts-expect-error The matrix of one level where the rule takes both.
-            authorizerData: { updateRegularLevel: { visibility: emptyMatrix }, updateAdminLevel: ruleData },
+            authorizerData: { ...everyRuleData, updateRegularLevel: { visibility: emptyMatrix } },
         })}
         doubleLevelVisibility={doubleLevelVisibility}
         visibilityIds={visibilityIds}
     />
 </>
 
-// @ts-expect-error The capabilities of another sub-contract's implementation, though its entries are the same.
-implementDoubleLevelVisibilitySubmitters(lookalikeCapabilities)
-
-// @ts-expect-error The capabilities of a plain contract with the same keys and schemas.
-implementDoubleLevelVisibilitySubmitters(plainCapabilities)
-
-// @ts-expect-error A group that lacks an entry of the sub-contract.
-implementDoubleLevelVisibilitySubmitters({
-    updateRegularLevel: ownerCapabilities.visibility.updateRegularLevel,
-    updateAdminLevel: ownerCapabilities.visibility.updateAdminLevel,
+// The read of the matrix has no form here, and its rule is given the same matrix as the levels'.
+Form.bind(newsCapabilities.visibility, {
+    implementationParams: { id: 1 },
+    // @ts-expect-error The entry no form calls is given its rule's data too.
+    authorizerData: { updateRegularLevel: ruleData, updateAdminLevel: ruleData },
 })
 
 const adminAtRegularKey = {
     ...ownerCapabilities.visibility,
     updateRegularLevel: ownerCapabilities.visibility.updateAdminLevel,
 }
-// @ts-expect-error The admin level's capability at the regular level's key.
-implementDoubleLevelVisibilitySubmitters(adminAtRegularKey)
-
 const withoutAdminAction = defineCapabilities(ownerContract, { visibility: { updateRegularLevel: regularAction } })
-// @ts-expect-error An implementation the UI cannot submit one of its levels with, which it does not leave out.
-implementDoubleLevelVisibilitySubmitters(withoutAdminAction.visibility)
+
+export const refusedOwners = <>
+    <ownerVisibility.Forms
+        // @ts-expect-error The capabilities of another sub-contract's implementation, though its entries are the same.
+        capabilities={Form.bind(lookalikeCapabilities, {
+            implementationParams: { ownerId: 1 },
+            authorizerData: everyRuleData,
+        })}
+        doubleLevelVisibility={doubleLevelVisibility}
+        visibilityIds={visibilityIds}
+    />
+    <ownerVisibility.Forms
+        // @ts-expect-error The capabilities of a plain contract with the same keys and schemas.
+        capabilities={Form.bind(plainCapabilities, { authorizerData: everyRuleData })}
+        doubleLevelVisibility={doubleLevelVisibility}
+        visibilityIds={visibilityIds}
+    />
+    <ownerVisibility.Forms
+        // @ts-expect-error A group that lacks an entry of the sub-contract.
+        capabilities={Form.bind({
+            updateRegularLevel: ownerCapabilities.visibility.updateRegularLevel,
+            updateAdminLevel: ownerCapabilities.visibility.updateAdminLevel,
+        }, {
+            implementationParams: { ownerId: 1 },
+            authorizerData: { updateRegularLevel: ruleData, updateAdminLevel: ruleData },
+        })}
+        doubleLevelVisibility={doubleLevelVisibility}
+        visibilityIds={visibilityIds}
+    />
+    <ownerVisibility.Forms
+        // @ts-expect-error The admin level's capability at the regular level's key.
+        capabilities={Form.bind(adminAtRegularKey, { implementationParams: { ownerId: 1 }, authorizerData: everyRuleData })}
+        doubleLevelVisibility={doubleLevelVisibility}
+        visibilityIds={visibilityIds}
+    />
+    <ownerVisibility.Forms
+        // @ts-expect-error An implementation the UI cannot submit one of its levels with.
+        capabilities={Form.bind(withoutAdminAction.visibility, {
+            implementationParams: { ownerId: 1 },
+            authorizerData: everyRuleData,
+        })}
+        doubleLevelVisibility={doubleLevelVisibility}
+        visibilityIds={visibilityIds}
+    />
+</>
 
 // @ts-expect-error The UI is bound to wording alone, and takes no capabilities.
 implementDoubleLevelVisibilityUI({ capabilities: ownerCapabilities.visibility, ...wording })
 
-// The form of before is given its owner's action, and no submitters.
+// The form of before is given its owner's action, and no capabilities.
 declare function updateOfOwner(ownerId: number): UpdateVisibilityAction
 const beforeVisibility = implementVisibilityUI({
     ...wording.admin,
@@ -383,22 +433,62 @@ export const takenByFormOfBefore = <beforeVisibility.Form visibility={emptyMatri
     params={{ ownerId: 1 }}
 />
 export const refusedByFormOfBefore = <beforeVisibility.Form
-    // @ts-expect-error The form of before takes no submitters.
-    submitters={singleBound}
+    // @ts-expect-error The form of before takes no capabilities.
+    capabilities={singleBound}
     visibility={emptyMatrix}
     visibilityId={1}
     params={{ ownerId: 1 }}
 />
 
-// A single visibility's form is given its own submitters alone.
+// A single visibility's form is given its own capabilities alone.
 export const refusedBySingleForm = <>
-    {/* @ts-expect-error The submitters of a double level visibility. */}
-    <singleVisibility.Form submitters={bound} visibility={emptyMatrix} visibilityId={1} />
+    {/* @ts-expect-error The capabilities of a double level visibility. */}
+    <singleVisibility.Form capabilities={bound} visibility={emptyMatrix} visibilityId={1} />
     <singleVisibility.Form
-        submitters={singleBound}
+        capabilities={singleBound}
         visibility={emptyMatrix}
         visibilityId={1}
-        // @ts-expect-error The form of before's params, which the form given submitters does not take.
+        // @ts-expect-error The form of before's params, which the form given capabilities does not take.
         params={{ ownerId: 1 }}
+    />
+    {/* @ts-expect-error The capabilities unbound. */}
+    <singleVisibility.Form capabilities={singleCapabilities.visibility} visibility={emptyMatrix} visibilityId={1} />
+</>
+
+// The notification form, given an owner's capability of the entry, bound when the owner has something to bind.
+
+declare const access: EventAccess
+const eventNotification = Form.bind(eventNotificationCapabilities.createNotification, {
+    implementationParams: { eventId: 1 },
+    authorizerData: access,
+})
+
+export const takenByNotificationForm = <>
+    <CreateNotificationForm
+        capability={manualNotificationChannelCapabilities.createNotification}
+        channelId={1}
+        audience="requirements"
+    />
+    <CreateNotificationForm capability={eventNotification} channelId={1} audience="requirements" />
+</>
+
+export const refusedByNotificationForm = <>
+    <CreateNotificationForm
+        // @ts-expect-error The event's capability unbound.
+        capability={eventNotificationCapabilities.createNotification}
+        channelId={1}
+        audience="requirements"
+    />
+    <CreateNotificationForm
+        // @ts-expect-error The event's capability with its rule's data and no implementation params.
+        capability={Form.bind(eventNotificationCapabilities.createNotification, { authorizerData: access })}
+        channelId={1}
+        audience="requirements"
+    />
+    <CreateNotificationForm
+        // @ts-expect-error Another entry of the owner, a plain one.
+        capability={manualNotificationChannelCapabilities.update}
+        channelId={1}
+        audience="requirements"
     />
 </>

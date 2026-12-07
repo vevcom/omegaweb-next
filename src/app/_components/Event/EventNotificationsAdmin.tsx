@@ -1,6 +1,7 @@
 'use client'
-import { eventNotificationSubmitter, EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
+import { Form } from '@/components/Form/Declared/BoundForm'
+import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import type { AppHref } from '@/lib/sites/href'
 import type { EventAccess } from '@/services/events/types'
@@ -40,9 +41,10 @@ export default function EventNotificationsAdmin({
                 informasjon om arrangementet.
             </p>
             <Form.Form
-                submitter={EventPaymentReminderSubmitter}
-                params={{ eventId: event.id }}
-                authorizerData={access}
+                submitter={Form.bind(EventPaymentReminderSubmitter, {
+                    params: { eventId: event.id },
+                    authorizerData: access,
+                })}
                 submitButton={false}
             />
         </section>}
@@ -51,7 +53,7 @@ export default function EventNotificationsAdmin({
             <h3>Nytt varsel</h3>
             <p>Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.</p>
             <CreateNotificationForm
-                submitter={Form.boundSubmitters(eventNotificationSubmitter, {
+                capability={Form.bind(eventNotificationCapabilities.createNotification, {
                     implementationParams: { eventId: event.id },
                     authorizerData: access,
                 })}

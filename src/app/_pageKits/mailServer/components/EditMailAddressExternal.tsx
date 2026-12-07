@@ -2,7 +2,7 @@
 import { DestroyMailAddressExternalSubmitter, UpdateMailAddressExternalSubmitter } from './MailAddressExternalSubmitters'
 import { CreateMailingListExternalRelationOfExternalSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
@@ -26,16 +26,16 @@ export default function EditMailAddressExternal({
 
     return <>
         <Form.Form
-            submitter={UpdateMailAddressExternalSubmitter}
-            params={{ id: focusedExternal.id }}
+            submitter={Form.bind(UpdateMailAddressExternalSubmitter, { params: { id: focusedExternal.id } })}
             defaultValues={{ address: focusedExternal.address, description: focusedExternal.description ?? '' }}
             title="Rediger ekstern adresse"
             submitText="Oppdater"
         />
 
         {availableLists.length > 0 && <Form.Form
-            submitter={CreateMailingListExternalRelationOfExternalSubmitter}
-            authorizerData={{ listVisibility: ownersNotKnownHere }}
+            submitter={Form.bind(CreateMailingListExternalRelationOfExternalSubmitter, {
+                authorizerData: { listVisibility: ownersNotKnownHere },
+            })}
             defaultValues={{ mailAddressExternalId: focusedExternal.id }}
             title="Sett på e-postliste"
             submitText="Legg til"
@@ -44,8 +44,7 @@ export default function EditMailAddressExternal({
         />}
 
         <Form.Form
-            submitter={DestroyMailAddressExternalSubmitter}
-            params={{ id: focusedExternal.id }}
+            submitter={Form.bind(DestroyMailAddressExternalSubmitter, { params: { id: focusedExternal.id } })}
             navigateWith={config}
             submitText="Slett adressen"
             submitColor="error"

@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { SelectString } from '@/components/UI/Select'
 import { implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
@@ -7,9 +7,7 @@ import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
-import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { AppHref } from '@/lib/sites/href'
-import type { Rule } from '@/services/serviceContract'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
 type Audience = NonNullable<z.input<typeof notificationChannelContract.createNotification.data>['audience']>
@@ -27,7 +25,7 @@ const audienceRequirements = implementVisibilityUI({
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })
 
-const CreateNotificationSubSubmitter = Form.SubSubmitter(
+export const CreateNotificationSubSubmitter = Form.SubSubmitter(
     {
         subContract: notificationChannelContract.createNotification,
         kinds: {
@@ -110,50 +108,31 @@ const CreateNotificationSubSubmitter = Form.SubSubmitter(
 )
 
 /**
- * Creates a notification in a channel, given the owner's submitter of `implementCreateNotificationSubmitter`,
+ * Creates a notification in a channel, given the owner's capability of `notificationChannelContract.createNotification`,
  * bound. The audience is picked from the options given, or set as requirements.
  */
-export default function CreateNotificationForm<EntryRule extends Rule, ImplementationParams>({
-    submitter,
+export default function CreateNotificationForm({
+    capability,
     channelId,
     audience,
     defaultAudience,
     defaultUrl,
 }: {
-    submitter: Form.BoundSubmitters<CreateNotificationSubmitter<EntryRule, ImplementationParams>>,
+    capability: Form.BoundCapability<typeof notificationChannelContract.createNotification>,
     channelId: number,
     audience: CreateNotificationProps['audience'],
     defaultAudience?: Audience,
     defaultUrl?: AppHref,
 }) {
+    const submitter = Form.implement(CreateNotificationSubSubmitter, capability)
     return <Form.Form
-        submitter={submitter}
-        params={{ channelId }}
+        submitter={Form.bind(submitter, { params: { channelId } })}
         defaultValues={{ audience: defaultAudience, url: defaultUrl }}
         submitButton={false}
         className="w-full"
         props={{ audience }}
     />
 }
-
-/** The owner's submitter of the form, from the capability of its implementation of the entry. */
-export function implementCreateNotificationSubmitter<EntryRule extends Rule, ImplementationParams = never>(
-    capability: ImplementedCapability<
-        typeof notificationChannelContract.createNotification,
-        EntryRule,
-        ImplementationParams
-    >,
-): CreateNotificationSubmitter<EntryRule, ImplementationParams> {
-    return CreateNotificationSubSubmitter.implement(capability)
-}
-
-type CreateNotificationSubmitter<EntryRule extends Rule, ImplementationParams> = Form.ImplementedSubmitter<
-    typeof notificationChannelContract.createNotification,
-    EntryRule,
-    ImplementationParams,
-    never,
-    CreateNotificationProps
->
 
 /** Where the audience is set: picked from options, or as requirements, which become a visibility of its own. */
 type CreateNotificationProps = { audience: { options: AudienceOption[] } | 'requirements' }

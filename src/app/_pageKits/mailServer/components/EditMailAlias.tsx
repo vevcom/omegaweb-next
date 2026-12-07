@@ -1,13 +1,13 @@
 'use client'
-import { mailAliasOwnersSubmitters, mailOwners } from './mailOwnersVisibility'
-import { aliasMailAddressSubmitters } from './aliasMailAddressSubmitters'
+import { mailOwners } from './mailOwnersVisibility'
+import { boundAliasMailAddressSubmitters } from './boundAliasMailAddressSubmitters'
 import { DestroyMailAliasSubmitter, UpdateMailAliasDescriptionSubmitter } from './MailAliasSubmitters'
 import { CreateAliasMailingListRelationOfAliasSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Declared/BoundForm'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
@@ -44,26 +44,24 @@ export default function EditMailAlias({
         authorizerData: { visibility: owners },
     }).authorized
 
-    const addressSubmitters = Form.boundSubmitters(aliasMailAddressSubmitters, {
-        implementationParams: { id: focusedAlias.id },
-        authorizerData: { update: { visibility: owners }, updateForwarding: { visibility: owners } },
-    })
+    const addressSubmitters = boundAliasMailAddressSubmitters(focusedAlias.id, owners)
 
     const connectedListIds = new Set(data.mailingList.map(list => list.id))
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
         <MailAddressForm
-            submitter={Form.under(addressSubmitters, 'update')}
+            submitter={addressSubmitters.update}
             mailAddressId={mailAddress.id}
             address={focusedAlias.address}
             domains={domains}
         />
 
         <Form.Form
-            submitter={UpdateMailAliasDescriptionSubmitter}
-            params={{ id: focusedAlias.id }}
-            authorizerData={{ visibility: owners }}
+            submitter={Form.bind(UpdateMailAliasDescriptionSubmitter, {
+                params: { id: focusedAlias.id },
+                authorizerData: { visibility: owners },
+            })}
             defaultValues={{ description: focusedAlias.description }}
             title="Rediger beskrivelse"
             submitText="Oppdater"
@@ -84,7 +82,7 @@ export default function EditMailAlias({
         </div>}
 
         {mailboxes && <MailForwardingForm
-            submitter={Form.under(addressSubmitters, 'updateForwarding')}
+            submitter={addressSubmitters.updateForwarding}
             mailAddressId={mailAddress.id}
             forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}
         >
@@ -95,9 +93,9 @@ export default function EditMailAlias({
         </MailForwardingForm>}
 
         <mailOwners.Form
-            submitters={Form.boundSubmitters(mailAliasOwnersSubmitters, {
+            capabilities={Form.bind(mailAliasCapabilities.visibility, {
                 implementationParams: { id: focusedAlias.id },
-                authorizerData: { update: { visibility: owners } },
+                authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
             })}
             visibility={owners}
             visibilityId={focusedAlias.ownerVisibilityId}
@@ -106,8 +104,9 @@ export default function EditMailAlias({
         </mailOwners.Form>
 
         {availableLists.length > 0 && <Form.Form
-            submitter={CreateAliasMailingListRelationOfAliasSubmitter}
-            authorizerData={{ aliasVisibility: owners, listVisibility: ownersNotKnownHere }}
+            submitter={Form.bind(CreateAliasMailingListRelationOfAliasSubmitter, {
+                authorizerData: { aliasVisibility: owners, listVisibility: ownersNotKnownHere },
+            })}
             defaultValues={{ mailAliasId: focusedAlias.id }}
             title="Koble til e-postliste"
             submitText="Legg til"
@@ -116,9 +115,10 @@ export default function EditMailAlias({
         />}
 
         <Form.Form
-            submitter={DestroyMailAliasSubmitter}
-            params={{ id: focusedAlias.id }}
-            authorizerData={{ visibility: owners }}
+            submitter={Form.bind(DestroyMailAliasSubmitter, {
+                params: { id: focusedAlias.id },
+                authorizerData: { visibility: owners },
+            })}
             navigateWith={config}
             submitText="Slett aliaset"
             submitColor="error"
