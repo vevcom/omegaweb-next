@@ -24,7 +24,7 @@ import type {
     ParamsNeeded,
 } from './boundCapability'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { Implementing, Rule, RuleData } from '@/services/serviceContract'
+import type { Implementing, ImplementingNothing, Rule, RuleData } from '@/services/serviceContract'
 import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
 
 /**
@@ -53,7 +53,7 @@ export default function useAction<
     Result = unknown,
     ImplementationParams = never,
 >(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result> & ImplementingNothing,
     input: ImplementationParamsInput<ImplementationParams> & AuthorizerDataInput<EntryRule>,
 ): ActionState<Params, Data, Result>
 // The return is widened by what the first overload gives once its type is erased, as the compiler compares the two.
