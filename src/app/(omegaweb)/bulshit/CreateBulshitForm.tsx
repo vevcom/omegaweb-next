@@ -1,5 +1,5 @@
 import { CreateBulshitSubmitter } from './BulshitSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 type PropTypes = {

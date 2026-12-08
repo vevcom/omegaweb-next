@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
 import Checkbox from '@/components/UI/Checkbox'
 import { Permission } from '@/prisma-generated-pn/enums'

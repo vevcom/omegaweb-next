@@ -1,5 +1,5 @@
 import { UpdateContactInfoSubmitter } from './ContactInfoSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     username: string

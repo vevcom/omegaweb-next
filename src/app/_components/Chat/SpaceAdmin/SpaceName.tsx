@@ -1,6 +1,6 @@
 'use client'
 import { SpaceNameSubSubmitter } from './SpaceSubSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
 
 /** The form that renames a space, given the capabilities of an owner that offers it. */

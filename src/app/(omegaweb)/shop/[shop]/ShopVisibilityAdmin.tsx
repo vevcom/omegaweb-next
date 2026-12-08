@@ -1,6 +1,6 @@
 'use client'
 import { shopVisibility } from '@/app/(omegaweb)/shop/shopVisibility'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import type { ExtendedShop } from '@/services/shop/shop/types'
 

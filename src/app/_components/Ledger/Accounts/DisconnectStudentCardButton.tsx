@@ -1,5 +1,5 @@
 import { DisconnectStudentCardSubmitter } from '@/components/User/disconnectStudentCardSubmitter'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 const disconnectWarning = 'Er du sikker på at du vil koble fra NTNU-kortet? ' +
     'Du kan ikke handle i Kiogeskabet før et kort er registrert på nytt.'

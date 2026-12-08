@@ -4,7 +4,7 @@ import {
     DestroyNotificationChannelSubmitter,
     UpdateNotificationChannelSubmitter,
 } from '@/app/(omegaweb)/admin/notification-channels/ManualNotificationChannelSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'

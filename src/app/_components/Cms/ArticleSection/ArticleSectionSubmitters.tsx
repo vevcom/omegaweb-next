@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { articleSectionContract } from '@/cms/articleSections/contract'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { useState } from 'react'

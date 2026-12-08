@@ -6,6 +6,7 @@ import type {
     BoundData,
     CallableEntry,
     Carrying,
+    Giving,
     ImplementedParams,
     Invariant,
     NothingToBind,
@@ -13,7 +14,14 @@ import type {
     OwnerValues,
     ParamsNeeded,
 } from '@/hooks/boundCapability'
-import type { AnySubContractEntry, ImplementationOf, Implementing, Rule, RuleData } from '@/services/serviceContract'
+import type {
+    AnySubContractEntry,
+    ImplementationOf,
+    Implementing,
+    ResultOf,
+    Rule,
+    RuleData,
+} from '@/services/serviceContract'
 import type { z } from 'zod'
 
 declare const formOfEntry: unique symbol
@@ -52,7 +60,8 @@ export function under<X, Key extends GroupKeyOf<WhatOf<X>>>(
 
 /**
  * The form of an entry of a sub-contract given the owner's capability of that entry, bound or with nothing to bind,
- * which is a bound submitter. It reads neither, so it makes no component and may be called at any render.
+ * which is a bound submitter. It reads neither, so it makes no component and may be called at any render, and a server
+ * component may give it a form or a capability that is a reference to an export of a client file.
  */
 export function implement<
     Implementation,
@@ -113,7 +122,7 @@ export type RuleDataBound<Unbound> = 'authorizerData' extends keyof Unbound ? St
  */
 export type BoundCapability<Entry extends AnySubContractEntry> =
     | Bound<ImplementationOf<Entry>, ParamsNeeded<SchemaInput<Entry['params']>>, Acting>
-    | (NothingToBind<ImplementationOf<Entry>> & Acting)
+    | (NothingToBind<ImplementationOf<Entry>> & Giving<ResultOf<Entry>>)
 
 /**
  * The capabilities of an owner's implementation of a whole sub-contract, bound as `BoundCapability` is. `Called` names
@@ -199,9 +208,12 @@ type SchemaInput<Schema> = Schema extends z.ZodTypeAny ? z.input<Schema> : never
 
 type NothingToBindGroup<SubContract, Called> = {
     readonly [Key in GroupKeyOfSubContract<SubContract>]: SubContract[Key] extends AnySubContractEntry
-        ? NothingToBind<ImplementationOf<SubContract[Key]>> & ([CalledUnder<Called, Key>] extends [never] ? unknown : Acting)
+        ? NothingToBind<ImplementationOf<SubContract[Key]>> & GivingWhenCalled<SubContract[Key], CalledUnder<Called, Key>>
         : NothingToBindGroup<SubContract[Key], CalledUnder<Called, Key>>
 }
+
+/** An entry a component calls has an action that gives what the entry says, and one it does not call may have none. */
+type GivingWhenCalled<Entry, Called> = [Called] extends [never] ? unknown : Giving<ResultOf<Entry>>
 
 /** What a component that calls these entries asks of the actions an owner's bound capabilities carry. */
 type ActionsCalled<SubContract, Called> = {

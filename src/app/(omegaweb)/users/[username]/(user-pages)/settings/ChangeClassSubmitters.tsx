@@ -1,6 +1,6 @@
 'use client'
 import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
 import type { ClassLevel } from '@/prisma-generated-pn-types'
 

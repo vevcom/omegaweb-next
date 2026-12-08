@@ -1,6 +1,6 @@
 'use client'
 import { CreateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     locations: {

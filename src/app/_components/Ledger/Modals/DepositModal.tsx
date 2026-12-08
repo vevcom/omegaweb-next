@@ -1,7 +1,7 @@
 'use client'
 
 import { CreateDepositSubmitter } from './LedgerMovementSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import useAuthorizer from '@/hooks/useAuthorizer'

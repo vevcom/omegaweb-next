@@ -1,5 +1,5 @@
 import { CreateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { BookingType, PricePeriod } from '@/prisma-generated-pn-types'
 
 

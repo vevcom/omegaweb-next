@@ -1,5 +1,5 @@
 import { CreateMailAliasSubmitter } from './MailAliasSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
 /** The form creating an alias. Who the creator makes the owners is checked on submit. */

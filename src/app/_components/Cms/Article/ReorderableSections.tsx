@@ -1,6 +1,6 @@
 'use client'
 import { AddSectionSubSubmitter, ReorderSectionsSubSubmitter } from './ArticleSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { SectionHandleContext } from '@/cms/ArticleSection/sectionHandleContext'
 import { maxSections } from '@/cms/articles/constants'
 import type { articleContract } from '@/cms/articles/contract'

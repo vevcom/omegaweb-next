@@ -1,6 +1,6 @@
 'use client'
 import { DestroyHighlightSubmitter, UpdateHighlightSubmitter } from './HighlightSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'

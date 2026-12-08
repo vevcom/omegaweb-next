@@ -1,5 +1,5 @@
 import { ParagraphEditor, UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { cmsParagraphOperations } from '@/services/cms/paragraphs/operations'

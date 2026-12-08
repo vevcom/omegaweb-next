@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 
 export const EventPaymentReminderSubmitter = Form.Submitter(

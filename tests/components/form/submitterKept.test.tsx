@@ -74,9 +74,7 @@ describe('a form mounted again with other values', () => {
         const page = mounted()
         const form = (id: number, by: string, label: string) => (
             <Form.Form
-                submitter={ProbedSubmitter}
-                params={{ id }}
-                authorizerData={{ allowed: true, by }}
+                submitter={Form.bind(ProbedSubmitter, { params: { id }, authorizerData: { allowed: true, by } })}
                 props={{ label }}
                 submitButton={false}
             />
@@ -91,37 +89,6 @@ describe('a form mounted again with other values', () => {
 
         await page.render(form(2, 'b', 'Så'))
         expect([probes.mounted, probes.unmounted, mockStores.length]).toEqual([2, 1, 2])
-    })
-
-    test('a bound one is made anew by its params and implementation params, and keeps its state otherwise', async () => {
-        const { ownerSubmitters, probes } = fixtures
-        const page = mounted()
-        const form = (noteId: number, ownerId: number, by: string, label: string) => {
-            const bound = Form.boundSubmitters(ownerSubmitters, {
-                implementationParams: { ownerId },
-                authorizerData: { notes: {
-                    update: { allowed: true },
-                    destroy: { allowed: true },
-                    probed: { allowed: true, by },
-                } },
-            })
-            return <Form.Form
-                submitter={Form.under(Form.under(bound, 'notes'), 'probed')}
-                params={{ noteId }}
-                props={{ label }}
-                submitButton={false}
-            />
-        }
-
-        await page.render(form(1, 1, 'a', 'Først'))
-        await page.render(form(1, 1, 'b', 'Så'))
-        expect([page.text(), probes.mounted, probes.unmounted, mockStores.length]).toEqual(['Så', 1, 0, 1])
-
-        await page.render(form(1, 2, 'b', 'Så'))
-        expect([probes.mounted, probes.unmounted, mockStores.length]).toEqual([2, 1, 2])
-
-        await page.render(form(2, 2, 'b', 'Så'))
-        expect([probes.mounted, probes.unmounted, mockStores.length]).toEqual([3, 2, 3])
     })
 })
 
@@ -168,9 +135,14 @@ describe('a form shown in edit mode', () => {
         const { RenameSubmitter } = fixtures
         const forms: Record<string, (allowed: boolean) => ReactNode> = {
             'plain form': allowed => (
-                <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} authorizerData={{ allowed }} editMode />
+                <Form.Form
+                    submitter={Form.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed } })}
+                    editMode
+                />
             ),
-            'bound form': allowed => <Form.Form submitter={boundNote(allowed)} params={{ noteId: 1 }} editMode />,
+            'implemented form': allowed => (
+                <Form.Form submitter={Form.bind(boundNote(allowed), { params: { noteId: 1 } })} editMode />
+            ),
             editable: allowed => <Form.Editable submitter={boundNote(allowed)}>Innhold</Form.Editable>,
         }
 
@@ -197,20 +169,22 @@ describe('a form shown in edit mode', () => {
         const page = mounted(registered)
 
         await page.render(<>
-            <Form.Allowed submitter={RenameSubmitter} authorizerData={{ allowed: true }}>Knappen</Form.Allowed>
+            <Form.Allowed submitter={Form.bind(RenameSubmitter, { authorizerData: { allowed: true } })}>
+                Knappen
+            </Form.Allowed>
             <Form.Allowed submitter={boundNote(true)}>Knappen</Form.Allowed>
         </>)
         expect([page.text(), registered.size]).toEqual(['KnappenKnappen', 0])
     })
 })
 
-/** The owner's submitter of a note's update, bound with a rule's data that lets the viewer in or not. */
+/** The form of a note's update, given the owner's capability bound with rule data that lets the viewer in or not. */
 function boundNote(allowed: boolean) {
-    const bound = Form.boundSubmitters(fixtures.ownerSubmitters, {
+    const bound = Form.bind(fixtures.ownerNoteCapabilities, {
         implementationParams: { ownerId: 1 },
-        authorizerData: { notes: { update: { allowed }, destroy: { allowed }, probed: { allowed } } },
+        authorizerData: { update: { allowed }, destroy: { allowed } },
     })
-    return Form.under(Form.under(bound, 'notes'), 'update')
+    return Form.implement(fixtures.UpdateNoteSubSubmitter, Form.under(bound, 'update'))
 }
 
 /** Mounts the given values in the first form, as its fields would, and presses its button. */

@@ -5,7 +5,7 @@ import {
     SetNewsPublishedSubmitter,
     UpdateNewsSubmitter,
 } from '@/app/(omegaweb)/news/NewsSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { appHref } from '@/lib/sites/href'

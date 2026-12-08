@@ -1,6 +1,6 @@
 'use client'
 import OmbulCover from './OmbulCover'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { formatVevenUri } from '@/lib/urlEncoding'

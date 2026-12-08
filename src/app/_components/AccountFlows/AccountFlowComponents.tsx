@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import useDomainContext from '@/hooks/useDomainContext'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
 import type { VerifiedAccount } from '@/services/accountFlows/contract'

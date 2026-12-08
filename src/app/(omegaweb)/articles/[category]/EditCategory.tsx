@@ -5,7 +5,7 @@ import {
     DestroyArticleCategorySubmitter,
     UpdateArticleCategorySubmitter,
 } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import PopUp from '@/components/PopUp/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'

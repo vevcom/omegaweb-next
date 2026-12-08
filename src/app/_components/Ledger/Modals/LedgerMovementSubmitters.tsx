@@ -1,7 +1,7 @@
 'use client'
 import { ledgerMovementKinds } from './LedgerMovementKinds'
 import CardPayment from './CardPayment'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
 import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'

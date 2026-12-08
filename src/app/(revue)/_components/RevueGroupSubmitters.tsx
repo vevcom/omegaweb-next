@@ -1,7 +1,7 @@
 'use client'
 import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 

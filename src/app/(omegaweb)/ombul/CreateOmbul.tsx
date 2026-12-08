@@ -1,6 +1,6 @@
 'use client'
 import { CreateOmbulSubmitter } from './OmbulSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { appHref } from '@/lib/sites/href'
 import type { Ombul } from '@/prisma-generated-pn-types'
 

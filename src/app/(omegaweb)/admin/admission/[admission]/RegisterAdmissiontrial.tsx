@@ -3,7 +3,7 @@
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import UserList from '@/components/User/UserList/UserList'
 import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import useAction from '@/hooks/useAction'

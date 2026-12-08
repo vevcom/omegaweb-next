@@ -4,7 +4,7 @@ import { sanitizeHtml } from '@/lib/html/sanitizeHtml'
 import React from 'react'
 import type { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph as CmsParagraphT } from '@/prisma-generated-pn-types'
-import type { Form } from '@/components/Form/Declared/BoundForm'
+import type { Form } from '@/components/Form/Declared/Form'
 
 /** In edit mode the paragraph is edited in its place, by `ParagraphEditor` with the owner's capability of it. */
 export type PropTypes = {

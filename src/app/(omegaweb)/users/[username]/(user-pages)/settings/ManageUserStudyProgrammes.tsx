@@ -3,7 +3,7 @@ import {
     StudyProgrammeAddMembersSubmitter,
     StudyProgrammeRemoveMembersSubmitter,
 } from './StudyProgrammeMembershipSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { useState } from 'react'
 
 export type StudyProgrammeOption = {

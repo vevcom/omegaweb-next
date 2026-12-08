@@ -1,5 +1,5 @@
 import { CreateInterestGroupSubmitter } from './InterestGroupSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 export default function CreateInterestGroupForm() {
     return (

@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import ColorInput from '@/components/UI/ColorInput'
 
 // The input always holds a colour, black until one is picked, so an untouched field writes black.

@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { displayDate } from '@/lib/dates/displayDate'
 import type { BookingType, PricePeriod } from '@/prisma-generated-pn-types'

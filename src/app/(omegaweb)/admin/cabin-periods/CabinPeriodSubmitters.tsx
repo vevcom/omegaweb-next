@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
 

@@ -3,7 +3,7 @@ import { EventAccessOfSessions, EventQuotaVisibilities, EventSeenBy } from './Ev
 import EventPaymentFields from './EventPaymentFields'
 import EventRegistrationFields from './EventRegistrationFields'
 import EventTagComponent from './EventTag'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { EventAccess } from '@/services/events/types'

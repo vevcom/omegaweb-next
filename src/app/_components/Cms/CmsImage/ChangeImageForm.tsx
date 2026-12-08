@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { UpdateImageSubSubmitter } from './CmsImageSubmitter'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 

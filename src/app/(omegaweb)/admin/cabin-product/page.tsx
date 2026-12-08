@@ -1,6 +1,6 @@
 import { UpdateCabinProductForm } from './UpdateCabinProductForm'
 import { CreateCabinProductSubmitter } from './CabinProductSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'

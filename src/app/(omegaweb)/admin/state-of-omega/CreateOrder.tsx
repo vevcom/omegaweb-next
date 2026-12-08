@@ -1,5 +1,5 @@
 import { CreateOmegaOrderSubmitter } from './omegaOrderSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     allRequirementsFulfilled: boolean

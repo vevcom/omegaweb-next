@@ -1,6 +1,6 @@
 'use client'
 import { CreateMailingListUserRelationOfMailingListSubmitter, SetMailingListUsersSubmitter } from './MailRelationSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { UserName } from '@/components/User/UserList/UserPicker'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 

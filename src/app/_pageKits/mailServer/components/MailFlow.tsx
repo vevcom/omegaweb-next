@@ -9,7 +9,7 @@ import {
 import { ownersNotKnownHere } from './relationEnds'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup

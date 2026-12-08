@@ -1,6 +1,6 @@
 'use client'
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import type { ReactNode } from 'react'
 

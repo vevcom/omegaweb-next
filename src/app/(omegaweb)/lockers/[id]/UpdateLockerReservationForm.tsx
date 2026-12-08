@@ -1,5 +1,5 @@
 import { UpdateLockerReservationSubmitter } from './LockerReservationSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     reservation: {

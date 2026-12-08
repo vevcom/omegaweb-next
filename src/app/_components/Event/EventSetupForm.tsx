@@ -1,6 +1,6 @@
 'use client'
 import { EventSetupSubmitter } from './EventSetupSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
 import type { EventPagesConfig } from '@/pageKits/events/config'

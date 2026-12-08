@@ -1,6 +1,6 @@
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import { ManageGroupMembers, ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'

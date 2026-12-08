@@ -1,7 +1,7 @@
 'use client'
 import LinkOwUserForm from './LinkOwUserForm'
 import { EmailRegistrationSubmitter } from './EmailRegistrationSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { UserFiltered } from '@/services/users/types'
 import type { AppHref } from '@/lib/sites/href'

@@ -4,7 +4,7 @@ import { manualChatSpaceNameClientCapabilities } from './manualChatSpaceNameClie
 import { DestroyManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
 import { serverPage } from '@/app/ServerPage'

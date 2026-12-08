@@ -1,7 +1,7 @@
 import EditJobAd from '@/components/JobAds/EditJobAd'
 import { jobAdArticleClientCapabilities } from '@/components/JobAds/jobAdArticleClientCapabilities'
 import Article from '@/components/Cms/Article/Article'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
 import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
 import Company from '@/components/Company/Company'

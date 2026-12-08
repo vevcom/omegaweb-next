@@ -1,5 +1,5 @@
 import { CreatePromoSubmitter } from './PromoSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { promoOperations } from '@/services/promo/operations'
 import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'

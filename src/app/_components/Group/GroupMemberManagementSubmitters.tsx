@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { groupMemberManagementContract } from '@/services/groups/contract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 

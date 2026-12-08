@@ -1,6 +1,6 @@
 'use client'
 import { UpdateArticleSubSubmitter } from './ArticleSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { articleContract } from '@/cms/articles/contract'
 
 /** Says the article is empty, with `onlyInEditMode` only in edit mode to those who may change the article. */

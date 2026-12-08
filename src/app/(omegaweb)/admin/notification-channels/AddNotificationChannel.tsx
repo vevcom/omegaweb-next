@@ -1,6 +1,6 @@
 'use client'
 import { CreateNotificationChannelSubmitter } from './ManualNotificationChannelSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'

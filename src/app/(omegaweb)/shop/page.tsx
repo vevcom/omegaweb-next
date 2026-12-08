@@ -1,7 +1,7 @@
 import CreateShopForm from './CreateShopForm'
 import { CreateShopSubmitter } from './ShopSubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'

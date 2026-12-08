@@ -1,5 +1,5 @@
 import { ResolveManualReviewSubmitter } from './ManualReviewSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 export default function ResolveManualReviewForm({ reviewId }: { reviewId: number }) {
     return (

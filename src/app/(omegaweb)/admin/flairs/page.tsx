@@ -1,6 +1,6 @@
 import FlairTable from './FlairTable'
 import { CreateFlairSubmitter, UpdateFlairImageSubmitter } from './AdminFlairSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { flairOperations } from '@/services/flairs/operations'
 import { licenseOperations } from '@/services/licenses/operations'

@@ -1,5 +1,5 @@
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
 import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'

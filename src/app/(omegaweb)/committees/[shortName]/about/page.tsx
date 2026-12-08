@@ -1,7 +1,7 @@
 import { committeeArticleClientCapabilities } from './committeeArticleClientCapabilities'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import Article from '@/components/Cms/Article/Article'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'

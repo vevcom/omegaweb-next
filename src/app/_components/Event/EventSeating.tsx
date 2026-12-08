@@ -2,7 +2,7 @@
 import AdminSection from './AdminSection'
 import { OpenSeatingWishesSubmitter, SaveSeatingPlanSubmitter, SetSeatingPublishedSubmitter } from './EventSeatingSubmitters'
 import { startingPlanOf } from './SeatingPlanInput'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { useMemo, useState } from 'react'
 import type { SeatingBoardState } from './SeatingPlanInput'
 import type { SeatingBoard } from '@/services/events/seating/types'

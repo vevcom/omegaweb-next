@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { articleContract } from '@/cms/articles/contract'
 import { appHref } from '@/lib/sites/href'
 import { renameVevenUriInPath } from '@/lib/urlEncoding'

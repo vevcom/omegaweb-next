@@ -8,9 +8,7 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import { defineSoftCheck } from '@/services/softCheck'
 import { useEffect } from 'react'
 import { z } from 'zod'
-import type { ImplementedCapability } from '@/hooks/useCapability'
 import type { Awaitable } from '@/lib/awaitable'
-import type { Rule } from '@/services/serviceContract'
 
 // Declared forms: plain ones, and a sub-service of notes with an owner whose rules pass when their data says so.
 
@@ -130,30 +128,13 @@ export const PlaceSubmitter = Form.Submitter(
 
 export const StepInAutosaveSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Step }) => <Step />)
 
-const UpdateNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.update }, ({ Field }) => (
+export const UpdateNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.update }, ({ Field }) => (
     <Field kind="string" name="text" label="Tekst" />
 ))
-const DestroyNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.destroy })
-const ProbedNoteSubSubmitter = Form.SubSubmitter(
-    { subContract: noteContract.update },
-    () => (props: { label: string }) => <Probe label={props.label} />,
-)
+export const DestroyNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.destroy })
 
-/** A sub-service's factory, which implements every submitter of its own at once with an owner's capabilities. */
-export function implementNoteSubmitters<UpdateRule extends Rule, DestroyRule extends Rule, ImplementationParams>(
-    implemented: {
-        update: ImplementedCapability<typeof noteContract.update, UpdateRule, ImplementationParams>,
-        destroy: ImplementedCapability<typeof noteContract.destroy, DestroyRule, ImplementationParams>,
-    },
-) {
-    const update = UpdateNoteSubSubmitter.implement(implemented.update)
-    const destroy = DestroyNoteSubSubmitter.implement(implemented.destroy)
-    const probed = ProbedNoteSubSubmitter.implement(implemented.update)
-    return { update, destroy, probed }
-}
-
-/** The owner's object of submitters, whose notes' are nested as its capabilities are. */
-export const ownerSubmitters = { notes: implementNoteSubmitters(capabilities.notes) }
+/** The owner's capabilities of its notes, as an owner's client file re-exports them. */
+export const ownerNoteCapabilities = capabilities.notes
 
 function Probe({ label }: { label: string }) {
     useEffect(() => {

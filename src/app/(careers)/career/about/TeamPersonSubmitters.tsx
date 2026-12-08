@@ -1,6 +1,6 @@
 'use client'
 import { controlClassName } from './teamControlClassName'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'

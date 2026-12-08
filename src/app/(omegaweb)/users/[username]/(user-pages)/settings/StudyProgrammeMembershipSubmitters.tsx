@@ -1,6 +1,6 @@
 'use client'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { SelectNumber } from '@/components/UI/Select'
 import type { StudyProgrammeOption } from './ManageUserStudyProgrammes'
 

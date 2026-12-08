@@ -4,7 +4,7 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
-import type { Form } from '@/components/Form/Declared/BoundForm'
+import type { Form } from '@/components/Form/Declared/Form'
 
 export type PropTypes = {
     cmsLink: CmsLinkT

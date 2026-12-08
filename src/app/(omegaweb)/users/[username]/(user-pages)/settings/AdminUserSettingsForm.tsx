@@ -1,5 +1,5 @@
 import { UpdateUserSubmitter } from './UserSettingsSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { UserBasic } from '@/services/users/types'
 
 type PropTypes = {

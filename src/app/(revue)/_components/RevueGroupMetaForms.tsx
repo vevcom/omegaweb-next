@@ -1,5 +1,5 @@
 import { DestroyRevueGroupSubmitter, UpdateRevueGroupSubmitter } from './RevueGroupSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { RevueGroupShownIn } from './RevueGroupSubmitters'
 import type { AppHref } from '@/lib/sites/href'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'

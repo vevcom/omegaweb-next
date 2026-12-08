@@ -1,6 +1,6 @@
 'use client'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 export const LinkOwUserSubmitter = Form.Submitter(
     { capability: authCapabilities.sendLinkFeideAccountEmail },

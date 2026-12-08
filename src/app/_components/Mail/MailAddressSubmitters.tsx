@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
 

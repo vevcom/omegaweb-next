@@ -1,5 +1,5 @@
 import { AddGroupToLedgerAccountSubmitter } from './LedgerAccountSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 

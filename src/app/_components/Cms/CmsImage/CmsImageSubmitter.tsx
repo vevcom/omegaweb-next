@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { cmsImageContract } from '@/cms/images/contract'
 
 /** The image's form, which saves the image picked in the editor's pop-up. */

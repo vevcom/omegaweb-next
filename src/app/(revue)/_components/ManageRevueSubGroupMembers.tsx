@@ -1,7 +1,7 @@
 'use client'
 import useAction from '@/hooks/useAction'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import { useCallback } from 'react'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'

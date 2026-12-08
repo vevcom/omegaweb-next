@@ -1,5 +1,5 @@
 import { CreateLedgerAccountSubmitter } from './LedgerAccountSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Props = {

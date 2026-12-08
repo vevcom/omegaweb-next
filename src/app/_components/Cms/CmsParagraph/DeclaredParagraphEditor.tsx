@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'

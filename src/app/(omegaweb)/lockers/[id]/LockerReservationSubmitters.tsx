@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
 
 type GroupOptions = {

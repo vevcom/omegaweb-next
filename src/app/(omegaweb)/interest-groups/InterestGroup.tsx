@@ -1,7 +1,7 @@
 import InterestGroupSettings from './InterestGroupSettings'
 import { interestGroupSectionClientCapabilities } from './interestGroupSectionClientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'

@@ -1,6 +1,6 @@
 'use client'
 import { ConfirmLinkOwUserSubmitter } from './ConfirmLinkOwUserSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ConfirmLinkOwUserProps } from './ConfirmLinkOwUserSubmitters'
 
 type PropTypes = ConfirmLinkOwUserProps & { token: string }

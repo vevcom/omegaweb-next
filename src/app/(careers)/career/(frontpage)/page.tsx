@@ -19,7 +19,7 @@ import {
     careersFrontpageLinkClientCapability,
     careersFrontpageParagraphClientCapability,
 } from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'

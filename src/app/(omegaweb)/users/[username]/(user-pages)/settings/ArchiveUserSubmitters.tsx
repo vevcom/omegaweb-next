@@ -1,6 +1,6 @@
 'use client'
 import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { appHref } from '@/lib/sites/href'
 

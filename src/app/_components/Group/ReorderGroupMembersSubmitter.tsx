@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { groupMembersOrderContract } from '@/services/groups/contract'
 import type { CSSProperties, ReactNode } from 'react'
 

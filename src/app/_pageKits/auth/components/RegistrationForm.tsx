@@ -1,6 +1,6 @@
 'use client'
 import { RegisterSubmitter } from './RegistrationSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import useDomainContext from '@/hooks/useDomainContext'
 import { ssoStartHref } from '@/auth/sso/links'
 import type { User } from '@/prisma-generated-pn-types'

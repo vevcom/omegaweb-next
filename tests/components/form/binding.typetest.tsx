@@ -1,4 +1,4 @@
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import useAction from '@/hooks/useAction'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
@@ -137,7 +137,7 @@ export const plain = <>
     <Form.Form submitter={renameRuleBound} />
     {/* @ts-expect-error -- nothing bound at all */}
     <Form.Form submitter={RenameSubmitter} />
-    {/* @ts-expect-error -- the params are no longer given at the tag */}
+    {/* @ts-expect-error -- the params are not given at the tag */}
     <Form.Form submitter={renameBound} params={{ id: 1 }} />
     {/* @ts-expect-error -- nor the rule's data */}
     <Form.Form submitter={renameBound} authorizerData={{ allowed: true }} />
@@ -151,7 +151,7 @@ export const plain = <>
     <Form.Editable submitter={Form.bind(RenameSubmitter, { params: { id: 1 } })}>knapp</Form.Editable>
     {/* @ts-expect-error -- nor among several */}
     <Form.Allowed anyOf={[RenameSubmitter]}>knapp</Form.Allowed>
-    {/* @ts-expect-error -- the form's own values are still given at the tag, and required */}
+    {/* @ts-expect-error -- the form's own values are given at the tag, and required */}
     <Form.Form submitter={CreateSubmitter} />
     {/* @ts-expect-error -- and the defaults are held to the schema */}
     <Form.Form submitter={renameBound} defaultValues={{ name: 3 }} />
@@ -526,7 +526,7 @@ export const refusedSpaceBindings = [
     Form.bind(manualChatSpaceCapabilities.chatSpace, { authorizerData: usedBySpaceAdmin }),
 ]
 
-/** The entries #1234's `ChatSpaceCapabilities` names: the space admin's forms and its read of those who can be added. */
+/** The entries the space admin calls: its forms and its read of those who can be added. */
 type CalledBySpaceAdmin =
     | 'readAddableUsers'
     | 'addMembers'
@@ -575,7 +575,7 @@ export function SpaceReads() {
     return null
 }
 
-/** A plain capability through useAction, typed as on #1234: given its rule's data beside it. */
+/** A plain capability through useAction, given its rule's data beside it. */
 export function PlainRead() {
     const rename = useAction(capabilities.rename, { authorizerData: { allowed: true } })
     void rename.run({ params: { id: 1 }, data: { name: 'a' } })

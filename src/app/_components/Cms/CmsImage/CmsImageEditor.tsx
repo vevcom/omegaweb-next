@@ -2,7 +2,7 @@
 import ChangeImage from './ChangeImage'
 import ChangeImageForm from './ChangeImageForm'
 import { UpdateImageSubSubmitter } from './CmsImageSubmitter'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import ButtonLink from '@/components/UI/ButtonLink'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'

@@ -1,6 +1,6 @@
 'use client'
 import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 export const UpdateOmegaMembershipLevelSubmitter = Form.Submitter({
     capability: omegaMembershipGroupCapabilities.updateUserLevel,

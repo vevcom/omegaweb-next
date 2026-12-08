@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import type { AppHref } from '@/lib/sites/href'

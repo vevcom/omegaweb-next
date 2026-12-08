@@ -6,7 +6,7 @@ import {
     UpdateTeamPersonImageSubmitter,
     UpdateTeamPersonSubmitter,
 } from './TeamPersonSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight, faPencil } from '@fortawesome/free-solid-svg-icons'

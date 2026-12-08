@@ -23,7 +23,7 @@ import {
     eventCoverImageClientCapability,
     eventParagraphClientCapability,
 } from '@/components/Event/eventCmsClientCapabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { eventOperations } from '@/services/events/operations'

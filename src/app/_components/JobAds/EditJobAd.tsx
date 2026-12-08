@@ -1,7 +1,7 @@
 'use client'
 import CompanyChooser from './CompanyChooser'
 import { DestroyJobAdSubmitter, UpdateJobAdSubmitter } from './JobAdSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { CompanyPagingContext } from '@/contexts/paging/CompanyPaging'
 import { useContext, type ReactNode } from 'react'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'

@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 
 const updateProductConfig = { capability: productCapabilities.update }

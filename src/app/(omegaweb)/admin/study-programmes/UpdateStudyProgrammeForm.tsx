@@ -1,5 +1,5 @@
 import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { StudyProgramme } from '@/prisma-generated-pn-types'
 
 export default function UpdateStudyProgrammeForm({

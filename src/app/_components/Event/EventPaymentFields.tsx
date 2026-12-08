@@ -1,6 +1,6 @@
 'use client'
 import AdminSection from './AdminSection'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
 
