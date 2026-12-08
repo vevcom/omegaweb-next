@@ -71,12 +71,7 @@ const noSubContractButItsType = {
         + 'which binds it with Form.SubSubmitter.',
 }
 const noDeclaredFormInternals = {
-    group: [
-        '**/Form/Declared/*',
-        '!**/Form/Declared/Form',
-        './Declared/*',
-        '!./Declared/Form',
-    ],
+    group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
     message: 'Only Form is imported from Form/Declared. '
         + 'The store and the rest of the folder are not for whoever declares a form.',
 }
@@ -140,9 +135,7 @@ const restrictedSyntax = [
     },
 ]
 // A form is declared once, as the whole right side of a constant at the top of a module named for what it is, so a
-// render never declares a new one, and a form of a sub-service is implemented only by the sub-service's factory.
-// Calls are read as they are written, so Form under another name is not seen, and an .implement( is known by the
-// name of the form it is called on.
+// render never declares a new one. Calls are read as they are written, so Form under another name is not seen.
 const topLevelConst = (declarator: string) => [
     `Program > VariableDeclaration[kind='const'] > ${declarator}`,
     `Program > ExportNamedDeclaration > VariableDeclaration[kind='const'] > ${declarator}`,
@@ -151,9 +144,6 @@ const notInitOfTopLevelConstNamed = (name: string) => topLevelConst(`VariableDec
     .map(place => `:not(${place} > CallExpression.init)`)
     .join('')
 const declaredFormCall = (name: string) => `CallExpression[callee.object.name='Form'][callee.property.name='${name}']`
-const subSubmitterImplement = "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
-const subServiceFactory = 'Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^implement/]'
-const subServiceFactoryBody = `${subServiceFactory} > BlockStatement`
 const declaredFormSyntax = [
     {
         selector: declaredFormCall('Submitter') + notInitOfTopLevelConstNamed('/Submitter$/'),
@@ -165,36 +155,22 @@ const declaredFormSyntax = [
         message: 'Declare a form of a sub-service once, at the top of its \'use client\' file, as the whole right side '
             + 'of a constant named for it: const FooSubSubmitter = Form.SubSubmitter(config, body).',
     },
-    {
-        selector: `${subSubmitterImplement}:not(${subServiceFactoryBody} ${subSubmitterImplement}), `
-            + `${subServiceFactoryBody} :function ${subSubmitterImplement}`,
-        message: 'Implement a form of a sub-service only in the sub-service\'s factory, directly in the body of an '
-            + 'exported function named implementFooSubmitters, which an owner calls at the top of a \'use client\' file.',
-    },
-    {
-        selector: `:function:not(${subServiceFactory}) CallExpression[callee.name=/^implement\\w*Submitters?$/]`,
-        message: 'Call a sub-service\'s implementFooSubmitters(capabilities) once, at the top of a \'use client\' file. '
-            + 'A call in a component makes the forms anew at every render, and what was typed is lost.',
-    },
 ]
-// A submitter is mounted by Form.Form, Form.Editable and Form.Allowed alone, and an owner's object of submitters is
-// bound by Form.boundSubmitters and stepped down in by Form.under alone, which the compiler holds to the object.
-// Only Form/Declared and its tests make a bound object or read the parts of a submitter.
+// A submitter is mounted by Form.Form, Form.Editable and Form.Allowed alone, which render the parts of its form, and
+// a bind that binds nothing gives what it was given. Only Form/Declared and its tests read the parts of a form.
 const submitterHolder = '/[sS]ubmitters?$/'
 const submitterPart = '/^(Mount|Editable|Allowed)$/'
 const formInternalsSyntax = [
     {
-        selector: "ObjectExpression:has(> Property:matches([key.name='at'], [key.value='at']))"
-            + ":matches(:has(> Property:matches([key.name='submitters'], [key.value='submitters'])), :has(> SpreadElement))",
-        message: 'Bind an owner\'s submitters with Form.boundSubmitters(submitters, { implementationParams, '
-            + 'authorizerData }), and step down in them with Form.under(submitters, key). One written by hand '
-            + 'is checked by nothing.',
+        selector: "CallExpression[callee.object.name=/^(Declared)?Form$/][callee.property.name='bind']"
+            + ' > ObjectExpression.arguments[properties.length=0]',
+        message: 'A bind that binds nothing: hand the submitter or the capabilities as they are.',
     },
     {
         selector: `MemberExpression[property.name=${submitterPart}]:matches([object.name=${submitterHolder}], `
             + `[object.property.name=${submitterHolder}], [object.object.name=${submitterHolder}], `
             + `[object.object.property.name=${submitterHolder}], `
-            + '[object.callee.property.name=/^(under|boundSubmitters)$/]), '
+            + '[object.callee.property.name=/^(under|bind|implement)$/]), '
             + `JSXMemberExpression[property.name=${submitterPart}]:matches([object.name=${submitterHolder}], `
             + `[object.property.name=${submitterHolder}], [object.object.name=${submitterHolder}]), `
             + `VariableDeclarator[init.name=${submitterHolder}] > ObjectPattern > Property[key.name=${submitterPart}], `
@@ -203,9 +179,8 @@ const formInternalsSyntax = [
             + 'rule with <Form.Editable submitter={...}> or <Form.Allowed submitter={...}>.',
     },
 ]
-// A submitter is bound for client components alone, so the file that declares one, or makes an owner's submitters
-// at its top with a sub-service's factory, is a client file. Only src is held to it, since the test fixtures are
-// no modules of the app.
+// A schema cannot be passed from a server component to a client component, so the file that declares a form is a
+// client file. Only src is held to it, since the test fixtures are no modules of the app.
 const notOfClientFile = "Program:not(:has(> ExpressionStatement:first-child[directive='use client']))"
 const submittersInClientFiles = [
     {
@@ -213,23 +188,16 @@ const submittersInClientFiles = [
             + '[callee.property.name=/^(Sub)?Submitter$/]',
         message: 'A file that calls Form.Submitter or Form.SubSubmitter starts with \'use client\'.',
     },
-    {
-        selector: [notOfClientFile, `${notOfClientFile} > ExportNamedDeclaration`]
-            .map(parent => `${parent} > VariableDeclaration > VariableDeclarator`
-                + ' > CallExpression.init[callee.name=/^implement\\w*Submitters?$/]')
-            .join(', '),
-        message: 'A file that makes an owner\'s submitters with a sub-service\'s implementFooSubmitters(capabilities) '
-            + 'at its top starts with \'use client\'.',
-    },
 ]
 // A capability is opened by the few things made for it: Form.Submitter, useAction, useCapability,
 // serverPage and serverLayout, and the hooks, runCapabilities and the nav that decide its rule.
 // Everything else hands it to them whole. Only src is held to it, since the tests of those open it themselves.
-// A capability stands on its key or in the groups of its contract, which are followed six deep.
-const capabilitiesAtAnyDepth = Array.from(
-    { length: 6 },
-    (_, depth) => `[${'object.'.repeat(depth + 2)}name=/Capabilities$/]`,
-)
+// A capability stands on its key or in the groups of its contract, which are followed six deep, or is an owner's
+// fooClientCapability itself.
+const capabilitiesAtAnyDepth = [
+    ...Array.from({ length: 6 }, (_, depth) => `[${'object.'.repeat(depth + 2)}name=/Capabilities$/]`),
+    '[object.name=/ClientCapability$/]',
+]
 const noReachingIntoCapability = {
     selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
         + `:matches(${capabilitiesAtAnyDepth.join(', ')})`,
@@ -287,7 +255,9 @@ const clientCapabilitiesSyntax = [
 
 const noBoundValueByHand = {
     selector: "ObjectExpression:has(> Property:matches([key.name='at'], [key.value='at']))"
-        + ":matches(:has(> Property:matches([key.name='of'], [key.value='of'])), :has(> SpreadElement))",
+        + ":matches(:has(> Property:matches([key.name='of'], [key.value='of'])), :has(> SpreadElement)), "
+        + 'ObjectExpression > SpreadElement > CallExpression[callee.object.name=/^(Declared)?Form$/]'
+        + '[callee.property.name=/^(bind|under|implement)$/]',
     message: 'Bind with Form.bind(x, values), step down with Form.under(x, key), and give a sub-service\'s form its '
         + 'capability with Form.implement(form, capability). A bound value written or re-aimed by hand is checked by '
         + 'nothing.',
