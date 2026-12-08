@@ -1,7 +1,6 @@
 import '@ow-server-only'
-import { companyUserAuthAuth } from './auth'
+import { companyUserAuthContract } from './contract'
 import { companyUserAccountFlows } from './accountFlows'
-import { companyUserAuthSchemas } from './schemas'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
@@ -15,14 +14,13 @@ export const companyUserAuthOperations = {
      * and how a forgotten password is replaced. Sent on behalf of the company user by someone who
      * may manage them, where `sendResetPasswordEmail` is asked for by whoever types an email.
      */
-    sendPasswordLink: defineOperation({
-        paramsSchema: companyUserAuthSchemas.params.sendPasswordLink,
-        authorizer: async ({ prisma, params }) => {
+    sendPasswordLink: defineOperation(companyUserAuthContract.sendPasswordLink, {
+        authorizerData: async ({ prisma, params }) => {
             const { companyId } = await prisma.companyUser.findUniqueOrThrow({
                 where: { id: params.id },
                 select: { companyId: true },
             })
-            return companyUserAuthAuth.sendPasswordLink.data({ companyId, companyUserId: params.id })
+            return { companyId, companyUserId: params.id }
         },
         operation: async ({ prisma, params }) => {
             const companyUser = await prisma.companyUser.findUniqueOrThrow({
@@ -41,19 +39,17 @@ export const companyUserAuthOperations = {
      * Asks to change the email of a company user. The new email is not theirs until they have
      * followed the link sent to it, so nothing changes here.
      */
-    registerNewEmail: defineOperation({
-        paramsSchema: companyUserAuthSchemas.params.registerNewEmail,
-        dataSchema: companyUserAuthSchemas.data.registerNewEmail,
-        authorizer: async ({ prisma, params }) => {
+    registerNewEmail: defineOperation(companyUserAuthContract.registerNewEmail, {
+        authorizerData: async ({ prisma, params }) => {
             const { companyId } = await prisma.companyUser.findUniqueOrThrow({
                 where: { id: params.id },
                 select: { companyId: true },
             })
-            return companyUserAuthAuth.registerNewEmail.data({
+            return {
                 companyId,
                 companyUserId: params.id,
                 callerCompanyUserId: params.changedByCompanyUserId,
-            })
+            }
         },
         operation: async ({ prisma, params, data }) => {
             const companyUser = await prisma.companyUser.findUniqueOrThrow({
@@ -92,11 +88,6 @@ export const companyUserAuthOperations = {
         },
     }),
 
-    /** Makes the email of a verify email link the company user's. The link is the admission. */
-    verifyEmail: companyUserAccountFlows.verifyEmail,
-
-    /** The link by mail, asked for by whoever types the email. The same for a wrong email as a right one. */
-    sendResetPasswordEmail: companyUserAccountFlows.sendResetPasswordEmail,
-    verifyPasswordToken: companyUserAccountFlows.verifyResetPasswordToken,
-    choosePassword: companyUserAccountFlows.resetPassword,
+    /** `sendResetPasswordEmail` is asked for by whoever types an email, and answers a wrong one as a right one. */
+    accountFlows: companyUserAccountFlows,
 } as const
