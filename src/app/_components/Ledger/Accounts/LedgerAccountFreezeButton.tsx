@@ -1,5 +1,5 @@
 import { FreezeLedgerAccountSubmitter, UnfreezeLedgerAccountSubmitter } from './LedgerAccountSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
 const freezeWarning = 'Dersom du mistenker at kontoen din er misbrukt, kan du fryse den. ' +

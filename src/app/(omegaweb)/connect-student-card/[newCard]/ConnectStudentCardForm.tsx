@@ -1,5 +1,5 @@
 import { ConnectStudentCardSubmitter } from './ConnectStudentCardSubmitter'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 /**
  * A bare link can bind any card to the clicking session, so ask before overwriting a card

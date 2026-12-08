@@ -1,5 +1,5 @@
 import { CreateManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ManualGroup } from '@/prisma-generated-pn-types'
 
 type PropTypes = {

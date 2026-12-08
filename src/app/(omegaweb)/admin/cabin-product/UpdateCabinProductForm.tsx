@@ -1,5 +1,5 @@
 import { CreateCabinProductSubmitter } from './CabinProductSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 export function UpdateCabinProductForm() {
     return <Form.Form

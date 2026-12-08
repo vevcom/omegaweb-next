@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 
 export const CreateManualChatSpaceSubmitter = Form.Submitter(

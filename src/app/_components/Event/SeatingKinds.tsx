@@ -1,6 +1,6 @@
 'use client'
 import { SeatingPlanInput } from './SeatingPlanInput'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import Dropdown from '@/components/UI/Dropdown'
 import { MAX_WISHES } from '@/services/events/seating/constants'
 import { useState } from 'react'

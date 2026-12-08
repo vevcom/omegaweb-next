@@ -1,6 +1,6 @@
 'use client'
 import { MailAddressSubSubmitter } from './MailAddressSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { mailAddressContract } from '@/services/mail/address/contract'
 
 type PropTypes = {

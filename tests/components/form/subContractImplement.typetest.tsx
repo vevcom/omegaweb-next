@@ -4,7 +4,7 @@ import { newsCapabilities } from '@/capabilities/news/capabilities'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import { UpdateRegularLevelSubSubmitter } from '@/components/Visibility/DoubleLevelVisibilityForms'
 import { implementDoubleLevelVisibilityUI, implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,

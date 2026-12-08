@@ -1,5 +1,5 @@
 import { DestroyManualGroupSubmitter } from './ManualGroupSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     id: number,

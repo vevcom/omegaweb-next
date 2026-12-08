@@ -1,6 +1,6 @@
 import AddCategory from './AddCategory'
 import { CreateArticleCategorySubmitter } from './ArticleCategorySubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ImageCard from '@/components/ImageCard/ImageCard'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'

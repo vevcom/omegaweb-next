@@ -5,7 +5,7 @@ import {
     MoveTeamDepartmentSubmitter,
     UpdateTeamDepartmentSubmitter,
 } from './TeamDepartmentSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp, faPencil } from '@fortawesome/free-solid-svg-icons'

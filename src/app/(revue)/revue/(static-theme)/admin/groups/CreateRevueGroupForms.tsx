@@ -3,7 +3,7 @@ import {
     CreateCommitteeRevueGroupSubmitter,
     CreateRevueSubGroupSubmitter,
 } from '@/app/(revue)/_components/RevueGroupSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { RevueGroupShownIn } from '@/app/(revue)/_components/RevueGroupSubmitters'
 
 type PropTypes = {

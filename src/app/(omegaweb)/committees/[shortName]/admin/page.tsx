@@ -5,7 +5,7 @@ import { committeeMembersOrderClientCapability } from './committeeMembersOrderCl
 import { committeeMemberClientCapabilities } from './committeeMemberClientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'

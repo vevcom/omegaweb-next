@@ -1,6 +1,6 @@
 'use client'
 import { DestroyDotSubmitter, UpdateDotSubmitter } from './DotSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { DotExpanded } from '@/services/dots/types'
 

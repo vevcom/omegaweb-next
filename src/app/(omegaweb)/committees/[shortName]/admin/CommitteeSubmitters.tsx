@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'

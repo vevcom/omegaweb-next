@@ -1,7 +1,7 @@
 import { newStudentArticleClientCapabilities } from './newStudentArticleClientCapabilities'
 import { newStudentOperations } from '@/services/newStudent/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 

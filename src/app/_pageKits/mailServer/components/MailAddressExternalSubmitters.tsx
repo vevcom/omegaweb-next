@@ -1,7 +1,7 @@
 'use client'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddressExternal/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
 export const CreateMailAddressExternalSubmitter = Form.Submitter(

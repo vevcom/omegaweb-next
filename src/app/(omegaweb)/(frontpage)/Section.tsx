@@ -6,7 +6,7 @@ import {
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import type {

@@ -1,6 +1,6 @@
 'use client'
 import { EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import type { AppHref } from '@/lib/sites/href'

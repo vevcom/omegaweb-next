@@ -1,6 +1,6 @@
 'use client'
 import { CreateEventSubmitter } from './EventSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { Committee, EventTag } from '@/prisma-generated-pn-types'
 

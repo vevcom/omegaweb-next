@@ -2,7 +2,7 @@
 import { sectionBackgrounds } from './sectionBackgrounds'
 import { SectionHandleContext } from './sectionHandleContext'
 import { AddPartSubSubmitter, UpdateSectionSubSubmitter } from './ArticleSectionSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { imageSizeIncrement, maxImageSize, minImageSize } from '@/cms/articleSections/constants'
 import { SectionBackground } from '@/prisma-generated-pn-types'

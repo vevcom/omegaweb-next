@@ -1,5 +1,5 @@
 import { UpdateUserProfileSubmitter } from './UserSettingsSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { Sex } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
 

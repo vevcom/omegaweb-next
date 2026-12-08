@@ -4,7 +4,7 @@ import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/oper
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'

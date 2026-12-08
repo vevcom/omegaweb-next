@@ -6,8 +6,6 @@ import { defineCapabilities, defineContract, defineSubContract } from '@/service
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { defineSoftCheck } from '@/services/softCheck'
 import { z } from 'zod'
-import type { ImplementedCapability } from '@/hooks/useCapability'
-import type { Rule } from '@/services/serviceContract'
 
 // The declared form. Checked by `npx tsc --noEmit` and never run, so jest does not match its name.
 // The `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -111,6 +109,9 @@ const RenameSubmitter = Form.Submitter({ capability: capabilities.rename }, ({ F
 // @ts-expect-error -- a field exists only inside its form's body
 export const outside = <CreateSubmitter.Field kind="string" name="name" label="Navn" />
 
+const renameBound = Form.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })
+const renameRuleBound = Form.bind(RenameSubmitter, { authorizerData: { allowed: true } })
+
 export const plain = <>
     <Form.Form submitter={CreateSubmitter} props={{ committees: null }} defaultValues={{ name: 'a' }} saveBar />
     <Form.Allowed submitter={CreateSubmitter}>knapp</Form.Allowed>
@@ -120,33 +121,31 @@ export const plain = <>
     <Form.Form submitter={CreateSubmitter} props={{ committees: 3 }} />
     {/* @ts-expect-error -- the body is declared with the form, so a mounted one takes no children */}
     <Form.Form submitter={CreateSubmitter} props={{ committees: null }}>barn</Form.Form>
-    <Form.Form
-        submitter={RenameSubmitter}
-        params={{ id: 1 }}
-        authorizerData={{ allowed: true }}
-        editMode="overlay"
-        fallback="nei"
-    />
-    <Form.Editable submitter={RenameSubmitter} authorizerData={{ allowed: true }} overlay>knapp</Form.Editable>
+    <Form.Form submitter={renameBound} editMode="overlay" fallback="nei" />
+    <Form.Editable submitter={renameRuleBound} overlay>knapp</Form.Editable>
     {/* @ts-expect-error -- a form with no values of its own takes no props */}
-    <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} authorizerData={{ allowed: true }} props={{}} />
-    {/* @ts-expect-error -- the rule's data is required of a submitter with nothing bound */}
-    <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} />
-    {/* @ts-expect-error -- and so are its params */}
-    <Form.Form submitter={RenameSubmitter} authorizerData={{ allowed: true }} />
-    {/* @ts-expect-error -- and the rule's data of its gate */}
-    <Form.Allowed submitter={RenameSubmitter}>knapp</Form.Allowed>
+    <Form.Form submitter={renameBound} props={{}} />
+    {/* @ts-expect-error -- the rule's data is still to bind when only the params are */}
+    <Form.Form submitter={Form.bind(RenameSubmitter, { params: { id: 1 } })} />
     {/* @ts-expect-error -- edit mode is on or "overlay", not a word of its own */}
-    <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} authorizerData={{ allowed: true }} editMode="inline" />
+    <Form.Form submitter={renameBound} editMode="inline" />
     {/* @ts-expect-error -- a gate decides only the rule, so it takes no params */}
-    <Form.Editable submitter={RenameSubmitter} authorizerData={{ allowed: true }} params={{ id: 1 }}>knapp</Form.Editable>
+    <Form.Editable submitter={renameRuleBound} params={{ id: 1 }}>knapp</Form.Editable>
     {/* @ts-expect-error -- and Allowed has no edit mode */}
-    <Form.Allowed submitter={RenameSubmitter} authorizerData={{ allowed: true }} overlay>knapp</Form.Allowed>
-    {/* @ts-expect-error -- a capability with no implementation params takes none */}
-    <Form.Form submitter={RenameSubmitter} params={{ id: 1 }} authorizerData={{ allowed: true }} implementationParams={{}} />
+    <Form.Allowed submitter={renameRuleBound} overlay>knapp</Form.Allowed>
+    {/* @ts-expect-error -- several gates are at least one */}
+    <Form.Allowed anyOf={[]}>knapp</Form.Allowed>
     {/* @ts-expect-error -- another form's members are not this helper's */}
     <Rows members={otherMembers} props={{ committees: null }} />
 </>
+
+export const refusedPlainBindings = [
+    Form.bind(RenameSubmitter, {
+        params: { id: 1 },
+        // @ts-expect-error -- a capability with no implementation params is bound none
+        implementationParams: {},
+    }),
+]
 
 // What else the config takes, as `Form.Submitter` takes it.
 
@@ -185,8 +184,8 @@ export const configured = <>
     <Form.Form submitter={NavigatingSubmitter} />
 </>
 
-// A sub-service: its submitters are implemented at once, bound in an object with the owner's values, and mounted
-// by `Form.Form` where a component steps down to them.
+// A sub-service: its form is implemented with an owner's bound capability where it is mounted, and is given its params
+// bound and its own values at the tag.
 
 type NoteProps = { heading: string }
 const noteConfig = { subContract: noteContract.update }
@@ -205,161 +204,82 @@ function NoteText({ members: { Field }, props: { heading } }: NoteBody) {
     </>
 }
 
-type NoteSubmitters<UpdateRule extends Rule, DestroyRule extends Rule, ImplementationParams> = {
-    update: Form.ImplementedSubmitter<typeof noteContract.update, UpdateRule, ImplementationParams, never, NoteProps>,
-    destroy: Form.ImplementedSubmitter<typeof noteContract.destroy, DestroyRule, ImplementationParams>,
-}
-
-export function implementNoteSubmitters<UpdateRule extends Rule, DestroyRule extends Rule, ImplementationParams>(
-    implemented: {
-        update: ImplementedCapability<typeof noteContract.update, UpdateRule, ImplementationParams>,
-        destroy: ImplementedCapability<typeof noteContract.destroy, DestroyRule, ImplementationParams>,
-    },
-): NoteSubmitters<UpdateRule, DestroyRule, ImplementationParams> {
-    const update = UpdateNoteSubSubmitter.implement(implemented.update)
-    const destroy = DestroyNoteSubSubmitter.implement(implemented.destroy)
-    return { update, destroy }
-}
-
-const ownerNoteSubmitters = implementNoteSubmitters(capabilities.notes)
-const otherNoteSubmitters = implementNoteSubmitters(capabilities.otherNotes)
-
 /** A server component, which steps down to the part its child asks for and reads nothing of the object. */
-function Notes<UpdateRule extends Rule, DestroyRule extends Rule, ImplementationParams>({ noteId, submitters }: {
-    noteId: number,
-    submitters: Form.BoundSubmitters<{ notes: NoteSubmitters<UpdateRule, DestroyRule, ImplementationParams> }>,
-}) {
+function Notes({ noteId, owned }: { noteId: number, owned: Form.BoundCapabilities<typeof noteContract> }) {
+    const update = Form.implement(UpdateNoteSubSubmitter, Form.under(owned, 'update'))
+    const destroy = Form.implement(DestroyNoteSubSubmitter, Form.under(owned, 'destroy'))
     return <>
-        <Note noteId={noteId} submitters={Form.under(submitters, 'notes')} />
-        {/* @ts-expect-error -- a key the part does not have */}
-        <Note noteId={noteId} submitters={Form.under(submitters, 'nope')} />
-        {/* @ts-expect-error -- the whole where a part of it is asked for */}
-        <Note noteId={noteId} submitters={submitters} />
-    </>
-}
-
-function Note<UpdateRule extends Rule, DestroyRule extends Rule, ImplementationParams>({ noteId, submitters }: {
-    noteId: number,
-    submitters: Form.BoundSubmitters<NoteSubmitters<UpdateRule, DestroyRule, ImplementationParams>>,
-}) {
-    return <>
-        <NoteEditor noteId={noteId} submitter={Form.under(submitters, 'update')} />
-        <NoteRemover noteId={noteId} submitter={Form.under(submitters, 'destroy')} />
-        {/* @ts-expect-error -- the destroy's submitter where the update's is asked for */}
-        <NoteEditor noteId={noteId} submitter={Form.under(submitters, 'destroy')} />
-        {/* @ts-expect-error -- a group of submitters is not mounted, only one */}
-        <Form.Form submitter={submitters} params={{ noteId }} />
+        <NoteEditor noteId={noteId} capability={Form.under(owned, 'update')} />
+        <Form.Form submitter={Form.bind(destroy, { params: { noteId } })} />
+        <Form.Allowed anyOf={[update, destroy]}>knapp</Form.Allowed>
+        {/* @ts-expect-error -- a group of capabilities is not mounted, only a form */}
+        <Form.Form submitter={owned} />
         {/* @ts-expect-error -- nor gated */}
-        <Form.Allowed submitter={submitters}>knapp</Form.Allowed>
-        <Form.Allowed anyOf={[Form.under(submitters, 'update'), Form.under(submitters, 'destroy')]}>knapp</Form.Allowed>
+        <Form.Allowed submitter={owned}>knapp</Form.Allowed>
         {/* @ts-expect-error -- nor one of several gates */}
-        <Form.Allowed anyOf={[submitters]}>knapp</Form.Allowed>
-        {/* @ts-expect-error -- which are bound: a submitter with nothing bound has its values given at its own gate */}
-        <Form.Allowed anyOf={[RenameSubmitter]}>knapp</Form.Allowed>
-        {/* @ts-expect-error -- and at least one */}
-        <Form.Allowed anyOf={[]}>knapp</Form.Allowed>
+        <Form.Allowed anyOf={[owned]}>knapp</Form.Allowed>
     </>
 }
 
-/** The client component that mounts the form. */
-function NoteEditor<UpdateRule extends Rule, ImplementationParams>({ noteId, submitter }: {
+/** The client component that mounts the form, which takes values of its own. */
+function NoteEditor({ noteId, capability }: {
     noteId: number,
-    submitter: Form.BoundSubmitters<NoteSubmitters<UpdateRule, Rule, ImplementationParams>['update']>,
+    capability: Form.BoundCapability<typeof noteContract.update>,
 }) {
+    const submitter = Form.implement(UpdateNoteSubSubmitter, capability)
+    const bound = Form.bind(submitter, { params: { noteId } })
     const own = { heading: 'Tekst' }
+    // @ts-expect-error -- the implementation params the owner bound are not bound again
+    void Form.bind(submitter, { params: { noteId }, implementationParams: { ownerId: 1 } })
     return <Form.Editable submitter={submitter} overlay>
-        <Form.Form submitter={submitter} params={{ noteId }} props={{ heading: 'Tekst' }} defaultValues={{ text: 'Hei' }} />
-        {/* @ts-expect-error -- params stay open at the tag, and are required there */}
-        <Form.Form submitter={submitter} props={{ heading: 'Tekst' }} />
-        {/* @ts-expect-error -- the form's own values too */}
-        <Form.Form submitter={submitter} params={{ noteId }} />
+        <Form.Form submitter={bound} props={own} defaultValues={{ text: 'Hei' }} />
+        {/* @ts-expect-error -- the form's own values are given at the tag, and required there */}
+        <Form.Form submitter={bound} />
         {/* @ts-expect-error -- held to the form's schema */}
-        <Form.Form submitter={submitter} params={{ noteId }} props={{ heading: 'Tekst' }} defaultValues={{ text: 3 }} />
-        {/* @ts-expect-error -- the rule's data the owner bound is not given again */}
-        <Form.Form submitter={submitter} params={{ noteId }} props={own} authorizerData={{ allowed: true }} />
-        {/* @ts-expect-error -- nor the implementation params */}
-        <Form.Form submitter={submitter} params={{ noteId }} props={own} implementationParams={{ ownerId: 1 }} />
-        {/* @ts-expect-error -- nor at a gate */}
-        <Form.Allowed submitter={submitter} authorizerData={{ allowed: true }}>knapp</Form.Allowed>
+        <Form.Form submitter={bound} props={own} defaultValues={{ text: 3 }} />
     </Form.Editable>
 }
 
-function NoteRemover<DestroyRule extends Rule, ImplementationParams>({ noteId, submitter }: {
-    noteId: number,
-    submitter: Form.BoundSubmitters<NoteSubmitters<Rule, DestroyRule, ImplementationParams>['destroy']>,
-}) {
-    return <Form.Form submitter={submitter} params={{ noteId }} />
-}
-
-const ownerSubmitters = { notes: ownerNoteSubmitters }
-
 export const bound = <>
-    <Notes noteId={1} submitters={Form.boundSubmitters(ownerSubmitters, {
-        implementationParams: { ownerId: 1 },
-        authorizerData: { notes: { update: { allowed: true } } },
-    })} />
-    <Note noteId={1} submitters={Form.boundSubmitters(ownerNoteSubmitters, {
+    <Notes noteId={1} owned={Form.bind(capabilities.notes, {
         implementationParams: { ownerId: 1 },
         authorizerData: { update: { allowed: true } },
     })} />
     {/* Neither of the other owner's rules needs data. */}
-    <Note noteId={1} submitters={Form.boundSubmitters(otherNoteSubmitters, { implementationParams: { otherId: 'a' } })} />
-    {/* @ts-expect-error -- the implementation params are required */}
-    <Note noteId={1} submitters={Form.boundSubmitters(otherNoteSubmitters, {})} />
-    {/* @ts-expect-error -- and may not be left undefined */}
-    <Note noteId={1} submitters={Form.boundSubmitters(otherNoteSubmitters, { implementationParams: undefined })} />
-    {/* @ts-expect-error -- the data of a rule that needs data is required */}
-    <Note noteId={1} submitters={Form.boundSubmitters(ownerNoteSubmitters, { implementationParams: { ownerId: 1 } })} />
-    <Note noteId={1} submitters={Form.boundSubmitters(ownerNoteSubmitters, {
-        implementationParams: { ownerId: 1 },
-        // @ts-expect-error -- and held to that rule
-        authorizerData: { update: { allowed: 'yes' } },
-    })} />
-    <Note noteId={1} submitters={Form.boundSubmitters(ownerNoteSubmitters, {
-        // @ts-expect-error -- another owner's implementation params
-        implementationParams: { otherId: 'a' },
-        authorizerData: { update: { allowed: true } },
-    })} />
-    <Note noteId={1} submitters={Form.boundSubmitters(ownerNoteSubmitters, {
-        implementationParams: { ownerId: 1 },
-        // @ts-expect-error -- rule data grouped otherwise than the submitters are
-        authorizerData: { notes: { update: { allowed: true } } },
-    })} />
-    <Note noteId={1} submitters={Form.boundSubmitters(otherNoteSubmitters, {
-        implementationParams: { otherId: 'a' },
-        // @ts-expect-error -- the data of a rule that needs none
-        authorizerData: { update: { allowed: true } },
-    })} />
-    {/* @ts-expect-error -- an owner's object that lacks a submitter the component mounts */}
-    <Note noteId={1} submitters={Form.boundSubmitters({ destroy: ownerNoteSubmitters.destroy }, {
-        implementationParams: { ownerId: 1 },
-    })} />
-    {/* A plain form's submitters are bound the same way, with no implementation params. */}
-    <Form.Allowed anyOf={[Form.under(Form.boundSubmitters({ rename: RenameSubmitter, create: CreateSubmitter }, {
-        authorizerData: { rename: { allowed: true } },
-    }), 'rename')]}>knapp</Form.Allowed>
+    <Notes noteId={1} owned={Form.bind(capabilities.otherNotes, { implementationParams: { otherId: 'a' } })} />
+    {/* @ts-expect-error -- an owner's capabilities that lack an entry the component calls */}
+    <Notes noteId={1} owned={Form.bind({ destroy: capabilities.notes.destroy }, { implementationParams: { ownerId: 1 } })} />
 </>
 
-// Two implementations with implementation params of their own are bound apart, since one value is bound for all.
-
-const bothOwnersSubmitters = { mine: ownerNoteSubmitters, theirs: otherNoteSubmitters }
-
-export const boundApart = [
-    Form.boundSubmitters(bothOwnersSubmitters, {
-        // @ts-expect-error -- one owner's implementation params for both
+export const refusedOwnerBindings = [
+    // @ts-expect-error -- the implementation params may not be left undefined
+    Form.bind(capabilities.otherNotes, { implementationParams: undefined }),
+    Form.bind(capabilities.notes, {
         implementationParams: { ownerId: 1 },
-        authorizerData: { mine: { update: { allowed: true } } },
+        // @ts-expect-error -- the rule's data is held to that rule
+        authorizerData: { update: { allowed: 'yes' } },
     }),
-    Form.boundSubmitters(bothOwnersSubmitters, {
-        // @ts-expect-error -- nor the other's
+    Form.bind(capabilities.notes, {
+        implementationParams: { ownerId: 1 },
+        // @ts-expect-error -- rule data grouped otherwise than the capabilities are
+        authorizerData: { notes: { update: { allowed: true } } },
+    }),
+    Form.bind(capabilities.otherNotes, {
         implementationParams: { otherId: 'a' },
-        authorizerData: { mine: { update: { allowed: true } } },
+        // @ts-expect-error -- the data of rules that need none
+        authorizerData: { update: { allowed: true } },
     }),
-    Form.boundSubmitters({ one: ownerNoteSubmitters, two: ownerNoteSubmitters }, {
-        implementationParams: { ownerId: 1 },
-        authorizerData: { one: { update: { allowed: true } }, two: { update: { allowed: true } } },
+    Form.bind({ mine: capabilities.notes, theirs: capabilities.otherNotes }, {
+        // @ts-expect-error -- an owner's implementation params for a group whose other owner takes others
+        implementationParams: { otherId: 'a' },
     }),
 ]
+
+// One value of implementation params is bound for all, so two implementations that take the same are bound together.
+export const boundTogether = Form.bind({ one: capabilities.notes, two: capabilities.notes }, {
+    implementationParams: { ownerId: 1 },
+    authorizerData: { one: { update: { allowed: true } }, two: { update: { allowed: true } } },
+})
 
 // A body that is a function takes the form's own values.
 

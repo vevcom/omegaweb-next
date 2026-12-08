@@ -1,6 +1,6 @@
 'use client'
 import { PensionGroupSubSubmitter } from './GroupMigrationSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { groupMigrationContract } from '@/services/groups/contract'
 
 type PropTypes = {

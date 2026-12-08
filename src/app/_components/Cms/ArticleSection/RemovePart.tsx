@@ -1,6 +1,6 @@
 'use client'
 import { RemovePartSubSubmitter } from './ArticleSectionSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { articleSectionContract } from '@/cms/articleSections/contract'
 import type { ArticleSectionPart } from '@/cms/articleSections/types'
 

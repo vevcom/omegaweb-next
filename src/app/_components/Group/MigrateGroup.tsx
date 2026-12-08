@@ -1,6 +1,6 @@
 'use client'
 import { MigrateGroupSubSubmitter } from './GroupMigrationSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import { useState } from 'react'
 import type { groupMigrationContract } from '@/services/groups/contract'

@@ -1,6 +1,6 @@
 'use client'
 import { DestroyRevueSubmitter, UpdateRevueSubmitter } from './RevueSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { RevueSettingsOn } from './RevueSubmitters'
 import type { AppHref } from '@/lib/sites/href'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'

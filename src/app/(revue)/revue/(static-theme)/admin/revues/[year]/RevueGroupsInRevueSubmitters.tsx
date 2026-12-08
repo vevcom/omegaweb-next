@@ -1,6 +1,6 @@
 'use client'
 import { revueGroupOrderKind } from '@/app/(revue)/_components/RevueGroupOrderKinds'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'

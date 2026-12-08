@@ -5,7 +5,7 @@ import {
     UpdateCompanyUserSubmitter,
 } from '@/app/(careers)/career/companies/[nameAndId]/users/CompanyUserSubmitters'
 import Form from '@/components/Form/Form'
-import { Form as DeclaredForm } from '@/components/Form/Declared/BoundForm'
+import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import TextInput from '@/components/UI/TextInput'
 import {
     registerNewCompanyUserEmailAction,

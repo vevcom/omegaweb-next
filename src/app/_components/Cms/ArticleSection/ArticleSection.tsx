@@ -4,7 +4,7 @@ import { sectionBackgrounds } from './sectionBackgrounds'
 import CmsLink from '@/cms/CmsLink/CmsLink'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import CmsParagraph from '@/cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { articleSectionContract } from '@/cms/articleSections/contract'
 import type { ExpandedArticleSection } from '@/cms/articleSections/types'
 

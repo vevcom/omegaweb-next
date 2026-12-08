@@ -1,7 +1,7 @@
 import CreateOmbul from './CreateOmbul'
 import OmbulCover from './OmbulCover'
 import { CreateOmbulSubmitter } from './OmbulSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { ombulOperations } from '@/services/ombul/operations'

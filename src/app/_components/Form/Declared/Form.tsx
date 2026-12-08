@@ -5,24 +5,29 @@ import SaveStatus from './SaveStatus'
 import Section from './Section'
 import SubmitButton from './SubmitButton'
 import { ShowLoading, ShowSucceeded, SubmitError, UnstyledSubmitButton } from './SubmitParts'
+import { bind, implement, under } from './bound'
 import { MountedAllowed, MountedEditable, MountedForm } from './Mounted'
-import { boundSubmitters, under } from './boundSubmitters'
-import { makeSubmitter } from './Submitter'
-import { makeSubSubmitter } from './SubSubmitter'
+import { makeSubmitter, makeSubSubmitter } from './Submitter'
 import Tab from './Tab'
 import Text from './Text'
-import type { BoundSubmitters as BoundSubmittersOf } from './boundSubmitters'
+import type {
+    BoundCapabilities as BoundCapabilitiesOf,
+    BoundCapability as BoundCapabilityOf,
+    CalledPathOf,
+    Implemented as ImplementedOf,
+} from './bound'
 import type { BodyOf as BodyOfConfig } from './Submitter'
-import type { ImplementedSubmitter as ImplementedSubmitterOf } from './SubSubmitter'
-import type { AnySubContractEntry, Rule } from '@/services/serviceContract'
+import type { AnySubContractEntry } from '@/services/serviceContract'
 
 /**
- * The declared form. `Form.Submitter(config, body)` declares a form of a capability with its body, in a
- * `'use client'` file, and `Form.SubSubmitter(config, body)` one of an entry of a sub-contract, in the UI of a
- * sub-service, which an owner's `implement` turns into its submitter. A submitter is no component: `Form.Form`
- * mounts it, and `Form.Editable` and `Form.Allowed` are its gates. `Form.boundSubmitters` binds an owner's
- * object of submitters with its values, `Form.under` steps down in it, and a component asks for a part of it as
- * `Form.BoundSubmitters<Part>`. `Form.BodyOf<typeof config, Props>` is what a body is given, for its helpers.
+ * The declared form, bound before it is mounted. `Form.Submitter(config, body)` declares a plain form with its
+ * capability, and `Form.SubSubmitter(config, body)` a form of an entry of a sub-contract, which
+ * `Form.implement(form, capability)` gives an owner's bound capability. `Form.bind(x, values)` binds params,
+ * implementation params and rule data to a submitter or to an owner's capabilities, in as many stages as there are
+ * places that know them, and `Form.under` steps down in an owner's capabilities. `Form.Form` mounts a submitter with
+ * nothing left to bind, and `Form.Editable` and `Form.Allowed` gate by one whose rule's data is bound. A sub-service's
+ * component asks for `Form.BoundCapability<Entry>` or `Form.BoundCapabilities<SubContract>`, which name nothing of
+ * the owner, and is handed a form implemented already as `Form.Implemented<typeof FooSubSubmitter>`.
  *
  * The other parts are placed inside any form. `Form.kinds` is the table of kinds, which a form with kinds of its
  * own binds as `kinds: { ...Form.kinds, map }`, each made with `Form.defineKind.controlled` or
@@ -35,8 +40,9 @@ import type { AnySubContractEntry, Rule } from '@/services/serviceContract'
 export const Form = {
     Submitter: makeSubmitter,
     SubSubmitter: makeSubSubmitter,
-    boundSubmitters,
+    bind,
     under,
+    implement,
     Form: MountedForm,
     Editable: MountedEditable,
     Allowed: MountedAllowed,
@@ -56,12 +62,10 @@ export const Form = {
 
 export namespace Form {
     export type BodyOf<Config, Props = never> = BodyOfConfig<Config, Props>
-    export type BoundSubmitters<Part> = BoundSubmittersOf<Part>
-    export type ImplementedSubmitter<
-        SubEntry extends AnySubContractEntry,
-        EntryRule extends Rule,
-        ImplementationParams,
-        NavigateWith = never,
-        Props = never,
-    > = ImplementedSubmitterOf<SubEntry, EntryRule, ImplementationParams, NavigateWith, Props>
+    export type BoundCapability<Entry extends AnySubContractEntry> = BoundCapabilityOf<Entry>
+    export type BoundCapabilities<
+        SubContract,
+        Called extends CalledPathOf<SubContract> = CalledPathOf<SubContract>,
+    > = BoundCapabilitiesOf<SubContract, Called>
+    export type Implemented<SubSubmitter> = ImplementedOf<SubSubmitter>
 }

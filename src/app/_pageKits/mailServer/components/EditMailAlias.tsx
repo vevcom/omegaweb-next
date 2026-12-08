@@ -6,7 +6,7 @@ import { ownersNotKnownHere } from './relationEnds'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'

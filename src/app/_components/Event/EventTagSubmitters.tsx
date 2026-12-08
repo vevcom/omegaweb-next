@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventTagCapabilities } from '@/capabilities/events/tags/capabilities'
 
 export const CreateEventTagSubmitter = Form.Submitter({ capability: eventTagCapabilities.create }, ({ Field }) => <>

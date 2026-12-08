@@ -1,3 +1,4 @@
+import type { ActionReturn } from '@/services/actionTypes'
 import type { ImplementedSubEntryOf, Rule, ResultOf } from '@/services/serviceContract'
 import type { z } from 'zod'
 
@@ -64,14 +65,16 @@ export type ImplementedResult<Implementation> = ResultOf<ImplementedSubEntryOf<I
 /**
  * Refuses, with a sentence in its place, what is called as an owner's capability of an entry of a sub-contract but
  * implements no such entry, as a plain capability, or has no action: one `defineCapabilities` gave none, or one not
- * named as called by the prop it came through. A capability as it is has one by its own `action`, and a bound one by
- * the `Actions` it carries.
+ * named as called by the prop it came through. A capability as it is has one by its own `action`, which gives what
+ * its entry says, and a bound one by the `Actions` it carries.
  */
 export type CallableEntry<Implementation, Actions> = [ImplementedSubEntryOf<Implementation>] extends [never]
     ? 'No owner\'s capability of an entry: a plain one is given to useAction(capability, { authorizerData })'
-    : [Implementation] extends [Acting] ? unknown
+    : [Implementation] extends [Acting]
+        ? [Implementation] extends [Giving<ImplementedResult<Implementation>>] ? unknown
+            : 'Its action gives another shape than its entry says'
     : [Actions] extends [Acting] ? unknown
-    : 'Never called: given no action by defineCapabilities, or not named as called where it was handed over'
+    : 'Never called: no action that gives what its entry says, or not named as called where it was handed over'
 
 /**
  * Has an action: what `defineCapabilities` gives an owner's capability of an entry it was given an action for, and
@@ -79,11 +82,17 @@ export type CallableEntry<Implementation, Actions> = [ImplementedSubEntryOf<Impl
  */
 export type Acting = { readonly action: ActionGivenByDefineCapabilities }
 
-/** Which of an owner's capabilities, or of what is bound of them, have an action, grouped as they are. */
+/** Has an action that gives this, or more than this: what the entry a capability implements says its action gives. */
+export type Giving<Result> = { readonly action: (...args: never[]) => Promise<ActionReturn<Result>> }
+
+/**
+ * Which of an owner's capabilities, or of what is bound of them, have an action, grouped as they are. One whose
+ * action gives another shape than its entry says has none to call.
+ */
 export type ActionsOf<X> = X extends BoundData & Carrying<unknown, unknown, infer Actions>
     ? Actions
     : X extends { readonly authorizer: Rule }
-        ? X extends Acting ? Acting : NotActing
+        ? X extends Acting & Giving<ResultSaid<X>> ? Acting : NotActing
         : { readonly [Key in keyof X]: ActionsOf<X[Key]> }
 
 /** The values bound, as the code that reads them sees them. */
@@ -116,6 +125,9 @@ export function isBound(value: unknown): value is BoundData {
 type InputOf<Schema> = Schema extends z.ZodTypeAny ? z.input<Schema> : never
 
 type ActionGivenByDefineCapabilities = (...args: never[]) => unknown
+
+/** What the entry a capability implements says its action gives, and nothing of a capability of no entry. */
+type ResultSaid<X> = [ImplementedSubEntryOf<X>] extends [never] ? unknown : ImplementedResult<X>
 
 /** What a bound value carries of an entry that has no action, as `defineCapabilities` gives the capability. */
 type NotActing = { readonly action: undefined }

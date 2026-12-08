@@ -1,7 +1,7 @@
 'use client'
 import { CreateShopProductSubmitter, UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { UpdateProductInShopSubmitter } from '@/app/(omegaweb)/shop/products/ProductSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 

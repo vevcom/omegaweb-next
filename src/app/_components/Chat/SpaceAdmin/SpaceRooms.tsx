@@ -2,7 +2,7 @@
 import Tag from './Tag'
 import PrivateRoomMembers from './PrivateRoomMembers'
 import { CreateRoomSubSubmitter, DestroyRoomSubSubmitter, UpdateRoomSubSubmitter } from './SpaceSubSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 

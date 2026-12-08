@@ -1,7 +1,7 @@
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import CreateJobAdForm from '@/components/JobAds/CreateJobAdForm'
 import { CreateJobAdSubmitter } from '@/components/JobAds/JobAdSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import CurrentJobAds from '@/components/JobAds/CurrentJobAds'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'

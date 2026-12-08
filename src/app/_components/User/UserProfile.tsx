@@ -3,7 +3,7 @@ import { UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/Decla
 import ProfilePicture from '@/components/User/ProfilePicture'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'

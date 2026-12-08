@@ -1,6 +1,6 @@
 'use client'
 import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { UserFiltered } from '@/services/users/types'
 
 type PropTypes = {

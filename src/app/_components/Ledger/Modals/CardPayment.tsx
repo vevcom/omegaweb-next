@@ -1,7 +1,7 @@
 'use client'
 
 import { confirmPayment, waitForSettledTransaction } from './cardPaymentSettling'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { lazy, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'

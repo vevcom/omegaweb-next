@@ -74,10 +74,8 @@ const noDeclaredFormInternals = {
     group: [
         '**/Form/Declared/*',
         '!**/Form/Declared/Form',
-        '!**/Form/Declared/BoundForm',
         './Declared/*',
         '!./Declared/Form',
-        '!./Declared/BoundForm',
     ],
     message: 'Only Form is imported from Form/Declared. '
         + 'The store and the rest of the folder are not for whoever declares a form.',

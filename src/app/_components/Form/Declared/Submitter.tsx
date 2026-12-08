@@ -27,6 +27,7 @@ import {
     useSyncExternalStore,
     useTransition,
 } from 'react'
+import type { CapabilityNeeds, Submitter, SubSubmitter, SubmitterWhat } from './bound'
 import type { AllowedProps, EditableProps, PresentedProps } from './EditMode'
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues } from './formStore'
@@ -40,7 +41,13 @@ import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
 import type { Awaitable } from '@/lib/awaitable'
-import type { AnySubContractEntry, ResultOf, Rule, RuleData } from '@/services/serviceContract'
+import type {
+    AnySubContractEntry,
+    ImplementationOf,
+    ImplementingNothing,
+    ResultOf,
+    Rule,
+} from '@/services/serviceContract'
 import type { AnySoftCheck, SoftCheck } from '@/services/softCheck'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
 import type { z } from 'zod'
@@ -50,13 +57,8 @@ const POP_UP_CLOSE_TIME = 2000
 const AUTOSAVE_DELAY = 1000
 
 /**
- * Binds a capability to a form declared with its body. The config is what `Form.Submitter` takes. The body is
- * given the form's members, `Field`, `Show`, `List`, `Values`, `Result` and `Step`, which exist nowhere else,
- * and gives what the form holds: for a form with no values of its own the content itself, and for one with
- * them a function of those values, its `props`, which is rendered as a component inside the form. The body is
- * called once, here, and a form with no fields has none. What is given back is a submitter, which is no
- * component: `Form.Form` mounts it, and `Form.Editable` and `Form.Allowed` are its gates, each given the
- * params, the implementation params and the rule's data as the capability needs them.
+ * A plain form declared with its body and its capability, which is its submitter: `Form.bind` gives it its params,
+ * implementation params and rule's data, and `Form.Form` mounts it once nothing is left to bind.
  */
 export function makeSubmitter<
     Params = never,
@@ -70,16 +72,13 @@ export function makeSubmitter<
     Member extends MemberOf<Data> = never,
     Props = never,
 >(
-    {
-        capability,
-        kinds,
-        navigateOnSuccess,
-        softCheck,
-        revertToDefaultsOnError,
-        member,
-    }: SubmitterConfig<Params, Data, EntryRule, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member>,
+    config: SubmitterConfig<Params, Data, EntryRule, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member>,
     body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props> & BodyOfNoProps<Props>,
-): PlainSubmitter<Params, FormDataOf<Data, Member>, EntryRule, ImplementationParams, NavigateWith, Props> {
+): Submitter<
+    SubmitterWhat<FormSide<FormDataOf<Data, Member>, NavigateWith, Props>, ImplementingNothing>,
+    CapabilityNeeds<Params, EntryRule, ImplementationParams>
+> {
+    const { capability, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member } = config
     const { DecidedForm, ...members } = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data>({
         dataSchema: capability.data,
         kinds,
@@ -88,101 +87,79 @@ export function makeSubmitter<
         revertToDefaultsOnError,
         member,
     })
-    return submitterOfForm(capability, DecidedForm, body?.(members))
+    return { form: formParts(DecidedForm, body?.(members)), capability }
 }
 
 /**
- * The submitter of a capability around a form whose body is written already, as a plain form's is and an owner's
- * of a sub-service's form. Its form is made anew when its params or implementation params change, compared by
- * value, and keeps what it holds when the rule's data or its own values change.
+ * A form of an entry of a sub-contract declared with its body, in the UI of a sub-service, which knows no owner.
+ * What it gives holds the form's parts, made once, here, and given the capability where they are mounted, so
+ * `Form.implement` makes no component.
  */
-export function submitterOfForm<
-    Params,
-    Data,
-    EntryRule extends Rule,
-    ImplementationParams,
-    NavigateWith,
-    Result,
-    Sent,
-    Props,
+export function makeSubSubmitter<
+    SubEntry extends AnySubContractEntry,
+    Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
+    NavigateWith = never,
+    Props = never,
 >(
-    capability: CallableCapability<Params, Sent, EntryRule, ImplementationParams, Result>,
-    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,
-    body: ReactNode | ((props: Props) => ReactNode),
-): Submitter<FormSide<Params, Data, NavigateWith, Props>, OwnerValues<EntryRule, ImplementationParams>> {
-    return { Mount, Editable, Allowed }
-
-    function Mount({ side, owner }: {
-        side: FormSide<Params, Data, NavigateWith, Props>,
-        owner: OwnerValues<EntryRule, ImplementationParams>,
-    }) {
-        const given: { params?: Params, props?: Props } & PresentedProps = side
-        const decided = useSubmission(capability, owner).decide(given.params)
-        return <Presented
-            key={targetKeyOf([given.params, owner.implementationParams])}
-            verdict={decided}
-            editMode={given.editMode}
-            fallback={given.fallback}
-        >
-            <DecidedForm {...side} decided={decided}>
-                {typeof body === 'function' ? <Body render={body} own={given.props} /> : body}
-            </DecidedForm>
-        </Presented>
-    }
-
-    function Editable({ gate, owner }: { gate: EditableProps, owner: OwnerValues<EntryRule, ImplementationParams> }) {
-        return <EditableContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
-    }
-
-    function Allowed({ gate, owner }: { gate: AllowedProps, owner: OwnerValues<EntryRule, ImplementationParams> }) {
-        return <AllowedContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
-    }
-
-    /** The body of a form that takes values of its own, which the compiler holds every mount to give. */
-    function Body({ render, own }: { render: (props: Props) => ReactNode, own: Props | undefined }) {
-        if (own === undefined) throw new Error('A form that takes props of its own was mounted without them.')
-        return render(own)
-    }
+    { subContract, kinds, navigateOnSuccess, revertToDefaultsOnError }: {
+        subContract: SubEntry,
+        kinds?: Kinds<Specs>,
+        navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
+        revertToDefaultsOnError?: boolean,
+    },
+    body?: FormBody<SubEntryDataOf<SubEntry>, Specs, ResultOf<SubEntry>, Props> & BodyOfNoProps<Props>,
+): SubSubmitter<
+    ImplementationOf<SubEntry>,
+    SubmitterWhat<FormSide<SubEntryDataOf<SubEntry>, NavigateWith, Props>, ImplementationOf<SubEntry>>
+> {
+    const { DecidedForm, ...members } = makeForm<SubEntryDataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
+        dataSchema: subContract.data,
+        kinds,
+        navigateOnSuccess,
+        revertToDefaultsOnError,
+    })
+    return formParts<
+        ParamsOf<SubEntry>,
+        SubEntryDataOf<SubEntry>,
+        NavigateWith,
+        ResultOf<SubEntry>,
+        SubEntryDataOf<SubEntry>,
+        Props
+    >(
+        DecidedForm,
+        body?.(members),
+    )
 }
 
 /**
- * A submitter, which is no component: what `Form.Form`, `Form.Editable` and `Form.Allowed` render of it, given
- * what the form takes of itself, `Side`, and its owner's values, `Owner`.
+ * What `Form.Form` and the gates render of a form, each given the capability and the values bound to it. Its form
+ * is made anew when its params or implementation params change, compared by value, and keeps what it holds when the
+ * rule's data or its own values change.
  */
-export type Submitter<Side, Owner> = {
-    Mount: (props: { side: Side, owner: Owner }) => ReactNode,
-    Editable: (props: { gate: EditableProps, owner: Owner }) => ReactNode,
-    Allowed: (props: { gate: AllowedProps, owner: Owner }) => ReactNode,
+export type FormParts<Side, Capability, Owner> = {
+    Mount: (props: { capability: Capability, side: Side, owner: Owner }) => ReactNode,
+    Editable: (props: { capability: Capability, gate: EditableProps, owner: Owner }) => ReactNode,
+    Allowed: (props: { capability: Capability, gate: AllowedProps, owner: Owner }) => ReactNode,
 }
 
-/** The submitter of a plain form, whose owner's values, when its capability needs them, are given at the tag. */
-type PlainSubmitter<Params, Data, EntryRule extends Rule, ImplementationParams, NavigateWith, Props> =
-    Submitter<FormSide<Params, Data, NavigateWith, Props>, OwnerValues<EntryRule, ImplementationParams>>
-
-/** What a form takes of itself, and not of an owner: its params, the form's props and its own values. */
-export type FormSide<Params, Data, NavigateWith, Props> =
-    & ParamsInput<Params>
+/** What `Form.Form` takes beside the submitter: the form's props and its own values, and no params, which are bound. */
+type FormSide<Data, NavigateWith, Props> =
+    & ParamsInput<never>
     & FormProps<Data, NavigateWith>
     & InputPart<'props', Props, [Props] extends [never] ? true : false>
-
-/** What an owner gives a submitter, as the code that reads it sees it. */
-export type OwnerValues<EntryRule extends Rule, ImplementationParams> = {
-    implementationParams?: ImplementationParams,
-    authorizerData?: RuleData<EntryRule>,
-}
 
 /**
  * A body that is a function takes the form's own values, so one that takes none is refused: such a form's body
  * is its content, and what of it needs a hook is a component the content renders.
  */
-export type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) => ReactNode : unknown
+type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) => ReactNode : unknown
 
 /** The body of a declared form: what it renders, given its members, or a function of the form's own values. */
-export type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props> =
+type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props> =
     (members: FormMembers<Data, Specs, Result>) => ReactNode | ((props: Props) => ReactNode)
 
-/** What `Form.Submitter` is given beside its body: the capability and what is bound with it. */
-export type SubmitterConfig<
+/** What `Form.Submitter` is given beside its body: the capability and what is given beside it. */
+type SubmitterConfig<
     Params,
     Data extends FormValues,
     EntryRule extends Rule,
@@ -545,7 +522,7 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
 }
 
 /** What the form a submitter renders takes: what it is mounted with, and its capability decided for the session. */
-export type DecidedFormProps<Data, NavigateWith, Result, Sent> =
+type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
     & { decided: DecidedCapability<Sent, Result>, children?: ReactNode }
 
@@ -553,7 +530,7 @@ export type DecidedFormProps<Data, NavigateWith, Result, Sent> =
  * A key of every member of a union of objects with a literal one member holds there, as
  * `{ type: 'COMMITTEE' }`. Nothing for a schema of one object.
  */
-export type MemberOf<Data> = [IsUnion<Data>] extends [true]
+type MemberOf<Data> = [IsUnion<Data>] extends [true]
     ? { [Key in keyof Data]: Data extends unknown ? Discriminated<Key, Data[Key]> : never }[keyof Data]
     : never
 
@@ -567,7 +544,7 @@ type OneKey<Member> = [IsUnion<keyof Member>] extends [true] ? never : unknown
 type IsUnion<Data, Whole = Data> = Data extends unknown ? [Whole] extends [Data] ? false : true : never
 
 /** What the form holds and sends: the member it is of, or the whole input of the schema without one. */
-export type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
+type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
 
 /**
  * The capability of an operation whose entry has a soft check that reads names of this form, each
@@ -773,3 +750,59 @@ function samePage(href: string, other: string) {
 function pathnameOf(href: string) {
     return new URL(href, 'http://page').pathname.replace(/%[0-9a-f]{2}/gi, escape => escape.toUpperCase())
 }
+
+/** The owner's values as a form reads them: its rule and implementation params are the owner's, and not its own. */
+type FormOwner<Params> = { params?: Params, implementationParams?: unknown, authorizerData?: unknown }
+
+type FormCapability<Params, Sent, Result> = CallableCapability<Params, Sent, Rule, unknown, Result>
+
+function formParts<Params, Data, NavigateWith, Result, Sent, Props>(
+    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,
+    body: ReactNode | ((props: Props) => ReactNode),
+): FormParts<FormSide<Data, NavigateWith, Props>, FormCapability<Params, Sent, Result>, FormOwner<Params>> {
+    return { Mount, Editable, Allowed }
+
+    function Mount({ capability, side, owner }: {
+        capability: FormCapability<Params, Sent, Result>,
+        side: FormSide<Data, NavigateWith, Props>,
+        owner: FormOwner<Params>,
+    }) {
+        const given: { props?: Props } & PresentedProps = side
+        const decided = useSubmission(capability, owner).decide(owner.params)
+        return <Presented
+            key={targetKeyOf([owner.params, owner.implementationParams])}
+            verdict={decided}
+            editMode={given.editMode}
+            fallback={given.fallback}
+        >
+            <DecidedForm {...side} decided={decided}>
+                {typeof body === 'function' ? <Body render={body} own={given.props} /> : body}
+            </DecidedForm>
+        </Presented>
+    }
+
+    function Editable({ capability, gate, owner }: {
+        capability: FormCapability<Params, Sent, Result>,
+        gate: EditableProps,
+        owner: FormOwner<Params>,
+    }) {
+        return <EditableContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
+    }
+
+    function Allowed({ capability, gate, owner }: {
+        capability: FormCapability<Params, Sent, Result>,
+        gate: AllowedProps,
+        owner: FormOwner<Params>,
+    }) {
+        return <AllowedContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
+    }
+
+    /** The body of a form that takes values of its own, which the compiler holds every mount to give. */
+    function Body({ render, own }: { render: (props: Props) => ReactNode, own: Props | undefined }) {
+        if (own === undefined) throw new Error('A form that takes props of its own was mounted without them.')
+        return render(own)
+    }
+}
+
+type ParamsOf<SubEntry extends AnySubContractEntry> =
+    SubEntry['params'] extends z.ZodTypeAny ? z.input<SubEntry['params']> : never

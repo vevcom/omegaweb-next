@@ -1,6 +1,6 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 export const UpdateContactInfoSubmitter = Form.Submitter({ capability: userCapabilities.updateProfile }, ({ Field }) => <>
     <Field kind="string" name="mobile" label="Mobilnummer" />

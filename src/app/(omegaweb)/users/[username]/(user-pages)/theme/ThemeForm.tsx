@@ -1,5 +1,5 @@
 import { UpdateThemeSubmitter } from './ThemeSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { Theme } from '@/lib/theme'
 
 type PropTypes = {

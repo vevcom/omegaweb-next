@@ -34,7 +34,7 @@ jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
         },
     }
 })
-const loading = Promise.all([import('./boundFixtures'), import('@/components/Form/Declared/BoundForm')])
+const loading = Promise.all([import('./boundFixtures'), import('@/components/Form/Declared/Form')])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
 

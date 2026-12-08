@@ -1,7 +1,7 @@
 import ManualGroupForm from './ManualGroupForm'
 import DestroyManualGroup from './DestroyManualGroup'
 import { CreateManualGroupSubmitter, DestroyManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'

@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 
 export const CreateLockerLocationSubmitter = Form.Submitter({

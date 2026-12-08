@@ -1,6 +1,6 @@
 'use client'
 import { UpdateLinkSubSubmitter } from './CmsLinkSubmitter'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink } from '@/prisma-generated-pn-types'
 

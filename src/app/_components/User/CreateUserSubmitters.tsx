@@ -1,6 +1,6 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 
 export const CreateUserSubmitter = Form.Submitter({ capability: userCapabilities.create }, ({ Field }) => <>
     <Field kind="string" label="E-post" name="email"/>

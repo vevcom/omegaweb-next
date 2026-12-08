@@ -1,5 +1,5 @@
 import { UpdateCommitteeSubmitter } from './CommitteeSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { appHref } from '@/lib/sites/href'
 
 type PropTypes = {

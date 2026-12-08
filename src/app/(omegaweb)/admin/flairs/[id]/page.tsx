@@ -1,5 +1,5 @@
 import { DestroyFlairSubmitter, UpdateFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { flairOperations } from '@/services/flairs/operations'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'

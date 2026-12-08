@@ -1,7 +1,7 @@
 'use client'
 import CollectionAdminUpload from './CollectionAdminUpload'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
-import { Form as DeclaredForm } from '@/components/Form/Declared/BoundForm'
+import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import ImageUploader from '@/components/Image/ImageUploader'

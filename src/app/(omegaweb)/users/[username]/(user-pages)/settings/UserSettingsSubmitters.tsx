@@ -1,6 +1,6 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { appHref } from '@/lib/sites/href'
 import { sexConfig, relationshipStatusConfig } from '@/services/users/constants'
 import { RelationshipStatus, Sex } from '@/prisma-generated-pn-types'

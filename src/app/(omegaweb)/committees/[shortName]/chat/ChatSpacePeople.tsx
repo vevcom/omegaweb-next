@@ -2,7 +2,7 @@
 import { AddMembersPopUp } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import Tag from '@/components/Chat/SpaceAdmin/Tag'
 import { AddMember, RemoveMember } from '@/components/Chat/SpaceAdmin/MemberForms'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ReactNode } from 'react'
 import type { CommitteeChatSpacePerson } from '@/services/groups/committees/chatSpace'

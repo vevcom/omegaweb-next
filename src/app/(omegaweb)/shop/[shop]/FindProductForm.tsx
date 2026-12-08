@@ -1,6 +1,6 @@
 'use client'
 import { ConnectShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { Product } from '@/prisma-generated-pn-types'
 import type { ExtendedShop } from '@/services/shop/shop/types'
 

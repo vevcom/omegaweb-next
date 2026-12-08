@@ -1,7 +1,7 @@
 'use client'
 import { CompanySelectionContext } from '@/contexts/CompanySelection'
 import { useContext, useEffect } from 'react'
-import type { Form } from '@/components/Form/Declared/BoundForm'
+import type { Form } from '@/components/Form/Declared/Form'
 import type { SelectedCompanySpec } from './JobAdKinds'
 import type { ComponentProps } from 'react'
 

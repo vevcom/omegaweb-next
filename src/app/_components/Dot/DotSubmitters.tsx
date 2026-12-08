@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { dotCapabilities } from '@/capabilities/dots/capabilities'
 
 export const CreateDotSubmitter = Form.Submitter({

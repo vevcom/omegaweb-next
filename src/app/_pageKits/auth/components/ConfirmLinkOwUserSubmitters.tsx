@@ -1,6 +1,6 @@
 'use client'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { AppHref } from '@/lib/sites/href'
 

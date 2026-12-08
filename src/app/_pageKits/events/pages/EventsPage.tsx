@@ -1,7 +1,7 @@
 import { eventLinks } from '@/pageKits/events/links'
 import CreateEventForm from '@/components/Event/CreateEventForm'
 import { CreateEventSubmitter } from '@/components/Event/EventSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventCard from '@/components/Event/EventCard'
 import EventTag from '@/components/Event/EventTag'

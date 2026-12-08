@@ -1,6 +1,6 @@
 'use client'
 import { articleCategoryVisibility } from './articleCategoryVisibility'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faX } from '@fortawesome/free-solid-svg-icons'

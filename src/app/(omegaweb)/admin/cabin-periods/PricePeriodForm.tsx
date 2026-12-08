@@ -1,5 +1,5 @@
 import { CreatePricePeriodSubmitter, UpdatePricePeriodSubmitter } from './CabinPeriodSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { PricePeriod } from '@/prisma-generated-pn-types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 

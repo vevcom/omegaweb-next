@@ -4,7 +4,7 @@ import StandardImageClient from '@/components/Image/StandardImageClient'
 import type { cmsImageContract } from '@/cms/images/contract'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
-import type { Form } from '@/components/Form/Declared/BoundForm'
+import type { Form } from '@/components/Form/Declared/Form'
 import type React from 'react'
 
 export type PropTypes =

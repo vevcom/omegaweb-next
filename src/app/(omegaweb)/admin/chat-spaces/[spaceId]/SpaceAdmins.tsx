@@ -1,7 +1,7 @@
 'use client'
 import { AddManualChatSpaceAdminsSubmitter, RemoveManualChatSpaceAdminsSubmitter } from './ManualChatSpaceSubmitters'
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Admin = { id: number, firstname: string, lastname: string }

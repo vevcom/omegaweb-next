@@ -1,6 +1,6 @@
 'use client'
 import { AddMembersSubSubmitter, RemoveMembersSubSubmitter } from './SpaceSubSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 
 /** Takes one member out of the space, and so out of its rooms. */

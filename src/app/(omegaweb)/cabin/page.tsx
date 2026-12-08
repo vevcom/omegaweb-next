@@ -1,7 +1,7 @@
 import { cabinArticleClientCapabilities } from './cabinArticleClientCapabilities'
 import { cabinArticleOperations } from '@/services/cabin/article/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 

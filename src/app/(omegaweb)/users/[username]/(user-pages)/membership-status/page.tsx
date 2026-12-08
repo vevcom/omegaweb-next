@@ -2,7 +2,7 @@ import { UpdateOmegaMembershipLevelSubmitter, UpdateOmegaMembershipOrderSubmitte
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { admissionOperations } from '@/services/admission/operations'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'

@@ -1,6 +1,6 @@
 'use client'
 import { LinkOwUserSubmitter } from './LinkOwUserSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { SiteName } from '@/lib/sites/site'
 
 type PropTypes = {

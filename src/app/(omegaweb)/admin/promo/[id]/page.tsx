@@ -3,7 +3,7 @@ import {
     UpdatePromoImageSubmitter,
     UpdatePromoSubmitter,
 } from '@/app/(omegaweb)/admin/promo/PromoSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import Image from '@/components/Image/Image'

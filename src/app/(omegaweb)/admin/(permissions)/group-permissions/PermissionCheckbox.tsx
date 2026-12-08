@@ -1,7 +1,7 @@
 'use client'
 
 import { UpdateGroupPermissionSubmitter } from './GroupPermissionSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { Permission } from '@/prisma-generated-pn-types'
 
 

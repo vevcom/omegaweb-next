@@ -1,6 +1,6 @@
 'use client'
 import { CreateProductSubmitter, UpdateProductSubmitter } from './ProductSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { Product } from '@/prisma-generated-pn-types'
 
 /** A product of the catalogue, created or changed by SHOP_ADMIN. */

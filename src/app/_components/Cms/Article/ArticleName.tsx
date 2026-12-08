@@ -1,6 +1,6 @@
 'use client'
 import { articleNameClassName, UpdateArticleSubSubmitter } from './ArticleSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { usePathname } from 'next/navigation'
 import type { articleContract } from '@/cms/articles/contract'
 import type { ExpandedArticle } from '@/cms/articles/types'

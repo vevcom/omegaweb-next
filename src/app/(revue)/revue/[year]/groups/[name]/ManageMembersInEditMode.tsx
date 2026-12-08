@@ -1,6 +1,6 @@
 'use client'
 import { boundRevueSubGroupMembers, RevueSubGroupMembers } from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddGroupMembersSubSubmitter } from '@/components/Group/GroupMemberManagementSubmitters'
 import type { ManageRevueSubGroupMembersProps } from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
 

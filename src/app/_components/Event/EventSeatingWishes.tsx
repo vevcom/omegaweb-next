@@ -1,6 +1,6 @@
 'use client'
 import { UpdateSeatingWishesSubmitter } from './EventSeatingSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { sidesOf } from '@/services/events/seating/plan'
 import { Fragment } from 'react'
 import type { EventAccess } from '@/services/events/types'

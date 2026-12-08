@@ -3,7 +3,7 @@ import { newMailOwners } from './mailOwnersVisibility'
 import OwnersField from './OwnersField'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
 export const CreateMailAliasSubmitter = Form.Submitter(

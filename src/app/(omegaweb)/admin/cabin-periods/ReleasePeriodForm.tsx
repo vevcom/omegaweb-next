@@ -1,5 +1,5 @@
 import { CreateReleasePeriodSubmitter, UpdateReleasePeriodSubmitter } from './CabinPeriodSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 

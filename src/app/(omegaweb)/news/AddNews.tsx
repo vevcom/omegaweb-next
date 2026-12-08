@@ -1,6 +1,6 @@
 'use client'
 import { CreateNewsSubmitter } from './NewsSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { appHref } from '@/lib/sites/href'
 
 export default function AddNews() {

@@ -5,7 +5,7 @@ import {
     UpdateOmbulFileSubmitter,
     UpdateOmbulSubmitter,
 } from '@/app/(omegaweb)/ombul/OmbulSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import Image from '@/components/Image/Image'
 import { appHref } from '@/lib/sites/href'
 import type { License } from '@/prisma-generated-pn-types'

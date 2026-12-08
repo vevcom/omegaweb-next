@@ -2,7 +2,7 @@
 import { apiKeyKinds } from './ApiKeyKinds'
 import { apiKeyHref } from './apiKeyHref'
 import ShownApiKey from './ShownApiKey'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 

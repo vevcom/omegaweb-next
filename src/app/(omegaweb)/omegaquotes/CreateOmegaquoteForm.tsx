@@ -1,5 +1,5 @@
 import { CreateQuoteSubmitter } from './OmegaquoteSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 export default function CreateOmegaquoteForm({ userId }: { userId: number }) {

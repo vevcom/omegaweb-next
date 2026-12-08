@@ -7,7 +7,7 @@ import {
     SetGroupMemberTitleSubSubmitter,
 } from './GroupMemberManagementSubmitters'
 import { ReorderGroupMembersSubSubmitter } from './ReorderGroupMembersSubmitter'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import NumberInput from '@/components/UI/NumberInput'

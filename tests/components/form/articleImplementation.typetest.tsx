@@ -1,7 +1,7 @@
 import Article from '@/components/Cms/Article/Article'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import CmsImage from '@/components/Cms/CmsImage/CmsImage'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { cabinArticleCapabilities } from '@/capabilities/cabin/article/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'

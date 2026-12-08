@@ -1,6 +1,6 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { authLinks } from '@/pageKits/auth/links'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'

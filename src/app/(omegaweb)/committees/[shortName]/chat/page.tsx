@@ -4,7 +4,7 @@ import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter }
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 

@@ -35,9 +35,8 @@ import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
  * refuse: `UNAUTHENTICATED` for no one signed in and `UNAUTHORIZED` otherwise. `sessionLoading`
  * tells the refusal of a session still loading from one that stands. `run` is given the params and
  * the data of one call, checks the data with the capability's schema as a form does, and gives
- * what the action gave. It is the same function until whether they may changes. The capability
- * of an owner's implementation of a sub-operation is given the implementation params once, as an
- * owner's submitter is, and a sub-service's factory reads through it so. It may instead be given
+ * what the action gave. It is the same function until whether they may changes. A plain capability
+ * is given its rule's data beside it. An owner's capability of an entry of a sub-contract is given
  * bound, by `Form.bind` and `Form.under`, with the owner's values and its rule's data, and nothing
  * beside it: `run` then takes the params and data of the entry it implements. It is refused for an
  * entry that has no action, or that the prop it came through does not name as called.

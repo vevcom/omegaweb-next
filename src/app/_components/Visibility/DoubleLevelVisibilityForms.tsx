@@ -1,6 +1,6 @@
 'use client'
 import { visibilityKinds } from './VisibilityKinds'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import type { VisibilityWording } from './VisibilityKinds'
 

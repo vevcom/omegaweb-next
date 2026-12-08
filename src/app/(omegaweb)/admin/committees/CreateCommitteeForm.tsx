@@ -1,5 +1,5 @@
 import { CreateCommitteeSubmitter } from './CreateCommitteeSubmitters'
-import { Form } from '@/components/Form/Declared/BoundForm'
+import { Form } from '@/components/Form/Declared/Form'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import type { License } from '@/prisma-generated-pn-types'
 
