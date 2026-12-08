@@ -1,9 +1,5 @@
-import {
-    CreatePricePeriodField,
-    CreatePricePeriodSubmitter,
-    UpdatePricePeriodField,
-    UpdatePricePeriodSubmitter,
-} from './cabinPeriodSubmitters'
+import { CreatePricePeriodSubmitter, UpdatePricePeriodSubmitter } from './CabinPeriodSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { PricePeriod } from '@/prisma-generated-pn-types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -14,23 +10,19 @@ type PropTypes = {
 
 export default function PricePeriodForm({ period, closePopUpOnSuccess }: PropTypes) {
     if (!period) {
-        return <CreatePricePeriodSubmitter
+        return <Form.Form
+            submitter={CreatePricePeriodSubmitter}
             defaultValues={{ copyPreviousPrices: true }}
             submitText="Lag ny prisperiode"
             refreshOnSuccess
             closePopUpOnSuccess={closePopUpOnSuccess}
-        >
-            <CreatePricePeriodField kind="date" name="validFrom" label="Startdato" />
-            <CreatePricePeriodField kind="boolean" name="copyPreviousPrices" label="Kopier tidligere priser" />
-        </CreatePricePeriodSubmitter>
+        />
     }
-    return <UpdatePricePeriodSubmitter
-        params={{ id: period.id }}
+    return <Form.Form
+        submitter={Form.bind(UpdatePricePeriodSubmitter, { params: { id: period.id } })}
         defaultValues={{ validFrom: period.validFrom }}
         submitText="Oppdater prisperiode"
         refreshOnSuccess
         closePopUpOnSuccess={closePopUpOnSuccess}
-    >
-        <UpdatePricePeriodField kind="date" name="validFrom" label="Startdato" />
-    </UpdatePricePeriodSubmitter>
+    />
 }

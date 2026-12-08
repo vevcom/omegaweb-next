@@ -1,8 +1,5 @@
-import {
-    CreateLockerReservationField,
-    CreateLockerReservationShow,
-    CreateLockerReservationSubmitter,
-} from './lockerReservationSubmitters'
+import { CreateLockerReservationSubmitter } from './LockerReservationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     lockerId: number
@@ -15,24 +12,16 @@ type PropTypes = {
 
 export default function CreateLockerReservationForm({ lockerId, userId, groupOptions }: PropTypes) {
     return (
-        <CreateLockerReservationSubmitter
-            params={{ lockerId, userId }}
-            authorizerData={{ userId, groupId: null }}
+        <Form.Form
+            submitter={Form.bind(CreateLockerReservationSubmitter, {
+                params: { lockerId, userId },
+                authorizerData: { userId, groupId: null },
+            })}
+            props={{ groupOptions }}
             defaultValues={{ groupId: null, indefiniteDate: false }}
             refreshOnSuccess
             title="Reserver skapet"
             submitText="Reserver"
-        >
-            <CreateLockerReservationField
-                kind="select"
-                name="groupId"
-                label="Reserver for"
-                options={[{ value: null, label: 'Meg selv' }, ...groupOptions]}
-            />
-            <CreateLockerReservationField kind="boolean" name="indefiniteDate" label="Reserver på ubestemt tid" />
-            <CreateLockerReservationShow field="indefiniteDate" is={false}>
-                <CreateLockerReservationField kind="date" name="endDate" label="Reserver fram til" />
-            </CreateLockerReservationShow>
-        </CreateLockerReservationSubmitter>
+        />
     )
 }

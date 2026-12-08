@@ -1,9 +1,11 @@
-import { StudyProgrammeManageGroupMembers } from './studyProgrammeManageGroupMembers'
+import { studyProgrammeMemberClientCapabilities } from './studyProgrammeMemberClientCapabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { Form } from '@/components/Form/Declared/Form'
+import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { notFound } from 'next/navigation'
@@ -69,8 +71,16 @@ const { page, generateMetadata } = serverPage({
                     </p>
 
                     {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
-                        <StudyProgrammeManageGroupMembers
-                            authorizerData={{ groupId: studyProgramme.groupId }}
+                        <ManageGroupMemberships
+                            capabilities={Form.bind(studyProgrammeMemberClientCapabilities, {
+                                authorizerData: {
+                                    addMembers: { groupId: studyProgramme.groupId },
+                                    removeMembers: { groupId: studyProgramme.groupId },
+                                    setMemberAdmin: { groupId: studyProgramme.groupId },
+                                    setMemberTitle: { groupId: studyProgramme.groupId },
+                                    destroyMembership: { groupId: studyProgramme.groupId },
+                                },
+                            })}
                             allowed={allowedToJsObject(allowed)}
                             groupId={studyProgramme.groupId}
                             groupOrder={expanded.order}

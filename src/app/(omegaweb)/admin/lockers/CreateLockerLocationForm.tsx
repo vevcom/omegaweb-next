@@ -1,15 +1,14 @@
-import { CreateLockerLocationField, CreateLockerLocationSubmitter } from './lockerLocationSubmitters'
+import { CreateLockerLocationSubmitter } from './LockerLocationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 export default function CreateLockerLocationForm() {
     return (
-        <CreateLockerLocationSubmitter
+        <Form.Form
+            submitter={CreateLockerLocationSubmitter}
             title="Ny skaplokasjon"
             submitText="Opprett"
             refreshOnSuccess
             closePopUpOnSuccess="create_locker_location"
-        >
-            <CreateLockerLocationField kind="string" name="building" label="Bygning" />
-            <CreateLockerLocationField kind="number" name="floor" label="Etasje" />
-        </CreateLockerLocationSubmitter>
+        />
     )
 }

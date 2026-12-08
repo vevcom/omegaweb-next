@@ -17,14 +17,20 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
-const loading = Promise.all([import('./resultFixtures'), import('@/components/Form/Declared/Submitter')])
+const loading = Promise.all([
+    import('./resultFixtures'),
+    import('@/components/Form/Declared/Submitter'),
+    import('@/components/Form/Declared/Form'),
+])
 let fixtures: Awaited<typeof loading>[0]
 let saveThroughSteps: Awaited<typeof loading>[1]['saveThroughSteps']
+let Form: Awaited<typeof loading>[2]['Form']
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedSubmitter] = await loading
+    const [loadedFixtures, loadedSubmitter, loadedForm] = await loading
     fixtures = loadedFixtures
     saveThroughSteps = loadedSubmitter.saveThroughSteps
+    Form = loadedForm.Form
 })
 
 type Key = { key: string }
@@ -230,17 +236,13 @@ describe('a save through the steps of a form', () => {
 })
 
 describe('a step', () => {
-    test('throws outside its form, as a field does', () => {
-        const { RenameSubmitter, CreateStep } = fixtures
-        expect(() => renderToStaticMarkup(<CreateStep />)).toThrow('A step is not inside the submitter')
-        expect(() => renderToStaticMarkup(<RenameSubmitter><CreateStep /></RenameSubmitter>))
+    test('throws outside its form, as a field does, where only a member handed out of its body can stand', () => {
+        const { RenameSubmitter, handedOut } = fixtures
+        if (!handedOut.members) throw new Error('The create form\'s body has not run.')
+        const { Step } = handedOut.members
+        expect(() => renderToStaticMarkup(<Step />)).toThrow('A step is not inside the submitter')
+        expect(() => renderToStaticMarkup(<Form.Form submitter={RenameSubmitter} props={{ inside: <Step /> }} />))
             .toThrow('A step is inside another submitter')
-    })
-
-    test('throws in a form that saves itself', () => {
-        const { CreateSubmitter, CreateStep } = fixtures
-        expect(() => renderToStaticMarkup(<CreateSubmitter autosave><CreateStep /></CreateSubmitter>))
-            .toThrow('A step is inside a form that saves itself')
     })
 })
 

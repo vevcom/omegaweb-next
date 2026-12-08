@@ -1,5 +1,6 @@
 'use client'
-import { CreateTeamPersonEditable, CreateTeamPersonField, CreateTeamPersonSubmitter } from './teamPersonSubmitters'
+import { CreateTeamPersonSubmitter } from './TeamPersonSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -7,7 +8,7 @@ import { faPlus } from '@fortawesome/free-solid-svg-icons'
 export default function AddTeamPerson({ departmentId }: { departmentId: number }) {
     const popUpKey = `AddCareersTeamPerson${departmentId}`
 
-    return <CreateTeamPersonEditable>
+    return <Form.Editable submitter={CreateTeamPersonSubmitter}>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -20,17 +21,13 @@ export default function AddTeamPerson({ departmentId }: { departmentId: number }
                 Legg til person
             </>}
         >
-            <CreateTeamPersonSubmitter
-                params={{ departmentId }}
+            <Form.Form
+                submitter={Form.bind(CreateTeamPersonSubmitter, { params: { departmentId } })}
                 title="Ny person"
                 submitText="Legg til"
                 refreshOnSuccess
                 closePopUpOnSuccess={popUpKey}
-            >
-                <CreateTeamPersonField kind="string" name="name" label="Navn" />
-                <CreateTeamPersonField kind="string" name="title" label="Tittel" />
-                <CreateTeamPersonField kind="string" name="email" label="E-post (valgfri)" />
-            </CreateTeamPersonSubmitter>
+            />
         </PopUp>
-    </CreateTeamPersonEditable>
+    </Form.Editable>
 }

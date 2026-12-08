@@ -1,16 +1,12 @@
 'use client'
+import { controlClassName } from './teamControlClassName'
 import {
     DestroyTeamPersonSubmitter,
-    MoveTeamPersonField,
     MoveTeamPersonSubmitter,
-    UpdateTeamPersonEditable,
-    UpdateTeamPersonField,
-    UpdateTeamPersonImageField,
     UpdateTeamPersonImageSubmitter,
     UpdateTeamPersonSubmitter,
-} from './teamPersonSubmitters'
+} from './TeamPersonSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight, faPencil } from '@fortawesome/free-solid-svg-icons'
@@ -23,13 +19,11 @@ type PropTypes = {
     canMoveForward: boolean
 }
 
-const controlClassName = buttonClassName({ variant: 'icon', color: 'neutral', className: 'bg-base-300! rounded-full!' })
-
 export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }: PropTypes) {
     const popUpKey = `EditCareersTeamPerson${person.id}`
     const params = { personId: person.id }
 
-    return <UpdateTeamPersonEditable>
+    return <Form.Editable submitter={UpdateTeamPersonSubmitter}>
         <div className="flex items-center gap-2 mt-3">
             <MoveButton
                 personId={person.id}
@@ -52,29 +46,23 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                 ariaLabel={`Rediger ${person.name}`}
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-                    <UpdateTeamPersonSubmitter
-                        params={params}
+                    <Form.Form
+                        submitter={Form.bind(UpdateTeamPersonSubmitter, { params })}
                         title="Rediger person"
                         submitText="Lagre"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                         defaultValues={{ name: person.name, title: person.title, email: person.email ?? '' }}
-                    >
-                        <UpdateTeamPersonField kind="string" name="name" label="Navn" />
-                        <UpdateTeamPersonField kind="string" name="title" label="Tittel" />
-                        <UpdateTeamPersonField kind="string" name="email" label="E-post" />
-                    </UpdateTeamPersonSubmitter>
-                    <UpdateTeamPersonImageSubmitter
-                        params={params}
+                    />
+                    <Form.Form
+                        submitter={Form.bind(UpdateTeamPersonImageSubmitter, { params })}
                         title="Bilde"
                         submitText="Last opp bilde"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
-                    >
-                        <UpdateTeamPersonImageField kind="file" name="imageFile" label="Portrett" />
-                    </UpdateTeamPersonImageSubmitter>
-                    <DestroyTeamPersonSubmitter
-                        params={params}
+                    />
+                    <Form.Form
+                        submitter={Form.bind(DestroyTeamPersonSubmitter, { params })}
                         submitText="Fjern person"
                         submitColor="error"
                         refreshOnSuccess
@@ -87,7 +75,7 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                 </div>
             </PopUp>
         </div>
-    </UpdateTeamPersonEditable>
+    </Form.Editable>
 }
 
 /**
@@ -102,19 +90,14 @@ function MoveButton({ personId, direction, disabled, label, icon }: {
     icon: IconDefinition,
 }) {
     return (
-        <MoveTeamPersonSubmitter
-            params={{ personId }}
+        <Form.Form
+            submitter={Form.bind(MoveTeamPersonSubmitter, { params: { personId } })}
+            props={{ label, icon }}
             defaultValues={{ direction }}
             disabled={disabled}
             submitButton={false}
             refreshOnSuccess
             className="flex flex-col w-auto!"
-        >
-            <MoveTeamPersonField kind="hidden" name="direction" label="Retning" />
-            <Form.UnstyledSubmitButton className={controlClassName} aria-label={label}>
-                <FontAwesomeIcon icon={icon} />
-            </Form.UnstyledSubmitButton>
-            <Form.SubmitError errorRoom={false} />
-        </MoveTeamPersonSubmitter>
+        />
     )
 }

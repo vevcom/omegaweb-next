@@ -1,6 +1,7 @@
 import InterestGroupSettings from './InterestGroupSettings'
-import { InterestGroupSectionEditor } from './interestGroupSectionEditor'
+import { interestGroupSectionClientCapabilities } from './interestGroupSectionClientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -32,6 +33,8 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
         || allowed.setMemberTitle.authorized
         || allowed.migrate.authorized
         || allowed.pension.authorized
+    const entry = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
+    const image = { ...entry, linkedImageCollection: null }
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -62,23 +65,22 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                     pensioned={interestGroup.group.pensioned}
                 />
             </div>
-            <InterestGroupSectionEditor
-                implementationParams={{ interestGroupId: interestGroup.id }}
-                authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
-                image={{
+            <ArticleSection
+                key={interestGroup.id}
+                articleSection={interestGroup.articleSection}
+                imageFit="contain"
+                capabilities={Form.bind(interestGroupSectionClientCapabilities, {
+                    implementationParams: { interestGroupId: interestGroup.id },
                     authorizerData: {
-                        groupId: interestGroup.groupId,
-                        pensioned: interestGroup.group.pensioned,
-                        linkedImageCollection: null,
+                        update: entry,
+                        addPart: entry,
+                        removePart: entry,
+                        cmsParagraph: entry,
+                        cmsImage: image,
+                        cmsLink: entry,
                     },
-                }}
-            >
-                <ArticleSection
-                    key={interestGroup.id}
-                    articleSection={interestGroup.articleSection}
-                    imageFit="contain"
-                />
-            </InterestGroupSectionEditor>
+                })}
+            />
         </div>
     )
 }

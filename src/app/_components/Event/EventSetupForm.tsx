@@ -1,14 +1,8 @@
 'use client'
-import { EventAccessOfSessions, EventQuotaVisibilities, EventSeenBy } from './EventAccessOverview'
-import EventPaymentFields from './EventPaymentFields'
-import EventRegistrationFields from './EventRegistrationFields'
-import EventTagComponent from './EventTag'
-import { EventSetupField, EventSetupSubmitter, EventSetupValues } from './eventSetupSubmitters'
-import { variantSetupsOf } from '@/services/events/setupDraft'
+import { EventSetupSubmitter } from './EventSetupSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import { eventCanBeViewedByOptions } from '@/services/events/constants'
+import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
-import type { RegistrationCounts } from './EventSetupKinds'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
 import type { Committee, EventTag, LedgerAccount } from '@/prisma-generated-pn-types'
@@ -47,22 +41,13 @@ export type PropTypes = {
  * is kept when the event is saved elsewhere, such as published, and discard then takes the event as
  * it is saved.
  */
-export default function EventSetupForm({
-    event,
-    access,
-    adminVisibilityKnown,
-    config,
-    eventTags,
-    committees,
-    ledgerAccounts,
-}: PropTypes) {
+export default function EventSetupForm(props: PropTypes) {
+    const { event, access, adminVisibilityKnown, config, eventTags } = props
     const lockedTag = config.lockedTag
     const isLocked = (tag: EventTag) => lockedTag !== null && tag.special === lockedTag
-    const counts = registrationCountsOf(event.variants)
 
-    return <EventSetupSubmitter
-        params={{ id: event.id }}
-        authorizerData={access}
+    return <Form.Form
+        submitter={Form.bind(EventSetupSubmitter, { params: { id: event.id }, authorizerData: access })}
         submitText="Lagre"
         className="flex flex-col min-h-full"
         saveBar
@@ -89,138 +74,6 @@ export default function EventSetupForm({
             // A fallback is never the form's to save or check.
             ...(adminVisibilityKnown ? { adminRequirements: access.adminVisibility.requirements } : {}),
         }}
-    >
-        <Form.Tab tab="about">
-            <Form.Section legend="Om arrangementet" columns={2}>
-                <EventSetupField kind="string" name="name" label="Navn" />
-                <EventSetupField kind="string" name="location" label="Sted" />
-                <EventSetupField kind="date" name="eventStart" label="Start" includeTime required />
-                <EventSetupField kind="date" name="eventEnd" label="Slutt" includeTime required />
-                {/*
-                  * Left out when the committees could not be read: offered without the committee
-                  * of the event, the select would submit its first option and clear it.
-                  */}
-                {committees && <EventSetupField
-                    kind="select"
-                    name="hostedByCommitteeId"
-                    label="Arrangeres av"
-                    options={[
-                        { value: null, label: 'Ingen komité' },
-                        ...committees.map(committee => ({ value: committee.id, label: committee.name })),
-                    ]}
-                />}
-            </Form.Section>
-            <Form.Section legend="Kart">
-                <EventSetupField kind="locationMap" name="locationMap" label="Kart" />
-            </Form.Section>
-            <Form.Section legend="Tagger">
-                <EventSetupField
-                    kind="choices"
-                    name="tagIds"
-                    label="Tagger"
-                    options={eventTags.map(tag => ({
-                        value: tag.id,
-                        label: <EventTagComponent eventTag={tag} />,
-                        disabled: isLocked(tag),
-                    }))}
-                />
-            </Form.Section>
-            <Form.Section legend="Varsling">
-                <EventSetupField kind="boolean" name="notifyAboutChange" label="Varsle de påmeldte om endringen" />
-                <p className="m-0 text-s text-base-content/80">
-                    Endrer du tid eller sted, bør de som er meldt på få beskjed. De får varselet i kanalen for viktig
-                    informasjon om arrangementet.
-                </p>
-            </Form.Section>
-        </Form.Tab>
-
-        <Form.Tab tab="rules">
-            <Form.Section legend="Påmelding" columns={2}>
-                <EventSetupField kind="boolean" slider name="waitingList" label="Venteliste" />
-                <EventSetupField kind="boolean" slider name="bindingRegistration" label="Bindende påmelding" />
-                <EventSetupField
-                    kind="boolean"
-                    slider
-                    name="allowRegistrationInMultipleVariants"
-                    label="Plass i flere varianter"
-                />
-            </Form.Section>
-        </Form.Tab>
-
-        <Form.Tab tab="registration">
-            <EventRegistrationFields eventStart={event.eventStart} counts={counts} />
-        </Form.Tab>
-
-        <Form.Tab tab="payment">
-            <EventPaymentFields ledgerAccount={event.ledgerAccount} ledgerAccounts={ledgerAccounts} />
-        </Form.Tab>
-
-        <Form.Tab tab="access">
-            <Form.Section legend="Hvem kan se arrangementet">
-                <div className="max-w-[300px]">
-                    <EventSetupField
-                        kind="select"
-                        name="canBeViewedBy"
-                        label="Synlig for"
-                        options={eventCanBeViewedByOptions}
-                    />
-                </div>
-                {adminVisibilityKnown && <ShownAccess access={access} part="seenBy" />}
-            </Form.Section>
-            <div className="flex flex-col gap-2 pb-4">
-                <p className="m-0 font-medium">Hvem kan melde seg på</p>
-                <ShownAccess access={access} part="quotas" />
-            </div>
-            {adminVisibilityKnown ? <div className="flex flex-col gap-3 pb-4">
-                <p className="m-0 font-medium">Hvem kan administrere arrangementet</p>
-                <p className="m-0 text-s text-base-content/80">
-                    Uten grupper kan bare de med rettigheten EVENT_ADMIN administrere arrangementet.
-                </p>
-                <EventSetupField kind="adminVisibility" name="adminRequirements" />
-            </div> : <div className="pb-4">
-                <p className="m-0 text-base-content/80">Du kan ikke se hvem som administrerer arrangementet.</p>
-                {/* Sends nothing, so the save leaves who administrates as it is, and shows its check. */}
-                <EventSetupField kind="hidden" name="adminRequirements" label="Hvem kan administrere" />
-            </div>}
-            {adminVisibilityKnown && <div className="flex flex-col gap-2 pb-4">
-                <p className="m-0 font-medium">Slik blir det</p>
-                <ShownAccess access={access} part="sessions" />
-            </div>}
-        </Form.Tab>
-        <EventSetupField kind="hidden" name="basedOnUpdatedAt" label="Sist lagret" />
-    </EventSetupSubmitter>
-}
-
-/** What who sees and administrates the event, as the form has it, gives. */
-function ShownAccess({ access, part }: { access: EventAccess, part: 'seenBy' | 'quotas' | 'sessions' }) {
-    return <EventSetupValues of={['canBeViewedBy', 'adminRequirements', 'variants']}>{([
-        canBeViewedBy = access.canBeViewedBy,
-        adminRequirements = access.adminVisibility.requirements,
-        variants = [],
-    ]) => {
-        const shown = {
-            ...access,
-            canBeViewedBy,
-            // The save refuses an empty editor, so until then no one is shown as administrating.
-            adminVisibility: { requirements: adminRequirements.length > 0 ? adminRequirements : [{ conditions: [] }] },
-            quotaVisibilities: variants.flatMap(variant => variant.quotas.map(quota => ({
-                requirements: quota.visibilityRequirements ?? [],
-            }))),
-        }
-        if (part === 'seenBy') return <EventSeenBy access={shown} />
-        if (part === 'quotas') return <EventQuotaVisibilities variants={variants} />
-        return <EventAccessOfSessions access={shown} />
-    }}</EventSetupValues>
-}
-
-function registrationCountsOf(variants: PropTypes['event']['variants']): RegistrationCounts {
-    return {
-        variants: Object.fromEntries(variants.map(variant => [variant.id, {
-            registrations: variant.numOfRegistrations,
-            waiting: variant.numOnWaitingList,
-        }])),
-        quotas: Object.fromEntries(variants.flatMap(variant => variant.quotas.map(quota => (
-            [quota.id, quota.numOfRegistrations]
-        )))),
-    }
+        props={props}
+    />
 }

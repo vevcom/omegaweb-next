@@ -5,6 +5,7 @@ import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
+import type { ReactNode } from 'react'
 
 /** What each action was given, in the order it was given. */
 export const received: { order: unknown[], note: unknown[] } = { order: [], note: [] }
@@ -19,5 +20,15 @@ const capabilities = defineCapabilities(contract, {
     note: makeAction(defineOperation(contract.note, { operation: ({ data }) => void received.note.push(data) })),
 })
 
-export const { Submitter: OrderSubmitter, Field: OrderField } = Form.Submitter({ capability: capabilities.order })
-export const { Submitter: NoteSubmitter, Field: NoteField } = Form.Submitter({ capability: capabilities.note })
+export const OrderSubmitter = Form.Submitter({ capability: capabilities.order }, ({ Field }) => ({ inside }: Inside) => <>
+    <Field kind="order" name="ids" label="Rekkefølge" renderItem={id => <span>{id}</span>} />
+    {inside}
+</>)
+
+export const NoteSubmitter = Form.Submitter({ capability: capabilities.note }, ({ Field }) => ({ inside }: Inside) => <>
+    <Field kind="string" name="text" label="Tekst" />
+    {inside}
+</>)
+
+/** What a form holds besides its field, such as another form. */
+type Inside = { inside?: ReactNode }

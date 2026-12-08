@@ -1,7 +1,8 @@
 'use client'
 
 import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
-import { UpdateStudyProgrammeAllowed } from './studyProgrammeSubmitters'
+import { UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -15,7 +16,7 @@ export default function StudyProgrammeTableBody({ studyprogrammes }: { studyprog
     return <tbody>
         {studyprogrammes.map(studyProgramme =>
             <tr key={studyProgramme.id}>
-                <UpdateStudyProgrammeAllowed>
+                <Form.Allowed submitter={UpdateStudyProgrammeSubmitter}>
                     <td className="text-center"><PopUp
                         showButtonContent={<FontAwesomeIcon icon={faPencil} />}
                         showButtonClass="w-[30px] h-[30px] border-none bg-transparent"
@@ -23,7 +24,7 @@ export default function StudyProgrammeTableBody({ studyprogrammes }: { studyprog
                     >
                         <UpdateStudyProgrammeForm studyProgramme={studyProgramme} />
                     </PopUp></td>
-                </UpdateStudyProgrammeAllowed>
+                </Form.Allowed>
                 <th>
                     <SiteLink href={appHref(`/admin/study-programmes/${studyProgramme.id}`)}>
                         {studyProgramme.name}

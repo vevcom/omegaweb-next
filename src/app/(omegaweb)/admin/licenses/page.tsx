@@ -1,10 +1,5 @@
-import {
-    CreateLicenseField,
-    CreateLicenseSubmitter,
-    DestroyLicenseSubmitter,
-    UpdateLicenseField,
-    UpdateLicenseSubmitter,
-} from './licenseSubmitters'
+import { CreateLicenseSubmitter, DestroyLicenseSubmitter, UpdateLicenseSubmitter } from './LicenseSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { SettingsHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -44,18 +39,15 @@ const { page, generateMetadata } = serverPage({
                             </td>
                             <td>
                                 <SettingsHeaderItemPopUp popUpKey={`LicenseSettings ${license.id}`}>
-                                    <UpdateLicenseSubmitter
-                                        params={{ id: license.id }}
+                                    <Form.Form
+                                        submitter={Form.bind(UpdateLicenseSubmitter, { params: { id: license.id } })}
                                         defaultValues={{ name: license.name, link: license.link }}
                                         title="Endre lisens"
                                         submitText="Endre"
-                                    >
-                                        <UpdateLicenseField kind="string" name="name" label="Navn" />
-                                        <UpdateLicenseField kind="string" name="link" label="Lenke" />
-                                    </UpdateLicenseSubmitter>
+                                    />
 
-                                    <DestroyLicenseSubmitter
-                                        params={{ id: license.id }}
+                                    <Form.Form
+                                        submitter={Form.bind(DestroyLicenseSubmitter, { params: { id: license.id } })}
                                         submitText="Slett"
                                         submitColor="error"
                                         refreshOnSuccess
@@ -67,10 +59,7 @@ const { page, generateMetadata } = serverPage({
                 </tbody>
             </table>
 
-            <CreateLicenseSubmitter title="Lag ny lisens" submitText="Lag" refreshOnSuccess>
-                <CreateLicenseField kind="string" name="name" label="Navn" />
-                <CreateLicenseField kind="string" name="link" label="Lenke" />
-            </CreateLicenseSubmitter>
+            <Form.Form submitter={CreateLicenseSubmitter} title="Lag ny lisens" submitText="Lag" refreshOnSuccess />
         </div>
     ),
 })

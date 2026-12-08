@@ -1,5 +1,6 @@
 'use client'
-import { ConnectShopProductField, ConnectShopProductSubmitter } from '@/app/(omegaweb)/shop/shopSubmitters'
+import { ConnectShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { Product } from '@/prisma-generated-pn-types'
 import type { ExtendedShop } from '@/services/shop/shop/types'
 
@@ -13,24 +14,14 @@ export default function FindProductForm({
 }) {
     if (products.length === 0) return null
 
-    return <ConnectShopProductSubmitter
-        params={{ shopId: shop.id }}
-        authorizerData={{ visibility: shop.visibility }}
+    return <Form.Form
+        submitter={Form.bind(ConnectShopProductSubmitter, {
+            params: { shopId: shop.id },
+            authorizerData: { visibility: shop.visibility },
+        })}
         submitText="Legg til produkt"
         refreshOnSuccess
         closePopUpOnSuccess="addProductToShop"
-    >
-        <h3>Eksisterende produkt</h3>
-        <ConnectShopProductField kind="select" name="productId" label="Produkt" options={products.map(product => ({
-            label: product.name,
-            value: product.id,
-        }))} />
-        <ConnectShopProductField
-            kind="number"
-            name="optionalPrice"
-            label="Pris (tom for produktets foreslåtte pris)"
-            step={0.01}
-            min={1}
-        />
-    </ConnectShopProductSubmitter>
+        props={{ products }}
+    />
 }

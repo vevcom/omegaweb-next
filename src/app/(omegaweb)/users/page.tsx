@@ -2,7 +2,8 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserList from '@/components/User/UserList/UserList'
 import CreateUserForm from '@/components/User/CreateUserForm'
-import { CreateUserAllowed } from '@/components/User/createUserSubmitters'
+import { CreateUserSubmitter } from '@/components/User/CreateUserSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -22,11 +23,11 @@ const { page, generateMetadata } = serverPage({
                     max-mobile:justify-between
                 ">
                     <UserListFiltersToggle />
-                    <CreateUserAllowed>
+                    <Form.Allowed submitter={CreateUserSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createUser">
                             <CreateUserForm className="min-w-[30vw] flex flex-col items-center justify-center" />
                         </AddHeaderItemPopUp>
-                    </CreateUserAllowed>
+                    </Form.Allowed>
                 </div>
             }>
                 <div className="h-full">

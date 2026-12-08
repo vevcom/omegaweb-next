@@ -3,11 +3,12 @@ import CreateLockerReservationForm from './CreateLockerReservationForm'
 import UpdateLockerReservationForm from './UpdateLockerReservationForm'
 import UpdateLockerForm from './UpdateLockerForm'
 import {
-    CreateLockerReservationAllowed,
+    CreateLockerReservationSubmitter,
     DeactivateLockerReservationSubmitter,
-    UpdateLockerReservationAllowed,
-} from './lockerReservationSubmitters'
-import { DestroyLockerAllowed, DestroyLockerSubmitter, UpdateLockerAllowed } from '@/app/(omegaweb)/lockers/lockerSubmitters'
+    UpdateLockerReservationSubmitter,
+} from './LockerReservationSubmitters'
+import { DestroyLockerSubmitter, UpdateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
 import { lockerOperations } from '@/services/lockers/operations'
@@ -109,9 +110,11 @@ const { page, generateMetadata } = serverPage({
                             <p className="text-success font-medium">Skapet er ledig</p>
                         )}
                         {reservation && (
-                            <DeactivateLockerReservationSubmitter
-                                params={{ id: reservation.id }}
-                                authorizerData={{ userId: reservation.user.id }}
+                            <Form.Form
+                                submitter={Form.bind(DeactivateLockerReservationSubmitter, {
+                                    params: { id: reservation.id },
+                                    authorizerData: { userId: reservation.user.id },
+                                })}
                                 className="mt-4"
                                 submitText="Frigi skapet"
                                 submitColor="error"
@@ -126,7 +129,11 @@ const { page, generateMetadata } = serverPage({
                     </section>
 
                     {reservation ? (
-                        <UpdateLockerReservationAllowed authorizerData={{ userId: reservation.user.id, groupId: null }}>
+                        <Form.Allowed
+                            submitter={Form.bind(UpdateLockerReservationSubmitter, {
+                                authorizerData: { userId: reservation.user.id, groupId: null },
+                            })}
+                        >
                             <section className={cardClassName}>
                                 <UpdateLockerReservationForm
                                     reservation={{
@@ -138,9 +145,13 @@ const { page, generateMetadata } = serverPage({
                                     groupOptions={groupOptions}
                                 />
                             </section>
-                        </UpdateLockerReservationAllowed>
+                        </Form.Allowed>
                     ) : (
-                        <CreateLockerReservationAllowed authorizerData={{ userId: user.id, groupId: null }}>
+                        <Form.Allowed
+                            submitter={Form.bind(CreateLockerReservationSubmitter, {
+                                authorizerData: { userId: user.id, groupId: null },
+                            })}
+                        >
                             <section className={cardClassName}>
                                 <CreateLockerReservationForm
                                     lockerId={lockerId}
@@ -148,24 +159,24 @@ const { page, generateMetadata } = serverPage({
                                     groupOptions={groupOptions}
                                 />
                             </section>
-                        </CreateLockerReservationAllowed>
+                        </Form.Allowed>
                     )}
 
-                    <UpdateLockerAllowed>
+                    <Form.Allowed submitter={UpdateLockerSubmitter}>
                         <section className={cardClassName}>
                             <UpdateLockerForm
                                 lockerId={lockerId}
                                 current={{ building: locker.building, floor: locker.floor }}
                                 locations={locations}
                             />
-                            <DestroyLockerAllowed>
+                            <Form.Allowed submitter={DestroyLockerSubmitter}>
                                 {reservation ? (
                                     <p className="mt-4 text-base-content/80">
                                         Skapet er reservert. Frigi det før det slettes.
                                     </p>
                                 ) : (
-                                    <DestroyLockerSubmitter
-                                        params={{ id: lockerId }}
+                                    <Form.Form
+                                        submitter={Form.bind(DestroyLockerSubmitter, { params: { id: lockerId } })}
                                         className="mt-4"
                                         submitText="Slett skapet"
                                         submitColor="error"
@@ -177,9 +188,9 @@ const { page, generateMetadata } = serverPage({
                                         }}
                                     />
                                 )}
-                            </DestroyLockerAllowed>
+                            </Form.Allowed>
                         </section>
-                    </UpdateLockerAllowed>
+                    </Form.Allowed>
                 </div>
             </PageWrapper>
         )

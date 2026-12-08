@@ -1,5 +1,5 @@
-import { CreateApiKeyField, CreateApiKeySubmitter } from './apiKeySubmitters'
-import ShownApiKey from './ShownApiKey'
+import { CreateApiKeySubmitter } from './ApiKeySubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type PropTypes = {
@@ -13,15 +13,13 @@ type PropTypes = {
  */
 export default function CreateApiKeyForm({ popUpKey }: PropTypes) {
     return (
-        <CreateApiKeySubmitter
+        <Form.Form
+            submitter={CreateApiKeySubmitter}
             title="Lag en ny nøkkel"
             className="min-w-[50vw] grid grid-cols-2"
             refreshOnSuccess
             closePopUpOnSuccess={popUpKey}
             closePopUpDelayMs={20_000}
-        >
-            <CreateApiKeyField kind="string" name="name" label="Navn" />
-            <ShownApiKey />
-        </CreateApiKeySubmitter>
+        />
     )
 }

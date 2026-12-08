@@ -1,19 +1,7 @@
-import type { UpdateLockerField } from './lockerSubmitters'
-import type { ReactNode } from 'react'
-
-type PropTypes = {
-    /**
-     * The field of the submitter around these, typed as the update form's, which takes the building
-     * and the floor alone. The create form's fits it, since it takes them alike.
-     */
-    Field: typeof UpdateLockerField,
-    /** The part of the submitter around these shown by the building, which either form's is. */
-    Show: (props: { field: 'building', is: string, children: ReactNode }) => ReactNode,
-    locations: { building: string, floor: number }[],
-}
+import type { LockerLocationBody } from './LockerSubmitters'
 
 /** The building and floor of a locker: the floors offered are those of the building chosen. */
-export default function LockerLocationFields({ Field, Show, locations }: PropTypes) {
+export default function LockerLocationFields({ members: { Field, Show }, props: { locations } }: LockerLocationBody) {
     const buildings = Array.from(new Set(locations.map(location => location.building)))
 
     return <>
@@ -36,7 +24,7 @@ export default function LockerLocationFields({ Field, Show, locations }: PropTyp
     </>
 }
 
-function floorsOf(locations: PropTypes['locations'], building: string) {
+function floorsOf(locations: LockerLocationBody['props']['locations'], building: string) {
     return locations
         .filter(location => location.building === building)
         .map(location => location.floor)

@@ -1,12 +1,10 @@
 'use client'
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
-import {
-    PrioritizeApplicationsField,
-    PrioritizeApplicationsSubmitter,
-} from '@/app/(omegaweb)/applications/applicationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import type { ReactNode } from 'react'
 
-export type PrioritizedCommittee = {
+type PrioritizedCommittee = {
     /** The id of the committee's participation in this period - what an application points at. */
     committeeParticipationId: number,
     card: ReactNode,
@@ -18,6 +16,24 @@ type PropTypes = {
     periodId: number,
 }
 
+const PrioritizeApplicationsSubmitter = Form.Submitter(
+    { capability: applicationCapabilities.prioritize, revertToDefaultsOnError: true },
+    ({ Field }) => ({ items }: Pick<PropTypes, 'items'>) => {
+        const cards = new Map(items.map(item => [item.committeeParticipationId, item.card]))
+        return <Field
+            kind="order"
+            name="committeeParticipationIds"
+            label="Prioritering"
+            errorRoom={false}
+            className="flex flex-col gap-2"
+            itemClassName={committeeCardClassName}
+            renderItem={(committeeParticipationId, { handle, index }) => (
+                <PrioritizedCommittee card={cards.get(committeeParticipationId)} priority={index + 1} handle={handle} />
+            )}
+        />
+    },
+)
+
 /**
  * The committees the user has applied to, ordered by priority, as a form that saves the order dragged
  * into place by each card's handle. Each card holds forms of its own.
@@ -26,30 +42,20 @@ type PropTypes = {
  * @param periodId - The period the applications are in
  */
 export default function PrioritizedCommittees({ items, userId, periodId }: PropTypes) {
-    const cards = new Map(items.map(item => [item.committeeParticipationId, item.card]))
     const committeeParticipationIds = items.map(item => item.committeeParticipationId)
 
     return (
-        <PrioritizeApplicationsSubmitter
-            params={{ userId, periodId }}
-            authorizerData={{ userId }}
+        <Form.Form
+            submitter={Form.bind(PrioritizeApplicationsSubmitter, {
+                params: { userId, periodId },
+                authorizerData: { userId },
+            })}
             autosave
             errorRoom={false}
             refreshOnSuccess
             defaultValues={{ committeeParticipationIds }}
-        >
-            <PrioritizeApplicationsField
-                kind="order"
-                name="committeeParticipationIds"
-                label="Prioritering"
-                errorRoom={false}
-                className="flex flex-col gap-2"
-                itemClassName={committeeCardClassName}
-                renderItem={(committeeParticipationId, { handle, index }) => (
-                    <PrioritizedCommittee card={cards.get(committeeParticipationId)} priority={index + 1} handle={handle} />
-                )}
-            />
-        </PrioritizeApplicationsSubmitter>
+            props={{ items }}
+        />
     )
 }
 

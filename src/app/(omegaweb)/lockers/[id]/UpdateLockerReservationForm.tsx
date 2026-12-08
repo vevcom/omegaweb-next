@@ -1,8 +1,5 @@
-import {
-    UpdateLockerReservationField,
-    UpdateLockerReservationShow,
-    UpdateLockerReservationSubmitter,
-} from './lockerReservationSubmitters'
+import { UpdateLockerReservationSubmitter } from './LockerReservationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     reservation: {
@@ -19,9 +16,12 @@ type PropTypes = {
 
 export default function UpdateLockerReservationForm({ reservation, groupOptions }: PropTypes) {
     return (
-        <UpdateLockerReservationSubmitter
-            params={{ id: reservation.id }}
-            authorizerData={{ userId: reservation.userId, groupId: null }}
+        <Form.Form
+            submitter={Form.bind(UpdateLockerReservationSubmitter, {
+                params: { id: reservation.id },
+                authorizerData: { userId: reservation.userId, groupId: null },
+            })}
+            props={{ groupOptions }}
             defaultValues={{
                 groupId: reservation.groupId,
                 indefiniteDate: reservation.endDate === null,
@@ -30,17 +30,6 @@ export default function UpdateLockerReservationForm({ reservation, groupOptions 
             refreshOnSuccess
             title="Endre reservasjonen"
             submitText="Oppdater"
-        >
-            <UpdateLockerReservationField
-                kind="select"
-                name="groupId"
-                label="Reserver for"
-                options={[{ value: null, label: 'Meg selv' }, ...groupOptions]}
-            />
-            <UpdateLockerReservationField kind="boolean" name="indefiniteDate" label="Reserver på ubestemt tid" />
-            <UpdateLockerReservationShow field="indefiniteDate" is={false}>
-                <UpdateLockerReservationField kind="date" name="endDate" label="Reserver fram til" />
-            </UpdateLockerReservationShow>
-        </UpdateLockerReservationSubmitter>
+        />
     )
 }

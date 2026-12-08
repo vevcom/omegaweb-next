@@ -1,4 +1,4 @@
-import { VevenMailAddressForwardingSubmitter, VevenMailAddressSubmitter } from './vevenMailAddressSubmitters'
+import { vevenMailAddressClientCapabilities } from './vevenMailAddressClientCapabilities'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { aliasOperations } from '@/services/mail/alias/operations'
@@ -8,6 +8,7 @@ import { mailServerIsManaged, mailServerWebmail, mailboxesAreAvailable } from '@
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { Form } from '@/components/Form/Declared/Form'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { externalHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -62,27 +63,22 @@ const { page, generateMetadata } = serverPage({
                         </>
                         : `E-post til adressen videresendes til ${email}.`}
                 </p>
-                {webmail && <VevenMailAddressForwardingSubmitter
-                    implementationParams={{ userId }}
-                    authorizerData={{ userId }}
+                {webmail && <MailForwardingForm
+                    capability={Form.under(boundVevenMailAddress(userId), 'updateForwarding')}
+                    mailAddressId={vevenMailAddress.id}
+                    forwardsToPrivateEmail={vevenMailAddress.forwardsToPrivateEmail}
                 >
-                    <MailForwardingForm
-                        mailAddressId={vevenMailAddress.id}
-                        forwardsToPrivateEmail={vevenMailAddress.forwardsToPrivateEmail}
-                    >
-                        <p className="m-0 text-base-content/80">
-                            Med videresending får du også en kopi til {email}. Uten leser du e-posten bare i
-                            postkassen.
-                        </p>
-                    </MailForwardingForm>
-                </VevenMailAddressForwardingSubmitter>}
-                <VevenMailAddressSubmitter implementationParams={{ userId }}>
-                    <MailAddressForm
-                        mailAddressId={vevenMailAddress.id}
-                        address={vevenMailAddress.address}
-                        domains={domains}
-                    />
-                </VevenMailAddressSubmitter>
+                    <p className="m-0 text-base-content/80">
+                        Med videresending får du også en kopi til {email}. Uten leser du e-posten bare i
+                        postkassen.
+                    </p>
+                </MailForwardingForm>}
+                <MailAddressForm
+                    capability={Form.under(boundVevenMailAddress(userId), 'update')}
+                    mailAddressId={vevenMailAddress.id}
+                    address={vevenMailAddress.address}
+                    domains={domains}
+                />
             </Card>}
 
             {aliases && <Card className="flex flex-col gap-3">
@@ -113,3 +109,10 @@ const { page, generateMetadata } = serverPage({
 
 export default page
 export { generateMetadata }
+
+function boundVevenMailAddress(userId: number) {
+    return Form.bind(vevenMailAddressClientCapabilities, {
+        implementationParams: { userId },
+        authorizerData: { read: { userId }, updateForwarding: { userId } },
+    })
+}

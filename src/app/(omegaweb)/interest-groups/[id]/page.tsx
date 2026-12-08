@@ -1,13 +1,16 @@
-import { InterestGroupMigrateGroupSubmitter, InterestGroupPensionSubmitter } from './interestGroupMigrationSubmitters'
-import { InterestGroupManageGroupMembers } from './interestGroupManageGroupMembers'
+import { interestGroupMigrationClientCapabilities } from './interestGroupMigrationClientCapabilities'
+import { interestGroupMemberClientCapabilities } from './interestGroupMemberClientCapabilities'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import MigrateGroup, { MigrateGroupAllowed } from '@/components/Group/MigrateGroup'
-import PensionGroup, { PensionGroupAllowed } from '@/components/Group/PensionGroup'
+import { Form } from '@/components/Form/Declared/Form'
+import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
+import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
+import MigrateGroup from '@/components/Group/MigrateGroup'
+import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
 import { notFound } from 'next/navigation'
@@ -45,6 +48,11 @@ const { page, generateMetadata } = serverPage({
     metadata: (data) => ({ title: data.interestGroup.name }),
     render: ({ data, allowed }) => {
         const { interestGroup, members, expanded, currentOrder } = data
+        const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
+        const migration = Form.bind(
+            interestGroupMigrationClientCapabilities,
+            { authorizerData: { migrateGroup: group } },
+        )
 
         const activeMembersOfGroupOrder = members.filter(
             member => member.active && member.order === expanded?.order
@@ -64,25 +72,32 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper>
                 {expanded && (
-                    <InterestGroupPensionSubmitter>
-                        <PensionGroupAllowed>
-                            <div className="mb-6">
-                                <h2>Pensjonering</h2>
-                                <PensionGroup
-                                    groupId={interestGroup.groupId}
-                                    groupName={interestGroup.name}
-                                    pensioned={interestGroup.group.pensioned}
-                                    currentOmegaOrder={currentOrder.order}
-                                />
-                            </div>
-                        </PensionGroupAllowed>
-                    </InterestGroupPensionSubmitter>
+                    <Form.Allowed submitter={Form.implement(PensionGroupSubSubmitter, Form.under(migration, 'pension'))}>
+                        <div className="mb-6">
+                            <h2>Pensjonering</h2>
+                            <PensionGroup
+                                capability={Form.under(migration, 'pension')}
+                                groupId={interestGroup.groupId}
+                                groupName={interestGroup.name}
+                                pensioned={interestGroup.group.pensioned}
+                                currentOmegaOrder={currentOrder.order}
+                            />
+                        </div>
+                    </Form.Allowed>
                 )}
                 {expanded && (allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                     <div className="mb-6">
                         <h2>Administrer medlemmer</h2>
-                        <InterestGroupManageGroupMembers
-                            authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
+                        <ManageGroupMembers
+                            capabilities={Form.bind(interestGroupMemberClientCapabilities, {
+                                authorizerData: {
+                                    addMembers: group,
+                                    removeMembers: group,
+                                    setMemberAdmin: group,
+                                    setMemberTitle: group,
+                                    destroyMembership: group,
+                                },
+                            })}
                             allowed={allowedToJsObject(allowed)}
                             groupId={interestGroup.groupId}
                             groupOrder={expanded.order}
@@ -91,26 +106,25 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 )}
                 {expanded && (
-                    <InterestGroupMigrateGroupSubmitter
-                        authorizerData={{ groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }}
+                    <Form.Allowed
+                        submitter={Form.implement(MigrateGroupSubSubmitter, Form.under(migration, 'migrateGroup'))}
                     >
-                        <MigrateGroupAllowed>
-                            <div className="mb-6">
-                                <h2>Migrering</h2>
-                                <MigrateGroup
-                                    groupId={interestGroup.groupId}
-                                    groupOrder={expanded.order}
-                                    currentOmegaOrder={currentOrder.order}
-                                    candidates={activeMembersOfGroupOrder.map(member => ({
-                                        userId: member.userId,
-                                        name: `${member.user.firstname} ${member.user.lastname}`,
-                                        title: member.title,
-                                        admin: member.admin,
-                                    }))}
-                                />
-                            </div>
-                        </MigrateGroupAllowed>
-                    </InterestGroupMigrateGroupSubmitter>
+                        <div className="mb-6">
+                            <h2>Migrering</h2>
+                            <MigrateGroup
+                                capability={Form.under(migration, 'migrateGroup')}
+                                groupId={interestGroup.groupId}
+                                groupOrder={expanded.order}
+                                currentOmegaOrder={currentOrder.order}
+                                candidates={activeMembersOfGroupOrder.map(member => ({
+                                    userId: member.userId,
+                                    name: `${member.user.firstname} ${member.user.lastname}`,
+                                    title: member.title,
+                                    admin: member.admin,
+                                }))}
+                            />
+                        </div>
+                    </Form.Allowed>
                 )}
 
                 <h2>Medlemmer</h2>

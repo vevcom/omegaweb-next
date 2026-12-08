@@ -5,7 +5,6 @@ import { defineCapabilities, defineContract, defineSubContract } from '@/service
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { defineSoftCheck } from '@/services/softCheck'
 import { z } from 'zod'
-import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
@@ -60,6 +59,9 @@ defineSubContract('nestedMisspelt', {
 const partOperations = {
     update: defineSubOperation(partContract.update, { operation: ({ params }) => params.partId }),
     destroy: defineSubOperation(partContract.destroy, { operation: ({ params }) => params.partId }),
+}
+const lookalikePartOperations = {
+    update: defineSubOperation(lookalikePartContract.update, { operation: ({ params }) => params.partId }),
 }
 const sectionOperations = {
     update: defineSubOperation(sectionContract.update, { operation: ({ params }) => params.partId }),
@@ -328,12 +330,19 @@ const ownerActions = {
     sectionUpdate: makeAction(sectionOperations.update.implement(owner.article.sections.update, noCheck)),
     partUpdate: makeAction(partOperations.update.implement(owner.article.sections.part.update, userOfOwner)),
     cover: makeAction(partOperations.update.implement(owner.article.cover, userOfOwner)),
+    otherPartUpdate: makeAction(
+        lookalikePartOperations.update.implement(owner.article.sections.otherPart.update, userOfOwner),
+    ),
 }
 
 const ownerCapabilities = defineCapabilities(owner, {
     article: {
         cover: ownerActions.cover,
-        sections: { update: ownerActions.sectionUpdate, part: { update: ownerActions.partUpdate } },
+        sections: {
+            update: ownerActions.sectionUpdate,
+            part: { update: ownerActions.partUpdate },
+            otherPart: { update: ownerActions.otherPartUpdate },
+        },
     },
 })
 
@@ -344,16 +353,29 @@ defineCapabilities(owner, {
 
 // The UI of a sub-service takes the capability where its entry is, at any depth.
 
-export const { Submitter: PartSubSubmitter } = Form.SubSubmitter({ subContract: partContract.update })
-export const { Submitter: SectionSubSubmitter } = Form.SubSubmitter({ subContract: sectionContract.update })
+const PartSubSubmitter = Form.SubSubmitter({ subContract: partContract.update })
+const SectionSubSubmitter = Form.SubSubmitter({ subContract: sectionContract.update })
 
-export const OwnerPartSubmitter = PartSubSubmitter.implement(ownerCapabilities.article.sections.part.update)
-export const OwnerCoverSubmitter = PartSubSubmitter.implement(ownerCapabilities.article.cover)
-export const OwnerSectionSubmitter = SectionSubSubmitter.implement(ownerCapabilities.article.sections.update)
-// @ts-expect-error The part's capability is not the section's.
-export const PartAsSectionSubmitter = SectionSubSubmitter.implement(ownerCapabilities.article.sections.part.update)
-// @ts-expect-error The lookalike's capability, three levels down.
-export const LookalikePartSubmitter = PartSubSubmitter.implement(ownerCapabilities.article.sections.otherPart.update)
+const ofOwner = { userId: 1 }
+const article = Form.bind(ownerCapabilities.article, {
+    implementationParams: { ownerId: 1 },
+    authorizerData: {
+        update: ofOwner,
+        cover: ofOwner,
+        sections: { part: { update: ofOwner }, otherPart: { update: ofOwner } },
+    },
+})
+const sections = Form.under(article, 'sections')
+
+export const implementedNested = {
+    part: Form.implement(PartSubSubmitter, Form.under(Form.under(sections, 'part'), 'update')),
+    cover: Form.implement(PartSubSubmitter, Form.under(article, 'cover')),
+    section: Form.implement(SectionSubSubmitter, Form.under(sections, 'update')),
+    // @ts-expect-error The part's capability is not the section's.
+    partAsSection: Form.implement(SectionSubSubmitter, Form.under(Form.under(sections, 'part'), 'update')),
+    // @ts-expect-error The lookalike's capability, three levels down.
+    lookalikePart: Form.implement(PartSubSubmitter, Form.under(Form.under(sections, 'otherPart'), 'update')),
+}
 
 // The capabilities of a whole implementation, held to the sub-contract through its groups.
 
@@ -373,20 +395,18 @@ const singleRule = defineContract('nestedSingleRule', {
 })
 const singleRuleCapabilities = defineCapabilities(singleRule, {})
 
-function takeArticleCapabilities(
-    capabilities: ImplementedCapabilities<typeof articleContract, never, typeof permitted, { ownerId: number }>,
-) {
+function takeArticleCapabilities(capabilities: Form.BoundCapabilities<typeof articleContract, never>) {
     return capabilities
 }
-function takeSectionCapabilities(
-    capabilities: ImplementedCapabilities<typeof sectionContract, never, typeof permitted, { ownerId: number }>,
-) {
+function takeSectionCapabilities(capabilities: Form.BoundCapabilities<typeof sectionContract, never>) {
     return capabilities
 }
 
-takeArticleCapabilities(singleRuleCapabilities.article)
-takeSectionCapabilities(singleRuleCapabilities.article.sections)
+const singleRuleArticle = Form.bind(singleRuleCapabilities.article, { implementationParams: { ownerId: 1 } })
+
+takeArticleCapabilities(singleRuleArticle)
+takeSectionCapabilities(Form.under(singleRuleArticle, 'sections'))
 // @ts-expect-error The sections' capabilities are not the article's.
-takeArticleCapabilities(singleRuleCapabilities.article.sections)
+takeArticleCapabilities(Form.under(singleRuleArticle, 'sections'))
 // @ts-expect-error The article's capabilities are not the sections'.
-takeSectionCapabilities(singleRuleCapabilities.article)
+takeSectionCapabilities(singleRuleArticle)

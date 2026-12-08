@@ -1,6 +1,7 @@
 import AddNews from './AddNews'
 import CurrentNews from './CurrentNews'
-import { CreateNewsAllowed } from './newsSubmitters'
+import { CreateNewsSubmitter } from './NewsSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -15,11 +16,11 @@ const { page, generateMetadata } = serverPage({
             headerItem={
                 <div className="flex items-center gap-4">
                     <ArchiveLink href={appHref('/news/archive')} />
-                    <CreateNewsAllowed>
+                    <Form.Allowed submitter={CreateNewsSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createNewsPop">
                             <AddNews />
                         </AddHeaderItemPopUp>
-                    </CreateNewsAllowed>
+                    </Form.Allowed>
                 </div>
             }
         >

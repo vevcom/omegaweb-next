@@ -2,18 +2,22 @@ import { ParagraphEditor } from './DeclaredParagraphEditor'
 import { htmlContentClassName } from './htmlContentClassName'
 import { sanitizeHtml } from '@/lib/html/sanitizeHtml'
 import React from 'react'
+import type { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph as CmsParagraphT } from '@/prisma-generated-pn-types'
+import type { Form } from '@/components/Form/Declared/Form'
 
-/**
- * In edit mode the paragraph is edited in its place, by `ParagraphEditor` inside the owner's submitter,
- * which the owner places around the paragraph.
- */
+/** In edit mode the paragraph is edited in its place, by `ParagraphEditor` with the owner's capability of it. */
 export type PropTypes = {
     cmsParagraph: CmsParagraphT
+    capability: Form.BoundCapability<typeof cmsParagraphContract.updateContent>
     className?: string
 }
 
-export default function CmsParagraph({ cmsParagraph, className }: PropTypes) {
+export default function CmsParagraph({
+    cmsParagraph,
+    capability,
+    className,
+}: PropTypes) {
     const read = cmsParagraph.contentHtml ? (
         <div
             className={htmlContentClassName}
@@ -30,7 +34,7 @@ export default function CmsParagraph({ cmsParagraph, className }: PropTypes) {
             w-full relative
             ${className}
         `}>
-            <ParagraphEditor cmsParagraph={cmsParagraph}>{read}</ParagraphEditor>
+            <ParagraphEditor capability={capability} cmsParagraph={cmsParagraph}>{read}</ParagraphEditor>
         </div>
     )
 }

@@ -1,4 +1,4 @@
-import { VerifyEmail } from '@/pageKits/auth/components/userAccountFlowComponents'
+import { VerifyEmail } from '@/pageKits/auth/components/UserAccountFlowComponents'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'

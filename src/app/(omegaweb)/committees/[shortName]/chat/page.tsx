@@ -1,8 +1,10 @@
 import ChatSpacePeople from './ChatSpacePeople'
-import { CommitteeSpaceAdmin } from './committeeSpaceAdmin'
+import { committeeChatSpaceClientCapabilities } from './committeeChatSpaceClientCapabilities'
 import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
+import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
+import { Form } from '@/components/Form/Declared/Form'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -22,9 +24,11 @@ const { page, generateMetadata } = serverPage({
                         {committee.name} har ikke noe chatområde. Et chatområde er komiteens egne rom på chatten, der
                         de aktive medlemmene er med av seg selv.
                     </p>
-                    <CreateCommitteeChatSpaceSubmitter
-                        params={{ groupId: committee.groupId }}
-                        authorizerData={{ groupId: committee.groupId, pensioned: committee.group.pensioned }}
+                    <Form.Form
+                        submitter={Form.bind(CreateCommitteeChatSpaceSubmitter, {
+                            params: { groupId: committee.groupId },
+                            authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
+                        })}
                         submitText="Opprett chatområde"
                         refreshOnSuccess
                     />
@@ -34,6 +38,23 @@ const { page, generateMetadata } = serverPage({
 
         const { space, rooms, members, people } = chatSpace
         const { groupId } = committee
+        const bound = Form.bind(committeeChatSpaceClientCapabilities, {
+            implementationParams: { groupId },
+            authorizerData: {
+                read: { groupId },
+                readMembers: { groupId },
+                readRooms: { groupId },
+                destroy: { groupId },
+                readAddableUsers: { groupId },
+                addMembers: { groupId },
+                removeMembers: { groupId },
+                createRoom: { groupId },
+                updateRoom: { groupId },
+                destroyRoom: { groupId },
+                addRoomMembers: { groupId },
+                removeRoomMembers: { groupId },
+            },
+        })
 
         return (
             <div className="flex flex-col gap-8">
@@ -47,18 +68,19 @@ const { page, generateMetadata } = serverPage({
                         {!space.onHomeserver && ' Chatområdet opprettes nå.'}
                     </p>
                 </header>
-                <CommitteeSpaceAdmin
+                <SpaceAdmin
+                    capabilities={bound}
                     space={space}
                     rooms={rooms}
                     members={members}
-                    implementationParams={{ groupId }}
-                    authorizerData={{ groupId }}
-                    membersSection={<ChatSpacePeople spaceId={space.id} groupId={groupId} people={people} />}
+                    membersSection={<ChatSpacePeople capabilities={bound} spaceId={space.id} people={people} />}
                 />
-                <DestroyCommitteeChatSpaceSubmitter
-                    params={{ spaceId: space.id }}
-                    implementationParams={{ groupId }}
-                    authorizerData={{ groupId }}
+                <Form.Form
+                    submitter={Form.bind(DestroyCommitteeChatSpaceSubmitter, {
+                        params: { spaceId: space.id },
+                        implementationParams: { groupId },
+                        authorizerData: { groupId },
+                    })}
                     submitText="Slett chatområdet"
                     submitColor="error"
                     refreshOnSuccess

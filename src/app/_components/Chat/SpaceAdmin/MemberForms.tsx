@@ -1,36 +1,41 @@
 'use client'
-import {
-    AddMembersField,
-    AddMembersSubSubmitter,
-    RemoveMembersField,
-    RemoveMembersSubSubmitter,
-} from './SpaceSubSubmitters'
+import { AddMembersSubSubmitter, RemoveMembersSubSubmitter } from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 
 /** Takes one member out of the space, and so out of its rooms. */
-export function RemoveMember({ spaceId, userId, name }: { spaceId: number, userId: number, name: string }) {
-    return <RemoveMembersSubSubmitter
-        params={{ spaceId }}
+export function RemoveMember({ capability, spaceId, userId, name }: {
+    capability: Form.BoundCapability<typeof chatSpaceContract.removeMembers>,
+    spaceId: number,
+    userId: number,
+    name: string,
+}) {
+    const submitter = Form.implement(RemoveMembersSubSubmitter, capability)
+    return <Form.Form
+        submitter={Form.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
         submitText="Fjern"
         submitColor="error"
         refreshOnSuccess
         confirmation={{ confirm: true, text: `Fjerne ${name} fra chatområdet og rommene i det?` }}
-    >
-        <RemoveMembersField kind="hidden" name="userIds" label="Medlem" />
-    </RemoveMembersSubSubmitter>
+    />
 }
 
 /** Adds one user to the space. */
-export function AddMember({ spaceId, userId }: { spaceId: number, userId: number }) {
-    return <AddMembersSubSubmitter
-        params={{ spaceId }}
+export function AddMember({ capability, spaceId, userId }: {
+    capability: Form.BoundCapability<typeof chatSpaceContract.addMembers>,
+    spaceId: number,
+    userId: number,
+}) {
+    const submitter = Form.implement(AddMembersSubSubmitter, capability)
+    return <Form.Form
+        submitter={Form.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
         submitText="Legg til"
         submitColor="neutral"
         refreshOnSuccess
-    >
-        <AddMembersField kind="hidden" name="userIds" label="Medlem" />
-    </AddMembersSubSubmitter>
+        props={{ readPage: null }}
+    />
 }

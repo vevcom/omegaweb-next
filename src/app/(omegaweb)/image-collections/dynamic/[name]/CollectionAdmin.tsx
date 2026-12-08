@@ -1,6 +1,7 @@
 'use client'
 import CollectionAdminUpload from './CollectionAdminUpload'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
+import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import ImageUploader from '@/components/Image/ImageUploader'
@@ -11,6 +12,7 @@ import {
 } from '@/components/HeaderItems/HeaderItemPopUp'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { dynamicImageAuth } from '@/services/images/dynamic/auth'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import Button from '@/components/UI/Button'
 import { configureAction } from '@/services/configureAction'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
@@ -160,23 +162,28 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
     )
     if (!doubleLevelVisibility) return uploadAndEditAlone
 
+    const visibility = DeclaredForm.bind(dynamicImageCapabilities.visibility, {
+        implementationParams: { collectionId },
+        authorizerData: {
+            readDoubleLevelMatrix: { visibility: doubleLevelVisibility },
+            updateRegularLevel: { visibility: doubleLevelVisibility },
+            updateAdminLevel: { visibility: doubleLevelVisibility },
+        },
+    })
+
     return (
-        <imageCollectionVisibility.Allowed
-            authorizerData={{ visibility: doubleLevelVisibility }}
-            implementationParams={{ collectionId }}
-            fallback={uploadAndEditAlone}
-        >
+        <imageCollectionVisibility.Allowed capabilities={visibility} fallback={uploadAndEditAlone}>
             <div className={itemsClass}>
                 {uploadAndEdit}
                 <VisibilityHeaderItemPopUp popUpKey="Visibility">
                     <div className="flex flex-col gap-4">
                         <imageCollectionVisibility.Forms
+                            capabilities={visibility}
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{
                                 regular: collection.visibilityRegularId,
                                 admin: collection.visibilityAdminId,
                             }}
-                            implementationParams={{ collectionId }}
                         />
                     </div>
                 </VisibilityHeaderItemPopUp>

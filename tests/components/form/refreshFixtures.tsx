@@ -15,10 +15,10 @@ const capabilities = defineCapabilities(contract, {
     rename: makeAction(defineOperation(contract.rename, { operation: () => undefined })),
 })
 
-export const { Submitter: RenameSubmitter } = Form.Submitter({ capability: capabilities.rename })
+export const RenameSubmitter = Form.Submitter({ capability: capabilities.rename })
 
 /** Goes to the page of the name saved, under the path it is given. */
-export const { Submitter: RenameAndGoSubmitter } = Form.Submitter({
+export const RenameAndGoSubmitter = Form.Submitter({
     capability: capabilities.rename,
     navigateOnSuccess: ({ name }, under: string) => appHref(`${under}/${String(name)}`),
 })

@@ -1,7 +1,8 @@
 import getCommittee from './getCommittee'
-import { CommitteeParagraphSubmitter } from './committeeParagraphSubmitter'
+import { committeeParagraphClientCapability } from './committeeParagraphClientCapability'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { Form } from '@/components/Form/Declared/Form'
 import UserCard from '@/components/User/UserCard'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -31,12 +32,13 @@ const { page, generateMetadata } = serverPage({
     metadata: (data) => ({ title: data.committee.name }),
     render: ({ data }) => (
         <div>
-            <CommitteeParagraphSubmitter
-                implementationParams={{ shortName: data.committee.shortName }}
-                authorizerData={{ groupId: data.committee.groupId, pensioned: data.committee.group.pensioned }}
-            >
-                <CmsParagraph cmsParagraph={data.paragraph} />
-            </CommitteeParagraphSubmitter>
+            <CmsParagraph
+                cmsParagraph={data.paragraph}
+                capability={Form.bind(committeeParagraphClientCapability, {
+                    implementationParams: { shortName: data.committee.shortName },
+                    authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
+                })}
+            />
 
             <h2>Komitémedlemmer</h2>
             <div className="w-full grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-2">

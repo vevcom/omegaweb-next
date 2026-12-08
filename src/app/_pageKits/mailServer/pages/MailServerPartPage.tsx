@@ -10,9 +10,10 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
-import { CreateMailAliasAllowed } from '@/pageKits/mailServer/components/mailAliasSubmitters'
-import { CreateMailingListAllowed } from '@/pageKits/mailServer/components/mailingListSubmitters'
-import { CreateMailAddressExternalAllowed } from '@/pageKits/mailServer/components/mailAddressExternalSubmitters'
+import { CreateMailAliasSubmitter } from '@/pageKits/mailServer/components/MailAliasSubmitters'
+import { CreateMailingListSubmitter } from '@/pageKits/mailServer/components/MailingListSubmitters'
+import { CreateMailAddressExternalSubmitter } from '@/pageKits/mailServer/components/MailAddressExternalSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { DomainContext } from '@/lib/sites/context'
@@ -101,17 +102,21 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                             {onlyOwned ? 'Du eier ingen enda.' : 'Ingen enda.'}
                         </li>}
                     </ul>
-                    {part === 'alias' && <CreateMailAliasAllowed authorizerData={anyOwners}>
+                    {part === 'alias' && <Form.Allowed
+                        submitter={Form.bind(CreateMailAliasSubmitter, { authorizerData: anyOwners })}
+                    >
                         <CreateAside>
                             <CreateMailAlias config={config} domains={domains} defaultDomain={defaultDomain} />
                         </CreateAside>
-                    </CreateMailAliasAllowed>}
-                    {part === 'mailingList' && <CreateMailingListAllowed authorizerData={anyOwners}>
+                    </Form.Allowed>}
+                    {part === 'mailingList' && <Form.Allowed
+                        submitter={Form.bind(CreateMailingListSubmitter, { authorizerData: anyOwners })}
+                    >
                         <CreateAside><CreateMailingList config={config} /></CreateAside>
-                    </CreateMailingListAllowed>}
-                    {part === 'mailaddressExternal' && <CreateMailAddressExternalAllowed>
+                    </Form.Allowed>}
+                    {part === 'mailaddressExternal' && <Form.Allowed submitter={CreateMailAddressExternalSubmitter}>
                         <CreateAside><CreateMailAddressExternal config={config} /></CreateAside>
-                    </CreateMailAddressExternalAllowed>}
+                    </Form.Allowed>}
                 </div>
             </div>
         </PageWrapper>,

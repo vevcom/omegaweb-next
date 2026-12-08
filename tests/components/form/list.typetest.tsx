@@ -28,71 +28,63 @@ const capabilities = defineCapabilities(contract, {
     saveSetup: makeAction(defineOperation(contract.saveSetup, { operation: ({ data }) => data.name })),
 })
 
-export const {
-    Submitter: SetupSubmitter,
-    Field: SetupField,
-    Show: SetupShow,
-    List: SetupList,
-    Values: SetupValues,
-} = Form.Submitter({
-    capability: capabilities.saveSetup,
-})
+const setupConfig = { capability: capabilities.saveSetup }
 
-export const declared = <SetupSubmitter>
-    <SetupField kind="string" name="name" label="Navn" />
-    <SetupList
+export const DeclaredSubmitter = Form.Submitter(setupConfig, ({ Field, Show, List }) => <>
+    <Field kind="string" name="name" label="Navn" />
+    <List
         name="variants"
         namedBy="name"
         newRow={{ name: 'Ny', opens: new Date(), quotas: [] }}
         addText="Legg til variant"
     >
-        <SetupField kind="string" name="variants.name" label="Navn på varianten" />
-        <SetupField kind="date" name="variants.opens" label="Åpner" />
-        <SetupList name="variants.quotas" reorderable newRow={{ name: 'Kvote' }} addText="Legg til kvote">
-            <SetupField kind="string" name="variants.quotas.name" label="Navn på kvoten" />
-            <SetupField kind="number" name="variants.quotas.places" label="Plasser" />
-        </SetupList>
-    </SetupList>
-    <SetupShow field="variants.name" is="VIP"><p>VIP</p></SetupShow>
-</SetupSubmitter>
+        <Field kind="string" name="variants.name" label="Navn på varianten" />
+        <Field kind="date" name="variants.opens" label="Åpner" />
+        <List name="variants.quotas" reorderable newRow={{ name: 'Kvote' }} addText="Legg til kvote">
+            <Field kind="string" name="variants.quotas.name" label="Navn på kvoten" />
+            <Field kind="number" name="variants.quotas.places" label="Plasser" />
+        </List>
+    </List>
+    <Show field="variants.name" is="VIP"><p>VIP</p></Show>
+</>)
 
 /** A row's own value is read by its path with no index, and typed as the row's schema takes it. */
-export const read = <SetupSubmitter>
-    <SetupList name="variants">
-        <SetupList name="variants.quotas">
-            <SetupValues of={['variants.quotas.places', 'variants.name']}>
+export const ReadSubmitter = Form.Submitter(setupConfig, ({ List, Values }) => <>
+    <List name="variants">
+        <List name="variants.quotas">
+            <Values of={['variants.quotas.places', 'variants.name']}>
                 {([places, name]) => {
                     const held: [number | null | undefined, string | undefined] = [places, name]
                     // @ts-expect-error A quota's places are a number, and may be left out or none.
                     const required: number = places
                     return `${held.join()}${required}`
                 }}
-            </SetupValues>
+            </Values>
             {/* @ts-expect-error A name the row's schema lacks. */}
-            <SetupValues of={['variants.quotas.plasser']}>{() => null}</SetupValues>
-        </SetupList>
-    </SetupList>
-    <SetupValues of={['variants']}>{([variants = []]) => variants.map(variant => variant.name).join()}</SetupValues>
-</SetupSubmitter>
+            <Values of={['variants.quotas.plasser']}>{() => null}</Values>
+        </List>
+    </List>
+    <Values of={['variants']}>{([variants = []]) => variants.map(variant => variant.name).join()}</Values>
+</>)
 
-export const refused = <SetupSubmitter>
+export const RefusedSubmitter = Form.Submitter(setupConfig, ({ Field, List }) => <>
     {/* @ts-expect-error A row's field whose name is not in the row's schema. */}
-    <SetupField kind="string" name="variants.nmae" label="Navn" />
+    <Field kind="string" name="variants.nmae" label="Navn" />
     {/* @ts-expect-error A list on a key that is a list of numbers, not of objects. */}
-    <SetupList name="tagIds"><p /></SetupList>
+    <List name="tagIds"><p /></List>
     {/* @ts-expect-error A list on a key that is no list. */}
-    <SetupList name="name"><p /></SetupList>
+    <List name="name"><p /></List>
     {/* @ts-expect-error A number field on a row's key that takes a string. */}
-    <SetupField kind="number" name="variants.quotas.name" label="Navn" />
+    <Field kind="number" name="variants.quotas.name" label="Navn" />
     {/* @ts-expect-error A string field on a row's key that takes a date. */}
-    <SetupField kind="string" name="variants.opens" label="Åpner" />
+    <Field kind="string" name="variants.opens" label="Åpner" />
     {/* @ts-expect-error A new row the row's schema does not take. */}
-    <SetupList name="variants.quotas" newRow={{ name: 3 }}><p /></SetupList>
+    <List name="variants.quotas" newRow={{ name: 3 }}><p /></List>
     {/* @ts-expect-error A list named by a key of its rows that holds no words. */}
-    <SetupList name="variants" namedBy="opens"><p /></SetupList>
+    <List name="variants" namedBy="opens"><p /></List>
     {/* @ts-expect-error A row's name given with an index. */}
-    <SetupField kind="string" name="variants.0.name" label="Navn" />
-</SetupSubmitter>
+    <Field kind="string" name="variants.0.name" label="Navn" />
+</>)
 
 // The form holds its values by name, so a kind narrows its value before it reads it.
 type IdsSpec = { writes: number[], props: Record<never, never> }

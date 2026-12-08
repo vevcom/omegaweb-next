@@ -1,7 +1,7 @@
 import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
-import { TeamParagraphSubmitter } from './teamParagraphSubmitter'
+import { teamParagraphClientCapability } from './teamParagraphClientCapability'
 import TeamPerson from './TeamPerson'
 import {
     badgeClassName,
@@ -13,7 +13,8 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { CareersFrontpageImageSubmitter } from '@/app/(careers)/_components/careersFrontpageCmsSubmitters'
+import { careersFrontpageImageClientCapability } from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
+import { Form } from '@/components/Form/Declared/Form'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
@@ -37,14 +38,15 @@ const { page, generateMetadata } = serverPage({
                     [&>div]:block [&>div]:size-full
                     [&_img]:size-full [&_img]:object-cover
                 ">
-                    <CareersFrontpageImageSubmitter authorizerData={{ linkedImageCollection: null }}>
-                        <SpecialCmsImage
-                            special="CAREER_ABOUT"
-                            width={1600}
-                            hideCredit
-                            readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                        />
-                    </CareersFrontpageImageSubmitter>
+                    <SpecialCmsImage
+                        special="CAREER_ABOUT"
+                        width={1600}
+                        hideCredit
+                        readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
+                        capability={Form.bind(careersFrontpageImageClientCapability, {
+                            authorizerData: { linkedImageCollection: null },
+                        })}
+                    />
                 </div>
                 <div className="
                     absolute inset-0 pointer-events-none bg-linear-to-t from-careers-navy/85 via-careers-navy/30
@@ -109,15 +111,14 @@ const { page, generateMetadata } = serverPage({
                                     canMoveDown={departmentIndex < departments.length - 1}
                                 />
                             </div>
-                            <TeamParagraphSubmitter>
-                                <CmsParagraph
-                                    cmsParagraph={department.paragraph}
-                                    className="
-                                        mb-0!
-                                        [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
-                                    "
-                                />
-                            </TeamParagraphSubmitter>
+                            <CmsParagraph
+                                cmsParagraph={department.paragraph}
+                                capability={teamParagraphClientCapability}
+                                className="
+                                    mb-0!
+                                    [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
+                                "
+                            />
                         </div>
                         <div className="
                             grid grid-cols-4 gap-x-5 gap-y-10

@@ -1,5 +1,6 @@
 'use client'
-import { DestroyDotSubmitter, UpdateDotField, UpdateDotSubmitter } from './dotSubmitters'
+import { DestroyDotSubmitter, UpdateDotSubmitter } from './DotSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { DotExpanded } from '@/services/dots/types'
 
@@ -14,18 +15,15 @@ type PropTypes = {
 export default function DotSettings({ dot }: PropTypes) {
     return (
         <SettingsHeaderItemPopUp popUpKey={`dotSettings ${dot.id}`}>
-            <UpdateDotSubmitter
-                params={{ id: dot.id }}
+            <Form.Form
+                submitter={Form.bind(UpdateDotSubmitter, { params: { id: dot.id } })}
                 defaultValues={{ value: dot.value, reason: dot.reason }}
                 title="Endre prikk"
                 submitText="Endre"
                 refreshOnSuccess
-            >
-                <UpdateDotField kind="number" name="value" label="Antall prikker" />
-                <UpdateDotField kind="string" name="reason" label="Grunn" />
-            </UpdateDotSubmitter>
-            <DestroyDotSubmitter
-                params={{ id: dot.id }}
+            />
+            <Form.Form
+                submitter={Form.bind(DestroyDotSubmitter, { params: { id: dot.id } })}
                 submitText="Slett"
                 submitColor="error"
                 confirmation={{

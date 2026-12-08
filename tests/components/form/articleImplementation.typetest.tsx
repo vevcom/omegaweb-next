@@ -1,5 +1,8 @@
-import { implementArticleEditor } from '@/components/Cms/Article/ArticleEditor'
-import { implementArticleSectionEditor } from '@/components/Cms/ArticleSection/ArticleSectionEditor'
+import Article from '@/components/Cms/Article/Article'
+import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
+import CmsImage from '@/components/Cms/CmsImage/CmsImage'
+import { Form } from '@/components/Form/Declared/Form'
+import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { cabinArticleCapabilities } from '@/capabilities/cabin/article/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { Require } from '@/auth/authorizer/Require'
@@ -102,17 +105,89 @@ implementArticleSectionOperations(owner.visibility, sectionOptions)
 // @ts-expect-error A section image's rule that does not ask for the linked image's collection.
 implementArticleSectionOperations(looseSectionImage.article.sections, sectionOptions)
 
-// The editors, from the capabilities of the owner's implementation alone.
+// The parts take the capabilities of an owner's implementation, bound with the owner's values: the implementation
+// params once, and the rule data grouped as the capabilities are, for the rules that need data.
 
-implementArticleEditor({ capabilities: newsCapabilities.article })
-implementArticleEditor({ capabilities: cabinArticleCapabilities.article })
-// @ts-expect-error The owner's whole capabilities.
-implementArticleEditor({ capabilities: newsCapabilities })
-// @ts-expect-error The capabilities of another sub-contract's implementation.
-implementArticleEditor({ capabilities: newsCapabilities.visibility })
+declare const article: Parameters<typeof Article>[0]['article']
+declare const section: Parameters<typeof ArticleSection>[0]['articleSection']
+const entry = { visibility: EMPTY_VISIBILITY }
+const image = { ...entry, linkedImageCollection: null }
+const sectionsData = {
+    update: entry,
+    addPart: entry,
+    removePart: entry,
+    cmsParagraph: entry,
+    cmsImage: image,
+    cmsLink: entry,
+}
+const articleData = { update: entry, addSection: entry, reorderSections: entry }
+const newsBound = Form.bind(newsCapabilities.article, {
+    implementationParams: { newsId: 1 },
+    authorizerData: { ...articleData, coverImage: image, sections: sectionsData },
+})
+const cabinBound = Form.bind(cabinArticleCapabilities.article, {
+    authorizerData: {
+        coverImage: { linkedImageCollection: null },
+        sections: { cmsImage: { linkedImageCollection: null } },
+    },
+})
 
-implementArticleSectionEditor({ capabilities: newsCapabilities.article.sections })
-// @ts-expect-error The capabilities of the article, which holds the sections.
-implementArticleSectionEditor({ capabilities: newsCapabilities.article })
-// @ts-expect-error The capabilities of another sub-contract's implementation.
-implementArticleSectionEditor({ capabilities: newsCapabilities.visibility })
+const newsSectionsBound = Form.under(newsBound, 'sections')
+
+export const taken = <>
+    <Article article={article} capabilities={newsBound} />
+    <Article article={article} capabilities={cabinBound} />
+    <ArticleSection articleSection={section} capabilities={newsSectionsBound} />
+    <ArticleSection
+        articleSection={section}
+        capabilities={Form.bind(newsCapabilities.article.sections, {
+            implementationParams: { newsId: 1 },
+            authorizerData: sectionsData,
+        })}
+    />
+    <CmsImage cmsImage={article.coverImage} width={500} capability={Form.under(newsBound, 'coverImage')} />
+    <CmsImage cmsImage={article.coverImage} width={500} capability={Form.under(newsSectionsBound, 'cmsImage')} />
+</>
+
+export const refused = <>
+    {/* @ts-expect-error An article is given its owner's capabilities. */}
+    <Article article={article} />
+    {/* @ts-expect-error The sections' capabilities where the article's are asked for. */}
+    <Article article={article} capabilities={newsSectionsBound} />
+    {/* @ts-expect-error The capabilities of another sub-contract's implementation. */}
+    <Article article={article} capabilities={Form.bind(newsCapabilities.visibility, {
+        implementationParams: { id: 1 },
+        authorizerData: { readDoubleLevelMatrix: entry, updateRegularLevel: entry, updateAdminLevel: entry },
+    })} />
+    {/* @ts-expect-error The owner's implementation params cannot be left out. */}
+    <Article article={article} capabilities={Form.bind(newsCapabilities.article, {
+        authorizerData: { ...articleData, coverImage: image, sections: sectionsData },
+    })} />
+    {/* @ts-expect-error The article's where the sections' are asked for. */}
+    <ArticleSection articleSection={section} capabilities={newsBound} />
+    {/* @ts-expect-error The section's update where an image's is asked for. */}
+    <CmsImage cmsImage={article.coverImage} width={500} capability={Form.under(newsSectionsBound, 'update')} />
+    {/* @ts-expect-error A capability with nothing bound. */}
+    <CmsImage cmsImage={article.coverImage} width={500} capability={newsCapabilities.article.coverImage} />
+</>
+
+export const refusedBindings = [
+    Form.bind(newsCapabilities.article, {
+        implementationParams: { newsId: 1 },
+        // @ts-expect-error The images' rules need the linked image's collection too.
+        authorizerData: { ...articleData, coverImage: entry, sections: sectionsData },
+    }),
+    Form.bind(newsCapabilities.article, {
+        implementationParams: { newsId: 1 },
+        // @ts-expect-error The sections' rules need their data as the article's do.
+        authorizerData: { ...articleData, coverImage: image },
+    }),
+    Form.bind(cabinArticleCapabilities.article, {
+        authorizerData: {
+            // @ts-expect-error A rule that needs no data is given none.
+            update: {},
+            coverImage: { linkedImageCollection: null },
+            sections: { cmsImage: { linkedImageCollection: null } },
+        },
+    }),
+]

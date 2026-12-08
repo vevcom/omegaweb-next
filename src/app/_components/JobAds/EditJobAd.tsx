@@ -1,8 +1,8 @@
 'use client'
 import CompanyChooser from './CompanyChooser'
-import { DestroyJobAdSubmitter, UpdateJobAdEditable, UpdateJobAdField, UpdateJobAdSubmitter } from './jobAdSubmitters'
+import { DestroyJobAdSubmitter, UpdateJobAdSubmitter } from './JobAdSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { CompanyPagingContext } from '@/contexts/paging/CompanyPaging'
-import { jobAdOptions } from '@/services/careers/jobAds/constants'
 import { useContext, type ReactNode } from 'react'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
@@ -26,9 +26,9 @@ const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-ba
  * @param children - children to render if editmode is off
  */
 export default function EditJobAd({ jobAd, config, children }: PropTypes) {
-    return <UpdateJobAdEditable fallback={children}>
+    return <Form.Editable submitter={UpdateJobAdSubmitter} fallback={children}>
         <JobAdAdminTools jobAd={jobAd} config={config} />
-    </UpdateJobAdEditable>
+    </Form.Editable>
 }
 
 function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
@@ -51,8 +51,8 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                     flex-1 min-h-0 overflow-y-auto pr-2
                     [&_form]:m-0!
                 ">
-                    <UpdateJobAdSubmitter
-                        params={{ id: jobAd.id }}
+                    <Form.Form
+                        submitter={Form.bind(UpdateJobAdSubmitter, { params: { id: jobAd.id } })}
                         defaultValues={{
                             description: jobAd.description || '',
                             location: jobAd.location || '',
@@ -64,18 +64,10 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                         }}
                         navigateWith={config}
                         submitText="Oppdater"
-                    >
-                        <UpdateJobAdField kind="text" name="description" label="Beskrivelse" />
-                        <UpdateJobAdField kind="string" name="location" label="Sted" />
-                        <UpdateJobAdField kind="selectedCompany" name="companyId" label="Bedrift" />
-                        <UpdateJobAdField kind="select" name="type" label="Type" options={jobAdOptions} />
-                        <UpdateJobAdField kind="date" name="applicationDeadline" label="Søknadsfrist" includeTime required />
-                        <UpdateJobAdField kind="boolean" name="active" label="Aktiv" slider />
-                        <UpdateJobAdField kind="boolean" name="rollingDueDate" label="Løpende" slider />
-                    </UpdateJobAdSubmitter>
+                    />
                     <div className="mt-4 pt-4 border-t border-base-300">
-                        <DestroyJobAdSubmitter
-                            params={{ id: jobAd.id }}
+                        <Form.Form
+                            submitter={Form.bind(DestroyJobAdSubmitter, { params: { id: jobAd.id } })}
                             navigateWith={config}
                             submitText="Slett annonse"
                             confirmation={{

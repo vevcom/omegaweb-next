@@ -1,6 +1,6 @@
 import StateWrapper from './StateWrapper'
 import ConnectCabinToLedgerForm from './ConnectCabinToLedgerForm'
-import { CabinBookingParagraphSubmitter } from './cabinBookingParagraphSubmitter'
+import { cabinBookingParagraphClientCapability } from './cabinBookingParagraphClientCapability'
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -134,12 +134,11 @@ const { page, generateMetadata } = serverPage({
                 customerSessionClientSecret={data.cabinBookingCustomerSessionSecret}
             />
 
-            <CabinBookingParagraphSubmitter>
-                <SpecialCmsParagraph
-                    special="CABIN_CONTRACT"
-                    readSpecialCmsParagraph={cabinBookingOperations.contract.read}
-                />
-            </CabinBookingParagraphSubmitter>
+            <SpecialCmsParagraph
+                special="CABIN_CONTRACT"
+                readSpecialCmsParagraph={cabinBookingOperations.contract.read}
+                capability={cabinBookingParagraphClientCapability}
+            />
         </PageWrapper>
     },
 })

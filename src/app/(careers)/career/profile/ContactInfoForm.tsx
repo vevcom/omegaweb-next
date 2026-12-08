@@ -1,4 +1,5 @@
-import { UpdateContactInfoField, UpdateContactInfoSubmitter } from './contactInfoSubmitters'
+import { UpdateContactInfoSubmitter } from './ContactInfoSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     username: string
@@ -8,15 +9,14 @@ type PropTypes = {
 
 export default function ContactInfoForm({ username, mobile, allergies }: PropTypes) {
     return (
-        <UpdateContactInfoSubmitter
-            params={{ username }}
-            authorizerData={{ userField: { username } }}
+        <Form.Form
+            submitter={Form.bind(UpdateContactInfoSubmitter, {
+                params: { username },
+                authorizerData: { userField: { username } },
+            })}
             submitText="Lagre"
             refreshOnSuccess
             defaultValues={{ mobile: mobile ?? '', allergies: allergies ?? '' }}
-        >
-            <UpdateContactInfoField kind="string" name="mobile" label="Mobilnummer" />
-            <UpdateContactInfoField kind="string" name="allergies" label="Allergier og matpreferanser" />
-        </UpdateContactInfoSubmitter>
+        />
     )
 }
