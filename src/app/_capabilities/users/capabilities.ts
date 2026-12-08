@@ -16,9 +16,10 @@ import {
     updateUserProfileAction,
     updateUserProfileImageAction,
     updateUserThemeAction,
+    updateVevenMailAddressAction,
+    updateVevenMailAddressForwardingAction,
 } from './actions'
 import { userContract } from '@/services/users/contract'
-import { updateVevenMailAddressAction, updateVevenMailAddressForwardingAction } from '@/services/users/actions'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const userCapabilities = defineCapabilities(userContract, {

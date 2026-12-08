@@ -17,6 +17,8 @@ export const dotDataFieldSchemas = z.object({
 export const dotParamsFieldSchemas = z.object({
     id: z.number(),
     accuserId: z.number(),
+    userId: z.coerce.number(),
+    onlyActive: z.boolean().default(false),
 })
 
 const dataFieldSchemas = dotDataFieldSchemas.extend({
@@ -31,10 +33,8 @@ const dataFieldSchemas = dotDataFieldSchemas.extend({
     ),
 })
 
-const paramsFieldSchemas = z.object({
-    userId: z.coerce.number(),
+const paramsFieldSchemas = dotParamsFieldSchemas.extend({
     accuserId: z.coerce.number(),
-    onlyActive: z.boolean().default(false),
 })
 
 const accuser = paramsFieldSchemas.pick({
@@ -59,10 +59,6 @@ export const dotSchemas = {
         createManyInternal: accuser,
         numberOfActiveDotsForUser: paramsFieldSchemas.pick({
             userId: true,
-        }),
-        readForUser: paramsFieldSchemas.pick({
-            userId: true,
-            onlyActive: true,
         }),
     },
 }
