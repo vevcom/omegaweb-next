@@ -572,6 +572,8 @@ export function SpaceReads() {
     useAction(manualChatSpaceCapabilities.chatSpace.readAddableUsers)
     // @ts-expect-error -- and a bound one whose rule's data is still to bind is refused
     useAction(Form.under(Form.bind(manualChatSpaceCapabilities.chatSpace, {}), 'readAddableUsers'))
+    // @ts-expect-error -- nor is it given its rule's data beside it, as a plain capability is
+    useAction(manualChatSpaceCapabilities.chatSpace.readAddableUsers, { authorizerData: ofAdmins })
     return null
 }
 
