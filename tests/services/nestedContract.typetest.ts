@@ -5,7 +5,6 @@ import { defineCapabilities, defineContract, defineSubContract } from '@/service
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { defineSoftCheck } from '@/services/softCheck'
 import { z } from 'zod'
-import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
@@ -396,20 +395,18 @@ const singleRule = defineContract('nestedSingleRule', {
 })
 const singleRuleCapabilities = defineCapabilities(singleRule, {})
 
-function takeArticleCapabilities(
-    capabilities: ImplementedCapabilities<typeof articleContract, never, typeof permitted, { ownerId: number }>,
-) {
+function takeArticleCapabilities(capabilities: Form.BoundCapabilities<typeof articleContract, never>) {
     return capabilities
 }
-function takeSectionCapabilities(
-    capabilities: ImplementedCapabilities<typeof sectionContract, never, typeof permitted, { ownerId: number }>,
-) {
+function takeSectionCapabilities(capabilities: Form.BoundCapabilities<typeof sectionContract, never>) {
     return capabilities
 }
 
-takeArticleCapabilities(singleRuleCapabilities.article)
-takeSectionCapabilities(singleRuleCapabilities.article.sections)
+const singleRuleArticle = Form.bind(singleRuleCapabilities.article, { implementationParams: { ownerId: 1 } })
+
+takeArticleCapabilities(singleRuleArticle)
+takeSectionCapabilities(Form.under(singleRuleArticle, 'sections'))
 // @ts-expect-error The sections' capabilities are not the article's.
-takeArticleCapabilities(singleRuleCapabilities.article.sections)
+takeArticleCapabilities(Form.under(singleRuleArticle, 'sections'))
 // @ts-expect-error The article's capabilities are not the sections'.
-takeSectionCapabilities(singleRuleCapabilities.article)
+takeSectionCapabilities(singleRuleArticle)
