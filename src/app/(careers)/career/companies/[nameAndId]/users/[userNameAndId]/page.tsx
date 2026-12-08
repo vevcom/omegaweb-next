@@ -4,8 +4,6 @@ import { careerLinks } from '@/app/(careers)/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
-import { companyUserAuthAuth } from '@/services/careers/companies/users/auth/auth'
-import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { Smorekopp } from '@/services/error'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -27,17 +25,12 @@ const { page, generateMetadata } = serverPage({
         if (companyUser.companyId !== company.id) throw new Smorekopp('NOT FOUND')
         return { company, companyUser }
     },
-    capabilities: ({ company, companyUser }, session) => {
+    capabilities: ({ company, companyUser }) => {
         const ownership = { companyId: company.id, companyUserId: companyUser.id }
         return {
             update: { capability: companyUserCapabilities.update, authorizerData: ownership },
             updateRole: { capability: companyUserCapabilities.updateRole, authorizerData: ownership },
             destroy: { capability: companyUserCapabilities.destroy, authorizerData: ownership },
-            sendPasswordLink: companyUserAuthAuth.sendPasswordLink.data(ownership),
-            changeEmail: companyUserAuthAuth.registerNewEmail.data({
-                ...ownership,
-                callerCompanyUserId: session.companyUser?.id,
-            }),
         }
     },
     metadata: ({ companyUser }) => ({ title: `${companyUser.firstname} ${companyUser.lastname}` }),
@@ -78,7 +71,6 @@ const { page, generateMetadata } = serverPage({
                 `}>
                     <CompanyUserSettings
                         companyUser={companyUser}
-                        allowed={allowedToJsObject(allowed)}
                         usersHref={careerLinks.companyUsers(company)}
                         viewerId={session.companyUser?.id}
                     />
