@@ -1,4 +1,5 @@
 'use client'
+import { Form } from '@/components/Form/Declared/Form'
 import useAction from '@/hooks/useAction'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { useSpecialCollectionsCache } from '@/contexts/ClientData'
@@ -17,10 +18,9 @@ import {
 import { useEffect, useMemo } from 'react'
 import type { ReadPageOfImagesInCollectionAction } from './ImagePanel'
 import type { ClientDataResult } from '@/contexts/ClientData'
-import type { ImplementedCapabilities } from '@/hooks/useCapability'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { specialCollectionContract } from '@/services/images/subservice/special/contract'
-import type { ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
+import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
 /**
@@ -74,10 +74,9 @@ export type SpecialImagePanel = {
     readPageOfImagesInCollection: ReadPageOfImagesInCollectionAction<number>,
 }
 
-type SpecialCollectionCapabilities = ImplementedCapabilities<
+type SpecialCollectionCapabilities = Form.BoundCapabilities<
     typeof specialCollectionContract,
-    'readCollection' | 'readPageOfImagesInCollection',
-    SpecialCollectionRule
+    'readCollection' | 'readPageOfImagesInCollection'
 >
 
 type UnmovedCollection = Exclude<
@@ -96,8 +95,8 @@ const unmovedReads = {
 } satisfies Record<UnmovedCollection, Omit<SpecialImagePanel, 'authorized'>>
 
 function useOwnedPanel(capabilities: SpecialCollectionCapabilities) {
-    const collection = useAction(capabilities.readCollection, {})
-    const { run: readPage } = useAction(capabilities.readPageOfImagesInCollection, {})
+    const collection = useAction(Form.under(capabilities, 'readCollection'))
+    const { run: readPage } = useAction(Form.under(capabilities, 'readPageOfImagesInCollection'))
     const { authorized, sessionLoading, run: readCollection } = collection
     const panel = useMemo((): SpecialImagePanel => ({
         authorized,

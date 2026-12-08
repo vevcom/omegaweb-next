@@ -1,7 +1,7 @@
 import useAuthorizer from './useAuthorizer'
 import { ruleOfRequest } from '@/auth/authorizer/capabilities'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { AnySubContractEntry, ImplementationOf, ResultOf, Rule, RuleData } from '@/services/serviceContract'
+import type { Rule, RuleData } from '@/services/serviceContract'
 import type { z } from 'zod'
 
 /**
@@ -71,45 +71,6 @@ export type CallableCapability<Params, Data, EntryRule extends Rule, Implementat
     )
 
 /**
- * The capability of an owner's entry that implements this entry of a sub-contract, with or
- * without implementation params of its own. Its params, data and what its action gives are the
- * sub-entry's, and its rule and implementation params the owner's. A capability of any other
- * entry is refused, also one whose schemas are the same.
- */
-export type ImplementedCapability<
-    SubEntry extends AnySubContractEntry,
-    EntryRule extends Rule = Rule,
-    ImplementationParams = never,
-> =
-    & { readonly authorizer: EntryRule }
-    & ShapeOfSubEntry<SubEntry['params'], SubEntry['data'], ImplementationParams, ResultOf<SubEntry>>
-    & ImplementationOf<SubEntry>
-
-/**
- * The capabilities of an owner's implementation of a whole sub-contract, as `defineCapabilities`
- * gives them on the owner's key, and those of a sub-contract it holds as a group the same way. Each
- * is refused unless it implements the entry of its own key, and those of `Called`, which the
- * sub-service's UI submits with, have an action. `Called` names keys at any depth.
- */
-export type ImplementedCapabilities<
-    SubContractType,
-    Called extends EntryKeyOf<SubContractType>,
-    EntryRule extends Rule = Rule,
-    ImplementationParams = never,
-> = {
-    readonly [Key in GroupKeyOf<SubContractType>]: SubContractType[Key] extends AnySubContractEntry
-        ? Key extends Called
-            ? ImplementedCapability<SubContractType[Key], EntryRule, ImplementationParams>
-            : { readonly authorizer: EntryRule } & ImplementationOf<SubContractType[Key]>
-        : ImplementedCapabilities<
-            SubContractType[Key],
-            Called & EntryKeyOf<SubContractType[Key]>,
-            EntryRule,
-            ImplementationParams
-        >
-}
-
-/**
  * `params` and `implementationParams` are refused for a capability that takes none, and
  * `authorizerData` for a rule that needs none.
  */
@@ -173,27 +134,7 @@ type TakingData<Data, Result = unknown> =
     & BoundAction<Data, Result>
     & { readonly implementationParams: undefined, readonly params: undefined }
 
-/** A conditional type on the sub-entry alone, which is known where the rule and implementation params are not. */
-type ShapeOfSubEntry<ParamsSchema, DataSchema, ImplementationParams, Result> =
-    ParamsSchema extends z.ZodTypeAny
-        ? DataSchema extends z.ZodTypeAny
-            ? | TakingImplementationParams<z.input<ParamsSchema>, z.input<DataSchema>, ImplementationParams, Result>
-              | TakingParamsAndData<z.input<ParamsSchema>, z.input<DataSchema>, Result>
-            : | TakingImplementationParamsAndParams<z.input<ParamsSchema>, ImplementationParams, Result>
-              | TakingParams<z.input<ParamsSchema>, Result>
-        : TakingData<DataSchema extends z.ZodTypeAny ? z.input<DataSchema> : never, Result>
-
 type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
-
-/** The keys of a sub-contract's entries, and of the entries of every sub-contract it holds. */
-type EntryKeyOf<SubContractType> = {
-    [Key in GroupKeyOf<SubContractType>]: SubContractType[Key] extends AnySubContractEntry
-        ? Key
-        : EntryKeyOf<SubContractType[Key]>
-}[GroupKeyOf<SubContractType>]
-
-/** The keys of a sub-contract's entries and of the sub-contracts it holds, and not its `implement`. */
-type GroupKeyOf<SubContractType> = Exclude<keyof SubContractType, 'implement'>
 
 /**
  * A key that is given its value, or that may only be left out when there is none. It is two mapped types and not
