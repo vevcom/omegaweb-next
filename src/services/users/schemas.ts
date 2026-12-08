@@ -60,7 +60,7 @@ const id = userParamsFieldSchemas.pick({
     id: true,
 })
 
-const userLookup = userParamsFieldSchemas.pick({
+export const userLookupParamsSchema = userParamsFieldSchemas.pick({
     username: true,
     id: true,
     email: true,
@@ -70,7 +70,7 @@ const userLookup = userParamsFieldSchemas.pick({
 // The reads take the id out of a query string too, so it is coerced there.
 const coercedId = z.coerce.number().optional()
 
-export const userReadParamsSchema = userLookup.extend({ id: coercedId })
+export const userReadParamsSchema = userLookupParamsSchema.extend({ id: coercedId })
 
 export const userReadBasicParamsSchema = userParamsFieldSchemas.pick({
     username: true,
@@ -108,8 +108,6 @@ export const userRegisterDataSchema = userDataFieldSchemas.pick({
 
 export const userSchemas = {
     params: {
-        readUserWithBalance: userLookup,
-
         readPageOf: userReadPageParamsSchema,
 
         createDefaultVevenMailAddress: id,

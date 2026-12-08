@@ -1,6 +1,7 @@
 import { userFieldOrUsersAdmin, userAuth, userIdOrUsersAdmin } from './auth'
 import {
     userDataFieldSchemas,
+    userLookupParamsSchema,
     userParamsFieldSchemas,
     userPasswordSchema,
     userReadBasicParamsSchema,
@@ -147,6 +148,10 @@ export const userContract = defineContract('users', {
         params: id,
         data: userRegisterDataSchema,
         authorizer: Require.userId(),
+    },
+    readUserWithBalance: {
+        params: userLookupParamsSchema,
+        authorizer: Require.permission('LEDGER_ADMIN').or().userField(),
     },
     updateProfileImage: {
         params: username,

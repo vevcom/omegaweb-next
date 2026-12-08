@@ -1,7 +1,5 @@
-import { userAuth } from '@/services/users/auth'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
-import { dotAuth } from '@/services/dots/auth'
 import { dotCapabilities } from '@/capabilities/dots/capabilities'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
@@ -88,8 +86,10 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'E-post',
             href: appHref(`/users/${username}/mail`),
             icon: faEnvelope,
-            needsCapabilities: () => [{ capability: mailAliasCapabilities.readReceived, authorizerData: { userId } }],
-            authorizers: () => [userAuth.updateVevenMailAddress],
+            needsCapabilities: () => [
+                { capability: userCapabilities.vevenMailAddress.update },
+                { capability: mailAliasCapabilities.readReceived, authorizerData: { userId } },
+            ],
         },
         {
             key: 'chat',
@@ -144,8 +144,10 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Prikker',
             href: appHref(`/users/${username}/dots`),
             icon: faCircleDot,
-            authorizers: () => [dotAuth.readForUser.data({ userId })],
-            needsCapabilities: () => [{ capability: dotCapabilities.create, authorizerData: { userId } }],
+            needsCapabilities: () => [
+                { capability: dotCapabilities.readForUser, authorizerData: { userId } },
+                { capability: dotCapabilities.create, authorizerData: { userId } },
+            ],
         },
     ])
 

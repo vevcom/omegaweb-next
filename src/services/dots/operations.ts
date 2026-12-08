@@ -1,5 +1,4 @@
 import '@ow-server-only'
-import { dotAuth } from './auth'
 import { dotContract } from './contract'
 import { dotSchemas } from './schemas'
 import { dotsIncluder } from './constants'
@@ -92,9 +91,8 @@ export const dotOperations = {
      *
      * @returns The dots in ascending order of expiry, i.e the dot that expires first comes first.
      */
-    readForUser: defineOperation({
-        paramsSchema: dotSchemas.params.readForUser,
-        authorizer: ({ params }) => dotAuth.readForUser.data({ userId: params.userId }),
+    readForUser: defineOperation(dotContract.readForUser, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<DotExpanded[]> => {
             const expandedDots = await readExpandedDotsOfUser(prisma, params.userId)
             return params.onlyActive ? expandedDots.filter(dot => dot.valueLeft > 0) : expandedDots

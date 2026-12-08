@@ -20,4 +20,8 @@ export const dotContract = defineContract('dots', {
         params: dotId,
         authorizer: Require.permission('DOTS_ADMIN'),
     },
+    readForUser: {
+        params: dotParamsFieldSchemas.pick({ userId: true, onlyActive: true }),
+        authorizer: Require.permission('DOTS_ADMIN').or().userId(),
+    },
 })
