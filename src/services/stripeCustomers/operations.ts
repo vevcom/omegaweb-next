@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { stripeCustomerAuth } from './auth'
-import { stripeCustomerSchemas } from './schemas'
+import { stripeCustomerContract } from './contract'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripe } from '@/lib/stripe'
@@ -10,9 +9,8 @@ export const stripeCustomerOperations = {
      * If a user already has a Stripe customer associated it is returned.
      * Otherwise, a new customer is created, associated in the DB, and returned.
      */
-    readOrCreate: defineOperation({
-        authorizer: ({ params: { userId } }) => stripeCustomerAuth.readOrCreate.data({ userId }),
-        paramsSchema: stripeCustomerSchemas.params.readOrCreate,
+    readOrCreate: defineOperation(stripeCustomerContract.readOrCreate, {
+        authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId }, prisma }) => {
             // We query the user table and not the StripeCustomer table here
             // because we also need to fetch the user's email and name in
@@ -105,9 +103,8 @@ export const stripeCustomerOperations = {
      *
      * If the user does not have a Stripe customer associated it will be created automatically.
      */
-    createSession: defineOperation({
-        authorizer: ({ params: { userId } }) => stripeCustomerAuth.createSession.data({ userId }),
-        paramsSchema: stripeCustomerSchemas.params.createSession,
+    createSession: defineOperation(stripeCustomerContract.createSession, {
+        authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId } }) => {
             const { customerId } = await stripeCustomerOperations.readOrCreate({ params: { userId } })
 
@@ -151,9 +148,8 @@ export const stripeCustomerOperations = {
     /**
      * Creates a setup intent for adding a new payment method to the user's customer account in Stripe.
      */
-    createSetupIntent: defineOperation({
-        authorizer: ({ params: { userId } }) => stripeCustomerAuth.createSetupIntent.data({ userId }),
-        paramsSchema: stripeCustomerSchemas.params.createSetupIntent,
+    createSetupIntent: defineOperation(stripeCustomerContract.createSetupIntent, {
+        authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId } }) => {
             const customerId: string = (await stripeCustomerOperations.readOrCreate({ params: { userId } })).customerId
 
@@ -175,11 +171,10 @@ export const stripeCustomerOperations = {
     /**
      * Returns a filtered list of saved payment methods for the user.
      */
-    readSavedPaymentMethods: defineOperation({
-        authorizer: ({ params: { userId } }) => stripeCustomerAuth.readSavedPaymentMethods.data({ userId }),
-        paramsSchema: stripeCustomerSchemas.params.readSavedPaymentMethods,
+    readSavedPaymentMethods: defineOperation(stripeCustomerContract.readSavedPaymentMethods, {
+        authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId } }) => {
-            // readOrCreate is strictly self-service, but this operation's own authorizer above
+            // readOrCreate is strictly self-service, but this operation's own rule
             // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
             const customerId: string = (await stripeCustomerOperations.readOrCreate({
                 bypassAuth: true,
@@ -210,11 +205,10 @@ export const stripeCustomerOperations = {
     /**
      * Deletes (or "detaches" in Stripe lingo) a saved payment method from the user's customer account in Stripe.
      */
-    deleteSavedPaymentMethod: defineOperation({
-        authorizer: ({ params: { userId } }) => stripeCustomerAuth.deleteSavedPaymentMethod.data({ userId }),
-        paramsSchema: stripeCustomerSchemas.params.deleteSavedPaymentMethod,
+    deleteSavedPaymentMethod: defineOperation(stripeCustomerContract.deleteSavedPaymentMethod, {
+        authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId, paymentMethodId } }) => {
-            // readOrCreate is strictly self-service, but this operation's own authorizer above
+            // readOrCreate is strictly self-service, but this operation's own rule
             // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
             const customerId: string = (await stripeCustomerOperations.readOrCreate({
                 bypassAuth: true,
@@ -222,7 +216,7 @@ export const stripeCustomerOperations = {
             })).customerId
 
             // Confirm the payment method actually belongs to this user's Stripe customer before
-            // detaching it. The authorizer above only checks the caller's access to `userId`,
+            // detaching it. The rule only checks the caller's access to `userId`,
             // not that the caller-supplied `paymentMethodId` is actually theirs - without this,
             // any user could detach any other user's payment method by ID.
             await stripe.customers.retrievePaymentMethod(customerId, paymentMethodId)
