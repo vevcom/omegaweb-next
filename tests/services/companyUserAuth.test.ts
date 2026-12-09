@@ -281,6 +281,8 @@ describe('changing the email of a company user', () => {
         recordSentMail()
         const first = verifyEmailToken(companyUser.id, 'epost-brukt-forste@example.com')
         const second = verifyEmailToken(companyUser.id, 'epost-brukt-andre@example.com')
+        // A link is issued at a millisecond, and only a verification after that one spends it.
+        await new Promise(resolve => setTimeout(resolve, 10))
 
         await companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: second } })
         await expect(companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: first } }))
