@@ -2,6 +2,7 @@
 import GiveDotPopUp from './GiveDotPopUp'
 import GiveDotsToAbsentees from './GiveDotsToAbsentees'
 import MoveToQuotaForm from './MoveToQuotaForm'
+import { MoveRegistrationSubmitter, SetManuallyPaidSubmitter } from './RegistrationListSubmitters'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { EventRegistrationPagingProvider, EventRegistrationPagingContext } from '@/contexts/paging/EventRegistrationPaging'
 import UserCard from '@/components/User/UserCard'
@@ -16,33 +17,29 @@ import TextInput from '@/components/UI/TextInput'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchMaxLength } from '@/services/search/constants'
 import Form from '@/components/Form/Form'
+import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import ContactCard from '@/components/User/ContactCard'
-import {
-    destroyEventRegistrationAsAdminAction,
-    moveEventRegistrationAction,
-    setEventAttendanceAction,
-    setEventRegistrationManuallyPaidAction,
-} from '@/services/events/registration/actions'
+import { destroyEventRegistrationAsAdminAction, setEventAttendanceAction } from '@/services/events/registration/actions'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import { configureAction } from '@/services/configureAction'
 import { FIELD_IS_PRESENT_VALUE } from '@/lib/fields/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useState } from 'react'
-import type { EventFiltered } from '@/services/events/types'
+import type { EventAccess, EventFiltered } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
 
 const SEARCH_DEBOUNCE_MS = 300
 
 function DetailedTable({
     event,
+    access,
     type,
     search,
     attendanceTakerId,
     dotGiverId,
 }: {
     event: EventFiltered,
+    access: EventAccess,
     type: REGISTRATION_READER_TYPE,
     search: string,
     attendanceTakerId: number | null,
@@ -55,9 +52,12 @@ function DetailedTable({
         + (attendanceTakerId !== null ? 1 : 0) + (dotGiverId !== null ? 1 : 0)
     const quotasOfVariant = (variantId: number | undefined) =>
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []
+    const move = DeclaredForm.bind(MoveRegistrationSubmitter, { authorizerData: access })
+    const setManuallyPaid = DeclaredForm.bind(SetManuallyPaidSubmitter, { authorizerData: access })
 
     return <EventRegistrationDetailedPagingProvider
         key={search}
+        authorizerData={access}
         serverRenderedData={[]}
         startPage={{
             page: 0,
@@ -102,22 +102,20 @@ function DetailedTable({
                                 <td>
                                     <div className="flex gap-1">
                                         {/* The waiting list is a queue; a place is only given by a freed one or by hand. */}
-                                        {onWaitingList && (['UP', 'DOWN'] as const).map(direction => <Form
+                                        {onWaitingList && (['UP', 'DOWN'] as const).map(direction => <DeclaredForm.Form
                                             key={direction}
-                                            action={configureAction(
-                                                moveEventRegistrationAction,
-                                                { params: { registrationId: row.id, direction } }
-                                            )}
-                                            submitText={
-                                                <FontAwesomeIcon icon={direction === 'UP' ? faArrowUp : faArrowDown} />
-                                            }
-                                            buttonClassName="w-auto!"
+                                            submitter={DeclaredForm.bind(move, {
+                                                params: { registrationId: row.id, direction },
+                                            })}
+                                            submitButton={false}
                                             refreshOnSuccess
+                                            props={{ direction }}
                                         />)}
                                         {(onWaitingList || severalQuotas) && <MoveToQuotaForm
                                             registrationId={row.id}
                                             currentQuotaId={row.quota?.id ?? null}
                                             quotas={quotasOfVariant(row.quota?.variant.id ?? row.waitingListVariant?.id)}
+                                            access={access}
                                         />}
                                     </div>
                                 </td>
@@ -129,22 +127,15 @@ function DetailedTable({
                                 <td>{row.user ? row.user.allergies : 'Ukjent'}</td>
                                 <td>{row.note}</td>
                                 {event.takesPayment && <td>
-                                    {row.ledgerTransactions.length > 0 ? 'Ja' : <Form
-                                        action={configureAction(
-                                            setEventRegistrationManuallyPaidAction,
-                                            { params: { registrationId: row.id } }
-                                        )}
-                                        submitText={row.manuallyPaid ? 'Fjern betalt' : 'Marker betalt'}
-                                        submitColor={row.manuallyPaid ? 'error' : 'success'}
-                                        buttonClassName="w-auto!"
+                                    {row.ledgerTransactions.length > 0 ? 'Ja' : <DeclaredForm.Form
+                                        submitter={DeclaredForm.bind(setManuallyPaid, {
+                                            params: { registrationId: row.id },
+                                        })}
+                                        defaultValues={{ manuallyPaid: !row.manuallyPaid }}
+                                        submitButton={false}
                                         refreshOnSuccess
-                                    >
-                                        <input
-                                            type="hidden"
-                                            name="manuallyPaid"
-                                            value={row.manuallyPaid ? FIELD_IS_PRESENT_VALUE : 'on'}
-                                        />
-                                    </Form>}
+                                        props={{ paid: row.manuallyPaid }}
+                                    />}
                                 </td>}
                                 {attendanceTakerId !== null && <td>
                                     <Form
@@ -201,14 +192,16 @@ function NoMatches({ search }: { search: string }) {
     return <p className="m-0 text-base-content/80">Ingen treff.</p>
 }
 
-function RegistrationCards({ eventId, type, variantId, search }: {
+function RegistrationCards({ eventId, access, type, variantId, search }: {
     eventId: number,
+    access: EventAccess,
     type: REGISTRATION_READER_TYPE,
     variantId?: number,
     search: string,
 }) {
     return <EventRegistrationPagingProvider
         key={search}
+        authorizerData={access}
         serverRenderedData={[]}
         startPage={{
             page: 0,
@@ -238,12 +231,15 @@ function RegistrationCards({ eventId, type, variantId, search }: {
 }
 
 /** With several variants, each gets its own list, so friends can see where someone is. */
-function DefaultList({ event, type, search }: {
+function DefaultList({ event, access, type, search }: {
     event: EventFiltered,
+    access: EventAccess,
     type: REGISTRATION_READER_TYPE,
     search: string,
 }) {
-    if (event.variants.length < 2) return <RegistrationCards eventId={event.id} type={type} search={search} />
+    if (event.variants.length < 2) {
+        return <RegistrationCards eventId={event.id} access={access} type={type} search={search} />
+    }
 
     const countOf = (variant: EventFiltered['variants'][number]) => (
         type === REGISTRATION_READER_TYPE.WAITING_LIST ? variant.numOnWaitingList : variant.numOfRegistrations
@@ -258,6 +254,7 @@ function DefaultList({ event, type, search }: {
             </h5>
             <RegistrationCards
                 eventId={event.id}
+                access={access}
                 type={type}
                 variantId={variant.id}
                 search={search}
@@ -268,12 +265,14 @@ function DefaultList({ event, type, search }: {
 
 export default function RegistrationsList({
     event,
+    access,
     canReadDetailed,
     attendanceTakerId,
     dotGiverId,
     notAttended,
 }: {
     event: EventFiltered,
+    access: EventAccess,
     canReadDetailed: boolean,
     attendanceTakerId: number | null,
     /** The session's user when they may give dots for the event, like attendanceTakerId. */
@@ -307,12 +306,14 @@ export default function RegistrationsList({
         />}
         {detailedView ? <DetailedTable
             event={event}
+            access={access}
             type={REGISTRATION_READER_TYPE.REGISTRATIONS}
             search={search}
             attendanceTakerId={attendanceTakerId}
             dotGiverId={dotGiverId}
         /> : <DefaultList
             event={event}
+            access={access}
             type={REGISTRATION_READER_TYPE.REGISTRATIONS}
             search={search}
         />}
@@ -321,12 +322,14 @@ export default function RegistrationsList({
             <h4>Venteliste</h4>
             {detailedView ? <DetailedTable
                 event={event}
+                access={access}
                 type={REGISTRATION_READER_TYPE.WAITING_LIST}
                 search={search}
                 attendanceTakerId={attendanceTakerId}
                 dotGiverId={dotGiverId}
             /> : <DefaultList
                 event={event}
+                access={access}
                 type={REGISTRATION_READER_TYPE.WAITING_LIST}
                 search={search}
             />}
