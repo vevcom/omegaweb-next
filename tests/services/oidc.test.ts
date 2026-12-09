@@ -1,9 +1,8 @@
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { isPostLogoutRedirectUri, oidcClientOf } from '@/services/auth/oidc/clients'
 import { discoveryDocument } from '@/services/auth/oidc/discovery'
-import {
-    OIDC_CHAT_SCOPE, OIDC_CLAIMS, OIDC_MAIL_SCOPE, OIDC_SCOPES, oidcScopes, scopesFor, userClaims,
-} from '@/services/auth/oidc/scopes'
+import { OIDC_CLAIMS, oidcScopes, scopesFor, userClaims } from '@/services/auth/oidc/scopes'
+import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES } from '@/services/auth/oidc/scopeNames'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from '@/services/auth/oidc/tokens'
 import { GET as userinfo } from '@/app/api/oidc/userinfo/route'
 import { userOperations } from '@/services/users/operations'
@@ -17,8 +16,7 @@ import { afterEach, describe, expect, test } from '@jest/globals'
 import { decode } from 'jsonwebtoken'
 import { NextRequest } from 'next/server'
 import { createHash, randomBytes } from 'node:crypto'
-import type { oidcSchemas } from '@/services/auth/oidc/schemas'
-import type { z } from 'zod'
+import type { Params } from '@/services/serviceOperation'
 import type { AnySession } from '@/auth/session/Session'
 
 // The one domain the tests run with, see tests/testDomains.ts: Omega's, which is also the issuer.
@@ -56,7 +54,7 @@ function pkce() {
     return { verifier, challenge: hashOf(verifier) }
 }
 
-type IssueParams = z.input<typeof oidcSchemas.params.issueCode>
+type IssueParams = Params<typeof oidcOperations.issueCode>
 
 type Actor = { user: { id: number } | null, session: AnySession }
 
@@ -449,7 +447,7 @@ describe('the OpenID Connect provider', () => {
             code_challenge_methods_supported: ['S256'],
             id_token_signing_alg_values_supported: ['ES256'],
         })
-        // The scopes and the claims it lists are the table's: the mail scope so the webmail asks for it, and groups.
+        // Its scopes are the list's and its claims the table's: the mail scope so the webmail asks for it, and groups.
         expect(discoveryDocument().scopes_supported).toEqual(OIDC_SCOPES)
         expect(discoveryDocument().claims_supported).toEqual(OIDC_CLAIMS)
         expect(OIDC_SCOPES).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE, OIDC_CHAT_SCOPE])

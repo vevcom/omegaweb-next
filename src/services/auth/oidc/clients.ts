@@ -5,7 +5,8 @@ import { Site } from '@/lib/sites/site'
 import { mailServerWebmail } from '@/lib/mailServerSync/constants'
 import { chatAuth } from '@/services/chat/constants'
 import { chatUserOperations } from '@/services/chat/users/operations'
-import type { OidcClientKind, OidcScope } from './scopes'
+import type { OidcScope } from './scopeNames'
+import type { OidcClientKind } from './scopes'
 
 export type OidcClient = {
     /** The client_id: the host of a site's domain, of the webmail, or of the chat's sign in. */

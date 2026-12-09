@@ -1,18 +1,10 @@
 import '@ow-server-only'
+import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES, isOidcScope } from './scopeNames'
 import { userOperations } from '@/services/users/operations'
 import { chatUserOperations } from '@/services/chat/users/operations'
+import type { OidcScope } from './scopeNames'
 import type { UserFiltered } from '@/services/users/types'
 import type { Awaitable } from '@/lib/awaitable'
-
-/**
- * The mail scope of the OAuth Profile for Open Public Clients (draft-ietf-mailmaint-oauth-public),
- * by which the mail server tells a token for the mailboxes from any other: it refuses one without
- * it. The webmail asks for it because the provider lists it.
- */
-export const OIDC_MAIL_SCOPE = 'urn:ietf:params:oauth:scope:mail'
-
-/** The scope the chat's sign in asks for, to be told who the user is on the chat. */
-export const OIDC_CHAT_SCOPE = 'chat'
 
 /** What a claim says: a string, or a list, as `groups` is. */
 export type ClaimValue = string | string[]
@@ -34,10 +26,10 @@ const EVERY_CLIENT = ['site', 'webmail', 'chat'] as const
 
 /**
  * The scopes a client may ask for: who may have each, the claims it gives and how each is read.
- * This is the one place a scope or a claim is declared: the scopes and claims the discovery
- * document lists, what the schemas accept, what a client is given and what {@link userClaims}
- * resolves all follow from it. The claims go in the ID token, the access token and the userinfo
- * response alike.
+ * A scope's name is written in OIDC_SCOPES and here, and the compiler holds the two to the same
+ * names. A claim is declared here alone. The scopes and claims the discovery document lists, what
+ * the schemas accept, what a client is given and what {@link userClaims} resolves all follow from
+ * them. The claims go in the ID token, the access token and the userinfo response alike.
  */
 export const oidcScopes = {
     /** Who signed in, as `sub`, which every token carries and so no claim here repeats. */
@@ -75,20 +67,14 @@ export const oidcScopes = {
                 (await chatUserOperations.read({ params: { userId: user.id }, bypassAuth: true })).localpart,
         },
     },
-} as const satisfies Record<string, OidcScopeDefinition>
-
-export type OidcScope = keyof typeof oidcScopes
-
-export const OIDC_SCOPES = Object.keys(oidcScopes) as OidcScope[]
-
-export const isOidcScope = (scope: string): scope is OidcScope => Object.hasOwn(oidcScopes, scope)
+} as const satisfies Record<OidcScope, OidcScopeDefinition>
 
 /** The scopes a kind of client may be given. */
 export const scopesFor = (kind: OidcClientKind): OidcScope[] =>
     OIDC_SCOPES.filter(scope => (oidcScopes[scope].clients as readonly OidcClientKind[]).includes(kind))
 
 /** Every claim a token may carry: the subject, and the claims of the scopes. */
-export const OIDC_CLAIMS = ['sub', ...Object.values(oidcScopes).flatMap(scope => Object.keys(scope.claims))]
+export const OIDC_CLAIMS = ['sub', ...OIDC_SCOPES.flatMap(scope => Object.keys(oidcScopes[scope].claims))]
 
 /** The claims of a user, by name. */
 export type UserClaims = Record<string, ClaimValue>

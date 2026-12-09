@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { oidcAuth } from './auth'
-import { loginProviderSchema, oidcSchemas } from './schemas'
+import { oidcContract } from './contract'
+import { loginProviderSchema } from './schemas'
 import { isPostLogoutRedirectUri, oidcClientOf } from './clients'
 import { OIDC_CODE_LIFETIME_MS, OIDC_TOKEN_LIFETIME_S, oidcIssuer } from './constants'
 import { userClaims } from './scopes'
@@ -16,7 +16,7 @@ import type { z } from 'zod'
 /** Codes and verifiers are stored and compared hashed, as base64url, which is how a PKCE challenge is written. */
 const hashOf = (value: string) => createHash('sha256').update(value).digest('base64url')
 
-type ExchangeParams = z.output<typeof oidcSchemas.params.exchangeCode>
+type ExchangeParams = z.output<typeof oidcContract.exchangeCode.params>
 
 /**
  * The user a code was issued to, for the client that got it. The code is deleted as it is read, in
@@ -56,9 +56,8 @@ export const oidcOperations = {
      * OIDC_CODE_LIFETIME_MS. The answer is where to send the browser: back to the client with the
      * code and its state.
      */
-    issueCode: defineOperation({
-        paramsSchema: oidcSchemas.params.issueCode,
-        authorizer: ({ params }) => oidcAuth.issueCode.data({ userId: params.userId }),
+    issueCode: defineOperation(oidcContract.issueCode, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ params, prisma }) => {
             const client = oidcClientOf(params.clientId)
             if (!client) throw new ServiceError('BAD PARAMETERS', 'Ukjent klient')
@@ -91,9 +90,7 @@ export const oidcOperations = {
      * The grant a code stands for, see {@link redeemCode}, for a client of this app's own, which
      * starts a session from it rather than taking tokens.
      */
-    exchangeCode: defineOperation({
-        paramsSchema: oidcSchemas.params.exchangeCode,
-        authorizer: () => oidcAuth.exchangeCode,
+    exchangeCode: defineOperation(oidcContract.exchangeCode, {
         operation: ({ params, prisma }) => redeemCode(prisma, params),
     }),
 
@@ -102,9 +99,7 @@ export const oidcOperations = {
      * with its PKCE verifier, for the token response of section 5.1: an ID token saying who signed
      * in and an access token for userinfo, which the webmail also hands the mail server.
      */
-    token: defineOperation({
-        dataSchema: oidcSchemas.data.token,
-        authorizer: () => oidcAuth.token,
+    token: defineOperation(oidcContract.token, {
         operation: async ({ data, prisma }) => {
             const grant = await redeemCode(prisma, data)
             const claims = await userClaims(grant.userId, grant.scopes)
@@ -120,9 +115,7 @@ export const oidcOperations = {
     }),
 
     /** The userinfo response, OpenID Connect Core section 5.3: the claims of the user an access token is for. */
-    userinfo: defineOperation({
-        paramsSchema: oidcSchemas.params.userinfo,
-        authorizer: () => oidcAuth.userinfo,
+    userinfo: defineOperation(oidcContract.userinfo, {
         operation: async ({ params }) => {
             const token = verifyAccessToken(params.accessToken)
             return { sub: String(token.userId), ...await userClaims(token.userId, token.scopes) }
@@ -133,9 +126,7 @@ export const oidcOperations = {
      * Where a logged out visitor goes, RP-Initiated Logout section 2: the uri the client asked for
      * when it is one of ours, the provider's own frontpage otherwise.
      */
-    endSession: defineOperation({
-        paramsSchema: oidcSchemas.params.endSession,
-        authorizer: () => oidcAuth.endSession,
+    endSession: defineOperation(oidcContract.endSession, {
         operation: ({ params }) => ({
             redirectTo: params.postLogoutRedirectUri && isPostLogoutRedirectUri(params.postLogoutRedirectUri)
                 ? params.postLogoutRedirectUri
@@ -144,14 +135,12 @@ export const oidcOperations = {
     }),
 
     /** The discovery document, see discovery.ts. */
-    discovery: defineOperation({
-        authorizer: () => oidcAuth.discovery,
+    discovery: defineOperation(oidcContract.discovery, {
         operation: () => discoveryDocument(),
     }),
 
     /** The key set the tokens are verified with, see tokens.ts. */
-    jwks: defineOperation({
-        authorizer: () => oidcAuth.jwks,
+    jwks: defineOperation(oidcContract.jwks, {
         operation: () => jwks(),
     }),
 } as const
