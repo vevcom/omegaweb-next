@@ -15,7 +15,6 @@ const user = groupParamsFieldSchemas.pick({
 /** The schemas of the cross-type operations, which are not on a contract. */
 export const groupSchemas = {
     params: {
-        readExpandedOfAllTypes: groupParamsFieldSchemas.pick({ groupTypes: true }),
         /**
          * The order here selects memberships rather than naming one order: a number, 'ACTIVE' or
          * 'ALL' - see `MembershipSelectorType`.
