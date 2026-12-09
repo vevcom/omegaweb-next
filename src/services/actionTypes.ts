@@ -1,4 +1,4 @@
-import type { SubServiceOperation, ServiceOperation } from '@/services/serviceOperation'
+import type { ServiceOperation } from '@/services/serviceOperation'
 import type { ErrorMessage, ErrorCode } from '@/services/error'
 import type { z } from 'zod'
 
@@ -110,27 +110,6 @@ export type ActionFromServiceOperation<T> =
         infer DataSchema,
         infer ImplementationParamsSchema
     > ? Action<Return, ImplementationParamsSchema, ParamsSchema, DataSchema> : 'FAILED_SERVICE_MATCH'
-
-/**
- * This type extracts the action function type from a sub-service operation.
- * It will not include the implementation params as first argument as it is not known from a sub-service operation.
- * It is assumed to be undefined
- */
-export type ActionFromSubServiceOperation<
-    T,
-> = T extends SubServiceOperation<
-    infer Return,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer Flag,
-    infer ParamsSchema,
-    infer DataSchema,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer ParamsSchemaImplementationFields,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer DataSchemaImplementationFields,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer OperationImplementationFields
-> ? Action<Return, undefined, ParamsSchema, DataSchema> : 'FAILED_SUBSERVICE_MATCH'
 
 export type ConfiguredAction<
     ActionFcn

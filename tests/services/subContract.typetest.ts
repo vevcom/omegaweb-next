@@ -3,7 +3,7 @@ import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
-import type { Action, ActionFromSubServiceOperation } from '@/services/actionTypes'
+import type { Action } from '@/services/actionTypes'
 import type { RuleData } from '@/services/serviceContract'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
@@ -310,12 +310,6 @@ defineCapabilities(ownerContract, {
     // @ts-expect-error Made from another owner's entry.
     destroyPart: makeAction(secondOwnerDestroyPart),
 })
-
-// What a shared component takes an owner's action by is as today.
-expectTrue<Equal<
-    ActionFromSubServiceOperation<typeof partOperations.update>,
-    Action<string, undefined, typeof partId, typeof text>
->>()
 
 // An action that takes only implementation params takes them under the key the action reads them by.
 declare const ownedOnly: Action<string, typeof ownerId, undefined, undefined>

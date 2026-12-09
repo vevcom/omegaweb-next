@@ -1,7 +1,6 @@
 'use client'
 import { describeVisibility } from './describeVisibility'
 import { visibilityKind } from './VisibilityKinds'
-import VisibilityAdmin from './VisibilityAdmin/VisibilityAdmin'
 import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
 import { UpdateAdminLevelSubSubmitter, UpdateRegularLevelSubSubmitter } from './DoubleLevelVisibilityForms'
 import { UpdateVisibilitySubSubmitter } from './VisibilityForm'
@@ -12,20 +11,12 @@ import type { VisibilityWording } from './VisibilityKinds'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { doubleLevelVisibilityContract, visibilityContract } from '@/services/visibility/contract'
 import type { ReactNode } from 'react'
-import type {
-    DoubleLevelVisibilityMatrix,
-    UpdateVisibilityAction,
-    VisibilityMatrix,
-    VisibilityRequirement,
-} from '@/services/visibility/types'
+import type { DoubleLevelVisibilityMatrix, VisibilityMatrix, VisibilityRequirement } from '@/services/visibility/types'
 
-type FieldProps = { defaultValue?: VisibilityRequirement[] } & ({
-    /** The form field the requirements are posted in, as JSON. */
-    name: string,
-} | {
-    /** For a form that needs the requirements as they are edited, and posts them itself. */
+type FieldProps = {
+    defaultValue?: VisibilityRequirement[],
     onChange: (requirements: VisibilityRequirement[]) => void,
-})
+}
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -41,24 +32,14 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
  * `adminDefaultMembershipRequirements` otherwise.
  *
  * `kind` is the editor as a kind of a declared form, which carries `heading` as its label, and
- * `Field` the editor as a field of a form of before. `Form` saves the visibility on its own, given the
- * owner's capabilities of `visibilityContract`, bound, and shows what it is given as children above the
- * editor. `Description` and `describe` say who passes, and `heading` asks it.
+ * `Field` the editor alone, for a kind of a form's own, as the notification form's audience. `Form`
+ * saves the visibility on its own, given the owner's capabilities of `visibilityContract`, bound, and
+ * shows what it is given as children above the editor. `Description` and `describe` say who passes,
+ * and `heading` asks it.
  */
-export function implementVisibilityUI(wording: VisibilityWording): VisibilityUI<VisibilityFormOf>
-
-/**
- * The form of before, for an owner whose service is not yet in the contract form: `Form` takes `update`,
- * the owner's action, with what names the owner bound.
- */
-export function implementVisibilityUI<Params>(
-    config: VisibilityWording & { update: (params: Params) => UpdateVisibilityAction },
-): VisibilityUI<(props: FormWithParamsProps<Params>) => ReactNode>
-
-export function implementVisibilityUI<Params>(
-    config: VisibilityWording & { update?: (params: Params) => UpdateVisibilityAction },
-): VisibilityUI<VisibilityFormOf> | VisibilityUI<(props: FormWithParamsProps<Params>) => ReactNode> {
-    const { verb, everyone, defaultMembershipRequirements, update } = config
+export function implementVisibilityUI(
+    { verb, everyone, defaultMembershipRequirements }: VisibilityWording,
+): VisibilityUI {
     const heading = `Hvem ${verb}?`
     const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) => (
         describeVisibility(visibility, groups, { everyone })
@@ -77,18 +58,17 @@ export function implementVisibilityUI<Params>(
         return describe(visibility, useFlatGroups())
     }
 
-    const shared = {
+    return {
         kind: visibilityKind({ verb, everyone, defaultMembershipRequirements, heading }),
         Field,
+        Form,
         Description,
         describe,
         heading,
         label: capitalized(verb),
     } as const
 
-    return update ? { ...shared, Form: FormOfBefore } : { ...shared, Form: SubmittedForm }
-
-    function SubmittedForm({ capabilities, visibility, visibilityId, children }: VisibilityFormProps) {
+    function Form({ capabilities, visibility, visibilityId, children }: VisibilityFormProps) {
         const submitter = DeclaredForm.implement(UpdateVisibilitySubSubmitter, DeclaredForm.under(capabilities, 'update'))
         return <DeclaredForm.Form
             submitter={DeclaredForm.bind(submitter, { params: { visibilityId } })}
@@ -98,18 +78,6 @@ export function implementVisibilityUI<Params>(
             submitColor="success"
             refreshOnSuccess
             props={{ wording: { verb, everyone, defaultMembershipRequirements, heading }, above: children }}
-        />
-    }
-
-    function FormOfBefore({ visibility, visibilityId, params }: FormWithParamsProps<Params>) {
-        if (!update) throw new Error(`The visibility of who ${verb} has no update action to save with.`)
-        return <VisibilityAdmin
-            visibility={visibility}
-            visibilityId={visibilityId}
-            updateVisibilityAction={update(params)}
-            verb={verb}
-            everyone={everyone}
-            defaultMembershipRequirements={defaultMembershipRequirements}
         />
     }
 }
@@ -181,17 +149,15 @@ export function implementDoubleLevelVisibilityUI({ regular, admin }: {
     }
 }
 
-type VisibilityUI<FormOf> = {
+type VisibilityUI = {
     readonly kind: ReturnType<typeof visibilityKind>,
     readonly Field: (props: FieldProps) => ReactNode,
-    readonly Form: FormOf,
+    readonly Form: (props: VisibilityFormProps) => ReactNode,
     readonly Description: (props: { visibility: VisibilityMatrix }) => ReactNode,
     readonly describe: (visibility: VisibilityMatrix, groups: ExpandedGroup[] | null) => string,
     readonly heading: string,
     readonly label: string,
 }
-
-type VisibilityFormOf = (props: VisibilityFormProps) => ReactNode
 
 type VisibilityFormProps = {
     capabilities: DeclaredForm.BoundCapabilities<typeof visibilityContract, 'update'>,
@@ -200,15 +166,9 @@ type VisibilityFormProps = {
     children?: ReactNode,
 }
 
-type FormWithParamsProps<Params> = {
-    visibility: VisibilityMatrix,
-    visibilityId: number,
-    params: Params,
-}
-
 type DoubleLevelVisibilityUI = {
-    readonly regular: VisibilityUI<VisibilityFormOf>,
-    readonly admin: VisibilityUI<VisibilityFormOf>,
+    readonly regular: VisibilityUI,
+    readonly admin: VisibilityUI,
     readonly kinds: typeof DeclaredForm.kinds & {
         readonly adminVisibility: ReturnType<typeof visibilityKind>,
         readonly regularVisibility: ReturnType<typeof visibilityKind>,
