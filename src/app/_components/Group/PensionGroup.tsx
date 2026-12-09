@@ -1,7 +1,7 @@
 'use client'
 import { PensionGroupSubSubmitter } from './GroupMigrationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import type { groupMigrationContract } from '@/services/groups/contract'
+import type { groupMigrationContract } from '@/services/groups/subservice/contract'
 
 type PropTypes = {
     capability: Form.BoundCapability<typeof groupMigrationContract.pension>,

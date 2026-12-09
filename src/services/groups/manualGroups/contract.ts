@@ -1,6 +1,10 @@
 import { adminOrGroupAdminUnlessPensioned, adminUnlessPensioned, manualGroupAuth } from './auth'
 import { manualGroupDataFieldSchemas, manualGroupParamsFieldSchemas } from './schemas'
-import { groupMemberManagementContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import {
+    groupMemberManagementContract,
+    groupMigrationContract,
+    groupTypeContract,
+} from '@/services/groups/subservice/contract'
 import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
