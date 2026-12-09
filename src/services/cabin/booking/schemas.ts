@@ -3,7 +3,7 @@ import { Zpn } from '@/lib/fields/zpn'
 import { PaymentProvider } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const cabinBookingDataFieldSchemas = z.object({
     start: z.coerce.date(),
     end: z.coerce.date(),
     tenantNotes: z.string().optional(),
@@ -17,10 +17,10 @@ const dataFieldSchemas = z.object({
         label: '',
         message: 'Du må godta vilkårene for å bruke siden.'
     }),
-    ledgerAccountId: z.coerce.number().int(),
+    ledgerAccountId: z.number().int(),
 })
 
-const paramsFieldSchemas = z.object({
+export const cabinBookingParamsFieldSchemas = z.object({
     id: z.number(),
     userId: z.number(),
     bookingId: z.number(),
@@ -42,7 +42,7 @@ const startsBeforeEndAndNotInThePast = (data: { start: Date, end: Date }) =>
     dateLessThan(data.start, data.end) && dateLessThanOrEqualTo(new Date(), data.start)
 const datesMessage = 'Startdatoen må være før sluttdatoen, og kan ikke være i fortiden.'
 
-const bookingUserAttached = dataFieldSchemas.pick({
+const bookingUserAttached = cabinBookingDataFieldSchemas.pick({
     start: true,
     end: true,
     tenantNotes: true,
@@ -51,7 +51,7 @@ const bookingUserAttached = dataFieldSchemas.pick({
     numberOfNonMembers: true,
 }).refine(startsBeforeEndAndNotInThePast, datesMessage)
 
-const bookingNoUser = dataFieldSchemas.pick({
+const bookingNoUser = cabinBookingDataFieldSchemas.pick({
     start: true,
     end: true,
     tenantNotes: true,
@@ -62,16 +62,16 @@ const bookingNoUser = dataFieldSchemas.pick({
     mobile: true,
 }).refine(startsBeforeEndAndNotInThePast, datesMessage)
 
-const bookingUserAttachedParams = paramsFieldSchemas.pick({
+const bookingUserAttachedParams = cabinBookingParamsFieldSchemas.pick({
     userId: true,
     bookingProducts: true,
 })
 
-const bookingNoUserParams = paramsFieldSchemas.pick({
+const bookingNoUserParams = cabinBookingParamsFieldSchemas.pick({
     bookingProducts: true,
 })
 
-const bookingAccess = paramsFieldSchemas.pick({
+const bookingAccess = cabinBookingParamsFieldSchemas.pick({
     bookingId: true,
     secret: true,
 })
@@ -82,19 +82,13 @@ export const cabinBookingSchemas = {
         createBedBookingUserAttached: bookingUserAttached,
         createCabinBookingNoUser: bookingNoUser,
         createBedBookingNoUser: bookingNoUser,
-        connectToLedgerAccount: dataFieldSchemas.pick({
-            ledgerAccountId: true,
-        }),
     },
     params: {
         createCabinBookingUserAttached: bookingUserAttachedParams,
         createBedBookingUserAttached: bookingUserAttachedParams,
         createCabinBookingNoUser: bookingNoUserParams,
         createBedBookingNoUser: bookingNoUserParams,
-        read: paramsFieldSchemas.pick({
-            id: true,
-        }),
-        createPayment: paramsFieldSchemas.pick({
+        createPayment: cabinBookingParamsFieldSchemas.pick({
             bookingId: true,
             paidById: true,
             secret: true,
