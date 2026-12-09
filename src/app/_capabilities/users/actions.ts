@@ -1,5 +1,6 @@
 'use server'
 import { userOperations } from '@/services/users/operations'
+import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { makeAction } from '@/services/serverAction'
 
 export const createUserAction = makeAction(userOperations.create)
@@ -9,6 +10,8 @@ export const readArchivedUserPageAction = makeAction(userOperations.readArchived
 export const updateUserAction = makeAction(userOperations.update)
 export const updateUserProfileAction = makeAction(userOperations.updateProfile)
 export const updateUserThemeAction = makeAction(userOperations.updateTheme)
+export const updateVevenMailAddressAction = makeAction(vevenMailAddressOperations.update)
+export const updateVevenMailAddressForwardingAction = makeAction(vevenMailAddressOperations.updateForwarding)
 export const updateUserBioParagraphContentAction = makeAction(userOperations.updateBioParagraphContent)
 export const connectStudentCardAction = makeAction(userOperations.connectStudentCard)
 export const disconnectStudentCardAction = makeAction(userOperations.disconnectStudentCard)

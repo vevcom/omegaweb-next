@@ -17,7 +17,7 @@ import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { cabinArticleCapabilities } from '@/capabilities/cabin/article/capabilities'
-import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
+import { revueFrontpageCapabilities } from '@/capabilities/revue/frontpage/capabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
@@ -174,7 +174,7 @@ export const navDef = defineNavDef([
         name: 'Omegarevyen',
         href: revueLinks.frontpage(),
         icon: faMasksTheater,
-        authorizers: () => [revueFrontpageAuth.mainRevueInfo.read],
+        needsCapabilities: () => [{ capability: revueFrontpageCapabilities.mainRevueInfo.read }],
     },
     {
         key: 'career',
