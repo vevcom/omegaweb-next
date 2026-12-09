@@ -1,7 +1,7 @@
 import { userDataFieldSchemas } from '@/services/users/schemas'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const purchaseDataFieldSchemas = z.object({
     shopId: z.coerce.number().int(),
     studentCard: userDataFieldSchemas.shape.studentCard,
     products: z.array(z.object({
@@ -15,32 +15,6 @@ const dataFieldSchemas = z.object({
         ),
 })
 
-const paramsFieldSchemas = z.object({
+export const purchaseParamsFieldSchemas = z.object({
     userId: z.number(),
 })
-
-/** What is bought, and where. */
-const order = dataFieldSchemas.pick({
-    shopId: true,
-    products: true,
-})
-
-const buyer = paramsFieldSchemas.pick({
-    userId: true,
-})
-
-export const purchaseSchemas = {
-    data: {
-        create: order,
-        createOnBehalf: order,
-        createByStudentCard: dataFieldSchemas.pick({
-            shopId: true,
-            products: true,
-            studentCard: true,
-        }),
-    },
-    params: {
-        create: buyer,
-        createOnBehalf: buyer,
-    },
-}

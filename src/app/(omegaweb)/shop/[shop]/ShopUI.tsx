@@ -3,7 +3,7 @@
 import ProductCard from './ProductCard'
 import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
-import { createPurchaseAction } from '@/services/shop/purchase/actions'
+import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
