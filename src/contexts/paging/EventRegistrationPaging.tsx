@@ -1,20 +1,8 @@
 'use client'
 import { generatePaging } from './PagingGenerator'
-import { readEventRegistrationsPageAction } from '@/services/events/registration/actions'
-import type {
-    EventRegistrationCursor,
-    EventRegistrationExpanded,
-    EventRegistrationPageDetails
-} from '@/services/events/registration/types'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 
-export type PageSizeEventRegistration = 50
-
-export const [EventRegistrationPagingContext, EventRegistrationPagingProvider] = generatePaging<
-    EventRegistrationExpanded,
-    EventRegistrationCursor,
-    PageSizeEventRegistration,
-    EventRegistrationPageDetails
->({
-    fetcher: async ({ paging }) => await readEventRegistrationsPageAction({ params: { paging } }),
+export const [EventRegistrationPagingContext, EventRegistrationPagingProvider] = generatePaging({
+    capability: eventRegistrationCapabilities.readPage,
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

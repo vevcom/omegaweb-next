@@ -37,6 +37,7 @@ import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { canRegisterSelf, eventRegistrationAuth } from '@/services/events/registration/auth'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Require } from '@/auth/authorizer/Require'
@@ -200,8 +201,11 @@ export function eventPage(config: EventPagesConfig) {
                 capability: eventNotificationCapabilities.createNotification,
                 authorizerData: data.access,
             },
-            readRegistrations: eventRegistrationAuth.readPage.data(data.access),
-            readRegistrationsDetailed: eventRegistrationAuth.readPageDetailed.data(data.access),
+            readRegistrations: { capability: eventRegistrationCapabilities.readPage, authorizerData: data.access },
+            readRegistrationsDetailed: {
+                capability: eventRegistrationCapabilities.readPageDetailed,
+                authorizerData: data.access,
+            },
             registerAsAdmin: eventRegistrationAuth.createAsAdmin.data(data.access),
             unregisterAsAdmin: eventRegistrationAuth.destroyAsAdmin.data(data.access),
             registerGuest: eventRegistrationAuth.createGuest.data(data.access),
@@ -443,6 +447,7 @@ export function eventPage(config: EventPagesConfig) {
                         ">
                             <RegistrationsList
                                 event={event}
+                                access={access}
                                 canReadDetailed={allowed.readRegistrationsDetailed.authorized}
                                 attendanceTakerId={attendanceTakerId}
                                 dotGiverId={dotGiverId}
