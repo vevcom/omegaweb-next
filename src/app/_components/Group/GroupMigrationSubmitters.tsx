@@ -1,6 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
-import { groupMigrationContract } from '@/services/groups/contract'
+import { groupMigrationContract } from '@/services/groups/subservice/contract'
 
 export const MigrateGroupSubSubmitter = Form.SubSubmitter(
     { subContract: groupMigrationContract.migrateGroup },

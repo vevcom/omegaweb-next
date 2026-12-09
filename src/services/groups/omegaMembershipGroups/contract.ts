@@ -4,7 +4,7 @@ import {
     omegaMembershipGroupParamsFieldSchemas,
     omegaMembershipUserLevelParamsSchema,
 } from './schemas'
-import { groupStraightAwayMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import { groupStraightAwayMigrationContract, groupTypeContract } from '@/services/groups/subservice/contract'
 import { requireReadGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
