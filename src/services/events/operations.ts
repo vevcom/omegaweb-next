@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { eventAuth, hasNoAdministrators } from './auth'
+import { hasNoAdministrators } from './auth'
 import { eventSchemas } from './schemas'
 import { eventContract } from './contract'
 import { assertSeenThroughQuotas, readEventAccess } from './access'
@@ -201,10 +201,8 @@ const updateFields = defineSubOperation({
  * Links an event to the GROUP ledger account its registrations are paid into, replacing any
  * earlier link.
  */
-const connectToLedgerAccount = defineOperation({
-    paramsSchema: eventSchemas.params.connectToLedgerAccount,
-    dataSchema: eventSchemas.data.connectToLedgerAccount,
-    authorizer: async ({ params, data, prisma }) => eventAuth.connectToLedgerAccount.data({
+const connectToLedgerAccount = defineOperation(eventContract.connectToLedgerAccount, {
+    authorizerData: async ({ params, data, prisma }) => ({
         ...await readEventAccess(prisma, params.id),
         accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
     }),
