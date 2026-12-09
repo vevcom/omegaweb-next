@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
         // Readable only by those who administrate the news article - a visitor without that
         // access simply gets no editing tools.
         const doubleLevelVisibility = await withFallback(
-            newsOperations.visibility.readDoubleLevelMatrix({ params: { id: news.id } }),
+            newsOperations.visibility.readDoubleLevelMatrix({ implementationParams: { id: news.id } }),
             null
         )
 

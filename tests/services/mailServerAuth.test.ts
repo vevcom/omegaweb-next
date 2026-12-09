@@ -109,7 +109,7 @@ describe('reading the mail server as an owner', () => {
         expect(ownedAliases.map(alias => [alias.id, alias.owned])).toStrictEqual([[ownAlias.id, true]])
         const ownedLists = await mailingListOperations.readMany({ params: markingOwn, session: asOwner })
         expect(ownedLists.map(list => [list.id, list.owned])).toStrictEqual([[ownList.id, true]])
-        expect(await aliasOperations.visibility.readMatrix({ params: { id: ownAlias.id }, session: asOwner }))
+        expect(await aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asOwner }))
             .toStrictEqual({ requirements: ownerRequirements })
         expect((await mailTraversalReadOfType.alias({ params: { id: ownAlias.id, ...markingOwn }, session: asOwner }))
             .alias.map(alias => [alias.id, alias.owned])).toStrictEqual([[ownAlias.id, true]])
@@ -129,7 +129,7 @@ describe('reading the mail server as an owner', () => {
         await rejectsSaying(mailingListOperations.readMany({ params: {}, session: asOther }), 'eierne av en e-postliste')
         expect(await mailOperations.readMailOptions({ session: asOther }))
             .toStrictEqual({ alias: [], mailingList: [], mailaddressExternal: [] })
-        await expect(aliasOperations.visibility.readMatrix({ params: { id: ownAlias.id }, session: asOther }))
+        await expect(aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asOther }))
             .rejects.toThrow(Smorekopp)
         await expect(mailTraversalReadOfType.mailingList({
             params: { id: ownList.id },
@@ -141,7 +141,7 @@ describe('reading the mail server as an owner', () => {
         const allAliases = await aliasOperations.readMany({ params: {}, session: asUse })
         expect(allAliases.length).toBeGreaterThanOrEqual(2)
         expect(allAliases.every(alias => !alias.owned)).toBe(true)
-        expect(await aliasOperations.visibility.readMatrix({ params: { id: ownAlias.id }, session: asUse }))
+        expect(await aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asUse }))
             .toStrictEqual({ requirements: ownerRequirements })
     })
 
