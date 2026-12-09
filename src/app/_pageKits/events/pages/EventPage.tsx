@@ -33,7 +33,6 @@ import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import { eventAuth } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { canRegisterSelf, eventRegistrationAuth } from '@/services/events/registration/auth'
@@ -190,10 +189,13 @@ export function eventPage(config: EventPagesConfig) {
             destroy: { capability: eventCapabilities.destroy, authorizerData: data.access },
             saveSetup: { capability: eventCapabilities.saveSetup, authorizerData: data.access },
             setPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
-            connectToLedgerAccount: eventAuth.connectToLedgerAccount.data({
-                ...data.access,
-                accounts: data.ledgerAccounts.map(account => account.ownership),
-            }),
+            connectToLedgerAccount: {
+                capability: eventCapabilities.connectToLedgerAccount,
+                authorizerData: {
+                    ...data.access,
+                    accounts: data.ledgerAccounts.map(account => account.ownership),
+                },
+            },
             createNotification: {
                 capability: eventNotificationCapabilities.createNotification,
                 authorizerData: data.access,

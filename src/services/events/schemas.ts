@@ -140,22 +140,15 @@ export const eventCreateFields = {
     visibilityAdminRequirements: true,
 } as const
 
-/**
- * The schemas of the internal `updateFields`, and of `connectToLedgerAccount`, which stays in this
- * form until the ledger is moved.
- */
+/** The schemas of the internal `updateFields`. */
 export const eventSchemas = {
     data: {
         updateFields: parsedFieldSchemas.pick({
             ...eventFields,
             notifyAboutChange: true,
         }).partial(),
-        connectToLedgerAccount: eventDataFieldSchemas.pick({
-            ledgerAccountId: true,
-        }),
     },
     params: {
         updateFields: eventId,
-        connectToLedgerAccount: eventId,
     },
 }
