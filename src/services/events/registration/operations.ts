@@ -10,6 +10,7 @@ import {
     upcomingRegistrationOfUserSelection,
 } from './constants'
 import { eventRegistrationAuth } from './auth'
+import { eventRegistrationContract } from './contract'
 import { eventRegistrationSchemas } from './schemas'
 import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
@@ -56,9 +57,8 @@ import type {
     UpcomingRegistrationOfUser,
 } from './types'
 
-const readDotPunishmentOfUser = defineOperation({
-    paramsSchema: eventRegistrationSchemas.params.readDotPunishmentOfUser,
-    authorizer: ({ params }) => eventRegistrationAuth.readDotPunishmentOfUser.data({ userId: params.userId }),
+const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDotPunishmentOfUser, {
+    authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: async ({ prisma, params }): Promise<DotPunishment> => {
         const dots = await dotOperations.internal.numberOfActiveDotsForUser.internalCall({
             params,
@@ -329,9 +329,8 @@ export const eventRegistrationOperations = {
      * The registrations of a user for events that have not ended, soonest first. Given a special tag,
      * only those for events carrying it.
      */
-    readUpcomingOfUser: defineOperation({
-        authorizer: ({ params }) => eventRegistrationAuth.readUpcomingOfUser.data({ userId: params.userId }),
-        paramsSchema: eventRegistrationSchemas.params.readUpcomingOfUser,
+    readUpcomingOfUser: defineOperation(eventRegistrationContract.readUpcomingOfUser, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<UpcomingRegistrationOfUser[]> => {
             const event: Prisma.EventWhereInput = {
                 eventEnd: { gte: new Date() },
@@ -361,11 +360,8 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    readPage: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readPage.data(
-            await readEventAccess(prisma, params.paging.details.eventId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.readPage,
+    readPage: defineOperation(eventRegistrationContract.readPage, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
         operation: async ({ prisma, params }): Promise<EventRegistrationExpanded[]> => {
             const defaultImage = await standardImageCollectionOperations.readStandardImage({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
@@ -385,11 +381,8 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    readPageDetailed: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readPageDetailed.data(
-            await readEventAccess(prisma, params.paging.details.eventId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.readPageDetailed,
+    readPageDetailed: defineOperation(eventRegistrationContract.readPageDetailed, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
         operation: async ({ prisma, params }) => await prisma.eventRegistration.findMany({
             ...cursorPagingSelection(params.paging.page),
             where: queueSegmentFilter(params.paging.details),
@@ -441,11 +434,10 @@ export const eventRegistrationOperations = {
     }),
 
     /** Moves a registration one step up or down the waiting list of its variant by trading queue times. */
-    move: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.move.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        paramsSchema: eventRegistrationSchemas.params.move,
+    move: defineOperation(eventRegistrationContract.move, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
@@ -493,12 +485,10 @@ export const eventRegistrationOperations = {
      * quota, and lets `fixVariantPlaces` fill what it left. The administrator is held to the
      * quota's places, not its visibility.
      */
-    moveToQuota: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.moveToQuota.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        paramsSchema: eventRegistrationSchemas.params.moveToQuota,
-        dataSchema: eventRegistrationSchemas.data.moveToQuota,
+    moveToQuota: defineOperation(eventRegistrationContract.moveToQuota, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
@@ -564,12 +554,10 @@ export const eventRegistrationOperations = {
     }),
 
     /** For payments made outside the ledger, for example in person. */
-    setManuallyPaid: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.setManuallyPaid.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        paramsSchema: eventRegistrationSchemas.params.setManuallyPaid,
-        dataSchema: eventRegistrationSchemas.data.setManuallyPaid,
+    setManuallyPaid: defineOperation(eventRegistrationContract.setManuallyPaid, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
         operation: async ({ prisma, params, data }) => {
             const { variantId } = await registrationContext(prisma, params.registrationId)
             const variant = await prisma.eventVariant.findUniqueOrThrow({

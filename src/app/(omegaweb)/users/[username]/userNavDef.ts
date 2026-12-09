@@ -2,7 +2,7 @@ import { userCapabilities } from '@/capabilities/users/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { dotCapabilities } from '@/capabilities/dots/capabilities'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { eventRegistrationAuth } from '@/services/events/registration/auth'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
 import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
@@ -77,7 +77,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Påmeldinger',
             href: appHref(`/users/${username}/registrations`),
             icon: faCalendarCheck,
-            authorizers: () => [eventRegistrationAuth.readUpcomingOfUser.data({ userId })],
+            needsCapabilities: () => [
+                { capability: eventRegistrationCapabilities.readUpcomingOfUser, authorizerData: { userId } },
+            ],
         },
         {
             key: 'mail',

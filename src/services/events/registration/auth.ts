@@ -1,4 +1,4 @@
-import { canSeeEvent, eventAdminLevel, isPublished } from '@/services/events/auth'
+import { eventAdminLevel, isPublished } from '@/services/events/auth'
 import { Require } from '@/auth/authorizer/Require'
 import type { EventAccess } from '@/services/events/types'
 
@@ -19,7 +19,7 @@ export const canRegisterSelf = Require.allOf(canRegister, Require.user())
 
 const registerSelf = Require.allOf(canRegister, Require.userId())
 const eventAdminAsUser = Require.allOf(eventAdminLevel, Require.userId())
-const userIdOrEventAdmin = Require.permission('EVENT_ADMIN').or().userId()
+export const userIdOrEventAdmin = Require.permission('EVENT_ADMIN').or().userId()
 
 /**
  * Acting on your own registration. A guest registration has no user behind it, so it is no one's
@@ -60,12 +60,7 @@ export const eventRegistrationAuth = {
     createAsAdmin: eventAdminLevel,
     createGuest: eventAdminLevel,
 
-    readDotPunishmentOfUser: userIdOrEventAdmin,
     readOfUser: registrationOfUser,
-    readUpcomingOfUser: userIdOrEventAdmin,
-    // Who is registered is shown to those who may see the event and are logged in.
-    readPage: Require.allOf(Require.user(), canSeeEvent),
-    readPageDetailed: eventAdminLevel,
 
     updateNotes: registrationOfUser,
     /**
@@ -75,9 +70,6 @@ export const eventRegistrationAuth = {
      */
     destroy: ownRegistration,
     destroyAsAdmin: eventAdminLevel,
-    move: eventAdminLevel,
-    moveToQuota: eventAdminLevel,
-    setManuallyPaid: eventAdminLevel,
 
     // Never the registrant's own: marking yourself as shown up would dodge the dots for not showing up.
     registerAttendance: eventAdminAsUser,

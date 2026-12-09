@@ -1,13 +1,12 @@
 import type {
     eventRegistrationAttendanceSelection,
     eventRegistrationNotAttendedSelection,
-    eventRegistrationSelectionDetailed,
     eventRegistrationSelection,
     upcomingEventSelection,
 } from './constants'
-import type { eventRegistrationSchemas } from './schemas'
+import type { eventRegistrationPageParamsSchema } from './schemas'
 import type { ExpandedImage } from '@/services/images/subservice/types'
-import type { InferPagingCursor, InferPagingDetails } from '@/lib/paging/schema'
+import type { InferPagingDetails } from '@/lib/paging/schema'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 // This type will just make sure that the image is not null
@@ -16,10 +15,6 @@ export type EventRegistrationExpanded = Prisma.EventRegistrationGetPayload<{
 }> & {
     image: ExpandedImage
 }
-
-export type EventRegistrationDetailedExpanded = Prisma.EventRegistrationGetPayload<{
-    select: typeof eventRegistrationSelectionDetailed,
-}>
 
 /** A user's own registration in a variant, with whether a payment is in effect for it. */
 export type EventRegistrationOfUser = Omit<Prisma.EventRegistrationGetPayload<{
@@ -45,9 +40,7 @@ export type DotPunishment = {
     type: 'ban',
 }
 
-export type EventRegistrationCursor = InferPagingCursor<typeof eventRegistrationSchemas.params.readPage>
-
-export type EventRegistrationPageDetails = InferPagingDetails<typeof eventRegistrationSchemas.params.readPage>
+export type EventRegistrationPageDetails = InferPagingDetails<typeof eventRegistrationPageParamsSchema>
 
 /**
  * `attended` and `total` only count those who got a place, so the tally reads against the size of
