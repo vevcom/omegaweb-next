@@ -11,11 +11,16 @@ import type { ReactNode } from 'react'
  * errors that belong to no field, and cannot be pressed while the form is disabled. It takes the look
  * the form's own button takes, and the submitter's `submitColor` when given no colour.
  */
-export default function SubmitButton({ children, color, className, confirmation }: {
+export default function SubmitButton({ children, color, className, confirmation, pressed = true }: {
     children: ReactNode,
     color?: Colors,
     className?: string,
     confirmation?: Confirmation,
+    /**
+     * False for a button of several that the submit did not come from: it shows nothing of the submit, and cannot be
+     * pressed while one is under way or its success shows.
+     */
+    pressed?: boolean,
 }) {
     const submitter = useContext(SubmitterContext)
     if (!submitter) throw new Error('Form.SubmitButton is not inside a submitter.')
@@ -29,10 +34,10 @@ export default function SubmitButton({ children, color, className, confirmation 
         color={color ?? submitter.submitColor}
         className={className}
         confirmation={confirmation}
-        success={submitState === 'succeeded'}
-        pending={submitState === 'pending'}
-        generalErrors={generalErrors}
-        disabled={submitter.disabled}
+        success={pressed && submitState === 'succeeded'}
+        pending={pressed && submitState === 'pending'}
+        generalErrors={pressed ? generalErrors : undefined}
+        disabled={submitter.disabled || (!pressed && submitState !== 'idle')}
     >
         {children}
     </UISubmitButton>
