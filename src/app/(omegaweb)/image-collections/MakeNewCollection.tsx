@@ -3,7 +3,7 @@ import { imageCollectionVisibility } from './imageCollectionVisibility'
 import Form from '@/components/Form/Form'
 import TextInput from '@/components/UI/TextInput'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { createDynamicImageCollectionAction } from '@/services/images/dynamic/actions'
+import { createDynamicImageCollectionAction } from '@/capabilities/images/dynamic/actions'
 import { appHref } from '@/lib/sites/href'
 
 export default function MakeNewCollection() {

@@ -18,6 +18,16 @@ let currentOrder: number
 let groupOne: number
 let groupTwo: number
 let collectionCounter = 0
+let imageCounter = 0
+
+// A minimal valid png, one red pixel.
+const pngBuffer = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0x99, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+    0x00, 0x03, 0x01, 0x01, 0x00, 0x9c, 0xe3, 0xbf, 0x59, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82
+])
 
 /** A session that is an active member of the given groups, holding no permissions at all. */
 function sessionInGroups(...groupIds: number[]) {
@@ -94,6 +104,23 @@ async function createCollection({
     return collection
 }
 
+/** An image in the collection, written straight to the database, since the operations under test only read its row. */
+async function createImageIn(collectionId: number) {
+    imageCounter++
+    const image = await prisma.image.create({
+        data: {
+            type: 'RASTER',
+            extOriginal: 'png',
+            alt: `Testbilde ${imageCounter}`,
+            collection: { connect: { id: collectionId } },
+            originalFile: {
+                create: { name: `dynamic-images-test-${imageCounter}.png`, purpose: 'ORIGINAL_IMAGE', location: 'VOLUME' },
+            },
+        },
+    })
+    return image.id
+}
+
 /** The admin level a test gets when it does not ask for one - satisfied by sessionInGroups(groupOne). */
 function adminDefault(): VisibilityMatrix {
     return activeIn(groupOne)
@@ -161,7 +188,7 @@ describe('creating a dynamic collection', () => {
     test('a session outside the admin level cannot administrate a fresh collection', async () => {
         const collection = await createCollection({ adminLevel: activeIn(groupOne) })
 
-        await expect(dynamicImageOperations.destroyCollection({
+        await expect(dynamicImageOperations.imageCollection.destroyCollection({
             params: { collectionId: collection.id },
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
@@ -240,13 +267,13 @@ describe('changing a collection', () => {
         })
 
         // groupOne may see the collection, but may not change it.
-        await expect(dynamicImageOperations.updateCollection({
+        await expect(dynamicImageOperations.imageCollection.updateCollection({
             params: { collectionId: collection.id },
             data: { collectionName: 'Nytt navn' },
             session: sessionInGroups(groupOne),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-        await dynamicImageOperations.updateCollection({
+        await dynamicImageOperations.imageCollection.updateCollection({
             params: { collectionId: collection.id },
             data: { collectionName: 'Nytt navn' },
             session: sessionInGroups(groupTwo),
@@ -260,7 +287,7 @@ describe('changing a collection', () => {
     test('IMAGE_ADMIN bypasses the admin level', async () => {
         const collection = await createCollection({ adminLevel: activeIn(groupOne) })
 
-        await dynamicImageOperations.updateCollection({
+        await dynamicImageOperations.imageCollection.updateCollection({
             params: { collectionId: collection.id },
             data: { collectionName: 'Endret av bildeadmin' },
             session: sessionWithPermissions('IMAGE_ADMIN'),
@@ -274,14 +301,14 @@ describe('changing a collection', () => {
     test('destroying requires the admin level', async () => {
         const collection = await createCollection({ adminLevel: activeIn(groupOne) })
 
-        await expect(dynamicImageOperations.destroyCollection({
+        await expect(dynamicImageOperations.imageCollection.destroyCollection({
             params: { collectionId: collection.id },
             session: sessionInGroups(groupTwo),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         expect(await prisma.imageCollection.count({ where: { id: collection.id } })).toBe(1)
 
-        await dynamicImageOperations.destroyCollection({
+        await dynamicImageOperations.imageCollection.destroyCollection({
             params: { collectionId: collection.id },
             session: sessionInGroups(groupOne),
         })
@@ -292,7 +319,7 @@ describe('changing a collection', () => {
     test('destroying a collection also removes both of its visibilities', async () => {
         const collection = await createCollection()
 
-        await dynamicImageOperations.destroyCollection({
+        await dynamicImageOperations.imageCollection.destroyCollection({
             params: { collectionId: collection.id },
             session: sessionInGroups(...groupIdsOf(adminDefault())),
         })
@@ -300,6 +327,83 @@ describe('changing a collection', () => {
         expect(await prisma.visibility.count({
             where: { id: { in: [collection.visibilityRegularId, collection.visibilityAdminId] } },
         })).toBe(0)
+    })
+})
+
+describe('the images of a collection', () => {
+    test('uploading one or many requires the admin level, not the regular level', async () => {
+        const collection = await createCollection({
+            regularLevel: activeInAnyOf(groupOne, groupTwo),
+            adminLevel: activeIn(groupTwo),
+        })
+        const imageFile = new File([pngBuffer], 'bilde.png', { type: 'image/png' })
+
+        await expect(dynamicImageOperations.imageCollection.uploadImage({
+            params: { collectionId: collection.id },
+            data: { imageAlt: 'Et bilde', imageFile },
+            session: sessionInGroups(groupOne),
+        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        await expect(dynamicImageOperations.imageCollection.uploadManyImages({
+            params: { collectionId: collection.id, useFileName: true },
+            data: { imageFiles: [imageFile] },
+            session: sessionInGroups(groupOne),
+        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        expect(await prisma.image.count({ where: { collectionId: collection.id } })).toBe(0)
+
+        await dynamicImageOperations.imageCollection.uploadImage({
+            params: { collectionId: collection.id },
+            data: { imageAlt: 'Et bilde', imageFile },
+            session: sessionInGroups(groupTwo),
+        })
+        expect(await prisma.image.count({ where: { collectionId: collection.id } })).toBe(1)
+    })
+
+    test('reading a page of its images requires the regular level', async () => {
+        const collection = await createCollection({ regularLevel: activeIn(groupOne), adminLevel: activeIn(groupTwo) })
+        await createImageIn(collection.id)
+        const paging: { page: { pageSize: number, page: 0, cursor: null } } = {
+            page: { pageSize: 10, page: 0, cursor: null },
+        }
+
+        await expect(dynamicImageOperations.imageCollection.readPageOfImagesInCollection({
+            params: { paging, collectionId: collection.id },
+            session: sessionInGroups(),
+        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+
+        expect(await dynamicImageOperations.imageCollection.readPageOfImagesInCollection({
+            params: { paging, collectionId: collection.id },
+            session: sessionInGroups(groupOne),
+        })).toHaveLength(1)
+    })
+
+    test('changing or destroying an image requires the admin level of its collection', async () => {
+        const collection = await createCollection({
+            regularLevel: activeInAnyOf(groupOne, groupTwo),
+            adminLevel: activeIn(groupTwo),
+        })
+        const imageId = await createImageIn(collection.id)
+
+        await expect(dynamicImageOperations.imageCollection.updateImageMeta({
+            params: { imageId },
+            data: { imageName: 'Nytt navn' },
+            session: sessionInGroups(groupOne),
+        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        await expect(dynamicImageOperations.imageCollection.destroyImage({
+            params: { imageId },
+            session: sessionInGroups(groupOne),
+        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+
+        await dynamicImageOperations.imageCollection.updateImageMeta({
+            params: { imageId },
+            data: { imageName: 'Nytt navn' },
+            session: sessionInGroups(groupTwo),
+        })
+        expect(await prisma.image.findUniqueOrThrow({ where: { id: imageId } })).toMatchObject({ name: 'Nytt navn' })
+        await dynamicImageOperations.imageCollection.destroyImage({
+            params: { imageId },
+            session: sessionInGroups(groupTwo),
+        })
+        expect(await prisma.image.count({ where: { id: imageId } })).toBe(0)
     })
 })
 
@@ -435,13 +539,13 @@ describe('admin levels', () => {
             },
         })
 
-        await expect(dynamicImageOperations.updateCollection({
+        await expect(dynamicImageOperations.imageCollection.updateCollection({
             params: { collectionId: collection.id },
             data: { collectionName: 'Kapret' },
             session: sessionInGroups(groupOne),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-        await dynamicImageOperations.destroyCollection({
+        await dynamicImageOperations.imageCollection.destroyCollection({
             params: { collectionId: collection.id },
             session: sessionWithPermissions('IMAGE_ADMIN'),
         })
@@ -474,11 +578,23 @@ describe('special collections are not reachable through the dynamic service', ()
     test('destroying a special collection is refused', async () => {
         const special = await prisma.imageCollection.findFirstOrThrow({ where: { special: { not: null } } })
 
-        await expect(dynamicImageOperations.destroyCollection({
+        await expect(dynamicImageOperations.imageCollection.destroyCollection({
             params: { collectionId: special.id },
             session: sessionWithPermissions('IMAGE_ADMIN'),
         })).rejects.toThrow(Smorekopp)
 
         expect(await prisma.imageCollection.count({ where: { id: special.id } })).toBe(1)
+    })
+
+    test('destroying an image of a special collection is refused', async () => {
+        const special = await prisma.imageCollection.findFirstOrThrow({ where: { special: { not: null } } })
+        const imageId = await createImageIn(special.id)
+
+        await expect(dynamicImageOperations.imageCollection.destroyImage({
+            params: { imageId },
+            session: sessionWithPermissions('IMAGE_ADMIN'),
+        })).rejects.toThrow(Smorekopp)
+
+        expect(await prisma.image.count({ where: { id: imageId } })).toBe(1)
     })
 })

@@ -15,7 +15,7 @@ import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
-import { dynamicImageAuth } from '@/services/images/dynamic/auth'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { cabinArticleCapabilities } from '@/capabilities/cabin/article/capabilities'
 import { revueFrontpageCapabilities } from '@/capabilities/revue/frontpage/capabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
@@ -160,7 +160,10 @@ export const navDef = defineNavDef([
         name: 'Bilder',
         href: appHref('/image-collections'),
         icon: faCamera,
-        authorizers: () => [dynamicImageAuth.readCollectionPage.data({ onlyAdministrated: false })],
+        needsCapabilities: () => [{
+            capability: dynamicImageCapabilities.readCollectionPage,
+            authorizerData: { onlyAdministrated: false },
+        }],
     },
     {
         key: 'applications',

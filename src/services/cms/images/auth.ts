@@ -49,7 +49,7 @@ function asOneCheck(implementerRule: Authorizer) {
 function administratesCollection(collection: CollectionOfImage): Authorizer<UserRequiredOutOpt, object | undefined> {
     return collection.special
         ? specialImagePanelAuth[collection.special]
-        : dynamicImageAuth.updateCollection.data({ visibility: collection.visibility })
+        : dynamicImageAuth.imageCollection.updateCollection.data({ visibility: collection.visibility })
 }
 
 /** An owner's rule, which may still need data of its own. */

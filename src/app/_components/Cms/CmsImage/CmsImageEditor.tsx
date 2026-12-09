@@ -12,7 +12,8 @@ import {
     DynamicImageCollectionPagingContext
 } from '@/contexts/paging/DynamicImageCollectionPaging'
 import { useSpecialCollections, useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
-import { readImagesPageInDynamicCollectionAction } from '@/services/images/dynamic/actions'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
+import useAction from '@/hooks/useAction'
 import { appHref } from '@/lib/sites/href'
 import { useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -22,9 +23,20 @@ import type { ExpandedImageCollection } from '@/services/images/subservice/types
 import type { CmsImage } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { cmsImageContract } from '@/cms/images/contract'
+import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 
 const collectionPagingDetails = { showOnlyCollectionsSessionAdministrates: true } as const
 const imagePageSize = 30
+
+/**
+ * The visibility of a picked collection, which the editor does not know, given to the rule as one
+ * every viewer passes. The server decides with the visibility it reads, and the collections listed
+ * are those the session administrates.
+ */
+const collectionNotKnownHere: DoubleLevelVisibilityMatrix = {
+    regularLevel: { requirements: [] },
+    adminLevel: { requirements: [] },
+}
 
 type PropTypes = {
     cmsImage: CmsImage & {
@@ -60,18 +72,22 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
         : []
     const special = specialCollections.find(collection => collection.id === currentCollectionId)?.special
     const readPageOfSpecialCollection = special ? panels[special].readPageOfImagesInCollection : null
+    const { run: readPageOfDynamicCollection } = useAction(Form.bind(
+        dynamicImageCapabilities.imageCollection.readPageOfImagesInCollection,
+        { authorizerData: { visibility: collectionNotKnownHere } },
+    ))
     const readPageOfImagesInCollectionAction = useMemo(
         (): ReadPageOfImagesInCollectionAction<typeof imagePageSize> | null => {
             if (currentCollectionId === null) return null
             if (readPageOfSpecialCollection) return readPageOfSpecialCollection
-            return page => readImagesPageInDynamicCollectionAction({
+            return page => readPageOfDynamicCollection({
                 params: {
                     paging: { page },
                     collectionId: currentCollectionId,
                 },
             })
         },
-        [currentCollectionId, readPageOfSpecialCollection]
+        [currentCollectionId, readPageOfSpecialCollection, readPageOfDynamicCollection]
     )
 
     const isCollectionActive = (collection: { id: number }) => (
@@ -198,6 +214,7 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
                             page: 0,
                         }}
                         details={collectionPagingDetails}
+                        authorizerData={{ onlyAdministrated: true }}
                         serverRenderedData={[]}
                     >
                         <EndlessScroll

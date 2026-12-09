@@ -116,7 +116,7 @@ async function upsertDynamicImageForCms(
             where: { collectionId, name: imageConfig.name },
             select: { id: true }
         }),
-        create: async () => dynamicImageOperations.uploadImage({
+        create: async () => dynamicImageOperations.imageCollection.uploadImage({
             data: await imageConfig.standardStoreFile.imageUploadData({
                 name: imageConfig.name,
                 alt: imageConfig.alt
