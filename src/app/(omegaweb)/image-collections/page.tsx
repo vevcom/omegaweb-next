@@ -4,7 +4,6 @@ import ToggleShowAdminCollections from './ToggleShowAdminCollections'
 import { DynamicImageCollectionPagingProvider } from '@/contexts/paging/DynamicImageCollectionPaging'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
@@ -33,12 +32,9 @@ const { page, generateMetadata } = serverPage({
 
         return { collections, details, showOnlyCollectionsSessionAdministrates }
     },
-    capabilities: () => ({
-        createCollection: { capability: dynamicImageCapabilities.createCollection },
-    }),
     metadata: () => ({ title: 'Fotogalleri' }),
-    render: ({ data, allowed }) => (
-        <PageWrapper headerItem={allowed.createCollection.authorized && <MakeNewCollection />}>
+    render: ({ data }) => (
+        <PageWrapper headerItem={<MakeNewCollection />}>
             <DynamicImageCollectionPagingProvider
                 startPage={{
                     pageSize,
