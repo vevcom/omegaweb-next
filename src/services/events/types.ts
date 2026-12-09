@@ -4,7 +4,7 @@ import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 import type { EventCanView, EventTag, Prisma } from '@/prisma-generated-pn-types'
 
-/** What the rules of eventAuth need to know about one event; see `readEventAccess`. */
+/** What the rules of events need to know about one event; see `readEventAccess`. */
 export type EventAccess = {
     published: boolean,
     canBeViewedBy: EventCanView,

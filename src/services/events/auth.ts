@@ -1,6 +1,5 @@
 import { Require } from '@/auth/authorizer/Require'
 import { visibilityFilter } from '@/auth/visibility/visibilityFilter'
-import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -98,7 +97,3 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
 
 /** `eventsSeenBy` as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
 export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
-
-export const eventAuth = {
-    connectToLedgerAccount: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
-} as const
