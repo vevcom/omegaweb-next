@@ -11,16 +11,14 @@ import {
     VisibilityHeaderItemPopUp,
 } from '@/components/HeaderItems/HeaderItemPopUp'
 import useAuthorizer from '@/hooks/useAuthorizer'
-import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import Button from '@/components/UI/Button'
 import { configureAction } from '@/services/configureAction'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import {
     updateDynamicImageCollectionAction,
     destroyDynamicImageCollectionAction,
     uploadImageToDynamicCollectionAction,
-} from '@/services/images/dynamic/actions'
+} from '@/capabilities/images/dynamic/actions'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
 import { useState } from 'react'
@@ -29,7 +27,7 @@ import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 
 type PropTypes = {
     collection: ExpandedImageCollection,
-    doubleLevelVisibility: DoubleLevelVisibilityMatrix | null,
+    doubleLevelVisibility: DoubleLevelVisibilityMatrix,
     refreshImages: () => void,
 }
 
@@ -38,20 +36,13 @@ const itemsClass = 'flex flex-row items-center gap-2'
 export default function CollectionAdmin({ collection, doubleLevelVisibility, refreshImages }: PropTypes) {
     const { id: collectionId } = collection
     const router = useSiteRouter()
-    const doubleLevelMatrix = doubleLevelVisibility ?? EMPTY_VISIBILITY
+    const authorizerData = { visibility: doubleLevelVisibility }
+    const { imageCollection } = dynamicImageCapabilities
 
-    const canUploadOne = useAuthorizer({
-        authorizer: dynamicImageAuth.uploadImage.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canUploadMany = useAuthorizer({
-        authorizer: dynamicImageAuth.uploadManyImages.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canUpdateCollection = useAuthorizer({
-        authorizer: dynamicImageAuth.updateCollection.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canDestroyCollection = useAuthorizer({
-        authorizer: dynamicImageAuth.destroyCollection.data({ visibility: doubleLevelMatrix })
-    }).authorized
+    const canUploadOne = useAuthorizer({ capability: imageCollection.uploadImage, authorizerData }).authorized
+    const canUploadMany = useAuthorizer({ capability: imageCollection.uploadManyImages, authorizerData }).authorized
+    const canUpdateCollection = useAuthorizer({ capability: imageCollection.updateCollection, authorizerData }).authorized
+    const canDestroyCollection = useAuthorizer({ capability: imageCollection.destroyCollection, authorizerData }).authorized
 
     const [chosenUploadOption, setUploadOption] = useState<'MANY' | 'ONE' | null>(null)
     const uploadOption = chosenUploadOption ?? (canUploadMany ? 'MANY' : 'ONE')
@@ -160,7 +151,6 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
     const uploadAndEditAlone = (canUpload || canOpenEditPopUp) && (
         <div className={itemsClass}>{uploadAndEdit}</div>
     )
-    if (!doubleLevelVisibility) return uploadAndEditAlone
 
     const visibility = DeclaredForm.bind(dynamicImageCapabilities.visibility, {
         implementationParams: { collectionId },

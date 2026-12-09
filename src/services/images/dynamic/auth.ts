@@ -1,6 +1,4 @@
 import { Require } from '@/auth/authorizer/Require'
-import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
-import type { DoubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 
 /**
  * An image collection's admin level decides who may edit, destroy or administrate it (and its
@@ -10,19 +8,18 @@ import type { DoubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFi
 export const regularLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'REGULAR' })
 export const adminLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
 
+/**
+ * The rules of the dynamic collections' implementation of `imageCollectionContract`, kept here since
+ * `cms/images/auth.ts` reads who administrates a collection by `updateCollection`.
+ */
 export const dynamicImageAuth = {
-    readCollection: regularLevel,
-    readCollectionPage: Require.permission('IMAGE_ADMIN').or()
-        .filter<DoubleLevelVisibilityFilter, { onlyAdministrated: boolean }>(({ session, onlyAdministrated }) =>
-            doubleLevelVisibilityFilter(session.memberships, onlyAdministrated ? 'ADMIN' : 'REGULAR')),
-
-    createCollection: Require.permission('IMAGE_ADMIN').or().permission('IMAGE_CREATE'),
-    destroyCollection: adminLevel,
-    updateCollection: adminLevel,
-
-    uploadImage: adminLevel,
-    uploadManyImages: adminLevel,
-    readPageOfImagesInCollection: regularLevel,
-    updateImageMeta: adminLevel,
-    destroyImage: adminLevel,
+    imageCollection: {
+        updateCollection: adminLevel,
+        destroyCollection: adminLevel,
+        uploadImage: adminLevel,
+        uploadManyImages: adminLevel,
+        readPageOfImagesInCollection: regularLevel,
+        updateImageMeta: adminLevel,
+        destroyImage: adminLevel,
+    },
 } as const

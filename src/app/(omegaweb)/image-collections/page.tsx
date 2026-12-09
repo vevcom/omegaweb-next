@@ -4,14 +4,13 @@ import ToggleShowAdminCollections from './ToggleShowAdminCollections'
 import { DynamicImageCollectionPagingProvider } from '@/contexts/paging/DynamicImageCollectionPaging'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { dynamicImageAuth } from '@/services/images/dynamic/auth'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
-import type { PageSizeDynamicImageCollection } from '@/contexts/paging/DynamicImageCollectionPaging'
 
-const pageSize: PageSizeDynamicImageCollection = 12
+const pageSize = 12
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ searchParams }: PageOperationArgs) => {
@@ -35,7 +34,7 @@ const { page, generateMetadata } = serverPage({
         return { collections, details, showOnlyCollectionsSessionAdministrates }
     },
     capabilities: () => ({
-        createCollection: dynamicImageAuth.createCollection,
+        createCollection: { capability: dynamicImageCapabilities.createCollection },
     }),
     metadata: () => ({ title: 'Fotogalleri' }),
     render: ({ data, allowed }) => (
@@ -46,6 +45,7 @@ const { page, generateMetadata } = serverPage({
                     page: 1,
                 }}
                 details={data.details}
+                authorizerData={{ onlyAdministrated: data.showOnlyCollectionsSessionAdministrates }}
                 serverRenderedData={data.collections}
             >
                 <ImageCollectionList

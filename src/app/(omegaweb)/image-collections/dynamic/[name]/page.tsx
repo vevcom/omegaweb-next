@@ -1,6 +1,6 @@
 import DynamicCollectionPanel from './DynamicCollectionPanel'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
-import { serverPage, withFallback } from '@/app/ServerPage'
+import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -9,14 +9,9 @@ const { page, generateMetadata } = serverPage({
 
         const collection = await dynamicImageOperations.readCollection({ params: { collectionName } })
 
-        // Readable only by those who administrate the collection - a visitor without that access
-        // simply gets no admin controls.
-        const doubleLevelVisibility = await withFallback(
-            dynamicImageOperations.visibility.readDoubleLevelMatrix({
-                params: { collectionId: collection.id }
-            }),
-            null
-        )
+        const doubleLevelVisibility = await dynamicImageOperations.visibility.readDoubleLevelMatrix({
+            params: { collectionId: collection.id }
+        })
 
         return { collection, doubleLevelVisibility }
     },

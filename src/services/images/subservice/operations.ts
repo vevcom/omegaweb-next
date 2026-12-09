@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { imageSchemas } from './schemas'
+import { imageCollectionContract } from './contract'
 import {
     expandedImageIncluder,
     type ImageExtension,
@@ -14,12 +15,11 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import type { StandardImage } from '@/prisma-generated-pn-types'
 
 export const imageOperations = {
-    destroyCollection: defineSubOperation({
-        paramsSchema: () => imageSchemas.params.destroyCollection,
-        transaction: 'OPENS',
-        operation: () => async ({ prisma, params }) => {
+    destroyCollection: defineSubOperation(imageCollectionContract.destroyCollection, {
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, params }) => {
             const collection = await prisma.imageCollection.findUnique({
-                where: uniqueCollectionWhere(params),
+                where: { id: params.collectionId },
                 include: {
                     images: {
                         select: {
@@ -47,25 +47,21 @@ export const imageOperations = {
                 )
             }
 
-            await prisma.$transaction(async (tx) => {
-                await tx.imageCollection.delete({
-                    where: uniqueCollectionWhere(params),
-                })
-                await visibilityOperations.destroy.internalCall({
-                    prisma: tx,
-                    params: { visibilityId: collection.visibilityAdminId },
-                })
-                await visibilityOperations.destroy.internalCall({
-                    prisma: tx,
-                    params: { visibilityId: collection.visibilityRegularId },
-                })
+            await prisma.imageCollection.delete({
+                where: { id: params.collectionId },
+            })
+            await visibilityOperations.destroy.internalCall({
+                prisma,
+                params: { visibilityId: collection.visibilityAdminId },
+            })
+            await visibilityOperations.destroy.internalCall({
+                prisma,
+                params: { visibilityId: collection.visibilityRegularId },
             })
         }
     }),
-    updateCollection: defineSubOperation({
-        paramsSchema: () => imageSchemas.params.updateCollection,
-        dataSchema: () => imageSchemas.data.updateCollection,
-        operation: () => async ({ prisma, params, data }) => {
+    updateCollection: defineSubOperation(imageCollectionContract.updateCollection, {
+        operation: async ({ prisma, params, data }) => {
             if (data.coverImageId !== undefined) {
                 const image = await prisma.image.findUnique({
                     where: { id: data.coverImageId },
@@ -76,14 +72,7 @@ export const imageOperations = {
                     throw new ServiceError('NOT FOUND', 'Bilde ikke funnet')
                 }
 
-                const collectionId = 'collectionId' in params
-                    ? params.collectionId
-                    : (await prisma.imageCollection.findFirstOrThrow({
-                        where: { name: params.collectionName },
-                        select: { id: true }
-                    })).id
-
-                if (image.collectionId !== collectionId) {
+                if (image.collectionId !== params.collectionId) {
                     throw new Smorekopp(
                         'BAD DATA',
                         'Bildet må tilhøre samlingen du redigerer'
@@ -92,7 +81,7 @@ export const imageOperations = {
             }
 
             return prisma.imageCollection.update({
-                where: uniqueCollectionWhere(params),
+                where: { id: params.collectionId },
                 data: {
                     name: data.collectionName,
                     description: data.collectionDescription,
@@ -285,34 +274,8 @@ export const imageOperations = {
         }
     }),
 
-    uploadManyImages: defineSubOperation({
-        paramsSchema: () => imageSchemas.params.uploadManyImages,
-        dataSchema: () => imageSchemas.data.uploadManyImages,
-        operation: (
-            { allowedExtensions }: { allowedExtensions: readonly ImageExtension[] }
-        ) => async ({ params, data }) => {
-            for (const imageFile of data.imageFiles) {
-                const imageName = params.useFileName ? imageFile.name.split('.')[0] : undefined
-                await imageOperations.uploadImage.internalCall({
-                    params: {
-                        collectionId: params.collectionId,
-                    },
-                    data: {
-                        imageFile,
-                        imageName,
-                        imageAlt: imageFile.name.split('.')[0],
-                        imageLicenseId: data.imageLicenseId,
-                        imageCredit: data.imageCredit
-                    },
-                    operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
-                })
-            }
-        }
-    }),
-
-    readPageOfImagesInCollection: defineSubOperation({
-        paramsSchema: () => imageSchemas.params.readPageOfImagesInCollection,
-        operation: () => async ({ prisma, params }) => {
+    readPageOfImagesInCollection: defineSubOperation(imageCollectionContract.readPageOfImagesInCollection, {
+        operation: async ({ prisma, params }) => {
             const { cursor, ...rest } = cursorPagingSelection(params.paging.page)
             return await prisma.image.findMany({
                 where: {
@@ -325,10 +288,8 @@ export const imageOperations = {
         },
     }),
 
-    updateImageMeta: defineSubOperation({
-        paramsSchema: () => imageSchemas.params.updateImageMeta,
-        dataSchema: () => imageSchemas.data.updateImageMeta,
-        operation: () => async ({ prisma, params, data }) =>
+    updateImageMeta: defineSubOperation(imageCollectionContract.updateImageMeta, {
+        operation: async ({ prisma, params, data }) =>
             await prisma.image.update({
                 where: {
                     id: params.imageId,
@@ -346,9 +307,8 @@ export const imageOperations = {
     }),
 
     /** Deletes the image. Its files are orphans from then on, which the store destroys. */
-    destroyImage: defineSubOperation({
-        paramsSchema: () => imageSchemas.params.destroyImage,
-        operation: () => async ({ prisma, params }) => {
+    destroyImage: defineSubOperation(imageCollectionContract.destroyImage, {
+        operation: async ({ prisma, params }) => {
             await prisma.image.delete({
                 where: {
                     id: params.imageId,
