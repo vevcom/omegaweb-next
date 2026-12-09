@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { readExpandedOfAllTypesAuth } from './readExpandedOfAllTypesAuth'
-import { groupSchemas } from './schemas'
+import { groupContract } from './contract'
 import { classOperations } from './classes/operations'
 import { committeeOperations } from './committees/operations'
 import { interestGroupOperations } from './interestGroups/operations'
@@ -34,9 +33,8 @@ const groupTypeExpandedReads = {
  * A group type not asked for comes back as `null` rather than as an empty list, so that a caller can
  * tell "you have no access to these" apart from "there are none of these".
  */
-export const readExpandedOfAllTypes = defineOperation({
-    paramsSchema: groupSchemas.params.readExpandedOfAllTypes,
-    authorizer: ({ params }) => readExpandedOfAllTypesAuth.data({ groupTypes: params.groupTypes }),
+export const readExpandedOfAllTypes = defineOperation(groupContract.readExpandedOfAllTypes, {
+    authorizerData: ({ params }) => ({ groupTypes: params.groupTypes }),
     operation: async ({ params }): Promise<ExpandedGroupsOfAllTypes> => {
         const entries = await Promise.all(
             Object.values(GroupType).map(async groupType => {
