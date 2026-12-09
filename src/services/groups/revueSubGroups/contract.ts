@@ -5,7 +5,7 @@ import {
     groupMembersOrderContract,
     groupMigrationContract,
     groupTypeContract,
-} from '@/services/groups/contract'
+} from '@/services/groups/subservice/contract'
 import { groupNotPensioned, requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { userReadPageParamsSchema } from '@/services/users/schemas'
 import { Require } from '@/auth/authorizer/Require'

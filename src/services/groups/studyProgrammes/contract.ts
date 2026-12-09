@@ -4,7 +4,7 @@ import {
     groupMemberManagementContract,
     groupStraightAwayMigrationContract,
     groupTypeContract,
-} from '@/services/groups/contract'
+} from '@/services/groups/subservice/contract'
 import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
