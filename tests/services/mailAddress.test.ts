@@ -31,7 +31,9 @@ async function createUserWithoutAddress(name: string) {
 async function createUser(name: string) {
     const user = await createUserWithoutAddress(name)
     await vevenMailAddressOperations.internal.createDefault.internalCall({ params: { id: user.id } })
-    const mailAddress = await vevenMailAddressOperations.read({ params: { userId: user.id }, bypassAuth: true })
+    const mailAddress = await vevenMailAddressOperations.read({
+        implementationParams: { userId: user.id }, bypassAuth: true,
+    })
     if (!mailAddress) throw new Error('The user was given no address')
     return { user, mailAddress }
 }
@@ -63,7 +65,9 @@ describe('the address a user has by default', () => {
             bypassAuth: true,
         })
         expect(await addressOf(user.id)).toBe(`test-invited@${DOMAIN}`)
-        const mailAddress = await vevenMailAddressOperations.read({ params: { userId: user.id }, bypassAuth: true })
+        const mailAddress = await vevenMailAddressOperations.read({
+            implementationParams: { userId: user.id }, bypassAuth: true,
+        })
         expect(mailAddress).toMatchObject({ address: `test-invited@${DOMAIN}`, forwardsToPrivateEmail: true })
     })
 
@@ -138,7 +142,9 @@ describe('an address is one owner\'s', () => {
 
     test('the address of an alias moves with it, and goes when the alias does', async () => {
         const alias = await createAlias('test-before')
-        const mailAddress = await aliasMailAddressOperations.read({ params: { id: alias.id }, bypassAuth: true })
+        const mailAddress = await aliasMailAddressOperations.read({
+            implementationParams: { id: alias.id }, bypassAuth: true,
+        })
         if (!mailAddress) throw new Error('The alias has no address')
         const moveTo = (localPart: string) => aliasMailAddressOperations.update({
             implementationParams: { id: alias.id },
@@ -218,7 +224,8 @@ describe('who changes the address of a user', () => {
             .resolves.toMatchObject({ forwardsToPrivateEmail: true })
 
         // The address is read by the same two.
-        const read = (session: SessionMaybeUser) => vevenMailAddressOperations.read({ params: { userId: user.id }, session })
+        const read = (session: SessionMaybeUser) =>
+            vevenMailAddressOperations.read({ implementationParams: { userId: user.id }, session })
         await expect(read(sessionOf(other))).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         await expect(read(sessionOf(user))).resolves.toMatchObject({ address: mailAddress.address })
     })

@@ -89,11 +89,13 @@ export type ServiceOperationOperation<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     Return,
-    PrismaWhereFilter extends object | undefined
+    PrismaWhereFilter extends object | undefined,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined,
 > = (
     args:
         & ParamsObject<ParamsSchema, 'INFERRED'>
         & DataObject<DataSchema, 'INFERRED'>
+        & ImplementationParamsObject<ImplementationParamsSchema, 'INFERRED'>
         & Omit<ServiceOperationContext<OpensTransaction>, 'session'>
     , prismaWhereFilter: PrismaWhereFilter | undefined
 ) => Awaitable<Return>
@@ -500,10 +502,11 @@ export function defineSubOperation<
     Result,
     Return extends Result,
     PrismaWhereFilter extends object | undefined = undefined,
+    OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema, Result>,
-    implementation: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
-): SubOperationOfEntry<SubMark, Return, ParamsSchema, DataSchema, PrismaWhereFilter>
+    implementation: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema>,
+): SubOperationOfEntry<SubMark, Return, ParamsSchema, DataSchema, PrismaWhereFilter, OwnerParamsSchema>
 
 export function defineSubOperation<
     Return,
@@ -541,17 +544,33 @@ type SubEntryImplementation<
     DataSchema extends z.ZodTypeAny | undefined,
     Return,
     PrismaWhereFilter extends object | undefined,
+    OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
 > = {
     /** The flag of the other form, short of `'OPENS'`, since an owner's operation may be called inside a transaction. */
     transaction?: SubEntryTransactionFlag,
     /**
+     * The owner's implementation params, for a body that finds its row through the owner. Read for
+     * its type alone: the owner's own schema parses. Only an owner's entry whose schema is of this
+     * type implements it, and its `internalCall` and its config form take no argument the compiler
+     * accepts, since neither has an owner's params to hand it.
+     */
+    implementationParams?: OwnerParamsSchema,
+    /**
      * The filter is the one an owner's rule hands it, which `implement(ownerEntry, …)` holds each
      * owner to; the config form, `implement({ authorizer, … })`, does not.
      */
-    operation: ServiceOperationOperation<false, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+    operation: ServiceOperationOperation<false, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema>,
 }
 
 type SubEntryTransactionFlag = Exclude<TransactionFlag, 'OPENS'>
+
+/** Any owner's implementation params when the body reads none, and else the schema it reads. */
+type OwnerParamsBound<OwnerParamsSchema extends z.ZodTypeAny | undefined> =
+    [OwnerParamsSchema] extends [undefined] ? z.ZodTypeAny | undefined : OwnerParamsSchema
+
+/** Refuses what hands a body no owner's implementation params when it reads them: `internalCall` and the config form. */
+type ReadingNoOwnerParams<OwnerParamsSchema extends z.ZodTypeAny | undefined> =
+    [OwnerParamsSchema] extends [undefined] ? unknown : never
 
 /**
  * What an owner gives to implement a sub-operation from its entry. The schemas and the rule are
@@ -574,7 +593,8 @@ type SubOperationOfEntry<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     PrismaWhereFilter extends object | undefined,
-> = ReturnType<typeof subOperationOfEntry<SubMark, ParamsSchema, DataSchema, Return, PrismaWhereFilter>>
+    OwnerParamsSchema extends z.ZodTypeAny | undefined,
+> = ReturnType<typeof subOperationOfEntry<SubMark, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema>>
 
 function subOperationOfConfig<
     Return,
@@ -615,12 +635,19 @@ function subOperationOfConfig<
     return { transaction, implement: implementWithRequiredFields, internalCall }
 }
 
+/**
+ * The body is typed here as one that reads no implementation params, as `subOperationParts` takes
+ * it, and the overload of `defineSubOperation` takes one that reads the owner's. Each call hands it
+ * those of the caller, parsed by the caller's schema unless they are falsy, so `OwnerParamsSchema`
+ * lets only an owner's entry whose schema is of that type implement it.
+ */
 function subOperationOfEntry<
     SubMark,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     Return,
     PrismaWhereFilter extends object | undefined,
+    OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema>,
     { transaction, operation }: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
@@ -636,12 +663,19 @@ function subOperationOfEntry<
     })
 
     function implement<ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined>(
-        config: ServiceOperationImplementationConfig<
-            false, ImplementationParamsSchema, ParamsSchema, DataSchema, undefined, undefined, undefined, PrismaWhereFilter
-        >
+        config:
+            & ServiceOperationImplementationConfig<
+                false, ImplementationParamsSchema, ParamsSchema, DataSchema,
+                undefined, undefined, undefined, PrismaWhereFilter
+            >
+            & ReadingNoOwnerParams<OwnerParamsSchema>
     ): ServiceOperation<false, Return, ParamsSchema, DataSchema, ImplementationParamsSchema>
     /** From the owner's entry, which implements this sub-entry. The operation runs the entry's rule. */
-    function implement<Mark, EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined>(
+    function implement<
+        Mark,
+        EntryRule extends Rule,
+        ImplementationParamsSchema extends OwnerParamsBound<OwnerParamsSchema>,
+    >(
         entry:
             & ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
             & Implementing<SubMark>
@@ -672,7 +706,11 @@ function subOperationOfEntry<
         })
     }
 
-    return { transaction: parts.transaction, implement, internalCall: parts.internalCall }
+    const internalCall: (
+        args: Parameters<typeof parts.internalCall>[0] & ReadingNoOwnerParams<OwnerParamsSchema>
+    ) => Promise<Return> = parts.internalCall
+
+    return { transaction: parts.transaction, implement, internalCall }
 }
 
 /**

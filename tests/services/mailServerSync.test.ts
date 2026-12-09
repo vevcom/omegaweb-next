@@ -400,7 +400,7 @@ async function createTestAlias(localPart: string, description = '') {
 
 /** Moves an alias to another address on the test domain. */
 async function moveTestAlias(aliasId: number, localPart: string) {
-    const mailAddress = await aliasMailAddressOperations.read({ params: { id: aliasId }, bypassAuth: true })
+    const mailAddress = await aliasMailAddressOperations.read({ implementationParams: { id: aliasId }, bypassAuth: true })
     if (!mailAddress) throw new Error('The alias has no address')
     return aliasMailAddressOperations.update({
         implementationParams: { id: aliasId },
@@ -1236,7 +1236,9 @@ describe('syncing the mailboxes of users', () => {
             data: { userId: user.id, mailingListId: list.id },
             bypassAuth: true,
         })
-        const mailAddress = await aliasMailAddressOperations.read({ params: { id: alias.id }, bypassAuth: true })
+        const mailAddress = await aliasMailAddressOperations.read({
+            implementationParams: { id: alias.id }, bypassAuth: true,
+        })
         await aliasMailAddressOperations.updateForwarding({
             implementationParams: { id: alias.id },
             params: { mailAddressId: mailAddress?.id ?? 0 },
