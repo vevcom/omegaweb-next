@@ -7,10 +7,9 @@ import SponsorLegend from '@/components/Company/SponsorLegend'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
-import type { PageSizeCompany } from '@/contexts/paging/CompanyPaging'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
 
-const pageSize = 10 satisfies PageSizeCompany
+const pageSize = 10
 
 type PropTypes = {
     name: string | undefined,
