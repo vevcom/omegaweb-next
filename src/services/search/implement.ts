@@ -1,14 +1,12 @@
 import '@ow-server-only'
 import { categorySearchContract, searchContract } from './contract'
 import { defaultSearchResultLimit, singleCategorySearchResultLimit } from './constants'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineSubOperation } from '@/services/serviceOperation'
 import { ParseError, Smorekopp } from '@/services/error'
 import type { SearchRule } from './contract'
 import type { SearchCategory } from './constants'
 import type { SearchAllFields, SearchResult, SearchReturn, SearchSection } from './types'
-import type {
-    AuthorizerGetter, HandingFilter, PrismaPossibleTransaction, ServiceOperation,
-} from '@/services/serviceOperation'
+import type { HandingFilter, PrismaPossibleTransaction, ServiceOperation } from '@/services/serviceOperation'
 import type { ImplementedEntry, Marked } from '@/services/serviceContract'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -37,14 +35,10 @@ export type SearchFindArgs<PrismaWhereFilter extends object | undefined, Config 
  * on several sites takes the page-kit config of the site, so the results link to its pages and
  * match only what it shows. A service with nothing to vary takes no config, and is called with `()`.
  *
- * An owner in the contract form implements `categorySearchContract.search` on the key `search` of
- * its contract and gives that entry, whose rule the operation runs. The filter `find` reads is the
- * one its args are typed with, none when they are not, and the rule must hand that one. One not
- * yet moved gives its `authorizer` here instead.
+ * An owner implements `categorySearchContract.search` on the key `search` of its contract and gives
+ * that entry, whose rule the operation runs. The filter `find` reads is the one its args are typed
+ * with, none when they are not, and the rule must hand that one.
  */
-export function implementSearchOperation<Row, Config = void, PrismaWhereFilter extends object | undefined = undefined>(
-    config: SearchConfig<Row, Config, PrismaWhereFilter>,
-): (config: Config) => SearchOperation<Row>
 export function implementSearchOperation<
     Row,
     Mark,
@@ -56,18 +50,8 @@ export function implementSearchOperation<
         & ImplementedEntry<typeof categorySearchContract.search, Mark, EntryRule, undefined>
         & HandingFilter<EntryRule, NoInfer<PrismaWhereFilter>>,
     implementation: SearchImplementation<Row, Config, PrismaWhereFilter>,
-): (config: Config) => SearchOperation<Row> & Marked<Mark>
-export function implementSearchOperation<Row, Config, PrismaWhereFilter extends object | undefined, Mark>(
-    configOrEntry:
-        | SearchConfig<Row, Config, PrismaWhereFilter>
-        | ImplementedCategorySearch<Mark, PrismaWhereFilter>,
-    implementation?: SearchImplementation<Row, Config, PrismaWhereFilter>,
-) {
-    if ('find' in configOrEntry) return searchOfConfig(configOrEntry)
-    if (!implementation) {
-        throw new Smorekopp('SERVER ERROR', `The search implemented from ${configOrEntry.name} was given no implementation.`)
-    }
-    return searchOfEntry(configOrEntry, implementation)
+): (config: Config) => SearchOperation<Row> & Marked<Mark> {
+    return searchOfEntry(search, implementation)
 }
 
 /**
@@ -120,7 +104,7 @@ export function implementSearchAll<Mark>(
 
 type SearchOperation<Row> = ServiceOperation<false, SearchReturn<Row>, typeof categorySearchContract.search.params>
 
-/** An owner's search, as the factory hands it on once the overload has held its rule to the filter. */
+/** An owner's search, as the factory hands it on once its signature has held its rule to the filter. */
 type ImplementedCategorySearch<Mark, PrismaWhereFilter extends object | undefined> =
     & ImplementedEntry<typeof categorySearchContract.search, Mark, SearchRule<PrismaWhereFilter>, undefined>
     & HandingFilter<SearchRule<PrismaWhereFilter>, PrismaWhereFilter>
@@ -128,33 +112,6 @@ type ImplementedCategorySearch<Mark, PrismaWhereFilter extends object | undefine
 type SearchImplementation<Row, Config, PrismaWhereFilter extends object | undefined> = {
     find: (args: SearchFindArgs<PrismaWhereFilter, Config>) => Awaitable<Row[]>,
     toSearchResult: (row: Row, config: Config) => SearchResult,
-}
-
-type SearchConfig<Row, Config, PrismaWhereFilter extends object | undefined> = {
-    authorizer: AuthorizerGetter<
-        boolean, typeof categorySearchContract.search.params, undefined, undefined, PrismaWhereFilter | undefined
-    >,
-} & SearchImplementation<Row, Config, PrismaWhereFilter>
-
-function searchOfConfig<Row, Config, PrismaWhereFilter extends object | undefined>({
-    authorizer,
-    find,
-    toSearchResult,
-}: SearchConfig<Row, Config, PrismaWhereFilter>) {
-    return (config: Config) => defineOperation({
-        paramsSchema: categorySearchContract.search.params,
-        authorizer,
-        operation: async ({ prisma, params }, prismaWhereFilter): Promise<SearchReturn<Row>> => {
-            const rows = await find({
-                prisma,
-                query: params.query,
-                take: params.limit,
-                prismaWhereFilter,
-                config,
-            })
-            return { rows, searchResults: rows.map(row => toSearchResult(row, config)) }
-        },
-    })
 }
 
 function searchOfEntry<Row, Config, Mark, PrismaWhereFilter extends object | undefined>(
