@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { browserPushSubscriptionAuth } from './auth'
-import { browserPushSubscriptionSchemas } from './schemas'
+import { browserPushSubscriptionContract } from './contract'
 import { maxBrowserPushSubscriptionsPerUser } from './constants'
 import { defineOperation } from '@/services/serviceOperation'
 
@@ -10,10 +9,8 @@ export const browserPushSubscriptionOperations = {
      * signs in on it, so a subscription saved for someone else moves to this user. Only the user's
      * most recently saved subscriptions are kept.
      */
-    create: defineOperation({
-        paramsSchema: browserPushSubscriptionSchemas.params.create,
-        dataSchema: browserPushSubscriptionSchemas.data.create,
-        authorizer: ({ params }) => browserPushSubscriptionAuth.create.data({ userId: params.userId }),
+    create: defineOperation(browserPushSubscriptionContract.create, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params, data }) => {
             await prisma.browserPushSubscription.upsert({
                 where: { pushServiceUrl: data.pushServiceUrl },
@@ -37,14 +34,13 @@ export const browserPushSubscriptionOperations = {
         },
     }),
 
-    destroy: defineOperation({
-        paramsSchema: browserPushSubscriptionSchemas.params.destroy,
-        authorizer: async ({ params, prisma }) => {
+    destroy: defineOperation(browserPushSubscriptionContract.destroy, {
+        authorizerData: async ({ params, prisma }) => {
             const { userId } = await prisma.browserPushSubscription.findUniqueOrThrow({
                 where: { pushServiceUrl: params.pushServiceUrl },
                 select: { userId: true },
             })
-            return browserPushSubscriptionAuth.destroy.data({ userId })
+            return { userId }
         },
         operation: async ({ prisma, params }) => {
             await prisma.browserPushSubscription.deleteMany({
