@@ -19,7 +19,7 @@ import { implementDoubleLevelVisibilityOperations, implementVisibilityOperations
 import { z } from 'zod'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { visibilityIncluder } from '@/services/visibility/implement'
-import type { DoubleLevelVisibilityMatrix, UpdateVisibilityAction } from '@/services/visibility/types'
+import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 import type { EventAccess } from '@/services/events/types'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
@@ -423,23 +423,6 @@ export const refusedOwners = <>
 // @ts-expect-error The UI is bound to wording alone, and takes no capabilities.
 implementDoubleLevelVisibilityUI({ capabilities: ownerCapabilities.visibility, ...wording })
 
-// The form of before is given its owner's action, and no capabilities.
-declare function updateOfOwner(ownerId: number): UpdateVisibilityAction
-const beforeVisibility = implementVisibilityUI({
-    ...wording.admin,
-    update: (params: { ownerId: number }) => updateOfOwner(params.ownerId),
-})
-export const takenByFormOfBefore = <beforeVisibility.Form visibility={emptyMatrix} visibilityId={1}
-    params={{ ownerId: 1 }}
-/>
-export const refusedByFormOfBefore = <beforeVisibility.Form
-    // @ts-expect-error The form of before takes no capabilities.
-    capabilities={singleBound}
-    visibility={emptyMatrix}
-    visibilityId={1}
-    params={{ ownerId: 1 }}
-/>
-
 // A single visibility's form is given its own capabilities alone.
 export const refusedBySingleForm = <>
     {/* @ts-expect-error The capabilities of a double level visibility. */}
@@ -448,7 +431,7 @@ export const refusedBySingleForm = <>
         capabilities={singleBound}
         visibility={emptyMatrix}
         visibilityId={1}
-        // @ts-expect-error The form of before's params, which the form given capabilities does not take.
+        // @ts-expect-error Params, which the form does not take: its capabilities are bound with them.
         params={{ ownerId: 1 }}
     />
     {/* @ts-expect-error The capabilities unbound. */}
