@@ -12,7 +12,7 @@ const { page, generateMetadata } = serverPage({
 
         const [doubleLevelVisibility, licenses] = await Promise.all([
             dynamicImageOperations.visibility.readDoubleLevelMatrix({
-                params: { collectionId: collection.id }
+                implementationParams: { collectionId: collection.id }
             }),
             licenseOperations.readAll({}),
         ])

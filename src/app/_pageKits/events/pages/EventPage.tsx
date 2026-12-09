@@ -76,7 +76,7 @@ export function eventPage(config: EventPagesConfig) {
 
             // Readable by those who may see the event; the fallback denies everyone but EVENT_ADMIN.
             const adminVisibility = await withFallback(
-                eventOperations.adminVisibility.readMatrix({ params: { id: event.id } }),
+                eventOperations.adminVisibility.readMatrix({ implementationParams: { id: event.id } }),
                 null
             )
             const access: EventAccess = {

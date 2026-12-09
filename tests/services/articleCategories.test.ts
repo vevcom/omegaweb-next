@@ -149,7 +149,7 @@ describe('creating a category', () => {
         })
 
         const matrix = await articleCategoryOperations.visibility.readDoubleLevelMatrix({
-            params: { id: category.id },
+            implementationParams: { id: category.id },
             session: sessionInGroups(groupTwo),
         })
 

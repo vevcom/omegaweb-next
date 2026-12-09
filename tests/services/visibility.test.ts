@@ -424,7 +424,7 @@ describe('double level visibility implementation', () => {
             })
 
             const matrix = await implementedDoubleLevelVisibility.readDoubleLevelMatrix({
-                params: pair,
+                implementationParams: pair,
                 session: sessionInGroups(groupOne),
             })
 
@@ -436,12 +436,12 @@ describe('double level visibility implementation', () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne) })
 
             await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
-                params: pair,
+                implementationParams: pair,
                 session: sessionInGroups(groupTwo),
             })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
             await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
-                params: pair,
+                implementationParams: pair,
                 session: sessionInGroups(groupOne),
             })).resolves.toBeDefined()
         })
@@ -450,7 +450,7 @@ describe('double level visibility implementation', () => {
             await arrangeLevels(pair, { regularLevel: activeIn(groupOne), adminLevel: activeIn(groupTwo) })
 
             await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
-                params: pair,
+                implementationParams: pair,
                 session: sessionInGroups(groupTwo),
             })).resolves.toBeDefined()
         })
@@ -596,7 +596,7 @@ describe('double level visibility implementation', () => {
 
             expect(await readStoredMatrix(pair.regularId)).toEqual(activeIn(groupTwo))
             await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
-                params: pair,
+                implementationParams: pair,
                 session: sessionInGroups(groupOne),
             })).resolves.toBeDefined()
         })
@@ -613,7 +613,7 @@ describe('double level visibility implementation', () => {
 
             expect(await readStoredMatrix(pair.adminId)).toEqual(activeIn(groupTwo))
             await expect(implementedDoubleLevelVisibility.readDoubleLevelMatrix({
-                params: pair,
+                implementationParams: pair,
                 session: sessionInGroups(groupTwo),
             })).resolves.toBeDefined()
         })

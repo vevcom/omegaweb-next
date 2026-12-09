@@ -156,7 +156,7 @@ describe('saving an event with its registration', () => {
         })
 
         const matrix = await eventQuotaOperations.visibility.readMatrix({
-            params: { id: variant.quotas[0].id },
+            implementationParams: { id: variant.quotas[0].id },
             bypassAuth: true,
         })
         expect(matrix.requirements[0].conditions[0]).toMatchObject({ groupId })
@@ -476,8 +476,34 @@ describe('who administrates, and the account', () => {
 
         await save(eventId, { adminRequirements: [{ conditions: [activeMembersOf(other.id)] }] })
 
-        const matrix = await eventOperations.adminVisibility.readMatrix({ params: { id: eventId }, bypassAuth: true })
+        const matrix = await eventOperations.adminVisibility.readMatrix({
+            implementationParams: { id: eventId },
+            bypassAuth: true,
+        })
         expect(matrix.requirements[0].conditions[0]).toMatchObject({ groupId: other.id })
+    })
+
+    test('is read by those who see the event, and refused to the rest', async () => {
+        const eventId = await createEvent('Hvem administrerer')
+        const bystanders = await prisma.group.create({
+            data: {
+                groupType: 'MANUAL_GROUP',
+                order: currentOrder,
+                manualGroup: { create: { name: 'bystanders', shortName: 'bystanders' } },
+            },
+        })
+        const memberOf = (id: number) => testSession({
+            memberships: [{ groupId: id, order: currentOrder, active: true, admin: false }],
+        })
+        const readAs = (session: ReturnType<typeof testSession>) => eventOperations.adminVisibility.readMatrix({
+            implementationParams: { id: eventId },
+            session,
+        })
+
+        await expect(readAs(memberOf(groupId)))
+            .resolves.toEqual({ requirements: [{ conditions: [activeMembersOf(groupId)] }] })
+        await expect(readAs(memberOf(bystanders.id))).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        await expect(readAs(testSession({}))).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
 
     test('saves the rest too when the one saving hands the event to others', async () => {

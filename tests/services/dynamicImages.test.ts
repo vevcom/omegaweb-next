@@ -177,7 +177,7 @@ describe('creating a dynamic collection', () => {
         const collection = await createCollection({ adminLevel: activeIn(groupOne) })
 
         const matrix = await dynamicImageOperations.visibility.readDoubleLevelMatrix({
-            params: { collectionId: collection.id },
+            implementationParams: { collectionId: collection.id },
             session: Session.empty(),
         })
 
@@ -412,12 +412,12 @@ describe('the collections visibility', () => {
         const collection = await createCollection({ regularLevel: activeIn(groupOne) })
 
         await expect(dynamicImageOperations.visibility.readDoubleLevelMatrix({
-            params: { collectionId: collection.id },
+            implementationParams: { collectionId: collection.id },
             session: sessionInGroups(groupTwo),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
         await expect(dynamicImageOperations.visibility.readDoubleLevelMatrix({
-            params: { collectionId: collection.id },
+            implementationParams: { collectionId: collection.id },
             session: sessionInGroups(groupOne),
         })).resolves.toMatchObject({ regularLevel: activeIn(groupOne) })
     })

@@ -43,8 +43,8 @@ function focusedLabel(filter: MailListTypes, id: number, data: MailFlowObject) {
 
 /** Aliases and mailing lists have owners; the matrix is empty for the other nodes, which have no owners to edit. */
 function readOwners(filter: MailListTypes, id: number): Promise<VisibilityMatrix> {
-    if (filter === 'alias') return aliasOperations.visibility.readMatrix({ params: { id } })
-    if (filter === 'mailingList') return mailingListOperations.visibility.readMatrix({ params: { id } })
+    if (filter === 'alias') return aliasOperations.visibility.readMatrix({ implementationParams: { id } })
+    if (filter === 'mailingList') return mailingListOperations.visibility.readMatrix({ implementationParams: { id } })
     return Promise.resolve({ requirements: [] })
 }
 
