@@ -1,5 +1,6 @@
 import { careerLinks } from '@/app/(careers)/links'
 import { companyAuth } from '@/services/careers/companies/auth'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { faBuilding, faCog, faUsers } from '@fortawesome/free-solid-svg-icons'
@@ -13,7 +14,7 @@ export function companyNavDef(company: { id: number, name: string }) {
             name: 'Oversikt',
             href: careerLinks.company(company),
             icon: faBuilding,
-            authorizers: () => [companyAuth.read.data(ownership)],
+            needsCapabilities: () => [{ capability: companyCapabilities.read, authorizerData: ownership }],
         },
         {
             key: 'users',

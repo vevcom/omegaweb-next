@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { companyAuth } from './auth'
+import { companyContract } from './contract'
 import {
     companySponsorOrdering,
     logoIncluder,
@@ -21,8 +22,7 @@ export const companyOperations = {
         authorizer: () => companyAuth.create,
         operation: ({ prisma, data }) => prisma.company.create({ data }),
     }),
-    readSponsors: defineOperation({
-        authorizer: () => companyAuth.readSponsors,
+    readSponsors: defineOperation(companyContract.readSponsors, {
         operation: async ({ prisma }): Promise<SponsorCompany[]> => await prisma.company.findMany({
             where: {
                 sponsorTier: { not: CompanySponsorTier.NONE },
@@ -31,17 +31,14 @@ export const companyOperations = {
             select: sponsorSelection,
         })
     }),
-    read: defineOperation({
-        paramsSchema: companySchemas.params.read,
-        authorizer: ({ params }) => companyAuth.read.data({ companyId: params.id }),
+    read: defineOperation(companyContract.read, {
+        authorizerData: ({ params }) => ({ companyId: params.id }),
         operation: ({ prisma, params: { id } }): Promise<CompanyExpanded> => prisma.company.findUniqueOrThrow({
             where: { id },
             include: logoIncluder,
         }),
     }),
-    readPage: defineOperation({
-        paramsSchema: companySchemas.params.readPage,
-        authorizer: () => companyAuth.readPage,
+    readPage: defineOperation(companyContract.readPage, {
         operation: async ({ prisma, params }) => await prisma.company.findMany({
             ...cursorPagingSelection(params.paging.page),
             where: {
@@ -54,8 +51,7 @@ export const companyOperations = {
             include: logoIncluder,
         })
     }),
-    search: implementSearchOperation({
-        authorizer: () => companyAuth.search,
+    search: implementSearchOperation(companyContract.search, {
         find: ({ prisma, query, take }) => prisma.company.findMany({
             take,
             where: { name: { contains: query, mode: 'insensitive' } },
@@ -168,4 +164,5 @@ export const companyOperations = {
             })
         },
     }),
+    imageCollection: companyLogoCollection,
 } as const

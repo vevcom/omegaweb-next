@@ -4,7 +4,7 @@ import { companyPresentationLinks } from '@/app/(careers)/career/company-present
 import { careerAdminLinks } from '@/app/(careers)/career/admin/links'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
-import { companyAuth } from '@/services/careers/companies/auth'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
@@ -39,7 +39,7 @@ export const careerNavDef = defineNavDef([
         name: 'Bedrifter',
         href: careerLinks.companies(),
         icon: faBuilding,
-        authorizers: () => [companyAuth.readPage],
+        needsCapabilities: () => [{ capability: companyCapabilities.readPage }],
     },
     {
         key: 'about',
