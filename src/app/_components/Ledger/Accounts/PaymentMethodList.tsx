@@ -1,12 +1,24 @@
 'use client'
 
-import { deleteSavedPaymentMethodAction } from '@/services/stripeCustomers/actions'
-import { stripeCustomerAuth } from '@/services/stripeCustomers/auth'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { Form } from '@/components/Form/Declared/Form'
+import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { FilteredPaymentMethod } from '@/services/stripeCustomers/types'
+
+const DeletePaymentMethodSubmitter = Form.Submitter(
+    { capability: stripeCustomerCapabilities.deleteSavedPaymentMethod },
+    () => <>
+        <Form.SubmitError className="m-0 text-s" />
+        <Form.UnstyledSubmitButton className="
+            text-l text-base-content/80 justify-self-end size-[20px] bg-white border-none rounded-full cursor-pointer
+            transition-[background] duration-500 flex justify-center items-center
+            hover:bg-[color-mix(in_srgb,white,black_10%)]
+        ">
+            <FontAwesomeIcon icon={faXmark}/>
+        </Form.UnstyledSubmitButton>
+    </>,
+)
 
 type Params = {
     userId: number,
@@ -14,11 +26,6 @@ type Params = {
 }
 
 export default function PaymentMethodList({ userId, paymentMethods }: Params) {
-    const router = useSiteRouter()
-    const canDeletePaymentMethod = useAuthorizer({
-        authorizer: stripeCustomerAuth.deleteSavedPaymentMethod.data({ userId }),
-    }).authorized
-
     const displayPaymentMethod = ({ type, card }: FilteredPaymentMethod) => {
         switch (type) {
             case 'card':
@@ -32,11 +39,6 @@ export default function PaymentMethodList({ userId, paymentMethods }: Params) {
         }
     }
 
-    const removePaymentMethod = async (id: string) => {
-        await deleteSavedPaymentMethodAction({ params: { userId, paymentMethodId: id } })
-        router.refresh()
-    }
-
     return (
         <ul className="list-none">
             {paymentMethods.length > 0 ? paymentMethods.map((method) => (
@@ -45,15 +47,15 @@ export default function PaymentMethodList({ userId, paymentMethods }: Params) {
                     text-l
                 ">
                     {displayPaymentMethod(method)}
-                    {canDeletePaymentMethod &&
-                        <button onClick={() => removePaymentMethod(method.id)} className="
-                            text-l text-base-content/80 justify-self-end size-[20px] bg-white border-none rounded-full
-                            cursor-pointer transition-[background] duration-500 flex justify-center items-center
-                            hover:bg-[color-mix(in_srgb,white,black_10%)]
-                        ">
-                            <FontAwesomeIcon icon={faXmark}/>
-                        </button>
-                    }
+                    <Form.Form
+                        submitter={Form.bind(DeletePaymentMethodSubmitter, {
+                            params: { userId, paymentMethodId: method.id },
+                            authorizerData: { userId },
+                        })}
+                        submitButton={false}
+                        refreshOnSuccess
+                        className="flex items-center gap-4 w-auto!"
+                    />
                 </li>
             )) : <li><em>Du har ingen lagrede betalingskort.</em></li>}
         </ul>
