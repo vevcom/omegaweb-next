@@ -3,7 +3,7 @@ import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-p
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
 import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
-import { browserPushSubscriptionAuth } from '@/services/notifications/browserPushSubscription/auth'
+import { browserPushSubscriptionCapabilities } from '@/capabilities/notifications/browserPushSubscription/capabilities'
 import { pushIsConfigured, vapid } from '@/services/notifications/methods/constants'
 import PushDeviceSettings from '@/components/PushNotifications/PushDeviceSettings'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
@@ -27,7 +27,10 @@ const { page, generateMetadata } = serverPage({
         return { profile, channels: [...special, ...manual], subscriptions }
     },
     capabilities: (data) => ({
-        managePushDevice: browserPushSubscriptionAuth.create.data({ userId: data.profile.user.id }),
+        managePushDevice: {
+            capability: browserPushSubscriptionCapabilities.create,
+            authorizerData: { userId: data.profile.user.id },
+        },
     }),
     render: ({ data, allowed }) => (
         <Card>
