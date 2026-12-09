@@ -1,12 +1,10 @@
 import '@ow-server-only'
-import { companyAuth } from './auth'
 import { companyContract } from './contract'
 import {
     companySponsorOrdering,
     logoIncluder,
     sponsorSelection,
 } from './constants'
-import { companySchemas } from './schemas'
 import { companyLogoCollection } from './companyLogoCollection'
 import { defineOperation } from '@/services/serviceOperation'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
@@ -17,9 +15,7 @@ import { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { CompanyExpanded, SponsorCompany } from './types'
 
 export const companyOperations = {
-    create: defineOperation({
-        dataSchema: companySchemas.data.create,
-        authorizer: () => companyAuth.create,
+    create: defineOperation(companyContract.create, {
         operation: ({ prisma, data }) => prisma.company.create({ data }),
     }),
     readSponsors: defineOperation(companyContract.readSponsors, {
@@ -65,10 +61,8 @@ export const companyOperations = {
             image: company.logoImage,
         }),
     }),
-    update: defineOperation({
-        paramsSchema: companySchemas.params.update,
-        dataSchema: companySchemas.data.update,
-        authorizer: ({ params }) => companyAuth.update.data({ companyId: params.id }),
+    update: defineOperation(companyContract.update, {
+        authorizerData: ({ params }) => ({ companyId: params.id }),
         operation: async ({ prisma, params: { id }, data }) => {
             await prisma.company.update({
                 where: { id },
@@ -76,10 +70,7 @@ export const companyOperations = {
             })
         },
     }),
-    updateName: defineOperation({
-        paramsSchema: companySchemas.params.updateName,
-        dataSchema: companySchemas.data.updateName,
-        authorizer: () => companyAuth.updateName,
+    updateName: defineOperation(companyContract.updateName, {
         operation: async ({ prisma, params: { id }, data }) => {
             await prisma.company.update({
                 where: { id },
@@ -87,10 +78,7 @@ export const companyOperations = {
             })
         },
     }),
-    updateSponsorTier: defineOperation({
-        paramsSchema: companySchemas.params.updateSponsorTier,
-        dataSchema: companySchemas.data.updateSponsorTier,
-        authorizer: () => companyAuth.updateSponsorTier,
+    updateSponsorTier: defineOperation(companyContract.updateSponsorTier, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params: { id }, data: { sponsorTier } }) => {
             await takeAdvisoryLock(prisma, 'companySponsorTier')
@@ -110,10 +98,8 @@ export const companyOperations = {
             })
         },
     }),
-    updateLogo: defineOperation({
-        paramsSchema: companySchemas.params.updateLogo,
-        dataSchema: companySchemas.data.updateLogo,
-        authorizer: ({ params }) => companyAuth.updateLogo.data({ companyId: params.id }),
+    updateLogo: defineOperation(companyContract.updateLogo, {
+        authorizerData: ({ params }) => ({ companyId: params.id }),
         transaction: 'OPENS',
         operation: async ({ prisma, params: { id }, data }) =>
             // The upload writes the file before the database, so it needs more than the default
@@ -145,9 +131,7 @@ export const companyOperations = {
                 return uploadedImage
             }, { timeout: 20000 }),
     }),
-    destroy: defineOperation({
-        paramsSchema: companySchemas.params.destroy,
-        authorizer: () => companyAuth.destroy,
+    destroy: defineOperation(companyContract.destroy, {
         transaction: 'OPENS',
         operation: async ({ prisma, params: { id } }) => {
             await prisma.$transaction(async tx => {

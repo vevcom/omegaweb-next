@@ -1,5 +1,4 @@
 import { careerLinks } from '@/app/(careers)/links'
-import { companyAuth } from '@/services/careers/companies/auth'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -28,11 +27,11 @@ export function companyNavDef(company: { id: number, name: string }) {
             name: 'Innstillinger',
             href: careerLinks.companySettings(company),
             icon: faCog,
-            authorizers: () => [
-                companyAuth.update.data(ownership),
-                companyAuth.updateLogo.data(ownership),
-                companyAuth.updateSponsorTier,
-                companyAuth.destroy,
+            needsCapabilities: () => [
+                { capability: companyCapabilities.update, authorizerData: ownership },
+                { capability: companyCapabilities.updateLogo, authorizerData: ownership },
+                { capability: companyCapabilities.updateSponsorTier },
+                { capability: companyCapabilities.destroy },
             ],
         },
     ])

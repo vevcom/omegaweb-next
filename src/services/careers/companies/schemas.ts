@@ -2,7 +2,7 @@ import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const companyDataFieldSchemas = z.object({
     name: z.string().trim().min(
         2, 'Navnet må være minst 2 tegn langt'
     ).max(
@@ -16,13 +16,14 @@ const dataFieldSchemas = z.object({
         z.string().trim()
             .url('Nettsiden må være en full URL, f.eks. https://omega.ntnu.no')
             .refine(
-                website => ['http:', 'https:'].includes(new URL(website).protocol),
+                website => ['http:', 'https:', null].includes(protocolOf(website)),
                 'Nettsiden må starte med http:// eller https://'
             ),
     ]).nullable(),
     sponsorTier: z.nativeEnum(CompanySponsorTier, {
         errorMap: () => ({ message: 'Velg en gyldig samarbeidsgrad' }),
     }),
+    imageFile: imageDataFieldSchemas.shape.imageFile,
 })
 
 export const companyParamsFieldSchemas = z.object({
@@ -30,35 +31,11 @@ export const companyParamsFieldSchemas = z.object({
     name: z.string().max(100).optional(),
 })
 
-const id = companyParamsFieldSchemas.pick({
-    id: true,
-})
-
-export const companySchemas = {
-    data: {
-        create: dataFieldSchemas.pick({
-            name: true,
-            description: true,
-        }),
-        update: dataFieldSchemas.partial().pick({
-            description: true,
-            website: true,
-        }),
-        updateName: dataFieldSchemas.pick({
-            name: true,
-        }),
-        updateSponsorTier: dataFieldSchemas.pick({
-            sponsorTier: true,
-        }),
-        updateLogo: imageDataFieldSchemas.pick({
-            imageFile: true,
-        }),
-    },
-    params: {
-        update: id,
-        updateName: id,
-        updateSponsorTier: id,
-        updateLogo: id,
-        destroy: id,
-    },
+/** Null for what is no url, which the url check before it has refused already. */
+function protocolOf(website: string) {
+    try {
+        return new URL(website).protocol
+    } catch {
+        return null
+    }
 }
