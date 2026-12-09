@@ -1,5 +1,5 @@
 import { careerAdminLinks } from './links'
-import { companyAuth } from '@/services/careers/companies/auth'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { careerFrontpageHighlightCapabilities } from '@/capabilities/careers/frontpage/highlights/capabilities'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -12,7 +12,7 @@ export const careerAdminNavDef = defineNavDef([
         name: 'Bedrifter',
         href: careerAdminLinks.companies(),
         icon: faBuilding,
-        authorizers: () => [companyAuth.create],
+        needsCapabilities: () => [{ capability: companyCapabilities.create }],
     },
     {
         key: 'highlights',
