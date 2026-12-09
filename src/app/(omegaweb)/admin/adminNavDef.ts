@@ -8,7 +8,6 @@ import { manualNotificationChannelCapabilities } from '@/capabilities/notificati
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { dotCapabilities } from '@/capabilities/dots/capabilities'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
-import { cabinBookingAuth } from '@/services/cabin/booking/auth'
 import { licenseCapabilities } from '@/capabilities/licenses/capabilities'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
@@ -23,6 +22,7 @@ import { committeeCapabilities } from '@/capabilities/groups/committees/capabili
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
+import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
@@ -276,7 +276,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'cabin-booking',
                 name: 'Bookinger',
                 href: appHref('/admin/cabin-booking'),
-                authorizers: () => [cabinBookingAuth.readMany],
+                needsCapabilities: () => [{ capability: cabinBookingCapabilities.readMany }],
             },
         ],
     },

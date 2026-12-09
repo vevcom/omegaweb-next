@@ -3,7 +3,6 @@ import ConnectCabinToLedgerForm from './ConnectCabinToLedgerForm'
 import { cabinBookingParagraphClientCapability } from './cabinBookingParagraphClientCapability'
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { default as DateComponent } from '@/components/Date/Date'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
@@ -12,7 +11,8 @@ import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/ope
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { displayDate } from '@/lib/dates/displayDate'
-import { cabinBookingAuth } from '@/services/cabin/booking/auth'
+import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
@@ -65,7 +65,9 @@ const { page, generateMetadata } = serverPage({
         // The account the bookings are paid into, and the accounts it may be changed to, feed the
         // settings of a cabin admin, so they are loaded for no one else. Each falls back rather
         // than taking the booking page down.
-        const administers = cabinBookingAuth.readLedgerAccount.auth(session).authorized
+        const administers = runCapabilities(session, {
+            readLedgerAccount: { capability: cabinBookingCapabilities.readLedgerAccount },
+        }).readLedgerAccount.authorized
         const [cabinLedgerAccount, ledgerAccounts] = administers
             ? await Promise.all([
                 withFallback(cabinBookingOperations.readLedgerAccount({}), null),
@@ -86,31 +88,15 @@ const { page, generateMetadata } = serverPage({
             ledgerAccounts,
         }
     },
-    capabilities: (data) => ({
-        connectToLedgerAccount: cabinBookingAuth.connectToLedgerAccount.data({
-            accounts: data.ledgerAccounts.map(account => account.ownership),
-        }),
-    }),
     metadata: () => ({ title: 'Hyttebooking' }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const releaseUntil = findCurrentReleasePeriod(data.releasePeriods)
         const nextReleasePeriod = findNextReleasePeriod(data.releasePeriods)
-        const ledgerAccount = data.cabinLedgerAccount
 
         return <PageWrapper
-            headerItem={allowed.connectToLedgerAccount.authorized && (
-                <SettingsHeaderItemPopUp scale={30} popUpKey="cabinSettings">
-                    <p>
-                        Konto: {ledgerAccount
-                            ? (ledgerAccount.name ?? `Konto ${ledgerAccount.id}`)
-                            : 'ingen. Hytta kan ikke bookes før den er knyttet til en konto.'}
-                    </p>
-                    <ConnectCabinToLedgerForm
-                        currentLedgerAccountId={ledgerAccount?.id ?? null}
-                        ledgerAccounts={data.ledgerAccounts}
-                    />
-                </SettingsHeaderItemPopUp>
-            )}
+            headerItem={
+                <ConnectCabinToLedgerForm ledgerAccount={data.cabinLedgerAccount} ledgerAccounts={data.ledgerAccounts} />
+            }
         >
             {nextReleasePeriod &&
                 <p>
