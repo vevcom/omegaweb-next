@@ -36,11 +36,9 @@ import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
-import { Require } from '@/auth/authorizer/Require'
 import { allowedToJsObject, runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -207,9 +205,6 @@ export function eventPage(config: EventPagesConfig) {
                 capability: eventRegistrationCapabilities.createDot,
                 authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
             },
-            pay: session.user
-                ? eventRegistrationAuth.createPayment.data({ userId: session.user.id, callerId: session.user.id })
-                : Require.user(),
         }),
         metadata: (data) => ({ title: data.event.name }),
         render: ({ data, allowed, session }) => {
@@ -381,7 +376,6 @@ export function eventPage(config: EventPagesConfig) {
                                             userId={session.user?.id ?? null}
                                             availableBalance={data.eventPaymentBalance}
                                             customerSessionClientSecret={data.eventPaymentCustomerSessionSecret}
-                                            allowed={{ pay: allowed.pay }}
                                         />
                                     )}
                                 </EventSection>

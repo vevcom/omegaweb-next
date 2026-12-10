@@ -4,6 +4,7 @@ import {
     createEventDotsForNonattendingUsersAction,
     createEventRegistrationAction,
     createEventRegistrationAsAdminAction,
+    createEventRegistrationPaymentAction,
     createGuestEventRegistrationAction,
     destroyEventRegistrationAction,
     destroyEventRegistrationAsAdminAction,
@@ -34,4 +35,5 @@ export const eventRegistrationCapabilities = defineCapabilities(eventRegistratio
     setAttendance: setEventAttendanceAction,
     createDot: createEventDotAction,
     createDotsForNonattendingUsers: createEventDotsForNonattendingUsersAction,
+    createPayment: createEventRegistrationPaymentAction,
 })

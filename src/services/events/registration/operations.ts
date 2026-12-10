@@ -8,7 +8,6 @@ import {
     REGISTRATION_READER_TYPE,
     upcomingRegistrationOfUserSelection,
 } from './constants'
-import { eventRegistrationAuth } from './auth'
 import { eventRegistrationContract } from './contract'
 import { eventRegistrationSchemas } from './schemas'
 import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixState'
@@ -696,14 +695,13 @@ export const eventRegistrationOperations = {
      * the payer's ledger balance, the rest via `provider`, which is only required when the balance
      * doesn't cover the price.
      */
-    createPayment: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.createPayment,
-        authorizer: ({ params }) => eventRegistrationAuth.createPayment.data({
+    createPayment: defineOperation(eventRegistrationContract.createPayment, {
+        authorizerData: ({ params }) => ({
             userId: params.userId,
             callerId: params.paidById,
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params }): Promise<{ payment: ExpandedPayment | null }> => {
+        operation: async ({ prisma, params, data }): Promise<{ payment: ExpandedPayment | null }> => {
             const variant = await resolveVariant.internalCall({
                 prisma,
                 params: { eventId: params.eventId, variantId: params.variantId },
@@ -733,7 +731,7 @@ export const eventRegistrationOperations = {
             }
             const shortfall = funds - params.amountFromBalance
 
-            if (shortfall > 0 && !params.provider) {
+            if (shortfall > 0 && !data.provider) {
                 throw new Smorekopp('BAD PARAMETERS', 'Betalingsmetode må oppgis.')
             }
 
@@ -793,16 +791,16 @@ export const eventRegistrationOperations = {
                 if (shortfall > 0) {
                     const paymentParams = {
                         funds: shortfall,
-                        manualFees: params.manualFees,
+                        manualFees: data.manualFees,
                         descriptionLong: `Betaling for påmelding til ${event.name}`,
                         descriptionShort: 'Arrangement',
                     }
-                    payment = params.provider === 'MANUAL'
+                    payment = data.provider === 'MANUAL'
                         ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
                         : await paymentOperations.create({ params: paymentParams, prisma: tx })
                 }
 
-                // Outer authorizer (eventRegistrationAuth.createPayment) already covers
+                // Outer authorizer (eventRegistrationContract.createPayment) already covers
                 // whether this caller may pay for params.userId's registration, which
                 // read's own ownership check would otherwise re-reject an admin for.
                 const payerAccount = params.amountFromBalance > 0
@@ -824,7 +822,7 @@ export const eventRegistrationOperations = {
                         ],
                         paymentId: payment?.id,
                         eventRegistrationId: registration.id,
-                        description: params.provider === 'MANUAL' ? params.description : undefined,
+                        description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
                 })
