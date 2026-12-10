@@ -2,11 +2,13 @@
 import CabinCalendar from './CabinCalendar'
 import CabinPriceCalculator from './CabinPriceCalculator'
 import SelectBedProducts from './SelectBedProduct'
+import PayForReservation from './PayForReservation'
+import { ReleaseReservationSubmitter } from './CabinBookingSubmitters'
 import RadioLarge from '@/components/UI/RadioLarge'
 import TextInput from '@/components/UI/TextInput'
 import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
-import Form from '@/components/Form/Form'
+import { Form } from '@/components/Form/Declared/Form'
 import CountDown from '@/components/CountDown/CountDown'
 import CabinBookingPaymentModal from '@/components/Ledger/Modals/CabinBookingPaymentModal'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
@@ -14,8 +16,6 @@ import { useSession } from '@/auth/session/useSession'
 import useAction from '@/hooks/useAction'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { createActionError } from '@/services/actionError'
-import { configureAction } from '@/services/configureAction'
-import { releaseCabinBookingReservationAction } from '@/services/cabin/booking/actions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CabinBookingReservation } from '@/components/Ledger/Modals/CabinBookingPaymentModal'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
@@ -299,22 +299,21 @@ function Booking({
                 Du har en reservasjon som venter på betaling. Den utløper om{' '}
                 <CountDown referenceDate={reservation.expiresAt} />.
             </p>
-            <CabinBookingPaymentModal
-                funds={reservation.totalPrice}
-                availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
+            <PayForReservation
+                reservation={reservation}
+                userId={user?.id}
                 availableBalance={user ? availableBalance : undefined}
                 customerSessionClientSecret={user ? customerSessionClientSecret : undefined}
-                paidById={user?.id}
-                getReservation={() => ({ success: true, data: reservation })}
-                triggerLabel="Fullfør betaling"
-            >
-                <p>Reservasjon #{reservation.bookingId}</p>
-            </CabinBookingPaymentModal>
-            <Form
-                action={configureAction(releaseCabinBookingReservationAction, {
+            />
+            <Form.Form
+                submitter={Form.bind(ReleaseReservationSubmitter, {
                     params: { bookingId: reservation.bookingId, secret: reservation.secret },
+                    authorizerData: {
+                        booking: { userId: user?.id ?? null, secret: reservation.secret },
+                        providedSecret: reservation.secret,
+                    },
                 })}
-                successCallback={startOver}
+                props={{ onReleased: startOver }}
                 submitText="Avbryt og start på nytt"
                 submitColor="error"
             />

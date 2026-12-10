@@ -14,6 +14,9 @@ export const cabinBookingDataFieldSchemas = z.object({
     mobile: z.string().regex(/^\+?\d{4,20}$/, { message: 'Skriv kun tall, uten mellomrom.' }),
     acceptedTerms: z.boolean(),
     ledgerAccountId: z.number().int(),
+    provider: z.nativeEnum(PaymentProvider).optional(),
+    manualFees: z.number().nonnegative().default(0),
+    description: z.string().optional(),
 })
 
 export const cabinBookingParamsFieldSchemas = z.object({
@@ -27,33 +30,10 @@ export const cabinBookingParamsFieldSchemas = z.object({
         cabinProductId: z.number(),
         quantity: z.number().int().min(1),
     })),
-    provider: z.nativeEnum(PaymentProvider).optional(),
     amountFromBalance: z.coerce.number().nonnegative().default(0),
-    manualFees: z.coerce.number().nonnegative().default(0),
-    description: z.string().optional(),
     paidById: z.number().optional(),
 })
 
 export const startsBeforeEndAndNotInThePast = (data: { start: Date, end: Date }) =>
     dateLessThan(data.start, data.end) && dateLessThanOrEqualTo(new Date(), data.start)
 export const datesMessage = 'Startdatoen må være før sluttdatoen, og kan ikke være i fortiden.'
-
-const bookingAccess = cabinBookingParamsFieldSchemas.pick({
-    bookingId: true,
-    secret: true,
-})
-
-export const cabinBookingSchemas = {
-    params: {
-        createPayment: cabinBookingParamsFieldSchemas.pick({
-            bookingId: true,
-            paidById: true,
-            secret: true,
-            provider: true,
-            amountFromBalance: true,
-            manualFees: true,
-            description: true,
-        }),
-        releaseReservation: bookingAccess,
-    },
-}

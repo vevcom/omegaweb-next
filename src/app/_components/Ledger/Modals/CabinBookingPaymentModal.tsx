@@ -21,10 +21,9 @@ type Props = {
     availableBalance?: number,
     availablePaymentMethods?: LedgerTransactionPaymentMethod[],
     customerSessionClientSecret?: string,
-    triggerLabel?: ReactNode,
-    // Creates (or, when resuming an already-reserved booking, simply returns) the booking to pay
-    // for. Which of the create*/createBed* actions this calls - and whether one is even needed -
-    // varies per caller, so it stays a callback rather than logic owned by this component.
+    // Reserves the booking to pay for, or gives the one reserved for an earlier press of the same
+    // inputs. Which of the create*/createBed* actions this calls varies with the booker and the
+    // type, so it stays a callback rather than logic owned by this component.
     getReservation: () => Awaitable<ActionReturn<CabinBookingReservation>>,
     onReservationCreated?: (reservation: CabinBookingReservation) => void,
     /** The user paying, or undefined for a visitor. */
@@ -37,14 +36,13 @@ export default function CabinBookingPaymentModal({
     availableBalance,
     availablePaymentMethods,
     customerSessionClientSecret,
-    triggerLabel = 'Betal og book',
     getReservation,
     onReservationCreated,
     paidById,
 }: Props) {
     return <LedgerTransactionModal
         popUpKey="cabinBookingPaymentModal"
-        triggerLabel={triggerLabel}
+        triggerLabel="Betal og book"
         title="Betal for hyttebooking"
         submitText="Betal og book"
         funds={funds}
@@ -64,11 +62,14 @@ export default function CabinBookingPaymentModal({
                     bookingId: reservation.bookingId,
                     secret: reservation.secret,
                     paidById,
-                    provider: paymentMethod,
                     amountFromBalance,
+                },
+            }, {
+                data: {
+                    provider: paymentMethod,
                     manualFees: manualFees ?? 0,
                     description,
-                }
+                },
             })
         }}
     >

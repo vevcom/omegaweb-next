@@ -1,7 +1,5 @@
 import '@ow-server-only'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from './cabinPriceCalculator'
-import { cabinBookingSchemas } from './schemas'
-import { cabinBookingAuth } from './auth'
 import { cabinBookingContract } from './contract'
 import {
     cabinBookingFilterSelection,
@@ -380,22 +378,21 @@ export const cabinBookingOperations = {
      * rest (`shortfall`) via `provider`; `provider` is only required when the balance doesn't
      * cover the full price.
      */
-    createPayment: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createPayment,
-        authorizer: async ({ params, prisma }) => {
+    createPayment: defineOperation(cabinBookingContract.createPayment, {
+        authorizerData: async ({ params, prisma }) => {
             const booking = await prisma.booking.findUnique({
                 where: { id: params.bookingId },
                 select: { userId: true, secret: true },
             })
 
-            return cabinBookingAuth.createPayment.data({
+            return {
                 booking: booking ?? { userId: null, secret: '' },
                 providedSecret: params.secret,
                 callerId: params.paidById,
-            })
+            }
         },
         transaction: 'OPENS',
-        operation: async ({ prisma, params }): Promise<{ payment: ExpandedPayment | null }> => {
+        operation: async ({ prisma, params, data }): Promise<{ payment: ExpandedPayment | null }> => {
             let payment: ExpandedPayment | undefined
             const transaction: ExpandedLedgerTransaction = await prisma.$transaction(async tx => {
                 const booking = await lockBooking(tx, params.bookingId)
@@ -430,7 +427,7 @@ export const cabinBookingOperations = {
                 }
                 const shortfall = funds - params.amountFromBalance
 
-                if (shortfall > 0 && !params.provider) {
+                if (shortfall > 0 && !data.provider) {
                     throw new Smorekopp('BAD PARAMETERS', 'Betalingsmetode må oppgis.')
                 }
 
@@ -444,16 +441,16 @@ export const cabinBookingOperations = {
                 if (shortfall > 0) {
                     const paymentParams = {
                         funds: shortfall,
-                        manualFees: params.manualFees,
+                        manualFees: data.manualFees,
                         descriptionLong: 'Betaling for hyttebooking',
                         descriptionShort: 'Hytta',
                     }
-                    payment = params.provider === 'MANUAL'
+                    payment = data.provider === 'MANUAL'
                         ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
                         : await paymentOperations.create({ params: paymentParams, prisma: tx })
                 }
 
-                // Outer authorizer (cabinBookingAuth.createPayment) already covers whether this
+                // Outer authorizer (cabinBookingContract.createPayment) already covers whether this
                 // caller may pay for this booking, which read's own ownership check
                 // would otherwise re-reject an admin or a guest booking's owner for.
                 const payerAccount = params.amountFromBalance > 0
@@ -476,7 +473,7 @@ export const cabinBookingOperations = {
                         ],
                         paymentId: payment?.id,
                         bookingId: booking.id,
-                        description: params.provider === 'MANUAL' ? params.description : undefined,
+                        description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
                 })
@@ -501,18 +498,17 @@ export const cabinBookingOperations = {
      * once its payment window runs out. A payment attempt still under way is canceled with it, so
      * it can never complete for dates that are no longer held. Releasing it again does nothing.
      */
-    releaseReservation: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.releaseReservation,
-        authorizer: async ({ params, prisma }) => {
+    releaseReservation: defineOperation(cabinBookingContract.releaseReservation, {
+        authorizerData: async ({ params, prisma }) => {
             const booking = await prisma.booking.findUnique({
                 where: { id: params.bookingId },
                 select: { userId: true, secret: true },
             })
 
-            return cabinBookingAuth.releaseReservation.data({
+            return {
                 booking: booking ?? { userId: null, secret: '' },
                 providedSecret: params.secret,
-            })
+            }
         },
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {

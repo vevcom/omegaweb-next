@@ -4,7 +4,9 @@ import {
     createBedBookingNoUserAction,
     createBedBookingUserAttachedAction,
     createCabinBookingNoUserAction,
+    createCabinBookingPaymentAction,
     createCabinBookingUserAttachedAction,
+    releaseCabinBookingReservationAction,
     updateSpecialCmsParagraphCabinContractAction,
 } from '@/services/cabin/booking/actions'
 import { defineCapabilities } from '@/services/serviceContract'
@@ -15,5 +17,7 @@ export const cabinBookingCapabilities = defineCapabilities(cabinBookingContract,
     createCabinBookingNoUser: createCabinBookingNoUserAction,
     createBedBookingNoUser: createBedBookingNoUserAction,
     connectToLedgerAccount: connectCabinToLedgerAccountAction,
+    createPayment: createCabinBookingPaymentAction,
+    releaseReservation: releaseCabinBookingReservationAction,
     cmsParagraphs: { updateContent: updateSpecialCmsParagraphCabinContractAction },
 })
