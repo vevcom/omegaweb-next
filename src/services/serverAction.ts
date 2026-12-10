@@ -17,7 +17,7 @@ export function makeAction<
  * Turn a service operation into suitable function for an action.
  *
  * @param serviceOperation - The service operation to create an action for.
- * @returns - A function that takes in data (which may be FormData) and/or/nor parameters and calls the service operation.
+ * @returns - A function that takes in data and/or/nor parameters and calls the service operation.
  */
 export function makeAction<
     Return,
@@ -36,22 +36,10 @@ export function makeAction<
     const actionUnsafe = async (
         implementationParams: { implementationParams: unknown },
         params: { params: unknown },
-        data: { data: unknown } | FormData,
+        data: { data: unknown },
     ): Promise<ActionReturn<Return>> => {
         const session = await ServerSession.fromNextAuth()
-
-        let processedData: unknown
-        if (data instanceof FormData) {
-            // Treat empty form data as undefined. This is required because the form component will always send
-            // a FormData instance, even if no data is being sent.
-            if (data.entries().next().done) {
-                processedData = undefined
-            } else {
-                processedData = data
-            }
-        } else {
-            processedData = data?.data ?? undefined
-        }
+        const processedData = data?.data ?? undefined
 
         return safeServerCall(
             () => serviceOperation<'UNSAFE'>({

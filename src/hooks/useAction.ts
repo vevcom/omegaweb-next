@@ -1,8 +1,6 @@
-import useAuthorizer from './useAuthorizer'
-import { bindParams } from './useCapability'
+import { bindParams, useRuleDecided } from './useCapability'
 import { isBound, walked } from './boundCapability'
 import { useSession } from '@/auth/session/useSession'
-import { ruleOfRequest } from '@/auth/authorizer/capabilities'
 import { createActionError } from '@/services/actionError'
 import { parseData } from '@/services/parseData'
 import { useCallback, useEffect, useRef } from 'react'
@@ -65,9 +63,7 @@ export default function useAction<Params, Data, EntryRule extends Rule, Result, 
         ? walked<Opened<Params, Data, EntryRule, Result, ImplementationParams>>(capability, { withForm: false })
         : { capability, owner: input ?? {} }
     const { loading: sessionLoading } = useSession()
-    const decided = useAuthorizer({
-        authorizer: ruleOfRequest({ capability: opened.capability, authorizerData: opened.owner.authorizerData }),
-    })
+    const decided = useRuleDecided(opened.capability, opened.owner.authorizerData)
     const { authorized } = decided
     const refusal = authorized ? null : decided.failureStatus
     // Read when it runs, so that implementation params given anew at each render keep `run` the same.

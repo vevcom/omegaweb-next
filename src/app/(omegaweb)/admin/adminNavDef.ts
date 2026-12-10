@@ -42,7 +42,7 @@ import {
     faListDots,
     faMoneyBillWave,
 } from '@fortawesome/free-solid-svg-icons'
-import type { NavAuthorizer, NavRequest } from '@/lib/navDef/navDef'
+import type { NavRequest } from '@/lib/navDef/navDef'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
@@ -339,16 +339,11 @@ export const adminNavDef = defineGroupedNavDef([
                 // anything else, and must not be what puts the admin button in front of someone.
                 name: 'Komponenter',
                 href: appHref('/admin/components'),
-                authorizers: ({ session }) => authorizersOfOtherPages(session),
                 needsCapabilities: ({ session }) => capabilitiesOfOtherPages(session),
             },
         ],
     },
 ])
-
-function authorizersOfOtherPages(session: SessionMaybeUser): Promise<NavAuthorizer[]> {
-    return adminNavDef.authorizers(session, { except: 'components' })
-}
 
 function capabilitiesOfOtherPages(session: SessionMaybeUser): Promise<NavRequest[]> {
     return adminNavDef.needsCapabilities(session, { except: 'components' })

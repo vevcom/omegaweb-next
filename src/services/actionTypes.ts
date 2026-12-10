@@ -25,12 +25,6 @@ export type ActionData<T = undefined> = {
  */
 export type ActionReturn<T = undefined> = ActionData<T> | ActionError
 
-/**
- * Type for an action with implementation params and params finished bound (configured). This type
- * also only accesses the form data not ```{ data: z.input<DataSchema> }```
- */
-export type ActionFormData<T = undefined> = (formData: FormData) => Promise<ActionReturn<T>>
-
 export type Action<
     Return,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
@@ -43,7 +37,7 @@ export type Action<
                 (
                     implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                     params: { params: z.input<ParamsSchema> },
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: { data: z.input<DataSchema> }
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -56,7 +50,7 @@ export type Action<
                 (
                     implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                     params: { params: undefined },
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: { data: z.input<DataSchema> }
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -69,7 +63,7 @@ export type Action<
             DataSchema extends z.ZodTypeAny ? (
                 (
                     params: { params: z.input<ParamsSchema> },
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: { data: z.input<DataSchema> }
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -79,7 +73,7 @@ export type Action<
         ) : (
             DataSchema extends z.ZodTypeAny ? (
                 (
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: { data: z.input<DataSchema> }
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 () => Promise<ActionReturn<Return>>
@@ -97,7 +91,7 @@ export type Action<
  *
  * @example
  * ```typescript
- * const myOperation = defineOperation({...}).implement({...})
+ * const myOperation = defineOperation(fooContract.update, {...})
  * type MyActionType = ActionFromServiceOperation<typeof myOperation>
  * // MyActionType is now the function type with correct parameters and ActionReturn
  * ```
@@ -110,11 +104,3 @@ export type ActionFromServiceOperation<T> =
         infer DataSchema,
         infer ImplementationParamsSchema
     > ? Action<Return, ImplementationParamsSchema, ParamsSchema, DataSchema> : 'FAILED_SERVICE_MATCH'
-
-export type ConfiguredAction<
-    ActionFcn
-> = ActionFcn extends (
-        p: infer P extends { params: infer Params } | { implementationParams: infer ImplementationParams },
-        ...rest: infer D) => infer R ? (
-    (...rest: D) => R
-) : 'FAILED_ACTION_MATCH'

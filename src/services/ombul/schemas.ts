@@ -1,5 +1,5 @@
 import { maxOmbulFileSize, ombulFileExtensions, ombulFileSizeMb } from './constants'
-import { declaredImageDataFieldSchemas, imageFileSchema } from '@/services/images/subservice/schemas'
+import { imageDataFieldSchemas, imageFileSchema } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
 const yearMessage = 'Må være mellom 1919 og nåværende år'
@@ -24,7 +24,7 @@ export const ombulDataFieldSchemas = z.object({
         .max(100, 'Maks lengde er 100')
         .refine(description => description.length !== 1, 'Minimum lengde er 2')
         .transform(description => description || null),
-}).merge(declaredImageDataFieldSchemas.pick({
+}).merge(imageDataFieldSchemas.pick({
     imageName: true,
     imageAlt: true,
     imageFile: true,

@@ -42,13 +42,11 @@ export const taken = serverPage({
             authorizerData: session.user ? { userId: session.user.id } : null,
         },
         readAll: { capability: capabilities.readAll },
-        doTheOldWay: Require.user(),
     }),
     render: ({ allowed }) => [
         allowed.update.authorized,
         allowed.updateOwn.authorized,
         allowed.readAll.authorized,
-        allowed.doTheOldWay.authorized,
     ],
 })
 
@@ -123,9 +121,7 @@ export const navTaken = defineNavDef([
             { capability: capabilities.update, authorizerData: { userId: 1 } },
             { capability: capabilities.update, authorizerData: null },
         ],
-        authorizers: () => [Require.user()],
     },
-    { ...item, key: 'old', authorizers: () => [Require.user()] },
 ])
 
 export const navRefusedDataOfAnother = defineNavDef([
@@ -156,7 +152,7 @@ export const navRefusedRule = defineNavDef([
     {
         ...item,
         key: 'rule',
-        // @ts-expect-error A bare rule, which goes under authorizers.
+        // @ts-expect-error A bare rule, which no nav item takes.
         needsCapabilities: () => [Require.user()],
     },
 ])

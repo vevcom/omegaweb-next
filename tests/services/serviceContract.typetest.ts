@@ -57,7 +57,6 @@ defineOperation(shapes.onlyParams, {
 })
 
 void shapeActions.both({ params: { id: 1 } }, { data: { name: 'a' } })
-void shapeActions.both({ params: { id: 1 } }, new FormData())
 void shapeActions.onlyParams({ params: { id: 1 } })
 void shapeActions.onlyData({ data: { name: 'a' } })
 void shapeActions.neither()
@@ -77,7 +76,7 @@ defineContract('misspelt', {
     },
 })
 
-// The transaction flag, as in the other form: an operation that opens a transaction gets the root client.
+// The transaction flag: an operation that opens a transaction gets the root client.
 
 const opensTransaction = defineOperation(shapes.neither, {
     transaction: 'OPENS',
@@ -123,17 +122,6 @@ defineCapabilities(shapes, {
 defineCapabilities(shapes, {
     // @ts-expect-error A key the contract lacks.
     missing: shapeActions.both,
-})
-
-const operationWithoutEntry = defineOperation({
-    paramsSchema: id,
-    authorizer: () => anyone,
-    operation: ({ params }) => params.id,
-})
-
-defineCapabilities(shapes, {
-    // @ts-expect-error Made without an entry.
-    onlyParams: makeAction(operationWithoutEntry),
 })
 
 const otherContract = defineContract('other', {

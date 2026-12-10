@@ -5,7 +5,6 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
-import { Require } from '@/auth/authorizer/Require'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
@@ -28,7 +27,7 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { accounts: [data.ledgerAccount.ownership] },
         },
         payManually: { capability: paymentCapabilities.createManual },
-        seeFees: Require.permission('LEDGER_ADMIN'),
+        seeFees: { capability: ledgerAccountCapabilities.readPage },
         // Unfreezing takes more than freezing, so the rule follows the state the button changes.
         freeze: data.ledgerAccount.frozen
             ? {

@@ -31,11 +31,6 @@ export type PagingProviderProps<Data, Cursor, PageSize extends number, FetcherDe
     serverRenderedData: Data[],
 }
 
-export type GeneratePagingProviderProps<Data, Cursor, PageSize extends number, FetcherDetails> = {
-    fetcher: ({ paging }: { paging: ReadPageInput<PageSize, Cursor, FetcherDetails> }) => Promise<ActionReturn<Data[]>>,
-    getCursor: CursorGetter<Data, Cursor>,
-}
-
 /**
  * The capability of a read of one page: it takes the paging and nothing else, and gives the rows.
  * The cursor is what its schema takes besides the `null` of the first page.
@@ -71,11 +66,8 @@ type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details 
  * `getCursor` is given the last element fetched and the number fetched. When nothing is fetched it
  * is not called and the cursor is unchanged.
  *
- * A service not yet in the contract form gives a `fetcher` around its action in place of the
- * capability.
- *
- * A list whose reader is picked where it is mounted, among capabilities or from a caller, gives
- * neither, and names its rows, cursor and details. Its provider is handed `reader`, a
+ * A list whose reader is picked where it is mounted, among capabilities or from a caller, gives no
+ * capability, and names its rows, cursor and details. Its provider is handed `reader`, a
  * `{ sessionLoading, read }` made from what `useAction` gives. It is read by its two parts, so a
  * reader made anew at each render reads nothing anew, and the list starts over when `read` is
  * another function, as when the reader of another capability is picked. So `read` is one that stays
@@ -86,9 +78,6 @@ export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(co
     capability: PagingCapability<Data, Cursor, Details, EntryRule>,
     getCursor: CursorGetter<Data, NonNullable<Cursor>>,
 }): Paging<Data, NonNullable<Cursor>, number, Details, AuthorizerDataInput<EntryRule>>
-export function generatePaging<Data, Cursor, PageSize extends number = number, FetcherDetails = undefined>(
-    config: GeneratePagingProviderProps<Data, Cursor, PageSize, FetcherDetails>,
-): Paging<Data, Cursor, PageSize, FetcherDetails, object>
 export function generatePaging<Data, Cursor, Details>(config: {
     getCursor: CursorGetter<Data, Cursor>,
 }): Paging<Data, Cursor, number, Details, { reader: PagingReader<Data, Cursor, Details> }>
@@ -98,17 +87,8 @@ export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(
             capability: PagingCapability<Data, Cursor, Details, EntryRule>,
             getCursor: CursorGetter<Data, NonNullable<Cursor>>,
         }
-        | GeneratePagingProviderProps<Data, NonNullable<Cursor>, number, Details>
         | { capability?: undefined, getCursor: CursorGetter<Data, NonNullable<Cursor>> },
 ) {
-    if ('fetcher' in config) {
-        const { fetcher } = config
-        const reader: Reader<Data, NonNullable<Cursor>, number, Details> = {
-            sessionLoading: false,
-            read: paging => fetcher({ paging }),
-        }
-        return pagingOf(() => reader, config.getCursor)
-    }
     if (config.capability === undefined) return pagingOf(useGivenReader, config.getCursor)
     const { capability } = config
     function useCapabilityReader(input: AuthorizerDataInput<EntryRule>): Reader<Data, NonNullable<Cursor>, number, Details> {
@@ -150,7 +130,7 @@ type Reader<Data, Cursor, PageSize extends number, Details> = {
     read: (paging: ReadPageInput<PageSize, Cursor, Details>) => Promise<ActionReturn<Data[]>>,
 }
 
-/** The reader a provider of a paging with neither capability nor fetcher is handed. */
+/** The reader a provider of a paging given no capability is handed. */
 export type PagingReader<Data, Cursor, Details> = Reader<Data, Cursor, number, Details>
 
 /**

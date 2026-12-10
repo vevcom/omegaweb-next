@@ -1,5 +1,5 @@
 import { isSafeLink, safeLinkMessage } from '@/lib/fields/safeLink'
-import { declaredImageDataFieldSchemas } from '@/services/images/subservice/schemas'
+import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
 export const promoDataFieldSchemas = z.object({
@@ -8,7 +8,7 @@ export const promoDataFieldSchemas = z.object({
     link: z.string().min(1, 'Lenken kan ikke være tom').refine(isSafeLink, safeLinkMessage),
     startDate: promoDate('Fra dato'),
     endDate: promoDate('Til dato'),
-}).merge(declaredImageDataFieldSchemas.pick({
+}).merge(imageDataFieldSchemas.pick({
     imageName: true,
     imageAlt: true,
     imageFile: true,

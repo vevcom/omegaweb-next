@@ -1,4 +1,3 @@
-import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 const visibilityConditionSchema = z.object({
@@ -28,10 +27,7 @@ const adminRequirementsSchema = z.array(
 ).min(1, NO_ADMINISTRATORS)
 
 const dataFieldSchemas = z.object({
-    requirements: Zpn.json({
-        label: 'Synlighet',
-        schema: visibilityRequirementsSchema,
-    }),
+    requirements: visibilityRequirementsSchema,
 })
 
 const paramsFieldSchemas = z.object({
@@ -43,10 +39,7 @@ const requirements = dataFieldSchemas.pick({
 })
 
 const adminRequirements = z.object({
-    requirements: Zpn.json({
-        label: 'Synlighet',
-        schema: adminRequirementsSchema,
-    }),
+    requirements: adminRequirementsSchema,
 })
 
 const visibilityId = paramsFieldSchemas.pick({

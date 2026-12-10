@@ -1,4 +1,3 @@
-import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 const valueNotPositive = 'Verdi må være et positivt heltall'
@@ -28,7 +27,7 @@ const dataFieldSchemas = dotDataFieldSchemas.extend({
         100, 'Verdi kan ikke være større enn 100'
     ),
     userId: z.coerce.number().int(),
-    userIds: Zpn.numberListCheckboxFriendly({ label: 'Brukere' }).refine(
+    userIds: z.number().array().refine(
         userIds => userIds.length > 0, 'Velg minst én bruker'
     ),
 })

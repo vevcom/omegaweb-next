@@ -14,10 +14,10 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 export type NavAuthorizer = Authorizer<UserRequiredOutOpt, object | undefined>
 
 /**
- * What an item builds its capabilities and authorizers with: the database, for a rule that needs data
- * from it, such as the owner matrices of every mailing list, and the session, for a rule that is told
- * who calls, such as `Require.callerId()`. An item supplies a rule its data the way the operation of
- * the page and its caller do.
+ * What an item builds its capabilities with: the database, for a rule that needs data from it, such
+ * as the owner matrices of every mailing list, and the session, for a rule that is told who calls,
+ * such as `Require.callerId()`. An item supplies a rule its data the way the operation of the page
+ * and its caller do.
  */
 export type NavAuthorizerContext = {
     prisma: PrismaPossibleTransaction<false>,
@@ -33,20 +33,14 @@ export type NavItem = {
     /**
      * The capabilities of the page the item points at, each as a `can…` key of `serverPage` takes
      * it, `{ capability, authorizerData }`, and the compiler holds each to its own capability's rule.
-     * Passing **any** of their rules, or of `authorizers`, is enough to be shown it, so a link is
-     * never offered to a page that would turn the viewer away. A page that needs several is given
-     * them as one member, `{ allOf: [...] }`, which passes when all of them do. Filtering rules are
-     * welcome: only whether they pass is looked at, not the filter they hand back. Data a rule needs
-     * is read through the context, as the page's operation would. An item with no rule at all is
-     * nobody's, unless it leads outside the app, which nothing here decides: it is shown to everyone
-     * of its audience.
+     * Passing **any** of their rules is enough to be shown it, so a link is never offered to a page
+     * that would turn the viewer away. A page that needs several is given them as one member,
+     * `{ allOf: [...] }`, which passes when all of them do. Filtering rules are welcome: only whether
+     * they pass is looked at, not the filter they hand back. Data a rule needs is read through the
+     * context, as the page's operation would. An item with no rule at all is nobody's, unless it
+     * leads outside the app, which nothing here decides: it is shown to everyone of its audience.
      */
     needsCapabilities?: (context: NavAuthorizerContext) => Awaitable<readonly NavRequest[]>,
-    /**
-     * @deprecated The rules of the page of a service not in the contract form, read as
-     * `needsCapabilities` is; it goes when the services are moved.
-     */
-    authorizers?: (context: NavAuthorizerContext) => Awaitable<NavAuthorizer[]>,
     /**
      * Who the entry is worded for, not who may open it: some pages are offered under one name to
      * visitors and another to members. Left out, the entry is for everyone the authorizers let in.
@@ -104,13 +98,6 @@ export type NavDef<Item extends NavItem> = ReturnType<typeof navDefOf<Item>>
 function navDefOf<Item extends NavItem>(items: readonly Item[]) {
     type Key = Item['key']
 
-    async function authorizers(session: SessionMaybeUser, { except }: { except?: Key } = {}): Promise<NavAuthorizer[]> {
-        const ofItems = await Promise.all(items
-            .filter(item => item.key !== except)
-            .map(async item => item.authorizers?.({ prisma, session }) ?? []))
-        return ofItems.flat()
-    }
-
     async function needsCapabilities(
         session: SessionMaybeUser,
         { except }: { except?: Key } = {},
@@ -122,11 +109,8 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
     }
 
     async function rulesOf(item: Item, session: SessionMaybeUser): Promise<NavAuthorizer[]> {
-        const [itemAuthorizers, requests] = await Promise.all([
-            item.authorizers?.({ prisma, session }) ?? [],
-            item.needsCapabilities?.({ prisma, session }) ?? [],
-        ])
-        return [...itemAuthorizers, ...requests.map(ruleOfNavRequest)]
+        const requests = await item.needsCapabilities?.({ prisma, session }) ?? []
+        return requests.map(ruleOfNavRequest)
     }
 
     async function opens(item: Item, session: SessionMaybeUser): Promise<boolean> {
@@ -157,22 +141,21 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
         },
 
         /**
-         * Every capability and every authorizer in the nav, as an item takes them, for an item of
-         * another nav that leads here. Passing any of them is what it takes to have an item to open
+         * Every capability in the nav, as an item takes them, for an item of another nav that leads
+         * here. Passing any of them is what it takes to have an item to open
          * at all.
          */
         needsCapabilities,
-        authorizers,
 
         href<ItemKey extends Key>(key: ItemKey): Extract<Item, { key: ItemKey }>['href'] {
             return itemOf(key).href
         },
 
         /**
-         * Guards the page of an item with the capabilities and authorizers it declares, on the same
-         * terms as the nav: passing any one of them is enough to open it. Taking them from one place
-         * is what keeps the nav from offering a page that then turns you away, and what stops a page
-         * being left open when its item is tightened.
+         * Guards the page of an item with the capabilities it declares, on the same terms as the nav:
+         * passing any one of them is enough to open it. Taking them from one place is what keeps the
+         * nav from offering a page that then turns you away, and what stops a page being left open
+         * when its item is tightened.
          *
          * @throws A service error when the session passes none of them.
          */

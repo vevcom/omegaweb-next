@@ -3,7 +3,7 @@ import { CancelLedgerTransactionSubmitter } from './ledgerTransactionSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
-import { Require } from '@/auth/authorizer/Require'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { LedgerTransactionPurpose, LedgerTransactionState, PaymentProvider } from '@/prisma-generated-pn-types'
@@ -43,7 +43,7 @@ function DetailRow({ label, value }: { label: string, value: ReactNode }) {
 }
 
 export default function LedgerTransactionDetails({ transaction, accountId }: Props) {
-    const canViewFees = useAuthorizer({ authorizer: Require.permission('LEDGER_ADMIN') }).authorized
+    const canViewFees = useAuthorizer({ capability: ledgerAccountCapabilities.readPage }).authorized
     const totalFunds = (
         transaction.ledgerEntries.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
         + Math.abs(transaction.payment?.funds ?? 0)

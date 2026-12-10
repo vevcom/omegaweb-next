@@ -1,10 +1,8 @@
 import { AuthResult } from '@/auth/authorizer/AuthResult'
-import type { Authorizer, UserRequiredOutOpt } from '@/auth/authorizer/Authorizer'
+import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { AuthResultAny, AuthResultTypeAny } from '@/auth/authorizer/AuthResult'
 import type { SessionMaybeUser } from '@/auth/session/Session'
-import type { Rule, RuleData } from '@/services/serviceContract'
-
-export type CapabilityAuthorizer = Authorizer<UserRequiredOutOpt, object | undefined>
+import type { Marked, Rule, RuleData } from '@/services/serviceContract'
 
 /** Refuses, with the status the session gives, as a rule that needs a user does a visitor. */
 const refused: Authorizer = {
@@ -19,7 +17,7 @@ const refused: Authorizer = {
  */
 export type CapabilityRequest<EntryRule extends Rule> =
     & {
-        capability: { readonly authorizer: EntryRule },
+        capability: { readonly authorizer: EntryRule } & Marked<unknown>,
         params?: never,
         implementationParams?: never,
     }
@@ -44,15 +42,14 @@ export type CapabilityRequestOf<Request> =
 
 /**
  * What a set of capabilities is declared with, keyed by what each allows, as `update` or
- * `readRegistrations`: a capability with the data its rule needs, or a bare rule for a service not in
- * the contract form. Used as the constraint of the generic that holds them
- * (`Authorizers extends CapabilityAuthorizers<Authorizers>`), so a capability given other data than its
- * own rule needs is a type error.
+ * `readRegistrations`: a capability with the data its rule needs. Used as the constraint of the
+ * generic that holds them (`Authorizers extends CapabilityAuthorizers<Authorizers>`), so a capability
+ * given other data than its own rule needs is a type error.
  */
 export type CapabilityAuthorizers<Authorizers> = {
     [Key in keyof Authorizers]: Authorizers[Key] extends { capability: unknown }
         ? CapabilityRequestOf<Authorizers[Key]>
-        : CapabilityAuthorizer
+        : never
 }
 
 /**
@@ -78,13 +75,13 @@ export type AllowedCapabilities<Keys extends string> = Record<Keys, AuthResultAn
 export type AllowedCapabilitiesJsObject<Keys extends string> = Record<Keys, AuthResultTypeAny>
 
 /**
- * Decides each capability, or runs each rule, against the session. `serverPage` and `serverLayout`
+ * Decides each capability against the session. `serverPage` and `serverLayout`
  * do this for the capabilities of a page; a server component that renders a list calls it per item.
  *
  * @example
  * <Locker allowed={runCapabilities(session, {
  *     update: { capability: lockerCapabilities.update, authorizerData: { userId: locker.ownerId } },
- *     destroy: lockerAuth.destroy,
+ *     destroy: { capability: lockerCapabilities.destroy },
  * })} />
  */
 export function runCapabilities<Authorizers extends CapabilityAuthorizers<Authorizers>>(
@@ -93,10 +90,10 @@ export function runCapabilities<Authorizers extends CapabilityAuthorizers<Author
 ): AllowedCapabilities<Extract<keyof Authorizers, string>>
 export function runCapabilities(
     session: SessionMaybeUser,
-    authorizers: Record<string, CapabilityAuthorizer | AnyCapabilityRequest>,
+    authorizers: Record<string, AnyCapabilityRequest>,
 ): AllowedCapabilities<string> {
     return Object.fromEntries(
-        Object.entries(authorizers).map(([key, declared]) => [key, ruleOf(declared).auth(session)])
+        Object.entries(authorizers).map(([key, declared]) => [key, ruleOfRequest(declared).auth(session)])
     )
 }
 
@@ -119,8 +116,4 @@ export function allowedToJsObject<Keys extends string>(
 ): AllowedCapabilitiesJsObject<Keys>
 export function allowedToJsObject(allowed: AllowedCapabilities<string>): AllowedCapabilitiesJsObject<string> {
     return Object.fromEntries(Object.entries(allowed).map(([key, result]) => [key, result.toJsObject()]))
-}
-
-function ruleOf(declared: CapabilityAuthorizer | AnyCapabilityRequest): CapabilityAuthorizer {
-    return 'capability' in declared ? ruleOfRequest(declared) : declared
 }
