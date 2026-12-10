@@ -5,7 +5,7 @@ import Button from '@/components/UI/Button'
 import ReorderableList from '@/components/UI/ReorderableList'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
-import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
 import type { ListPathsOf, RowOf, ValueAt } from './pathTypes'
 import type { Context, ReactNode } from 'react'
@@ -24,8 +24,8 @@ export function makeList(OwnStoreContext: Context<FormStore | null>) {
         const path = useResolvedPath(name)
         const outer = useContext(RowContext)?.rows ?? []
         const generation = useGeneration(store)
-        useEffect(() => store.mount(path, [], 'own'), [store, path, generation])
-        useEffect(() => (namedBy === undefined ? undefined : store.nameRows(path, namedBy)), [store, path, namedBy])
+        useLayoutEffect(() => store.mount(path, [], 'own'), [store, path, generation])
+        useLayoutEffect(() => (namedBy === undefined ? undefined : store.nameRows(path, namedBy)), [store, path, namedBy])
         const subscribe = useCallback((listener: () => void) => store.subscribeToField(path, listener), [store, path])
         const keys = useSyncExternalStore(subscribe, () => store.keys(path), () => store.keys(path))
 

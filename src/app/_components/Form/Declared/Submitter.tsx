@@ -21,6 +21,7 @@ import {
     createContext,
     useContext,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -346,7 +347,7 @@ export function makeForm<
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
         const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
-        useEffect(() => {
+        useLayoutEffect(() => {
             if (defaultValues) store.takeDefaults(defaultValues)
         }, [store, defaultValues])
         const popUp = useContext(PopUpContext)
@@ -364,8 +365,9 @@ export function makeForm<
                 if (refreshOwed.current) latest.current.refresh()
             }
         }, [])
-        // A form that is taken away with a change it has not saved saves it.
-        useEffect(() => () => void store.saveUnsaved(), [store])
+        // A form that is taken away with a change it has not saved saves it, in a layout cleanup, which runs before its
+        // fields' and so still sends them.
+        useLayoutEffect(() => () => void store.saveUnsaved(), [store])
 
         if (insideAnother) {
             throw new Error('A submitter is inside another submitter that has a button. The browser submits a form '
@@ -503,10 +505,10 @@ export function makeForm<
         const steps = useContext(OwnStepsContext)
         // Read when the step runs, so a step given new functions needs no memoising.
         const latest = useRef(props)
-        useEffect(() => {
+        useLayoutEffect(() => {
             latest.current = props
         })
-        useEffect(() => {
+        useLayoutEffect(() => {
             steps?.add(latest)
             return () => {
                 steps?.delete(latest)

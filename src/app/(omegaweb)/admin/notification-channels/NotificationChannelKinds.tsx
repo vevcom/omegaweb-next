@@ -5,7 +5,7 @@ import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationMethodSchema } from '@/services/notifications/channels/subservice/schemas'
 import { methodsAreEqual, methodsWithin } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import type { NotificationMethodGeneral } from '@/services/notifications/types'
 
@@ -34,7 +34,7 @@ function MethodsInput({ label, field, editable, kept }: MethodsProps) {
     const [held, setHeld] = useState(() => heldMethods(field.initialValue))
     const allowed = allowedMethods(held, { editable, kept })
     const start = useRef<Start>({ held, editable: allowed })
-    useEffect(() => {
+    useLayoutEffect(() => {
         const written = writeOffWhatIsNotEditable(field, held, { editable, kept }, start.current)
         if (written) setHeld(written)
     }, [field, held, editable, kept])

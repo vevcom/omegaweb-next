@@ -4,7 +4,7 @@ import { SubmitterContext } from './submitterContext'
 import { TabContext } from './tabContext'
 import { hiddenKind } from './Kinds/HiddenKind'
 import { FormInputSlot } from '@/components/Form/FormContext'
-import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
 import type { KindSpec, Kinds, LabelOf, SpecFor } from './Kinds/kind'
 import type { PathsOf, ValueAt } from './pathTypes'
@@ -115,7 +115,8 @@ export function useGeneration(store: FormStore) {
 }
 
 function useStoredValue(store: FormStore, path: string, emptyValue: unknown, generation: number) {
-    useEffect(() => store.mount(path, emptyValue), [store, path, emptyValue, generation])
+    // In the commit, before the browser hands the page another event, so a press right after it sends this field.
+    useLayoutEffect(() => store.mount(path, emptyValue), [store, path, emptyValue, generation])
 
     const subscribe = useCallback((listener: () => void) => store.subscribeToField(path, listener), [store, path])
     const value = useStoreValue(store, path)

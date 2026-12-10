@@ -24,6 +24,9 @@ jest.mock('react', () => ({
     useEffect: (effect: () => void) => {
         effect()
     },
+    useLayoutEffect: (effect: () => void) => {
+        effect()
+    },
 }))
 jest.mock('../../../src/app/_components/User/UserList/UserPicker', () => ({
     __esModule: true,

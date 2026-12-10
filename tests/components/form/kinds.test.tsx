@@ -83,6 +83,9 @@ jest.mock('react', () => {
         useEffect: (run: () => void, dependencies?: unknown[]) => (
             mockHooks ? mockHooks.useEffect(run, dependencies ?? []) : actual.useEffect(run, dependencies)
         ),
+        useLayoutEffect: (run: () => void, dependencies?: unknown[]) => (
+            mockHooks ? mockHooks.useEffect(run, dependencies ?? []) : actual.useLayoutEffect(run, dependencies)
+        ),
     }
 })
 
