@@ -82,7 +82,8 @@ async function createEventWithQueue(name: string) {
     })
     const [variant] = await variantsOf(eventId)
     const registrations = await Promise.all(userIds.slice(0, 2).map(userId => eventRegistrationOperations.createAsAdmin({
-        params: { userId, eventId },
+        params: { eventId },
+        data: { userId },
         bypassAuth: true,
     })))
     return { eventId, variant, registrations }
@@ -448,7 +449,11 @@ describe('a save based on the event as it was', () => {
         const afterAdministrators = await updatedAtOf(eventId)
         expect(afterAdministrators.getTime()).toBeGreaterThan(afterVariants.getTime())
 
-        await eventRegistrationOperations.createAsAdmin({ params: { userId: userIds[2], eventId }, bypassAuth: true })
+        await eventRegistrationOperations.createAsAdmin({
+            params: { eventId },
+            data: { userId: userIds[2] },
+            bypassAuth: true,
+        })
         expect(await updatedAtOf(eventId)).toEqual(afterAdministrators)
     })
 

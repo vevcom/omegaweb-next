@@ -115,22 +115,14 @@ const readVariantQuotaVisibilities = defineSubOperation({
     ).quotas.map(quota => toMatrix(quota.visibility)),
 })
 
-// Spelled out as a union: inferred, the conditional would reduce it to the plain schema, as the
-// one with the quota is assignable to it, and the quota would be lost to the types.
-type CreateParamsSchema =
-    | typeof eventRegistrationSchemas.params.create
-    | typeof eventRegistrationSchemas.params.createAsAdmin
-
 /**
  * Registers a user to a variant of an event. A user registers themselves within the registration
  * period and held back by their dots; an administrator registers anyone, at any time, into the
  * quota they name. Either way the registration joins the waiting list and `fixVariantPlaces`
  * seats it if a place is free, so no one passes those already waiting.
  */
-const createRegistration = defineSubOperation({
-    paramsSchema: ({ asAdmin }: { asAdmin: boolean }): CreateParamsSchema => (asAdmin
-        ? eventRegistrationSchemas.params.createAsAdmin
-        : eventRegistrationSchemas.params.create),
+const register = defineSubOperation({
+    paramsSchema: () => eventRegistrationSchemas.params.register,
     transaction: 'OPENS',
     operation: ({ asAdmin }: { asAdmin: boolean }) =>
         async ({ prisma, params }) => {
@@ -163,8 +155,8 @@ const createRegistration = defineSubOperation({
  * registration period of the variant and never from a binding registration; an administrator
  * removes any registration at any time.
  */
-const destroyRegistration = defineSubOperation({
-    paramsSchema: () => eventRegistrationSchemas.params.destroy,
+const unregister = defineSubOperation({
+    paramsSchema: () => eventRegistrationSchemas.params.unregister,
     transaction: 'OPENS',
     operation: ({ asAdmin }: { asAdmin: boolean }) =>
         async ({ prisma, params }) => {
@@ -249,8 +241,8 @@ const destroyRegistration = defineSubOperation({
 })
 
 export const eventRegistrationOperations = {
-    create: createRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.create.data({
+    create: defineOperation(eventRegistrationContract.create, {
+        authorizerData: async ({ params, prisma }) => ({
             userId: params.userId,
             ...await readEventAccess(prisma, params.eventId),
             variantQuotaVisibilities: await readVariantQuotaVisibilities.internalCall({
@@ -258,36 +250,36 @@ export const eventRegistrationOperations = {
                 params: { eventId: params.eventId, variantId: params.variantId },
             }),
         }),
-        ownershipCheck: () => true,
-        paramsSchemaImplementationFields: { asAdmin: false },
-        operationImplementationFields: { asAdmin: false },
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => await register.internalCall({
+            prisma,
+            params,
+            operationImplementationFields: { asAdmin: false },
+        }),
     }),
 
-    createAsAdmin: createRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.createAsAdmin.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
-        ownershipCheck: () => true,
-        paramsSchemaImplementationFields: { asAdmin: true },
-        operationImplementationFields: { asAdmin: true },
+    createAsAdmin: defineOperation(eventRegistrationContract.createAsAdmin, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
+        transaction: 'OPENS',
+        operation: async ({ prisma, params, data }) => await register.internalCall({
+            prisma,
+            params: { eventId: params.eventId, ...data },
+            operationImplementationFields: { asAdmin: true },
+        }),
     }),
 
-    createGuest: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.createGuest.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.createGuest,
-        dataSchema: eventRegistrationSchemas.data.createGuest,
+    createGuest: defineOperation(eventRegistrationContract.createGuest, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const { registration, promoted } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.eventId)
                 const variant = await resolveVariant.internalCall({
                     prisma: tx,
-                    params: { eventId: params.eventId, variantId: params.variantId },
+                    params: { eventId: params.eventId, variantId: data.variantId },
                 })
                 const contact = await tx.contactDetails.create({ data: { name: data.name } })
-                return await placeAsAdmin(tx, variant, { contactId: contact.id, note: data.note }, params.quotaId ?? null)
+                return await placeAsAdmin(tx, variant, { contactId: contact.id, note: data.note }, data.quotaId ?? null)
             })
 
             await notifyPromoted(prisma, params.eventId, promoted)
@@ -298,12 +290,11 @@ export const eventRegistrationOperations = {
     readDotPunishmentOfUser,
 
     /** The registration of a user in a variant of an event, or null. */
-    readOfUser: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readOfUser({
-            userId: params.userId,
-            access: await readEventAccess(prisma, params.eventId),
+    readOfUser: defineOperation(eventRegistrationContract.readOfUser, {
+        authorizerData: async ({ params, prisma }) => ({
+            registrantId: params.userId,
+            ...await readEventAccess(prisma, params.eventId),
         }),
-        paramsSchema: eventRegistrationSchemas.params.readOfUser,
         operation: async ({ prisma, params }): Promise<EventRegistrationOfUser | null> => {
             const variant = await resolveVariant.internalCall({
                 prisma,
@@ -391,12 +382,11 @@ export const eventRegistrationOperations = {
         }),
     }),
 
-    updateNotes: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.updateNotes(
-            await registrationOwnerAndAccess(prisma, params.registrationId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.updateNotes,
-        dataSchema: eventRegistrationSchemas.data.updateNotes,
+    updateNotes: defineOperation(eventRegistrationContract.updateNotes, {
+        authorizerData: async ({ params, prisma }) => {
+            const { userId, access } = await registrationOwnerAndAccess(prisma, params.registrationId)
+            return { registrantId: userId, ...access }
+        },
         operation: async ({ prisma, params, data }) => {
             const { variantId } = await registrationContext(prisma, params.registrationId)
             const variant = await prisma.eventVariant.findUniqueOrThrow({
@@ -414,23 +404,31 @@ export const eventRegistrationOperations = {
         }
     }),
 
-    destroy: destroyRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.destroy(
-            await prisma.eventRegistration.findUniqueOrThrow({
+    destroy: defineOperation(eventRegistrationContract.destroy, {
+        authorizerData: async ({ params, prisma }) => ({
+            registrantId: (await prisma.eventRegistration.findUniqueOrThrow({
                 where: { id: params.registrationId },
                 select: { userId: true },
-            })
-        ),
-        ownershipCheck: () => true,
-        operationImplementationFields: { asAdmin: false },
+            })).userId,
+        }),
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => await unregister.internalCall({
+            prisma,
+            params,
+            operationImplementationFields: { asAdmin: false },
+        }),
     }),
 
-    destroyAsAdmin: destroyRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.destroyAsAdmin.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        ownershipCheck: () => true,
-        operationImplementationFields: { asAdmin: true },
+    destroyAsAdmin: defineOperation(eventRegistrationContract.destroyAsAdmin, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => await unregister.internalCall({
+            prisma,
+            params,
+            operationImplementationFields: { asAdmin: true },
+        }),
     }),
 
     /** Moves a registration one step up or down the waiting list of its variant by trading queue times. */
@@ -849,6 +847,8 @@ export const eventRegistrationOperations = {
             }
         },
     }),
+
+    internal: { register, unregister },
 } as const
 
 type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant.internalCall>>

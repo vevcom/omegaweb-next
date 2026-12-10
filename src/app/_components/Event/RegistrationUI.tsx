@@ -132,17 +132,9 @@ export default function RegistrationUI({
     const userId = session.data.user.id
 
     const register = async (
-        // Separate implementations of one sub-operation, which may diverge.
-        // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents
-        createAction: typeof createEventRegistrationAction | typeof createEventRegistrationAsAdminAction
+        create: () => ReturnType<typeof createEventRegistrationAction | typeof createEventRegistrationAsAdminAction>
     ) => {
-        const result = await createAction({
-            params: {
-                userId,
-                eventId: event.id,
-                variantId: variant.id,
-            }
-        })
+        const result = await create()
 
         if (result.success) {
             setBtnState(getInitialBtnState(result.data))
@@ -159,8 +151,6 @@ export default function RegistrationUI({
     }
 
     const unregister = async (
-        // Separate implementations of one sub-operation, which may diverge.
-        // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents
         destroyAction: typeof destroyEventRegistrationAction | typeof destroyEventRegistrationAsAdminAction
     ) => {
         if (!registrationState) return
@@ -187,7 +177,9 @@ export default function RegistrationUI({
         if (registrationState) {
             await unregister(destroyEventRegistrationAction)
         } else {
-            await register(createEventRegistrationAction)
+            await register(() => createEventRegistrationAction({
+                params: { userId, eventId: event.id, variantId: variant.id },
+            }))
         }
         setBtnPending(false)
         setBtnKey(btnKey + 1)
@@ -201,7 +193,10 @@ export default function RegistrationUI({
         if (registrationState) {
             await unregister(destroyEventRegistrationAsAdminAction)
         } else {
-            await register(createEventRegistrationAsAdminAction)
+            await register(() => createEventRegistrationAsAdminAction(
+                { params: { eventId: event.id } },
+                { data: { userId, variantId: variant.id } },
+            ))
         }
         setBtnPending(false)
         setBtnKey(btnKey + 1)

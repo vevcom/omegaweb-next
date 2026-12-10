@@ -206,9 +206,9 @@ export function eventPage(config: EventPagesConfig) {
                 capability: eventRegistrationCapabilities.readPageDetailed,
                 authorizerData: data.access,
             },
-            registerAsAdmin: eventRegistrationAuth.createAsAdmin.data(data.access),
-            unregisterAsAdmin: eventRegistrationAuth.destroyAsAdmin.data(data.access),
-            registerGuest: eventRegistrationAuth.createGuest.data(data.access),
+            registerAsAdmin: { capability: eventRegistrationCapabilities.createAsAdmin, authorizerData: data.access },
+            unregisterAsAdmin: { capability: eventRegistrationCapabilities.destroyAsAdmin, authorizerData: data.access },
+            registerGuest: { capability: eventRegistrationCapabilities.createGuest, authorizerData: data.access },
             takeAttendance: session.user ? eventRegistrationAuth.registerAttendance.data({
                 ...data.access,
                 userId: session.user.id,
