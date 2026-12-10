@@ -1,5 +1,8 @@
 import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
-import { canRegisterSelf } from '@/services/events/registration/auth'
+// eslint-disable-next-line no-restricted-imports -- A test of the rule itself, which nothing else hands out.
+import { eventRegistrationContract } from '@/services/events/registration/contract'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Session } from '@/auth/session/Session'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { activeMembersOf } from 'tests/utils'
@@ -71,22 +74,28 @@ describe('creatorHoldsDraft', () => {
     })
 })
 
-describe('canRegisterSelf', () => {
+describe('registering yourself', () => {
+    const registerSelf = (access: EventAccess, session: ReturnType<typeof memberOf>) => eventRegistrationContract.create
+        .authorizer.data({ ...access, userId: 3, variantQuotaVisibilities: access.quotaVisibilities }).auth(session)
+
     test('sends a visitor who is not logged in to the login', () => {
-        const result = canRegisterSelf.data(event({})).auth(Session.empty())
-        expect(result.authorized).toBe(false)
-        expect(result.status).toBe('UNAUTHENTICATED')
+        const { register } = runCapabilities(Session.empty(), {
+            register: { capability: eventRegistrationCapabilities.create, authorizerData: null },
+        })
+        expect(register.authorized).toBe(false)
+        expect(register.status).toBe('UNAUTHENTICATED')
+        expect(registerSelf(event({}), Session.empty()).status).toBe('UNAUTHENTICATED')
     })
 
     test('takes whoever passes a quota of a published event', () => {
         const access = event({ quotaVisibilities: [inGroup(MEMBERS)] })
-        expect(canRegisterSelf.data(access).auth(memberOf(MEMBERS)).authorized).toBe(true)
-        expect(canRegisterSelf.data(access).auth(memberOf()).authorized).toBe(false)
+        expect(registerSelf(access, memberOf(MEMBERS)).authorized).toBe(true)
+        expect(registerSelf(access, memberOf()).authorized).toBe(false)
     })
 
     test('takes no one but its administrators for a draft', () => {
         const draft = event({ published: false })
-        expect(canRegisterSelf.data(draft).auth(memberOf()).authorized).toBe(false)
-        expect(canRegisterSelf.data(draft).auth(memberOf(ARRKOM)).authorized).toBe(true)
+        expect(registerSelf(draft, memberOf()).authorized).toBe(false)
+        expect(registerSelf(draft, memberOf(ARRKOM)).authorized).toBe(true)
     })
 })

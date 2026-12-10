@@ -488,14 +488,18 @@ describe('unregistering from an event', () => {
 })
 
 describe('the registration of a user and its note', () => {
-    const othersRefusal = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang eller Du har ikke tilgang til denne ressursen"
+    const othersRefusal = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang"
+        + ' eller Du har ikke tilgang til denne ressursen'
 
     test('are the registrant\'s, and refused to another user', async () => {
         const eventId = await createEvent({ places: 5, waitingList: true })
         const user = await createTestUser('notesowner')
         const other = await createTestUser('notesother')
         const registration = await register(user, eventId)
-        const refusal = { errorCode: 'UNAUTHORIZED', errors: [{ message: `${othersRefusal} eller ${othersRefusal}` }] }
+        const refusal = {
+            errorCode: 'UNAUTHORIZED',
+            errors: [{ message: `${othersRefusal} eller ${othersRefusal}` }],
+        }
 
         await expect(eventRegistrationOperations.readOfUser({
             params: { eventId, userId: user.id },

@@ -7,7 +7,8 @@ import useAuthorizer from '@/hooks/useAuthorizer'
 import useFlatGroups from '@/hooks/useFlatGroups'
 import { creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { canRegisterSelf } from '@/services/events/registration/auth'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { useSession } from '@/auth/session/useSession'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { VariantSetup } from '@/services/events/setupDraft'
@@ -82,18 +83,28 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
  * it before saving.
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {
+    const session = useSession()
     const declared = {
         see: { capability: eventCapabilities.read, authorizerData: access },
-        register: canRegisterSelf.data(access),
         administer: { capability: eventCapabilities.saveSetup, authorizerData: access },
     }
+    // Registering yourself, into any quota of the event.
+    const registerAs = (userId: number | undefined) => ({
+        capability: eventRegistrationCapabilities.create,
+        authorizerData: userId === undefined
+            ? null
+            : { ...access, userId, variantQuotaVisibilities: access.quotaVisibilities },
+    })
     const rows: { who: string, allowed: AllowedAccess }[] = [
-        { who: 'Ikke innlogget', allowed: runCapabilities(Session.empty(), declared) },
+        {
+            who: 'Ikke innlogget',
+            allowed: runCapabilities(Session.empty(), { ...declared, register: registerAs(undefined) }),
+        },
         {
             who: 'Deg',
             allowed: {
                 see: useAuthorizer(declared.see),
-                register: useAuthorizer({ authorizer: declared.register }),
+                register: useAuthorizer(registerAs(session.loading ? undefined : session.session.user?.id)),
                 administer: useAuthorizer(declared.administer),
             },
         },
