@@ -4,7 +4,7 @@ import ProductCard from './ProductCard'
 import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
 import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -36,6 +36,7 @@ export default function ShopUI({ shop, userId, allowed }: {
     const [quantities, setQuantities] = useState<Record<number, number>>({})
     const [receipt, setReceipt] = useState<Receipt | null>(null)
     const [purchasing, setPurchasing] = useState(false)
+    const purchaseUnderWay = useRef(false)
     const [purchaseError, setPurchaseError] = useState<string | null>(null)
 
     const cart: CartLine[] = products
@@ -53,6 +54,9 @@ export default function ShopUI({ shop, userId, allowed }: {
     }
 
     const purchase = async (buyerId: number) => {
+        // The button is disabled only once React has rendered, so a second press before then would buy again.
+        if (purchaseUnderWay.current) return
+        purchaseUnderWay.current = true
         setPurchasing(true)
         setPurchaseError(null)
         try {
@@ -85,6 +89,7 @@ export default function ShopUI({ shop, userId, allowed }: {
             // The request may have reached the server before it failed, so a retry could charge twice.
             setPurchaseError('Noe gikk galt. Sjekk saldoen din før du prøver igjen.')
         } finally {
+            purchaseUnderWay.current = false
             setPurchasing(false)
         }
     }
