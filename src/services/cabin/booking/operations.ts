@@ -88,7 +88,7 @@ export async function findAvailabilityConflict(
     return overbooked ? 'Det er ikke nok ledige senger i den perioden.' : null
 }
 
-type BookingProductParams = z.infer<typeof cabinBookingSchemas.params.createCabinBookingNoUser>['bookingProducts']
+type BookingProductParams = z.infer<typeof cabinBookingContract.createCabinBookingNoUser.params>['bookingProducts']
 
 type Booker = { userId: number } | {
     guest: { firstname: string, lastname: string, email: string, mobile: string },
@@ -108,7 +108,7 @@ type Reservation = {
 const withUser = (
     bookingType: BookingType,
     params: { userId: number, bookingProducts: BookingProductParams },
-    data: z.infer<typeof cabinBookingSchemas.data.createCabinBookingUserAttached>,
+    data: z.infer<typeof cabinBookingContract.createCabinBookingUserAttached.data>,
 ): Reservation => ({
     bookingType,
     bookingProducts: params.bookingProducts,
@@ -123,7 +123,7 @@ const withUser = (
 const asGuest = (
     bookingType: BookingType,
     params: { bookingProducts: BookingProductParams },
-    data: z.infer<typeof cabinBookingSchemas.data.createCabinBookingNoUser>,
+    data: z.infer<typeof cabinBookingContract.createCabinBookingNoUser.data>,
 ): Reservation => ({
     bookingType,
     bookingProducts: params.bookingProducts,
@@ -277,34 +277,24 @@ async function reserve(prisma: Prisma.TransactionClient, { bookingType, bookingP
 }
 
 export const cabinBookingOperations = {
-    createCabinBookingUserAttached: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createCabinBookingUserAttached,
-        authorizer: ({ params }) => cabinBookingAuth.createCabinBookingUserAttached.data({ userId: params.userId }),
-        dataSchema: cabinBookingSchemas.data.createCabinBookingUserAttached,
+    createCabinBookingUserAttached: defineOperation(cabinBookingContract.createCabinBookingUserAttached, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, withUser('CABIN', params, data)),
     }),
 
-    createBedBookingUserAttached: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createBedBookingUserAttached,
-        authorizer: ({ params }) => cabinBookingAuth.createBedBookingUserAttached.data({ userId: params.userId }),
-        dataSchema: cabinBookingSchemas.data.createBedBookingUserAttached,
+    createBedBookingUserAttached: defineOperation(cabinBookingContract.createBedBookingUserAttached, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, withUser('BED', params, data)),
     }),
 
-    createCabinBookingNoUser: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createCabinBookingNoUser,
-        authorizer: () => cabinBookingAuth.createCabinBookingNoUser,
-        dataSchema: cabinBookingSchemas.data.createCabinBookingNoUser,
+    createCabinBookingNoUser: defineOperation(cabinBookingContract.createCabinBookingNoUser, {
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, asGuest('CABIN', params, data)),
     }),
 
-    createBedBookingNoUser: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createBedBookingNoUser,
-        authorizer: () => cabinBookingAuth.createBedBookingNoUser,
-        dataSchema: cabinBookingSchemas.data.createBedBookingNoUser,
+    createBedBookingNoUser: defineOperation(cabinBookingContract.createBedBookingNoUser, {
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, asGuest('BED', params, data)),
     }),

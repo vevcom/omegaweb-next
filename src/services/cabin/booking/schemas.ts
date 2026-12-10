@@ -1,22 +1,18 @@
 import { dateLessThan, dateLessThanOrEqualTo } from '@/lib/dates/comparison'
-import { Zpn } from '@/lib/fields/zpn'
 import { PaymentProvider } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const cabinBookingDataFieldSchemas = z.object({
-    start: z.coerce.date(),
-    end: z.coerce.date(),
+    start: z.date(),
+    end: z.date(),
     tenantNotes: z.string().optional(),
-    numberOfMembers: z.coerce.number().int().min(0),
-    numberOfNonMembers: z.coerce.number().int().min(0),
+    numberOfMembers: z.number().int().min(0),
+    numberOfNonMembers: z.number().int().min(0),
     firstname: z.string().min(2),
     lastname: z.string().min(2),
     email: z.string().email(),
     mobile: z.string().regex(/^\+?\d{4,20}$/, { message: 'Skriv kun tall, uten mellomrom.' }),
-    acceptedTerms: Zpn.checkboxOrBoolean({
-        label: '',
-        message: 'Du må godta vilkårene for å bruke siden.'
-    }),
+    acceptedTerms: z.boolean(),
     ledgerAccountId: z.number().int(),
 })
 
@@ -38,38 +34,9 @@ export const cabinBookingParamsFieldSchemas = z.object({
     paidById: z.number().optional(),
 })
 
-const startsBeforeEndAndNotInThePast = (data: { start: Date, end: Date }) =>
+export const startsBeforeEndAndNotInThePast = (data: { start: Date, end: Date }) =>
     dateLessThan(data.start, data.end) && dateLessThanOrEqualTo(new Date(), data.start)
-const datesMessage = 'Startdatoen må være før sluttdatoen, og kan ikke være i fortiden.'
-
-const bookingUserAttached = cabinBookingDataFieldSchemas.pick({
-    start: true,
-    end: true,
-    tenantNotes: true,
-    acceptedTerms: true,
-    numberOfMembers: true,
-    numberOfNonMembers: true,
-}).refine(startsBeforeEndAndNotInThePast, datesMessage)
-
-const bookingNoUser = cabinBookingDataFieldSchemas.pick({
-    start: true,
-    end: true,
-    tenantNotes: true,
-    acceptedTerms: true,
-    firstname: true,
-    lastname: true,
-    email: true,
-    mobile: true,
-}).refine(startsBeforeEndAndNotInThePast, datesMessage)
-
-const bookingUserAttachedParams = cabinBookingParamsFieldSchemas.pick({
-    userId: true,
-    bookingProducts: true,
-})
-
-const bookingNoUserParams = cabinBookingParamsFieldSchemas.pick({
-    bookingProducts: true,
-})
+export const datesMessage = 'Startdatoen må være før sluttdatoen, og kan ikke være i fortiden.'
 
 const bookingAccess = cabinBookingParamsFieldSchemas.pick({
     bookingId: true,
@@ -77,17 +44,7 @@ const bookingAccess = cabinBookingParamsFieldSchemas.pick({
 })
 
 export const cabinBookingSchemas = {
-    data: {
-        createCabinBookingUserAttached: bookingUserAttached,
-        createBedBookingUserAttached: bookingUserAttached,
-        createCabinBookingNoUser: bookingNoUser,
-        createBedBookingNoUser: bookingNoUser,
-    },
     params: {
-        createCabinBookingUserAttached: bookingUserAttachedParams,
-        createBedBookingUserAttached: bookingUserAttachedParams,
-        createCabinBookingNoUser: bookingNoUserParams,
-        createBedBookingNoUser: bookingNoUserParams,
         createPayment: cabinBookingParamsFieldSchemas.pick({
             bookingId: true,
             paidById: true,
