@@ -5,14 +5,14 @@ import { Form } from '@/components/Form/Declared/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import { displayAmount } from '@/lib/currency/convert'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
-import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'
+import type { PaymentProvider } from '@/prisma-generated-pn-types'
 
 type EventPaymentProps = {
     price: number,
     amountFromBalance: number,
     /** The balance pays the whole price, so nothing is paid by any other way. */
     coveredByBalance: boolean,
-    paymentMethods: LedgerTransactionPaymentMethod[],
+    paymentMethods: PaymentProvider[],
     chooses: boolean,
     canPayManually: boolean,
     customerSessionClientSecret: string | undefined,

@@ -6,7 +6,7 @@ import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
-import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'
+import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
     price: number,
     triggerLabel: ReactNode,
     availableBalance?: number,
-    availablePaymentMethods?: LedgerTransactionPaymentMethod[],
+    availablePaymentMethods?: PaymentProvider[],
     customerSessionClientSecret?: string,
 }
 
