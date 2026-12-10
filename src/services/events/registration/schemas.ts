@@ -1,6 +1,6 @@
-import { REGISTRATION_READER_TYPE } from './constants'
+import { maxDotsForNotShowingUp, REGISTRATION_READER_TYPE } from './constants'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { Zpn } from '@/lib/fields/zpn'
+import { dotDataFieldSchemas } from '@/services/dots/schemas'
 import { searchMaxLength } from '@/services/search/constants'
 import { PaymentProvider, SpecialEventTags } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
@@ -11,8 +11,15 @@ export const eventRegistrationDataFieldSchemas = z.object({
     note: z.string().max(200, 'Merknader kan ha maks 200 tegn'),
     quotaId: z.number().int(),
     name: z.string().min(2),
-    attended: Zpn.checkboxOrBoolean({ label: 'Møtt' }),
+    attended: z.boolean(),
     manuallyPaid: z.boolean(),
+    /** The value of each dot given to those who did not show up, capped since they are given by the dozen. */
+    value: dotDataFieldSchemas.shape.value.refine(
+        value => value <= maxDotsForNotShowingUp,
+        `Kan gi høyst ${maxDotsForNotShowingUp} prikker om gangen.`,
+    ),
+    reason: dotDataFieldSchemas.shape.reason,
+    userIds: z.number().array().refine(userIds => userIds.length > 0, 'Velg minst én bruker'),
 })
 
 export const eventRegistrationParamsFieldSchemas = z.object({
@@ -67,29 +74,11 @@ const eventId = eventRegistrationParamsFieldSchemas.pick({
 const eventAndVariant = eventId.extend(variantIdOptional)
 
 export const eventRegistrationSchemas = {
-    data: {
-        setAttendance: eventRegistrationDataFieldSchemas.pick({
-            attended: true,
-        }),
-    },
     params: {
         register: userAndEvent.extend(quotaIdNullish),
         unregister: eventRegistrationParamsFieldSchemas.pick({
             registrationId: true,
         }),
-        registerAttendance: eventRegistrationParamsFieldSchemas.pick({
-            userId: true,
-            eventId: true,
-            registeredById: true,
-        }),
-        setAttendance: eventRegistrationParamsFieldSchemas.pick({
-            registrationId: true,
-            registeredById: true,
-        }),
-        readAttendanceCounts: eventId,
-        readNotAttended: eventId,
-        createDot: eventId,
-        createDotsForNonattendingUsers: eventId,
         resolveVariant: eventAndVariant,
         createPayment: eventRegistrationParamsFieldSchemas.pick({
             userId: true,

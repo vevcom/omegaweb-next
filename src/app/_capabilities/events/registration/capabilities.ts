@@ -1,5 +1,7 @@
 import { eventRegistrationContract } from '@/services/events/registration/contract'
 import {
+    createEventDotAction,
+    createEventDotsForNonattendingUsersAction,
     createEventRegistrationAction,
     createEventRegistrationAsAdminAction,
     createGuestEventRegistrationAction,
@@ -9,6 +11,8 @@ import {
     moveEventRegistrationToQuotaAction,
     readDetailedEventRegistrationsPageAction,
     readEventRegistrationsPageAction,
+    registerEventAttendanceAction,
+    setEventAttendanceAction,
     setEventRegistrationManuallyPaidAction,
     updateEventRegistrationNotesAction,
 } from '@/services/events/registration/actions'
@@ -26,4 +30,8 @@ export const eventRegistrationCapabilities = defineCapabilities(eventRegistratio
     move: moveEventRegistrationAction,
     moveToQuota: moveEventRegistrationToQuotaAction,
     setManuallyPaid: setEventRegistrationManuallyPaidAction,
+    registerAttendance: registerEventAttendanceAction,
+    setAttendance: setEventAttendanceAction,
+    createDot: createEventDotAction,
+    createDotsForNonattendingUsers: createEventDotsForNonattendingUsersAction,
 })

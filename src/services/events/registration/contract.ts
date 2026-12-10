@@ -5,6 +5,7 @@ import {
     eventRegistrationParamsFieldSchemas,
 } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
+import { dotDataFieldSchemas, dotParamsFieldSchemas } from '@/services/dots/schemas'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
 import { defineContract } from '@/services/serviceContract'
 import type { EventAccess } from '@/services/events/types'
@@ -20,7 +21,10 @@ const placement = {
     quotaId: eventRegistrationDataFieldSchemas.shape.quotaId.nullable().optional(),
 }
 
+const dotsAtEvent = eventId.extend({ accuserId: dotParamsFieldSchemas.shape.accuserId })
+
 const registerSelf = Require.allOf(canRegister, Require.userId())
+const eventAdminAsUser = Require.allOf(eventAdminLevel, Require.userId())
 
 /**
  * Acting on your own registration. A guest registration has no user behind it, so it is no one's
@@ -126,5 +130,33 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         params: registrationId,
         data: eventRegistrationDataFieldSchemas.pick({ manuallyPaid: true }),
         authorizer: eventAdminLevel,
+    },
+    // Never the registrant's own: marking yourself as shown up would dodge the dots for not showing up.
+    registerAttendance: {
+        params: eventRegistrationParamsFieldSchemas.pick({ userId: true, eventId: true, registeredById: true }),
+        authorizer: eventAdminAsUser,
+    },
+    setAttendance: {
+        params: eventRegistrationParamsFieldSchemas.pick({ registrationId: true, registeredById: true }),
+        data: eventRegistrationDataFieldSchemas.pick({ attended: true }),
+        authorizer: eventAdminAsUser,
+    },
+    readAttendanceCounts: {
+        params: eventId,
+        authorizer: eventAdminLevel,
+    },
+    readNotAttended: {
+        params: eventId,
+        authorizer: eventAdminLevel,
+    },
+    createDot: {
+        params: dotsAtEvent.extend({ userId: eventRegistrationParamsFieldSchemas.shape.userId.int() }),
+        data: dotDataFieldSchemas.pick({ value: true, reason: true }),
+        authorizer: eventAdminAsUser,
+    },
+    createDotsForNonattendingUsers: {
+        params: dotsAtEvent,
+        data: eventRegistrationDataFieldSchemas.pick({ value: true, reason: true, userIds: true }),
+        authorizer: eventAdminAsUser,
     },
 })

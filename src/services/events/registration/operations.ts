@@ -5,7 +5,6 @@ import {
     eventRegistrationSelectionDetailed,
     eventRegistrationQueueOrder,
     eventRegistrationSelection,
-    maxDotsForNotShowingUp,
     REGISTRATION_READER_TYPE,
     upcomingRegistrationOfUserSelection,
 } from './constants'
@@ -578,9 +577,8 @@ export const eventRegistrationOperations = {
      * Someone not registered is turned away rather than registered on the spot. A second scan leaves
      * the first one standing, and says so in `alreadyAttended`.
      */
-    registerAttendance: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.registerAttendance,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.registerAttendance.data({
+    registerAttendance: defineOperation(eventRegistrationContract.registerAttendance, {
+        authorizerData: async ({ params, prisma }) => ({
             ...await readEventAccess(prisma, params.eventId),
             userId: params.registeredById,
         }),
@@ -614,10 +612,8 @@ export const eventRegistrationOperations = {
     }),
 
     /** For guests, who have no Omega-ID to scan, and for taking back a wrong scan. */
-    setAttendance: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.setAttendance,
-        dataSchema: eventRegistrationSchemas.data.setAttendance,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.setAttendance.data({
+    setAttendance: defineOperation(eventRegistrationContract.setAttendance, {
+        authorizerData: async ({ params, prisma }) => ({
             ...(await registrationOwnerAndAccess(prisma, params.registrationId)).access,
             userId: params.registeredById,
         }),
@@ -625,21 +621,15 @@ export const eventRegistrationOperations = {
             await writeAttendance(prisma, params.registrationId, data.attended, params.registeredById),
     }),
 
-    readAttendanceCounts: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.readAttendanceCounts,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readAttendanceCounts.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
+    readAttendanceCounts: defineOperation(eventRegistrationContract.readAttendanceCounts, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventAttendanceCounts> =>
             await countAttendance(prisma, params.eventId),
     }),
 
     /** The registrations with a place whose user did not show up. Guests have no user to give a dot. */
-    readNotAttended: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.readNotAttended,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readNotAttended.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
+    readNotAttended: defineOperation(eventRegistrationContract.readNotAttended, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventRegistrationNotAttended[]> => {
             const registrations = await prisma.eventRegistration.findMany({
                 where: { ...notAttendedFilter(params.eventId), userId: { not: null } },
@@ -657,17 +647,22 @@ export const eventRegistrationOperations = {
      * reason. It takes the admin level of the event rather than DOTS_ADMIN, so the ones running an
      * event may punish not showing up to it - and only that: the user must be registered to it.
      */
-    createDot: dotOperations.internal.createInternal.implement({
-        implementationParamsSchema: eventRegistrationSchemas.params.createDot,
-        authorizer: async ({ implementationParams, params, prisma }) => eventRegistrationAuth.createDot.data({
-            ...await readEventAccess(prisma, implementationParams.eventId),
+    createDot: defineOperation(eventRegistrationContract.createDot, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.eventId),
             userId: params.accuserId,
         }),
-        ownershipCheck: async ({ implementationParams, data, prisma }) =>
-            await allRegistered(prisma, implementationParams.eventId, [data.userId]),
-        operationImplementationFields: async ({ implementationParams, prisma }) => ({
-            reasonContext: await eventName(prisma, implementationParams.eventId),
-        }),
+        operation: async ({ prisma, params, data }) => {
+            if (!await allRegistered(prisma, params.eventId, [params.userId])) {
+                throw new Smorekopp('DISSALLOWED', 'Denne brukeren er ikke påmeldt arrangementet.')
+            }
+            return await dotOperations.internal.createInternal.internalCall({
+                prisma,
+                params: { accuserId: params.accuserId },
+                data: { ...data, userId: params.userId },
+                operationImplementationFields: { reasonContext: await eventName(prisma, params.eventId) },
+            })
+        },
     }),
 
     /**
@@ -675,27 +670,25 @@ export const eventRegistrationOperations = {
      * `createDot` gives one. Each of them must have held a place and not shown up (see
      * `readNotAttended`), or none get a dot. The value is capped, since this hands out dots by the dozen.
      */
-    createDotsForNonattendingUsers: dotOperations.internal.createManyInternal.implement({
-        implementationParamsSchema: eventRegistrationSchemas.params.createDotsForNonattendingUsers,
-        authorizer: async ({ implementationParams, params, prisma }) =>
-            eventRegistrationAuth.createDotsForNonattendingUsers.data({
-                ...await readEventAccess(prisma, implementationParams.eventId),
-                userId: params.accuserId,
-            }),
-        ownershipCheck: async ({ implementationParams, data, prisma }) =>
-            await allRegistered(prisma, implementationParams.eventId, data.userIds),
-        beforeRun: async ({ implementationParams, data, prisma }) => {
-            if (data.value > maxDotsForNotShowingUp) {
-                throw new Smorekopp('BAD DATA', `Kan gi høyst ${maxDotsForNotShowingUp} prikker om gangen.`)
+    createDotsForNonattendingUsers: defineOperation(eventRegistrationContract.createDotsForNonattendingUsers, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.eventId),
+            userId: params.accuserId,
+        }),
+        operation: async ({ prisma, params, data }) => {
+            if (!await allRegistered(prisma, params.eventId, data.userIds)) {
+                throw new Smorekopp('DISSALLOWED', 'Noen av brukerne er ikke påmeldt arrangementet.')
             }
-            const eventId = implementationParams.eventId
-            if (!await allRegistered(prisma, eventId, data.userIds, notAttendedFilter(eventId))) {
+            if (!await allRegistered(prisma, params.eventId, data.userIds, notAttendedFilter(params.eventId))) {
                 throw new Smorekopp('BAD DATA', 'Noen av brukerne møtte opp, eller hadde ikke plass på arrangementet.')
             }
+            return await dotOperations.internal.createManyInternal.internalCall({
+                prisma,
+                params: { accuserId: params.accuserId },
+                data,
+                operationImplementationFields: { reasonContext: await eventName(prisma, params.eventId) },
+            })
         },
-        operationImplementationFields: async ({ implementationParams, prisma }) => ({
-            reasonContext: await eventName(prisma, implementationParams.eventId),
-        }),
     }),
 
     /**
