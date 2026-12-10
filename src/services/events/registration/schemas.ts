@@ -20,6 +20,9 @@ export const eventRegistrationDataFieldSchemas = z.object({
     ),
     reason: dotDataFieldSchemas.shape.reason,
     userIds: z.number().array().refine(userIds => userIds.length > 0, 'Velg minst én bruker'),
+    provider: z.nativeEnum(PaymentProvider).optional(),
+    manualFees: z.number().nonnegative().default(0),
+    description: z.string().optional(),
 })
 
 export const eventRegistrationParamsFieldSchemas = z.object({
@@ -33,10 +36,7 @@ export const eventRegistrationParamsFieldSchemas = z.object({
     type: z.nativeEnum(REGISTRATION_READER_TYPE),
     search: z.string().trim().max(searchMaxLength),
     direction: z.enum(['UP', 'DOWN']),
-    provider: z.nativeEnum(PaymentProvider).optional(),
-    amountFromBalance: z.coerce.number().nonnegative().default(0),
-    manualFees: z.coerce.number().nonnegative().default(0),
-    description: z.string().optional(),
+    amountFromBalance: z.number().nonnegative().default(0),
     specialTag: z.nativeEnum(SpecialEventTags).optional(),
     paidById: z.number().optional(),
 })
@@ -80,14 +80,5 @@ export const eventRegistrationSchemas = {
             registrationId: true,
         }),
         resolveVariant: eventAndVariant,
-        createPayment: eventRegistrationParamsFieldSchemas.pick({
-            userId: true,
-            paidById: true,
-            eventId: true,
-            provider: true,
-            amountFromBalance: true,
-            manualFees: true,
-            description: true,
-        }).extend(variantIdOptional),
     },
 }
