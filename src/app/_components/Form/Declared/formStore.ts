@@ -92,6 +92,7 @@ export function createFormStore(
     const softReads = new WeakMap<() => unknown, unknown>()
     let softFound: PlacedSoftIssue[] = []
     const softIssues = new Map<string, PlacedSoftIssue[]>()
+    let partsSent: PartsSent | undefined
 
     return {
         /**
@@ -337,6 +338,24 @@ export function createFormStore(
             setSubmitState('succeeded')
         },
 
+        /** How many parts of a list sent in parts have been saved, of how many, and nothing while none is being sent. */
+        partsSent: () => partsSent,
+
+        setPartsSent: (sent: PartsSent | undefined) => {
+            partsSent = sent
+            notifyForm()
+        },
+
+        /**
+         * Takes a part of the list at `path` that the server has saved out of the list, and out of what the submit
+         * under way sends, so a refusal of a later part leaves only what was not saved.
+         */
+        takeSent: (path: string, part: unknown[]) => {
+            submitting = withPath(submitting, path, withoutItems(readListIn(submitting, path), part))
+            write(path, withoutItems(readList(path), part))
+            changeListeners.forEach(listener => listener())
+        },
+
         clearSuccess: () => {
             if (submitState === 'succeeded') setSubmitState('idle')
         },
@@ -522,8 +541,7 @@ export function createFormStore(
     }
 
     function readList(path: string): unknown[] {
-        const rows = readPath(values, path)
-        return Array.isArray(rows) ? rows : []
+        return readListIn(values, path)
     }
 
     function readKeys(path: string) {
@@ -743,6 +761,9 @@ export type PlacedSoftIssue = SoftIssue & { order: number }
 
 export type SubmitState = 'idle' | 'pending' | 'succeeded'
 
+/** Of a list sent in parts, the parts saved and the parts in all. */
+export type PartsSent = { sent: number, of: number }
+
 type Listener = () => void
 
 function isAtOrBelow(path: string, above: string) {
@@ -756,6 +777,22 @@ function isBelow(path: string, above: string) {
 /** The values with no file, since an input cannot be given one again. */
 function withoutFiles(values: FormValues) {
     return pathsOfFiles(values).reduce((made, path) => withPath(made, path, undefined), values)
+}
+
+function readListIn(held: FormValues, path: string): unknown[] {
+    const rows = readPath(held, path)
+    return Array.isArray(rows) ? rows : []
+}
+
+/** The list without the items sent, each once, so an item held twice and sent once is held once after. */
+function withoutItems(list: unknown[], sent: unknown[]) {
+    const left = [...sent]
+    return list.filter(item => {
+        const at = left.indexOf(item)
+        if (at < 0) return true
+        left.splice(at, 1)
+        return false
+    })
 }
 
 function holdsParentOf(values: FormValues, path: string) {

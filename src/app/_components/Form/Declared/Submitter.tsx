@@ -30,7 +30,7 @@ import {
 import type { CapabilityNeeds, Submitter, SubSubmitter, SubmitterWhat } from './bound'
 import type { AllowedProps, EditableProps, PresentedProps } from './EditMode'
 import type { FieldOf } from './Field'
-import type { FormStore, FormValues } from './formStore'
+import type { FormStore, FormValues, PartsSent } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
 import type { ListOf } from './List'
 import type { ShowOf, ValuesOf } from './Show'
@@ -71,14 +71,17 @@ export function makeSubmitter<
     SoftInput = never,
     Member extends MemberOf<Data> = never,
     Props = never,
+    PartedName extends ListNameOf<FormDataOf<Data, Member>> = never,
 >(
-    config: SubmitterConfig<Params, Data, EntryRule, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member>,
-    body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props> & BodyOfNoProps<Props>,
+    config: SubmitterConfig<
+        Params, Data, EntryRule, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member, PartedName
+    >,
+    body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props, PartedName> & BodyOfNoProps<Props>,
 ): Submitter<
-    SubmitterWhat<FormSide<FormDataOf<Data, Member>, NavigateWith, Props>, ImplementingNothing>,
+    SubmitterWhat<FormSide<FormDataOf<Data, Member>, NavigateWith, Props, PartedName>, ImplementingNothing>,
     CapabilityNeeds<Params, EntryRule, ImplementationParams>
 > {
-    const { capability, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member } = config
+    const { capability, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member, inParts } = config
     const { DecidedForm, ...members } = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data>({
         dataSchema: capability.data,
         kinds,
@@ -86,6 +89,7 @@ export function makeSubmitter<
         softCheck: softCheck?.softCheck,
         revertToDefaultsOnError,
         member,
+        inParts,
     })
     return { form: formParts(DecidedForm, body?.(members)), capability }
 }
@@ -142,11 +146,15 @@ export type FormParts<Side, Capability, Owner> = {
     Allowed: (props: { capability: Capability, gate: AllowedProps, owner: Owner }) => ReactNode,
 }
 
-/** What `Form.Form` takes beside the submitter: the form's props and its own values, and no params, which are bound. */
-type FormSide<Data, NavigateWith, Props> =
+/**
+ * What `Form.Form` takes beside the submitter: the form's props and its own values, and no params, which are bound. A
+ * form that sends a list in parts does not save itself.
+ */
+type FormSide<Data, NavigateWith, Props, PartedName = never> =
     & ParamsInput<never>
     & FormProps<Data, NavigateWith>
     & InputPart<'props', Props, [Props] extends [never] ? true : false>
+    & ([PartedName] extends [never] ? unknown : { autosave?: false })
 
 /**
  * A body that is a function takes the form's own values, so one that takes none is refused: such a form's body
@@ -155,8 +163,8 @@ type FormSide<Data, NavigateWith, Props> =
 type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) => ReactNode : unknown
 
 /** The body of a declared form: what it renders, given its members, or a function of the form's own values. */
-type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props> =
-    (members: FormMembers<Data, Specs, Result>) => ReactNode | ((props: Props) => ReactNode)
+type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props, PartedName = never> =
+    (members: FormMembers<Data, Specs, Result> & PartsMembers<PartedName>) => ReactNode | ((props: Props) => ReactNode)
 
 /** What `Form.Submitter` is given beside its body: the capability and what is given beside it. */
 type SubmitterConfig<
@@ -169,14 +177,36 @@ type SubmitterConfig<
     Result,
     SoftInput,
     Member extends MemberOf<Data>,
+    PartedName extends ListNameOf<FormDataOf<Data, Member>>,
 > = {
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: SoftCheckedCapability<FormDataOf<Data, Member>, SoftInput>,
-    revertToDefaultsOnError?: boolean,
     member?: Member & OneKey<Member>,
+    inParts?: InParts<FormDataOf<Data, Member>, PartedName>,
+    /** Not with `inParts`, since the parts saved before a refused one cannot be put back. */
+    revertToDefaultsOnError?: [PartedName] extends [never] ? boolean : undefined,
 }
+
+/**
+ * A list of the data sent in parts, one call of the action for each: `name` is the key that holds it, and `partsOf`
+ * splits it into the parts, sent one by one in their order, each with the other values as they are.
+ */
+type InParts<Data, Name extends ListNameOf<Data>> = {
+    name: Name,
+    partsOf: (list: ItemOf<Data[Name]>[]) => ItemOf<Data[Name]>[][],
+}
+
+type ItemOf<List> = List extends readonly (infer Item)[] ? Item : never
+
+/** The keys of the data whose value is a list. */
+type ListNameOf<Data> = {
+    [Name in keyof Data & string]: Data[Name] extends readonly unknown[] ? Name : never
+}[keyof Data & string]
+
+/** What `makeForm` reads of `InParts`, whatever its list holds, which only the declaration's type follows. */
+type AnyInParts = { name: string, partsOf(list: unknown[]): unknown[][] }
 
 /**
  * What the body of the form of a config is given, its members and its own values, as one object, for the
@@ -229,6 +259,7 @@ export function makeForm<
     softCheck,
     revertToDefaultsOnError,
     member,
+    inParts,
 }: {
     dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
@@ -236,9 +267,10 @@ export function makeForm<
     softCheck?: AnySoftCheck,
     revertToDefaultsOnError?: boolean,
     member?: FormValues,
+    inParts?: AnyInParts,
 }): {
     DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,
-} & FormMembers<Data, Specs, Result> {
+} & FormMembers<Data, Specs, Result> & { Progress: ProgressOf } {
     // One context for each call, so that what is made here reads the store of the submitter made here.
     const OwnStoreContext = createContext<FormStore | null>(null)
     const OwnResultContext = createContext<Kept<Result> | null>(null)
@@ -256,6 +288,7 @@ export function makeForm<
         Values,
         Result,
         Step,
+        Progress,
     }
 
     function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result, Sent>) {
@@ -291,7 +324,7 @@ export function makeForm<
             latest.current = { decided, refreshOnSuccess, refresh }
         })
         const [store] = useState(() => createFormStore(
-            values => (dataSchema === undefined ? [] : checkValues(dataSchema, values)),
+            values => (dataSchema === undefined ? [] : checkSent(dataSchema, inParts, values)),
             defaultValues,
             autosave ? { delayMs: AUTOSAVE_DELAY, save: values => saveItself(latest.current, values) } : undefined,
             softCheck && {
@@ -342,7 +375,9 @@ export function makeForm<
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
             if (disabled) return
-            const saved = await saveThroughSteps(store, steps, values => send(decided, values))
+            const saved = await saveThroughSteps(store, steps, values => (inParts
+                ? sendInParts(store, inParts, values, part => send(decided, part))
+                : send(decided, values)))
             if (!saved) return
 
             keep({ result: saved.result })
@@ -480,6 +515,56 @@ export function makeForm<
         if (!steps) throw new Error('A step is inside a form that saves itself, which runs none.')
         return null
     }
+
+    function Progress({ children }: { children: (sent: PartsSent) => ReactNode }) {
+        const store = useOwnStore(OwnStoreContext, 'The progress of a form')
+        const sent = useSyncExternalStore(store.subscribeToForm, store.partsSent, store.partsSent)
+        return sent === undefined ? null : children(sent)
+    }
+}
+
+/**
+ * Sends a list in parts, one call for each, in order, each with the other values as they are, and takes each part the
+ * server saves out of the field, so a refused part stops the rest and leaves what was not saved. It gives what the
+ * last call gave, or the refusal, and says how many parts are saved while it sends.
+ */
+export async function sendInParts<Data extends FormValues, Result>(
+    store: FormStore,
+    { name, partsOf }: AnyInParts,
+    values: Data,
+    sendPart: (values: Data) => Promise<ActionReturn<Result>>,
+): Promise<ActionReturn<Result>> {
+    const parts = partsToSend(partsOf, values[name])
+    let answer: ActionReturn<Result> | undefined
+    let sent = 0
+    for (const part of parts) {
+        store.setPartsSent({ sent, of: parts.length })
+        answer = await sendPart({ ...values, [name]: part })
+        if (!answer.success) break
+        store.takeSent(name, part)
+        sent += 1
+    }
+    store.setPartsSent(undefined)
+    return answer ?? createActionError('UNKNOWN ERROR')
+}
+
+/**
+ * The issues that stand in the way of sending the values: with a list sent in parts, those of the first part that
+ * has any, since the schema checks what one call sends.
+ */
+export function checkSent(dataSchema: z.ZodTypeAny, inParts: AnyInParts | undefined, values: FormValues) {
+    if (!inParts) return checkValues(dataSchema, values)
+    const { name, partsOf } = inParts
+    return partsToSend(partsOf, values[name])
+        .map(part => checkValues(dataSchema, { ...values, [name]: part }))
+        .find(issues => issues.length > 0) ?? []
+}
+
+/** The parts of a list, and the empty list as one part, so that what the schema says of it is said. */
+function partsToSend(partsOf: AnyInParts['partsOf'], held: unknown): unknown[][] {
+    const list: unknown[] = Array.isArray(held) ? held : []
+    const parts = partsOf(list)
+    return parts.length > 0 ? parts : [list]
 }
 
 /**
@@ -585,6 +670,12 @@ type StepProps<Data, Result> = {
 type Steps<Data, Result> = Set<MountedStep<Data, Result>>
 
 type MountedStep<Data, Result> = { current: StepProps<Data, Result> }
+
+/** What renders while a list is sent in parts, given how many are saved of how many, and nothing otherwise. */
+type ProgressOf = (props: { children: (sent: PartsSent) => ReactNode }) => ReactNode
+
+/** The member of a form that sends a list in parts, and none of another. */
+type PartsMembers<PartedName> = [PartedName] extends [never] ? unknown : { Progress: ProgressOf }
 
 /** What the body of a declared form is given. */
 type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
