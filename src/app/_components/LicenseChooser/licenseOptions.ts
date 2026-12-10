@@ -1,6 +1,6 @@
 import type { License } from '@/prisma-generated-pn-types'
 
-/** The options of a declared form's license select, read by its page: no license first, as `LicenseChooser` lists them. */
+/** The options of a declared form's license select, read by its page: no license first. */
 export function licenseOptions(licenses: Pick<License, 'id' | 'name'>[]): { value: number | null, label: string }[] {
     return [
         { value: null, label: 'Ingen lisens' },

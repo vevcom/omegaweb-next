@@ -23,7 +23,12 @@ export const UploadSubmitter = Form.Submitter({
     capability: capabilities.upload,
     inParts: { name: 'files', partsOf: pairsOfFiles },
 }, ({ Field, Progress }) => <>
+    <Field kind="files" name="files" label="Filer" />
     <Field kind="choices" name="ids" label="Bilder" options={[{ value: 1, label: 'Ett' }]} />
+    {/* @ts-expect-error The files kind writes files, and this key takes numbers. */}
+    <Field kind="files" name="ids" label="Filer" />
+    {/* @ts-expect-error The files kind takes no accept. */}
+    <Field kind="files" name="files" label="Filer" accept="image/*" />
     <Field kind="string" name="credit" label="Kreditering" />
     <Progress>{({ sent, of }) => `${sent} av ${of}`}</Progress>
 </>)
