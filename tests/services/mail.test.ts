@@ -43,9 +43,10 @@ describe('the owners of aliases and mailing lists', () => {
             data: { localPart: 'test-unowned', domain: 'omega.ntnu.no', description: '' },
             bypassAuth: true,
         })
-        expect(await aliasOperations.visibility.readMatrix({ params: { id: alias.id }, bypassAuth: true })).toStrictEqual({
-            requirements: [{ conditions: [] }],
-        })
+        expect(await aliasOperations.visibility.readMatrix({
+            implementationParams: { id: alias.id },
+            bypassAuth: true,
+        })).toStrictEqual({ requirements: [{ conditions: [] }] })
     })
 
     test('a mailing list is created with the owners given, which can be changed but not emptied', async () => {
@@ -64,7 +65,10 @@ describe('the owners of aliases and mailing lists', () => {
             data: { name: 'test-owned', description: '', ownerRequirements: owners(group.id).requirements },
             bypassAuth: true,
         })
-        const readOwners = () => mailingListOperations.visibility.readMatrix({ params: { id: list.id }, bypassAuth: true })
+        const readOwners = () => mailingListOperations.visibility.readMatrix({
+            implementationParams: { id: list.id },
+            bypassAuth: true,
+        })
         expect(await readOwners()).toStrictEqual(owners(group.id))
 
         const otherGroup = await prisma.group.create({
