@@ -56,11 +56,6 @@ const [, GroupPagingProvider] = generatePaging({
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
 
-const [, FetcherPagingProvider] = generatePaging<Row, { id: number }>({
-    fetcher: () => Promise.resolve({ success: true, data: rows }),
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
-})
-
 // A paging whose provider is handed its reader, as where it is mounted picks one.
 const [, GivenPagingProvider] = generatePaging<Row, { id: number }, { name: string }>({
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
@@ -150,7 +145,7 @@ export function Refused() {
         <PagingProvider serverRenderedData={[{ id: '1' }]} startPage={{ page: 1, pageSize: 20 }} details={undefined}>
             {null}
         </PagingProvider>
-        {/* @ts-expect-error A provider of a paging with neither capability nor fetcher, handed no reader. */}
+        {/* @ts-expect-error A provider of a paging with no capability, handed no reader. */}
         <GivenPagingProvider serverRenderedData={rows} startPage={{ page: 1, pageSize: 20 }} details={{ name: 'Vår' }}>
             {null}
         </GivenPagingProvider>
@@ -181,14 +176,5 @@ export function Refused() {
         >
             {null}
         </PagingProvider>
-        <FetcherPagingProvider
-            serverRenderedData={rows}
-            startPage={{ page: 1, pageSize: 20 }}
-            details={undefined}
-            // @ts-expect-error A reader handed to the provider of a fetcher.
-            reader={readerOfOtherRows}
-        >
-            {null}
-        </FetcherPagingProvider>
     </>
 }

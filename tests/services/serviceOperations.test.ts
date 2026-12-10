@@ -10,21 +10,21 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { z } from 'zod'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
+const operationContract = defineContract('serviceOperationTest', {
+    addPositiveOnly: {
+        data: z.object({ a: z.number(), b: z.number() }),
+        authorizer: Require.custom<{ a: number, b: number }>(({ a, b }) => a >= 0 && b >= 0),
+    },
+    inner: { authorizer: Require.nothing() },
+    outer: { authorizer: Require.nothing() },
+    writeInTransaction: { data: z.object({ fail: z.boolean() }), authorizer: Require.nothing() },
+    opensTransaction: { authorizer: Require.nothing() },
+})
+
 describe('service operation', () => {
     describe('simple', () => {
-        const addPositiveOnly = defineOperation({
-            authorizer: ({ data: { a, b } }) => {
-                if (a < 0 || b < 0) {
-                    // The bare `Require` entry point has no rules chained onto it, so it always denies.
-                    return Require
-                }
-
-                return Require.nothing()
-            },
-            dataSchema: z.object({
-                a: z.number(),
-                b: z.number(),
-            }),
+        const addPositiveOnly = defineOperation(operationContract.addPositiveOnly, {
+            authorizerData: ({ data }) => data,
             operation: ({ data: { a, b } }) => a + b,
         })
 
@@ -64,8 +64,7 @@ describe('service operation', () => {
     describe('nested', () => {
         // Simple service operation that returns its own context. The session is no body's, so the log of
         // the statement it sends says which it runs with.
-        const inner = defineOperation({
-            authorizer: () => Require.nothing(),
+        const inner = defineOperation(operationContract.inner, {
             operation: async (context) => {
                 await context.prisma.user.count()
                 return context
@@ -73,8 +72,7 @@ describe('service operation', () => {
         })
 
         // Outer service operation that calls the inner one and returns its context
-        const outer = defineOperation({
-            authorizer: () => Require.nothing(),
+        const outer = defineOperation(operationContract.outer, {
             operation: async () => await inner({}),
         })
 
@@ -125,9 +123,7 @@ describe('service operation', () => {
         let lastWrittenId = 0
 
         // Writes a row, and says whether it got a transaction client. Fails after the write when asked.
-        const writeInTransaction = defineOperation({
-            authorizer: () => Require.nothing(),
-            dataSchema: z.object({ fail: z.boolean() }),
+        const writeInTransaction = defineOperation(operationContract.writeInTransaction, {
             transaction: 'RUNS_IN',
             operation: async ({ prisma, data }) => {
                 const methods = await prisma.notificationMethod.create({ data: {} })
@@ -137,8 +133,7 @@ describe('service operation', () => {
             },
         })
 
-        const opensTransaction = defineOperation({
-            authorizer: () => Require.nothing(),
+        const opensTransaction = defineOperation(operationContract.opensTransaction, {
             transaction: 'OPENS',
             operation: ({ prisma }) => prisma.$transaction(tx => tx.notificationMethod.count()),
         })

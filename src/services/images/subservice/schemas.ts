@@ -21,7 +21,7 @@ function fileHasAllowedExtension(file: File): boolean {
 
 const allowedFileTypesMessage = `Filtypen må være en av ${allowedExtensions.join(', ')}`
 
-// A form posted with no file picked sends an empty file, which is refused by its type, and a declared form sends none.
+// A form with no file picked sends none, which is refused with the file types it may pick.
 export const imageFileSchema = z.instanceof(File, { message: allowedFileTypesMessage }).refine(
     file => file.size < maxImageFileSizeBytes, `Bildet må være mindre enn ${maxImageFileSizeMb} MB`
 ).refine(
@@ -56,21 +56,9 @@ export const imageDataFieldSchemas = z.object({
         ),
     imageName: z.string().max(50, 'Maks lengde er 50 tegn').min(2, 'Minimum lengde er 2 tegn').optional(),
     imageAlt: z.string().max(100, 'Maks lengde er 100 tegn').min(2, 'Minimum lengde er 2 tegn'),
-    // A posted select sends 'NULL' for no license, and the id as a string otherwise.
-    imageLicenseId: z.preprocess(
-        value => (value === 'NULL' ? null : value),
-        z.coerce.number().int().nullable().optional(),
-    ),
+    imageLicenseId: z.number().int().nullable().optional(),
     imageCredit: z.string().optional(),
     useFileName: z.boolean(),
-})
-
-/**
- * The fields of an image as a declared form writes them, where the license is picked in a select and
- * no license is null. The upload parses them again with its own schema, which changes neither.
- */
-export const declaredImageDataFieldSchemas = imageDataFieldSchemas.extend({
-    imageLicenseId: z.number().int().nullable().optional(),
 })
 
 const paramsFieldSchemas = z.object({
