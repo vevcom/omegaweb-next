@@ -638,8 +638,8 @@ function subOperationOfConfig<
 /**
  * The body is typed here as one that reads no implementation params, as `subOperationParts` takes
  * it, and the overload of `defineSubOperation` takes one that reads the owner's. Each call hands it
- * those of the caller, parsed by the caller's schema unless they are falsy, so `OwnerParamsSchema`
- * lets only an owner's entry whose schema is of that type implement it.
+ * those of the caller, parsed by the caller's schema, so `OwnerParamsSchema` lets only an owner's
+ * entry whose schema is of that type implement it.
  */
 function subOperationOfEntry<
     SubMark,
@@ -760,16 +760,17 @@ function subOperationParts<
         >
     ): ServiceOperation<OpensTransaction, Return, ParamsSchema, DataSchema, ImplementationParamsSchema> => {
         const expectedArgsArePresent = (
-            args: ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
+            args: ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>,
+            implementationParamsParse: z.SafeParseReturnType<unknown, unknown> | undefined,
         ): args is ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema> => {
             const paramsMatch = Boolean(args.params) === Boolean(serviceOperationConfig.paramsSchema)
             const dataMatches = Boolean(args.data) === Boolean(serviceOperationConfig.dataSchema)
             // Boolean-truthiness can't be used here like it is for params/data above: an
             // implementationParamsSchema of z.undefined() is a valid, truthy schema whose only
-            // correct value is the falsy `undefined` - so this checks against the schema's actual
-            // parse outcome instead of comparing truthiness of the schema and the value.
-            const implementationParamsMatch = implementationArgs.implementationParamsSchema
-                ? implementationArgs.implementationParamsSchema.safeParse(args.implementationParams).success
+            // correct value is the falsy `undefined` - so this reads the schema's parse outcome
+            // instead of comparing truthiness of the schema and the value.
+            const implementationParamsMatch = implementationParamsParse
+                ? implementationParamsParse.success
                 : args.implementationParams === undefined
             return paramsMatch && dataMatches && implementationParamsMatch
         }
@@ -834,26 +835,24 @@ function subOperationParts<
                 args.data = dataParse.data
             }
 
-            if (args.implementationParams) {
-                if (!implementationArgs.implementationParamsSchema) {
-                    throw new Smorekopp(
-                        'BAD PARAMETERS',
-                        'Service operation recieved implementation params, but has no implementation params schema.'
-                    )
-                }
-                const implementationParamsSchema = implementationArgs.implementationParamsSchema
-                const implementationParamsParse = implementationParamsSchema.safeParse(
-                    args.implementationParams
+            const implementationParamsSchema = implementationArgs.implementationParamsSchema
+            if (args.implementationParams && !implementationParamsSchema) {
+                throw new Smorekopp(
+                    'BAD PARAMETERS',
+                    'Service operation recieved implementation params, but has no implementation params schema.'
                 )
-                if (!implementationParamsParse.success) {
-                    // The issues travel with the error, as the data's do.
-                    logger.info('Service operation implementation params failed validation.', { implementationParamsParse })
-                    throw new ParseError(implementationParamsParse, 'params')
-                }
+            }
+            const implementationParamsParse = implementationParamsSchema?.safeParse(args.implementationParams)
+            if (implementationParamsParse?.success) {
                 args.implementationParams = implementationParamsParse.data
+            } else if (implementationParamsParse && args.implementationParams) {
+                // The issues travel with the error, as the data's do. A falsy value the schema refuses
+                // is answered below, as missing arguments are.
+                logger.info('Service operation implementation params failed validation.', { implementationParamsParse })
+                throw new ParseError(implementationParamsParse, 'params')
             }
 
-            if (!expectedArgsArePresent(args)) {
+            if (!expectedArgsArePresent(args, implementationParamsParse)) {
                 throw new Smorekopp(
                     'SERVER ERROR',
                     'Service operation recieved invalid arguments.'

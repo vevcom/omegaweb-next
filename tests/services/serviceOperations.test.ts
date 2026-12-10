@@ -208,14 +208,51 @@ describe('service operation', () => {
                 implementationParams: z.object({ name: z.string().trim() }),
                 authorizer: Require.nothing(),
             }),
+            readDefaulted: ownedContract.read.implement({
+                implementationParams: z.object({ ownerId: z.number() }).default({ ownerId: 1 }),
+                authorizer: Require.nothing(),
+            }),
+            readUndefined: ownedContract.read.implement({
+                implementationParams: z.undefined(),
+                authorizer: Require.nothing(),
+            }),
+            readWithoutParams: ownedContract.read.implement({ authorizer: Require.nothing() }),
         })
         const readOwned = defineSubOperation(ownedContract.read, {
             implementationParams: ownerContract.readOwned.implementationParams,
             operation: ({ implementationParams }) => implementationParams.name,
         }).implement(ownerContract.readOwned, { ownershipCheck: () => true })
+        const readDefaulted = defineSubOperation(ownedContract.read, {
+            implementationParams: ownerContract.readDefaulted.implementationParams,
+            operation: ({ implementationParams }) => implementationParams,
+        }).implement(ownerContract.readDefaulted, { ownershipCheck: () => true })
+        const readUndefined = defineSubOperation(ownedContract.read, {
+            implementationParams: ownerContract.readUndefined.implementationParams,
+            operation: ({ implementationParams }) => implementationParams,
+        }).implement(ownerContract.readUndefined, { ownershipCheck: () => true })
+        const readWithoutParams = defineSubOperation(ownedContract.read, {
+            operation: () => 'read',
+        }).implement(ownerContract.readWithoutParams, { ownershipCheck: () => true })
 
         test('is handed the owner\'s implementation params, parsed, when it reads them', async () => {
             await expect(readOwned({ implementationParams: { name: '  Kongen ' } })).resolves.toBe('Kongen')
+        })
+
+        test('is handed the default of the owner\'s schema when given none', async () => {
+            await expect(readDefaulted({ implementationParams: undefined })).resolves.toEqual({ ownerId: 1 })
+        })
+
+        test('runs when the owner\'s schema takes undefined, and is handed undefined', async () => {
+            await expect(readUndefined({ implementationParams: undefined })).resolves.toBeUndefined()
+        })
+
+        test('refuses implementation params where the owner has no schema of them', async () => {
+            await expect(readWithoutParams<'UNSAFE'>({ implementationParams: { name: 'Kongen' } })).rejects.toMatchObject({
+                errorCode: 'BAD PARAMETERS',
+                errors: [{
+                    message: 'Service operation recieved implementation params, but has no implementation params schema.',
+                }],
+            })
         })
     })
 })
