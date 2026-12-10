@@ -1,7 +1,7 @@
 'use client'
 import { defineKind } from './kind'
 import FileInput from '@/components/UI/FileInput'
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import type { ControlledBinding } from './kind'
 
 /**
@@ -15,7 +15,7 @@ function FilePicker({ label, field, accept }: { label: string, field: Controlled
     const held = field.value instanceof File ? field.value : undefined
     const [shown, setShown] = useState<{ file?: File, mount: number }>({ mount: 0 })
     if (shown.file !== undefined && held !== shown.file) setShown({ mount: shown.mount + 1 })
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (held !== undefined && held !== shown.file) field.set(undefined)
     }, [held, shown.file, field])
 

@@ -1,7 +1,7 @@
 'use client'
 import { defineKind } from './kind'
 import UserPicker from '@/components/User/UserList/UserPicker'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import type { ControlledBinding } from './kind'
 import type { UserPickerProps } from '@/components/User/UserList/UserPicker'
 
@@ -21,7 +21,7 @@ function UsersInput({ label, field, known, readPage }: {
     const held: unknown[] = Array.isArray(field.value) ? field.value : NONE
     const picked = held.filter(isId)
     const inOrder = ascending(picked)
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!holdsExactly(held, inOrder)) field.setShown(inOrder)
     }, [field, held, inOrder])
     const write = (userIds: number[]) => {

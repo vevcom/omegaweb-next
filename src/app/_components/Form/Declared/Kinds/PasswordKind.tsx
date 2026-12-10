@@ -1,7 +1,7 @@
 'use client'
 import { defineKind } from './kind'
 import TextInput from '@/components/UI/TextInput'
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { UncontrolledBinding } from './kind'
 
 /**
@@ -22,7 +22,7 @@ function PasswordInput({ label, field, current }: {
     current?: boolean,
 }) {
     const mountedRef = useRef(false)
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (mountedRef.current) return
         mountedRef.current = true
         if (typeof field.initialValue === 'string' && field.initialValue !== '') field.set('')

@@ -1,6 +1,6 @@
 'use client'
 import { CompanySelectionContext } from '@/contexts/CompanySelection'
-import { useContext, useEffect } from 'react'
+import { useContext, useLayoutEffect } from 'react'
 import type { Form } from '@/components/Form/Declared/Form'
 import type { SelectedCompanySpec } from './JobAdKinds'
 import type { ComponentProps } from 'react'
@@ -16,7 +16,7 @@ export default function SelectedCompany({ label, field }: PropTypes) {
     const company = companyCtx?.selectedCompany ?? null
     const companyId = company?.id
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (field.value !== companyId) field.set(companyId)
     }, [field, companyId])
 

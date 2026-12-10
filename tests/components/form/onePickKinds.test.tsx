@@ -15,6 +15,9 @@ jest.mock('react', () => ({
     useEffect: (effect: () => void) => {
         effect()
     },
+    useLayoutEffect: (effect: () => void) => {
+        effect()
+    },
 }))
 jest.mock('../../../src/app/_components/UI/Select', () => ({
     SelectString: ({ value, defaultValue, onChange }: SelectPropTypes<string>) => {
