@@ -1,4 +1,3 @@
-import CheckboxFieldPresent from './CheckboxFieldPresent'
 import { useId } from 'react'
 import type { PropTypes as TextInputPropTypes } from './TextInput'
 
@@ -14,7 +13,7 @@ const checkedColorClassNames = {
 /**
  * This is really a regular checkbox styled as a slider
  * @param label - The label for the slider
- * @param name - The name of the slider. Without one it posts nothing, for a slider that is part of a larger field.
+ * @param name - The name of the slider
  * @returns
  */
 export default function Slider({ label, name, color = 'primary', ...props }: PropTypes) {
@@ -45,7 +44,6 @@ export default function Slider({ label, name, color = 'primary', ...props }: Pro
                 peer-checked:before:translate-x-[26px]
                 ${checkedColorClassNames[color]}
             `} />
-            {name && <CheckboxFieldPresent name={name} />}
         </label>
     )
 }

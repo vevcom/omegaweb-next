@@ -26,8 +26,6 @@ export type PropTypes<ValueType> = {
     disabled?: boolean,
 } & ({
     multiple?: false,
-    /** Left out for a dropdown that is part of a larger field, which posts the value itself. */
-    name?: string,
     defaultValue?: ValueType,
     value?: ValueType,
     onChange?: (value: ValueType) => void,
@@ -235,7 +233,6 @@ export default function Dropdown<ValueType extends string | number>(props: PropT
                     />
                 )
             }
-            {!props.multiple && props.name && <input type="hidden" name={props.name} value={picks[0] ?? ''} readOnly />}
         </div>
     )
 }

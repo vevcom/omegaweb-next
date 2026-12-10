@@ -6,7 +6,6 @@ import { useId, type SelectHTMLAttributes } from 'react'
 import type { FieldBackground, FieldColor } from './fieldClassNames'
 
 export type PropTypes<ValueType> = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & {
-    /** Left out for a select that is part of a larger field, which posts the value itself. */
     name?: string,
     label?: string,
     color?: FieldColor,

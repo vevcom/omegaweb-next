@@ -4,7 +4,6 @@ import type { FieldBackground, FieldColor } from './fieldClassNames'
 import type { InputHTMLAttributes } from 'react'
 
 export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name'> & {
-    /** Left out for an input that is part of a larger field, which posts the value itself. */
     name?: string,
     label: string,
     type?: 'text' | 'password' | 'number',

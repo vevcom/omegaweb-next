@@ -115,8 +115,8 @@ export default function Components() {
                     <Textarea name="textarea_demo" label="Textarea" />
                 </div>
                 <div className="flex flex-wrap items-start gap-4">
-                    <DateInput name="date_demo" label="Date" />
-                    <DateInput name="datetime_demo" label="Date and time" includeTime />
+                    <DateInput label="Date" />
+                    <DateInput label="Date and time" includeTime />
                 </div>
             </section>
 
@@ -171,9 +171,8 @@ export default function Components() {
             ">
                 <h2>Dropdowns</h2>
                 <div className="flex flex-wrap items-start gap-4">
-                    <Dropdown name="dropdown_demo" label="Dropdown" options={dropdownOptions} />
+                    <Dropdown label="Dropdown" options={dropdownOptions} />
                     <Dropdown
-                        name="searchable_dropdown_demo"
                         label="Searchable dropdown"
                         options={dropdownOptions}
                         searchable

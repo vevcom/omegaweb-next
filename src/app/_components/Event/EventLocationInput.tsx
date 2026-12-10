@@ -45,7 +45,6 @@ export default function EventLocationInput({ name, defaultValue, onChange }: Pro
         "
     >
         <Dropdown
-            name={`${name}Provider`}
             label="Karttype"
             value={provider}
             onChange={value => {

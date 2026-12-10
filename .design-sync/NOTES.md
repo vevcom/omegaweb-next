@@ -60,9 +60,6 @@ forgotten `tsc` silently produced a 12-component bundle instead of the full set.
   wraps a real design (those get the dark surface from `styles.css`).
 - **`OhmaProviders`** nests the app's real `EditModeProvider`,
   `PageTitleProvider` and `PopUpProvider`. Not a reimplementation — it imports them.
-- **`CheckboxFieldPresent` is excluded from the card list** (`componentSrcMap:
-  null`). It renders a deliberately hidden input — internal form plumbing used by
-  `Checkbox`/`Slider`, never composed directly. Still in the bundle.
 - **`MobileNavBar` is not synced**: it transitively imports `StandardImageServer`,
   which pulls in the service layer.
 - **`TagHeasderItemPopUp` keeps its typo** — that is the real export name in
