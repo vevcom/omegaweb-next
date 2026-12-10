@@ -5,6 +5,7 @@ import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import type { SessionMaybeUser } from '@/auth/session/Session'
 
 const dayMs = 24 * 60 * 60 * 1000
 
@@ -50,7 +51,8 @@ async function createReservation(start: Date) {
 
 function createPayment(booking: { id: number, secret: string }) {
     return cabinBookingOperations.createPayment({
-        params: { bookingId: booking.id, secret: booking.secret, provider: 'STRIPE' },
+        params: { bookingId: booking.id, secret: booking.secret },
+        data: { provider: 'STRIPE' },
         bypassAuth: true,
     })
 }
@@ -182,7 +184,8 @@ describe('cabin booking payment and release', () => {
         const visitor = Session.fromJsObject({ user: null, permissions: ['LEDGER_USE'], memberships: [] })
         const signedIn = Session.fromJsObject({ user: payer, permissions: ['LEDGER_USE'], memberships: [] })
         const pay = (session: typeof visitor, paidById?: number) => cabinBookingOperations.createPayment({
-            params: { bookingId: booking.id, secret: booking.secret, provider: 'STRIPE', paidById },
+            params: { bookingId: booking.id, secret: booking.secret, paidById },
+            data: { provider: 'STRIPE' },
             session,
         })
 
@@ -192,4 +195,76 @@ describe('cabin booking payment and release', () => {
 
         await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 0 })
     })
+
+    test('one holding another booking\'s secret may neither pay for nor release it', async () => {
+        const booking = await createReservation(new Date('2030-08-10'))
+        const other = await createReservation(new Date('2030-08-20'))
+        const user = await createUser('cabinothersecret')
+        const visitor = Session.fromJsObject({ user: null, permissions: ['LEDGER_USE'], memberships: [] })
+        const signedIn = Session.fromJsObject({ user, permissions: ['LEDGER_USE'], memberships: [] })
+
+        await expect(payWithoutMethod(visitor, booking.id, other.secret))
+            .rejects.toMatchObject(holderRefusal('UNAUTHENTICATED'))
+        await expect(payWithoutMethod(signedIn, booking.id, other.secret, user.id))
+            .rejects.toMatchObject(holderRefusal('UNAUTHORIZED'))
+        await expect(releaseAs(visitor, booking.id, other.secret)).rejects.toMatchObject(holderRefusal('UNAUTHENTICATED'))
+        await expect(releaseAs(signedIn, booking.id, other.secret)).rejects.toMatchObject(holderRefusal('UNAUTHORIZED'))
+
+        await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 0 })
+    })
+
+    test('a cabin admin may pay for any reservation, and release only one they hold', async () => {
+        const booking = await createReservation(new Date('2030-09-10'))
+        const admin = await createUser('cabinadminpays')
+        const session = Session.fromJsObject({ user: admin, permissions: ['LEDGER_USE', 'CABIN_ADMIN'], memberships: [] })
+
+        // Refused for want of a way to pay, which is checked only once the rule has let the caller through.
+        await expect(payWithoutMethod(session, booking.id, 'not-the-secret', admin.id))
+            .rejects.toMatchObject(refusal('Betalingsmetode må oppgis'))
+        await expect(releaseAs(session, booking.id, 'not-the-secret')).rejects.toMatchObject(holderRefusal('UNAUTHORIZED'))
+
+        await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 0 })
+    })
+
+    test('the user who booked may pay for and release their reservation without its secret', async () => {
+        const user = await createUser('cabinbooker')
+        const booking = await createUserReservation(new Date('2030-10-10'), user.id)
+        const session = Session.fromJsObject({ user, permissions: ['LEDGER_USE'], memberships: [] })
+
+        await expect(payWithoutMethod(session, booking.id, 'not-the-secret', user.id))
+            .rejects.toMatchObject(refusal('Betalingsmetode må oppgis'))
+        await releaseAs(session, booking.id, 'not-the-secret')
+
+        await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: true, liveAttempts: 0 })
+    })
 })
+
+/** A payment that names no way to pay, so the rule is all it can pass: the body then refuses before it writes. */
+function payWithoutMethod(session: SessionMaybeUser, bookingId: number, secret: string, paidById?: number) {
+    return cabinBookingOperations.createPayment({ params: { bookingId, secret, paidById }, data: {}, session })
+}
+
+function releaseAs(session: SessionMaybeUser, bookingId: number, secret: string) {
+    return cabinBookingOperations.releaseReservation({ params: { bookingId, secret }, session })
+}
+
+/** The refusal of one who neither holds the booking nor may pay for any. */
+function holderRefusal(errorCode: 'UNAUTHENTICATED' | 'UNAUTHORIZED') {
+    return { errorCode, errors: [{ message: expect.stringContaining('Du har ikke tilgang til denne bookingen') }] }
+}
+
+async function createUserReservation(start: Date, userId: number) {
+    return prisma.booking.create({
+        data: {
+            type: 'CABIN',
+            start,
+            end: new Date(start.getTime() + 2 * dayMs),
+            numberOfMembers: 1,
+            numberOfNonMembers: 0,
+            totalPrice: 100_00,
+            secret: `secret-${start.getTime()}`,
+            transactionTimeout: new Date(Date.now() + 10 * 60 * 1000),
+            user: { connect: { id: userId } },
+        },
+    })
+}

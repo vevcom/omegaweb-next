@@ -4,6 +4,7 @@ import {
     datesMessage,
     startsBeforeEndAndNotInThePast,
 } from './schemas'
+import { requireBookingAccess, requireBookingHolder } from '@/auth/authorizer/RequireBookingAccess'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
@@ -36,6 +37,11 @@ const bookingUserAttachedParams = cabinBookingParamsFieldSchemas.pick({
 
 const bookingNoUserParams = cabinBookingParamsFieldSchemas.pick({
     bookingProducts: true,
+})
+
+const bookingAccess = cabinBookingParamsFieldSchemas.pick({
+    bookingId: true,
+    secret: true,
 })
 
 export const cabinBookingContract = defineContract('cabinBooking', {
@@ -79,6 +85,33 @@ export const cabinBookingContract = defineContract('cabinBooking', {
             ledgerAccountId: true,
         }),
         authorizer: Require.allOf(Require.permission('CABIN_ADMIN'), ledgerAccountAccess('LEDGER_ADMIN')),
+    },
+    createPayment: {
+        params: cabinBookingParamsFieldSchemas.pick({
+            bookingId: true,
+            secret: true,
+            paidById: true,
+            amountFromBalance: true,
+        }),
+        data: cabinBookingDataFieldSchemas.pick({
+            provider: true,
+            manualFees: true,
+            description: true,
+        }),
+        // Domain access only: may this session pay for *this* booking - owns it (session, or the
+        // matching secret for a guest booking with no session to check ownership against) or holds
+        // CABIN_ADMIN. Provider/account-ownership rules are not this operation's business -
+        // paymentOperations.create, createManual and ledgerTransactionOperations.create already own those.
+        //
+        // The one paying, as `callerId`, is the session's user, or none for a visitor. Needs
+        // `{ booking, providedSecret, callerId }` supplied via `.data()`.
+        authorizer: Require.allOf(requireBookingAccess('CABIN_ADMIN'), Require.callerIdOrNone()),
+    },
+    releaseReservation: {
+        params: bookingAccess,
+        // Only the holder of a reservation gives it up. Needs `{ booking, providedSecret }` supplied
+        // via `.data()`.
+        authorizer: requireBookingHolder(),
     },
     cmsParagraphs: cmsParagraphContract.implement({
         authorizers: {
