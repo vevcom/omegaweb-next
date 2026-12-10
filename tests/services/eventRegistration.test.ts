@@ -120,7 +120,8 @@ const register = (user: UserFiltered, eventId: number, session = sessionOf(user)
 
 const registerAsAdmin = (user: UserFiltered, eventId: number, session: ReturnType<typeof sessionOf>) =>
     eventRegistrationOperations.createAsAdmin({
-        params: { userId: user.id, eventId },
+        params: { eventId },
+        data: { userId: user.id },
         session,
     })
 
@@ -133,6 +134,13 @@ const unregister = (registrationId: number, session: ReturnType<typeof sessionOf
 const unregisterAsAdmin = (registrationId: number, session: ReturnType<typeof sessionOf>) =>
     eventRegistrationOperations.destroyAsAdmin({
         params: { registrationId },
+        session,
+    })
+
+const updateNotes = (registrationId: number, note: string, session: ReturnType<typeof sessionOf>) =>
+    eventRegistrationOperations.updateNotes({
+        params: { registrationId },
+        data: { note },
         session,
     })
 
@@ -476,6 +484,54 @@ describe('unregistering from an event', () => {
         await expect(unregisterAsAdmin(registration.id, sessionOf(member)))
             .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
         expect(await countRegistrations(eventId, user)).toBe(1)
+    })
+})
+
+describe('the registration of a user and its note', () => {
+    const othersRefusal = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang"
+        + ' eller Du har ikke tilgang til denne ressursen'
+
+    test('are the registrant\'s, and refused to another user', async () => {
+        const eventId = await createEvent({ places: 5, waitingList: true })
+        const user = await createTestUser('notesowner')
+        const other = await createTestUser('notesother')
+        const registration = await register(user, eventId)
+        const refusal = {
+            errorCode: 'UNAUTHORIZED',
+            errors: [{ message: `${othersRefusal} eller ${othersRefusal}` }],
+        }
+
+        await expect(eventRegistrationOperations.readOfUser({
+            params: { eventId, userId: user.id },
+            session: sessionOf(other),
+        })).rejects.toMatchObject(refusal)
+        await expect(updateNotes(registration.id, 'Vegetar', sessionOf(other))).rejects.toMatchObject(refusal)
+
+        await updateNotes(registration.id, 'Vegetar', sessionOf(user))
+        expect(await eventRegistrationOperations.readOfUser({
+            params: { eventId, userId: user.id },
+            session: sessionOf(user),
+        })).toMatchObject({ note: 'Vegetar' })
+    })
+
+    test('of a guest is refused to everyone but those who administrate the event', async () => {
+        const eventId = await createEvent({ places: 5, waitingList: true })
+        const other = await createTestUser('notesguestother')
+        const organiser = await createTestUser('notesguestorganiser')
+        const guest = await eventRegistrationOperations.createGuest({
+            params: { eventId },
+            data: { name: 'Gjest Gjestesen', note: '' },
+            bypassAuth: true,
+        })
+
+        await expect(updateNotes(guest.id, 'Vegetar', sessionOf(other)))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: othersRefusal }] })
+        await expect(updateNotes(guest.id, 'Vegetar', Session.empty()))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED', errors: [{ message: othersRefusal }] })
+
+        await updateNotes(guest.id, 'Vegetar', organiserSessionOf(organiser))
+        expect(await prisma.eventRegistration.findUniqueOrThrow({ where: { id: guest.id } }))
+            .toMatchObject({ note: 'Vegetar' })
     })
 })
 

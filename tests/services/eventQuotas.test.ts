@@ -216,18 +216,21 @@ describe('filling several quotas', () => {
         const another = await createUser([groupTwo])
 
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: outsider.user.id, eventId, quotaId: reserved.id },
+            params: { eventId },
+            data: { userId: outsider.user.id, quotaId: reserved.id },
             session: sessionOf(organiser),
         })
         expect(await readOfUser(outsider, eventId)).toMatchObject({ quotaId: reserved.id })
 
         await expect(eventRegistrationOperations.createAsAdmin({
-            params: { userId: another.user.id, eventId, quotaId: reserved.id },
+            params: { eventId },
+            data: { userId: another.user.id, quotaId: reserved.id },
             session: sessionOf(organiser),
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: another.user.id, eventId },
+            params: { eventId },
+            data: { userId: another.user.id },
             session: sessionOf(organiser),
         })
         expect(await readOfUser(another, eventId)).toMatchObject({ quotaId: open.id })
@@ -244,7 +247,7 @@ describe('refilling places', () => {
 
         const seatedRegistration = await register(seated, eventId)
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: outsiderWaiting.user.id, eventId }, session: sessionOf(organiser),
+            params: { eventId }, data: { userId: outsiderWaiting.user.id }, session: sessionOf(organiser),
         })
         await register(memberWaiting, eventId)
         expect(await readOfUser(outsiderWaiting, eventId)).toMatchObject({ state: 'WAITING_LIST' })
@@ -316,7 +319,7 @@ describe('refilling places', () => {
         const outsider = await createUser([groupTwo])
         await register(member, eventId)
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: outsider.user.id, eventId }, session: sessionOf(organiser),
+            params: { eventId }, data: { userId: outsider.user.id }, session: sessionOf(organiser),
         })
         // A second place does not seat the outsider while the quota is not theirs.
         await setQuotaPlaces(quota.id, 2)
@@ -502,7 +505,8 @@ describe('several variants', () => {
         expect(await readOfUser(user, eventId, first.id)).toMatchObject({ state: 'WAITING_LIST' })
 
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: user.user.id, eventId, variantId: second.id, quotaId: second.quotas[0].id },
+            params: { eventId },
+            data: { userId: user.user.id, variantId: second.id, quotaId: second.quotas[0].id },
             session: sessionOf(organiser),
         })
 

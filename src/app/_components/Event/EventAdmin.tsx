@@ -63,14 +63,7 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
             </TabPanel>}
 
             {showRegisterOthers && <TabPanel tab="others">
-                <ManualRegistrationForm
-                    eventId={event.id}
-                    variants={event.variants}
-                    allowed={{
-                        registerAsAdmin: allowed.registerAsAdmin,
-                        registerGuest: allowed.registerGuest,
-                    }}
-                />
+                <ManualRegistrationForm eventId={event.id} variants={event.variants} access={setup.access} />
             </TabPanel>}
 
             {statistics && <TabPanel tab="statistics">

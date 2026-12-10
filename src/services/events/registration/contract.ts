@@ -1,4 +1,4 @@
-import { userIdOrEventAdmin } from './auth'
+import { canRegister, userIdOrEventAdmin } from './auth'
 import {
     eventRegistrationDataFieldSchemas,
     eventRegistrationPageParamsSchema,
@@ -7,10 +7,73 @@ import {
 import { Require } from '@/auth/authorizer/Require'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
 import { defineContract } from '@/services/serviceContract'
+import type { EventAccess } from '@/services/events/types'
 
 const registrationId = eventRegistrationParamsFieldSchemas.pick({ registrationId: true })
+const eventId = eventRegistrationParamsFieldSchemas.pick({ eventId: true })
+// Left out, the variant is the event's only one. Left out or null, the quota is the first with a place.
+const userAndEvent = eventRegistrationParamsFieldSchemas.pick({ userId: true, eventId: true }).extend({
+    variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional(),
+})
+const placement = {
+    variantId: eventRegistrationDataFieldSchemas.shape.variantId.optional(),
+    quotaId: eventRegistrationDataFieldSchemas.shape.quotaId.nullable().optional(),
+}
+
+const registerSelf = Require.allOf(canRegister, Require.userId())
+
+/**
+ * Acting on your own registration. A guest registration has no user behind it, so it is no one's
+ * own, and only an administrator acts on it.
+ */
+const ownRegistration = Require.custom<{ registrantId: number | null }>(({ session, registrantId }) => {
+    if (registrantId === null) return { success: false, errorMessage: 'Bare arrangørene kan melde av en gjest.' }
+    const own = Require.userId().data({ userId: registrantId }).auth(session)
+    return own.authorized ? { success: true } : { success: false, errorMessage: own.getErrorMessage }
+})
+
+const ownOrEventAdmin = Require.custom<{ registrantId: number | null }>(({ session, registrantId }) => {
+    if (registrantId === null) return { success: false }
+    const own = userIdOrEventAdmin.data({ userId: registrantId }).auth(session)
+    return own.authorized ? { success: true } : { success: false, errorMessage: own.getErrorMessage }
+})
+
+/**
+ * Acting on the registration of a given user: their own, or anyone's for those who administrate the
+ * event. A registration with no user behind it is a guest, and only an administrator owns those.
+ */
+const registrationOfUser = Require.anyOf(ownOrEventAdmin, eventAdminLevel)
 
 export const eventRegistrationContract = defineContract('eventRegistrations', {
+    /**
+     * Registering yourself takes a quota of the variant, whose visibilities are `variantQuotaVisibilities`.
+     * The event's rule is one check before it, so one who passes that and no quota of the variant is
+     * told only of the quotas. Registering as an administrator - anyone, into any quota, outside the
+     * registration period, past their dots - takes its admin level.
+     */
+    create: {
+        params: userAndEvent,
+        authorizer: Require.allOf(
+            Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => {
+                const result = registerSelf.data(data).auth(session)
+                return result.authorized ? { success: true } : { success: false, errorMessage: result.getErrorMessage }
+            }),
+            Require.anyVisibility({
+                key: 'variantQuotaVisibilities',
+                errorMessage: 'Ingen av kvotene på arrangementet er åpne for deg.',
+            }),
+        ),
+    },
+    createAsAdmin: {
+        params: eventId,
+        data: eventRegistrationDataFieldSchemas.pick({ userId: true }).extend(placement),
+        authorizer: eventAdminLevel,
+    },
+    createGuest: {
+        params: eventId,
+        data: eventRegistrationDataFieldSchemas.pick({ name: true, note: true }).extend(placement),
+        authorizer: eventAdminLevel,
+    },
     readDotPunishmentOfUser: {
         params: eventRegistrationParamsFieldSchemas.pick({ userId: true }),
         authorizer: userIdOrEventAdmin,
@@ -19,6 +82,10 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         params: eventRegistrationParamsFieldSchemas.pick({ userId: true, specialTag: true }),
         authorizer: userIdOrEventAdmin,
     },
+    readOfUser: {
+        params: userAndEvent,
+        authorizer: registrationOfUser,
+    },
     // Who is registered is shown to those who may see the event and are logged in.
     readPage: {
         params: eventRegistrationPageParamsSchema,
@@ -26,6 +93,24 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
     },
     readPageDetailed: {
         params: eventRegistrationPageParamsSchema,
+        authorizer: eventAdminLevel,
+    },
+    updateNotes: {
+        params: registrationId,
+        data: eventRegistrationDataFieldSchemas.pick({ note: true }),
+        authorizer: registrationOfUser,
+    },
+    /**
+     * Unregistering yourself, within the registration period of your quota and never from a binding
+     * registration. Unregistering as an administrator takes the admin level of the event, and
+     * removes anyone at any time.
+     */
+    destroy: {
+        params: registrationId,
+        authorizer: ownRegistration,
+    },
+    destroyAsAdmin: {
+        params: registrationId,
         authorizer: eventAdminLevel,
     },
     move: {
