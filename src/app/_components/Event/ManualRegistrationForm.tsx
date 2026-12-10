@@ -8,7 +8,6 @@ import {
     createEventRegistrationAsAdminAction,
     createGuestEventRegistrationAction,
 } from '@/services/events/registration/actions'
-import { configureAction } from '@/services/configureAction'
 import { useState } from 'react'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
@@ -70,9 +69,10 @@ function MemberRegistrationForm({ eventId, placement }: { eventId: number, place
             }
         }
 
-        return await createEventRegistrationAsAdminAction({
-            params: { eventId, userId: user.id, ...placement },
-        })
+        return await createEventRegistrationAsAdminAction(
+            { params: { eventId } },
+            { data: { userId: user.id, ...placement } },
+        )
     }
 
     return <>
@@ -102,7 +102,10 @@ function MemberRegistrationForm({ eventId, placement }: { eventId: number, place
 function GuestRegistrationForm({ eventId, placement }: { eventId: number, placement: Placement }) {
     return <Form
         submitText="Meld på gjesten"
-        action={configureAction(createGuestEventRegistrationAction, { params: { eventId, ...placement } })}
+        action={(guest: FormData) => createGuestEventRegistrationAction(
+            { params: { eventId } },
+            { data: { name: textOf(guest.get('name')), note: textOf(guest.get('note')), ...placement } },
+        )}
         refreshOnSuccess
     >
         <TextInput name="name" label="Navn" />
@@ -148,4 +151,8 @@ function RegisterOthers({ eventId, variants, allowed }: PropTypes) {
 export default function ManualRegistrationForm(props: PropTypes) {
     if (props.variants.length === 0) return null
     return <RegisterOthers {...props} />
+}
+
+function textOf(value: FormDataEntryValue | null) {
+    return typeof value === 'string' ? value : ''
 }

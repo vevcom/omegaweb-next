@@ -6,6 +6,8 @@ import { PaymentProvider, SpecialEventTags } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const eventRegistrationDataFieldSchemas = z.object({
+    userId: z.number({ required_error: 'Ingen bruker er valgt' }).min(0),
+    variantId: z.number().min(0),
     note: z.string().max(200, 'Merknader kan ha maks 200 tegn'),
     quotaId: z.number().int(),
     name: z.string().min(2),
@@ -51,16 +53,12 @@ export const eventRegistrationPageParamsSchema = readPageInputSchemaObject(
 
 // Left out, the variant is the event's only one, and the quota the first with a place.
 const variantIdOptional = { variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional() }
-const quotaIdOptional = { quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.optional() }
+const quotaIdNullish = { quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish() }
 
 const userAndEvent = eventRegistrationParamsFieldSchemas.pick({
     userId: true,
     eventId: true,
 }).extend(variantIdOptional)
-
-const registrationId = eventRegistrationParamsFieldSchemas.pick({
-    registrationId: true,
-})
 
 const eventId = eventRegistrationParamsFieldSchemas.pick({
     eventId: true,
@@ -70,24 +68,15 @@ const eventAndVariant = eventId.extend(variantIdOptional)
 
 export const eventRegistrationSchemas = {
     data: {
-        createGuest: eventRegistrationDataFieldSchemas.pick({
-            name: true,
-            note: true,
-        }),
-        updateNotes: eventRegistrationDataFieldSchemas.pick({
-            note: true,
-        }),
         setAttendance: eventRegistrationDataFieldSchemas.pick({
             attended: true,
         }),
     },
     params: {
-        create: userAndEvent,
-        createAsAdmin: userAndEvent.extend(quotaIdOptional),
-        createGuest: eventAndVariant.extend(quotaIdOptional),
-        readOfUser: userAndEvent,
-        updateNotes: registrationId,
-        destroy: registrationId,
+        register: userAndEvent.extend(quotaIdNullish),
+        unregister: eventRegistrationParamsFieldSchemas.pick({
+            registrationId: true,
+        }),
         registerAttendance: eventRegistrationParamsFieldSchemas.pick({
             userId: true,
             eventId: true,

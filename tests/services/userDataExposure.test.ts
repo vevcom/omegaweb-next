@@ -84,7 +84,8 @@ beforeAll(async () => {
     eventId = event.id
     await eventOperations.setPublished({ params: { id: eventId }, data: { published: true }, bypassAuth: true })
     await eventRegistrationOperations.createAsAdmin({
-        params: { userId: target.id, eventId },
+        params: { eventId },
+        data: { userId: target.id },
         bypassAuth: true,
     })
 })

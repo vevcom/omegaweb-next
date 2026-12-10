@@ -443,7 +443,7 @@ describe('the channels an event owns', () => {
     })
 
     test('registering subscribes to the info channel with every method it offers', async () => {
-        await eventRegistrationOperations.createAsAdmin({ params: { userId, eventId }, bypassAuth: true })
+        await eventRegistrationOperations.createAsAdmin({ params: { eventId }, data: { userId }, bypassAuth: true })
         const [, info] = await readChannelsOfEvent(eventId)
         const subscription = await prisma.notificationSubscription.findUniqueOrThrow({
             where: { userId_channelId: { userId, channelId: info.id } },
