@@ -8,7 +8,6 @@ import {
 } from './constants'
 import { extensionForMimeType } from '@/services/store/fileExtensions'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { zfd } from 'zod-form-data'
 import { z } from 'zod'
 
 /**
@@ -40,27 +39,30 @@ export const imageDataFieldSchemas = z.object({
     coverImageId: z.number().optional(),
 
     imageFile: imageFileSchema,
-    imageFiles: zfd.repeatable(z.array(z.instanceof(File)).refine(
-        files => files.every(file => file.size < maxImageFileSizeBytes),
-        `Alle filer må være mindre enn ${maxImageFileSizeMb} MB`
-    )).refine(
-        files => files.every(fileHasAllowedExtension),
-        `Filtypen må være en av ${allowedExtensions.join(', ')}`
-    ).refine(
-        files => files.length <= maxImageCountInOneBatch && files.length > 0,
-        `Du kan bare laste opp mellom 1 og ${maxImageCountInOneBatch} bilder av gangen`
-    ).refine(
-        files => files.reduce((total, file) => total + file.size, 0) <= maxImageBatchSizeBytes,
-        `Bildene kan til sammen være maks ${maxImageBatchSizeMb} MB per opplasting`
-    ),
+    imageFiles: z.array(z.instanceof(File))
+        .refine(
+            files => files.every(file => file.size < maxImageFileSizeBytes),
+            `Alle filer må være mindre enn ${maxImageFileSizeMb} MB`
+        )
+        .refine(files => files.every(fileHasAllowedExtension), `Filtypen må være en av ${allowedExtensions.join(', ')}`)
+        .refine(files => files.length > 0, 'Velg minst ett bilde')
+        .refine(
+            files => files.length <= maxImageCountInOneBatch,
+            `Du kan bare laste opp mellom 1 og ${maxImageCountInOneBatch} bilder av gangen`
+        )
+        .refine(
+            files => files.reduce((total, file) => total + file.size, 0) <= maxImageBatchSizeBytes,
+            `Bildene kan til sammen være maks ${maxImageBatchSizeMb} MB per opplasting`
+        ),
     imageName: z.string().max(50, 'Maks lengde er 50 tegn').min(2, 'Minimum lengde er 2 tegn').optional(),
     imageAlt: z.string().max(100, 'Maks lengde er 100 tegn').min(2, 'Minimum lengde er 2 tegn'),
-    // The license chooser sends 'NULL' for no license, and the id as a string otherwise.
+    // A posted select sends 'NULL' for no license, and the id as a string otherwise.
     imageLicenseId: z.preprocess(
         value => (value === 'NULL' ? null : value),
         z.coerce.number().int().nullable().optional(),
     ),
     imageCredit: z.string().optional(),
+    useFileName: z.boolean(),
 })
 
 /**
@@ -75,7 +77,6 @@ const paramsFieldSchemas = z.object({
     collectionId: z.number(),
     collectionName: z.string(),
     imageId: z.number(),
-    useFileName: z.boolean(),
 })
 
 /**
@@ -121,11 +122,6 @@ export const imageSchemas = {
             imageLicenseId: true,
             imageCredit: true,
         }),
-        uploadManyImages: imageDataFieldSchemas.pick({
-            imageFiles: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
         replaceImageFile: imageDataFieldSchemas.pick({
             imageFile: true,
         }),
@@ -143,10 +139,6 @@ export const imageSchemas = {
         replaceImageFile: imageId,
         processImageVariants: imageId,
         retryImageProcessing: imageId,
-        uploadManyImages: paramsFieldSchemas.pick({
-            collectionId: true,
-            useFileName: true,
-        }),
         readPageOfImagesInCollection: imagePage.merge(imageCollectionIdSchema),
         // The special collection panel's readPageOfImagesInCollection: the panel knows its collection.
         readPageOfImagesInSpecialCollection: imagePage,

@@ -1,4 +1,4 @@
-import { pathsOfFiles, readPath, samePathValue, withPath } from './paths'
+import { pathsOfFiles, readPath, samePathValue, withoutFileSent, withoutPath, withPath } from './paths'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { ErrorMessage } from '@/services/error'
 import type { SoftIssue } from '@/services/softCheck'
@@ -526,11 +526,10 @@ export function createFormStore(
     function dropFilesSent(sent: FormValues) {
         pathsOfFiles(sent).forEach(path => {
             const file = readPath(sent, path)
-            if (queued && readPath(queued.values, path) === file) {
-                queued = { ...queued, values: withPath(queued.values, path, undefined) }
-            }
-            if (readPath(values, path) !== file) return
-            values = withPath(values, path, undefined)
+            if (queued) queued = { ...queued, values: withoutFileSent(queued.values, path, file) }
+            const left = withoutFileSent(values, path, file)
+            if (left === values) return
+            values = left
             notify(path)
         })
     }
@@ -774,9 +773,9 @@ function isBelow(path: string, above: string) {
     return path.startsWith(`${above}.`)
 }
 
-/** The values with no file, since an input cannot be given one again. */
+/** The values with no file, a file in a list taken out of it, since an input cannot be given one again. */
 function withoutFiles(values: FormValues) {
-    return pathsOfFiles(values).reduce((made, path) => withPath(made, path, undefined), values)
+    return pathsOfFiles(values).reverse().reduce((made, path) => withoutPath(made, path), values)
 }
 
 function readListIn(held: FormValues, path: string): unknown[] {

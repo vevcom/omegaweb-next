@@ -1,5 +1,4 @@
 'use client'
-import CollectionAdminUpload from './CollectionAdminUpload'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
 import { Form } from '@/components/Form/Declared/Form'
 import {
@@ -10,6 +9,8 @@ import {
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import Button from '@/components/UI/Button'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
+import ProgressBar from '@/components/ProgressBar/ProgressBar'
+import { imageBatches } from '@/services/images/subservice/imageBatches'
 import { appHref } from '@/lib/sites/href'
 import { useState } from 'react'
 import type { AppHref } from '@/lib/sites/href'
@@ -46,6 +47,18 @@ const UploadImageSubmitter = Form.Submitter({
     <Field kind="file" name="imageFile" label="Fil" />
 </>)
 
+const UploadManyImagesSubmitter = Form.Submitter({
+    capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
+    inParts: { name: 'imageFiles', partsOf: imageBatches },
+}, ({ Field, Step, Progress }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
+    <Step afterSave={afterSave} />
+    <Field kind="files" name="imageFiles" label="Last opp" />
+    <Field kind="string" name="imageCredit" label="Kreditering" />
+    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
+    <Field kind="boolean" slider name="useFileName" label="Bruk filnavn som navn" />
+    <Progress>{({ sent, of }) => <ProgressBar progress={sent / of} />}</Progress>
+</>)
+
 type PropTypes = {
     collection: ExpandedImageCollection,
     doubleLevelVisibility: DoubleLevelVisibilityMatrix,
@@ -59,6 +72,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
     const { id: collectionId } = collection
     const authorizerData = { visibility: doubleLevelVisibility }
     const upload = Form.bind(UploadImageSubmitter, { authorizerData })
+    const uploadMany = Form.bind(UploadManyImagesSubmitter, { authorizerData })
     const update = Form.bind(UpdateImageCollectionSubmitter, { authorizerData })
     const destroy = Form.bind(DestroyImageCollectionSubmitter, { authorizerData })
     const [uploadOption, setUploadOption] = useState<'MANY' | 'ONE'>('MANY')
@@ -73,9 +87,18 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                 ">
                     {
                         uploadOption === 'MANY' ? (
-                            <CollectionAdminUpload
-                                collectionId={collectionId}
-                                refreshImages={refreshImages}
+                            <Form.Form
+                                submitter={Form.bind(uploadMany, { params: { collectionId } })}
+                                className="
+                                    w-full
+                                    [&_button[type=submit]]:w-[calc(19*var(--gap))] [&_button[type=submit]]:ml-0
+                                    [&_label]:block [&_label]:w-full
+                                "
+                                title="Last opp bilder"
+                                submitText="Last opp"
+                                closePopUpOnSuccess="UploadImages"
+                                defaultValues={{ imageLicenseId: null }}
+                                props={{ licenses, afterSave: refreshImages }}
                             />
                         ) : (
                             <Form.Form
