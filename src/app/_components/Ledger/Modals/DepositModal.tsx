@@ -7,7 +7,7 @@ import Button from '@/components/UI/Button'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { STRIPE_MINIMUM_PAYMENT_AMOUNT } from '@/services/ledger/payments/constants'
-import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'
+import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
     /** The user depositing, who pays at the checkout. */
     paidById: number,
     customerSessionClientSecret?: string,
-    availablePaymentMethods?: LedgerTransactionPaymentMethod[],
+    availablePaymentMethods?: PaymentProvider[],
 }
 
 export default function DepositModal({

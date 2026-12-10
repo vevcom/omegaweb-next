@@ -5,8 +5,7 @@ import { ledgerMovementKinds } from '@/components/Ledger/Modals/LedgerMovementKi
 import Checkbox from '@/components/UI/Checkbox'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { displayAmount } from '@/lib/currency/convert'
-import type { LedgerTransactionPaymentMethod } from '@/components/Ledger/Modals/LedgerTransactionModal'
-import type { LedgerAccount } from '@/prisma-generated-pn-types'
+import type { LedgerAccount, PaymentProvider } from '@/prisma-generated-pn-types'
 
 export const ConnectCabinToLedgerSubmitter = Form.Submitter(
     { capability: cabinBookingCapabilities.connectToLedgerAccount },
@@ -74,7 +73,7 @@ type PayForReservationProps = {
     totalPrice: number,
     amountFromBalance: number,
     covered: boolean,
-    paymentMethods: LedgerTransactionPaymentMethod[],
+    paymentMethods: PaymentProvider[],
     chooses: boolean,
     canPayManually: boolean,
     customerSessionClientSecret: string | undefined,

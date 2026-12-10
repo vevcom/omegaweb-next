@@ -4,10 +4,10 @@ import CardPayment from './CardPayment'
 import { Form } from '@/components/Form/Declared/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
-import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'
+import type { PaymentProvider } from '@/prisma-generated-pn-types'
 
 type DepositProps = {
-    paymentMethods: LedgerTransactionPaymentMethod[],
+    paymentMethods: PaymentProvider[],
     chooses: boolean,
     canPayManually: boolean,
     customerSessionClientSecret: string | undefined,
