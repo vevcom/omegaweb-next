@@ -35,7 +35,7 @@ import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { canRegisterSelf, eventRegistrationAuth } from '@/services/events/registration/auth'
+import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
@@ -116,7 +116,6 @@ export function eventPage(config: EventPagesConfig) {
                     registration: registrations[index],
                     eligibleQuotaIds: session.user ? eligibleQuotas.map(quota => quota.id) : null,
                     eligibility: {
-                        passesAnyQuota: eligibleQuotas.length > 0,
                         placeAvailable: eligibleQuotas.some(quota => quota.numOfRegistrations < quota.places),
                     },
                 }
@@ -207,7 +206,6 @@ export function eventPage(config: EventPagesConfig) {
                 authorizerData: data.access,
             },
             registerAsAdmin: { capability: eventRegistrationCapabilities.createAsAdmin, authorizerData: data.access },
-            unregisterAsAdmin: { capability: eventRegistrationCapabilities.destroyAsAdmin, authorizerData: data.access },
             registerGuest: { capability: eventRegistrationCapabilities.createGuest, authorizerData: data.access },
             takeAttendance: session.user ? eventRegistrationAuth.registerAttendance.data({
                 ...data.access,
@@ -217,7 +215,6 @@ export function eventPage(config: EventPagesConfig) {
                 ...data.access,
                 userId: session.user.id,
             }) : Require.user(),
-            register: canRegisterSelf.data(data.access),
             pay: session.user
                 ? eventRegistrationAuth.createPayment.data({ userId: session.user.id, callerId: session.user.id })
                 : Require.user(),
@@ -382,11 +379,8 @@ export function eventPage(config: EventPagesConfig) {
                                         registration={view.registration}
                                         dotPunishment={dotPunishment}
                                         eligibility={view.eligibility}
-                                        allowed={{
-                                            register: allowed.register.toJsObject(),
-                                            registerAsAdmin: allowed.registerAsAdmin.toJsObject(),
-                                            unregisterAsAdmin: allowed.unregisterAsAdmin.toJsObject(),
-                                        }}
+                                        access={access}
+                                        variantQuotaVisibilities={view.variant.quotas.map(quota => quota.visibility)}
                                     />}
                                     {view.variant.takesPayment && (
                                         <EventPaymentSection

@@ -2,7 +2,11 @@
 import GiveDotPopUp from './GiveDotPopUp'
 import GiveDotsToAbsentees from './GiveDotsToAbsentees'
 import MoveToQuotaForm from './MoveToQuotaForm'
-import { MoveRegistrationSubmitter, SetManuallyPaidSubmitter } from './RegistrationListSubmitters'
+import {
+    DestroyRegistrationAsAdminSubmitter,
+    MoveRegistrationSubmitter,
+    SetManuallyPaidSubmitter,
+} from './RegistrationListSubmitters'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { EventRegistrationPagingProvider, EventRegistrationPagingContext } from '@/contexts/paging/EventRegistrationPaging'
 import UserCard from '@/components/User/UserCard'
@@ -19,7 +23,7 @@ import { searchMaxLength } from '@/services/search/constants'
 import Form from '@/components/Form/Form'
 import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import ContactCard from '@/components/User/ContactCard'
-import { destroyEventRegistrationAsAdminAction, setEventAttendanceAction } from '@/services/events/registration/actions'
+import { setEventAttendanceAction } from '@/services/events/registration/actions'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import { configureAction } from '@/services/configureAction'
 import { FIELD_IS_PRESENT_VALUE } from '@/lib/fields/constants'
@@ -54,6 +58,7 @@ function DetailedTable({
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []
     const move = DeclaredForm.bind(MoveRegistrationSubmitter, { authorizerData: access })
     const setManuallyPaid = DeclaredForm.bind(SetManuallyPaidSubmitter, { authorizerData: access })
+    const destroy = DeclaredForm.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
 
     return <EventRegistrationDetailedPagingProvider
         key={search}
@@ -163,11 +168,8 @@ function DetailedTable({
                                     />}
                                 </td>}
                                 <td>
-                                    <Form
-                                        action={configureAction(
-                                            destroyEventRegistrationAsAdminAction,
-                                            { params: { registrationId: row.id } }
-                                        )}
+                                    <DeclaredForm.Form
+                                        submitter={DeclaredForm.bind(destroy, { params: { registrationId: row.id } })}
                                         submitText="Slett"
                                         submitColor="error"
                                         confirmation={{

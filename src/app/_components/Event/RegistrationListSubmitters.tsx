@@ -34,3 +34,7 @@ export const SetManuallyPaidSubmitter = Form.Submitter(
         </Form.SubmitButton>
     </>,
 )
+
+export const DestroyRegistrationAsAdminSubmitter = Form.Submitter({
+    capability: eventRegistrationCapabilities.destroyAsAdmin,
+})
