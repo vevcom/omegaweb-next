@@ -1,4 +1,3 @@
-import { eventRegistrationContract } from '@/services/events/registration/contract'
 import {
     createEventDotAction,
     createEventDotsForNonattendingUsersAction,
@@ -16,7 +15,8 @@ import {
     setEventAttendanceAction,
     setEventRegistrationManuallyPaidAction,
     updateEventRegistrationNotesAction,
-} from '@/services/events/registration/actions'
+} from './actions'
+import { eventRegistrationContract } from '@/services/events/registration/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const eventRegistrationCapabilities = defineCapabilities(eventRegistrationContract, {
