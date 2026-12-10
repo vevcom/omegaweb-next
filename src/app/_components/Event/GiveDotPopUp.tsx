@@ -1,14 +1,13 @@
 'use client'
+import { GiveEventDotSubmitter } from './EventDotSubmitters'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
-import Form from '@/components/Form/Form'
-import NumberInput from '@/components/UI/NumberInput'
-import TextInput from '@/components/UI/TextInput'
-import { createEventDotAction } from '@/services/events/registration/actions'
-import { configureAction } from '@/services/configureAction'
+import { Form } from '@/components/Form/Declared/Form'
+import type { EventAccess } from '@/services/events/types'
 
 type PropTypes = {
     eventId: number,
+    access: EventAccess,
     /** The one giving the dot - the session's own user, as a dot is given in the name of its giver. */
     accuserId: number,
     userId: number,
@@ -20,29 +19,25 @@ type PropTypes = {
  * A button opening the form for giving one registered user a dot for the event. The name of the
  * event is appended to the reason by the operation.
  */
-export default function GiveDotPopUp({ eventId, accuserId, userId, popUpKey }: PropTypes) {
-    const action = configureAction(
-        configureAction(createEventDotAction, { implementationParams: { eventId } }),
-        { params: { accuserId } },
-    )
+export default function GiveDotPopUp({ eventId, access, accuserId, userId, popUpKey }: PropTypes) {
+    const giveDot = Form.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId: accuserId } })
 
     return (
-        <PopUp
-            popUpKey={popUpKey}
-            showButtonContent="Gi prikk"
-            showButtonClass={buttonClassName({ className: 'whitespace-nowrap' })}
-        >
-            <Form
-                action={action}
-                title="Gi prikk"
-                submitText="Gi prikk"
-                closePopUpOnSuccess={popUpKey}
-                refreshOnSuccess
+        <Form.Allowed submitter={giveDot}>
+            <PopUp
+                popUpKey={popUpKey}
+                showButtonContent="Gi prikk"
+                showButtonClass={buttonClassName({ className: 'whitespace-nowrap' })}
             >
-                <NumberInput name="value" label="Antall prikker" defaultValue={1} min={1} />
-                <TextInput name="reason" label="Grunn" />
-                <input type="hidden" name="userId" value={userId} />
-            </Form>
-        </PopUp>
+                <Form.Form
+                    submitter={Form.bind(giveDot, { params: { eventId, accuserId, userId } })}
+                    defaultValues={{ value: 1 }}
+                    title="Gi prikk"
+                    submitText="Gi prikk"
+                    closePopUpOnSuccess={popUpKey}
+                    refreshOnSuccess
+                />
+            </PopUp>
+        </Form.Allowed>
     )
 }

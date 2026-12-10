@@ -5,6 +5,7 @@ import MoveToQuotaForm from './MoveToQuotaForm'
 import {
     DestroyRegistrationAsAdminSubmitter,
     MoveRegistrationSubmitter,
+    SetAttendanceSubmitter,
     SetManuallyPaidSubmitter,
 } from './RegistrationListSubmitters'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
@@ -20,15 +21,12 @@ import Slider from '@/components/UI/Slider'
 import TextInput from '@/components/UI/TextInput'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchMaxLength } from '@/services/search/constants'
-import Form from '@/components/Form/Form'
 import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
 import ContactCard from '@/components/User/ContactCard'
-import { setEventAttendanceAction } from '@/services/events/registration/actions'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
-import { configureAction } from '@/services/configureAction'
-import { FIELD_IS_PRESENT_VALUE } from '@/lib/fields/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { useContext, useState } from 'react'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { EventAccess, EventFiltered } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
 
@@ -143,25 +141,21 @@ function DetailedTable({
                                     />}
                                 </td>}
                                 {attendanceTakerId !== null && <td>
-                                    <Form
-                                        action={configureAction(
-                                            setEventAttendanceAction,
-                                            { params: { registrationId: row.id, registeredById: attendanceTakerId } }
-                                        )}
+                                    <DeclaredForm.Form
+                                        submitter={DeclaredForm.bind(SetAttendanceSubmitter, {
+                                            params: { registrationId: row.id, registeredById: attendanceTakerId },
+                                            authorizerData: { ...access, userId: attendanceTakerId },
+                                        })}
+                                        defaultValues={{ attended: !row.attendedAt }}
                                         submitText={row.attendedAt ? 'Fjern møtt' : 'Møtt'}
                                         submitColor={row.attendedAt ? 'error' : 'success'}
                                         refreshOnSuccess
-                                    >
-                                        <input
-                                            type="hidden"
-                                            name="attended"
-                                            value={row.attendedAt ? FIELD_IS_PRESENT_VALUE : 'on'}
-                                        />
-                                    </Form>
+                                    />
                                 </td>}
                                 {dotGiverId !== null && <td>
                                     {row.user && <GiveDotPopUp
                                         eventId={event.id}
+                                        access={access}
                                         accuserId={dotGiverId}
                                         userId={row.user.id}
                                         popUpKey={`giveDot-${row.id}`}
@@ -269,19 +263,22 @@ export default function RegistrationsList({
     event,
     access,
     canReadDetailed,
-    attendanceTakerId,
-    dotGiverId,
+    userId,
+    allowed,
     notAttended,
 }: {
     event: EventFiltered,
     access: EventAccess,
     canReadDetailed: boolean,
-    attendanceTakerId: number | null,
-    /** The session's user when they may give dots for the event, like attendanceTakerId. */
-    dotGiverId: number | null,
+    /** The session's user, in whose name attendance is taken and dots are given. */
+    userId: number | null,
+    /** Lays out the columns "Møtt" and "Prikk" of the detailed list, whose forms decide their own. */
+    allowed: AllowedCapabilitiesJsObject<'setAttendance' | 'giveDots'>,
     /** Who did not show up, once the event is over - null while it is not, or for those who may not give dots. */
     notAttended: EventRegistrationNotAttended[] | null,
 }) {
+    const attendanceTakerId = allowed.setAttendance.authorized ? userId : null
+    const dotGiverId = allowed.giveDots.authorized ? userId : null
     const [detailedView, setDetailedView] = useState(false)
     const [search, setSearch] = useState('')
     const changeSearch = useDebounce(setSearch, SEARCH_DEBOUNCE_MS)
@@ -295,9 +292,10 @@ export default function RegistrationsList({
             onChange={changeEvent => changeSearch(changeEvent.target.value.trim())}
             className="max-w-none! mt-0!"
         />
-        {dotGiverId !== null && notAttended && notAttended.length > 0 && <GiveDotsToAbsentees
+        {userId !== null && notAttended && notAttended.length > 0 && <GiveDotsToAbsentees
             eventId={event.id}
-            accuserId={dotGiverId}
+            access={access}
+            accuserId={userId}
             notAttended={notAttended}
         />}
         {canReadDetailed && <Slider

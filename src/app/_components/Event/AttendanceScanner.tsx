@@ -1,25 +1,32 @@
 'use client'
 import { useAttendanceCounts } from './AttendanceCounts'
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
-import { registerEventAttendanceAction } from '@/services/events/registration/actions'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import useAction from '@/hooks/useAction'
+import type { EventAccess } from '@/services/events/types'
 
 export default function AttendanceScanner({
     eventId,
+    access,
     omegaIdPublicKey,
     registeredById,
 }: {
     eventId: number,
+    access: EventAccess,
     omegaIdPublicKey: string,
     registeredById: number,
 }) {
     const { setCounts } = useAttendanceCounts()
+    const registerAttendance = useAction(eventRegistrationCapabilities.registerAttendance, {
+        authorizerData: { ...access, userId: registeredById },
+    })
 
     return <div className="flex flex-col gap-2">
         <OmegaIdReader
             publicKey={omegaIdPublicKey}
             qrboxSize={300}
             successCallback={async (userId) => {
-                const result = await registerEventAttendanceAction({ params: { eventId, userId, registeredById } })
+                const result = await registerAttendance.run({ params: { eventId, userId, registeredById } })
 
                 if (!result.success) {
                     return {

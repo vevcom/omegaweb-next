@@ -1,3 +1,4 @@
+import { readEventPageAccess } from './readEventPageAccess'
 import { eventLinks } from '@/pageKits/events/links'
 import AttendanceScanner from '@/components/Event/AttendanceScanner'
 import AttendanceCountsPill from '@/components/Event/AttendanceCountsPill'
@@ -32,9 +33,11 @@ export function eventAttendancePage(config: EventPagesConfig) {
                 params: { eventId: event.id },
             })
 
+            const { access } = await readEventPageAccess(event)
+
             const publicKey = await omegaIdOperations.readPublicKey({})
 
-            return { event, counts, publicKey, registeredById: session.user.id }
+            return { event, counts, access, publicKey, registeredById: session.user.id }
         },
         metadata: (data) => ({ title: `Oppmøte for ${data.event.name}` }),
         render: ({ data }) => (
@@ -48,6 +51,7 @@ export function eventAttendancePage(config: EventPagesConfig) {
                     <div className="flex flex-col gap-2 p-2 text-center">
                         <AttendanceScanner
                             eventId={data.event.id}
+                            access={data.access}
                             omegaIdPublicKey={data.publicKey}
                             registeredById={data.registeredById}
                         />

@@ -10,19 +10,9 @@ export const canRegister = Require.anyOf(
     isPublished(true).anyVisibility({ key: 'quotaVisibilities' }),
 )
 
-const eventAdminAsUser = Require.allOf(eventAdminLevel, Require.userId())
 export const userIdOrEventAdmin = Require.permission('EVENT_ADMIN').or().userId()
 
 export const eventRegistrationAuth = {
-    // Never the registrant's own: marking yourself as shown up would dodge the dots for not showing up.
-    registerAttendance: eventAdminAsUser,
-    setAttendance: eventAdminAsUser,
-    readAttendanceCounts: eventAdminLevel,
-    readNotAttended: eventAdminLevel,
-
-    createDot: eventAdminAsUser,
-    createDotsForNonattendingUsers: eventAdminAsUser,
-
     // Domain access only: may this session pay for *this* registration - the registrant
     // themselves, or a genuine event admin. Deliberately not eventRegistrationContract.create
     // (its canRegister branch is gated on event visibility, not userId - fine for

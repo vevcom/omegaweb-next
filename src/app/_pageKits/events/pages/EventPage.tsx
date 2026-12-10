@@ -1,4 +1,5 @@
 import styles from './EventPage.module.scss'
+import { readEventPageAccess } from './readEventPageAccess'
 import { eventLinks } from '@/pageKits/events/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import ShowAndEditName from '@/components/Event/ShowAndEditName'
@@ -38,7 +39,6 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Require } from '@/auth/authorizer/Require'
 import { allowedToJsObject, runCapabilities } from '@/auth/authorizer/capabilities'
@@ -48,7 +48,6 @@ import { notFound } from 'next/navigation'
 import { faCalendar, faLocationDot, faLock, faPeopleGroup, faQrcode } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { EventAccess } from '@/services/events/types'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const iconRowClassName = `
@@ -74,18 +73,7 @@ export function eventPage(config: EventPagesConfig) {
             // Without COMMITTEE_USE the edit form simply gets no committee picker.
             const committees = await withFallback(committeeOperations.readAll({}), null)
 
-            // Readable by those who may see the event; the fallback denies everyone but EVENT_ADMIN.
-            const adminVisibility = await withFallback(
-                eventOperations.adminVisibility.readMatrix({ implementationParams: { id: event.id } }),
-                null
-            )
-            const access: EventAccess = {
-                published: event.published,
-                canBeViewedBy: event.canBeViewedBy,
-                adminVisibility: adminVisibility ?? EMPTY_VISIBILITY.adminLevel,
-                creatorId: event.createdById,
-                quotaVisibilities: event.variants.flatMap(variant => variant.quotas.map(quota => quota.visibility)),
-            }
+            const { access, adminVisibilityKnown } = await readEventPageAccess(event)
 
             const administers = runCapabilities(session, {
                 administers: { capability: eventCapabilities.saveSetup, authorizerData: access },
@@ -171,7 +159,7 @@ export function eventPage(config: EventPagesConfig) {
                 tags,
                 committees,
                 access,
-                adminVisibilityKnown: adminVisibility !== null,
+                adminVisibilityKnown,
                 ledgerAccounts,
                 dotPunishment,
                 variantViews,
@@ -207,14 +195,18 @@ export function eventPage(config: EventPagesConfig) {
             },
             registerAsAdmin: { capability: eventRegistrationCapabilities.createAsAdmin, authorizerData: data.access },
             registerGuest: { capability: eventRegistrationCapabilities.createGuest, authorizerData: data.access },
-            takeAttendance: session.user ? eventRegistrationAuth.registerAttendance.data({
-                ...data.access,
-                userId: session.user.id,
-            }) : Require.user(),
-            giveDots: session.user ? eventRegistrationAuth.createDot.data({
-                ...data.access,
-                userId: session.user.id,
-            }) : Require.user(),
+            takeAttendance: {
+                capability: eventRegistrationCapabilities.registerAttendance,
+                authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
+            },
+            setAttendance: {
+                capability: eventRegistrationCapabilities.setAttendance,
+                authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
+            },
+            giveDots: {
+                capability: eventRegistrationCapabilities.createDot,
+                authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
+            },
             pay: session.user
                 ? eventRegistrationAuth.createPayment.data({ userId: session.user.id, callerId: session.user.id })
                 : Require.user(),
@@ -222,8 +214,6 @@ export function eventPage(config: EventPagesConfig) {
         metadata: (data) => ({ title: data.event.name }),
         render: ({ data, allowed, session }) => {
             const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data
-            const attendanceTakerId = allowed.takeAttendance.authorized && session.user ? session.user.id : null
-            const dotGiverId = allowed.giveDots.authorized && session.user ? session.user.id : null
             const severalVariants = event.variants.length > 1
 
             return (
@@ -443,8 +433,11 @@ export function eventPage(config: EventPagesConfig) {
                                 event={event}
                                 access={access}
                                 canReadDetailed={allowed.readRegistrationsDetailed.authorized}
-                                attendanceTakerId={attendanceTakerId}
-                                dotGiverId={dotGiverId}
+                                userId={session.user?.id ?? null}
+                                allowed={allowedToJsObject({
+                                    setAttendance: allowed.setAttendance,
+                                    giveDots: allowed.giveDots,
+                                })}
                                 notAttended={data.notAttended}
                             />
                         </div>
