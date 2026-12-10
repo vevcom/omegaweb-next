@@ -11,17 +11,11 @@ import CountDown from '@/components/CountDown/CountDown'
 import CabinBookingPaymentModal from '@/components/Ledger/Modals/CabinBookingPaymentModal'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
 import { useSession } from '@/auth/session/useSession'
-import { cabinBookingAuth } from '@/services/cabin/booking/auth'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import useAction from '@/hooks/useAction'
+import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { createActionError } from '@/services/actionError'
 import { configureAction } from '@/services/configureAction'
-import {
-    createBedBookingNoUserAction,
-    createBedBookingUserAttachedAction,
-    createCabinBookingNoUserAction,
-    createCabinBookingUserAttachedAction,
-    releaseCabinBookingReservationAction,
-} from '@/services/cabin/booking/actions'
+import { releaseCabinBookingReservationAction } from '@/services/cabin/booking/actions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CabinBookingReservation } from '@/components/Ledger/Modals/CabinBookingPaymentModal'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
@@ -76,31 +70,55 @@ function clearStoredReservation(storageKey: string) {
     }
 }
 
-export default function StateWrapper({
+export default function StateWrapper(props: BookingProps) {
+    const session = useSession()
+    if (session.loading) return <>Laster inn...</>
+
+    const user = session.session.user
+    return user ? <UserBooking userId={user.id} {...props} /> : <GuestBooking {...props} />
+}
+
+function UserBooking({ userId, ...props }: BookingProps & { userId: number }) {
+    const cabin = useAction(cabinBookingCapabilities.createCabinBookingUserAttached, { authorizerData: { userId } })
+    const bed = useAction(cabinBookingCapabilities.createBedBookingUserAttached, { authorizerData: { userId } })
+    return <Booking {...props} canBook={{ CABIN: cabin.authorized, BED: bed.authorized }}
+        reserve={(bookingType, bookingProducts, { members, base }) => (bookingType === 'CABIN' ? cabin : bed).run({
+            params: { userId, bookingProducts },
+            data: { ...base, ...members },
+        })} />
+}
+
+function GuestBooking(props: BookingProps) {
+    const cabin = useAction(cabinBookingCapabilities.createCabinBookingNoUser, {})
+    const bed = useAction(cabinBookingCapabilities.createBedBookingNoUser, {})
+    return <Booking {...props} canBook={{ CABIN: cabin.authorized, BED: bed.authorized }}
+        reserve={(bookingType, bookingProducts, { contact, base }) => (bookingType === 'CABIN' ? cabin : bed).run({
+            params: { bookingProducts },
+            data: { ...base, ...contact },
+        })} />
+}
+
+function Booking({
     cabinAvailability,
     releaseUntil,
     cabinProducts,
     pricePeriods,
     availableBalance,
     customerSessionClientSecret,
-}: {
-    cabinAvailability: BookingFiltered[],
-    releaseUntil: Date,
-    cabinProducts: CabinProductExtended[],
-    pricePeriods: PricePeriod[],
-    availableBalance?: number,
-    customerSessionClientSecret?: string,
+    canBook,
+    reserve,
+}: BookingProps & {
+    canBook: Record<'CABIN' | 'BED', boolean>,
+    reserve: Reserve,
 }) {
-    const canBookCabin = useAuthorizer({ authorizer: cabinBookingAuth.createCabinBookingNoUser }).authorized
-    const canBookBed = useAuthorizer({ authorizer: cabinBookingAuth.createBedBookingNoUser }).authorized
+    const canBookCabin = canBook.CABIN
+    const canBookBed = canBook.BED
     const cabinProduct = cabinProducts.find(product => product.type === 'CABIN')
     if (!cabinProduct) {
         throw new Error('Ingen produkt med type CABIN.')
     }
     const bedProducts = useMemo(() => cabinProducts.filter(product => product.type === 'BED'), [cabinProducts])
 
-    // canBookCabin is false until the session has loaded, which is after the first render, so the
-    // default booking type is derived here rather than fixed in the initial state.
     const [chosenBookingType, setBookingType] = useState<BookingType | null>(null)
     const bookingType = chosenBookingType ?? (canBookCabin ? 'CABIN' : 'BED')
     const [dateRange, setDateRange] = useState<DateRange>({})
@@ -253,15 +271,11 @@ export default function StateWrapper({
             return { success: true, data: cached.reservation }
         }
 
-        const bookingResult = user
-            ? await (bookingType === 'CABIN' ? createCabinBookingUserAttachedAction : createBedBookingUserAttachedAction)(
-                { params: { userId: user.id, bookingProducts } },
-                { data: { ...baseData, numberOfMembers, numberOfNonMembers } },
-            )
-            : await (bookingType === 'CABIN' ? createCabinBookingNoUserAction : createBedBookingNoUserAction)(
-                { params: { bookingProducts } },
-                { data: { ...baseData, firstname, lastname, email, mobile } },
-            )
+        const bookingResult = await reserve(bookingType, bookingProducts, {
+            base: baseData,
+            members: { numberOfMembers, numberOfNonMembers },
+            contact: { firstname, lastname, email, mobile },
+        })
         if (!bookingResult.success) return bookingResult
 
         if (bookingResult.data.transactionTimeout === null) {
@@ -416,3 +430,22 @@ export default function StateWrapper({
         </CabinBookingPaymentModal>
     </>
 }
+
+type BookingProps = {
+    cabinAvailability: BookingFiltered[],
+    releaseUntil: Date,
+    cabinProducts: CabinProductExtended[],
+    pricePeriods: PricePeriod[],
+    availableBalance?: number,
+    customerSessionClientSecret?: string,
+}
+
+type Reserve = (
+    bookingType: BookingType,
+    bookingProducts: { cabinProductId: number, quantity: number }[],
+    data: {
+        base: { start: Date, end: Date, tenantNotes: string, acceptedTerms: boolean },
+        members: { numberOfMembers: number, numberOfNonMembers: number },
+        contact: { firstname: string, lastname: string, email: string, mobile: string },
+    },
+) => Promise<ActionReturn<{ id: number, secret: string, totalPrice: number, transactionTimeout: Date | null }>>
