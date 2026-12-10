@@ -344,8 +344,8 @@ describe('the images of a collection', () => {
             session: sessionInGroups(groupOne),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
         await expect(dynamicImageOperations.imageCollection.uploadManyImages({
-            params: { collectionId: collection.id, useFileName: true },
-            data: { imageFiles: [imageFile] },
+            params: { collectionId: collection.id },
+            data: { imageFiles: [imageFile], useFileName: true },
             session: sessionInGroups(groupOne),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
         expect(await prisma.image.count({ where: { collectionId: collection.id } })).toBe(0)

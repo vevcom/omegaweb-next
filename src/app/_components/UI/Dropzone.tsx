@@ -7,23 +7,18 @@ import React, {
     useEffect,
 } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faUpload, faTrash, faCheck, faSpinner, faExclamation } from '@fortawesome/free-solid-svg-icons'
+import { faUpload, faTrash } from '@fortawesome/free-solid-svg-icons'
 import type {
     InputHTMLAttributes,
     ChangeEvent,
     DragEvent
 } from 'react'
 
-export type FileWithStatus = {
-    file: File
-    uploadStatus: 'pending' | 'uploading' | 'done' | 'error'
-}
-
-type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'multiple'> & {
+type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'multiple' | 'onChange'> & {
     label: string,
     name: string,
-    files: FileWithStatus[]
-    setFiles: React.Dispatch<React.SetStateAction<FileWithStatus[]>>
+    files: File[],
+    onChange: (files: File[]) => void,
 }
 
 const trashClassName = `
@@ -42,46 +37,33 @@ const byteToUnderstandable = (bytes: number): string => {
     return `${(bytes / 1024 ** 2).toFixed(2)} MB`
 }
 
-export default function Dropzone({ label, name, files, setFiles, ...props }: PropTypes) {
+export default function Dropzone({ label, name, files, onChange, ...props }: PropTypes) {
     const input = useRef<HTMLInputElement>(null)
-    const infoContainerRef = useRef<HTMLUListElement>(null)
 
     //Databindes the file state to the input value
     useEffect(() => {
         if (input.current) {
             const dataTransfer = new DataTransfer()
-            files.forEach(file => dataTransfer.items.add(file.file))
+            files.forEach(file => dataTransfer.items.add(file))
             input.current.files = dataTransfer.files
         }
     }, [files])
 
-    useEffect(() => {
-        if (!infoContainerRef.current) return
-        const uploadingIndex = files.findIndex(file => file.uploadStatus === 'uploading')
-        infoContainerRef.current.children[uploadingIndex]?.scrollIntoView({ behavior: 'smooth' })
-    }, [files])
-
-    const getFiles = useCallback((files_: FileList | null) => Array.from(files_ ?? []).map(
-        file => ({ file, uploadStatus: 'pending' as const })
-    ), [])
-
     const onDrop = useCallback((event: DragEvent<HTMLDivElement>) => {
         event.preventDefault()
-        const droppedFiles = getFiles(event.dataTransfer.files)
-        setFiles(prev => [...prev, ...droppedFiles])
+        onChange([...files, ...Array.from(event.dataTransfer.files)])
 
         if (input.current) {
             input.current.blur()
         }
-    }, [getFiles, setFiles])
+    }, [files, onChange])
     const filesUpdated = useCallback((event: ChangeEvent<HTMLInputElement>) => {
         event.preventDefault()
-        const newFiles = getFiles(event.target.files)
-        setFiles(prev => [...prev, ...newFiles])
+        onChange([...files, ...Array.from(event.target.files ?? [])])
         if (input.current) {
             input.current.blur()
         }
-    }, [getFiles, setFiles])
+    }, [files, onChange])
 
     const onDragOver = (event: DragEvent<HTMLDivElement>) => {
         event.preventDefault()
@@ -95,14 +77,8 @@ export default function Dropzone({ label, name, files, setFiles, ...props }: Pro
         }
     }
 
-    const handleRemove = (event: React.MouseEvent<HTMLButtonElement, MouseEvent>, file: File) => {
-        event.preventDefault()
-        setFiles(prev => prev.filter(fileItem => fileItem.file !== file))
-    }
-    const handleRemoveAll = (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        event.preventDefault()
-        setFiles([])
-    }
+    const handleRemove = (file: File) => onChange(files.filter(fileItem => fileItem !== file))
+    const handleRemoveAll = () => onChange([])
 
     return (
         <div className="h-full w-full flex flex-col">
@@ -152,14 +128,14 @@ export default function Dropzone({ label, name, files, setFiles, ...props }: Pro
                     "
                 >
                     <p>Til opplasting: {files.length} {files.length === 1 ? 'fil' : 'filer'}</p>
-                    <p>Total størrelse: {byteToUnderstandable(files.reduce((acc, file) => acc + file.file.size, 0))}</p>
+                    <p>Total størrelse: {byteToUnderstandable(files.reduce((acc, file) => acc + file.size, 0))}</p>
                     <p>
-                        <button className={trashClassName} onClick={handleRemoveAll}>
+                        <button type="button" className={trashClassName} onClick={handleRemoveAll}>
                             <FontAwesomeIcon icon={faTrash} />
                         </button>
                     </p>
                 </div>
-                <ul ref={infoContainerRef} className="h-[200px] overflow-y-scroll">
+                <ul className="h-[200px] overflow-y-scroll">
                     {files.map((file, index) => (
                         <li
                             id={`fileInfo${index}`}
@@ -170,14 +146,13 @@ export default function Dropzone({ label, name, files, setFiles, ...props }: Pro
                             "
                         >
                             <img
-                                src={URL.createObjectURL(file.file)}
-                                alt={file.file.name}
+                                src={URL.createObjectURL(file)}
+                                alt={file.name}
                                 className="size-[40px] min-w-[40px] min-h-[40px] object-contain"
                             />
-                            <p className="w-full mx-2">{file.file.name}</p>
-                            <p className="w-full mx-2">{byteToUnderstandable(file.file.size)}</p>
-                            <UploadStatusIcon status={file.uploadStatus} />
-                            <button className={trashClassName} onClick={(e) => handleRemove(e, file.file)}>
+                            <p className="w-full mx-2">{file.name}</p>
+                            <p className="w-full mx-2">{byteToUnderstandable(file.size)}</p>
+                            <button type="button" className={trashClassName} onClick={() => handleRemove(file)}>
                                 <FontAwesomeIcon icon={faTrash} />
                             </button>
                         </li>
@@ -186,17 +161,4 @@ export default function Dropzone({ label, name, files, setFiles, ...props }: Pro
             </span>
         </div>
     )
-}
-
-function UploadStatusIcon({ status }: { status: FileWithStatus['uploadStatus'] }) {
-    switch (status) {
-        case 'done':
-            return <FontAwesomeIcon icon={faCheck} />
-        case 'uploading':
-            return <FontAwesomeIcon icon={faSpinner} spin />
-        case 'error':
-            return <FontAwesomeIcon icon={faExclamation} />
-        default:
-            return <></>
-    }
 }

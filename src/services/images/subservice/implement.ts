@@ -59,7 +59,7 @@ function implementCollections<Marks extends ImageCollectionMarks>(
     const uploadManyImages = defineSubOperation(imageCollectionContract.uploadManyImages, {
         operation: async ({ prisma, params, data }) => {
             for (const imageFile of data.imageFiles) {
-                const imageName = params.useFileName ? imageFile.name.split('.')[0] : undefined
+                const imageName = data.useFileName ? imageFile.name.split('.')[0] : undefined
                 await imageOperations.uploadImage.internalCall({
                     prisma,
                     params: {

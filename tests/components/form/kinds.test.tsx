@@ -31,6 +31,9 @@ type NumberInputProps = { value?: unknown, onChange?: (event: { target: { valueA
 // The file kind reads no more of a change than the files of its target.
 type FileInputProps = { onChange?: (event: { target: { files: File[] | null } }) => void }
 
+// The files kind hands the dropzone the files it holds, and takes the list it gives.
+type DropzoneProps = { files: File[], onChange: (files: File[]) => void }
+
 type Hooks = {
     useState: (initial: unknown) => [unknown, (next: unknown) => void],
     useEffect: (run: () => void, dependencies: unknown[]) => void,
@@ -63,6 +66,7 @@ let mockEditableText: EditableTextProps | undefined
 let mockColorInput: ColorInputProps | undefined
 let mockNumberInput: NumberInputProps | undefined
 let mockFileInput: FileInputProps | undefined
+let mockDropzone: DropzoneProps | undefined
 let mockEditor: EditorOptions | undefined
 let mockReorderableList: ReorderableListProps | undefined
 let mockHooks: Hooks | undefined
@@ -108,6 +112,13 @@ jest.mock('../../../src/app/_components/UI/FileInput', () => ({
     __esModule: true,
     default: (props: FileInputProps) => {
         mockFileInput = props
+        return null
+    },
+}))
+jest.mock('../../../src/app/_components/UI/Dropzone', () => ({
+    __esModule: true,
+    default: (props: DropzoneProps) => {
+        mockDropzone = props
         return null
     },
 }))
@@ -490,6 +501,52 @@ describe('the file kind', () => {
             rendering = false
         }
     }
+})
+
+describe('the files kind', () => {
+    const picture = new File(['bilde'], 'promo.png', { type: 'image/png' })
+    const other = new File(['annet'], 'annet.png', { type: 'image/png' })
+
+    test('hands the dropzone the files it holds, and nothing that is no file', () => {
+        renderToStaticMarkup(<kinds.files.Component label="Bilder" field={binding([picture, 'x'], jest.fn())} />)
+
+        expect(mockDropzone?.files).toEqual([picture])
+    })
+
+    test('writes the list the dropzone gives, and leaves the field', () => {
+        const happened: unknown[] = []
+        renderToStaticMarkup(<kinds.files.Component label="Bilder" field={{
+            ...binding<File[]>([], value => happened.push(value)),
+            leave: () => happened.push('left'),
+        }} />)
+
+        mockDropzone?.onChange([picture, other])
+        expect(happened).toEqual([[picture, other], 'left'])
+    })
+
+    test('is empty after a save that keeps the form, and holds nothing unsaved', () => {
+        const store = createFormStore(() => [])
+        store.mount('imageFiles', kinds.files.emptyValue)
+
+        store.setValue('imageFiles', [picture, other])
+        store.startSubmit()
+        store.succeed()
+        expect(store.value('imageFiles')).toStrictEqual([])
+        expect(store.unsaved()).toBe(false)
+    })
+
+    test('holds no file a save sent when one was removed meanwhile, and keeps one picked meanwhile', () => {
+        const picked = new File(['nytt'], 'nytt.png', { type: 'image/png' })
+        const store = createFormStore(() => [])
+        store.mount('imageFiles', kinds.files.emptyValue)
+
+        store.setValue('imageFiles', [picture, other])
+        store.startSubmit()
+        store.setValue('imageFiles', [other, picked])
+        store.succeed()
+        expect(store.value('imageFiles')).toStrictEqual([picked])
+        expect(store.unsaved()).toBe(true)
+    })
 })
 
 describe('the choices kind', () => {

@@ -33,6 +33,34 @@ export function samePathValue(one: unknown, other: unknown): boolean {
     return Object.is(one, other)
 }
 
+/** The values with what is at the path taken away: out of the list it is in, or set to nothing. */
+export function withoutPath<Values extends Record<string, unknown>>(values: Values, path: string): Values {
+    const keys = path.split('.')
+    const last = keys.pop()
+    const listPath = keys.join('.')
+    const list = readPath(values, listPath)
+    if (listPath === '' || !Array.isArray(list)) return withPath(values, path, undefined)
+    return withPath(values, listPath, list.filter((_, index) => String(index) !== last))
+}
+
+/**
+ * The values without a file that was sent from the path: out of the list it was sent in, wherever it stands there
+ * now, and otherwise out of its place if that still holds it.
+ */
+export function withoutFileSent<Values extends Record<string, unknown>>(
+    values: Values,
+    path: string,
+    file: unknown,
+): Values {
+    const listPath = path.split('.').slice(0, -1).join('.')
+    const list = listPath === '' ? undefined : readPath(values, listPath)
+    if (Array.isArray(list)) {
+        const at = list.indexOf(file)
+        return at < 0 ? values : withPath(values, listPath, list.filter((_, index) => index !== at))
+    }
+    return readPath(values, path) === file ? withPath(values, path, undefined) : values
+}
+
 /** The paths at which the values hold a file. */
 export function pathsOfFiles(values: unknown, path?: string): string[] {
     if (values instanceof File) return path === undefined ? [] : [path]

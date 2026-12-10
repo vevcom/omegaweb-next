@@ -1,5 +1,6 @@
 import { declaredImageDataFieldSchemas, imageCollectionIdSchema, imageSchemas } from './schemas'
 import { defineSubContract, returns } from '@/services/serviceContract'
+import { z } from 'zod'
 import type { ExpandedImage } from './types'
 
 /**
@@ -27,8 +28,15 @@ export const imageCollectionContract = defineSubContract('imageCollection', {
         }),
     },
     uploadManyImages: {
-        params: imageSchemas.params.uploadManyImages,
-        data: imageSchemas.data.uploadManyImages,
+        params: imageCollectionIdSchema,
+        data: declaredImageDataFieldSchemas.pick({
+            imageFiles: true,
+            imageLicenseId: true,
+            useFileName: true,
+        }).extend({
+            // An empty credit is stored as none; the single upload stores it empty.
+            imageCredit: z.string().optional().transform(credit => credit || undefined),
+        }),
     },
     readPageOfImagesInCollection: {
         params: imageSchemas.params.readPageOfImagesInCollection,
