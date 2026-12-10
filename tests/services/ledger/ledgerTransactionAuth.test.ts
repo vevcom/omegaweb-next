@@ -68,7 +68,7 @@ describe('ledgerTransactionContract.create', () => {
         expect(messageOf({ debitLedgerAccountIds: [11], accounts: [foreignAccount] }, user))
             .toBe(`${permissionMessage('LEDGER_ADMIN')} eller Du har ikke tilgang til denne ressursen`)
         expect(messageOf({ debitLedgerAccountIds: [11], accounts: [foreignAccount] }, sessionWith([])))
-            .toBe(`${permissionMessage('LEDGER_USE')} eller ${permissionMessage('LEDGER_USE')}`)
+            .toBe(permissionMessage('LEDGER_USE'))
     })
 })
 

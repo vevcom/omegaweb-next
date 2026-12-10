@@ -475,7 +475,8 @@ export class RequireBuilder<
      * runtime surprise.
      *
      * Authorized if any group passes. An empty group fails the whole chain; see the class doc. On
-     * failure the messages of the groups are joined.
+     * failure the messages of the groups are joined, a message several groups give once, at its
+     * first place.
      *
      * A group that passes without a filter grants unfiltered access, e.g. the admin half of
      * `Require.permission('X_ADMIN').or().doubleLevelFilter({ level: 'REGULAR' })`. Only when every group that passes
@@ -493,9 +494,9 @@ export class RequireBuilder<
         const groupResults = this.groups.map(group => evaluateGroup(group, { session }))
         const passed = groupResults.flatMap(result => (result.success ? [result] : []))
         if (passed.length === 0) {
-            const errorMessage = groupResults
+            const errorMessages = groupResults
                 .flatMap(result => (!result.success && result.errorMessage ? [result.errorMessage] : []))
-                .join(' eller ')
+            const errorMessage = Array.from(new Set(errorMessages)).join(' eller ')
             return new AuthResult(session, false, undefined, errorMessage || undefined)
         }
         const unfiltered = passed.some(result => result.prismaWhereFilter === undefined)
