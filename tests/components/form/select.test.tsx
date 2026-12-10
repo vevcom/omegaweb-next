@@ -17,6 +17,9 @@ jest.mock('react', () => ({
     useEffect: (effect: () => void) => {
         effect()
     },
+    useLayoutEffect: (effect: () => void) => {
+        effect()
+    },
 }))
 const loading = Promise.all([import('@/components/Form/Declared/Field'), import('@/components/Form/Declared/Kinds/kinds')])
 const OwnStoreContext = createContext<FormStore | null>(null)

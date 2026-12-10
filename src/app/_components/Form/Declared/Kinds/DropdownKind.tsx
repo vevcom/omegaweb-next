@@ -1,7 +1,7 @@
 'use client'
 import { defineKind } from './kind'
 import Dropdown from '@/components/UI/Dropdown'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import type { ControlledBinding } from './kind'
 
 type Selectable = string | number | null
@@ -30,7 +30,7 @@ type DropdownInputProps = { label: string, field: ControlledBinding<Selectable> 
 function DropdownInput({ label, field, options, searchable }: DropdownInputProps) {
     const position = options.findIndex(option => option.value === field.value)
     const first = options.at(0)
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (position < 0 && first) field.setShown(first.value)
     }, [field, position, first])
 

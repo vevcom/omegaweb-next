@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Declared/Form'
 import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { z } from 'zod'
 import type { ComponentProps } from 'react'
 
@@ -26,7 +26,7 @@ function OneGroupInput({ label, field, options }: OneGroupProps) {
     const held = hasShapeOf(groupIdsSchema, field.value) ? field.value[0] : undefined
     const position = options.findIndex(option => option.value === held)
     const first = options.at(0)
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (position < 0 && first) field.setShown([first.value])
     }, [field, position, first])
 

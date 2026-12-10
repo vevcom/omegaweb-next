@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Declared/Form'
 import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { z } from 'zod'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ComponentProps } from 'react'
@@ -85,7 +85,7 @@ function OneUserInput({ label, field, options }: OneUserProps) {
     const held = hasShapeOf(userIdsSchema, field.value) ? field.value[0] : undefined
     const position = options.findIndex(option => option.value === held)
     const first = options.at(0)
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (position < 0 && first) field.setShown([first.value])
     }, [field, position, first])
 
