@@ -1,4 +1,3 @@
-import { cabinBookingContract } from '@/services/cabin/booking/contract'
 import {
     connectCabinToLedgerAccountAction,
     createBedBookingNoUserAction,
@@ -8,7 +7,8 @@ import {
     createCabinBookingUserAttachedAction,
     releaseCabinBookingReservationAction,
     updateSpecialCmsParagraphCabinContractAction,
-} from '@/services/cabin/booking/actions'
+} from './actions'
+import { cabinBookingContract } from '@/services/cabin/booking/contract'
 import { defineCapabilities } from '@/services/serviceContract'
 
 export const cabinBookingCapabilities = defineCapabilities(cabinBookingContract, {

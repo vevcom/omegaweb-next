@@ -49,7 +49,7 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
     default: () => ({ refresh: () => undefined }),
 }))
-jest.mock('../../src/services/cabin/booking/actions', () => ({
+jest.mock('../../src/app/_capabilities/cabin/booking/actions', () => ({
     createCabinBookingPaymentAction: () => mockPay(),
 }))
 const loading = import('@/app/(omegaweb)/cabin/book/BookAndPay')
