@@ -3,6 +3,7 @@ import CabinCalendar from './CabinCalendar'
 import CabinPriceCalculator from './CabinPriceCalculator'
 import SelectBedProducts from './SelectBedProduct'
 import PayForReservation from './PayForReservation'
+import BookAndPay from './BookAndPay'
 import { ReleaseReservationSubmitter } from './CabinBookingSubmitters'
 import RadioLarge from '@/components/UI/RadioLarge'
 import TextInput from '@/components/UI/TextInput'
@@ -10,14 +11,13 @@ import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { Form } from '@/components/Form/Declared/Form'
 import CountDown from '@/components/CountDown/CountDown'
-import CabinBookingPaymentModal from '@/components/Ledger/Modals/CabinBookingPaymentModal'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
 import { useSession } from '@/auth/session/useSession'
 import useAction from '@/hooks/useAction'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { createActionError } from '@/services/actionError'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CabinBookingReservation } from '@/components/Ledger/Modals/CabinBookingPaymentModal'
+import type { CabinBookingReservation } from './BookAndPay'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
 import type { BookingFiltered } from '@/services/cabin/booking/types'
 import type { DateRange } from './CabinCalendar'
@@ -236,7 +236,7 @@ function Booking({
 
     // Reserves the booking (first step of the reserve-then-pay flow) right before payment is
     // submitted. cabinBookingOperations.createPayment (called next, inside
-    // CabinBookingPaymentModal) never creates a booking itself - it only pays for one created
+    // BookAndPay) never creates a booking itself - it only pays for one created
     // here. Caches the result so a retried payment submission (e.g. after a declined card)
     // reuses the same booking instead of creating a second one that competes for the same dates,
     // but only while the inputs it was created from - and the reservation itself - are still
@@ -258,7 +258,7 @@ function Booking({
             tenantNotes,
             // Only reachable once the required "acceptedTerms" checkbox below has actually been
             // checked - the browser's own HTML5 validation blocks submission otherwise, the same
-            // way LedgerTransactionModal's "iUseThisWithCare" checkbox already works elsewhere.
+            // way BookAndPay's "iUseThisWithCare" checkbox works.
             acceptedTerms: true,
         }
 
@@ -376,7 +376,7 @@ function Booking({
 
         {priceCalculator}
 
-        <CabinBookingPaymentModal
+        <BookAndPay
             funds={totalPrice}
             availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
             availableBalance={user ? availableBalance : undefined}
@@ -426,7 +426,7 @@ function Booking({
             />
 
             <Checkbox name="acceptedTerms" label="Jeg godtar vilkårene under" required />
-        </CabinBookingPaymentModal>
+        </BookAndPay>
     </>
 }
 

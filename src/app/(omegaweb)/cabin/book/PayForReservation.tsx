@@ -5,8 +5,8 @@ import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
-import type { CabinBookingReservation } from '@/components/Ledger/Modals/CabinBookingPaymentModal'
-import type { LedgerTransactionPaymentMethod } from '@/components/Ledger/Modals/LedgerTransactionModal'
+import type { CabinBookingReservation } from './BookAndPay'
+import type { PaymentProvider } from '@/prisma-generated-pn-types'
 
 type Props = {
     reservation: CabinBookingReservation,
@@ -18,7 +18,7 @@ type Props = {
 
 export default function PayForReservation({ reservation, userId, availableBalance, customerSessionClientSecret }: Props) {
     const canPayManually = useAuthorizer({ capability: paymentCapabilities.createManual }).authorized
-    const availablePaymentMethods: LedgerTransactionPaymentMethod[] = userId === undefined
+    const availablePaymentMethods: PaymentProvider[] = userId === undefined
         ? ['STRIPE']
         : ['STRIPE', 'MANUAL']
     // A manual payment offered beside another way to pay bypasses it, so only one who may pay manually is offered it.
