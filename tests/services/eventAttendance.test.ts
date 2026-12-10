@@ -4,10 +4,10 @@ import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
-import { FIELD_IS_PRESENT_VALUE } from '@/lib/fields/constants'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 
 const HOUR = 60 * 60 * 1000
+const notEventAdmin = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang eller Du har ikke tilgang til denne ressursen"
 
 async function createTestUser(username: string) {
     return userOperations.create({
@@ -155,24 +155,13 @@ describe('taking attendance for an event', () => {
         expect(stored.attendanceRegisteredById).toBeNull()
     })
 
-    test('the button in the registration list marks and clears attendance through the form', async () => {
+    test('the button in the registration list marks and clears attendance', async () => {
         const event = await createTestEvent('Attendance button event')
         const user = await createTestUser('attendancebutton')
         const registration = await register(event.id, user.id)
 
-        const formWith = (attended: string) => {
-            const formData = new FormData()
-            formData.append('attended', attended)
-            return formData
-        }
-        const submit = (attended: string) => eventRegistrationOperations.setAttendance({
-            params: { registrationId: registration.id, registeredById: doorUserId },
-            data: formWith(attended),
-            session: doorSession,
-        })
-
-        expect((await submit('on')).attendedAt).toBeInstanceOf(Date)
-        expect((await submit(FIELD_IS_PRESENT_VALUE)).attendedAt).toBeNull()
+        expect((await setAttendance(registration.id, true)).attendedAt).toBeInstanceOf(Date)
+        expect((await setAttendance(registration.id, false)).attendedAt).toBeNull()
     })
 
     test('marking someone as attended again leaves the scan standing', async () => {
@@ -226,6 +215,38 @@ describe('taking attendance for an event', () => {
         })).rejects.toThrow(Smorekopp)
     })
 
+    test('is refused to a plain member and to a visitor, by scan and by hand', async () => {
+        const event = await createTestEvent('Attendance refused event')
+        const user = await createTestUser('attendanceeight')
+        const registration = await register(event.id, user.id)
+        const member = await createTestUser('attendancemember')
+        const memberSession = Session.fromJsObject({ memberships: [], permissions: [], user: member })
+
+        const scanAs = (session: typeof memberSession, registeredById: number) =>
+            eventRegistrationOperations.registerAttendance({
+                params: { eventId: event.id, userId: user.id, registeredById },
+                session,
+            })
+        const markAs = (session: typeof memberSession, registeredById: number) =>
+            eventRegistrationOperations.setAttendance({
+                params: { registrationId: registration.id, registeredById },
+                data: { attended: true },
+                session,
+            })
+
+        const refusal = { errors: [{ message: notEventAdmin }] }
+        await expect(scanAs(memberSession, member.id)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', ...refusal })
+        await expect(markAs(memberSession, member.id)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', ...refusal })
+        await expect(scanAs(Session.empty(), member.id)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(markAs(Session.empty(), member.id)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+
+        const stored = await prisma.eventRegistration.findUniqueOrThrow({
+            where: { id: registration.id },
+            select: { attendedAt: true },
+        })
+        expect(stored.attendedAt).toBeNull()
+    })
+
     test('attendance cannot be recorded as taken by someone other than the one logged in', async () => {
         const event = await createTestEvent('Attendance impersonation event')
         const user = await createTestUser('attendanceseven')
@@ -235,5 +256,172 @@ describe('taking attendance for an event', () => {
             params: { eventId: event.id, userId: user.id, registeredById: user.id },
             session: doorSession,
         })).rejects.toThrow(Smorekopp)
+    })
+
+    test('attendance cannot be set by hand as taken by someone other than the one logged in', async () => {
+        const event = await createTestEvent('Attendance by hand impersonation event')
+        const user = await createTestUser('attendancebyhandimpersonated')
+        const registration = await register(event.id, user.id)
+
+        await expect(eventRegistrationOperations.setAttendance({
+            params: { registrationId: registration.id, registeredById: user.id },
+            data: { attended: true },
+            session: doorSession,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+
+        const stored = await prisma.eventRegistration.findUniqueOrThrow({
+            where: { id: registration.id },
+            select: { attendedAt: true },
+        })
+        expect(stored.attendedAt).toBeNull()
+    })
+})
+
+describe('giving dots for an event', () => {
+    let giverSession: ReturnType<typeof Session.fromJsObject>
+    let giverId: number
+    let memberSession: ReturnType<typeof Session.fromJsObject>
+    let memberId: number
+
+    beforeAll(async () => {
+        const giver = await createTestUser('dotgiver')
+        giverId = giver.id
+        giverSession = Session.fromJsObject({ memberships: [], permissions: ['EVENT_ADMIN'], user: giver })
+        const member = await createTestUser('dotmember')
+        memberId = member.id
+        memberSession = Session.fromJsObject({ memberships: [], permissions: [], user: member })
+    })
+
+    const register = (eventId: number, userId: number) =>
+        eventRegistrationOperations.create({ params: { eventId, userId }, bypassAuth: true })
+
+    const giveDot = (eventId: number, userId: number, session = giverSession, accuserId = giverId) =>
+        eventRegistrationOperations.createDot({
+            params: { eventId, accuserId, userId },
+            data: { value: 2, reason: 'Kom for sent' },
+            session,
+        })
+
+    const giveDots = (
+        eventId: number,
+        userIds: number[],
+        { value = 1, session = giverSession, accuserId = giverId } = {},
+    ) => eventRegistrationOperations.createDotsForNonattendingUsers({
+        params: { eventId, accuserId },
+        data: { value, reason: 'Møtte ikke opp', userIds },
+        session,
+    })
+
+    const dotsOf = (userId: number) => prisma.dot.findMany({
+        where: { userId },
+        select: { value: true, reason: true, accuserId: true },
+    })
+
+    test('a dot is given in the name of the giver, with the event named in its reason', async () => {
+        const event = await createTestEvent('Dot giving event')
+        const user = await createTestUser('dotone')
+        await register(event.id, user.id)
+
+        await giveDot(event.id, user.id)
+
+        expect(await dotsOf(user.id)).toEqual([{ value: 2, reason: 'Kom for sent (Dot giving event)', accuserId: giverId }])
+    })
+
+    test('a dot is refused for one not registered to the event', async () => {
+        const event = await createTestEvent('Dot stranger event')
+        const stranger = await createTestUser('dotstranger')
+
+        await expect(giveDot(event.id, stranger.id)).rejects.toMatchObject({
+            errorCode: 'DISSALLOWED',
+            errors: [{ message: 'Denne brukeren er ikke påmeldt arrangementet.' }],
+        })
+        expect(await dotsOf(stranger.id)).toEqual([])
+    })
+
+    test('a dot is refused to a plain member and to a visitor', async () => {
+        const event = await createTestEvent('Dot refused event')
+        const user = await createTestUser('dottwo')
+        await register(event.id, user.id)
+
+        await expect(giveDot(event.id, user.id, memberSession, memberId)).rejects.toMatchObject({
+            errorCode: 'UNAUTHORIZED',
+            errors: [{ message: notEventAdmin }],
+        })
+        await expect(giveDot(event.id, user.id, Session.empty(), memberId))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        expect(await dotsOf(user.id)).toEqual([])
+    })
+
+    test('a dot cannot be given in the name of someone other than the one logged in', async () => {
+        const event = await createTestEvent('Dot impersonation event')
+        const user = await createTestUser('dotthree')
+        await register(event.id, user.id)
+
+        await expect(giveDot(event.id, user.id, giverSession, memberId))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(giveDots(event.id, [user.id], { accuserId: memberId }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        expect(await dotsOf(user.id)).toEqual([])
+    })
+
+    test('those who did not show up are given a dot each, with the event named in its reason', async () => {
+        const event = await createTestEvent('Dots absentee event')
+        const first = await createTestUser('dotabsentone')
+        const second = await createTestUser('dotabsenttwo')
+        await register(event.id, first.id)
+        await register(event.id, second.id)
+
+        expect(await giveDots(event.id, [first.id, second.id], { value: 3 })).toEqual({ count: 2 })
+
+        const given = { value: 3, reason: 'Møtte ikke opp (Dots absentee event)', accuserId: giverId }
+        expect(await dotsOf(first.id)).toEqual([given])
+        expect(await dotsOf(second.id)).toEqual([given])
+    })
+
+    test('dots for not showing up are refused for one who showed up or is not registered, and none are given', async () => {
+        const event = await createTestEvent('Dots refused list event')
+        const absent = await createTestUser('dotabsentthree')
+        const attended = await createTestUser('dotattended')
+        const stranger = await createTestUser('dotstrangertwo')
+        await register(event.id, absent.id)
+        await register(event.id, attended.id)
+        await eventRegistrationOperations.registerAttendance({
+            params: { eventId: event.id, userId: attended.id, registeredById: giverId },
+            session: giverSession,
+        })
+
+        await expect(giveDots(event.id, [absent.id, attended.id])).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            errors: [{ message: 'Noen av brukerne møtte opp, eller hadde ikke plass på arrangementet.' }],
+        })
+        await expect(giveDots(event.id, [absent.id, stranger.id])).rejects.toMatchObject({
+            errorCode: 'DISSALLOWED',
+            errors: [{ message: 'Noen av brukerne er ikke påmeldt arrangementet.' }],
+        })
+        expect(await dotsOf(absent.id)).toEqual([])
+    })
+
+    test('more than four dots each are refused', async () => {
+        const event = await createTestEvent('Dots capped event')
+        const absent = await createTestUser('dotabsentfour')
+        await register(event.id, absent.id)
+
+        await expect(giveDots(event.id, [absent.id], { value: 5 })).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            parseError: { error: { issues: [expect.objectContaining({ message: 'Kan gi høyst 4 prikker om gangen.' })] } },
+        })
+        expect(await giveDots(event.id, [absent.id], { value: 4 })).toEqual({ count: 1 })
+    })
+
+    test('dots for not showing up are refused to a plain member and to a visitor', async () => {
+        const event = await createTestEvent('Dots refused event')
+        const absent = await createTestUser('dotabsentfive')
+        await register(event.id, absent.id)
+
+        await expect(giveDots(event.id, [absent.id], { session: memberSession, accuserId: memberId }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: notEventAdmin }] })
+        await expect(giveDots(event.id, [absent.id], { session: Session.empty(), accuserId: memberId }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        expect(await dotsOf(absent.id)).toEqual([])
     })
 })

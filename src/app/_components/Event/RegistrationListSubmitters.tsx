@@ -38,3 +38,8 @@ export const SetManuallyPaidSubmitter = Form.Submitter(
 export const DestroyRegistrationAsAdminSubmitter = Form.Submitter({
     capability: eventRegistrationCapabilities.destroyAsAdmin,
 })
+
+export const SetAttendanceSubmitter = Form.Submitter(
+    { capability: eventRegistrationCapabilities.setAttendance },
+    ({ Field }) => <Field kind="hidden" name="attended" label="Møtt" />,
+)
