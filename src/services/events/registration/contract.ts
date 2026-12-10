@@ -159,4 +159,21 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         data: eventRegistrationDataFieldSchemas.pick({ value: true, reason: true, userIds: true }),
         authorizer: eventAdminAsUser,
     },
+    // Domain access only: may this session pay for *this* registration - the registrant
+    // themselves, or a genuine event admin. Deliberately not eventRegistrationContract.create
+    // (its canRegister branch is gated on event visibility, not userId - fine for
+    // "register yourself or someone else", wrong for "spend someone else's ledger balance").
+    // Provider/account-ownership rules are not this operation's business - paymentOperations.create,
+    // createManual and ledgerTransactionOperations.create already own those.
+    // The one paying, as `callerId`, is the session's user, or none without one.
+    createPayment: {
+        params: eventRegistrationParamsFieldSchemas.pick({
+            userId: true,
+            paidById: true,
+            eventId: true,
+            amountFromBalance: true,
+        }).extend({ variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional() }),
+        data: eventRegistrationDataFieldSchemas.pick({ provider: true, manualFees: true, description: true }),
+        authorizer: Require.allOf(userIdOrEventAdmin, Require.callerIdOrNone()),
+    },
 })
