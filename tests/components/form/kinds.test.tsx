@@ -8,7 +8,7 @@ import { defineKind } from '@/components/Form/Declared/Kinds/kind'
 import { createFormStore } from '@/components/Form/Declared/formStore'
 import { checkValues } from '@/components/Form/Declared/checkValues'
 import { imageFileSchema } from '@/services/images/subservice/schemas'
-import { dateFromUtcInputValue, dateOfInputValue, utcInputValue } from '@/lib/dates/dateInputValue'
+import { dateOfInputValue } from '@/lib/dates/dateInputValue'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { Component, createContext, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -180,15 +180,13 @@ describe('the date kind', () => {
     const halfPastMidnightInOslo = new Date('2026-02-28T23:30:00.000Z')
     const midnightInUtc = new Date('2026-03-01T00:00:00.000Z')
 
-    test('shows a date in the browser\'s zone, as a date input in a FormData form does', () => {
+    test('shows a date in the browser\'s zone', () => {
         expect(renderedDate(halfPastMidnightInOslo, true)).toContain('value="2026-03-01T00:30"')
         expect(renderedDate(midnightInUtc, false)).toContain('value="2026-03-01"')
         expect(renderedDate(undefined, true)).not.toContain('value=')
     })
 
-    test('writes what the server stores today of the same pick in a FormData form, and so what it shows', () => {
-        expect(dateOfInputValue('2026-03-01T00:30')).toEqual(storedToday('2026-03-01T00:30', true))
-        expect(dateOfInputValue('2026-03-01')).toEqual(storedToday('2026-03-01', false))
+    test('writes a date with a time in the browser\'s zone and a date alone as midnight in UTC', () => {
         expect(dateOfInputValue('2026-03-01T00:30')).toEqual(halfPastMidnightInOslo)
         expect(dateOfInputValue('2026-03-01')).toEqual(midnightInUtc)
         expect(dateOfInputValue('')).toBeUndefined()
@@ -343,7 +341,7 @@ describe('the colour kind', () => {
         expect(set.mock.calls).toEqual([[{ red: 10, green: 16, blue: 255 }]])
     })
 
-    test('untouched, submits black, which the input shows and a FormData form posted', () => {
+    test('untouched, submits black, which the input shows', () => {
         const OwnStoreContext = createContext<FormStore | null>(null)
         const Field = makeField(OwnStoreContext, kinds)
         const store = createFormStore(() => [])
@@ -744,11 +742,6 @@ describe('a kind that carries its label', () => {
         expect(rendered(<Field kind="labelled" name="note" label="Eget" />)).toContain('<span>Eget</span>')
     })
 })
-
-/** What a date input in a FormData form posts of a pick, read as the server reads it in UTC. */
-function storedToday(picked: string, includeTime: boolean) {
-    return dateFromUtcInputValue(utcInputValue(new Date(picked), includeTime))
-}
 
 function renderedDate(value: Date | undefined, includeTime: boolean) {
     return renderToStaticMarkup(

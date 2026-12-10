@@ -1,7 +1,7 @@
 'use client'
 import { errorRoomClassName } from '@/components/Form/constants'
 import { dotClassNames } from '@/components/UI/Tabs'
-import { Children, Fragment, createContext, isValidElement, useId } from 'react'
+import { isValidElement, useId } from 'react'
 import type { AriaRole, ReactNode } from 'react'
 import type { ErrorMessage } from '@/services/error'
 import type { SoftIssue } from '@/services/softCheck'
@@ -9,28 +9,6 @@ import type { SoftIssue } from '@/services/softCheck'
 const softLevelWords: Record<SoftIssue['level'], string> = {
     missing: 'Mangler:',
     warning: 'Advarsel:',
-}
-
-type FormContextType = {
-    inputErrors: Partial<Record<string, ErrorMessage[]>>,
-    /** The name of every field the server refused, also those whose errors are shown with the general ones. */
-    refusedNames: string[],
-    pending: boolean,
-}
-
-/**
- * What a Form shares with its sections and tabs: the errors of its inputs by name, the fields the
- * server refused, and whether it is submitting.
- */
-export const FormContext = createContext<FormContextType | null>(null)
-
-/** The children with every fragment among them replaced by its own children, so each input stands on its own. */
-export function flattenChildren(children: ReactNode): ReactNode[] {
-    return Children.toArray(children).flatMap(child => (
-        isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
-            ? flattenChildren(child.props.children)
-            : [child]
-    ))
 }
 
 /** The name the errors of an input are reported under: its `name`, or its `id` without one. */

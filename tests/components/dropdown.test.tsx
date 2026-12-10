@@ -73,7 +73,7 @@ describe('the shared dropdown', () => {
     test('a single pick closes the options and shows what is picked', () => {
         const onChange = jest.fn()
         const dropdown = renderedAsInPage(() => (
-            <Dropdown label="Gruppe" name="groupId" options={committees} onChange={onChange} />
+            <Dropdown label="Gruppe" options={committees} onChange={onChange} />
         ))
 
         dropdown.open()
@@ -81,7 +81,6 @@ describe('the shared dropdown', () => {
 
         expect(onChange).toHaveBeenLastCalledWith(3)
         expect(dropdown.isOpen()).toBe(false)
-        expect(dropdown.markup()).toContain('name="groupId" value="3"')
         expect(dropdown.markup()).toContain('>Omegaspill</span>')
     })
 
