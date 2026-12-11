@@ -1,14 +1,12 @@
 import '@ow-server-only'
 import { articleRelationsIncluder, maxSections } from './constants'
-import { articleSchemas } from './schemas'
-import { articleByIdContract, articleContract } from './contract'
+import { articleByIdContract, articleContract, articleInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { articleSectionParts } from '@/cms/articleSections/constants'
 import { createArticleSectionPart } from '@/cms/articleSections/createPart'
 import { cmsImageOperations } from '@/cms/images/operations'
 import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
-import type { SpecialCmsArticle } from '@/prisma-generated-pn-types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 /** "Ny artikkel", or the first "Ny artikkel N" not taken - found in one query, not one per try. */
@@ -22,26 +20,28 @@ async function newArticleName(prisma: Prisma.TransactionClient) {
         .find(candidate => !taken.has(candidate)) ?? 'Ny artikkel'
 }
 
-const create = defineSubOperation({
-    dataSchema: ({ maxNameLength }: { maxNameLength: number }) => articleSchemas.data.create({ maxNameLength }),
-    operation: ({ special }: { special: SpecialCmsArticle | null }) => async ({ prisma, data }) => prisma.article.create({
+const create = defineSubOperation(articleInternalContract.create, {
+    operation: async ({ prisma, data }) => prisma.article.create({
         data: {
             name: data.name ?? await newArticleName(prisma),
             coverImage: {
                 create: {},
             },
-            special
         },
         include: articleRelationsIncluder,
     })
 })
 
-const createSpecial = defineSubOperation({
-    paramsSchema: () => articleSchemas.params.createSpecial,
-    operation: () => async ({ params }) => create.internalCall({
-        data: { name: `Regenerert spesiell ${params.special}` },
-        dataSchemaImplementationFields: { maxNameLength: 100 },
-        operationImplementationFields: { special: params.special }
+const createSpecial = defineSubOperation(articleInternalContract.createSpecial, {
+    operation: async ({ prisma, params }) => prisma.article.create({
+        data: {
+            name: `Regenerert spesiell ${params.special}`,
+            coverImage: {
+                create: {},
+            },
+            special: params.special,
+        },
+        include: articleRelationsIncluder,
     })
 })
 
@@ -86,9 +86,8 @@ export const articleOperations = {
             await cmsImageOperations.destroy.internalCall({ params: { cmsImageId: article.coverImageId } })
         }
     }),
-    readSpecial: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.readSpecial,
-        operation: () => async ({ prisma, params }) => {
+    readSpecial: defineSubOperation(articleInternalContract.readSpecial, {
+        operation: async ({ prisma, params }) => {
             const article = await prisma.article.findUnique({
                 where: {
                     special: params.special,

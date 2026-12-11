@@ -5,6 +5,8 @@ import { defineSubContract, returns } from '@/services/serviceContract'
 import type { ExpandedArticle } from './types'
 
 const articleId = articleParamsFieldSchemas.pick({ articleId: true })
+const special = articleParamsFieldSchemas.pick({ special: true })
+const name = articleDataFieldSchemas.pick({ name: true })
 
 /**
  * What an owner of articles implements: the article's name, its sections added and put in order,
@@ -14,7 +16,7 @@ const articleId = articleParamsFieldSchemas.pick({ articleId: true })
 export const articleContract = defineSubContract('article', {
     update: {
         params: articleId,
-        data: articleDataFieldSchemas.pick({ name: true }).partial(),
+        data: name.partial(),
         returns: returns<ExpandedArticle>(),
     },
     addSection: { params: articleId, data: articleDataFieldSchemas.pick({ includeParts: true, afterSectionId: true }) },
@@ -30,4 +32,12 @@ export const articleContract = defineSubContract('article', {
 export const articleByIdContract = defineSubContract('articleById', {
     read: { params: articleId },
     destroy: { params: articleId },
+})
+
+export const articleInternalContract = defineSubContract('articleInternal', {
+    create: { data: name.partial() },
+    createSpecial: { params: special },
+    readSpecial: { params: special },
+    /** The special article of one owner, which names it when it makes the operation. */
+    readOwnSpecial: {},
 })

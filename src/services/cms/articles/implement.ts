@@ -1,5 +1,5 @@
 import { articleOperations } from './operations'
-import { articleSchemas } from './schemas'
+import { articleInternalContract } from './contract'
 import { articleSectionOperations } from '@/cms/articleSections/operations'
 import { implementSections, linkedImageRuleData } from '@/cms/articleSections/implement'
 import { cmsImageOperations } from '@/cms/images/operations'
@@ -36,12 +36,16 @@ export function implementArticleOperations<
     SectionMarks extends ArticleSectionMarks,
 >(
     article: ImplementedArticle<EntryRule, CoverImageRule, ImageRule, ImplementationParamsSchema, Marks, SectionMarks>,
-    { maxNameLength, ...options }: OwnedArticleOptions<ImplementationParamsSchema, RuleData<NoInfer<EntryRule>>>
+    options: OwnedArticleOptions<ImplementationParamsSchema, RuleData<NoInfer<EntryRule>>>
         & ImageRuleTakes<NoInfer<EntryRule>, NoInfer<CoverImageRule>>
         & ImageRuleTakes<NoInfer<EntryRule>, NoInfer<ImageRule>>,
 ) {
     return {
-        internal: internalArticleOperations(maxNameLength),
+        internal: {
+            create: articleOperations.create,
+            update: articleOperations.update,
+            destroy: articleOperations.destroy,
+        },
         ...implementArticles(article, options),
     } as const
 }
@@ -108,24 +112,9 @@ function implementArticles<
 /** The operations of an owner's article, whatever its implementation params, for code that calls them for any owner. */
 export type ArticleOperations = ReturnType<typeof implementArticles<z.ZodTypeAny, ArticleMarks, ArticleSectionMarks>>
 
-function internalArticleOperations(maxNameLength: number) {
-    return {
-        create: defineSubOperation({
-            dataSchema: () => articleSchemas.data.create({ maxNameLength }),
-            operation: () => ({ data }) => articleOperations.create.internalCall({
-                data,
-                dataSchemaImplementationFields: { maxNameLength },
-                operationImplementationFields: { special: null },
-            }),
-        }),
-        update: articleOperations.update,
-        destroy: articleOperations.destroy,
-    } as const
-}
-
 function readSpecialArticle(special: SpecialCmsArticle) {
-    return defineSubOperation({
-        operation: () => () => articleOperations.readSpecial.internalCall({ params: { special } }),
+    return defineSubOperation(articleInternalContract.readOwnSpecial, {
+        operation: ({ prisma }) => articleOperations.readSpecial.internalCall({ prisma, params: { special } }),
     })
 }
 
@@ -173,7 +162,6 @@ type ArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny | undefined>
 }
 
 type OwnedArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny, EntryRuleData extends object> = {
-    maxNameLength: number,
     ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
     ruleData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<EntryRuleData>,
 }
