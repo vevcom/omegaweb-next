@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { userContract } from './contract'
-import { userSchemas } from './schemas'
+import { userContract, userInternalContract } from './contract'
 import { userPartitions } from './constants'
 import { implementMailAddressOperations } from '@/services/mail/address/implement'
 import { MAIL_ADDRESS_LOCAL_PART, MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH } from '@/services/mail/address/schemas'
@@ -71,10 +70,9 @@ const implemented = implementMailAddressOperations(userContract.vevenMailAddress
  *
  * @returns the user's address.
  */
-const createDefault = defineSubOperation({
-    paramsSchema: () => userSchemas.params.createDefaultVevenMailAddress,
+const createDefault = defineSubOperation(userInternalContract.createDefault, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params }): Promise<string> => {
+    operation: async ({ prisma, params }): Promise<string> => {
         const user = await prisma.user.findUniqueOrThrow({
             where: { id: params.id },
             select: { id: true, username: true, vevenMailAddress: true },

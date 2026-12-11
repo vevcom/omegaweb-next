@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { userSchemas } from './schemas'
-import { userContract } from './contract'
+import { userContract, userInternalContract } from './contract'
 import {
     maxNumberOfGroupsInFilter,
     standardMembershipSelection,
@@ -661,13 +660,14 @@ export const userOperations = {
     imageCollection: profileImageCollection,
     internal: {
         /**
-         * A page of the user list as readPage, covering the users the implementing service says, for a
-         * service whose own rule decides who may be picked from it. Archived users are never among them.
+         * A page of the user list as readPage, for a service whose own rule decides who may be picked
+         * from it: every user, or with `withChatAccount` those with a chat account, whom a chat space
+         * takes as members. Archived users are never among them.
          */
-        readPageOf: defineSubOperation({
-            paramsSchema: () => userSchemas.params.readPageOf,
-            operation: ({ where }: { where: Prisma.UserWhereInput }) => ({ prisma, params }) =>
-                readUserPage(prisma, params, { AND: [userPartitions.unarchived, where] }),
+        readPageOf: defineSubOperation(userInternalContract.readPageOf, {
+            operation: ({ prisma, params: { withChatAccount, ...params } }) => readUserPage(prisma, params, {
+                AND: [userPartitions.unarchived, withChatAccount ? { chatUser: { deactivatedAt: null } } : {}],
+            }),
         }),
     },
 } as const

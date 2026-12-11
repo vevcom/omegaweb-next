@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { chatSpaceOperations } from './subservice/operations'
-import { chatSpaceSchemas } from './subservice/schemas'
+import { chatSpaceOwnerInternalContract } from './subservice/contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { chatSpaceContract, chatSpaceNameContract } from './subservice/contract'
 import type { ArgsAuthGetterAndOwnershipCheck, AuthorizerDataConfig } from '@/services/serviceOperation'
@@ -60,12 +60,8 @@ export function implementChatSpaces<
 
         internal: {
             /** For the owner to call in the transaction that writes its own row. */
-            create: defineSubOperation({
-                dataSchema: () => chatSpaceSchemas.data.create,
-                operation: () => ({ data }) => chatSpaceOperations.create.internalCall({
-                    data,
-                    operationImplementationFields: { purpose },
-                }),
+            create: defineSubOperation(chatSpaceOwnerInternalContract.create, {
+                operation: ({ data }) => chatSpaceOperations.create.internalCall({ params: { purpose }, data }),
             }),
             read: chatSpaceOperations.read,
             readRooms: chatSpaceOperations.readRooms,

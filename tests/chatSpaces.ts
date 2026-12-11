@@ -11,8 +11,8 @@ export async function createChatSpace({ name, purpose = 'MANUAL', memberChatUser
 }) {
     const space = await chatSpaceOperations.create.internalCall({
         prisma,
+        params: { purpose },
         data: { name },
-        operationImplementationFields: { purpose },
     })
     return prisma.chatSpace.update({
         where: { id: space.id },

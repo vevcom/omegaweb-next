@@ -15,7 +15,7 @@ import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
 const userFieldOrUsersUse = Require.permission('USERS_USE').or().userField()
@@ -159,4 +159,9 @@ export const userContract = defineContract('users', {
         authorizer: userFieldOrUsersAdmin,
     },
     imageCollection: specialCollectionContract.implement({ authorizers: userAuth.imageCollection }),
+})
+
+export const userInternalContract = defineSubContract('usersInternal', {
+    readPageOf: { params: userReadPageParamsSchema.merge(userParamsFieldSchemas.pick({ withChatAccount: true })) },
+    createDefault: { params: id },
 })
