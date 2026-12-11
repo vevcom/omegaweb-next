@@ -1,5 +1,13 @@
-import { visibilitySchemas } from './schemas'
+import {
+    visibilityAdminLevelDataFieldSchemas,
+    visibilityDataFieldSchemas,
+    visibilityParamsFieldSchemas,
+} from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
+
+const visibilityId = visibilityParamsFieldSchemas.pick({ visibilityId: true })
+const requirements = visibilityDataFieldSchemas.pick({ requirements: true })
+const adminRequirements = visibilityAdminLevelDataFieldSchemas.pick({ requirements: true })
 
 /**
  * The two visibilities an owner holds as its regular and admin levels. An owner implements it whole
@@ -8,12 +16,12 @@ import { defineSubContract } from '@/services/serviceContract'
 export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisibility', {
     readDoubleLevelMatrix: {},
     updateRegularLevel: {
-        params: visibilitySchemas.params.update,
-        data: visibilitySchemas.data.update,
+        params: visibilityId,
+        data: requirements,
     },
     updateAdminLevel: {
-        params: visibilitySchemas.params.update,
-        data: visibilitySchemas.data.updateAdminLevel,
+        params: visibilityId,
+        data: adminRequirements,
     },
 })
 
@@ -24,7 +32,7 @@ export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisib
 export const visibilityContract = defineSubContract('visibility', {
     readMatrix: {},
     update: {
-        params: visibilitySchemas.params.update,
-        data: visibilitySchemas.data.update,
+        params: visibilityId,
+        data: requirements,
     },
 })
