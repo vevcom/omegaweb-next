@@ -1,5 +1,8 @@
-import { cmsParagraphSchemas } from './schemas'
+import { cmsParagraphDataFieldSchemas, cmsParagraphParamsFieldSchemas } from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
+
+const paragraphId = cmsParagraphParamsFieldSchemas.pick({ paragraphId: true })
+const special = cmsParagraphParamsFieldSchemas.pick({ special: true })
 
 /**
  * What an owner of paragraphs implements: the update, and for an owner of special paragraphs the
@@ -7,10 +10,10 @@ import { defineSubContract } from '@/services/serviceContract'
  */
 export const cmsParagraphContract = defineSubContract('cmsParagraph', {
     read: {
-        params: cmsParagraphSchemas.params.readSpecial,
+        params: special,
     },
     updateContent: {
-        params: cmsParagraphSchemas.params.updateContent,
-        data: cmsParagraphSchemas.data.updateContent,
+        params: paragraphId,
+        data: cmsParagraphDataFieldSchemas.pick({ markdown: true }),
     },
 })
