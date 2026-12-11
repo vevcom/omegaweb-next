@@ -1,5 +1,14 @@
-import { visibilitySchemas } from './schemas'
+import {
+    visibilityAdminLevelDataFieldSchemas,
+    visibilityDataFieldSchemas,
+    visibilityParamsFieldSchemas,
+} from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
+import type { z } from 'zod'
+
+const visibilityId = visibilityParamsFieldSchemas.pick({ visibilityId: true })
+const requirements = visibilityDataFieldSchemas.pick({ requirements: true })
+const adminRequirements = visibilityAdminLevelDataFieldSchemas.pick({ requirements: true })
 
 /**
  * The two visibilities an owner holds as its regular and admin levels. An owner implements it whole
@@ -8,12 +17,12 @@ import { defineSubContract } from '@/services/serviceContract'
 export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisibility', {
     readDoubleLevelMatrix: {},
     updateRegularLevel: {
-        params: visibilitySchemas.params.update,
-        data: visibilitySchemas.data.update,
+        params: visibilityId,
+        data: requirements,
     },
     updateAdminLevel: {
-        params: visibilitySchemas.params.update,
-        data: visibilitySchemas.data.updateAdminLevel,
+        params: visibilityId,
+        data: adminRequirements,
     },
 })
 
@@ -24,7 +33,27 @@ export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisib
 export const visibilityContract = defineSubContract('visibility', {
     readMatrix: {},
     update: {
-        params: visibilitySchemas.params.update,
-        data: visibilitySchemas.data.update,
+        params: visibilityId,
+        data: requirements,
     },
 })
+
+export const visibilityInternalContract = defineSubContract('visibilityInternal', {
+    create: {},
+    createWithRequirements: { data: requirements },
+    destroy: { params: visibilityId },
+    update: { params: visibilityId, data: requirements },
+})
+
+/**
+ * The reads of one owner's matrix, whose params are the owner's implementation params, so each
+ * factory makes it from those of the owner it is given.
+ */
+export function visibilityOwnerInternalContract<ImplementationParamsSchema extends z.ZodTypeAny>(
+    implementationParams: ImplementationParamsSchema,
+) {
+    return defineSubContract('visibilityOwnerInternal', {
+        readMatrix: { params: implementationParams },
+        readDoubleLevelMatrix: { params: implementationParams },
+    })
+}
