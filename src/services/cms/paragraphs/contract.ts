@@ -27,6 +27,5 @@ export const cmsParagraphInternalContract = defineSubContract('cmsParagraphInter
     create: { data: name },
     createSpecial: { params: special },
     destroy: { params: paragraphId },
-    update: { params: paragraphId, data: name.partial() },
     isSpecial: { params: cmsParagraphInternalParamsFieldSchemas.pick({ paragraphId: true, special: true }) },
 })
