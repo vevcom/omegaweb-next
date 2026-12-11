@@ -57,7 +57,6 @@ export const ombulOperations = {
                 const paragraph = await cmsParagraphOperations.create.internalCall({
                     prisma: tx,
                     data: {},
-                    operationImplementationFields: { special: null }
                 })
 
                 return tx.ombul.create({

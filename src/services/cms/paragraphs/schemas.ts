@@ -17,32 +17,7 @@ export const cmsParagraphParamsFieldSchemas = z.object({
     special: z.nativeEnum(SpecialCmsParagraph),
 })
 
-const paragraphId = cmsParagraphParamsFieldSchemas.pick({
-    paragraphId: true,
+// Takes every special the owning service holds, not one: a paragraph is special if it is any of them.
+export const cmsParagraphInternalParamsFieldSchemas = cmsParagraphParamsFieldSchemas.extend({
+    special: cmsParagraphParamsFieldSchemas.shape.special.array(),
 })
-
-const special = cmsParagraphParamsFieldSchemas.pick({
-    special: true,
-})
-
-export const cmsParagraphSchemas = {
-    data: {
-        create: cmsParagraphDataFieldSchemas.pick({
-            name: true,
-        }),
-        update: cmsParagraphDataFieldSchemas.pick({
-            name: true,
-        }).partial(),
-    },
-    params: {
-        createSpecial: special,
-        destroy: paragraphId,
-        readSpecial: special,
-        update: paragraphId,
-        // Takes every special the owning service holds, not one: a paragraph is special if it is any of them.
-        isSpecial: z.object({
-            paragraphId: cmsParagraphParamsFieldSchemas.shape.paragraphId,
-            special: cmsParagraphParamsFieldSchemas.shape.special.array(),
-        }),
-    },
-}

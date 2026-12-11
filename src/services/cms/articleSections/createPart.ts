@@ -15,21 +15,18 @@ export const createArticleSectionPart = {
         cmsImage: { connect: { id: (await cmsImageOperations.create.internalCall({
             data: {},
             prisma,
-            operationImplementationFields: { special: null },
         })).id } },
     }),
     cmsParagraph: async (prisma: Prisma.TransactionClient) => ({
         cmsParagraph: { connect: { id: (await cmsParagraphOperations.create.internalCall({
             data: {},
             prisma,
-            operationImplementationFields: { special: null },
         })).id } },
     }),
     cmsLink: async (prisma: Prisma.TransactionClient) => ({
         cmsLink: { connect: { id: (await cmsLinkOperations.create.internalCall({
             data: { text: 'Lenke', url: './' },
             prisma,
-            operationImplementationFields: { special: null },
         })).id } },
     }),
 } as const satisfies Record<

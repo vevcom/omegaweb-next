@@ -1,9 +1,8 @@
 import '@ow-server-only'
 import { cmsImageOperations } from './operations'
-import { cmsImageSchemas } from './schemas'
+import { cmsImageContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { cmsImageContract } from './contract'
 import type { LinkedImageRuleData } from './auth'
 import type { SpecialCmsRule } from '@/services/cms/types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
@@ -26,9 +25,8 @@ export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateRule exten
         specials,
 
         internal: {
-            read: defineSubOperation({
-                paramsSchema: () => cmsImageSchemas.params.readSpecial,
-                operation: () => ({ params }) => {
+            read: defineSubOperation(cmsImageContract.read, {
+                operation: ({ params }) => {
                     if (!specials.includes(params.special)) {
                         throw new ServiceError('BAD PARAMETERS', `${params.special} is not a cms image of this service`)
                     }

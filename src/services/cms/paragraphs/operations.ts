@@ -1,37 +1,27 @@
 import '@ow-server-only'
-import { cmsParagraphSchemas } from './schemas'
-import { cmsParagraphContract } from './contract'
+import { cmsParagraphContract, cmsParagraphInternalContract } from './contract'
 import { maxContentHtmlLength } from './constants'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import { HtmlTooLongError, markdownToSafeHtml } from '@/lib/html/safeHtml'
-import type { SpecialCmsParagraph } from '@/prisma-generated-pn-types'
 
 const tooLargeMessage = 'Avsnittet blir for stort. Del det opp, eller bruk færre lenker.'
 
-const create = defineSubOperation({
-    dataSchema: () => cmsParagraphSchemas.data.create,
-    operation: (
-        { special }: { special: SpecialCmsParagraph | null }
-    ) => async ({ data, prisma }) => await prisma.cmsParagraph.create({ data: { ...data, special } })
+const create = defineSubOperation(cmsParagraphInternalContract.create, {
+    operation: async ({ data, prisma }) => await prisma.cmsParagraph.create({ data }),
 })
 
-const createSpecial = defineSubOperation({
-    paramsSchema: () => cmsParagraphSchemas.params.createSpecial,
-    operation: () => async ({ params }) => create.internalCall({
-        data: {},
-        operationImplementationFields: { special: params.special }
-    })
+const createSpecial = defineSubOperation(cmsParagraphInternalContract.createSpecial, {
+    operation: async ({ params, prisma }) => await prisma.cmsParagraph.create({ data: { special: params.special } }),
 })
 
 export const cmsParagraphOperations = {
     create,
     createSpecial,
 
-    destroy: defineSubOperation({
-        paramsSchema: () => cmsParagraphSchemas.params.destroy,
-        operation: () => async ({ params, prisma }) => {
+    destroy: defineSubOperation(cmsParagraphInternalContract.destroy, {
+        operation: async ({ params, prisma }) => {
             const paragraph = await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: params.paragraphId } })
             if (paragraph.special) {
                 throw new ServiceError('BAD PARAMETERS', 'Spesielle avsnitt kan ikke slettes')
@@ -49,10 +39,8 @@ export const cmsParagraphOperations = {
         },
     }),
 
-    update: defineSubOperation({
-        paramsSchema: () => cmsParagraphSchemas.params.update,
-        dataSchema: () => cmsParagraphSchemas.data.update,
-        operation: () => async ({ params, prisma, data }) => {
+    update: defineSubOperation(cmsParagraphInternalContract.update, {
+        operation: async ({ params, prisma, data }) => {
             const paragraph = await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: params.paragraphId } })
             if (paragraph.special) {
                 throw new ServiceError('BAD PARAMETERS', 'Metadataene til spesielle avsnitt kan ikke endres')
@@ -91,9 +79,8 @@ export const cmsParagraphOperations = {
      * in the provided special array
      * This is useful to do ownership checks for services using special paragraphs.
      */
-    isSpecial: defineSubOperation({
-        paramsSchema: () => cmsParagraphSchemas.params.isSpecial,
-        operation: () => async ({ params, prisma }) => {
+    isSpecial: defineSubOperation(cmsParagraphInternalContract.isSpecial, {
+        operation: async ({ params, prisma }) => {
             const paragraph = await prisma.cmsParagraph.findUnique({
                 where: {
                     id: params.paragraphId,
