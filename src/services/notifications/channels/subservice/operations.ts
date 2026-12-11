@@ -1,12 +1,11 @@
 import '@ow-server-only'
-import { notificationChannelSchemas } from './schemas'
+import { notificationChannelInternalContract } from './contract'
 import { availableNotificationMethodIncluder } from './constants'
 import { methodsAreEqual, validateNewParent } from './helpers'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { defaultNotificationAlias } from '@/services/mail/send/constants'
 import { ServiceError } from '@/services/error'
-import type { NotificationChannelPurpose, Prisma } from '@/prisma-generated-pn-types'
 import type { ExpandedNotificationChannel, NotificationResult } from '@/services/notifications/types'
 
 /**
@@ -20,12 +19,11 @@ export const notificationChannelOperations = {
      * subscription, which resolves through the channels above, see subscription/resolve.ts, so
      * nothing is copied and a channel costs the same however many subscribers the parent has.
      */
-    create: defineSubOperation({
-        dataSchema: () => notificationChannelSchemas.data.create,
-        operation: ({ purpose }: { purpose: NotificationChannelPurpose }) =>
-            async ({ prisma, data }): Promise<ExpandedNotificationChannel> => prisma.notificationChannel.create({
+    create: defineSubOperation(notificationChannelInternalContract.create, {
+        operation: async ({ prisma, params, data }): Promise<ExpandedNotificationChannel> =>
+            prisma.notificationChannel.create({
                 data: {
-                    purpose,
+                    purpose: params.purpose,
                     name: data.name,
                     description: data.description,
                     parent: {
@@ -46,20 +44,18 @@ export const notificationChannelOperations = {
             }),
     }),
 
-    /** The channels the implementing system owns, as its `where` picks them out. */
-    readMany: defineSubOperation({
-        operation: ({ where }: { where: Prisma.NotificationChannelWhereInput }) =>
-            async ({ prisma }): Promise<ExpandedNotificationChannel[]> => await prisma.notificationChannel.findMany({
-                where,
+    /** The channels the implementing system owns, which its purpose marks. */
+    readMany: defineSubOperation(notificationChannelInternalContract.readMany, {
+        operation: async ({ prisma, params }): Promise<ExpandedNotificationChannel[]> =>
+            await prisma.notificationChannel.findMany({
+                where: { purpose: params.purpose },
                 include: availableNotificationMethodIncluder,
             }),
     }),
 
-    update: defineSubOperation({
-        dataSchema: () => notificationChannelSchemas.data.update,
-        paramsSchema: () => notificationChannelSchemas.params.update,
+    update: defineSubOperation(notificationChannelInternalContract.update, {
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, data, params }): Promise<ExpandedNotificationChannel> => {
+        operation: async ({ prisma, data, params }): Promise<ExpandedNotificationChannel> => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
                 where: {
                     id: params.id,
@@ -109,9 +105,8 @@ export const notificationChannelOperations = {
      * must be moved or deleted first. The method rows the channel and its subscriptions point to do
      * not cascade, so they go after it: run it in a transaction where that must hold.
      */
-    destroy: defineSubOperation({
-        paramsSchema: () => notificationChannelSchemas.params.destroy,
-        operation: () => async ({ prisma, params }) => {
+    destroy: defineSubOperation(notificationChannelInternalContract.destroy, {
+        operation: async ({ prisma, params }) => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
                 where: {
                     id: params.id,
@@ -157,11 +152,9 @@ export const notificationChannelOperations = {
      * is one that exists or, given requirements, one made for the notification alone.
      * @returns The created notification.
      */
-    createNotification: defineSubOperation({
-        paramsSchema: () => notificationChannelSchemas.params.createNotification,
-        dataSchema: () => notificationChannelSchemas.data.createNotification,
+    createNotification: defineSubOperation(notificationChannelInternalContract.createNotification, {
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }): Promise<NotificationResult> => {
+        operation: async ({ prisma, params, data }): Promise<NotificationResult> => {
             // What the seeder makes is no news to anyone, so nothing is created for the notification
             // worker to dispatch, and the tests make none unless they ask to. A flag of its own, since
             // the workers run under IGNORE_SERVER_ONLY and make notifications.
