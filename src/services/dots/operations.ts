@@ -1,31 +1,19 @@
 import '@ow-server-only'
-import { dotContract } from './contract'
-import { dotSchemas } from './schemas'
+import { dotContract, dotInternalContract } from './contract'
 import { dotsIncluder } from './constants'
 import { expandDots } from './expandDots'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { DotExpanded } from './types'
 
-const numberOfActiveDotsForUser = defineSubOperation({
-    paramsSchema: () => dotSchemas.params.numberOfActiveDotsForUser,
-    operation: () => async ({ prisma, params }) => {
+const numberOfActiveDotsForUser = defineSubOperation(dotInternalContract.numberOfActiveDotsForUser, {
+    operation: async ({ prisma, params }) => {
         const expandedDots = await readExpandedDotsOfUser(prisma, params.userId)
         return expandedDots.reduce((total, dot) => total + dot.valueLeft, 0)
     },
 })
 
-/**
- * What a dot is given in the name of, appended to its reason - the event someone did not show up
- * to, say. Null when the reason stands on its own.
- */
-type ReasonContext = {
-    reasonContext: string | null,
-}
-
-const createInternal = defineSubOperation({
-    paramsSchema: () => dotSchemas.params.createInternal,
-    dataSchema: () => dotSchemas.data.createInternal,
-    operation: ({ reasonContext }: ReasonContext) => async ({ prisma, params, data }) => prisma.dot.create({
+const createInternal = defineSubOperation(dotInternalContract.createInternal, {
+    operation: async ({ prisma, params, data: { reasonContext, ...data } }) => prisma.dot.create({
         data: {
             ...data,
             reason: reasonWithContext(data.reason, reasonContext),
@@ -35,11 +23,9 @@ const createInternal = defineSubOperation({
 })
 
 /** Gives every one of the users a dot of the same value and reason. A user listed twice gets one. */
-const createManyInternal = defineSubOperation({
-    paramsSchema: () => dotSchemas.params.createManyInternal,
-    dataSchema: () => dotSchemas.data.createManyInternal,
-    operation: ({ reasonContext }: ReasonContext) => async ({ prisma, params, data }) => {
-        const reason = reasonWithContext(data.reason, reasonContext)
+const createManyInternal = defineSubOperation(dotInternalContract.createManyInternal, {
+    operation: async ({ prisma, params, data }) => {
+        const reason = reasonWithContext(data.reason, data.reasonContext)
         return prisma.dot.createMany({
             data: Array.from(new Set(data.userIds)).map(userId => ({
                 userId,
@@ -62,8 +48,7 @@ export const dotOperations = {
         operation: ({ prisma, params, data }) => createInternal.internalCall({
             prisma,
             params,
-            data,
-            operationImplementationFields: { reasonContext: null },
+            data: { ...data, reasonContext: null },
         }),
     }),
 

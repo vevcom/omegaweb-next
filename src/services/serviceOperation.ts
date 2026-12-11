@@ -94,7 +94,7 @@ export type ServiceOperationOperation<
 export type TransactionFlag = 'NONE' | 'OPENS' | 'RUNS_IN'
 
 /** Whether an operation with the flag opens a transaction, which decides the client it takes. */
-type OpensTransactionOf<Flag extends TransactionFlag> = [Flag] extends ['OPENS'] ? true : false
+type OpensTransactionOf<Flag extends TransactionFlag> = 'OPENS' extends Flag ? true : false
 
 export type SubServiceOperationConfig<
     ParamsSchema extends z.ZodTypeAny | undefined,
@@ -428,12 +428,15 @@ export function defineSubOperation<
     DataSchema extends z.ZodTypeAny | undefined,
     Result,
     Return extends Result,
+    EntryFlag extends TransactionFlag = 'NONE',
     PrismaWhereFilter extends object | undefined = undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema, Result>,
-    implementation: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema>,
-): SubOperationOfEntry<SubMark, Return, ParamsSchema, DataSchema, PrismaWhereFilter, OwnerParamsSchema>
+    implementation: SubEntryImplementation<
+        EntryFlag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema
+    >,
+): SubOperationOfEntry<SubMark, Return, EntryFlag, ParamsSchema, DataSchema, PrismaWhereFilter, OwnerParamsSchema>
 
 export function defineSubOperation<
     Return,
@@ -457,7 +460,7 @@ export function defineSubOperation<
             PrismaWhereFilter
         >
         | SubContractEntry<unknown, ParamsSchema, DataSchema>,
-    implementation?: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+    implementation?: SubEntryImplementation<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
 ) {
     if ('operation' in configOrEntry) return subOperationOfConfig(configOrEntry)
     if (!implementation) {
@@ -467,14 +470,15 @@ export function defineSubOperation<
 }
 
 type SubEntryImplementation<
+    Flag extends TransactionFlag,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     Return,
     PrismaWhereFilter extends object | undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
 > = {
-    /** The transaction flag, short of `'OPENS'`, since an owner's operation may be called inside a transaction. */
-    transaction?: SubEntryTransactionFlag,
+    /** `'OPENS'` leaves the sub-operation no `implement`, since an owner's operation may be called inside a transaction. */
+    transaction?: Flag,
     /**
      * The owner's implementation params, for a body that finds its row through the owner. Read for
      * its type alone: the owner's own schema parses. Only an owner's entry whose schema is of this
@@ -486,10 +490,10 @@ type SubEntryImplementation<
      * The filter is the one an owner's rule hands it, which `implement(ownerEntry, …)` holds each
      * owner to.
      */
-    operation: ServiceOperationOperation<false, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema>,
+    operation: ServiceOperationOperation<
+        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema
+    >,
 }
-
-type SubEntryTransactionFlag = Exclude<TransactionFlag, 'OPENS'>
 
 /** Any owner's implementation params when the body reads none, and else the schema it reads. */
 type OwnerParamsBound<OwnerParamsSchema extends z.ZodTypeAny | undefined> =
@@ -505,23 +509,34 @@ type ReadingNoOwnerParams<OwnerParamsSchema extends z.ZodTypeAny | undefined> =
  * `beforeRun` runs after the rule and the ownership check.
  */
 type OwnerImplementation<
+    OpensTransaction extends boolean,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     EntryRule extends Rule,
 > = {
-    ownershipCheck: OwnershipCheck<false, ParamsSchema, DataSchema, ImplementationParamsSchema>,
-    beforeRun?: BeforeRun<false, ParamsSchema, DataSchema, ImplementationParamsSchema>,
-} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryRule, false, ImplementationParamsSchema>
+    ownershipCheck: OwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+    beforeRun?: BeforeRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryRule, OpensTransaction, ImplementationParamsSchema>
 
 type SubOperationOfEntry<
     SubMark,
     Return,
+    Flag extends TransactionFlag,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     PrismaWhereFilter extends object | undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined,
-> = ReturnType<typeof subOperationOfEntry<SubMark, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema>>
+> = OpeningNoImplement<
+    Flag,
+    ReturnType<typeof subOperationOfEntry<
+        SubMark, Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema
+    >>
+>
+
+/** An operation that opens its own transaction cannot be an owner's, which may be called inside one. */
+type OpeningNoImplement<Flag extends TransactionFlag, SubOperation> =
+    'OPENS' extends Flag ? Omit<SubOperation, 'implement'> : SubOperation
 
 function subOperationOfConfig<
     Return,
@@ -556,6 +571,7 @@ function subOperationOfConfig<
  */
 function subOperationOfEntry<
     SubMark,
+    Flag extends TransactionFlag,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     Return,
@@ -563,11 +579,11 @@ function subOperationOfEntry<
     OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema>,
-    { transaction, operation }: SubEntryImplementation<ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+    { transaction, operation }: SubEntryImplementation<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
     const parts = subOperationParts<
-        Return, SubEntryTransactionFlag, ParamsSchema, DataSchema, undefined, undefined, undefined, PrismaWhereFilter
+        Return, Flag, ParamsSchema, DataSchema, undefined, undefined, undefined, PrismaWhereFilter
     >({
         transaction,
         operation: () => operation,
@@ -585,11 +601,16 @@ function subOperationOfEntry<
             & ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
             & Implementing<SubMark>
             & HandingFilter<EntryRule, PrismaWhereFilter>,
-        implementation: OwnerImplementation<ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule>,
-    ): ServiceOperation<false, Return, ParamsSchema, DataSchema, ImplementationParamsSchema> & Marked<Mark>
+        implementation: OwnerImplementation<
+            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule
+        >,
+    ): ServiceOperation<OpensTransactionOf<Flag>, Return, ParamsSchema, DataSchema, ImplementationParamsSchema>
+        & Marked<Mark>
     function implement<EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined>(
         ownerEntry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>,
-        implementation: OwnerImplementation<ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule>,
+        implementation: OwnerImplementation<
+            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule
+        >,
     ) {
         const { authorizerData, ownershipCheck, beforeRun } = implementation
         return parts.implement<ImplementationParamsSchema>({

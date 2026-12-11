@@ -1,6 +1,11 @@
-import { dotDataFieldSchemas, dotParamsFieldSchemas } from './schemas'
+import {
+    dotDataFieldSchemas,
+    dotInternalDataFieldSchemas,
+    dotInternalParamsFieldSchemas,
+    dotParamsFieldSchemas,
+} from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 const dotId = dotParamsFieldSchemas.pick({ id: true })
 
@@ -23,5 +28,21 @@ export const dotContract = defineContract('dots', {
     readForUser: {
         params: dotParamsFieldSchemas.pick({ userId: true, onlyActive: true }),
         authorizer: Require.permission('DOTS_ADMIN').or().userId(),
+    },
+})
+
+const accuser = dotInternalParamsFieldSchemas.pick({ accuserId: true })
+
+export const dotInternalContract = defineSubContract('dotsInternal', {
+    createInternal: {
+        params: accuser,
+        data: dotInternalDataFieldSchemas.pick({ value: true, reason: true, userId: true, reasonContext: true }),
+    },
+    createManyInternal: {
+        params: accuser,
+        data: dotInternalDataFieldSchemas.pick({ value: true, reason: true, userIds: true, reasonContext: true }),
+    },
+    numberOfActiveDotsForUser: {
+        params: dotInternalParamsFieldSchemas.pick({ userId: true }),
     },
 })
