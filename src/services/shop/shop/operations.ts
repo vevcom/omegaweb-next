@@ -147,7 +147,6 @@ export const shopOperations = {
             const image = await cmsImageOperations.create.internalCall({
                 data: {},
                 prisma,
-                operationImplementationFields: { special: null },
             })
             return prisma.product.create({
                 data: {

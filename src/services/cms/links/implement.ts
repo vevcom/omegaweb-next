@@ -1,9 +1,8 @@
 import '@ow-server-only'
 import { cmsLinkOperations } from './operations'
-import { cmsLinkSchemas } from './schemas'
+import { cmsLinkContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { cmsLinkContract } from './contract'
 import type { SpecialCmsRule } from '@/services/cms/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { SpecialCmsLink } from '@/prisma-generated-pn-types'
@@ -22,9 +21,8 @@ export function implementSpecialCmsLinks<ReadMark, UpdateMark>(
         specials,
 
         internal: {
-            read: defineSubOperation({
-                paramsSchema: () => cmsLinkSchemas.params.readSpecial,
-                operation: () => ({ params }) => {
+            read: defineSubOperation(cmsLinkContract.read, {
+                operation: ({ params }) => {
                     if (!specials.includes(params.special)) {
                         throw new ServiceError('BAD PARAMETERS', `${params.special} is not a link of this service`)
                     }

@@ -1,4 +1,4 @@
-import { cmsLinkDataFieldSchemas, cmsLinkParamsFieldSchemas } from './schemas'
+import { cmsLinkDataFieldSchemas, cmsLinkInternalParamsFieldSchemas, cmsLinkParamsFieldSchemas } from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
 
 const linkId = cmsLinkParamsFieldSchemas.pick({ linkId: true })
@@ -13,4 +13,11 @@ export const cmsLinkContract = defineSubContract('cmsLink', {
         params: linkId,
         data: cmsLinkDataFieldSchemas.pick({ text: true, url: true }).partial(),
     },
+})
+
+export const cmsLinkInternalContract = defineSubContract('cmsLinkInternal', {
+    create: { data: cmsLinkDataFieldSchemas.pick({ name: true, text: true, url: true }) },
+    createSpecial: { params: special },
+    destroy: { params: linkId },
+    isSpecial: { params: cmsLinkInternalParamsFieldSchemas.pick({ linkId: true, special: true }) },
 })

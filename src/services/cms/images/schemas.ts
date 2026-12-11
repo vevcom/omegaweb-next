@@ -12,29 +12,7 @@ export const cmsImageParamsFieldSchemas = z.object({
     imageId: z.number(),
 })
 
-const special = cmsImageParamsFieldSchemas.pick({
-    special: true,
+// Takes every special the owning service holds, not one: a cms image is special if it is any of them.
+export const cmsImageInternalParamsFieldSchemas = cmsImageParamsFieldSchemas.extend({
+    special: z.array(cmsImageParamsFieldSchemas.shape.special),
 })
-
-const cmsImageId = cmsImageParamsFieldSchemas.pick({
-    cmsImageId: true,
-})
-
-export const cmsImageSchemas = {
-    data: {
-        create: cmsImageDataFieldSchemas.pick({
-            name: true,
-            imageId: true,
-        }),
-    },
-    params: {
-        createSpecial: special,
-        readSpecial: special,
-        destroy: cmsImageId,
-        readCollectionOfLinkedImage: cmsImageParamsFieldSchemas.pick({ imageId: true }).partial(),
-        isSpecial: z.object({
-            cmsImageId: cmsImageParamsFieldSchemas.shape.cmsImageId,
-            special: z.array(cmsImageParamsFieldSchemas.shape.special),
-        }),
-    },
-}

@@ -230,7 +230,6 @@ const create = defineOperation(committeeContract.create, {
         const paragraph = await cmsParagraphOperations.create.internalCall({
             prisma,
             data: { name: `Paragraph for ${data.name}` },
-            operationImplementationFields: { special: null }
         })
 
         const order = (await omegaOrderOperations.readCurrent({ bypassAuth: true })).order

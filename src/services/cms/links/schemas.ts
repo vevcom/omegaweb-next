@@ -13,30 +13,7 @@ export const cmsLinkParamsFieldSchemas = z.object({
     special: z.nativeEnum(SpecialCmsLink),
 })
 
-const linkId = cmsLinkParamsFieldSchemas.pick({
-    linkId: true,
+// Takes every special the owning service holds, not one: a link is special if it is any of them.
+export const cmsLinkInternalParamsFieldSchemas = cmsLinkParamsFieldSchemas.extend({
+    special: cmsLinkParamsFieldSchemas.shape.special.array(),
 })
-
-const special = cmsLinkParamsFieldSchemas.pick({
-    special: true,
-})
-
-export const cmsLinkSchemas = {
-    data: {
-        create: cmsLinkDataFieldSchemas.pick({
-            name: true,
-            text: true,
-            url: true,
-        }),
-    },
-    params: {
-        createSpecial: special,
-        destroy: linkId,
-        readSpecial: special,
-        // Takes every special the owning service holds, not one: a link is special if it is any of them.
-        isSpecial: z.object({
-            linkId: cmsLinkParamsFieldSchemas.shape.linkId,
-            special: cmsLinkParamsFieldSchemas.shape.special.array(),
-        }),
-    },
-}

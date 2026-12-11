@@ -301,12 +301,10 @@ export const eventOperations = {
             const cmsParagraph = await cmsParagraphOperations.create.internalCall({
                 data: {},
                 prisma,
-                operationImplementationFields: { special: null }
             })
             const cmsImage = await cmsImageOperations.create.internalCall({
                 data: {},
                 prisma,
-                operationImplementationFields: { special: null }
             })
             const visibilityAdmin = await adminVisibility.internal.create.internalCall({
                 data: { requirements: adminRequirements },

@@ -1,23 +1,15 @@
 import '@ow-server-only'
-import { cmsImageContract } from './contract'
-import { cmsImageSchemas } from './schemas'
+import { cmsImageContract, cmsImageInternalContract } from './contract'
 import { cmsImageIncluder } from './constants'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { visibilityIncluder, toMatrix } from '@/services/visibility/implement'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
-import type { SpecialCmsImage } from '@/prisma-generated-pn-types'
 
-const create = defineSubOperation({
-    dataSchema: () => cmsImageSchemas.data.create,
-    operation: (
-        { special }: { special: SpecialCmsImage | null }
-    ) => (
-        { prisma, data: { imageId, ...data } }
-    ) => prisma.cmsImage.create({
+const create = defineSubOperation(cmsImageInternalContract.create, {
+    operation: ({ prisma, data: { imageId, ...data } }) => prisma.cmsImage.create({
         data: {
             ...data,
-            special,
             image: imageId !== undefined ? {
                 connect: {
                     id: imageId
@@ -28,14 +20,11 @@ const create = defineSubOperation({
     })
 })
 
-const createSpecial = defineSubOperation({
-    paramsSchema: () => cmsImageSchemas.params.createSpecial,
-    operation: () => async ({ params }) => create.internalCall({
-        data: {
-            name: params.special,
-        },
-        operationImplementationFields: { special: params.special }
-    })
+const createSpecial = defineSubOperation(cmsImageInternalContract.createSpecial, {
+    operation: ({ prisma, params }) => prisma.cmsImage.create({
+        data: { name: params.special, special: params.special },
+        include: cmsImageIncluder,
+    }),
 })
 
 export const cmsImageOperations = {
@@ -75,9 +64,8 @@ export const cmsImageOperations = {
         ),
     }),
 
-    destroy: defineSubOperation({
-        paramsSchema: () => cmsImageSchemas.params.destroy,
-        operation: () => async ({ prisma, params }) => {
+    destroy: defineSubOperation(cmsImageInternalContract.destroy, {
+        operation: async ({ prisma, params }) => {
             const cmsImage = await prisma.cmsImage.findUniqueOrThrow({
                 where: {
                     id: params.cmsImageId
@@ -96,9 +84,8 @@ export const cmsImageOperations = {
      * The collection of the image an update links in, or null when it links none, the data of the rule
      * `cmsImageAuth.updateRule(itsRule)` that every implementer's entry holds.
      */
-    readCollectionOfLinkedImage: defineSubOperation({
-        paramsSchema: () => cmsImageSchemas.params.readCollectionOfLinkedImage,
-        operation: () => async ({ prisma, params }) => {
+    readCollectionOfLinkedImage: defineSubOperation(cmsImageInternalContract.readCollectionOfLinkedImage, {
+        operation: async ({ prisma, params }) => {
             if (params.imageId === undefined) return null
             const image = await prisma.image.findUnique({
                 where: { id: params.imageId },
@@ -129,9 +116,8 @@ export const cmsImageOperations = {
      * in the provided special array
      * This is useful to do ownership checks for services using special cms images.
      */
-    isSpecial: defineSubOperation({
-        paramsSchema: () => cmsImageSchemas.params.isSpecial,
-        operation: () => async ({ prisma, params }) => {
+    isSpecial: defineSubOperation(cmsImageInternalContract.isSpecial, {
+        operation: async ({ prisma, params }) => {
             const image = await prisma.cmsImage.findUnique({
                 where: {
                     id: params.cmsImageId,

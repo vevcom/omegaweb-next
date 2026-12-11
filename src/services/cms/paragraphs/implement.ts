@@ -1,9 +1,8 @@
 import '@ow-server-only'
 import { cmsParagraphOperations } from './operations'
-import { cmsParagraphSchemas } from './schemas'
+import { cmsParagraphContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { cmsParagraphContract } from './contract'
 import type { SpecialCmsRule } from '@/services/cms/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { SpecialCmsParagraph } from '@/prisma-generated-pn-types'
@@ -42,9 +41,8 @@ type ImplementedSpecialCmsParagraphs<ReadMark, UpdateContentMark> = {
 
 function internalOf(specials: readonly SpecialCmsParagraph[]) {
     return {
-        read: defineSubOperation({
-            paramsSchema: () => cmsParagraphSchemas.params.readSpecial,
-            operation: () => ({ params }) => {
+        read: defineSubOperation(cmsParagraphContract.read, {
+            operation: ({ params }) => {
                 if (!specials.includes(params.special)) {
                     throw new ServiceError('BAD PARAMETERS', `${params.special} is not a paragraph of this service`)
                 }
