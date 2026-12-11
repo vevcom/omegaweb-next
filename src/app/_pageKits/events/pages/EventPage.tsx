@@ -197,14 +197,6 @@ export function eventPage(config: EventPagesConfig) {
                 capability: eventRegistrationCapabilities.registerAttendance,
                 authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
             },
-            setAttendance: {
-                capability: eventRegistrationCapabilities.setAttendance,
-                authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
-            },
-            giveDots: {
-                capability: eventRegistrationCapabilities.createDot,
-                authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
-            },
         }),
         metadata: (data) => ({ title: data.event.name }),
         render: ({ data, allowed, session }) => {
@@ -418,7 +410,7 @@ export function eventPage(config: EventPagesConfig) {
                         </main>
                     </div>
 
-                    {event.takesRegistration && allowed.readRegistrations.authorized && (
+                    {event.takesRegistration && allowed.readRegistrations.authorized && session.user && (
                         <div className="
                             flex-[0_0_100%] bg-base-100 p-2 rounded-round
                             [&>h4]:text-xl [&>h4]:font-bold
@@ -427,11 +419,7 @@ export function eventPage(config: EventPagesConfig) {
                                 event={event}
                                 access={access}
                                 canReadDetailed={allowed.readRegistrationsDetailed.authorized}
-                                userId={session.user?.id ?? null}
-                                allowed={allowedToJsObject({
-                                    setAttendance: allowed.setAttendance,
-                                    giveDots: allowed.giveDots,
-                                })}
+                                userId={session.user.id}
                                 notAttended={data.notAttended}
                             />
                         </div>
