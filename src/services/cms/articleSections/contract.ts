@@ -1,4 +1,4 @@
-import { articleSectionAddressSchema, articleSectionDataFieldSchemas } from './schemas'
+import { articleSectionAddressSchema, articleSectionDataFieldSchemas, articleSectionParamsFieldSchemas } from './schemas'
 import { cmsImageContract } from '@/services/cms/images/contract'
 import { cmsLinkContract } from '@/services/cms/links/contract'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
@@ -20,4 +20,13 @@ export const articleSectionContract = defineSubContract('articleSection', {
     cmsParagraph: cmsParagraphContract.updateContent,
     cmsImage: cmsImageContract.update,
     cmsLink: cmsLinkContract.update,
+})
+
+export const articleSectionInternalContract = defineSubContract('articleSectionInternal', {
+    create: { data: articleSectionDataFieldSchemas.pick({ name: true }) },
+    destroy: { params: articleSectionAddressSchema },
+    removePart: {
+        params: articleSectionAddressSchema.and(articleSectionParamsFieldSchemas.pick({ destroyOnEmpty: true })),
+        data: part,
+    },
 })

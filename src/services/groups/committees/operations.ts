@@ -103,7 +103,6 @@ const readArticle = defineOperation(committeeContract.readArticle, {
 })
 
 const article = implementArticleOperations(committeeContract.article, {
-    maxNameLength: 30,
     ruleData: ({ implementationParams, prisma }) => readGroupOfCommittee(
         prisma,
         { shortName: implementationParams.shortName },

@@ -45,7 +45,7 @@ const owner = defineContract('articleTestOwner', {
         authorizers: { readDoubleLevelMatrix: admin, updateRegularLevel: admin, updateAdminLevel: admin },
     }),
 })
-const options = { maxNameLength: 30, ownedArticles: () => [], ruleData: () => ({}) }
+const options = { ownedArticles: () => [], ruleData: () => ({}) }
 
 // The operations of an owner's articles, from its implementation of the sub-contract alone.
 

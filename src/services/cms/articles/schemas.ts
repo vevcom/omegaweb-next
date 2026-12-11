@@ -18,20 +18,3 @@ export const articleParamsFieldSchemas = z.object({
     articleId: z.number(),
     special: z.nativeEnum(SpecialCmsArticle),
 })
-
-const special = articleParamsFieldSchemas.pick({
-    special: true,
-})
-
-export const articleSchemas = {
-    data: {
-        /** The owner sets how long a name may be - a category article has less room than news. */
-        create: ({ maxNameLength }: { maxNameLength: number }) => z.object({
-            name: name(maxNameLength).optional(),
-        }),
-    },
-    params: {
-        createSpecial: special,
-        readSpecial: special,
-    },
-}

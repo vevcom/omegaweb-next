@@ -17,6 +17,7 @@ export const articleSectionDataFieldSchemas = z.object({
 export const articleSectionParamsFieldSchemas = z.object({
     articleSectionId: z.number(),
     articleSectionName: z.string(),
+    destroyOnEmpty: z.boolean(),
 })
 
 /** An article section is addressed by its id or by its name. */
@@ -30,20 +31,3 @@ export const articleSectionAddressSchema = z.union([
         articleSectionName: articleSectionParamsFieldSchemas.shape.articleSectionName
     })
 ])
-
-const part = articleSectionDataFieldSchemas.pick({
-    part: true
-})
-
-export const articleSectionSchemas = {
-    data: {
-        create: articleSectionDataFieldSchemas.pick({
-            name: true,
-        }),
-        removePart: part,
-    },
-    params: {
-        destroy: articleSectionAddressSchema,
-        removePart: articleSectionAddressSchema,
-    },
-}
