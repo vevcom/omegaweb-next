@@ -159,11 +159,21 @@ export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema ex
     readonly name: string,
     readonly params: ParamsSchema,
     readonly data: DataSchema,
-    /** The owner's entry for this sub-operation: the sub-entry's schemas with the owner's rule and implementation params. */
-    readonly implement: <EntryRule extends Rule, ImplementationParamsSchema extends Schema = undefined>(owner: {
+    /**
+     * The owner's entry for this sub-operation: the sub-entry's schemas with the owner's rule and implementation
+     * params, and the retry guard when the owner asks for it.
+     */
+    readonly implement: <
+        EntryRule extends Rule,
+        ImplementationParamsSchema extends Schema = undefined,
+        ResultSchema extends GuardedResultSchema | undefined = undefined,
+    >(owner: {
         implementationParams?: ImplementationParamsSchema,
         authorizer: EntryRule,
-    }) => ImplementedEntryConfig<SubMark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>,
+        result?: ResultSchema,
+    } & GuardAsked<ResultSchema>) =>
+        & ImplementedEntryConfig<SubMark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
+        & GuardedEntry<ResultSchema>,
 } & SubMarked<SubMark> & Returns<Result>
 
 type AnyContractEntry = ContractEntry<unknown, Schema, Schema, Rule, Schema>
@@ -194,7 +204,59 @@ type PlainEntryConfig = {
     data?: z.ZodTypeAny,
     authorizer: Rule,
     softCheck?: AnySoftCheck,
+    retryGuard?: true,
+    result?: GuardedResultSchema,
 }
+
+/**
+ * What the operation of an entry guarded against retries gives: an object of plain data, which JSON keeps as it is
+ * given. The schema says it, since what is kept is read back with it.
+ */
+export type GuardedResultSchema = z.ZodType<PlainResult, z.ZodTypeDef, PlainResult>
+
+type PlainResult = Readonly<Record<string, PlainValue>>
+
+type PlainValue = string | number | boolean | null | readonly PlainValue[] | { readonly [key: string]: PlainValue }
+
+/** What the data of a guarded entry may hold: plain data, which the key is held to as it is given. */
+export type Fingerprintable =
+    | string | number | boolean | null | undefined | Date
+    | readonly Fingerprintable[]
+    | { readonly [key: string]: Fingerprintable }
+
+/** Carried by an entry whose operation runs an act once for each key it is sent with, and by its capability. */
+export type RetryGuarded = { readonly retryGuard: true }
+
+type GuardAsked<ResultSchema extends GuardedResultSchema | undefined> =
+    [ResultSchema] extends [undefined] ? { retryGuard?: undefined } : { retryGuard: true } & KeptWhole<ResultSchema>
+
+/**
+ * Refuses a result schema that lets a key be left out anywhere, which an index signature lets through: a key given as
+ * undefined is not kept by JSON, so it cannot be read back as it was given.
+ */
+type KeptWhole<ResultSchema> = ResultSchema extends z.ZodTypeAny
+    ? [HoldsUndefined<z.infer<ResultSchema>>] extends [false] ? unknown : { readonly resultMayLeaveOutAKey: never }
+    : unknown
+
+/** Whether a value may hold undefined anywhere. Plain data as a whole holds none, which ends the walk through it. */
+type HoldsUndefined<Value> =
+    undefined extends Value ? true
+        : PlainValue extends Value ? false
+            : Value extends readonly (infer Item)[] ? HoldsUndefined<Item>
+                : Value extends object
+                    ? true extends { [Key in keyof Value]-?: HoldsUndefined<Value[Key]> }[keyof Value] ? true : false
+                    : false
+
+type GuardedEntry<ResultSchema extends GuardedResultSchema | undefined> =
+    [ResultSchema] extends [GuardedResultSchema] ? RetryGuarded & { readonly result: ResultSchema } : unknown
+
+type GuardedEntryOf<Config> =
+    Config extends { retryGuard: true, result: infer ResultSchema extends GuardedResultSchema }
+        ? GuardedEntry<ResultSchema>
+        : unknown
+
+/** What a capability carries of the guard: that its entry asks for one, which a form reads to send a key. */
+type GuardOfCapability<Entry> = Entry extends RetryGuarded ? RetryGuarded : unknown
 
 /** What `implement` of a sub-contract's entry gives, and nothing else can, since nothing else gives the mark. */
 type ImplementedEntryConfig<
@@ -246,6 +308,12 @@ type KnownKeysOnly<Entries> = {
 type KnownPartsOnly<EntryOrGroup> = {
     [Part in keyof EntryOrGroup]: Part extends symbol
         ? EntryOrGroup[Part]
+        : Part extends 'retryGuard'
+            ? EntryOrGroup extends { result: GuardedResultSchema } ? true : { readonly retryGuardNeedsResult: never }
+        : Part extends 'result'
+            ? EntryOrGroup extends { retryGuard: true }
+                ? KnownPart<EntryOrGroup[Part], GuardedResultSchema> & KeptWhole<EntryOrGroup[Part]>
+                : { readonly resultIsSaidOnlyWithRetryGuard: never }
         : Part extends keyof PlainEntryConfig
             ? KnownPart<EntryOrGroup[Part], PlainEntryConfig[Part]>
             : Part extends 'implementationParams'
@@ -300,7 +368,7 @@ type GroupOfContract<Name extends string, Entries, Group, Path extends string[]>
             SchemaOf<Group[Key], 'data'>,
             Group[Key]['authorizer'],
             SchemaOf<Group[Key], 'implementationParams'>
-        > & ImplementingOf<Group[Key]> & SoftCheckOf<Group[Key]>
+        > & ImplementingOf<Group[Key]> & SoftCheckOf<Group[Key]> & GuardedEntryOf<Group[Key]>
         : GroupOfContract<Name, Entries, Group[Key], [...Path, Key]>
 }
 
@@ -391,6 +459,7 @@ type DeclaredCapabilities<Entries extends ContractGroup, Actions> = {
         ? DeclaredCapability<Entries[Key], ActionOfKey<Actions, Key, undefined>>
             & ImplementingOf<Entries[Key]>
             & SoftCheckOf<Entries[Key]>
+            & GuardOfCapability<Entries[Key]>
         : Entries[Key] extends ContractGroup ? DeclaredCapabilities<Entries[Key], ActionOfKey<Actions, Key, object>>
         : never
 }
@@ -403,8 +472,9 @@ function capabilitiesOf(contract: object, actions: object): object {
         const action = actionOf[key]
         const part: Partial<Record<string, unknown>> = objectOrEmpty(entryOrGroup)
         if (!('authorizer' in part)) return [key, capabilitiesOf(part, objectOrEmpty(action))]
-        const { params, data, implementationParams, authorizer, softCheck } = part
-        return [key, { params, data, implementationParams, authorizer, softCheck, action }]
+        const { params, data, implementationParams, authorizer, softCheck, retryGuard } = part
+        const guard = retryGuard === true ? { retryGuard } : {}
+        return [key, { params, data, implementationParams, authorizer, softCheck, action, ...guard }]
     }))
 }
 
@@ -423,11 +493,17 @@ function ownSubEntry(name: string, { params, data }: SubEntryConfig) {
         name,
         params,
         data,
-        implement: ({ implementationParams, authorizer }: { implementationParams?: z.ZodTypeAny, authorizer: Rule }) => ({
+        implement: ({ implementationParams, authorizer, retryGuard, result }: {
+            implementationParams?: z.ZodTypeAny,
+            authorizer: Rule,
+            retryGuard?: true,
+            result?: GuardedResultSchema,
+        }) => ({
             params,
             data,
             implementationParams,
             authorizer,
+            ...(retryGuard ? { retryGuard, result } : {}),
         }),
     }
 }

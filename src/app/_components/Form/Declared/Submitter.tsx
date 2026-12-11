@@ -16,6 +16,7 @@ import { useSubmission, useVerdict } from '@/hooks/useCapability'
 import useDomainContext from '@/hooks/useDomainContext'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
+import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { softIssuesOf } from '@/services/softCheck'
 import {
     createContext,
@@ -39,6 +40,7 @@ import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { CallableCapability, DecidedCapability, InputPart, ParamsInput } from '@/hooks/useCapability'
 import type { ActionError, ActionReturn } from '@/services/actionTypes'
+import type { RetryKeys } from '@/lib/retryKey/retryKeys'
 import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
 import type { Awaitable } from '@/lib/awaitable'
@@ -319,10 +321,12 @@ export function makeForm<
         const { path } = useDomainContext()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
+        // One act is one set of values until it succeeds, so a send whose answer was lost is sent again as the same act.
+        const [retry] = useState(retryKeys)
         // A save the form makes by itself sends with what was given at the last render.
-        const latest = useRef({ decided, refreshOnSuccess, refresh })
+        const latest = useRef({ decided, refreshOnSuccess, refresh, retry })
         useEffect(() => {
-            latest.current = { decided, refreshOnSuccess, refresh }
+            latest.current = { decided, refreshOnSuccess, refresh, retry }
         })
         const [store] = useState(() => createFormStore(
             values => (dataSchema === undefined ? [] : checkSent(dataSchema, inParts, values)),
@@ -378,9 +382,10 @@ export function makeForm<
             event.preventDefault()
             if (disabled) return
             const saved = await saveThroughSteps(store, steps, values => (inParts
-                ? sendInParts(store, inParts, values, part => send(decided, part))
-                : send(decided, values)))
+                ? sendInParts(store, inParts, values, part => sendPartAsAct(decided, part, retry))
+                : send(decided, values, retry)))
             if (!saved) return
+            retry.succeeded()
 
             keep({ result: saved.result })
             const { navigateWith } = props
@@ -748,15 +753,17 @@ type NavigateWithInput<NavigateWith> = [NavigateWith] extends [never]
     : { navigateWith: NavigateWith }
 
 async function saveItself<Data>(
-    { decided, refreshOnSuccess, refresh }: {
+    { decided, refreshOnSuccess, refresh, retry }: {
         decided: DecidedCapability<Data>,
         refreshOnSuccess?: boolean,
         refresh: () => void,
+        retry: RetryKeys,
     },
     values: FormValues,
 ): Promise<ErrorMessage[]> {
-    const result = await send(decided, takenBySchema<Data>(values))
+    const result = await send(decided, takenBySchema<Data>(values), retry)
     if (!result.success) return issuesOf(result)
+    retry.succeeded()
     if (refreshOnSuccess) refresh()
     return []
 }
@@ -826,13 +833,22 @@ function takenBySchema<Data>(values: FormValues): Data {
 async function send<Data, Result>(
     decided: DecidedCapability<Data, Result>,
     values: Data,
+    retry: RetryKeys,
 ): Promise<ActionReturn<Result>> {
     try {
         if (decided.data === undefined) return await decided.action()
-        return await decided.action({ data: values })
+        if (!decided.retryGuard) return await decided.action({ data: values })
+        return await decided.action({ data: values, retryKey: retry.keyFor(values) })
     } catch {
         return createActionError('UNKNOWN ERROR')
     }
+}
+
+/** A part that is saved is taken out of the list, so the next is an act of its own, also one of the same values. */
+async function sendPartAsAct<Data, Result>(decided: DecidedCapability<Data, Result>, part: Data, retry: RetryKeys) {
+    const answer = await send(decided, part, retry)
+    if (answer.success) retry.succeeded()
+    return answer
 }
 
 function samePage(href: string, other: string) {

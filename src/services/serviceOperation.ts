@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { ParseError, ServiceError, Smorekopp } from './error'
 import { parseData } from './parseData'
+import { actOf, runOnce } from './retryGuard'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
@@ -9,8 +10,18 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { AsyncLocalStorage } from 'async_hooks'
 import type { ServiceErrorCode } from './error'
 import type {
-    ContractEntry, Implementing, ImplementingNothing, Marked, Rule, RuleData, SubContractEntry,
+    ContractEntry,
+    Fingerprintable,
+    GuardedResultSchema,
+    Implementing,
+    ImplementingNothing,
+    Marked,
+    RetryGuarded,
+    Rule,
+    RuleData,
+    SubContractEntry,
 } from './serviceContract'
+import type { RetryGuard } from './retryGuard'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { z } from 'zod'
@@ -54,6 +65,8 @@ export type ServiceOperationExecuteArgs<
             params?: unknown,
             implementationParams?: unknown,
             data?: unknown,
+            /** The key the caller made for the act, which only an action and a route pass on. */
+            retryKey?: unknown,
         } : (
             & ParamsObject<ParamsSchema, 'INPUT'>
             & ImplementationParamsObject<ImplementationParamsSchema, 'INPUT'>
@@ -357,6 +370,8 @@ export type ServiceOperation<
     paramsSchema?: ParamsSchema,
     dataSchema?: DataSchema,
     implementationParamsSchema?: ImplementationParamsSchema,
+    /** Whether the operation runs an act once for each key, so that an action refuses a call without one. */
+    retryGuard?: boolean,
 }
 
 /**
@@ -591,29 +606,41 @@ function subOperationOfEntry<
         dataSchema: dataSchema !== undefined ? () => dataSchema : undefined,
     })
 
-    /** From the owner's entry, which implements this sub-entry. The operation runs the entry's rule. */
+    /**
+     * From the owner's entry, which implements this sub-entry. The operation runs the entry's rule. An owner's entry
+     * that asks for the retry guard holds the sub-operation as `defineOperation` holds its body.
+     */
     function implement<
         Mark,
         EntryRule extends Rule,
         ImplementationParamsSchema extends OwnerParamsBound<OwnerParamsSchema>,
+        ResultSchema extends GuardedResultSchema | undefined = undefined,
     >(
         entry:
             & ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
             & Implementing<SubMark>
-            & HandingFilter<EntryRule, PrismaWhereFilter>,
+            & HandingFilter<EntryRule, PrismaWhereFilter>
+            & { readonly result?: ResultSchema }
+            & GuardableBy<ResultSchema, Flag, Return, DataSchema>,
         implementation: OwnerImplementation<
             OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule
         >,
-    ): ServiceOperation<OpensTransactionOf<Flag>, Return, ParamsSchema, DataSchema, ImplementationParamsSchema>
+    ): ServiceOperation<
+        OpensTransactionOf<Flag>, GivenBy<ResultSchema, Return>, ParamsSchema, DataSchema, ImplementationParamsSchema
+    >
         & Marked<Mark>
-    function implement<EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined>(
-        ownerEntry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>,
+        & GuardOf<ResultSchema>
+    function implement<EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined, Given>(
+        ownerEntry:
+            & ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
+            & GuardedBy<Given>,
         implementation: OwnerImplementation<
             OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule
         >,
     ) {
         const { authorizerData, ownershipCheck, beforeRun } = implementation
-        return parts.implement<ImplementationParamsSchema>({
+        return parts.implement<ImplementationParamsSchema, Given>({
+            retryGuard: retryGuardOf(ownerEntry),
             implementationParamsSchema: ownerEntry.implementationParams,
             authorizer: async args => ownerEntry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
             ownershipCheck,
@@ -637,6 +664,46 @@ export type HandingFilter<EntryRule extends Rule, PrismaWhereFilter extends obje
     [PrismaWhereFilter] extends [undefined] ? unknown
         : [RuleFilter<EntryRule>] extends [PrismaWhereFilter] ? unknown
             : { readonly authorizer: never }
+
+/**
+ * What an entry that asks for the retry guard holds its operation to: `'RUNS_IN'`, so the key is kept in the
+ * transaction of the act, a result its schema takes, which is kept as it is given, and data of plain data, which the
+ * key is held to. An entry that does not ask is held to nothing.
+ */
+type GuardableBy<
+    ResultSchema extends GuardedResultSchema | undefined,
+    Flag,
+    Return,
+    DataSchema extends z.ZodTypeAny | undefined,
+> =
+    [ResultSchema] extends [GuardedResultSchema]
+        ? & ([Flag] extends ['RUNS_IN'] ? unknown : { readonly retryGuardNeedsRunsIn: never })
+            & ([Return] extends [z.infer<ResultSchema>] ? unknown : { readonly retryGuardNeedsWhatTheResultSays: never })
+            & GuardedData<DataSchema>
+        : unknown
+
+type ResultBound<ResultSchema extends GuardedResultSchema | undefined> =
+    [ResultSchema] extends [GuardedResultSchema] ? z.infer<ResultSchema> : unknown
+
+type GivenBy<ResultSchema extends GuardedResultSchema | undefined, Return> =
+    [ResultSchema] extends [GuardedResultSchema] ? z.infer<ResultSchema> : Return
+
+type GuardOf<ResultSchema extends GuardedResultSchema | undefined> =
+    [ResultSchema] extends [GuardedResultSchema] ? RetryGuarded : unknown
+
+type FlagFor<ResultSchema extends GuardedResultSchema | undefined> =
+    [ResultSchema] extends [GuardedResultSchema] ? { transaction: 'RUNS_IN' } : unknown
+
+type DataFor<ResultSchema extends GuardedResultSchema | undefined, DataSchema extends z.ZodTypeAny | undefined> =
+    [ResultSchema] extends [GuardedResultSchema] ? GuardedData<DataSchema> : unknown
+
+/** Data the key travels with, of plain data, which the key is held to as it is given. */
+type GuardedData<DataSchema extends z.ZodTypeAny | undefined> =
+    [DataSchema] extends [z.ZodTypeAny]
+        ? [z.input<DataSchema>] extends [Fingerprintable] ? unknown : { readonly retryGuardNeedsPlainData: never }
+        : { readonly retryGuardNeedsData: never }
+
+type GuardedBy<Given> = { readonly result?: z.ZodType<Given, z.ZodTypeDef, unknown> }
 
 /** A sub-operation whose `implement` requires none of the fields, for `internalCall` and the definers above to narrow. */
 function subOperationParts<
@@ -662,18 +729,20 @@ function subOperationParts<
 ) {
     type OpensTransaction = OpensTransactionOf<Flag>
 
-    const implement = <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined>(
-        implementationArgs: ImplementationParts<
-            OpensTransaction,
-            ImplementationParamsSchema,
-            ParamsSchema,
-            DataSchema,
-            ParamsSchemaImplementationFields,
-            DataSchemaImplementationFields,
-            OperationImplementationFields,
-            PrismaWhereFilter
-        >
-    ): ServiceOperation<OpensTransaction, Return, ParamsSchema, DataSchema, ImplementationParamsSchema> => {
+    const implement = <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined, Given = Return>(
+        implementationArgs:
+            & ImplementationParts<
+                OpensTransaction,
+                ImplementationParamsSchema,
+                ParamsSchema,
+                DataSchema,
+                ParamsSchemaImplementationFields,
+                DataSchemaImplementationFields,
+                OperationImplementationFields,
+                PrismaWhereFilter
+            >
+            & { retryGuard?: RetryGuard<Given> }
+    ): ServiceOperation<OpensTransaction, Return | Given, ParamsSchema, DataSchema, ImplementationParamsSchema> => {
         const expectedArgsArePresent = (
             args: ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>,
             implementationParamsParse: z.SafeParseReturnType<unknown, unknown> | undefined,
@@ -691,11 +760,11 @@ function subOperationParts<
         }
 
         const executeOperation = async ({
-            implementationParams, params, data, ...context
+            implementationParams, params, data, retryKey, ...context
         }:
             & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
             & Partial<ServiceOperationContext<OpensTransaction>>
-        ): Promise<Return> => {
+        ): Promise<Return | Given> => {
             const args = {
                 implementationParams,
                 params,
@@ -776,7 +845,7 @@ function subOperationParts<
 
             const run = async (
                 { prisma, bypassAuth, session }: ServiceOperationContext<OpensTransaction>
-            ): Promise<Return> => {
+            ): Promise<Return | Given> => {
                 // Then, authorize user.
                 // This has to be done after the validation because the
                 // authorizer might use the data to authorize the user.
@@ -823,11 +892,18 @@ function subOperationParts<
                     })
                 )
 
-                return prismaErrorWrapper(() =>
+                const body = () => prismaErrorWrapper(() =>
                     serviceOperationConfig.operation(
                         implementationArgs.operationImplementationFields!
                     )({ ...args, prisma, bypassAuth }, prismaWhereFilter)
                 )
+                const guard = implementationArgs.retryGuard
+                const act = guard && actOf(guard.name, session, retryKey, args)
+                if (!guard || !act) return body()
+                if (isPrismaClient(prisma)) {
+                    throw new Smorekopp('SERVER ERROR', `${act.operation} is guarded against retries outside a transaction.`)
+                }
+                return prismaErrorWrapper(() => runOnce(prisma, act, guard.result, body))
             }
 
             // The context is resolved first, so the operation joins the caller's transaction when it is in one.
@@ -854,6 +930,7 @@ function subOperationParts<
             ? serviceOperationConfig.dataSchema(implementationArgs.dataSchemaImplementationFields!)
             : undefined
         executeOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
+        executeOperation.retryGuard = implementationArgs.retryGuard !== undefined
 
         return executeOperation
     }
@@ -891,12 +968,19 @@ export function defineOperation<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     EntryRule extends Rule,
-    Return,
+    ResultSchema extends GuardedResultSchema | undefined = undefined,
+    Return extends ResultBound<ResultSchema> = ResultBound<ResultSchema>,
     Flag extends TransactionFlag = 'NONE',
 >(
-    entry: ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule> & ImplementingNothing,
-    implementation: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule>,
-): ServiceOperation<OpensTransactionOf<Flag>, Return, ParamsSchema, DataSchema, undefined> & Marked<Mark>
+    entry:
+        & ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule>
+        & ImplementingNothing
+        & { readonly result?: ResultSchema }
+        & DataFor<ResultSchema, DataSchema>,
+    implementation: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule> & FlagFor<ResultSchema>,
+): ServiceOperation<OpensTransactionOf<Flag>, GivenBy<ResultSchema, Return>, ParamsSchema, DataSchema, undefined>
+    & Marked<Mark>
+    & GuardOf<ResultSchema>
 
 export function defineOperation<
     Flag extends TransactionFlag,
@@ -904,8 +988,9 @@ export function defineOperation<
     DataSchema extends z.ZodTypeAny | undefined,
     EntryRule extends Rule,
     Return,
+    Given,
 >(
-    entry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule>,
+    entry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule> & GuardedBy<Given>,
     { transaction, authorizerData, operation }: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
@@ -919,6 +1004,7 @@ export function defineOperation<
     }).implement({
         authorizer: async args => entry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
         ownershipCheck: () => true,
+        retryGuard: retryGuardOf(entry),
     })
 }
 
@@ -1034,4 +1120,8 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
         }
         throw new ServiceError(mapped[0], mapped[1])
     }
+}
+
+function retryGuardOf<Given>(entry: { readonly name: string } & GuardedBy<Given>): RetryGuard<Given> | undefined {
+    return entry.result && { name: entry.name, result: entry.result }
 }
