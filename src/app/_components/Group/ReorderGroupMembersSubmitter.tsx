@@ -1,11 +1,11 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
 import { groupMembersOrderContract } from '@/services/groups/subservice/contract'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 export const ReorderGroupMembersSubSubmitter = Form.SubSubmitter(
     { subContract: groupMembersOrderContract.reorderMembers, revertToDefaultsOnError: true },
-    ({ Field }) => ({ shown, itemClassName, itemStyle, renderItem }: ReorderGroupMembersProps) => <Field
+    ({ Field }) => ({ shown, itemClassName, renderItem }: ReorderGroupMembersProps) => <Field
         kind="order"
         name="userIds"
         label="Rekkefølge"
@@ -13,7 +13,6 @@ export const ReorderGroupMembersSubSubmitter = Form.SubSubmitter(
         shown={shown}
         className="flex flex-col gap-1"
         itemClassName={itemClassName}
-        itemStyle={itemStyle}
         renderItem={renderItem}
     />,
 )
@@ -22,6 +21,5 @@ export const ReorderGroupMembersSubSubmitter = Form.SubSubmitter(
 type ReorderGroupMembersProps = {
     shown: readonly number[],
     itemClassName: string,
-    itemStyle: CSSProperties,
     renderItem: (userId: number, extras: { handle: ReactNode }) => ReactNode,
 }

@@ -3,7 +3,7 @@ import { defineKind } from './kind'
 import ReorderableList from '@/components/UI/ReorderableList'
 import { useMemo } from 'react'
 import type { ControlledBinding } from './kind'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 const NONE: number[] = []
 
@@ -19,11 +19,10 @@ type OrderProps = {
     renderItem: (id: number, extras: { handle: ReactNode, index: number }) => ReactNode,
     className?: string,
     itemClassName?: string,
-    itemStyle?: CSSProperties,
     shown?: readonly number[],
 }
 
-function OrderInput({ field, renderItem, className, itemClassName, itemStyle, shown }: {
+function OrderInput({ field, renderItem, className, itemClassName, shown }: {
     label: string,
     field: ControlledBinding<number[]>,
 } & OrderProps) {
@@ -45,7 +44,6 @@ function OrderInput({ field, renderItem, className, itemClassName, itemStyle, sh
         renderItem={renderItem}
         className={className}
         itemClassName={itemClassName}
-        itemStyle={itemStyle}
     />
 }
 

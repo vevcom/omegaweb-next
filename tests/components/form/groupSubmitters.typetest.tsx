@@ -5,15 +5,11 @@ import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components
 import { ManageGroupMembers, ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 // The group sub-services' components, given an owner's capabilities bound. Checked by `npx tsc --noEmit` and never
 // run, so jest does not match its name. The `@ts-expect-error` lines are the test: tsc fails on any of them that stops
 // being an error.
 
-declare const allowed: AllowedCapabilitiesJsObject<
-    'removeMembers' | 'setMemberAdmin' | 'setMemberTitle' | 'destroyMembership'
->
 const group = { groupId: 1, pensioned: false }
 const everyEntry = {
     addMembers: group,
@@ -51,11 +47,11 @@ Form.bind(studyProgrammeCapabilities.members, {
 })
 
 export const taken = <>
-    <ManageGroupMembers capabilities={committeeMembers} reorder={committeeOrder} allowed={allowed} {...members} />
-    <ManageGroupMembers capabilities={committeeMembers} allowed={allowed} {...members} />
-    <ManageGroupMemberships capabilities={programmeMembers} allowed={allowed} {...members} />
+    <ManageGroupMembers capabilities={committeeMembers} reorder={committeeOrder} {...members} />
+    <ManageGroupMembers capabilities={committeeMembers} {...members} />
+    <ManageGroupMemberships capabilities={programmeMembers} {...members} />
     {/* A type that manages titles offers its memberships too. */}
-    <ManageGroupMemberships capabilities={committeeMembers} allowed={allowed} {...members} />
+    <ManageGroupMemberships capabilities={committeeMembers} {...members} />
 
     <MigrateGroup
         capability={Form.under(migration, 'migrateGroup')}
@@ -88,22 +84,21 @@ export const taken = <>
 
 export const refused = <>
     {/* @ts-expect-error -- the owner's capabilities whole */}
-    <ManageGroupMembers capabilities={committeeCapabilities} allowed={allowed} {...members} />
+    <ManageGroupMembers capabilities={committeeCapabilities} {...members} />
     {/* @ts-expect-error -- a study programme's titles and admins have no actions, and ManageGroupMembers calls them */}
-    <ManageGroupMembers capabilities={programmeMembers} allowed={allowed} {...members} />
+    <ManageGroupMembers capabilities={programmeMembers} {...members} />
     {/* @ts-expect-error -- the members' capabilities where the order's is asked for */}
-    <ManageGroupMembers capabilities={committeeMembers} reorder={committeeMembers} allowed={allowed} {...members} />
+    <ManageGroupMembers capabilities={committeeMembers} reorder={committeeMembers} {...members} />
     <ManageGroupMembers
         capabilities={committeeMembers}
         // @ts-expect-error -- another entry where the order's is asked for
         reorder={Form.under(committeeMembers, 'removeMembers')}
-        allowed={allowed}
         {...members}
     />
     {/* @ts-expect-error -- the owner's capabilities with their rules' data still to bind */}
-    <ManageGroupMembers capabilities={committeeCapabilities.members} allowed={allowed} {...members} />
+    <ManageGroupMembers capabilities={committeeCapabilities.members} {...members} />
     {/* @ts-expect-error -- the migration's capabilities where the members' are asked for */}
-    <ManageGroupMemberships capabilities={migration} allowed={allowed} {...members} />
+    <ManageGroupMemberships capabilities={migration} {...members} />
 
     <MigrateGroup
         // @ts-expect-error -- the pension's capability where the migration's is asked for
