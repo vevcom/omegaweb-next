@@ -1,4 +1,5 @@
 import { Session } from '@/auth/session/Session'
+import { POST } from '@/app/api/v1/purchases/route'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { purchaseOperations } from '@/services/shop/purchase/operations'
@@ -6,6 +7,8 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { userOperations } from '@/services/users/operations'
 import { productOperations } from '@/services/shop/product/operations'
+import { apiKeyOperations } from '@/services/apiKeys/operations'
+import { userPrivateSelection } from '@/services/users/constants'
 import { activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 
@@ -90,7 +93,7 @@ async function createBuyer(username: string, { mayShop = true } = {}) {
         bypassAuth: true,
     })
 
-    return { studentCard, accountId: account.id }
+    return { studentCard, accountId: account.id, userId: user.id }
 }
 
 const balanceOf = async (ledgerAccountId: number) => (await ledgerAccountOperations.calculateBalance({
@@ -200,6 +203,109 @@ describe('buying with a student card', () => {
     })
 })
 
+describe('a purchase sent again', () => {
+    const buyOnThePage = async (userId: number, products: { id: number, quantity: number }[], retryKey: string) =>
+        purchaseOperations.create<'UNSAFE'>({
+            params: { userId },
+            data: { shopId, products },
+            session: await sessionOfUser(userId),
+            retryKey,
+        })
+
+    test('with the same key is charged once, and answered with the first receipt', async () => {
+        const buyer = await createBuyer('purchaseagain')
+        const purchasesBefore = await countPurchases()
+
+        const first = await buyOnThePage(buyer.userId, [{ id: sodaId, quantity: 2 }], keyOf('again'))
+        const second = await buyOnThePage(buyer.userId, [{ id: sodaId, quantity: 2 }], keyOf('again'))
+
+        expect(second).toEqual(first)
+        expect(first.remainingBalance).toBe(STARTING_BALANCE - 2 * SODA_PRICE)
+        expect(await balanceOf(buyer.accountId)).toBe(STARTING_BALANCE - 2 * SODA_PRICE)
+        expect(await countPurchases()).toBe(purchasesBefore + 1)
+    })
+
+    test('twice at once with the same key is charged once', async () => {
+        const buyer = await createBuyer('purchaseatonce')
+        const purchasesBefore = await countPurchases()
+
+        const [first, second] = await Promise.all([
+            buyOnThePage(buyer.userId, [{ id: chocolateId, quantity: 1 }], keyOf('at-once')),
+            buyOnThePage(buyer.userId, [{ id: chocolateId, quantity: 1 }], keyOf('at-once')),
+        ])
+
+        expect(second).toEqual(first)
+        expect(await balanceOf(buyer.accountId)).toBe(STARTING_BALANCE - CHOCOLATE_PRICE)
+        expect(await countPurchases()).toBe(purchasesBefore + 1)
+    })
+
+    test('with the same key and another cart is refused as a duplicate, and nothing more is charged', async () => {
+        const buyer = await createBuyer('purchaseothercart')
+        await buyOnThePage(buyer.userId, [{ id: sodaId, quantity: 1 }], keyOf('other-cart'))
+
+        await expect(buyOnThePage(buyer.userId, [{ id: chocolateId, quantity: 1 }], keyOf('other-cart')))
+            .rejects.toThrow(new Smorekopp('DUPLICATE'))
+        expect(await balanceOf(buyer.accountId)).toBe(STARTING_BALANCE - SODA_PRICE)
+    })
+
+    test('after a refusal for too little money buys once the balance covers it', async () => {
+        const buyer = await createBuyer('purchasetopup')
+        const cart = [{ id: chocolateId, quantity: 6 }]
+
+        await expect(buyOnThePage(buyer.userId, cart, keyOf('top-up')))
+            .rejects.toThrow(new Smorekopp('INSUFFICIENT FUNDS'))
+        await ledgerMovementOperations.createDeposit({
+            params: { ledgerAccountId: buyer.accountId },
+            data: { provider: 'MANUAL', funds: STARTING_BALANCE, manualFees: 0 },
+            bypassAuth: true,
+        })
+        await buyOnThePage(buyer.userId, cart, keyOf('top-up'))
+        await buyOnThePage(buyer.userId, cart, keyOf('top-up'))
+
+        expect(await balanceOf(buyer.accountId)).toBe(2 * STARTING_BALANCE - 6 * CHOCOLATE_PRICE)
+    })
+
+    test('is refused to a buyer who may no longer shop there, though the first went through', async () => {
+        const buyer = await createBuyer('purchaselostaccess')
+        await buyOnThePage(buyer.userId, [{ id: sodaId, quantity: 1 }], keyOf('lost-access'))
+        await prisma.membership.updateMany({
+            where: { userId: buyer.userId, groupId: shoppersGroupId },
+            data: { active: false },
+        })
+
+        await expect(buyOnThePage(buyer.userId, [{ id: sodaId, quantity: 1 }], keyOf('lost-access')))
+            .rejects.toThrow(Smorekopp)
+        expect(await balanceOf(buyer.accountId)).toBe(STARTING_BALANCE - SODA_PRICE)
+    })
+
+    test('by the kiosk with the same Idempotency-Key is charged once, and with another cart is refused', async () => {
+        const buyer = await createBuyer('purchasekiosk')
+        const apiKey = await apiKeyOperations.create({ data: { name: 'Kiosken i kjelleren' }, bypassAuth: true })
+        await prisma.apiKey.update({ where: { id: apiKey.id }, data: { permissions: ['PURCHASE_ADMIN'] } })
+        const purchasesBefore = await countPurchases()
+        const post = (products: { id: number, quantity: number }[], key?: string) => POST(new Request(
+            'https://omega.ntnu.no/api/v1/purchases',
+            {
+                method: 'POST',
+                body: JSON.stringify({ shopId, studentCard: buyer.studentCard, products }),
+                headers: { authorization: apiKey.key, ...(key ? { 'idempotency-key': key } : {}) },
+            },
+        ))
+
+        const first = await post([{ id: sodaId, quantity: 1 }], keyOf('kiosk'))
+        const second = await post([{ id: sodaId, quantity: 1 }], keyOf('kiosk'))
+        expect(second.status).toBe(200)
+        expect(await second.text()).toBe(await first.text())
+        expect(await countPurchases()).toBe(purchasesBefore + 1)
+
+        expect((await post([{ id: sodaId, quantity: 2 }], keyOf('kiosk'))).status).toBe(409)
+        await post([{ id: sodaId, quantity: 1 }])
+        await post([{ id: sodaId, quantity: 1 }])
+        expect(await countPurchases()).toBe(purchasesBefore + 3)
+        expect(await balanceOf(buyer.accountId)).toBe(STARTING_BALANCE - 3 * SODA_PRICE)
+    })
+})
+
 describe('reading a product by barcode', () => {
     test('includes its image, so the kiosk can show it', async () => {
         const barcode = 'purchase-barcode'
@@ -215,3 +321,16 @@ describe('reading a product by barcode', () => {
         expect(product.image).toHaveProperty('image')
     })
 })
+
+async function sessionOfUser(userId: number) {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: userPrivateSelection })
+    const memberships = await prisma.membership.findMany({
+        where: { userId, active: true },
+        select: { groupId: true, order: true, admin: true, active: true },
+    })
+    return Session.fromJsObject({ user, permissions: ['PURCHASE_USE'], memberships })
+}
+
+function keyOf(name: string) {
+    return `${name}-${'k'.repeat(16)}`
+}

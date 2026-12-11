@@ -4,6 +4,7 @@ import ProductCard from './ProductCard'
 import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
 import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
+import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
@@ -37,6 +38,7 @@ export default function ShopUI({ shop, userId, allowed }: {
     const [receipt, setReceipt] = useState<Receipt | null>(null)
     const [purchasing, setPurchasing] = useState(false)
     const purchaseUnderWay = useRef(false)
+    const [retry] = useState(retryKeys)
     const [purchaseError, setPurchaseError] = useState<string | null>(null)
 
     const cart: CartLine[] = products
@@ -60,15 +62,12 @@ export default function ShopUI({ shop, userId, allowed }: {
         setPurchasing(true)
         setPurchaseError(null)
         try {
-            const purchaseResult = await createPurchaseAction(
-                { params: { userId: buyerId } },
-                {
-                    data: {
-                        shopId: shop.id,
-                        products: cart.map(line => ({ id: line.product.id, quantity: line.quantity })),
-                    },
-                },
-            )
+            const params = { userId: buyerId }
+            const data = {
+                shopId: shop.id,
+                products: cart.map(line => ({ id: line.product.id, quantity: line.quantity })),
+            }
+            const purchaseResult = await createPurchaseAction({ params }, { data, retryKey: retry.keyFor({ params, data }) })
             if (!purchaseResult.success) {
                 setPurchaseError(purchaseResult.error?.map(({ message }) => message).join(' ') || 'Kjøpet feilet.')
                 return
@@ -83,11 +82,14 @@ export default function ShopUI({ shop, userId, allowed }: {
                 }),
                 remainingBalance: purchaseResult.data.remainingBalance,
             })
+            retry.succeeded()
             // Emptied, so a second click does not buy the same cart again.
             setQuantities({})
         } catch {
-            // The request may have reached the server before it failed, so a retry could charge twice.
-            setPurchaseError('Noe gikk galt. Sjekk saldoen din før du prøver igjen.')
+            setPurchaseError(
+                'Vi fikk ikke svar. Trykk «Kjøp» igjen uten å endre handlekurven eller laste siden på nytt, så trekkes '
+                + 'du bare én gang. Har du lastet siden på nytt, sjekk saldoen din først.',
+            )
         } finally {
             purchaseUnderWay.current = false
             setPurchasing(false)

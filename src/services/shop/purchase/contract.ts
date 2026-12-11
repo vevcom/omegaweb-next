@@ -1,4 +1,4 @@
-import { purchaseDataFieldSchemas } from './schemas'
+import { purchaseDataFieldSchemas, purchaseResultSchema } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { checkDoubleLevelVisibility } from '@/auth/visibility/checkVisibility'
 import { shopRegularLevel } from '@/services/shop/shop/auth'
@@ -14,6 +14,8 @@ export const purchaseContract = defineContract('shopPurchases', {
     // Buying for yourself, in a shop you can see. Needs `{ userId, visibility }`.
     create: purchaseCreationContract.create.implement({
         authorizer: Require.allOf(Require.userId(), shopRegularLevel),
+        retryGuard: true,
+        result: purchaseResultSchema,
     }),
 
     // The kiosk charges the owner of the card, so it is the owner, not the kiosk, who must be
@@ -39,5 +41,7 @@ export const purchaseContract = defineContract('shopPurchases', {
             studentCard: true,
         }),
         authorizer: chargesOthers,
+        retryGuard: true,
+        result: purchaseResultSchema,
     },
 })
