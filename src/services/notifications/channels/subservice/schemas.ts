@@ -1,6 +1,6 @@
 import { internalPathMessage, isInternalPath } from '@/lib/fields/safeLink'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
-import { Permission } from '@/prisma-generated-pn/enums'
+import { NotificationChannelPurpose, Permission } from '@/prisma-generated-pn/enums'
 import { z } from 'zod'
 
 export const notificationMethodSchema = z.object({
@@ -44,47 +44,8 @@ export const notificationChannelDataFieldSchemas = z.object({
     ]).optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const notificationChannelParamsFieldSchemas = z.object({
     id: z.number(),
     channelId: z.number().min(1),
+    purpose: z.nativeEnum(NotificationChannelPurpose),
 })
-
-const dataFieldSchemas = notificationChannelDataFieldSchemas
-
-export const notificationChannelSchemas = {
-    data: {
-        create: dataFieldSchemas.pick({
-            name: true,
-            description: true,
-            parentId: true,
-            availableMethods: true,
-        }),
-        createAsConfigured: dataFieldSchemas.pick({ name: true }).extend({
-            parentId: dataFieldSchemas.shape.parentId.optional(),
-        }),
-        update: dataFieldSchemas.pick({
-            name: true,
-            description: true,
-            parentId: true,
-            mailAliasId: true,
-            availableMethods: true,
-        }),
-        createNotification: dataFieldSchemas.pick({
-            title: true,
-            message: true,
-            url: true,
-            audience: true,
-        }),
-    },
-    params: {
-        update: paramsFieldSchemas.pick({
-            id: true,
-        }),
-        destroy: paramsFieldSchemas.pick({
-            id: true,
-        }),
-        createNotification: paramsFieldSchemas.pick({
-            channelId: true,
-        }),
-    },
-}

@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { notificationMethodIncluder } from './constants'
-import { notificationSubscriptionContract } from './contract'
-import { notificationSubscriptionParamsFieldSchemas } from './schemas'
+import { notificationSubscriptionContract, notificationSubscriptionInternalContract } from './contract'
 import { resolveSubscriptions } from './resolve'
 import { findDescendantIds, validateMethods } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
@@ -84,9 +83,8 @@ export const notificationSubscriptionOperations = {
          * users up as a default, such as an event its registrants. A subscription they have already
          * is left as it is.
          */
-        subscribeByDefault: defineSubOperation({
-            paramsSchema: () => notificationSubscriptionParamsFieldSchemas.pick({ userId: true, channelId: true }),
-            operation: () => async ({ prisma, params }): Promise<void> => {
+        subscribeByDefault: defineSubOperation(notificationSubscriptionInternalContract.subscribeByDefault, {
+            operation: async ({ prisma, params }): Promise<void> => {
                 const existing = await prisma.notificationSubscription.findUnique({
                     where: { userId_channelId: params },
                     select: { id: true },
