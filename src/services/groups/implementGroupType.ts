@@ -54,16 +54,12 @@ export function implementGroupType<
     },
 ) {
     const readExpanded = defineSubOperation(groupTypeContract.readExpanded, {
-        operation: ({ prisma }) => groupTypeOperations.readExpandedOfType.internalCall({
-            prisma,
-            operationImplementationFields: { type },
-        }),
+        operation: ({ prisma }) => groupTypeOperations.readExpandedOfType.internalCall({ prisma, params: { type } }),
     })
     const readMembershipsOfUser = defineSubOperation(groupTypeContract.readMembershipsOfUser, {
         operation: ({ prisma, params }) => groupTypeOperations.readMembershipsOfUserOfType.internalCall({
             prisma,
-            params,
-            operationImplementationFields: { type },
+            params: { ...params, type },
         }),
     })
 
@@ -235,10 +231,7 @@ export function implementStraightAwayMigration<MigrateGroupsRule extends Rule, M
     },
 ) {
     const migrateGroups = defineSubOperation(groupStraightAwayMigrationContract.migrateGroups, {
-        operation: ({ prisma }) => groupTypeOperations.migrateStraightAwayOfType.internalCall({
-            prisma,
-            operationImplementationFields: { type },
-        }),
+        operation: ({ prisma }) => groupTypeOperations.migrateStraightAwayOfType.internalCall({ prisma, params: { type } }),
     })
 
     return {
