@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { articleSectionSchemas } from './schemas'
-import { articleSectionContract } from './contract'
+import { articleSectionContract, articleSectionInternalContract } from './contract'
 import { articleSectionParts, articleSectionsRelationsIncluder } from './constants'
 import { createArticleSectionPart } from './createPart'
 import { ServiceError } from '@/services/error'
@@ -10,11 +9,12 @@ import { cmsLinkOperations } from '@/cms/links/operations'
 import {
     defineSubOperation,
 } from '@/services/serviceOperation'
+import type { articleSectionAddressSchema } from './schemas'
 import type { ArticleSectionPart } from './types'
 import type { z } from 'zod'
 
 /** An article section is addressed by id or by name. */
-const articleSectionWhere = (params: z.infer<typeof articleSectionSchemas.params.addPart>) => (
+const articleSectionWhere = (params: z.infer<typeof articleSectionAddressSchema>) => (
     params.articleSectionId !== undefined ? { id: params.articleSectionId } : { name: params.articleSectionName }
 )
 
@@ -24,18 +24,16 @@ const destroyPart = {
     cmsLink: (id: number) => cmsLinkOperations.destroy.internalCall({ params: { linkId: id } }),
 } as const satisfies Record<ArticleSectionPart, (id: number) => Promise<void>>
 
-const create = defineSubOperation({
-    dataSchema: () => articleSectionSchemas.data.create,
-    operation: () => ({ prisma, data }) =>
+const create = defineSubOperation(articleSectionInternalContract.create, {
+    operation: ({ prisma, data }) =>
         prisma.articleSection.create({
             data,
             include: articleSectionsRelationsIncluder
         })
 })
 
-const destroy = defineSubOperation({
-    paramsSchema: () => articleSectionSchemas.params.destroy,
-    operation: () => ({ prisma, params }) =>
+const destroy = defineSubOperation(articleSectionInternalContract.destroy, {
+    operation: ({ prisma, params }) =>
         prisma.articleSection.delete({
             where: articleSectionWhere(params),
             include: articleSectionsRelationsIncluder
@@ -51,10 +49,8 @@ const destroy = defineSubOperation({
  * @param data - Which part to remove
  * @returns - The updated article section
  */
-const removePart = defineSubOperation({
-    paramsSchema: () => articleSectionSchemas.params.removePart,
-    dataSchema: () => articleSectionSchemas.data.removePart,
-    operation: ({ destroyOnEmpty }: { destroyOnEmpty: boolean }) => async ({ prisma, params, data }) => {
+const removePart = defineSubOperation(articleSectionInternalContract.removePart, {
+    operation: async ({ prisma, params, data }) => {
         const where = articleSectionWhere(params)
         const articleSection = await prisma.articleSection.findUnique({
             where,
@@ -71,7 +67,7 @@ const removePart = defineSubOperation({
         await destroyPart[data.part](part.id)
 
         const isEmptyNow = articleSectionParts.every(kind => kind === data.part || !articleSection[kind])
-        if (destroyOnEmpty && isEmptyNow) {
+        if (params.destroyOnEmpty && isEmptyNow) {
             return destroy.internalCall({ params: { articleSectionId: articleSection.id } })
         }
 
@@ -141,9 +137,8 @@ export const articleSectionOperations = {
     removePartKeepingSection: defineSubOperation(articleSectionContract.removePart, {
         operation: ({ prisma, params, data }) => removePart.internalCall({
             prisma,
-            params,
+            params: { ...params, destroyOnEmpty: false },
             data,
-            operationImplementationFields: { destroyOnEmpty: false },
         }),
     }),
 
@@ -151,9 +146,8 @@ export const articleSectionOperations = {
     removePartInArticle: defineSubOperation(articleSectionContract.removePart, {
         operation: ({ prisma, params, data }) => removePart.internalCall({
             prisma,
-            params,
+            params: { ...params, destroyOnEmpty: true },
             data,
-            operationImplementationFields: { destroyOnEmpty: true },
         }),
     }),
 } as const
