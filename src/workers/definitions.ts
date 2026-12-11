@@ -21,6 +21,7 @@ import { giveMissingVevenMailAddresses } from '@/services/users/missingVevenMail
 import { syncChat } from '@/lib/chatSync/sync'
 import { chatIsManaged } from '@/lib/chatSync/constants'
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
+import { forgetOldActs } from '@/services/retryGuard'
 import logger from '@/lib/logger'
 import type { Worker } from './types'
 
@@ -130,6 +131,13 @@ export const workers = {
                 logger.error(`Ledger sweeper failed to flag unbalanced transactions: ${error}`)
             }
         },
+    },
+
+    /** Forgets the acts the retry guard has kept for longer than a retry may come. */
+    retryGuards: {
+        name: 'Retry guard',
+        intervalMs: 60 * 60 * 1000,
+        tick: forgetOldActs,
     },
 
     /**

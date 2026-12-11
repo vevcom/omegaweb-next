@@ -1,5 +1,5 @@
 import type { ActionReturn } from '@/services/actionTypes'
-import type { ImplementedSubEntryOf, Rule, ResultOf } from '@/services/serviceContract'
+import type { ImplementedSubEntryOf, RetryGuarded, Rule, ResultOf } from '@/services/serviceContract'
 import type { z } from 'zod'
 
 declare const boundWhat: unique symbol
@@ -92,7 +92,7 @@ export type Giving<Result> = { readonly action: (...args: never[]) => Promise<Ac
 export type ActionsOf<X> = X extends BoundData & Carrying<unknown, unknown, infer Actions>
     ? Actions
     : X extends { readonly authorizer: Rule }
-        ? X extends Acting & Giving<ResultSaid<X>> ? Acting : NotActing
+        ? X extends Acting & Giving<ResultSaid<X>> ? ActingOf<X> : NotActing
         : { readonly [Key in keyof X]: ActionsOf<X[Key]> }
 
 /** The values bound, as the code that reads them sees them. */
@@ -128,6 +128,9 @@ type ActionGivenByDefineCapabilities = (...args: never[]) => unknown
 
 /** What the entry a capability implements says its action gives, and nothing of a capability of no entry. */
 type ResultSaid<X> = [ImplementedSubEntryOf<X>] extends [never] ? unknown : ImplementedResult<X>
+
+/** What a bound value carries of an entry that has an action, with the guard against retries of one that asks for it. */
+type ActingOf<X> = X extends RetryGuarded ? Acting & RetryGuarded : Acting
 
 /** What a bound value carries of an entry that has no action, as `defineCapabilities` gives the capability. */
 type NotActing = { readonly action: undefined }

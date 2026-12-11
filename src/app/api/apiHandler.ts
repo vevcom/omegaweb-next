@@ -86,6 +86,7 @@ export function apiHandler<
                 params: parsedParams,
                 data: rawBody === undefined ? undefined : data(rawBody, request),
                 session: currentSession,
+                retryKey: request.headers.get('idempotency-key') ?? undefined,
             })
             return respond(result, request)
         } catch (error: unknown) {

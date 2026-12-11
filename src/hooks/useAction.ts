@@ -22,7 +22,7 @@ import type {
     ParamsNeeded,
 } from './boundCapability'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { Implementing, ImplementingNothing, Rule, RuleData } from '@/services/serviceContract'
+import type { Implementing, ImplementingNothing, RetryGuarded, Rule, RuleData } from '@/services/serviceContract'
 import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
 
 /**
@@ -42,7 +42,8 @@ import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
 export default function useAction<Implementation extends Implementing<unknown>, Actions = unknown>(
     capability:
         & (Bound<Implementation, ParamsNeeded<ImplementedParams<Implementation>>, Actions> | NothingToBind<Implementation>)
-        & CallableEntry<Implementation, Actions>,
+        & CallableEntry<Implementation, Actions>
+        & UnguardedEntry<Implementation, Actions>,
 ): ActionState<ImplementedParams<Implementation>, ImplementedData<Implementation>, ImplementedResult<Implementation>>
 export default function useAction<
     Params = never,
@@ -51,7 +52,7 @@ export default function useAction<
     Result = unknown,
     ImplementationParams = never,
 >(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result> & ImplementingNothing,
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result> & ImplementingNothing & Unguarded,
     input: ImplementationParamsInput<ImplementationParams> & AuthorizerDataInput<EntryRule>,
 ): ActionState<Params, Data, Result>
 // The return is widened by what the first overload gives once its type is erased, as the compiler compares the two.
@@ -95,6 +96,16 @@ type Opened<Params, Data, EntryRule extends Rule, Result, ImplementationParams> 
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     owner: Given<EntryRule, ImplementationParams>,
 }
+
+/** A guarded act is a submit, which sends the key of its act, and `run` sends none. */
+type Unguarded = { readonly retryGuard?: undefined }
+
+type UnguardedEntry<Implementation, Actions> = [Implementation] extends [RetryGuarded] ? GuardedIsNoUseAction
+    : [Actions] extends [RetryGuarded] ? GuardedIsNoUseAction
+    : unknown
+
+type GuardedIsNoUseAction =
+    'Guarded against retries: a submit, a declared form or a call by hand with retryKeys(), and no useAction'
 
 /** `params` and `data` are given exactly when the capability takes them. */
 type RunInput<Params, Data> = ParamsInput<Params> & DataInput<Data>
