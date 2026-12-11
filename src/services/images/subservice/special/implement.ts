@@ -1,10 +1,9 @@
 import '@ow-server-only'
-import { specialCollectionContract } from './contract'
+import { specialCollectionContract, specialCollectionInternalContract } from './contract'
 import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { imageOperations } from '@/services/images/subservice/operations'
 import { expandImageCollection } from '@/services/images/subservice/collections'
 import { expandedImageCollectionIncluder, type ImageExtension } from '@/services/images/subservice/constants'
-import { imageSchemas } from '@/services/images/subservice/schemas'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import { visibilityOperations } from '@/services/visibility/operations'
@@ -12,6 +11,7 @@ import type { SpecialCollection } from '@/prisma-generated-pn-types'
 import type { ExpandedImage, ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { ServiceOperation } from '@/services/serviceOperation'
+import type { imagePageParamsSchema } from '@/services/images/subservice/schemas'
 import type { z } from 'zod'
 
 /**
@@ -30,7 +30,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
 export type SpecialCollectionImplementation = ReturnType<typeof specialCollectionParts>['shared'] & {
     readonly readCollection: ServiceOperation<false, ExpandedImageCollection>,
     readonly readPageOfImagesInCollection: ServiceOperation<
-        false, ExpandedImage[], typeof imageSchemas.params.readPageOfImagesInSpecialCollection
+        false, ExpandedImage[], typeof imagePageParamsSchema
     >,
 }
 
@@ -82,9 +82,9 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
      * collections are created lazily, by whatever reads them first, sometimes inside another
      * service's transaction and sometimes not.
      */
-    const generateFromConfig = defineSubOperation({
+    const generateFromConfig = defineSubOperation(specialCollectionInternalContract.generateFromConfig, {
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma }) => {
+        operation: async ({ prisma }) => {
             const existing = await prisma.imageCollection.findUnique({
                 where: { special },
                 select: { id: true },
@@ -194,21 +194,20 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
         }
     }
 
-    const uploadImage = defineSubOperation({
-        dataSchema: () => imageSchemas.data.uploadImage,
-        operation: () => async ({ prisma, data }) =>
+    const uploadImage = defineSubOperation(specialCollectionInternalContract.uploadImage, {
+        operation: async ({ prisma, data }) =>
             imageOperations.uploadImage.internalCall({
                 params: {
                     collectionId: (await readCollectionInternal({ prisma })).id,
+                    uploadAsStandardImage: null,
+                    allowedExtensions,
                 },
                 data,
-                operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
             })
     })
 
-    const destroyImage = defineSubOperation({
-        paramsSchema: () => imageSchemas.params.destroyImage,
-        operation: () => async ({ prisma, params }) => {
+    const destroyImage = defineSubOperation(specialCollectionInternalContract.destroyImage, {
+        operation: async ({ prisma, params }) => {
             await assertImageInCollection(prisma, params.imageId)
             return imageOperations.destroyImage.internalCall({ params })
         }
@@ -219,8 +218,8 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
             special,
 
             internal: {
-                read: defineSubOperation({
-                    operation: () => ({ prisma }) => readCollectionInternal({ prisma }),
+                read: defineSubOperation(specialCollectionInternalContract.read, {
+                    operation: ({ prisma }) => readCollectionInternal({ prisma }),
                 }),
                 generateFromConfig,
                 uploadImage,
@@ -232,4 +231,4 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
     } as const
 }
 
-type SpecialCollectionPaging = z.infer<typeof imageSchemas.params.readPageOfImagesInSpecialCollection>['paging']
+type SpecialCollectionPaging = z.infer<typeof imagePageParamsSchema>['paging']

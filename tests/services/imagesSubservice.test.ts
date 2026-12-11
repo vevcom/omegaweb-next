@@ -6,7 +6,10 @@ import { fileSystemBackend } from '@/services/store/backends/fileSystem'
 import { storeUpkeep } from '@/services/store/constants'
 import { allowedExtensions } from '@/services/images/subservice/constants'
 import { visibilityOperations } from '@/services/visibility/operations'
+import { committeeLogoCollection } from '@/services/groups/committees/committeeLogoCollection'
+import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { imageSourceForResolution, srcSetForImage } from '@/lib/images/imageSource'
+import { testSession } from 'tests/utils'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { access, unlink } from 'fs/promises'
 import { join } from 'path'
@@ -58,7 +61,7 @@ async function uploadAndProcessImage(imageName: string) {
     const imageFile = new File([pngBuffer], 'test.png', { type: 'image/png' })
     const uploaded = await imageOperations.uploadImage.internalCall({
         prisma,
-        params: { collectionId },
+        params: { collectionId, uploadAsStandardImage: null, allowedExtensions },
         data: {
             imageFile,
             imageName,
@@ -66,7 +69,6 @@ async function uploadAndProcessImage(imageName: string) {
             imageLicenseId: undefined,
             imageCredit: undefined,
         },
-        operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
     })
 
     const processing = await imageOperations.processImageVariants.internalCall({
@@ -209,7 +211,7 @@ describe('srcSetForImage', () => {
         const imageFile = new File([pngBuffer], 'test.png', { type: 'image/png' })
         const image = await imageOperations.uploadImage.internalCall({
             prisma,
-            params: { collectionId },
+            params: { collectionId, uploadAsStandardImage: null, allowedExtensions },
             data: {
                 imageFile,
                 imageName: 'Unprocessed Image',
@@ -217,7 +219,6 @@ describe('srcSetForImage', () => {
                 imageLicenseId: undefined,
                 imageCredit: undefined,
             },
-            operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
         })
 
         expect(srcSetForImage(image)).toBeUndefined()
@@ -267,7 +268,7 @@ describe('destroyCollection', () => {
         const imageFile = new File([pngBuffer], 'test.png', { type: 'image/png' })
         const image = await imageOperations.uploadImage.internalCall({
             prisma,
-            params: { collectionId },
+            params: { collectionId, uploadAsStandardImage: null, allowedExtensions },
             data: {
                 imageFile,
                 imageName: 'Unprocessed Image',
@@ -275,7 +276,6 @@ describe('destroyCollection', () => {
                 imageLicenseId: undefined,
                 imageCredit: undefined,
             },
-            operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
         })
         expect(image.processedFiles).toBeNull()
         expect(await fileExists(image.fsLocationOriginal)).toBe(true)
@@ -370,9 +370,8 @@ describe('replaceImageFile', () => {
 
         const { replaced } = await imageOperations.replaceImageFile.internalCall({
             prisma,
-            params: { imageId: image.id },
+            params: { imageId: image.id, allowedExtensions },
             data: { imageFile: svg },
-            operationImplementationFields: { allowedExtensions },
         })
         expect(replaced).toBe(true)
         const { fsLocationOriginal } = await prisma.image.findUniqueOrThrow({ where: { id: image.id } })
@@ -381,5 +380,43 @@ describe('replaceImageFile', () => {
         await runStoreWorkers([...image.allFsLocations, fsLocationOriginal])
         await expectFilesExist(image.allFsLocations, false)
         expect(await fileExists(fsLocationOriginal)).toBe(true)
+    })
+})
+
+describe('the upload of a special collection', () => {
+    test('takes the extensions its owner gave alone, and makes no standard image', async () => {
+        const logos = await committeeLogoCollection.internal.read.internalCall({ prisma })
+        const png = new File([pngBuffer], 'logo.png', { type: 'image/png' })
+        const svg = new File(['<svg xmlns="http://www.w3.org/2000/svg"></svg>'], 'logo.svg', { type: 'image/svg+xml' })
+
+        await expect(committeeLogoCollection.internal.uploadImage.internalCall({
+            prisma,
+            data: { imageFile: png, imageAlt: 'Et logo' },
+        })).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+        expect(await prisma.image.count({ where: { collectionId: logos.id } })).toBe(logos.numberOfImages)
+
+        const image = await committeeLogoCollection.internal.uploadImage.internalCall({
+            prisma,
+            data: { imageFile: svg, imageAlt: 'Et logo' },
+        })
+        expect(image).toMatchObject({ collectionId: logos.id, type: 'SVG', standardImage: null })
+    })
+})
+
+describe('the upload of many images to a collection', () => {
+    test('makes an image of each file, named for it, and no standard image', async () => {
+        const imageFiles = ['første', 'andre'].map(name => new File([pngBuffer], `${name}.png`, { type: 'image/png' }))
+
+        await dynamicImageOperations.imageCollection.uploadManyImages({
+            params: { collectionId },
+            data: { imageFiles, useFileName: true },
+            session: testSession({ permissions: ['IMAGE_ADMIN'] }),
+        })
+
+        const images = await prisma.image.findMany({ where: { collectionId }, orderBy: { id: 'asc' } })
+        expect(images.map(({ name, alt, standardImage }) => ({ name, alt, standardImage }))).toEqual([
+            { name: 'første', alt: 'første', standardImage: null },
+            { name: 'andre', alt: 'andre', standardImage: null },
+        ])
     })
 })

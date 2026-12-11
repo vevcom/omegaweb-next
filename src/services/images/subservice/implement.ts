@@ -50,9 +50,8 @@ function implementCollections<Marks extends ImageCollectionMarks>(
     const uploadImage = defineSubOperation(imageCollectionContract.uploadImage, {
         operation: ({ prisma, params, data }) => imageOperations.uploadImage.internalCall({
             prisma,
-            params,
+            params: { ...params, uploadAsStandardImage: null, allowedExtensions },
             data,
-            operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions },
         }),
     })
 
@@ -64,6 +63,8 @@ function implementCollections<Marks extends ImageCollectionMarks>(
                     prisma,
                     params: {
                         collectionId: params.collectionId,
+                        uploadAsStandardImage: null,
+                        allowedExtensions,
                     },
                     data: {
                         imageFile,
@@ -72,7 +73,6 @@ function implementCollections<Marks extends ImageCollectionMarks>(
                         imageLicenseId: data.imageLicenseId,
                         imageCredit: data.imageCredit
                     },
-                    operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
                 })
             }
         },

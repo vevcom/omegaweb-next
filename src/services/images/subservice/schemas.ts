@@ -7,12 +7,13 @@ import {
     maxImageFileSizeMb
 } from './constants'
 import { extensionForMimeType } from '@/services/store/fileExtensions'
+import { StandardImage } from '@/prisma-generated-pn-types'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { z } from 'zod'
 
 /**
  * Checks the file against everything the image system can store, not against what the individual
- * implementation accepts - that subset is an operation field, enforced by the store when the file
+ * implementation accepts - that subset is a param of the internal upload, enforced by the store when the file
  * is written. This is only here to keep obvious rubbish out before the operation runs.
  */
 function fileHasAllowedExtension(file: File): boolean {
@@ -61,10 +62,12 @@ export const imageDataFieldSchemas = z.object({
     useFileName: z.boolean(),
 })
 
-const paramsFieldSchemas = z.object({
+export const imageParamsFieldSchemas = z.object({
     collectionId: z.number(),
     collectionName: z.string(),
     imageId: z.number(),
+    uploadAsStandardImage: z.nativeEnum(StandardImage).nullable(),
+    allowedExtensions: z.array(z.enum(allowedExtensions)).readonly(),
 })
 
 /**
@@ -72,66 +75,31 @@ const paramsFieldSchemas = z.object({
  * implementing the collection operations take the same identifier.
  */
 export const imageCollectionIdOrNameSchema = z.union([
-    paramsFieldSchemas.pick({
+    imageParamsFieldSchemas.pick({
         collectionId: true,
     }),
-    paramsFieldSchemas.pick({
+    imageParamsFieldSchemas.pick({
         collectionName: true,
     }),
 ])
 
 /** A collection by its id alone, as the entries of `imageCollectionContract` name it. */
-export const imageCollectionIdSchema = paramsFieldSchemas.pick({
+export const imageCollectionIdSchema = imageParamsFieldSchemas.pick({
     collectionId: true,
 })
 
-const imageId = paramsFieldSchemas.pick({
-    imageId: true,
-})
-
-const imagePage = readPageInputSchemaObject(
-    paramsFieldSchemas.pick({
+// By itself for the special collection's panel, which knows its collection.
+export const imagePageParamsSchema = readPageInputSchemaObject(
+    imageParamsFieldSchemas.pick({
         imageId: true,
     }),
     z.undefined(),
 )
 
-export const imageSchemas = {
-    data: {
-        updateCollection: imageDataFieldSchemas.partial().pick({
-            collectionName: true,
-            collectionDescription: true,
-            coverImageId: true,
-        }),
-        uploadImage: imageDataFieldSchemas.pick({
-            imageName: true,
-            imageAlt: true,
-            imageFile: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
-        replaceImageFile: imageDataFieldSchemas.pick({
-            imageFile: true,
-        }),
-        updateImageMeta: imageDataFieldSchemas.partial().pick({
-            imageName: true,
-            imageAlt: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
-    },
-    params: {
-        destroyCollection: imageCollectionIdSchema,
-        updateCollection: imageCollectionIdSchema,
-        uploadImage: imageCollectionIdOrNameSchema,
-        replaceImageFile: imageId,
-        processImageVariants: imageId,
-        retryImageProcessing: imageId,
-        readPageOfImagesInCollection: imagePage.merge(imageCollectionIdSchema),
-        // The special collection panel's readPageOfImagesInCollection: the panel knows its collection.
-        readPageOfImagesInSpecialCollection: imagePage,
-        updateImageMeta: imageId,
-        destroyImage: imageId,
-        readCollectionOfImage: imageId,
-    },
-}
+export const imageUploadDataSchema = imageDataFieldSchemas.pick({
+    imageName: true,
+    imageAlt: true,
+    imageFile: true,
+    imageLicenseId: true,
+    imageCredit: true,
+})
