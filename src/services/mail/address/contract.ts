@@ -1,5 +1,8 @@
-import { mailAddressSchemas } from './schemas'
+import { mailAddressDataFieldSchemas, mailAddressParamsFieldSchemas } from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
+
+const writtenAddress = mailAddressDataFieldSchemas.pick({ localPart: true, domain: true })
+const mailAddressId = mailAddressParamsFieldSchemas.pick({ mailAddressId: true })
 
 /**
  * The address an owner's row has on our mail domains. An owner implements it whole in its own
@@ -9,11 +12,11 @@ import { defineSubContract } from '@/services/serviceContract'
 export const mailAddressContract = defineSubContract('mailAddress', {
     read: {},
     update: {
-        params: mailAddressSchemas.params.update,
-        data: mailAddressSchemas.data.update,
+        params: mailAddressId,
+        data: writtenAddress,
     },
     updateForwarding: {
-        params: mailAddressSchemas.params.updateForwarding,
-        data: mailAddressSchemas.data.updateForwarding,
+        params: mailAddressId,
+        data: mailAddressDataFieldSchemas.pick({ forwardsToPrivateEmail: true }),
     },
 })
