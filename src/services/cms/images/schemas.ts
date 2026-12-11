@@ -1,45 +1,18 @@
 import { SpecialCmsImage } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const cmsImageDataFieldSchemas = z.object({
     name: z.string().max(200, 'Maks lengde er 200 tegn.').optional(),
     imageId: z.number().optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const cmsImageParamsFieldSchemas = z.object({
     cmsImageId: z.number(),
     special: z.nativeEnum(SpecialCmsImage),
     imageId: z.number(),
 })
 
-const special = paramsFieldSchemas.pick({
-    special: true,
+// Takes every special the owning service holds, not one: a cms image is special if it is any of them.
+export const cmsImageInternalParamsFieldSchemas = cmsImageParamsFieldSchemas.extend({
+    special: z.array(cmsImageParamsFieldSchemas.shape.special),
 })
-
-const cmsImageId = paramsFieldSchemas.pick({
-    cmsImageId: true,
-})
-
-export const cmsImageSchemas = {
-    data: {
-        create: dataFieldSchemas.pick({
-            name: true,
-            imageId: true,
-        }),
-        update: dataFieldSchemas.pick({
-            name: true,
-            imageId: true,
-        }).partial(),
-    },
-    params: {
-        createSpecial: special,
-        readSpecial: special,
-        update: cmsImageId,
-        destroy: cmsImageId,
-        readCollectionOfLinkedImage: paramsFieldSchemas.pick({ imageId: true }).partial(),
-        isSpecial: z.object({
-            cmsImageId: paramsFieldSchemas.shape.cmsImageId,
-            special: z.array(paramsFieldSchemas.shape.special),
-        }),
-    },
-}

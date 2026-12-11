@@ -22,12 +22,10 @@ async function createParticipations(
         const paragraph = await cmsParagraphOperations.create.internalCall({
             prisma: tx,
             data: {},
-            operationImplementationFields: { special: null },
         })
         const videoLink = await cmsLinkOperations.create.internalCall({
             prisma: tx,
             data: { text: videoLinkDefaultText, url: videoLinkUnsetUrl },
-            operationImplementationFields: { special: null },
         })
         await tx.committeeParticipationInApplicationPeriod.create({
             data: {

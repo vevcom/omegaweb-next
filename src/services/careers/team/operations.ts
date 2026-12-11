@@ -21,7 +21,6 @@ export const careersTeamOperations = {
             const paragraph = await cmsParagraphOperations.create.internalCall({
                 data: {},
                 prisma,
-                operationImplementationFields: { special: null },
             })
             return prisma.careerTeamDepartment.create({
                 data: { ...data, paragraphId: paragraph.id },

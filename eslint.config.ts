@@ -96,8 +96,15 @@ const noNextAuthSessionInServices = ['next-auth', 'next-auth/next'].map(name => 
     importNames: ['getServerSession'],
     message: noSessionInServices.message,
 }))
+// A sub-service's contract.ts holds its internal sub-contract beside the one owners implement, which no owner takes.
+const noInternalSubContract = {
+    group: subContracts,
+    importNamePattern: 'InternalContract$',
+    message: 'An internal sub-contract is imported by its own service alone, as ./contract. '
+        + 'Another service calls its operations with internalCall and implements none of its entries.',
+}
 // Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
-const restrictedImportsEverywhere = [noRelativeImports, noServiceContext]
+const restrictedImportsEverywhere = [noRelativeImports, noServiceContext, noInternalSubContract]
 // ruleOfRequest reads a capability's rule and checks no types, so only what opens a capability uses it.
 const noRuleOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
