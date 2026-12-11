@@ -3,7 +3,7 @@ import { mimeTypeForExtension } from '@/services/store/fileExtensions'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import type { StandardLicenseName } from '@/services/licenses/constants'
-import type { imageSchemas } from '@/services/images/subservice/schemas'
+import type { imageUploadDataSchema } from '@/services/images/subservice/schemas'
 import type { z } from 'zod'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -14,7 +14,7 @@ export type StandardStoreFile = {
     credit: () => string | null,
     license: () => StandardLicenseName | null,
     originOfFile: () => URL | string
-    imageUploadData: (imageData: { name: string, alt: string }) => Awaitable<z.infer<typeof imageSchemas.data.uploadImage>>
+    imageUploadData: (imageData: { name: string, alt: string }) => Awaitable<z.infer<typeof imageUploadDataSchema>>
 }
 
 const standardStoreFile = (config: {

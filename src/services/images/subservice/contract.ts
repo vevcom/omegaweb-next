@@ -1,7 +1,15 @@
-import { imageDataFieldSchemas, imageCollectionIdSchema, imageSchemas } from './schemas'
+import {
+    imageCollectionIdSchema,
+    imageDataFieldSchemas,
+    imagePageParamsSchema,
+    imageParamsFieldSchemas,
+    imageUploadDataSchema,
+} from './schemas'
 import { defineSubContract, returns } from '@/services/serviceContract'
 import { z } from 'zod'
 import type { ExpandedImage } from './types'
+
+const imageId = imageParamsFieldSchemas.pick({ imageId: true })
 
 /**
  * What an owner of image collections implements: a collection changed and destroyed, images uploaded
@@ -11,15 +19,19 @@ import type { ExpandedImage } from './types'
  */
 export const imageCollectionContract = defineSubContract('imageCollection', {
     updateCollection: {
-        params: imageSchemas.params.updateCollection,
-        data: imageSchemas.data.updateCollection,
+        params: imageCollectionIdSchema,
+        data: imageDataFieldSchemas.partial().pick({
+            collectionName: true,
+            collectionDescription: true,
+            coverImageId: true,
+        }),
     },
     destroyCollection: {
-        params: imageSchemas.params.destroyCollection,
+        params: imageCollectionIdSchema,
     },
     uploadImage: {
         params: imageCollectionIdSchema,
-        data: imageSchemas.data.uploadImage,
+        data: imageUploadDataSchema,
     },
     uploadManyImages: {
         params: imageCollectionIdSchema,
@@ -33,14 +45,19 @@ export const imageCollectionContract = defineSubContract('imageCollection', {
         }),
     },
     readPageOfImagesInCollection: {
-        params: imageSchemas.params.readPageOfImagesInCollection,
+        params: imagePageParamsSchema.merge(imageCollectionIdSchema),
         returns: returns<ExpandedImage[]>(),
     },
     updateImageMeta: {
-        params: imageSchemas.params.updateImageMeta,
-        data: imageSchemas.data.updateImageMeta,
+        params: imageId,
+        data: imageDataFieldSchemas.partial().pick({
+            imageName: true,
+            imageAlt: true,
+            imageLicenseId: true,
+            imageCredit: true,
+        }),
     },
     destroyImage: {
-        params: imageSchemas.params.destroyImage,
+        params: imageId,
     },
 })

@@ -61,7 +61,7 @@ export const imageDataFieldSchemas = z.object({
     useFileName: z.boolean(),
 })
 
-const paramsFieldSchemas = z.object({
+export const imageParamsFieldSchemas = z.object({
     collectionId: z.number(),
     collectionName: z.string(),
     imageId: z.number(),
@@ -72,65 +72,51 @@ const paramsFieldSchemas = z.object({
  * implementing the collection operations take the same identifier.
  */
 export const imageCollectionIdOrNameSchema = z.union([
-    paramsFieldSchemas.pick({
+    imageParamsFieldSchemas.pick({
         collectionId: true,
     }),
-    paramsFieldSchemas.pick({
+    imageParamsFieldSchemas.pick({
         collectionName: true,
     }),
 ])
 
 /** A collection by its id alone, as the entries of `imageCollectionContract` name it. */
-export const imageCollectionIdSchema = paramsFieldSchemas.pick({
+export const imageCollectionIdSchema = imageParamsFieldSchemas.pick({
     collectionId: true,
 })
 
-const imageId = paramsFieldSchemas.pick({
+const imageId = imageParamsFieldSchemas.pick({
     imageId: true,
 })
 
-const imagePage = readPageInputSchemaObject(
-    paramsFieldSchemas.pick({
+// By itself for the special collection's panel, which knows its collection.
+export const imagePageParamsSchema = readPageInputSchemaObject(
+    imageParamsFieldSchemas.pick({
         imageId: true,
     }),
     z.undefined(),
 )
 
+export const imageUploadDataSchema = imageDataFieldSchemas.pick({
+    imageName: true,
+    imageAlt: true,
+    imageFile: true,
+    imageLicenseId: true,
+    imageCredit: true,
+})
+
 export const imageSchemas = {
     data: {
-        updateCollection: imageDataFieldSchemas.partial().pick({
-            collectionName: true,
-            collectionDescription: true,
-            coverImageId: true,
-        }),
-        uploadImage: imageDataFieldSchemas.pick({
-            imageName: true,
-            imageAlt: true,
-            imageFile: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
+        uploadImage: imageUploadDataSchema,
         replaceImageFile: imageDataFieldSchemas.pick({
             imageFile: true,
         }),
-        updateImageMeta: imageDataFieldSchemas.partial().pick({
-            imageName: true,
-            imageAlt: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
     },
     params: {
-        destroyCollection: imageCollectionIdSchema,
-        updateCollection: imageCollectionIdSchema,
         uploadImage: imageCollectionIdOrNameSchema,
         replaceImageFile: imageId,
         processImageVariants: imageId,
         retryImageProcessing: imageId,
-        readPageOfImagesInCollection: imagePage.merge(imageCollectionIdSchema),
-        // The special collection panel's readPageOfImagesInCollection: the panel knows its collection.
-        readPageOfImagesInSpecialCollection: imagePage,
-        updateImageMeta: imageId,
         destroyImage: imageId,
         readCollectionOfImage: imageId,
     },
