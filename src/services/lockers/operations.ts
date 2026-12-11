@@ -29,7 +29,7 @@ export const lockerOperations = {
      */
     read: defineOperation(lockerContract.read, {
         operation: async ({ prisma, params: { id } }) => {
-            await lockerReservationOperations.deactivateExpiredReservations.internalCall({
+            await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({
                 prisma,
                 params: { lockerId: id },
             })
@@ -52,7 +52,7 @@ export const lockerOperations = {
      */
     readPage: defineOperation(lockerContract.readPage, {
         operation: async ({ prisma, params }) => {
-            await lockerReservationOperations.deactivateExpiredReservations.internalCall({ prisma, params: {} })
+            await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({ prisma, params: {} })
 
             return await prisma.locker.findMany({
                 ...cursorPagingSelection(params.paging.page),
@@ -94,7 +94,7 @@ export const lockerOperations = {
     destroy: defineOperation(lockerContract.destroy, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            await lockerReservationOperations.deactivateExpiredReservations.internalCall({
+            await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({
                 prisma,
                 params: { lockerId: params.id },
             })

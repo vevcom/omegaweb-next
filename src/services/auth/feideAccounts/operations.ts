@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { feideAccountSchemas } from './schemas'
+import { feideAccountInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { userPartitions } from '@/services/users/constants'
 
@@ -7,9 +7,8 @@ import { userPartitions } from '@/services/users/constants'
  * This is an internal service meant to be called from other auth related services.
  */
 export const feideAccountOperations = {
-    create: defineSubOperation({
-        dataSchema: () => feideAccountSchemas.data.create,
-        operation: () => ({ prisma, data: { userId, ...feideAccount } }) => prisma.feideAccount.create({
+    create: defineSubOperation(feideAccountInternalContract.create, {
+        operation: ({ prisma, data: { userId, ...feideAccount } }) => prisma.feideAccount.create({
             data: {
                 ...feideAccount,
                 user: { connect: { id: userId } },
@@ -18,9 +17,8 @@ export const feideAccountOperations = {
     }),
 
     /** The user a Feide account is linked to - null when there is no account with the id. */
-    readUser: defineSubOperation({
-        paramsSchema: () => feideAccountSchemas.params.readUser,
-        operation: () => async ({ prisma, params }) => {
+    readUser: defineSubOperation(feideAccountInternalContract.readUser, {
+        operation: async ({ prisma, params }) => {
             const feideAccount = await prisma.feideAccount.findUnique({
                 where: { id: params.feideAccountId, user: userPartitions.unarchived },
                 select: { user: true },
@@ -29,10 +27,8 @@ export const feideAccountOperations = {
         },
     }),
 
-    updateEmail: defineSubOperation({
-        paramsSchema: () => feideAccountSchemas.params.updateEmail,
-        dataSchema: () => feideAccountSchemas.data.updateEmail,
-        operation: () => ({ prisma, params, data }) => prisma.feideAccount.update({
+    updateEmail: defineSubOperation(feideAccountInternalContract.updateEmail, {
+        operation: ({ prisma, params, data }) => prisma.feideAccount.update({
             where: { id: params.feideAccountId },
             data,
         }),

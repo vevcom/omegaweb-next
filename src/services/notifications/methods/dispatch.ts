@@ -1,5 +1,5 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
-import { sendMailSchemas } from '@/services/mail/send/schemas'
+import { notificationMailSchema } from '@/services/mail/send/schemas'
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { defaultNotificationAlias } from '@/services/mail/send/constants'
 import { wrapInHTML } from '@/lib/email/wrapInHTML'
@@ -28,7 +28,7 @@ export async function sendNotificationEmails(
     const senderAlias = senderAddress ?? defaultNotificationAlias()
 
     const mails = (await Promise.all(users.map(async user => {
-        const parsed = sendMailSchemas.data.notificationMail.safeParse({
+        const parsed = notificationMailSchema.safeParse({
             from: senderAlias,
             to: user.email,
             subject: replaceSpecialSymbols(notification.title, user),
