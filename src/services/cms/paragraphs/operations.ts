@@ -39,16 +39,6 @@ export const cmsParagraphOperations = {
         },
     }),
 
-    update: defineSubOperation(cmsParagraphInternalContract.update, {
-        operation: async ({ params, prisma, data }) => {
-            const paragraph = await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: params.paragraphId } })
-            if (paragraph.special) {
-                throw new ServiceError('BAD PARAMETERS', 'Metadataene til spesielle avsnitt kan ikke endres')
-            }
-            await prisma.cmsParagraph.update({ where: { id: params.paragraphId }, data })
-        }
-    }),
-
     updateContent: defineSubOperation(cmsParagraphContract.updateContent, {
         operation: async ({ params, prisma, data }) => {
             const safeHtml = await markdownToSafeHtml(data.markdown, {
