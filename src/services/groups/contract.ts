@@ -1,7 +1,8 @@
 import { readExpanded } from './readExpandedOfAllTypesAuth'
+import { groupInternalParamsFieldSchemas } from './schemas'
 import { groupParamsFieldSchemas } from './subservice/schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import type { GroupType } from '@/prisma-generated-pn-types'
 
 /** What reads across every group type at once. */
@@ -13,4 +14,10 @@ export const groupContract = defineContract('groups', {
             groupTypes.every(groupType => readExpanded[groupType].auth(session).authorized)
         )),
     },
+})
+
+export const groupInternalContract = defineSubContract('groupsInternal', {
+    readMembershipsOfUserOfAllTypes: { params: groupInternalParamsFieldSchemas.pick({ userId: true, order: true }) },
+    readGroupsOfUser: { params: groupInternalParamsFieldSchemas.pick({ userId: true }) },
+    destroy: { params: groupInternalParamsFieldSchemas.pick({ groupId: true }) },
 })

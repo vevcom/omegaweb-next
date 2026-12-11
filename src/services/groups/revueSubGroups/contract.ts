@@ -9,7 +9,7 @@ import {
 import { groupNotPensioned, requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { userReadPageParamsSchema } from '@/services/users/schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 export const revueSubGroupContract = defineContract('revueSubGroups', {
     groupType: groupTypeContract.implement({
@@ -46,4 +46,9 @@ export const revueSubGroupContract = defineContract('revueSubGroups', {
             pension: Require.permission('REVUE_ADMIN'),
         },
     }),
+})
+
+export const revueSubGroupInternalContract = defineSubContract('revueSubGroupsInternal', {
+    create: {},
+    destroy: { params: revueSubGroupParamsFieldSchemas.pick({ id: true }) },
 })

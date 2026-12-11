@@ -34,20 +34,6 @@ export const groupParamsFieldSchemas = z.object({
      * Leave out to read memberships of every order, active and inactive alike.
      */
     active: z.boolean().optional(),
-    groups: z.array(z.object({
-        groupId: z.number(),
-        admin: z.boolean(),
-    })),
     groupTypes: z.array(z.nativeEnum(GroupType)),
+    type: z.nativeEnum(GroupType),
 })
-
-const user = groupParamsFieldSchemas.pick({
-    userId: true,
-})
-
-/** The schemas of the sub-operations that are not on a sub-contract. */
-export const groupTypeSchemas = {
-    params: {
-        readMembershipsOfUserOfType: user,
-    },
-}

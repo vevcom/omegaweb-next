@@ -7,7 +7,7 @@ import {
 import { groupStraightAwayMigrationContract, groupTypeContract } from '@/services/groups/subservice/contract'
 import { requireReadGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
 const user = omegaMembershipGroupParamsFieldSchemas.pick({
@@ -54,4 +54,8 @@ export const omegaMembershipGroupContract = defineContract('omegaMembershipGroup
             migrateGroups: Require.permission('OMEGA_MEMBERSHIP_GROUP_ADMIN'),
         },
     }),
+})
+
+export const omegaMembershipGroupInternalContract = defineSubContract('omegaMembershipGroupsInternal', {
+    writeUserLevel: { params: omegaMembershipUserLevelParamsSchema },
 })

@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { revueGroupArticleSection } from './articleSection'
-import { revueGroupContract } from './contract'
+import { revueGroupContract, revueGroupInternalContract } from './contract'
 import { revueGroupInRevueIncluder, revueGroupKindIncluder } from './constants'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -11,10 +11,8 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /** Puts a revue group in a revue, with the order whose memberships of its group are the revue's. */
-const addToRevue = defineSubOperation({
-    paramsSchema: () => revueGroupContract.addToRevue.params,
-    dataSchema: () => revueGroupContract.addToRevue.data,
-    operation: () => async ({ prisma, params, data }) => {
+const addToRevue = defineSubOperation(revueGroupInternalContract.addToRevue, {
+    operation: async ({ prisma, params, data }) => {
         if (!await prisma.omegaOrder.findUnique({ where: { order: data.order } })) {
             throw new ServiceError('BAD DATA', `Omega har ingen orden ${data.order}`)
         }

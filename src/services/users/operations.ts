@@ -504,7 +504,7 @@ export const userOperations = {
                     bypassAuth: true,
                 })
 
-                await omegaMembershipGroupOperations.writeUserLevel.internalCall({
+                await omegaMembershipGroupOperations.internal.writeUserLevel.internalCall({
                     params: {
                         userId: params.id,
                         omegaMembershipLevel: inferredLevel,

@@ -5,7 +5,7 @@ import { cmsImageAuth } from '@/services/cms/images/auth'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { revueAdmin } from '@/services/revue/auth'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
 const updateArticleSectionImage = cmsImageAuth.updateRule(revueGroupAuth.updateArticleSection)
@@ -13,6 +13,7 @@ const updateArticleSectionImage = cmsImageAuth.updateRule(revueGroupAuth.updateA
 const revueGroupId = revueGroupParamsFieldSchemas.pick({ revueGroupId: true })
 const revueId = revueGroupParamsFieldSchemas.pick({ revueId: true })
 const inRevue = revueGroupParamsFieldSchemas.pick({ year: true, name: true })
+const groupAtOrder = revueGroupDataFieldSchemas.pick({ revueGroupId: true, order: true })
 
 export const revueGroupContract = defineContract('revueGroups', {
     create: {
@@ -25,7 +26,7 @@ export const revueGroupContract = defineContract('revueGroups', {
     },
     addToRevue: {
         params: revueId,
-        data: revueGroupDataFieldSchemas.pick({ revueGroupId: true, order: true }),
+        data: groupAtOrder,
         authorizer: revueAdmin,
     },
     removeFromRevue: {
@@ -82,4 +83,8 @@ export const revueGroupContract = defineContract('revueGroups', {
             cmsLink: revueGroupAuth.updateArticleSection,
         },
     }),
+})
+
+export const revueGroupInternalContract = defineSubContract('revueGroupsInternal', {
+    addToRevue: { params: revueId, data: groupAtOrder },
 })

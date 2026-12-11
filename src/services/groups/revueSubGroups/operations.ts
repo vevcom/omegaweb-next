@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { revueSubGroupContract } from './contract'
-import { revueSubGroupParamsFieldSchemas } from './schemas'
+import { revueSubGroupContract, revueSubGroupInternalContract } from './contract'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
@@ -82,8 +81,8 @@ export const revueSubGroupOperations = {
     }),
 
     internal: {
-        create: defineSubOperation({
-            operation: () => async ({ prisma }) => {
+        create: defineSubOperation(revueSubGroupInternalContract.create, {
+            operation: async ({ prisma }) => {
                 const { order } = await omegaOrderOperations.readCurrent({ prisma, bypassAuth: true })
                 return prisma.revueSubGroup.create({
                     data: { group: { create: { groupType: GroupType.REVUE_SUB_GROUP, order } } },
@@ -91,9 +90,8 @@ export const revueSubGroupOperations = {
             },
         }),
 
-        destroy: defineSubOperation({
-            paramsSchema: () => revueSubGroupParamsFieldSchemas.pick({ id: true }),
-            operation: () => async ({ prisma, params }) => {
+        destroy: defineSubOperation(revueSubGroupInternalContract.destroy, {
+            operation: async ({ prisma, params }) => {
                 const revueSubGroup = await prisma.revueSubGroup.delete({ where: { id: params.id } })
                 await groupOperations.destroy.internalCall({ prisma, params: { groupId: revueSubGroup.groupId } })
             },

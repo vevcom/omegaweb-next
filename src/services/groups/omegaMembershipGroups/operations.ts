@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { omegaMembershipGroupContract } from './contract'
-import { omegaMembershipUserLevelParamsSchema } from './schemas'
+import { omegaMembershipGroupContract, omegaMembershipGroupInternalContract } from './contract'
 import {
     implementGroupType,
     implementStraightAwayMigration,
@@ -87,9 +86,8 @@ const inferUserLevel = defineOperation(omegaMembershipGroupContract.inferUserLev
  * trial that earned the promotion - can call it on its own transaction and have the lot stand or
  * fall together. Invalidating the user's session is left to the caller, on that same transaction.
  */
-const writeUserLevel = defineSubOperation({
-    paramsSchema: () => omegaMembershipUserLevelParamsSchema,
-    operation: () => async ({ prisma, params }) => {
+const writeUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.writeUserLevel, {
+    operation: async ({ prisma, params }) => {
         const group = await read({
             params: { omegaMembershipLevel: params.omegaMembershipLevel },
             prisma,
@@ -306,12 +304,14 @@ export const omegaMembershipGroupOperations = {
     readUserLevel,
     inferUserLevel,
     updateUserLevel,
-    writeUserLevel,
     updateUserOrder,
     readExpanded: commonGroupOperations.readExpanded,
     readMembers: commonGroupOperations.readMembers,
     readMembershipsOfUser: commonGroupOperations.readMembershipsOfUser,
     migrateGroups: migration.migrateGroups,
+    internal: {
+        writeUserLevel,
+    },
 } as const
 
 function omegaMembershipGTEQ(lhs: OmegaMembershipLevel, rhs: OmegaMembershipLevel) {

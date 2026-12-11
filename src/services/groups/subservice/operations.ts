@@ -1,10 +1,10 @@
 import '@ow-server-only'
-import { groupTypeSchemas } from './schemas'
 import {
     groupMemberManagementContract,
     groupMembersOrderContract,
     groupMigrationContract,
     groupTypeContract,
+    groupTypeInternalContract,
 } from './contract'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { isGroupPensioned } from '@/services/groups/groupChecks'
@@ -36,10 +36,10 @@ import type { ExpandedGroup, GroupWithRelationsNameInferencer } from '@/services
  * ownership check for free.
  */
 export const groupTypeOperations = {
-    readExpandedOfType: defineSubOperation({
-        operation: ({ type }: { type: GroupType }) => async ({ prisma }): Promise<ExpandedGroup[]> => {
+    readExpandedOfType: defineSubOperation(groupTypeInternalContract.readExpandedOfType, {
+        operation: async ({ prisma, params }): Promise<ExpandedGroup[]> => {
             const groups = await prisma.group.findMany({
-                where: { groupType: type },
+                where: { groupType: params.type },
                 include: groupsExpandedIncluder,
             })
 
@@ -51,13 +51,12 @@ export const groupTypeOperations = {
      * Every membership the user has held in groups of the implementing type, active or not, newest
      * order first - each with its group's display name, since that is what someone reading them is after.
      */
-    readMembershipsOfUserOfType: defineSubOperation({
-        paramsSchema: () => groupTypeSchemas.params.readMembershipsOfUserOfType,
-        operation: ({ type }: { type: GroupType }) => async ({ prisma, params }) => {
+    readMembershipsOfUserOfType: defineSubOperation(groupTypeInternalContract.readMembershipsOfUserOfType, {
+        operation: async ({ prisma, params }) => {
             const memberships = await prisma.membership.findMany({
                 where: {
                     userId: params.userId,
-                    group: { groupType: type },
+                    group: { groupType: params.type },
                 },
                 select: {
                     ...membershipFilterSelection,
@@ -426,15 +425,15 @@ export const groupTypeOperations = {
      * alone: a user keeps the active membership of the order they got it in, and gets no membership
      * of the new order from this.
      */
-    migrateStraightAwayOfType: defineSubOperation({
-        operation: ({ type }: { type: GroupType }) => async ({ prisma }) => {
+    migrateStraightAwayOfType: defineSubOperation(groupTypeInternalContract.migrateStraightAwayOfType, {
+        operation: async ({ prisma, params }) => {
             const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
 
             // No pensioning to account for here: only the group types migrated by hand can be
             // retired, and these follow omega whether anyone is in them or not.
             const { count } = await prisma.group.updateMany({
                 where: {
-                    groupType: type,
+                    groupType: params.type,
                     order: { lt: currentOmegaOrder },
                 },
                 data: { order: currentOmegaOrder },
