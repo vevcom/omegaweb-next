@@ -109,21 +109,18 @@ export type TransactionFlag = 'NONE' | 'OPENS' | 'RUNS_IN'
 /** Whether an operation with the flag opens a transaction, which decides the client it takes. */
 type OpensTransactionOf<Flag extends TransactionFlag> = 'OPENS' extends Flag ? true : false
 
-export type SubServiceOperationConfig<
+/** What `subOperationParts` makes an operation from: an entry's schemas, its flag and its body. */
+type OperationParts<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    ParamsSchemaImplementationFields extends object | undefined,
-    DataSchemaImplementationFields extends object | undefined,
-    OperationImplementationFields extends object | undefined,
     Return,
-    Flag extends TransactionFlag = 'NONE',
-    PrismaWhereFilter extends object | undefined = undefined
+    Flag extends TransactionFlag,
+    PrismaWhereFilter extends object | undefined,
 > = {
-    paramsSchema?: ((implementationFields: ParamsSchemaImplementationFields) => ParamsSchema) | undefined,
-    dataSchema?: ((implementationFields: DataSchemaImplementationFields) => DataSchema) | undefined,
+    paramsSchema: ParamsSchema,
+    dataSchema: DataSchema,
     transaction?: Flag,
-    operation: (implementationFields: OperationImplementationFields) =>
-        ServiceOperationOperation<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>
+    operation: ServiceOperationOperation<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>
 }
 
 export type ArgsAuthGetterAndOwnershipCheck<
@@ -177,56 +174,15 @@ export type BeforeRun<
     args: ArgsAuthGetterAndOwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>
 ) => Awaitable<void>
 
-/** The fields the schemas of a sub-operation are built from, required when the sub-operation takes them. */
-type SchemaImplementationFieldsConfig<
-    ParamsSchemaImplementationFields extends object | undefined,
-    DataSchemaImplementationFields extends object | undefined,
-> = {
-    paramsSchemaImplementationFields?: ParamsSchemaImplementationFields
-    dataSchemaImplementationFields?: DataSchemaImplementationFields
-} & (ParamsSchemaImplementationFields extends undefined ?
-    object
-    : {
-        paramsSchemaImplementationFields: ParamsSchemaImplementationFields
-    }) & (DataSchemaImplementationFields extends undefined ?
-        object
-        : {
-            dataSchemaImplementationFields: DataSchemaImplementationFields
-        })
-
-export type ServiceOperationImplementationConfigInternalCall<
-    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
-    ParamsSchemaImplementationFields extends object | undefined,
-    DataSchemaImplementationFields extends object | undefined,
-    OperationImplementationFields extends object | undefined,
-> = {
-    implementationParamsSchema?: ImplementationParamsSchema,
-    operationImplementationFields?: OperationImplementationFields
-} & SchemaImplementationFieldsConfig<ParamsSchemaImplementationFields, DataSchemaImplementationFields>
-    & (OperationImplementationFields extends undefined ?
-        object
-        : {
-            operationImplementationFields: OperationImplementationFields
-        })
-
-/**
- * Every key of an implementation, with none of the fields required, so that generic code can hand
- * an implementation on. `internalCall` says which fields are required.
- */
+/** What an implementation gives, so that generic code can hand one on. */
 type ImplementationParts<
     OpensTransaction extends boolean,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    ParamsSchemaImplementationFields extends object | undefined,
-    DataSchemaImplementationFields extends object | undefined,
-    OperationImplementationFields extends object | undefined,
     PrismaWhereFilter extends object | undefined
 > = {
     implementationParamsSchema?: ImplementationParamsSchema,
-    paramsSchemaImplementationFields?: ParamsSchemaImplementationFields,
-    dataSchemaImplementationFields?: DataSchemaImplementationFields,
-    operationImplementationFields?: OperationImplementationFields,
     authorizer: AuthorizerGetter<
         OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema, PrismaWhereFilter | undefined
     >,
@@ -401,37 +357,6 @@ export type Data<T extends { dataSchema?: z.ZodTypeAny }> =
 export type ImplementationParams<T extends { implementationParamsSchema?: z.ZodTypeAny }> =
     T['implementationParamsSchema'] extends undefined ? never : z.input<NonNullable<T['implementationParamsSchema']>>
 
-export function defineSubOperation<
-    Return,
-    Flag extends TransactionFlag = 'NONE',
-    ParamsSchema extends z.ZodTypeAny | undefined = undefined,
-    DataSchema extends z.ZodTypeAny | undefined = undefined,
-    ParamsSchemaImplementationFields extends object | undefined = undefined,
-    DataSchemaImplementationFields extends object | undefined = undefined,
-    OperationImplementationFields extends object | undefined = undefined,
-    PrismaWhereFilter extends object | undefined = undefined
->(
-    serviceOperationConfig: SubServiceOperationConfig<
-        ParamsSchema,
-        DataSchema,
-        ParamsSchemaImplementationFields,
-        DataSchemaImplementationFields,
-        OperationImplementationFields,
-        Return,
-        Flag,
-        PrismaWhereFilter
-    >
-): SubServiceOperation<
-    Return,
-    Flag,
-    ParamsSchema,
-    DataSchema,
-    ParamsSchemaImplementationFields,
-    DataSchemaImplementationFields,
-    OperationImplementationFields,
-    PrismaWhereFilter
->
-
 /**
  * The sub-operation of a sub-contract's entry, with the entry's schemas, returning what the entry
  * says it returns. An owner implements it from the entry of its own contract that implements this
@@ -458,30 +383,12 @@ export function defineSubOperation<
     Flag extends TransactionFlag,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    ParamsSchemaImplementationFields extends object | undefined,
-    DataSchemaImplementationFields extends object | undefined,
-    OperationImplementationFields extends object | undefined,
     PrismaWhereFilter extends object | undefined,
 >(
-    configOrEntry:
-        | SubServiceOperationConfig<
-            ParamsSchema,
-            DataSchema,
-            ParamsSchemaImplementationFields,
-            DataSchemaImplementationFields,
-            OperationImplementationFields,
-            Return,
-            Flag,
-            PrismaWhereFilter
-        >
-        | SubContractEntry<unknown, ParamsSchema, DataSchema>,
-    implementation?: SubEntryImplementation<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+    entry: SubContractEntry<unknown, ParamsSchema, DataSchema>,
+    implementation: SubEntryImplementation<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
 ) {
-    if ('operation' in configOrEntry) return subOperationOfConfig(configOrEntry)
-    if (!implementation) {
-        throw new Smorekopp('SERVER ERROR', 'A sub-operation made from a sub-contract entry was given no implementation.')
-    }
-    return subOperationOfEntry(configOrEntry, implementation)
+    return subOperationOfEntry(entry, implementation)
 }
 
 type SubEntryImplementation<
@@ -553,31 +460,6 @@ type SubOperationOfEntry<
 type OpeningNoImplement<Flag extends TransactionFlag, SubOperation> =
     'OPENS' extends Flag ? Omit<SubOperation, 'implement'> : SubOperation
 
-function subOperationOfConfig<
-    Return,
-    Flag extends TransactionFlag,
-    ParamsSchema extends z.ZodTypeAny | undefined,
-    DataSchema extends z.ZodTypeAny | undefined,
-    ParamsSchemaImplementationFields extends object | undefined,
-    DataSchemaImplementationFields extends object | undefined,
-    OperationImplementationFields extends object | undefined,
-    PrismaWhereFilter extends object | undefined,
->(
-    serviceOperationConfig: SubServiceOperationConfig<
-        ParamsSchema,
-        DataSchema,
-        ParamsSchemaImplementationFields,
-        DataSchemaImplementationFields,
-        OperationImplementationFields,
-        Return,
-        Flag,
-        PrismaWhereFilter
-    >
-) {
-    const { transaction, internalCall } = subOperationParts(serviceOperationConfig)
-    return { transaction, internalCall }
-}
-
 /**
  * The body is typed here as one that reads no implementation params, as `subOperationParts` takes
  * it, and the overload of `defineSubOperation` takes one that reads the owner's. Each call hands it
@@ -597,13 +479,11 @@ function subOperationOfEntry<
     { transaction, operation }: SubEntryImplementation<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
-    const parts = subOperationParts<
-        Return, Flag, ParamsSchema, DataSchema, undefined, undefined, undefined, PrismaWhereFilter
-    >({
+    const parts = subOperationParts<Return, Flag, ParamsSchema, DataSchema, PrismaWhereFilter>({
         transaction,
-        operation: () => operation,
-        paramsSchema: paramsSchema !== undefined ? () => paramsSchema : undefined,
-        dataSchema: dataSchema !== undefined ? () => dataSchema : undefined,
+        operation,
+        paramsSchema,
+        dataSchema,
     })
 
     /**
@@ -705,42 +585,21 @@ type GuardedData<DataSchema extends z.ZodTypeAny | undefined> =
 
 type GuardedBy<Given> = { readonly result?: z.ZodType<Given, z.ZodTypeDef, unknown> }
 
-/** A sub-operation whose `implement` requires none of the fields, for `internalCall` and the definers above to narrow. */
+/** What every operation is made by: `implement` gives it the rule it runs, and `internalCall` runs it with none. */
 function subOperationParts<
     Return,
     Flag extends TransactionFlag,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    ParamsSchemaImplementationFields extends object | undefined,
-    DataSchemaImplementationFields extends object | undefined,
-    OperationImplementationFields extends object | undefined,
     PrismaWhereFilter extends object | undefined
 >(
-    serviceOperationConfig: SubServiceOperationConfig<
-        ParamsSchema,
-        DataSchema,
-        ParamsSchemaImplementationFields,
-        DataSchemaImplementationFields,
-        OperationImplementationFields,
-        Return,
-        Flag,
-        PrismaWhereFilter
-    >
+    serviceOperationConfig: OperationParts<ParamsSchema, DataSchema, Return, Flag, PrismaWhereFilter>
 ) {
     type OpensTransaction = OpensTransactionOf<Flag>
 
     const implement = <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined, Given = Return>(
         implementationArgs:
-            & ImplementationParts<
-                OpensTransaction,
-                ImplementationParamsSchema,
-                ParamsSchema,
-                DataSchema,
-                ParamsSchemaImplementationFields,
-                DataSchemaImplementationFields,
-                OperationImplementationFields,
-                PrismaWhereFilter
-            >
+            & ImplementationParts<OpensTransaction, ImplementationParamsSchema, ParamsSchema, DataSchema, PrismaWhereFilter>
             & { retryGuard?: RetryGuard<Given> }
     ): ServiceOperation<OpensTransaction, Return | Given, ParamsSchema, DataSchema, ImplementationParamsSchema> => {
         const expectedArgsArePresent = (
@@ -772,14 +631,7 @@ function subOperationParts<
             }
 
             if (args.params) {
-                if (!serviceOperationConfig.paramsSchema) {
-                    throw new Smorekopp(
-                        'BAD PARAMETERS', 'Service operation recieved params, but has no params schema.'
-                    )
-                }
-                const paramsSchema = serviceOperationConfig.paramsSchema(
-                    implementationArgs.paramsSchemaImplementationFields!
-                )
+                const paramsSchema = serviceOperationConfig.paramsSchema
                 if (!paramsSchema) {
                     throw new Smorekopp(
                         'BAD PARAMETERS', 'Service operation recieved params, but has no params schema.'
@@ -796,17 +648,10 @@ function subOperationParts<
                 args.params = paramsParse.data
             }
             if (args.data) {
-                if (!serviceOperationConfig.dataSchema) {
-                    throw new Smorekopp(
-                        'BAD PARAMETERS', 'Service operation recieved data, but has no data schema. 1'
-                    )
-                }
-                const dataSchema = serviceOperationConfig.dataSchema(
-                    implementationArgs.dataSchemaImplementationFields!
-                )
+                const dataSchema = serviceOperationConfig.dataSchema
                 if (!dataSchema) {
                     throw new Smorekopp(
-                        'BAD PARAMETERS', 'Service operation recieved data, but has no data schema. 2'
+                        'BAD PARAMETERS', 'Service operation recieved data, but has no data schema. 1'
                     )
                 }
                 const dataParse = parseData(dataSchema, args.data)
@@ -893,9 +738,7 @@ function subOperationParts<
                 )
 
                 const body = () => prismaErrorWrapper(() =>
-                    serviceOperationConfig.operation(
-                        implementationArgs.operationImplementationFields!
-                    )({ ...args, prisma, bypassAuth }, prismaWhereFilter)
+                    serviceOperationConfig.operation({ ...args, prisma, bypassAuth }, prismaWhereFilter)
                 )
                 const guard = implementationArgs.retryGuard
                 const act = guard && actOf(guard.name, session, retryKey, args)
@@ -924,11 +767,7 @@ function subOperationParts<
         }
 
         executeOperation.paramsSchema = serviceOperationConfig.paramsSchema
-            ? serviceOperationConfig.paramsSchema(implementationArgs.paramsSchemaImplementationFields!)
-            : undefined
         executeOperation.dataSchema = serviceOperationConfig.dataSchema
-            ? serviceOperationConfig.dataSchema(implementationArgs.dataSchemaImplementationFields!)
-            : undefined
         executeOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
         executeOperation.retryGuard = implementationArgs.retryGuard !== undefined
 
@@ -943,16 +782,9 @@ function subOperationParts<
          */
         internalCall: (
             args:
-                & ServiceOperationImplementationConfigInternalCall<
-                    undefined,
-                    ParamsSchemaImplementationFields,
-                    DataSchemaImplementationFields,
-                    OperationImplementationFields
-                >
                 & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, undefined>
                 & Partial<ServiceOperationContext<OpensTransaction>>
         ) => implement({
-            ...args,
             authorizer: () => Require.nothing(),
             ownershipCheck: () => true,
         })(args),
@@ -994,13 +826,11 @@ export function defineOperation<
     { transaction, authorizerData, operation }: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
-    return subOperationParts<
-        Return, Flag, ParamsSchema, DataSchema, undefined, undefined, undefined, RuleFilter<EntryRule>
-    >({
+    return subOperationParts<Return, Flag, ParamsSchema, DataSchema, RuleFilter<EntryRule>>({
         transaction,
-        operation: () => operation,
-        paramsSchema: paramsSchema !== undefined ? () => paramsSchema : undefined,
-        dataSchema: dataSchema !== undefined ? () => dataSchema : undefined,
+        operation,
+        paramsSchema,
+        dataSchema,
     }).implement({
         authorizer: async args => entry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
         ownershipCheck: () => true,
@@ -1045,26 +875,6 @@ type RuleFilter<EntryRule extends Rule> =
     EntryRule extends RequireBuilder<any, infer Filter extends object | undefined, any, any>
         ? ([Filter] extends [never] ? undefined : Filter)
         : undefined
-
-export type SubServiceOperation<
-    Return,
-    Flag extends TransactionFlag = 'NONE',
-    ParamsSchema extends z.ZodTypeAny | undefined = undefined,
-    DataSchema extends z.ZodTypeAny | undefined = undefined,
-    ParamsSchemaImplementationFields extends object | undefined = undefined,
-    DataSchemaImplementationFields extends object | undefined = undefined,
-    OperationImplementationFields extends object | undefined = undefined,
-    PrismaWhereFilter extends object | undefined = undefined,
-> = ReturnType<typeof subOperationOfConfig<
-    Return,
-    Flag,
-    ParamsSchema,
-    DataSchema,
-    ParamsSchemaImplementationFields,
-    DataSchemaImplementationFields,
-    OperationImplementationFields,
-    PrismaWhereFilter
->>
 
 /**
  * The Prisma errors an operation may run into, and what each means to the user. The message ends
