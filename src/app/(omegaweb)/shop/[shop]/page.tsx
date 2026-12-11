@@ -13,7 +13,6 @@ import { serverPage, withFallback } from '@/app/ServerPage'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { purchaseCapabilities } from '@/capabilities/shop/purchase/capabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -41,16 +40,12 @@ const { page, generateMetadata } = serverPage({
             ledgerAccounts,
         }
     },
-    capabilities: (data, session) => {
-        const authorizerData = { visibility: data.shop.visibility }
-        return {
-            purchase: {
-                capability: purchaseCapabilities.create,
-                authorizerData: session.user ? { userId: session.user.id, visibility: data.shop.visibility } : null,
-            },
-            updateProduct: { capability: shopCapabilities.updateProduct, authorizerData },
-        }
-    },
+    capabilities: (data, session) => ({
+        purchase: {
+            capability: purchaseCapabilities.create,
+            authorizerData: session.user ? { userId: session.user.id, visibility: data.shop.visibility } : null,
+        },
+    }),
     metadata: (data) => ({ title: data.shop.name }),
     render: ({ data: { shop, userId, unconnectedProducts, ledgerAccounts }, allowed }) => (
         <PageWrapper
@@ -84,10 +79,7 @@ const { page, generateMetadata } = serverPage({
             <ShopUI
                 shop={shop}
                 userId={userId}
-                allowed={allowedToJsObject({
-                    purchase: allowed.purchase,
-                    updateProduct: allowed.updateProduct,
-                })}
+                allowed={allowedToJsObject(allowed)}
             />
         </PageWrapper>
     ),

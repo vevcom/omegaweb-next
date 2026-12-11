@@ -1,6 +1,8 @@
 'use client'
 
 import ProductCard from './ProductCard'
+import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
 import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
@@ -10,6 +12,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { ReactNode } from 'react'
 
 type CartLine = {
     product: ShopPageProduct,
@@ -22,18 +25,18 @@ type Receipt = {
 }
 
 /**
- * The shop's products as a shelf to buy from, with the cart beside it. Those who administer the
- * shop's products also see the ones taken off sale, and get to edit each product in place.
+ * The shop's products as a shelf to buy from, with the cart beside it. Those who may edit the shop's
+ * products also see the ones taken off sale, and get to edit each product in place.
  */
 export default function ShopUI({ shop, userId, allowed }: {
     shop: ExtendedShop,
     /** The viewer, who is charged for what they buy. Null for a visitor, who cannot buy. */
     userId: number | null,
-    allowed: AllowedCapabilitiesJsObject<'purchase' | 'updateProduct'>,
+    allowed: AllowedCapabilitiesJsObject<'purchase'>,
 }) {
-    const products = shop.products
-        .filter(product => product.active || allowed.updateProduct.authorized)
-        .sort((first, second) => Number(second.active) - Number(first.active) || first.name.localeCompare(second.name))
+    const products = shop.products.filter(product => product.active).sort(byName)
+    const offSale = shop.products.filter(product => !product.active).sort(byName)
+    const updateProduct = Form.bind(UpdateShopProductSubmitter, { authorizerData: { visibility: shop.visibility } })
     const [quantities, setQuantities] = useState<Record<number, number>>({})
     const [receipt, setReceipt] = useState<Receipt | null>(null)
     const [purchasing, setPurchasing] = useState(false)
@@ -42,7 +45,6 @@ export default function ShopUI({ shop, userId, allowed }: {
     const [purchaseError, setPurchaseError] = useState<string | null>(null)
 
     const cart: CartLine[] = products
-        .filter(product => product.active)
         .map(product => ({ product, quantity: quantities[product.id] ?? 0 }))
         .filter(line => line.quantity > 0)
     const itemCount = cart.reduce((count, line) => count + line.quantity, 0)
@@ -96,32 +98,36 @@ export default function ShopUI({ shop, userId, allowed }: {
         }
     }
 
+    const cards = (shown: ShopPageProduct[]) => shown.map(product => (
+        <ProductCard
+            key={product.id}
+            shop={shop}
+            product={product}
+            quantity={quantities[product.id] ?? 0}
+            onAdd={() => changeQuantity(product.id, 1)}
+            onRemove={() => changeQuantity(product.id, -1)}
+        />
+    ))
+    const empty = <div className="
+        grid place-items-center gap-2 rounded-round bg-base-200 p-12 text-center text-base-content/80
+    ">
+        <FontAwesomeIcon icon={faBasketShopping} className="size-10! text-inherit" />
+        <p className="m-0">Butikken har ingen varer ennå.</p>
+    </div>
+
     return (
         <div className="
             grid items-start gap-6
             mobile:grid-cols-[minmax(0,1fr)_minmax(260px,320px)]
         ">
             {products.length === 0 ? (
-                <div className="
-                    grid place-items-center gap-2 rounded-round bg-base-200 p-12 text-center text-base-content/80
-                ">
-                    <FontAwesomeIcon icon={faBasketShopping} className="size-10! text-inherit" />
-                    <p className="m-0">Butikken har ingen varer ennå.</p>
-                </div>
-            ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-                    {products.map(product => (
-                        <ProductCard
-                            key={product.id}
-                            shop={shop}
-                            product={product}
-                            quantity={quantities[product.id] ?? 0}
-                            onAdd={() => changeQuantity(product.id, 1)}
-                            onRemove={() => changeQuantity(product.id, -1)}
-                        />
-                    ))}
-                </div>
-            )}
+                <Form.Allowed submitter={updateProduct} fallback={empty}>
+                    {offSale.length === 0 ? empty : shelf(cards(offSale))}
+                </Form.Allowed>
+            ) : shelf(<>
+                {cards(products)}
+                <Form.Allowed submitter={updateProduct}>{cards(offSale)}</Form.Allowed>
+            </>)}
 
             <aside className="
                 sticky z-2 flex flex-col gap-4 rounded-round bg-base-200 p-5
@@ -204,4 +210,12 @@ export default function ShopUI({ shop, userId, allowed }: {
             </aside>
         </div>
     )
+}
+
+function shelf(shown: ReactNode) {
+    return <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">{shown}</div>
+}
+
+function byName(first: ShopPageProduct, second: ShopPageProduct) {
+    return first.name.localeCompare(second.name)
 }

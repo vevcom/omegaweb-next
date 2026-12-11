@@ -44,6 +44,10 @@ jest.mock('../../src/app/_components/UI/Button', () => ({
         return null
     },
 }))
+// The products taken off sale stand in a gate that reads the session, which no page provides here.
+jest.mock('../../src/auth/session/useSession', () => ({
+    useSession: () => ({ loading: true }),
+}))
 const loading = import('@/app/(omegaweb)/shop/[shop]/ShopUI')
 let ShopUI: Awaited<typeof loading>['default']
 let shop: ExtendedShop
@@ -107,7 +111,7 @@ describe('the key a purchase is sent with', () => {
             .mockRejectedValueOnce(new Error('Failed to fetch'))
             .mockResolvedValue({ success: true, data: { remainingBalance: 0, productList: [] } })
         const page = renderedAsInPage(() => (
-            <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed, updateProduct: allowed }} />
+            <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed }} />
         ))
         page.press(() => mockCards[0].onAdd())
         await buyButton().onClick()
@@ -142,7 +146,7 @@ function buyButton() {
 
 function buyButtonOfAFilledCart() {
     const page = renderedAsInPage(() => (
-        <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed, updateProduct: allowed }} />
+        <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed }} />
     ))
     page.press(() => mockCards[0].onAdd())
     const buy = mockButtons.find(button => button.children === 'Kjøp')
