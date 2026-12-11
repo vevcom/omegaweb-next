@@ -12,7 +12,7 @@ type PropTypes = {
 /**
  * The client bridge between the server rendered special collection page and the ImagePanel: binds
  * the special collection into its own service's pager with a stable identity, once the session has
- * loaded, since a read of an owner in the contract form is refused until then. Special collections
+ * loaded, since a read through the owner's capability is refused until then. Special collections
  * are browsed only - no selection and no administration here.
  */
 export default function SpecialCollectionPanel({ special }: PropTypes) {

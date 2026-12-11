@@ -15,7 +15,7 @@ import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
-import { Require } from '@/auth/authorizer/Require'
+import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
@@ -106,7 +106,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Konto',
             href: appHref(`/users/${username}/account`),
             icon: faMoneyBill,
-            authorizers: () => [Require.userId().data({ userId })],
+            needsCapabilities: () => [
+                { capability: stripeCustomerCapabilities.createSetupIntent, authorizerData: { userId } },
+            ],
         },
         {
             key: 'membership-status',

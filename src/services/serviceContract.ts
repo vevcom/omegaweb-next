@@ -226,7 +226,7 @@ type Returns<Result> = { readonly [returnsMark]?: Result }
 /**
  * Refuses a key an entry does not have, such as a misspelt `parms`, which would otherwise be
  * dropped without a word. An implemented entry takes what `implement` gives it and no more, since
- * an `ownershipCheck` there would make the sub-operation's `implement` take today's form. It is a
+ * its owner gives the `ownershipCheck` to the sub-operation's `implement` and not to the entry. It is a
  * mapped type and not a conditional one, since a conditional type at its top loses the data type
  * of a rule written in the entry with a check of its own, such as `Require.filter(...)`. A group
  * is checked the same way, to any depth, and an entry already made, such as one of the group an
@@ -377,7 +377,7 @@ type DeclaredCapability<Entry extends AnyContractEntry, EntryAction> = {
     readonly implementationParams: Entry['implementationParams'],
     readonly authorizer: Entry['authorizer'],
     readonly action: EntryAction,
-}
+} & Marked<Entry[typeof contractMark]>
 
 /** The action of each entry, and for a group the actions of its entries the same way. */
 type ActionsOf<Entries, Actions> = {

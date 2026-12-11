@@ -1,11 +1,10 @@
-import { Zpn } from '@/lib/fields/zpn'
 import { LedgerAccountType } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const ledgerAccountDataFieldSchemas = z.object({
     // Display name for the account. Only meaningful for GROUP accounts (see LedgerAccount.name).
     name: z.string().optional(),
-    groupIds: Zpn.numberListCheckboxFriendly({ label: 'Grupper' }).optional(),
+    groupIds: z.number().array().optional(),
     payoutAccountNumber: z.string().optional(),
     frozen: z.boolean(),
     addGroupIds: z.number().array().optional(),

@@ -192,7 +192,7 @@ defineSubOperation(unnamedPart.destroy, { operation: () => null }).implement(own
 defineContract('ownershipChecked', {
     destroyPart: {
         ...partContract.destroy.implement({ authorizer: permitted }),
-        // @ts-expect-error An implemented entry has no ownership check, which would make its implement take today's form.
+        // @ts-expect-error An implemented entry has no ownership check.
         ownershipCheck: () => true,
     },
 })
@@ -242,8 +242,6 @@ void readOwned({ implementationParams: { ownerId: 1 } })
 ownedRead.implement(ownedOwner.readByName, noCheck)
 // @ts-expect-error The owner has no implementation params to hand the body.
 ownedRead.implement(ownedOwner.readOfNoParams, noCheck)
-// @ts-expect-error The config form hands the body no owner's implementation params.
-ownedRead.implement({ implementationParamsSchema: ownerId, authorizer: () => permitted, ownershipCheck: () => true })
 // @ts-expect-error Nor does an internal call.
 void ownedRead.internalCall({})
 
@@ -264,7 +262,7 @@ const ownerActions = {
 void ownerActions.updatePart({ implementationParams: { ownerId: 1 } }, { params: { partId: 1 } }, { data: { text: '' } })
 void ownerActions.destroyPart({ params: { partId: 1 } })
 // @ts-expect-error The implementation params are the entry's.
-void ownerActions.updatePart({ implementationParams: { ownerId: 'one' } }, { params: { partId: 1 } }, new FormData())
+void ownerActions.updatePart({ implementationParams: { ownerId: 'one' } }, { params: { partId: 1 } }, { data: { text: '' } })
 
 const ownerCapabilities = defineCapabilities(ownerContract, {
     rename: ownerActions.rename,
@@ -283,17 +281,6 @@ defineCapabilities(ownerContract, {
 defineCapabilities(ownerContract, {
     // @ts-expect-error An implemented operation's action under the key of a plain entry.
     rename: ownerActions.updatePart,
-})
-
-const todaysForm = partOperations.update.implement({
-    implementationParamsSchema: ownerId,
-    authorizer: ({ implementationParams }) => ownedByUser.data({ userId: implementationParams.ownerId }),
-    ownershipCheck: () => true,
-})
-
-defineCapabilities(ownerContract, {
-    // @ts-expect-error Implemented in today's form, so made from no entry.
-    updatePart: makeAction(todaysForm),
 })
 
 // Another owner with the same entry under the same key. Its operation is made from the same

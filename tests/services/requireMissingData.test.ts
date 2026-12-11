@@ -1,6 +1,7 @@
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { defineOperation } from '@/services/serviceOperation'
+import { defineContract } from '@/services/serviceContract'
 import { describe, expect, test } from '@jest/globals'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
 
@@ -21,14 +22,12 @@ describe('Require chain lacking data', () => {
         expect(complete).toBeDefined()
     })
 
-    test('is not accepted by defineOperation', () => {
-        defineOperation({
-            // @ts-expect-error - `groupId` has not been supplied
-            authorizer: () => groupAdmin,
-            operation: () => null,
-        })
-        const operation = defineOperation({
-            authorizer: () => groupAdmin.data({ groupId: 1 }),
+    test('is not accepted by an operation that gives it no data', () => {
+        const contract = defineContract('requireMissingDataTest', { read: { authorizer: groupAdmin } })
+        // @ts-expect-error - `groupId` has not been supplied
+        defineOperation(contract.read, { operation: () => null })
+        const operation = defineOperation(contract.read, {
+            authorizerData: () => ({ groupId: 1 }),
             operation: () => null,
         })
 

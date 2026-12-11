@@ -1,4 +1,4 @@
-import { declaredImageDataFieldSchemas, imageCollectionIdSchema, imageSchemas } from './schemas'
+import { imageDataFieldSchemas, imageCollectionIdSchema, imageSchemas } from './schemas'
 import { defineSubContract, returns } from '@/services/serviceContract'
 import { z } from 'zod'
 import type { ExpandedImage } from './types'
@@ -19,17 +19,11 @@ export const imageCollectionContract = defineSubContract('imageCollection', {
     },
     uploadImage: {
         params: imageCollectionIdSchema,
-        data: declaredImageDataFieldSchemas.pick({
-            imageName: true,
-            imageAlt: true,
-            imageFile: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
+        data: imageSchemas.data.uploadImage,
     },
     uploadManyImages: {
         params: imageCollectionIdSchema,
-        data: declaredImageDataFieldSchemas.pick({
+        data: imageDataFieldSchemas.pick({
             imageFiles: true,
             imageLicenseId: true,
             useFileName: true,

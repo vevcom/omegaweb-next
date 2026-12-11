@@ -1,4 +1,6 @@
-import useAuthorizer from './useAuthorizer'
+import { useSession } from '@/auth/session/useSession'
+import { AuthResult } from '@/auth/authorizer/AuthResult'
+import { Session, type UserGuaranteeOption } from '@/auth/session/Session'
 import { ruleOfRequest } from '@/auth/authorizer/capabilities'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { Rule, RuleData } from '@/services/serviceContract'
@@ -43,8 +45,18 @@ export function useVerdict<EntryRule extends Rule>(
     capability: { readonly authorizer: EntryRule },
     authorizerData: RuleData<EntryRule> | undefined,
 ): Verdict {
-    const { authorized } = useAuthorizer({ authorizer: ruleOfRequest({ capability, authorizerData }) })
+    const { authorized } = useRuleDecided(capability, authorizerData)
     return { authorized }
+}
+
+/** The same, with the status a refusal stands on. While the session loads it is refused. */
+export function useRuleDecided<EntryRule extends Rule>(
+    capability: { readonly authorizer: EntryRule },
+    authorizerData: RuleData<EntryRule> | null | undefined,
+): AuthResult<UserGuaranteeOption, boolean, object | undefined> {
+    const session = useSession()
+    if (session.loading) return new AuthResult(Session.empty(), false, undefined)
+    return ruleOfRequest({ capability, authorizerData }).auth(session.session)
 }
 
 /** What a form submits with: the verdict of the rule, and the action bound to the params the form is given. */

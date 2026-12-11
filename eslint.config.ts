@@ -103,7 +103,14 @@ const noRuleOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
     importNames: ['ruleOfRequest'],
     message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities, '
-        + 'useAuthorizer or a nav item\'s needsCapabilities. Only the hooks and the nav decide one with ruleOfRequest.',
+        + 'useAuthorizer or a nav item\'s needsCapabilities. Only useCapability and the nav decide one with ruleOfRequest.',
+}
+// They decide any { authorizer } they are given, so only what opens a capability uses them.
+const noBareRuleHooks = {
+    group: ['@/hooks/useCapability', '**/hooks/useCapability'],
+    importNames: ['useRuleDecided', 'useVerdict'],
+    message: 'Hand a capability whole to useAuthorizer, useCapability, useAction or a submitter. '
+        + 'Only the hooks and Form/Declared import useRuleDecided and useVerdict.',
 }
 // The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it.
 const noBoundCapability = {
@@ -815,6 +822,7 @@ const eslintConfig = defineConfig([
                         noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -867,9 +875,7 @@ const eslintConfig = defineConfig([
     {
         // Visible <input> elements should go through a component in @/components/UI
         // (TextInput, Checkbox, NumberInput, ...) rather than being written raw, so they get
-        // consistent styling/behavior (e.g. Checkbox's hidden "field present" input keeps
-        // unchecked boxes submitting correctly). type="hidden" inputs are exempt since they're
-        // just plain form data carriers with no component equivalent. The UI folder itself is
+        // consistent styling/behavior. type="hidden" inputs are exempt. The UI folder itself is
         // exempt since that's where these primitives are implemented.
         files: ['src/app/**/*.tsx'],
         ignores: ['src/app/_components/UI/**'],
@@ -898,6 +904,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -938,6 +945,7 @@ const eslintConfig = defineConfig([
                         noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                         noSessionInServices,
                     ],
@@ -959,6 +967,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                         noSessionInServices,
                     ],
@@ -979,6 +988,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -999,6 +1009,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -1019,6 +1030,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -1028,12 +1040,7 @@ const eslintConfig = defineConfig([
     },
     {
         // What decides a capability's rule with ruleOfRequest: the hooks of the form and the nav.
-        files: [
-            'src/hooks/useAction.ts',
-            'src/hooks/useAuthorizer.ts',
-            'src/hooks/useCapability.ts',
-            'src/lib/navDef/navDef.ts',
-        ],
+        files: ['src/hooks/useCapability.ts', 'src/lib/navDef/navDef.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -1044,6 +1051,7 @@ const eslintConfig = defineConfig([
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
                         noDeclaredFormInternals,
+                        noBareRuleHooks,
                         noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -1095,6 +1103,7 @@ const eslintConfig = defineConfig([
                         noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
+                        noBareRuleHooks,
                         noBoundCapability,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],

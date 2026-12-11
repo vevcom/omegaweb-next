@@ -27,7 +27,7 @@ const TabsContext = createContext<TabsContextType | null>(null)
 
 export function useTabs() {
     const tabs = useContext(TabsContext)
-    if (!tabs) throw new Error('TabPanel og FormTab må ligge inni Tabs')
+    if (!tabs) throw new Error('TabPanel og Form.Tab må ligge inni Tabs')
     return tabs
 }
 
@@ -35,7 +35,7 @@ export type Tab = { key: string, label: ReactNode, dot?: TabDot }
 
 /**
  * A list of tabs with their panels as children. Panels stay mounted when hidden, so what is typed
- * in one survives moving to another. A panel may hold a whole Form, whose own FormTabs then share
+ * in one survives moving to another. A panel may hold a whole form, whose own `Form.Tab`s then share
  * this tab list, next to panels with forms of their own. A tab can carry a dot for how it stands,
  * which a panel can also report while its content changes. A refused input turns the dot red.
  */
@@ -135,7 +135,7 @@ export default function Tabs({ tabs, label, children }: {
     </div>
 }
 
-/** The content of a tab, or of several tabs where it is what they share, such as the Form around their FormTabs. */
+/** The content of a tab, or of several tabs where it is what they share, such as the form around their `Form.Tab`s. */
 export function TabPanel({ tab, children }: { tab: string | string[], children: ReactNode }) {
     const { active } = useTabs()
     const keys = [tab].flat()

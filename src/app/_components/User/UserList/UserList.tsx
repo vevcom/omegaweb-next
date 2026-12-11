@@ -335,14 +335,12 @@ function PagedUserList({
                             <div className="flex flex-col gap-2 min-w-[150px]">
                                 <Dropdown
                                     searchable
-                                    name="komite"
                                     label="Komité"
                                     onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
                                     options={getGroupOptions(groups, 'COMMITTEE')}
                                 />
                                 {
                                     groupSelection.COMMITTEE.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
                                         options={getOrdereOptions(groupSelection.COMMITTEE.group)}
@@ -355,14 +353,12 @@ function PagedUserList({
                         !disableFilters.CLASS && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
                                 <Dropdown
-                                    name="klasse"
                                     label="Klasse"
                                     onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
                                     options={getGroupOptions(groups, 'CLASS')}
                                 />
                                 {
                                     groupSelection.CLASS.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'CLASS')}
                                         options={getOrdereOptions(groupSelection.CLASS.group)}
@@ -375,14 +371,12 @@ function PagedUserList({
                         !disableFilters.STUDY_PROGRAMME && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
                                 <Dropdown
-                                    name="studie"
                                     label="Studieprogram"
                                     onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
                                     options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
                                 />
                                 {
                                     groupSelection.STUDY_PROGRAMME.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
                                         options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
@@ -395,14 +389,12 @@ function PagedUserList({
                         !disableFilters.OMEGA_MEMBERSHIP_GROUP && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
                                 <Dropdown
-                                    name="medlemskap"
                                     label="Medlemskap"
                                     onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
                                     options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
                                 />
                                 {
                                     groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
                                         options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
