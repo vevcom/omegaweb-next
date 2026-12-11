@@ -22,9 +22,3 @@ export const revueGroupParamsFieldSchemas = z.object({
     userId: z.number(),
     order: z.number().int(),
 })
-
-export const revueGroupSchemas = {
-    params: {
-        articleSection: revueGroupParamsFieldSchemas.pick({ revueGroupId: true }),
-    },
-}

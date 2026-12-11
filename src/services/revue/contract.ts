@@ -1,5 +1,5 @@
 import { revueAdmin, revueAuth } from './auth'
-import { revueDataFieldSchemas, revueParamsFieldSchemas, revueSchemas } from './schemas'
+import { revueDataFieldSchemas, revueParamsFieldSchemas } from './schemas'
 import { revueGroupDataFieldSchemas } from './groups/schemas'
 import { articleContract } from '@/services/cms/articles/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
@@ -32,7 +32,7 @@ export const revueContract = defineContract('revue', {
         authorizer: revueAdmin,
     },
     article: articleContract.implement({
-        implementationParams: revueSchemas.params.article,
+        implementationParams: revueId,
         authorizers: {
             update: revueAuth.updateArticle,
             addSection: revueAuth.updateArticle,
