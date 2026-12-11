@@ -12,6 +12,7 @@ import type { SpecialCollection } from '@/prisma-generated-pn-types'
 import type { ExpandedImage, ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { ServiceOperation } from '@/services/serviceOperation'
+import type { imagePageParamsSchema } from '@/services/images/subservice/schemas'
 import type { z } from 'zod'
 
 /**
@@ -30,7 +31,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
 export type SpecialCollectionImplementation = ReturnType<typeof specialCollectionParts>['shared'] & {
     readonly readCollection: ServiceOperation<false, ExpandedImageCollection>,
     readonly readPageOfImagesInCollection: ServiceOperation<
-        false, ExpandedImage[], typeof imageSchemas.params.readPageOfImagesInSpecialCollection
+        false, ExpandedImage[], typeof imagePageParamsSchema
     >,
 }
 
@@ -232,4 +233,4 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
     } as const
 }
 
-type SpecialCollectionPaging = z.infer<typeof imageSchemas.params.readPageOfImagesInSpecialCollection>['paging']
+type SpecialCollectionPaging = z.infer<typeof imagePageParamsSchema>['paging']

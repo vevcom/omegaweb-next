@@ -1,4 +1,4 @@
-import { imageSchemas } from '@/services/images/subservice/schemas'
+import { imagePageParamsSchema } from '@/services/images/subservice/schemas'
 import { defineSubContract, returns } from '@/services/serviceContract'
 import type { ExpandedImage, ExpandedImageCollection } from '@/services/images/subservice/types'
 
@@ -12,7 +12,7 @@ export const specialCollectionContract = defineSubContract('specialCollection', 
         returns: returns<ExpandedImageCollection>(),
     },
     readPageOfImagesInCollection: {
-        params: imageSchemas.params.readPageOfImagesInSpecialCollection,
+        params: imagePageParamsSchema,
         returns: returns<ExpandedImage[]>(),
     },
 })
