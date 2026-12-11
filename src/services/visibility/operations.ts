@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { visibilitySchemas } from './schemas'
+import { visibilityInternalContract } from './contract'
 import { conditionKey } from './conditionKey'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { visibilityRequirementsSchema } from './schemas'
@@ -7,8 +7,8 @@ import type { VisibilityCondition } from './types'
 import type { z } from 'zod'
 
 export const visibilityOperations = {
-    create: defineSubOperation({
-        operation: () => ({ prisma }) =>
+    create: defineSubOperation(visibilityInternalContract.create, {
+        operation: ({ prisma }) =>
             prisma.visibility.create({ data: {} })
     }),
 
@@ -17,9 +17,8 @@ export const visibilityOperations = {
      * caller already knows the requirements: a visibility with no requirements is vacuously true in
      * checkVisibility, so anything created empty is open to everyone until it is updated.
      */
-    createWithRequirements: defineSubOperation({
-        dataSchema: () => visibilitySchemas.data.createWithRequirements,
-        operation: () => ({ prisma, data }) =>
+    createWithRequirements: defineSubOperation(visibilityInternalContract.createWithRequirements, {
+        operation: ({ prisma, data }) =>
             prisma.visibility.create({
                 data: {
                     requirements: { create: buildRequirementsCreateInput(data.requirements) }
@@ -27,9 +26,8 @@ export const visibilityOperations = {
             })
     }),
 
-    destroy: defineSubOperation({
-        paramsSchema: () => visibilitySchemas.params.destroy,
-        operation: () => ({ prisma, params }) =>
+    destroy: defineSubOperation(visibilityInternalContract.destroy, {
+        operation: ({ prisma, params }) =>
             prisma.visibility.delete({ where: { id: params.visibilityId } })
     }),
 
@@ -37,11 +35,9 @@ export const visibilityOperations = {
      * Makes the requirements of a visibility the ones given. Requirements that are the same as the
      * stored ones are left as they are, so that saving something else along with them writes nothing here.
      */
-    update: defineSubOperation({
-        paramsSchema: () => visibilitySchemas.params.update,
-        dataSchema: () => visibilitySchemas.data.update,
+    update: defineSubOperation(visibilityInternalContract.update, {
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const { requirements: stored, ...visibility } = await prisma.visibility.findUniqueOrThrow({
                 where: { id: params.visibilityId },
                 include: { requirements: { include: { conditions: true } } },
