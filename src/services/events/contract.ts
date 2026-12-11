@@ -4,6 +4,8 @@ import {
     bindingRegistrationRefiner,
     eventCreateFields,
     eventDataFieldSchemas,
+    eventFields,
+    eventInternalDataFieldSchemas,
     eventParamsFieldSchemas,
     eventSetupFields,
     waitingListMessage,
@@ -19,7 +21,7 @@ import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { visibilityContract } from '@/services/visibility/contract'
 import { categorySearchContract } from '@/services/search/contract'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 export const eventContract = defineContract('events', {
     // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
@@ -104,5 +106,12 @@ export const eventContract = defineContract('events', {
     destroy: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         authorizer: eventAdminLevel,
+    },
+})
+
+export const eventInternalContract = defineSubContract('eventsInternal', {
+    updateFields: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        data: eventInternalDataFieldSchemas.pick({ ...eventFields, notifyAboutChange: true }).partial(),
     },
 })

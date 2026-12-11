@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { eventVariantSchemas } from './schemas'
+import { eventVariantInternalContract } from './contract'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { registrationsOfVariant } from '@/services/events/registration/queue'
 import { changedFields } from '@/lib/changedFields'
@@ -42,11 +42,9 @@ const unpaidVariant = { price: null, paymentStart: null, paymentEnd: null, reque
  */
 
 /** Creates a variant last in the order of its event. */
-const create = defineSubOperation({
-    paramsSchema: () => eventVariantSchemas.params.create,
-    dataSchema: () => eventVariantSchemas.data.create,
+const create = defineSubOperation(eventVariantInternalContract.create, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data }) => {
+    operation: async ({ prisma, params, data }) => {
         assertValidVariant(data)
         const last = await prisma.eventVariant.findFirst({
             where: { eventId: params.eventId },
@@ -76,11 +74,9 @@ const create = defineSubOperation({
 })
 
 /** Changes a variant. One that ends up taking no payment loses its price and payment period. */
-const update = defineSubOperation({
-    paramsSchema: () => eventVariantSchemas.params.update,
-    dataSchema: () => eventVariantSchemas.data.update,
+const update = defineSubOperation(eventVariantInternalContract.update, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data }) => {
+    operation: async ({ prisma, params, data }) => {
         const variant = await prisma.eventVariant.findUniqueOrThrow({ where: { id: params.id } })
         const resulting = { ...variant, ...data }
         assertValidVariant(resulting)
@@ -96,10 +92,9 @@ const update = defineSubOperation({
 })
 
 /** Removes a variant and its quotas, once no one is registered to it or waiting for it. */
-const destroy = defineSubOperation({
-    paramsSchema: () => eventVariantSchemas.params.destroy,
+const destroy = defineSubOperation(eventVariantInternalContract.destroy, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params }) => {
+    operation: async ({ prisma, params }) => {
         const variant = await prisma.eventVariant.findUniqueOrThrow({
             where: { id: params.id },
             select: { quotas: { select: { id: true } } },
@@ -116,11 +111,9 @@ const destroy = defineSubOperation({
 })
 
 /** Puts the variants of an event in the order given, which must name each of them once. */
-const reorder = defineSubOperation({
-    paramsSchema: () => eventVariantSchemas.params.reorder,
-    dataSchema: () => eventVariantSchemas.data.reorder,
+const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data }) => {
+    operation: async ({ prisma, params, data }) => {
         const variants = await prisma.eventVariant.findMany({
             where: { eventId: params.eventId },
             select: { id: true, order: true },
@@ -147,11 +140,9 @@ const reorder = defineSubOperation({
  * refused where someone is registered. A variant given as it is already is left alone. Returns
  * the ids of the variants, in order.
  */
-const saveSetup = defineSubOperation({
-    paramsSchema: () => eventVariantSchemas.params.saveSetup,
-    dataSchema: () => eventVariantSchemas.data.saveSetup,
+const saveSetup = defineSubOperation(eventVariantInternalContract.saveSetup, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data }): Promise<number[]> => {
+    operation: async ({ prisma, params, data }): Promise<number[]> => {
         const existing = await prisma.eventVariant.findMany({ where: { eventId: params.eventId } })
         const keptIds = data.variants.flatMap(variant => (variant.id === undefined ? [] : [variant.id]))
         if (!keptIds.every(id => existing.some(variant => variant.id === id))) {
