@@ -1,0 +1,62 @@
+'use client'
+import { Form } from '@/components/Form/Declared/Form'
+import { Require } from '@/auth/authorizer/Require'
+import { makeAction } from '@/services/serverAction'
+import { defineCapabilities, defineContract } from '@/services/serviceContract'
+import { defineOperation } from '@/services/serviceOperation'
+import { z } from 'zod'
+
+// Forms of an operation guarded against retries and of one that is not, whose acts the server counts.
+
+/** The acts the server has done, each by what it was given. */
+export const server: { acts: string[] } = { acts: [] }
+
+const name = z.object({ name: z.string() })
+
+const contract = defineContract('retryKeyTest', {
+    create: {
+        data: name,
+        authorizer: Require.nothing(),
+        retryGuard: true,
+        result: z.object({ name: z.string(), act: z.number() }),
+    },
+    plain: { data: name, authorizer: Require.nothing() },
+    upload: {
+        data: z.object({ names: z.array(z.string()), credit: z.string() }),
+        authorizer: Require.nothing(),
+        retryGuard: true,
+        result: z.object({ acts: z.number() }),
+    },
+})
+
+export const capabilities = defineCapabilities(contract, {
+    create: makeAction(defineOperation(contract.create, {
+        transaction: 'RUNS_IN',
+        operation: ({ data }) => ({ name: data.name, act: server.acts.push(data.name) }),
+    })),
+    plain: makeAction(defineOperation(contract.plain, {
+        operation: ({ data }) => void server.acts.push(data.name),
+    })),
+    upload: makeAction(defineOperation(contract.upload, {
+        transaction: 'RUNS_IN',
+        operation: ({ data }) => ({ acts: server.acts.push(data.names.join(' ')) }),
+    })),
+})
+
+export const CreateSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Field }) => (
+    <Field kind="string" name="name" label="Navn" />
+))
+
+export const PlainSubmitter = Form.Submitter({ capability: capabilities.plain }, ({ Field }) => (
+    <Field kind="string" name="name" label="Navn" />
+))
+
+/** Sends the names two at a time. */
+export const UploadSubmitter = Form.Submitter({
+    capability: capabilities.upload,
+    inParts: { name: 'names', partsOf: pairs },
+})
+
+function pairs<Item>(list: Item[]) {
+    return list.flatMap((_, index) => (index % 2 === 0 ? [list.slice(index, index + 2)] : []))
+}
