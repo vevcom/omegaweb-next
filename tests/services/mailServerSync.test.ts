@@ -725,7 +725,10 @@ describe('syncing mailboxes', () => {
 
         const script = server.activeScript(group?.id)
         expect(script?.name).toMatch(/^omegaweb-forward-[0-9a-f]{16}$/)
-        expect(script?.content).toMatch(/^require [^;]*;\nfileinto "INBOX";\n/)
+        // A delivery report is kept and not sent on, or it would come back without end.
+        expect(script?.content).toMatch(
+            /^require [^;]*;\nfileinto "INBOX";\nif anyof \(\n {4}envelope :is "from" "",\n[^{]*\n\) \{\n {4}stop;\n\}\n/
+        )
         expect(script?.content).toContain(`redirect "${forwardingOf(alias.address)}";`)
         expect(script?.content).toContain(`Svar som ${alias.address} fra postkassen: ${webmail.origin}`)
         expect(script?.content).toContain(`<a href=\\"${webmail.origin}\\">`)
