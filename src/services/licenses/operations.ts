@@ -1,13 +1,11 @@
 import '@ow-server-only'
-import { licenseContract } from './contract'
-import { licenseParamsFieldSchemas } from './schemas'
+import { licenseContract, licenseInternalContract } from './contract'
 import { standardLicensesConfig, type StandardLicenseName } from './constants'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 
-const generateStandardLicense = defineSubOperation({
-    paramsSchema: () => licenseParamsFieldSchemas.pick({ standardLicenseName: true }),
-    operation: () => async ({ prisma, params }) => {
+const generateStandardLicense = defineSubOperation(licenseInternalContract.generateStandardLicense, {
+    operation: async ({ prisma, params }) => {
         const licenseConfig = getStandardLicenseConfig(params.standardLicenseName)
 
         return await prisma.license.upsert({
@@ -23,9 +21,8 @@ const generateStandardLicense = defineSubOperation({
     }
 })
 
-const readStandardLicense = defineSubOperation({
-    paramsSchema: () => licenseParamsFieldSchemas.pick({ standardLicenseName: true }),
-    operation: () => async ({ prisma, params }) => {
+const readStandardLicense = defineSubOperation(licenseInternalContract.readStandardLicense, {
+    operation: async ({ prisma, params }) => {
         const license = await prisma.license.findUnique({
             where: { name: params.standardLicenseName },
         })

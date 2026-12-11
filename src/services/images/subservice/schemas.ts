@@ -7,12 +7,13 @@ import {
     maxImageFileSizeMb
 } from './constants'
 import { extensionForMimeType } from '@/services/store/fileExtensions'
+import { StandardImage } from '@/prisma-generated-pn-types'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { z } from 'zod'
 
 /**
  * Checks the file against everything the image system can store, not against what the individual
- * implementation accepts - that subset is an operation field, enforced by the store when the file
+ * implementation accepts - that subset is a param of the internal upload, enforced by the store when the file
  * is written. This is only here to keep obvious rubbish out before the operation runs.
  */
 function fileHasAllowedExtension(file: File): boolean {
@@ -65,6 +66,8 @@ export const imageParamsFieldSchemas = z.object({
     collectionId: z.number(),
     collectionName: z.string(),
     imageId: z.number(),
+    uploadAsStandardImage: z.nativeEnum(StandardImage).nullable(),
+    allowedExtensions: z.array(z.enum(allowedExtensions)).readonly(),
 })
 
 /**
@@ -85,10 +88,6 @@ export const imageCollectionIdSchema = imageParamsFieldSchemas.pick({
     collectionId: true,
 })
 
-const imageId = imageParamsFieldSchemas.pick({
-    imageId: true,
-})
-
 // By itself for the special collection's panel, which knows its collection.
 export const imagePageParamsSchema = readPageInputSchemaObject(
     imageParamsFieldSchemas.pick({
@@ -104,20 +103,3 @@ export const imageUploadDataSchema = imageDataFieldSchemas.pick({
     imageLicenseId: true,
     imageCredit: true,
 })
-
-export const imageSchemas = {
-    data: {
-        uploadImage: imageUploadDataSchema,
-        replaceImageFile: imageDataFieldSchemas.pick({
-            imageFile: true,
-        }),
-    },
-    params: {
-        uploadImage: imageCollectionIdOrNameSchema,
-        replaceImageFile: imageId,
-        processImageVariants: imageId,
-        retryImageProcessing: imageId,
-        destroyImage: imageId,
-        readCollectionOfImage: imageId,
-    },
-}

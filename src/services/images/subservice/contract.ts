@@ -1,4 +1,5 @@
 import {
+    imageCollectionIdOrNameSchema,
     imageCollectionIdSchema,
     imageDataFieldSchemas,
     imagePageParamsSchema,
@@ -60,4 +61,19 @@ export const imageCollectionContract = defineSubContract('imageCollection', {
     destroyImage: {
         params: imageId,
     },
+})
+
+export const imageCollectionInternalContract = defineSubContract('imageCollectionInternal', {
+    uploadImage: {
+        params: imageCollectionIdOrNameSchema.and(
+            imageParamsFieldSchemas.pick({ uploadAsStandardImage: true, allowedExtensions: true })
+        ),
+        data: imageUploadDataSchema,
+    },
+    replaceImageFile: {
+        params: imageParamsFieldSchemas.pick({ imageId: true, allowedExtensions: true }),
+        data: imageDataFieldSchemas.pick({ imageFile: true }),
+    },
+    processImageVariants: { params: imageId },
+    readCollectionOfImage: { params: imageId },
 })
