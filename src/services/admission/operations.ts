@@ -104,7 +104,7 @@ export const admissionOperations = {
                 })
 
                 if (completedTrials) {
-                    await omegaMembershipGroupOperations.writeUserLevel.internalCall({
+                    await omegaMembershipGroupOperations.internal.writeUserLevel.internalCall({
                         params: {
                             userId: data.userId,
                             omegaMembershipLevel: 'SYSKEN',

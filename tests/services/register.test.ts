@@ -67,7 +67,7 @@ describe('register', () => {
     test('rolls back everything when a later step fails, so the user can try again', async () => {
         const { user, session } = await createUnregisteredUser('registerrollback', new Date().toISOString())
 
-        const writeUserLevel = jest.spyOn(omegaMembershipGroupOperations.writeUserLevel, 'internalCall')
+        const writeUserLevel = jest.spyOn(omegaMembershipGroupOperations.internal.writeUserLevel, 'internalCall')
             .mockRejectedValueOnce(new ServiceError('SERVER ERROR', 'level step failed'))
         await expect(userOperations.register({
             params: { id: user.id },

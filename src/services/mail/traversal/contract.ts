@@ -1,4 +1,4 @@
-import { mailTraversalSchemas } from './schemas'
+import { mailTraversalParamsFieldSchemas } from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
 
 /**
@@ -6,5 +6,5 @@ import { defineSubContract } from '@/services/serviceContract'
  * node implements it, with its rule for reading the node.
  */
 export const mailTraversalContract = defineSubContract('mailTraversal', {
-    read: { params: mailTraversalSchemas.params.read },
+    read: { params: mailTraversalParamsFieldSchemas.pick({ id: true, markOwnedByUserId: true }) },
 })
