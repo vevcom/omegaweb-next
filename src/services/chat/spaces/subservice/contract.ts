@@ -1,6 +1,12 @@
-import { chatSpaceSchemas } from './schemas'
+import { chatSpaceDataFieldSchemas, chatSpaceParamsFieldSchemas } from './schemas'
+import { userReadPageParamsSchema } from '@/services/users/schemas'
 import { defineSubContract, returns } from '@/services/serviceContract'
 import type { UserPagingReturn } from '@/services/users/types'
+
+const ofSpace = chatSpaceParamsFieldSchemas.pick({ spaceId: true })
+const ofRoom = chatSpaceParamsFieldSchemas.pick({ spaceId: true, roomId: true })
+const name = chatSpaceDataFieldSchemas.pick({ name: true })
+const users = chatSpaceDataFieldSchemas.pick({ userIds: true })
 
 /**
  * A space with its rooms and members, as every owner of spaces offers it. An owner implements it
@@ -8,24 +14,21 @@ import type { UserPagingReturn } from '@/services/users/types'
  * its row.
  */
 export const chatSpaceContract = defineSubContract('chatSpace', {
-    read: { params: chatSpaceSchemas.params.read },
-    readMembers: { params: chatSpaceSchemas.params.readMembers },
-    destroy: { params: chatSpaceSchemas.params.destroy },
-    readAddableUsers: { params: chatSpaceSchemas.params.readAddableUsers, returns: returns<UserPagingReturn[]>() },
-    addMembers: { params: chatSpaceSchemas.params.addMembers, data: chatSpaceSchemas.data.addMembers },
-    removeMembers: { params: chatSpaceSchemas.params.removeMembers, data: chatSpaceSchemas.data.removeMembers },
-    readRooms: { params: chatSpaceSchemas.params.readRooms },
-    createRoom: { params: chatSpaceSchemas.params.createRoom, data: chatSpaceSchemas.data.createRoom },
-    updateRoom: { params: chatSpaceSchemas.params.updateRoom, data: chatSpaceSchemas.data.updateRoom },
-    destroyRoom: { params: chatSpaceSchemas.params.destroyRoom },
-    addRoomMembers: { params: chatSpaceSchemas.params.addRoomMembers, data: chatSpaceSchemas.data.addRoomMembers },
-    removeRoomMembers: {
-        params: chatSpaceSchemas.params.removeRoomMembers,
-        data: chatSpaceSchemas.data.removeRoomMembers,
-    },
+    read: { params: ofSpace },
+    readMembers: { params: ofSpace },
+    destroy: { params: ofSpace },
+    readAddableUsers: { params: userReadPageParamsSchema.merge(ofSpace), returns: returns<UserPagingReturn[]>() },
+    addMembers: { params: ofSpace, data: users },
+    removeMembers: { params: ofSpace, data: users },
+    readRooms: { params: ofSpace },
+    createRoom: { params: ofSpace, data: chatSpaceDataFieldSchemas.pick({ name: true, isPrivate: true }) },
+    updateRoom: { params: ofRoom, data: name },
+    destroyRoom: { params: ofRoom },
+    addRoomMembers: { params: ofRoom, data: users },
+    removeRoomMembers: { params: ofRoom, data: users },
 })
 
 /** A space's own name, which an owner that names its spaces after something else does not offer to change. */
 export const chatSpaceNameContract = defineSubContract('chatSpaceName', {
-    update: { params: chatSpaceSchemas.params.update, data: chatSpaceSchemas.data.update },
+    update: { params: ofSpace, data: name },
 })

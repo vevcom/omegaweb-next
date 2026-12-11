@@ -111,9 +111,5 @@ export const userSchemas = {
         readPageOf: userReadPageParamsSchema,
 
         createDefaultVevenMailAddress: id,
-        // The user whose veven mail address the operations of vevenMailAddress.ts act on.
-        vevenMailAddress: userParamsFieldSchemas.pick({
-            userId: true,
-        }),
     },
 }

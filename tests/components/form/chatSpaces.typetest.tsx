@@ -9,7 +9,6 @@ import { Require } from '@/auth/authorizer/Require'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
-import { chatSpaceSchemas } from '@/services/chat/spaces/subservice/schemas'
 import { makeAction } from '@/services/serverAction'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
@@ -185,7 +184,7 @@ const swapped = Form.bind({
 const levels = { visibility: EMPTY_VISIBILITY }
 
 const lookalikeNameContract = defineSubContract('lookalikeChatSpaceName', {
-    update: { params: chatSpaceSchemas.params.update, data: chatSpaceSchemas.data.update },
+    update: { params: chatSpaceNameContract.update.params, data: chatSpaceNameContract.update.data },
 })
 const lookalikeNameOwner = defineContract('lookalikeChatSpaceNameOwner', {
     chatSpaceName: lookalikeNameContract.implement({ authorizers: { update: permission } }),
