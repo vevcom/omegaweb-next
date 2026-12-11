@@ -26,23 +26,23 @@ const adminRequirementsSchema = z.array(
     })
 ).min(1, NO_ADMINISTRATORS)
 
-const dataFieldSchemas = z.object({
+export const visibilityDataFieldSchemas = z.object({
     requirements: visibilityRequirementsSchema,
 })
 
-const paramsFieldSchemas = z.object({
-    visibilityId: z.number()
-})
-
-const requirements = dataFieldSchemas.pick({
-    requirements: true,
-})
-
-const adminRequirements = z.object({
+export const visibilityAdminLevelDataFieldSchemas = z.object({
     requirements: adminRequirementsSchema,
 })
 
-const visibilityId = paramsFieldSchemas.pick({
+export const visibilityParamsFieldSchemas = z.object({
+    visibilityId: z.number()
+})
+
+const requirements = visibilityDataFieldSchemas.pick({
+    requirements: true,
+})
+
+const visibilityId = visibilityParamsFieldSchemas.pick({
     visibilityId: true,
 })
 
@@ -50,7 +50,6 @@ export const visibilitySchemas = {
     data: {
         createWithRequirements: requirements,
         update: requirements,
-        updateAdminLevel: adminRequirements,
     },
     params: {
         destroy: visibilityId,
