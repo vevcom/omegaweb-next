@@ -1,11 +1,13 @@
 import { studyProgrammeMemberClientCapabilities } from './studyProgrammeMemberClientCapabilities'
-import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
-import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Declared/Form'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
+import {
+    AddGroupMembersSubSubmitter,
+    RemoveGroupMembersSubSubmitter,
+} from '@/components/Group/GroupMemberManagementSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { notFound } from 'next/navigation'
@@ -35,20 +37,18 @@ const { page, generateMetadata } = serverPage({
 
         return { studyProgramme, expanded, members }
     },
-    capabilities: ({ studyProgramme }) => {
-        const group = { groupId: studyProgramme.groupId }
-        return {
-            addMembers: { capability: studyProgrammeCapabilities.members.addMembers, authorizerData: group },
-            removeMembers: { capability: studyProgrammeCapabilities.members.removeMembers, authorizerData: group },
-            destroyMembership: {
-                capability: studyProgrammeCapabilities.members.destroyMembership,
-                authorizerData: group,
-            },
-        }
-    },
     metadata: (data) => ({ title: data.studyProgramme.name }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const { studyProgramme, expanded, members } = data
+        const memberManagement = Form.bind(studyProgrammeMemberClientCapabilities, {
+            authorizerData: {
+                addMembers: { groupId: studyProgramme.groupId },
+                removeMembers: { groupId: studyProgramme.groupId },
+                setMemberAdmin: { groupId: studyProgramme.groupId },
+                setMemberTitle: { groupId: studyProgramme.groupId },
+                destroyMembership: { groupId: studyProgramme.groupId },
+            },
+        })
 
         return (
             <PageWrapper>
@@ -70,24 +70,18 @@ const { page, generateMetadata } = serverPage({
                         blir meldt for brukeren.
                     </p>
 
-                    {(allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
+                    <Form.Allowed anyOf={[
+                        Form.implement(AddGroupMembersSubSubmitter, Form.under(memberManagement, 'addMembers')),
+                        Form.implement(RemoveGroupMembersSubSubmitter, Form.under(memberManagement, 'removeMembers')),
+                    ]}>
                         <ManageGroupMemberships
-                            capabilities={Form.bind(studyProgrammeMemberClientCapabilities, {
-                                authorizerData: {
-                                    addMembers: { groupId: studyProgramme.groupId },
-                                    removeMembers: { groupId: studyProgramme.groupId },
-                                    setMemberAdmin: { groupId: studyProgramme.groupId },
-                                    setMemberTitle: { groupId: studyProgramme.groupId },
-                                    destroyMembership: { groupId: studyProgramme.groupId },
-                                },
-                            })}
-                            allowed={allowedToJsObject(allowed)}
+                            capabilities={memberManagement}
                             groupId={studyProgramme.groupId}
                             groupOrder={expanded.order}
                             orders={groupMembersByOrder(members, expanded.order)}
                             keepsEarlierOrdersActive
                         />
-                    )}
+                    </Form.Allowed>
                 </div>
             </PageWrapper>
         )

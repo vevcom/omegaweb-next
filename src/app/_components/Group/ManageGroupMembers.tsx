@@ -14,65 +14,66 @@ import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
 import { useMemo, useState } from 'react'
-import type { CSSProperties } from 'react'
 import type { groupMemberManagementContract, groupMembersOrderContract } from '@/services/groups/subservice/contract'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 /**
- * Where a member row stacks, by the least width its columns need in rem. The rows stack by the width of the
- * component, not the screen, since it is mounted in columns of many widths. The class names are whole for Tailwind.
+ * Every row is a grid of its own, so the columns line up across rows only if all are laid out against the same
+ * tracks. A column is there when its heading is, which stands in the gate of its form, and the list gives the
+ * column its track by that heading, so a column no one here may use leaves no gap.
  */
-const stackings = [
-    { belowRem: 32, row: '@max-[32rem]:grid-cols-1 @max-[32rem]:gap-2', header: '@max-[32rem]:hidden' },
-    { belowRem: 57.5, row: '@max-[57.5rem]:grid-cols-1 @max-[57.5rem]:gap-2', header: '@max-[57.5rem]:hidden' },
-    { belowRem: 60, row: '@max-[60rem]:grid-cols-1 @max-[60rem]:gap-2', header: '@max-[60rem]:hidden' },
-]
+const memberListClassName = `
+    group/members flex flex-col gap-1
+    [--member-columns:var(--m-handle,)_minmax(6rem,1fr)_var(--m-title,minmax(6rem,1fr))_9rem_var(--m-admin,)_var(--m-out,)]
+    has-[[data-handle]]:[--m-handle:1.5rem]
+    has-[[data-title-form]]:[--m-title:20rem]
+    has-[[data-admin]]:[--m-admin:10.5rem]
+    has-[[data-out]]:[--m-out:6rem]
+`
 
 /**
- * The management of a group's members, given a group type's capabilities of `groupMemberManagementContract`, and
- * what its page decided of each entry but `addMembers`, which lays out its columns. Each of its forms shows to
- * those its rule lets in. Given `reorder`, the type's capability of its members' order, the members are dragged
- * into the order they are listed in.
+ * The rows stack by the width of the component, not the screen, since it is mounted in columns of many widths: at
+ * the least width their columns need, rounded up to 32rem, 57.5rem or 60rem. The class names are whole for Tailwind.
  */
-export function ManageGroupMembers({ capabilities, reorder, allowed, ...props }: ManageGroupMembersProps & {
+const memberRowStackingClassName = `
+    @max-[32rem]:grid-cols-1 @max-[32rem]:gap-2
+    group-has-[[data-title-form]]/members:@max-[57.5rem]:grid-cols-1
+    group-has-[[data-title-form]]/members:@max-[57.5rem]:gap-2
+    group-has-[[data-admin]]/members:@max-[57.5rem]:grid-cols-1 group-has-[[data-admin]]/members:@max-[57.5rem]:gap-2
+    group-has-[[data-handle]~[data-out]]/members:@max-[57.5rem]:grid-cols-1
+    group-has-[[data-handle]~[data-out]]/members:@max-[57.5rem]:gap-2
+    group-has-[[data-handle]~[data-title-form]~[data-admin]~[data-out]]/members:@max-[60rem]:grid-cols-1
+    group-has-[[data-handle]~[data-title-form]~[data-admin]~[data-out]]/members:@max-[60rem]:gap-2
+`
+const memberHeaderStackingClassName = `
+    @max-[32rem]:hidden
+    group-has-[[data-title-form]]/members:@max-[57.5rem]:hidden
+    group-has-[[data-admin]]/members:@max-[57.5rem]:hidden
+    group-has-[[data-handle]~[data-out]]/members:@max-[57.5rem]:hidden
+    group-has-[[data-handle]~[data-title-form]~[data-admin]~[data-out]]/members:@max-[60rem]:hidden
+`
+
+/**
+ * The management of a group's members, given a group type's capabilities of `groupMemberManagementContract`. Each
+ * of its forms, and the column it stands in, shows to those its rule lets in. Given `reorder`, the type's
+ * capability of its members' order, those its rule lets in drag the members into the order they are listed in.
+ */
+export function ManageGroupMembers({ capabilities, reorder, ...props }: ManageGroupMembersProps & {
     capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract>,
     reorder?: Form.BoundCapability<typeof groupMembersOrderContract.reorderMembers>,
-    allowed: AllowedCapabilitiesJsObject<LaidOutKey>,
 }) {
-    const offers = {
-        removeMembers: allowed.removeMembers.authorized,
-        setMemberAdmin: allowed.setMemberAdmin.authorized,
-        setMemberTitle: allowed.setMemberTitle.authorized,
-        destroyMembership: allowed.destroyMembership.authorized,
-    }
-    return <GroupMembers
-        {...props}
-        capabilities={capabilities}
-        titleCapabilities={capabilities}
-        reorder={reorder}
-        offers={offers}
-    />
+    return <GroupMembers {...props} capabilities={capabilities} titleCapabilities={capabilities} reorder={reorder} />
 }
 
 /**
  * The management of a group's members for a group type whose members' titles and admins are not set by
  * hand, as a study programme's, whose memberships follow Feide: it adds, removes and deletes memberships.
  */
-export function ManageGroupMemberships({ capabilities, allowed, ...props }:
-    & ManageGroupMembersProps
-    & {
-        capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract, MembershipKey>,
-        allowed: AllowedCapabilitiesJsObject<Exclude<MembershipKey, 'addMembers'>>,
-    }) {
-    const offers = {
-        removeMembers: allowed.removeMembers.authorized,
-        setMemberAdmin: false,
-        setMemberTitle: false,
-        destroyMembership: allowed.destroyMembership.authorized,
-    }
-    return <GroupMembers {...props} capabilities={capabilities} offers={offers} />
+export function ManageGroupMemberships({ capabilities, ...props }: ManageGroupMembersProps & {
+    capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract, MembershipKey>,
+}) {
+    return <GroupMembers {...props} capabilities={capabilities} />
 }
 
 type ManageGroupMembersMember = {
@@ -108,18 +109,10 @@ type ManageGroupMembersProps = {
     readAddableUsers?: UserPageReader,
 }
 
-/** What the viewer may do here, by the rule of each entry whose column the rows lay out. */
-type Offers = Record<LaidOutKey, boolean>
-
-type MemberManagementKey = MembershipKey | TitleKey
-
 type MembershipKey = 'addMembers' | 'removeMembers' | 'destroyMembership'
 
 /** The entries of the titles and the admins, which a type whose titles and admins are not set by hand lacks. */
 type TitleKey = 'setMemberAdmin' | 'setMemberTitle'
-
-/** The entries whose columns the rows lay out, which the page decides for them all at once. */
-type LaidOutKey = Exclude<MemberManagementKey, 'addMembers'>
 
 /**
  * Removing deactivates the membership rather than deleting it, so the group's history of the order stays
@@ -135,12 +128,10 @@ function GroupMembers({
     capabilities,
     titleCapabilities,
     reorder,
-    offers,
 }: ManageGroupMembersProps & {
     capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract, MembershipKey>,
     titleCapabilities?: Form.BoundCapabilities<typeof groupMemberManagementContract, TitleKey>,
     reorder?: Form.BoundCapability<typeof groupMembersOrderContract.reorderMembers>,
-    offers: Offers,
 }) {
     const addMembers = Form.implement(AddGroupMembersSubSubmitter, Form.under(capabilities, 'addMembers'))
     const removeMembers = Form.implement(RemoveGroupMembersSubSubmitter, Form.under(capabilities, 'removeMembers'))
@@ -176,33 +167,15 @@ function GroupMembers({
     const membersById = new Map(membersOfOrder.map(member => [member.userId, member]))
     const params = { groupId, order: selectedOrder }
 
-    // Removing and deleting share a column, so a row needs no more width for the one than for the other.
-    const takesOut = offers.removeMembers || offers.destroyMembership
-    // Every row is its own grid, so the columns only line up across rows if they are all laid out
-    // against the same track list. The actions that are not offered at all drop their column rather
-    // than leaving a gap.
-    const memberColumns = [
-        ...(reorder ? [{ track: '1.5rem', minRem: 1.5 }] : []),
-        { track: 'minmax(6rem, 1fr)', minRem: 6 },
-        offers.setMemberTitle ? { track: '20rem', minRem: 20 } : { track: 'minmax(6rem, 1fr)', minRem: 6 },
-        { track: '9rem', minRem: 9 },
-        ...(offers.setMemberAdmin ? [{ track: '10.5rem', minRem: 10.5 }] : []),
-        ...(takesOut ? [{ track: '6rem', minRem: 6 }] : []),
-    ]
-    const columnStyle = { '--member-columns': memberColumns.map(column => column.track).join(' ') } as CSSProperties
-    // The tracks, the gap-4 between them and the px-4 around them.
-    const rowMinRem = memberColumns.reduce((sum, column) => sum + column.minRem, 0) + memberColumns.length - 1 + 2
-    const stacking = stackingFor(rowMinRem)
     const memberRowClassName = `
         grid grid-cols-(--member-columns) items-center gap-4 py-2 px-4 rounded-round layer
-        ${stacking.row}
+        ${memberRowStackingClassName}
         [&_p:empty]:min-h-0 [&_p:empty]:m-0
     `
-
     const memberCells = (member: ManageGroupMembersMember) => (
         <>
             <span className="min-w-0 text-base-content truncate">{member.name}</span>
-            {offers.setMemberTitle && setMemberTitle ? (
+            {setMemberTitle ? (
                 <Form.Form
                     submitter={Form.bind(setMemberTitle, { params })}
                     defaultValues={{ userId: member.userId, title: member.title }}
@@ -213,10 +186,9 @@ function GroupMembers({
                     submitButton={false}
                     submitColor="neutral"
                     refreshOnSuccess
+                    fallback={titleText(member)}
                 />
-            ) : (
-                <span className="text-base-content/80 text-s">{member.title}</span>
-            )}
+            ) : titleText(member)}
             <span className="flex gap-1">
                 {member.admin && <span className="
                     px-2 rounded-round border text-s whitespace-nowrap border-primary text-primary
@@ -227,7 +199,7 @@ function GroupMembers({
             </span>
             {/* The action cells are rendered even when this member cannot use them,
                 so that a row without them keeps the grid's columns. */}
-            {offers.setMemberAdmin && setMemberAdmin && (
+            {setMemberAdmin && <Form.Allowed submitter={setMemberAdmin}>
                 <span className="
                     min-w-0
                     [&_button]:w-full
@@ -241,8 +213,9 @@ function GroupMembers({
                         refreshOnSuccess
                     />
                 </span>
-            )}
-            {takesOut && (
+            </Form.Allowed>}
+            {/* Removing and deleting share a column, so a row needs no more width for the one than for the other. */}
+            <Form.Allowed anyOf={[removeMembers, destroyMembership]}>
                 <span className="
                     flex flex-col gap-1 min-w-0
                     [&_button]:w-full
@@ -271,9 +244,14 @@ function GroupMembers({
                         confirmation={{ confirm: true, text: destroyConfirmation(member, selectedOrder) }}
                     />
                 </span>
-            )}
+            </Form.Allowed>
         </>
     )
+    const plainRows = members.map(member => (
+        <div className={memberRowClassName} key={member.userId}>
+            {memberCells(member)}
+        </div>
+    ))
 
     return (
         <div className="@container flex flex-col gap-4">
@@ -348,17 +326,23 @@ function GroupMembers({
                     Gruppen har ingen {membersOfOrder.length ? 'aktive medlemmer' : 'medlemskap'} i orden {selectedOrder}.
                 </p>
             ) : (
-                <div className="flex flex-col gap-1">
+                <div className={memberListClassName}>
                     <div className={`
                         grid grid-cols-(--member-columns) items-center gap-4 px-4 text-base-content/80 text-s
-                        ${stacking.header}
-                    `} style={columnStyle}>
-                        {reorder && <span />}
+                        ${memberHeaderStackingClassName}
+                    `}>
+                        {reorderMembers && <Form.Allowed submitter={reorderMembers}>
+                            <span data-handle />
+                        </Form.Allowed>}
                         <span>Navn</span>
-                        <span>Tittel</span>
+                        {setMemberTitle ? <Form.Allowed submitter={setMemberTitle} fallback={<span>Tittel</span>}>
+                            <span data-title-form>Tittel</span>
+                        </Form.Allowed> : <span>Tittel</span>}
                         <span>Status</span>
-                        {offers.setMemberAdmin && <span />}
-                        {takesOut && <span />}
+                        {setMemberAdmin && <Form.Allowed submitter={setMemberAdmin}>
+                            <span data-admin />
+                        </Form.Allowed>}
+                        <Form.Allowed anyOf={[removeMembers, destroyMembership]}><span data-out /></Form.Allowed>
                     </div>
                     {reorderMembers ? (
                         <Form.Form
@@ -370,18 +354,14 @@ function GroupMembers({
                             props={{
                                 shown: shownUserIds,
                                 itemClassName: memberRowClassName,
-                                itemStyle: columnStyle,
                                 renderItem: (userId, { handle }) => {
                                     const member = membersById.get(userId)
                                     return member && <>{handle}{memberCells(member)}</>
                                 },
                             }}
+                            fallback={plainRows}
                         />
-                    ) : members.map(member => (
-                        <div className={memberRowClassName} style={columnStyle} key={member.userId}>
-                            {memberCells(member)}
-                        </div>
-                    ))}
+                    ) : plainRows}
                 </div>
             )}
         </div>
@@ -481,7 +461,6 @@ function destroyConfirmation(member: ManageGroupMembersMember, order: number) {
         + '«Slett» er for et medlemskap som aldri skulle vært der, og kan ikke angres.'
 }
 
-function stackingFor(rowMinRem: number) {
-    // A column set not listed stacks at the next listed width up, a little early. One past the widest needs its own.
-    return stackings.find(stacking => stacking.belowRem >= rowMinRem) ?? stackings[stackings.length - 1]
+function titleText(member: ManageGroupMembersMember) {
+    return <span className="text-base-content/80 text-s">{member.title}</span>
 }
