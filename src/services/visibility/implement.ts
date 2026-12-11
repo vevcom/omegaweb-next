@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { visibilityOperations } from './operations'
-import { doubleLevelVisibilityContract, visibilityContract } from './contract'
+import { doubleLevelVisibilityContract, visibilityContract, visibilityOwnerInternalContract } from './contract'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -71,9 +71,8 @@ export function implementVisibilityRead<
 
     return {
         internal: {
-            readMatrix: defineSubOperation({
-                paramsSchema: () => readMatrix.implementationParams,
-                operation: () => ({ prisma, params }) => matrixOf({ prisma, params }),
+            readMatrix: defineSubOperation(visibilityOwnerInternalContract(readMatrix.implementationParams).readMatrix, {
+                operation: ({ prisma, params }) => matrixOf({ prisma, params }),
             }),
             create: visibilityOperations.createWithRequirements,
             update: visibilityOperations.update,
@@ -215,10 +214,10 @@ export function implementDoubleLevelVisibilityOperations<
         const visibilities = await readDoubleLevel({ prisma, implementationParams, include: visibilityIncluder })
         return { regularLevel: toMatrix(visibilities.regularLevel), adminLevel: toMatrix(visibilities.adminLevel) }
     }
-    const readMatrix = defineSubOperation({
-        paramsSchema: () => implementationParamsSchema,
-        operation: () => ({ prisma, params }) => doubleLevelMatrixOf(prisma, params),
-    })
+    const readMatrix = defineSubOperation(
+        visibilityOwnerInternalContract(implementationParamsSchema).readDoubleLevelMatrix,
+        { operation: ({ prisma, params }) => doubleLevelMatrixOf(prisma, params) },
+    )
     const ownsLevel = (level: 'regularLevel' | 'adminLevel') => async (
         { params, prisma, implementationParams }: UpdateArgs<ImplementationParamsSchema>,
     ) => {

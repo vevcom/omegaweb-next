@@ -13,7 +13,6 @@ import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { visibilitySchemas } from '@/services/visibility/schemas'
 import { doubleLevelVisibilityContract, visibilityContract } from '@/services/visibility/contract'
 import { implementDoubleLevelVisibilityOperations, implementVisibilityOperations } from '@/services/visibility/implement'
 import { z } from 'zod'
@@ -77,8 +76,8 @@ implementDoubleLevelVisibilityOperations(userIdRules, { readDoubleLevel })
 
 const lookalikeContract = defineSubContract('lookalikeDoubleLevelVisibility', {
     readDoubleLevelMatrix: {},
-    updateRegularLevel: { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update },
-    updateAdminLevel: { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update },
+    updateRegularLevel: { params: visibilityContract.update.params, data: visibilityContract.update.data },
+    updateAdminLevel: { params: visibilityContract.update.params, data: visibilityContract.update.data },
 })
 const lookalike = lookalikeContract.implement({
     implementationParams: ownerId,
@@ -87,7 +86,7 @@ const lookalike = lookalikeContract.implement({
 // @ts-expect-error The implementation of another sub-contract, though the entries it calls are the same.
 implementDoubleLevelVisibilityOperations(lookalike, { readDoubleLevel })
 
-const visibilityUpdate = { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update }
+const visibilityUpdate = { params: visibilityContract.update.params, data: visibilityContract.update.data }
 const plainGroup = defineContract('plainGroup', {
     readDoubleLevelMatrix: { params: ownerId, authorizer: regularLevel },
     updateRegularLevel: { ...visibilityUpdate, authorizer: adminLevel },
@@ -188,7 +187,7 @@ const plainCapabilities = defineCapabilities(plainGroup, {
 })
 
 const otherSubContract = defineSubContract('otherVisibility', {
-    updateRegularLevel: { params: visibilitySchemas.params.update, data: visibilitySchemas.data.update },
+    updateRegularLevel: { params: visibilityContract.update.params, data: visibilityContract.update.data },
 })
 const mixedGroup = defineContract('mixedGroup', {
     readDoubleLevelMatrix: doubleLevelVisibilityContract.readDoubleLevelMatrix.implement({

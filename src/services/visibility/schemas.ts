@@ -37,22 +37,3 @@ export const visibilityAdminLevelDataFieldSchemas = z.object({
 export const visibilityParamsFieldSchemas = z.object({
     visibilityId: z.number()
 })
-
-const requirements = visibilityDataFieldSchemas.pick({
-    requirements: true,
-})
-
-const visibilityId = visibilityParamsFieldSchemas.pick({
-    visibilityId: true,
-})
-
-export const visibilitySchemas = {
-    data: {
-        createWithRequirements: requirements,
-        update: requirements,
-    },
-    params: {
-        destroy: visibilityId,
-        update: visibilityId,
-    },
-}
