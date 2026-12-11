@@ -1,5 +1,5 @@
 import { revueAdminUnlessPensioned, revueGroupAuth } from './auth'
-import { revueGroupDataFieldSchemas, revueGroupParamsFieldSchemas, revueGroupSchemas } from './schemas'
+import { revueGroupDataFieldSchemas, revueGroupParamsFieldSchemas } from './schemas'
 import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
@@ -72,7 +72,7 @@ export const revueGroupContract = defineContract('revueGroups', {
         authorizer: revueAdminUnlessPensioned,
     },
     articleSection: articleSectionContract.implement({
-        implementationParams: revueGroupSchemas.params.articleSection,
+        implementationParams: revueGroupId,
         authorizers: {
             update: revueGroupAuth.updateArticleSection,
             addPart: revueGroupAuth.updateArticleSection,

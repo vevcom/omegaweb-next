@@ -21,9 +21,3 @@ export const revueParamsFieldSchemas = z.object({
     revueId: z.number(),
     year: z.number(),
 })
-
-export const revueSchemas = {
-    params: {
-        article: revueParamsFieldSchemas.pick({ revueId: true }),
-    },
-}
