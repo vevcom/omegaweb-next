@@ -1,7 +1,7 @@
 import '@ow-server-only'
-import { versionsContract } from './contract'
-import { versionsDirectory, versionsFileName, versionTagPattern } from './constants'
-import { bakeVersionsData, bakeVersionsParams, versionsFileSchema } from './schemas'
+import { versionsContract, versionsInternalContract } from './contract'
+import { versionsDirectory, versionsFileName } from './constants'
+import { versionsFileSchema, versionTagPattern } from './schemas'
 import { Smorekopp } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { markdownToSafeHtml } from '@/lib/html/safeHtml'
@@ -10,10 +10,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BakedVersions } from './types'
 
-const bake = defineSubOperation({
-    paramsSchema: () => bakeVersionsParams,
-    dataSchema: () => bakeVersionsData,
-    operation: () => async ({ params, data }) => {
+const bake = defineSubOperation(versionsInternalContract.bake, {
+    operation: async ({ params, data }) => {
         const releases = data.releases.filter(release => release.published_at !== null && (
             release.tag_name === data.currentTag
             || (!release.draft && !release.prerelease && versionTagPattern.test(release.tag_name))

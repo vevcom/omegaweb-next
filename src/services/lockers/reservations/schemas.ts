@@ -13,5 +13,3 @@ export const lockerReservationParamsFieldSchemas = z.object({
     lockerId: z.number(),
     userId: z.number(),
 })
-
-export const deactivateExpiredReservationsParams = lockerReservationParamsFieldSchemas.pick({ lockerId: true }).partial()

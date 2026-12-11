@@ -1,5 +1,6 @@
+import { versionsDataFieldSchemas, versionsParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 export const versionsContract = defineContract('versions', {
     readCurrent: {
@@ -10,5 +11,12 @@ export const versionsContract = defineContract('versions', {
     },
     readRepositoryUrl: {
         authorizer: Require.nothing(),
+    },
+})
+
+export const versionsInternalContract = defineSubContract('versionsInternal', {
+    bake: {
+        params: versionsParamsFieldSchemas.pick({ directory: true }),
+        data: versionsDataFieldSchemas.pick({ repositoryUrl: true, currentTag: true, releases: true }),
     },
 })

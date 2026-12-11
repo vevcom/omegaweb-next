@@ -20,3 +20,12 @@ export const mailAddressContract = defineSubContract('mailAddress', {
         data: mailAddressDataFieldSchemas.pick({ forwardsToPrivateEmail: true }),
     },
 })
+
+/**
+ * The sub-service's own, which `implementMailAddressOperations` hands every owner under `internal`,
+ * for its operations to call in the transaction that writes or deletes its row.
+ */
+export const mailAddressInternalContract = defineSubContract('mailAddressInternal', {
+    create: { data: writtenAddress },
+    destroy: { params: mailAddressId },
+})

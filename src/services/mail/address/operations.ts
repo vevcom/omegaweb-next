@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { mailAddressSchemas } from './schemas'
-import { mailAddressContract } from './contract'
+import { mailAddressContract, mailAddressInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -34,9 +33,8 @@ async function assertAddressIsFree(prisma: Prisma.TransactionClient, address: st
 }
 
 export const mailAddressOperations = {
-    create: defineSubOperation({
-        dataSchema: () => mailAddressSchemas.data.create,
-        operation: () => async ({ prisma, data }) => {
+    create: defineSubOperation(mailAddressInternalContract.create, {
+        operation: async ({ prisma, data }) => {
             const address = `${data.localPart}@${data.domain}`
             await assertAddressIsFree(prisma, address)
             return prisma.mailAddress.create({ data: { address } })
@@ -58,9 +56,8 @@ export const mailAddressOperations = {
     }),
 
     /** For an owner that is deleted, in the same transaction and after its own row, which refers to the address. */
-    destroy: defineSubOperation({
-        paramsSchema: () => mailAddressSchemas.params.destroy,
-        operation: () => ({ prisma, params }) =>
+    destroy: defineSubOperation(mailAddressInternalContract.destroy, {
+        operation: ({ prisma, params }) =>
             prisma.mailAddress.delete({ where: { id: params.mailAddressId } }),
     }),
 } as const

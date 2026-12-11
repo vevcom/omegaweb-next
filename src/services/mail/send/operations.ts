@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { defaultNotificationAlias } from './constants'
 import { getMailHandler } from './mailHandler'
-import { sendMailSchemas } from './schemas'
+import { sendMailInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { render } from '@react-email/render'
 
@@ -14,9 +14,8 @@ import { render } from '@react-email/render'
  */
 export const sendMailOperations = {
     /** Sends fully specified mails, such as the rendered mails of the notification dispatchers. */
-    sendBulkMail: defineSubOperation({
-        dataSchema: () => sendMailSchemas.data.sendBulkMail,
-        operation: () => async ({ data }) => {
+    sendBulkMail: defineSubOperation(sendMailInternalContract.sendBulkMail, {
+        operation: async ({ data }) => {
             await getMailHandler().sendBulkMail(data)
         },
     }),
@@ -25,9 +24,8 @@ export const sendMailOperations = {
      * Sends a system mail: one mail to one address due to some system event, such as a forgotten
      * password. Must not be used as a notification.
      */
-    sendSystemMail: defineSubOperation({
-        dataSchema: () => sendMailSchemas.data.sendSystemMail,
-        operation: () => async ({ data }) => {
+    sendSystemMail: defineSubOperation(sendMailInternalContract.sendSystemMail, {
+        operation: async ({ data }) => {
             await getMailHandler().sendSingleMail({
                 to: data.to,
                 subject: data.subject,

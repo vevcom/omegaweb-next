@@ -1,6 +1,6 @@
 import { lockerReservationDataFieldSchemas, lockerReservationParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 /**
  * A reservation made on behalf of a group takes an active membership of that group. One made on
@@ -50,4 +50,8 @@ export const lockerReservationContract = defineContract('lockerReservations', {
         params: reservationId,
         authorizer: Require.permission('LOCKER_ADMIN').or().permission('LOCKER_USE').userId(),
     },
+})
+
+export const lockerReservationInternalContract = defineSubContract('lockerReservationsInternal', {
+    deactivateExpiredReservations: { params: lockerReservationParamsFieldSchemas.pick({ lockerId: true }).partial() },
 })
