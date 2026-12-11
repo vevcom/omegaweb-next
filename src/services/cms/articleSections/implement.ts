@@ -4,7 +4,7 @@ import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import type { articleSectionContract } from './contract'
-import type { articleSectionSchemas } from './schemas'
+import type { articleSectionAddressSchema } from './schemas'
 import type { ArticleSectionPart } from './types'
 import type { LinkedImageRuleData } from '@/cms/images/auth'
 import type { z } from 'zod'
@@ -105,7 +105,7 @@ function isOwnedSection(sections: { id: number, name: string }[], address: Artic
 /** What the ownership checks read of a section the owner owns. */
 export type OwnedSection = { id: number, name: string } & Record<ArticleSectionPart, { id: number } | null>
 
-type ArticleSectionAddress = z.infer<typeof articleSectionSchemas.params.update>
+type ArticleSectionAddress = z.infer<typeof articleSectionAddressSchema>
 
 /** What the owner's rule, its own data and its check are given: its implementation params and the client. */
 export type OwnerArgs<ImplementationParamsSchema extends z.ZodTypeAny | undefined> =

@@ -6,7 +6,7 @@ const name = (maxLength: number) => z.string()
     .min(2, 'Minimum lengde er 2 tegn.')
     .max(maxLength, `Maksimum lengde er ${maxLength} tegn.`)
 
-const dataFieldSchemas = z.object({
+export const articleDataFieldSchemas = z.object({
     name: name(30),
     includeParts: z.record(articleSectionDataFieldSchemas.shape.part, z.boolean()),
     sectionIds: z.array(z.number()),
@@ -14,16 +14,12 @@ const dataFieldSchemas = z.object({
     afterSectionId: z.number().nullable().optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const articleParamsFieldSchemas = z.object({
     articleId: z.number(),
     special: z.nativeEnum(SpecialCmsArticle),
 })
 
-const articleId = paramsFieldSchemas.pick({
-    articleId: true,
-})
-
-const special = paramsFieldSchemas.pick({
+const special = articleParamsFieldSchemas.pick({
     special: true,
 })
 
@@ -33,24 +29,9 @@ export const articleSchemas = {
         create: ({ maxNameLength }: { maxNameLength: number }) => z.object({
             name: name(maxNameLength).optional(),
         }),
-        update: dataFieldSchemas.pick({
-            name: true,
-        }).partial(),
-        addSection: dataFieldSchemas.pick({
-            includeParts: true,
-            afterSectionId: true,
-        }),
-        reorderSections: dataFieldSchemas.pick({
-            sectionIds: true
-        }),
     },
     params: {
         createSpecial: special,
         readSpecial: special,
-        destroy: articleId,
-        update: articleId,
-        addSection: articleId,
-        reorderSections: articleId,
-        read: articleId,
     },
 }
