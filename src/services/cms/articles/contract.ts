@@ -1,8 +1,10 @@
-import { articleSchemas } from './schemas'
+import { articleDataFieldSchemas, articleParamsFieldSchemas } from './schemas'
 import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { cmsImageContract } from '@/services/cms/images/contract'
 import { defineSubContract, returns } from '@/services/serviceContract'
 import type { ExpandedArticle } from './types'
+
+const articleId = articleParamsFieldSchemas.pick({ articleId: true })
 
 /**
  * What an owner of articles implements: the article's name, its sections added and put in order,
@@ -11,12 +13,12 @@ import type { ExpandedArticle } from './types'
  */
 export const articleContract = defineSubContract('article', {
     update: {
-        params: articleSchemas.params.update,
-        data: articleSchemas.data.update,
+        params: articleId,
+        data: articleDataFieldSchemas.pick({ name: true }).partial(),
         returns: returns<ExpandedArticle>(),
     },
-    addSection: { params: articleSchemas.params.addSection, data: articleSchemas.data.addSection },
-    reorderSections: { params: articleSchemas.params.reorderSections, data: articleSchemas.data.reorderSections },
+    addSection: { params: articleId, data: articleDataFieldSchemas.pick({ includeParts: true, afterSectionId: true }) },
+    reorderSections: { params: articleId, data: articleDataFieldSchemas.pick({ sectionIds: true }) },
     coverImage: cmsImageContract.update,
     sections: articleSectionContract,
 })
@@ -26,6 +28,6 @@ export const articleContract = defineSubContract('article', {
  * special article does not.
  */
 export const articleByIdContract = defineSubContract('articleById', {
-    read: { params: articleSchemas.params.read },
-    destroy: { params: articleSchemas.params.destroy },
+    read: { params: articleId },
+    destroy: { params: articleId },
 })

@@ -14,20 +14,20 @@ export const articleSectionDataFieldSchemas = z.object({
     part: z.union([z.literal('cmsLink'), z.literal('cmsImage'), z.literal('cmsParagraph')])
 })
 
-const paramsFieldSchemas = z.object({
+export const articleSectionParamsFieldSchemas = z.object({
     articleSectionId: z.number(),
     articleSectionName: z.string(),
 })
 
 /** An article section is addressed by its id or by its name. */
-const articleSectionAddress = z.union([
+export const articleSectionAddressSchema = z.union([
     z.object({
-        articleSectionId: paramsFieldSchemas.shape.articleSectionId,
+        articleSectionId: articleSectionParamsFieldSchemas.shape.articleSectionId,
         articleSectionName: z.undefined().optional()
     }),
     z.object({
         articleSectionId: z.undefined().optional(),
-        articleSectionName: paramsFieldSchemas.shape.articleSectionName
+        articleSectionName: articleSectionParamsFieldSchemas.shape.articleSectionName
     })
 ])
 
@@ -40,18 +40,10 @@ export const articleSectionSchemas = {
         create: articleSectionDataFieldSchemas.pick({
             name: true,
         }),
-        update: articleSectionDataFieldSchemas.pick({
-            imageSize: true,
-            position: true,
-            background: true,
-        }).partial(),
-        addPart: part,
         removePart: part,
     },
     params: {
-        destroy: articleSectionAddress,
-        update: articleSectionAddress,
-        addPart: articleSectionAddress,
-        removePart: articleSectionAddress,
+        destroy: articleSectionAddressSchema,
+        removePart: articleSectionAddressSchema,
     },
 }

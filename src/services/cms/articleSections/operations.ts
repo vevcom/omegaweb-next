@@ -10,11 +10,12 @@ import { cmsLinkOperations } from '@/cms/links/operations'
 import {
     defineSubOperation,
 } from '@/services/serviceOperation'
+import type { articleSectionAddressSchema } from './schemas'
 import type { ArticleSectionPart } from './types'
 import type { z } from 'zod'
 
 /** An article section is addressed by id or by name. */
-const articleSectionWhere = (params: z.infer<typeof articleSectionSchemas.params.addPart>) => (
+const articleSectionWhere = (params: z.infer<typeof articleSectionAddressSchema>) => (
     params.articleSectionId !== undefined ? { id: params.articleSectionId } : { name: params.articleSectionName }
 )
 
