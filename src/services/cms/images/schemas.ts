@@ -1,45 +1,40 @@
 import { SpecialCmsImage } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const cmsImageDataFieldSchemas = z.object({
     name: z.string().max(200, 'Maks lengde er 200 tegn.').optional(),
     imageId: z.number().optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const cmsImageParamsFieldSchemas = z.object({
     cmsImageId: z.number(),
     special: z.nativeEnum(SpecialCmsImage),
     imageId: z.number(),
 })
 
-const special = paramsFieldSchemas.pick({
+const special = cmsImageParamsFieldSchemas.pick({
     special: true,
 })
 
-const cmsImageId = paramsFieldSchemas.pick({
+const cmsImageId = cmsImageParamsFieldSchemas.pick({
     cmsImageId: true,
 })
 
 export const cmsImageSchemas = {
     data: {
-        create: dataFieldSchemas.pick({
+        create: cmsImageDataFieldSchemas.pick({
             name: true,
             imageId: true,
         }),
-        update: dataFieldSchemas.pick({
-            name: true,
-            imageId: true,
-        }).partial(),
     },
     params: {
         createSpecial: special,
         readSpecial: special,
-        update: cmsImageId,
         destroy: cmsImageId,
-        readCollectionOfLinkedImage: paramsFieldSchemas.pick({ imageId: true }).partial(),
+        readCollectionOfLinkedImage: cmsImageParamsFieldSchemas.pick({ imageId: true }).partial(),
         isSpecial: z.object({
-            cmsImageId: paramsFieldSchemas.shape.cmsImageId,
-            special: z.array(paramsFieldSchemas.shape.special),
+            cmsImageId: cmsImageParamsFieldSchemas.shape.cmsImageId,
+            special: z.array(cmsImageParamsFieldSchemas.shape.special),
         }),
     },
 }

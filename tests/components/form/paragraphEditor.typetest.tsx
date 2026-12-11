@@ -3,7 +3,6 @@ import { Form } from '@/components/Form/Declared/Form'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { cmsParagraphOperations } from '@/services/cms/paragraphs/operations'
-import { cmsParagraphSchemas } from '@/services/cms/paragraphs/schemas'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
@@ -13,8 +12,8 @@ import { z } from 'zod'
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
 
-const paragraphId = cmsParagraphSchemas.params.updateContent
-const markdown = cmsParagraphSchemas.data.updateContent
+const paragraphId = cmsParagraphContract.updateContent.params
+const markdown = cmsParagraphContract.updateContent.data
 const permitted = Require.permission('USERS_ADMIN')
 const ownedByUser = Require.userId().permission('USERS_ADMIN')
 

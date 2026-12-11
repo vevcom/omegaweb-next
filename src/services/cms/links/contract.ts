@@ -1,13 +1,16 @@
-import { cmsLinkSchemas } from './schemas'
+import { cmsLinkDataFieldSchemas, cmsLinkParamsFieldSchemas } from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
+
+const linkId = cmsLinkParamsFieldSchemas.pick({ linkId: true })
+const special = cmsLinkParamsFieldSchemas.pick({ special: true })
 
 /** What an owner of links implements: the update, and for an owner of special links the read of one by its name. */
 export const cmsLinkContract = defineSubContract('cmsLink', {
     read: {
-        params: cmsLinkSchemas.params.readSpecial,
+        params: special,
     },
     update: {
-        params: cmsLinkSchemas.params.update,
-        data: cmsLinkSchemas.data.update,
+        params: linkId,
+        data: cmsLinkDataFieldSchemas.pick({ text: true, url: true }).partial(),
     },
 })

@@ -1,5 +1,8 @@
-import { cmsImageSchemas } from './schemas'
+import { cmsImageDataFieldSchemas, cmsImageParamsFieldSchemas } from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
+
+const cmsImageId = cmsImageParamsFieldSchemas.pick({ cmsImageId: true })
+const special = cmsImageParamsFieldSchemas.pick({ special: true })
 
 /**
  * What an owner of cms images implements: the update, and for an owner of special cms images the
@@ -7,10 +10,10 @@ import { defineSubContract } from '@/services/serviceContract'
  */
 export const cmsImageContract = defineSubContract('cmsImage', {
     read: {
-        params: cmsImageSchemas.params.readSpecial,
+        params: special,
     },
     update: {
-        params: cmsImageSchemas.params.update,
-        data: cmsImageSchemas.data.update,
+        params: cmsImageId,
+        data: cmsImageDataFieldSchemas.pick({ name: true, imageId: true }).partial(),
     },
 })
