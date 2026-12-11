@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { chatSpaceNotificationSchemas } from './schemas'
+import { chatSpaceNotificationInternalContract } from './contract'
 import {
     chatSpaceAllChannelMethods,
     chatSpaceChannelDescriptions,
@@ -38,11 +38,9 @@ export const chatSpaceNotificationOperations = {
         createAllNotification: channels.all.internal.createNotification,
 
         /** The space's id must be known already, since the channels are named after it, so it is reserved first. */
-        createChannels: defineSubOperation({
-            paramsSchema: () => chatSpaceNotificationSchemas.params.createChannels,
-            dataSchema: () => chatSpaceNotificationSchemas.data.createChannels,
+        createChannels: defineSubOperation(chatSpaceNotificationInternalContract.createChannels, {
             transaction: 'RUNS_IN',
-            operation: () => async ({ params, data }): Promise<ChatSpaceChannelIds> => {
+            operation: async ({ params, data }): Promise<ChatSpaceChannelIds> => {
                 const names = chatSpaceChannelNames(data.name, params.spaceId)
                 // One after the other: the first makes the channel they sit under when it is not there
                 // yet, and two at once would both make it.
@@ -54,11 +52,9 @@ export const chatSpaceNotificationOperations = {
             },
         }),
 
-        renameChannels: defineSubOperation({
-            paramsSchema: () => chatSpaceNotificationSchemas.params.renameChannels,
-            dataSchema: () => chatSpaceNotificationSchemas.data.renameChannels,
+        renameChannels: defineSubOperation(chatSpaceNotificationInternalContract.renameChannels, {
             transaction: 'RUNS_IN',
-            operation: () => async ({ prisma, params, data }): Promise<void> => {
+            operation: async ({ prisma, params, data }): Promise<void> => {
                 const space = await prisma.chatSpace.findUniqueOrThrow({
                     where: { id: params.spaceId },
                     select: { mentionsNotificationChannelId: true, allNotificationChannelId: true },
@@ -72,9 +68,8 @@ export const chatSpaceNotificationOperations = {
         }),
 
         /** For once the space no longer points to them, which is to say once its row is deleted. */
-        destroyChannels: defineSubOperation({
-            paramsSchema: () => chatSpaceNotificationSchemas.params.destroyChannels,
-            operation: () => async ({ params }): Promise<void> => {
+        destroyChannels: defineSubOperation(chatSpaceNotificationInternalContract.destroyChannels, {
+            operation: async ({ params }): Promise<void> => {
                 const { mentionsNotificationChannelId, allNotificationChannelId } = params
                 await Promise.all([
                     channels.mentions.internal.destroy.internalCall({ params: { id: mentionsNotificationChannelId } }),

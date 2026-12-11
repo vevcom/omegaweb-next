@@ -5,6 +5,7 @@ import type { UserPagingReturn } from '@/services/users/types'
 
 const ofSpace = chatSpaceParamsFieldSchemas.pick({ spaceId: true })
 const ofRoom = chatSpaceParamsFieldSchemas.pick({ spaceId: true, roomId: true })
+const ofPurpose = chatSpaceParamsFieldSchemas.pick({ purpose: true })
 const name = chatSpaceDataFieldSchemas.pick({ name: true })
 const users = chatSpaceDataFieldSchemas.pick({ userIds: true })
 
@@ -31,4 +32,13 @@ export const chatSpaceContract = defineSubContract('chatSpace', {
 /** A space's own name, which an owner that names its spaces after something else does not offer to change. */
 export const chatSpaceNameContract = defineSubContract('chatSpaceName', {
     update: { params: ofSpace, data: name },
+})
+
+export const chatSpaceInternalContract = defineSubContract('chatSpaceInternal', {
+    create: { params: ofPurpose, data: name },
+})
+
+/** What `implementChatSpaces` makes for each owner, closing over its purpose. */
+export const chatSpaceOwnerInternalContract = defineSubContract('chatSpaceOwnerInternal', {
+    create: { data: name },
 })

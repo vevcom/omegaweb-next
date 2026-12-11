@@ -51,6 +51,7 @@ export const userParamsFieldSchemas = z.object({
         field: z.enum(['name', 'username']),
         direction: z.enum(['asc', 'desc']),
     }).optional(),
+    withChatAccount: z.boolean(),
 })
 
 const passwordsMatch = (data: { password?: string, confirmPassword?: string }) => data.password === data.confirmPassword
@@ -105,11 +106,3 @@ export const userRegisterDataSchema = userDataFieldSchemas.pick({
     imageConsent: true,
     acceptedTerms: true,
 }).refine(passwordsMatch, passwordsMatchMessage)
-
-export const userSchemas = {
-    params: {
-        readPageOf: userReadPageParamsSchema,
-
-        createDefaultVevenMailAddress: id,
-    },
-}
