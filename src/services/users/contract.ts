@@ -8,7 +8,6 @@ import {
     userReadPageParamsSchema,
     userReadParamsSchema,
     userRegisterDataSchema,
-    userSchemas,
 } from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
@@ -98,7 +97,7 @@ export const userContract = defineContract('users', {
         authorizer: Require.userField(),
     },
     vevenMailAddress: mailAddressContract.implement({
-        implementationParams: userSchemas.params.vevenMailAddress,
+        implementationParams: userParamsFieldSchemas.pick({ userId: true }),
         authorizers: {
             read: userAuth.readVevenMailAddress,
             update: userAuth.updateVevenMailAddress,
