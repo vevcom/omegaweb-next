@@ -1,6 +1,6 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
 import { weeklyDigest } from './constants'
-import { sendMailSchemas } from '@/services/mail/send/schemas'
+import { notificationMailSchema } from '@/services/mail/send/schemas'
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { defaultNotificationAlias } from '@/services/mail/send/constants'
 import { wrapInHTML } from '@/lib/email/wrapInHTML'
@@ -38,7 +38,7 @@ export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: W
  * @returns Whether the digest was sent.
  */
 export async function sendWeeklyEmailDigest(user: UserBasicWithEmail, notifications: WeeklyDigestNotification[]) {
-    const parsed = sendMailSchemas.data.notificationMail.safeParse({
+    const parsed = notificationMailSchema.safeParse({
         from: defaultNotificationAlias(),
         to: user.email,
         subject: weeklyDigest.subject,

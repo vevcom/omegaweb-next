@@ -24,21 +24,3 @@ export const mailAddressDataFieldSchemas = z.object({
 export const mailAddressParamsFieldSchemas = z.object({
     mailAddressId: z.coerce.number().min(1),
 })
-
-const writtenAddress = mailAddressDataFieldSchemas.pick({
-    localPart: true,
-    domain: true,
-})
-
-const mailAddress = mailAddressParamsFieldSchemas.pick({
-    mailAddressId: true,
-})
-
-export const mailAddressSchemas = {
-    data: {
-        create: writtenAddress,
-    },
-    params: {
-        destroy: mailAddress,
-    },
-}
