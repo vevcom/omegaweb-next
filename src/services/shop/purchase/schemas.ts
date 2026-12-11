@@ -18,3 +18,10 @@ export const purchaseDataFieldSchemas = z.object({
 export const purchaseParamsFieldSchemas = z.object({
     userId: z.number(),
 })
+
+/** What a purchase gives: the balance it left, the buyer and each line at the unit price it was charged at. */
+export const purchaseResultSchema = z.object({
+    remainingBalance: z.number(),
+    user: z.object({ id: z.number(), username: z.string(), firstname: z.string(), lastname: z.string() }),
+    productList: z.array(z.object({ productId: z.number(), quantity: z.number(), price: z.number() })),
+})
