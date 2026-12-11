@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { eventSeatingContract } from './contract'
-import { eventSeatingSchemas } from './schemas'
+import { eventSeatingContract, eventSeatingInternalContract } from './contract'
 import { placesOf } from './plan'
 import { readEventAccess } from '@/services/events/access'
 import { lockEvent, seatedInEvent } from '@/services/events/registration/queue'
@@ -205,10 +204,9 @@ export const eventSeatingOperations = {
          * and wishes, which move to another registration of theirs with a place at the event. Anyone
          * else leaves their seat empty.
          */
-        handOver: defineSubOperation({
-            paramsSchema: () => eventSeatingSchemas.params.handOver,
+        handOver: defineSubOperation(eventSeatingInternalContract.handOver, {
             transaction: 'RUNS_IN',
-            operation: () => async ({ prisma, params }): Promise<void> => {
+            operation: async ({ prisma, params }): Promise<void> => {
                 const leaving = await prisma.eventRegistration.findUnique({
                     where: { id: params.registrationId, state: 'IN_QUOTA' },
                     select: {

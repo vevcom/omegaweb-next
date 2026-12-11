@@ -1,8 +1,8 @@
-import { eventQuotaSchemas } from '@/services/events/quotas/schemas'
+import { eventQuotaInternalDataFieldSchemas } from '@/services/events/quotas/schemas'
 import { convertAmount } from '@/lib/currency/convert'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+const eventVariantDataFieldSchemas = z.object({
     name: z.string().trim().min(1, 'Varianten må ha et navn').max(50, 'Navnet kan ha maks 50 tegn'),
     registrationStart: z.date(),
     description: z.string().trim().max(120, 'Maks 120 tegn').nullish()
@@ -15,17 +15,12 @@ const dataFieldSchemas = z.object({
     requeueUnpaidRegistrations: z.boolean().default(false),
 })
 
-/** What the sub-operations take: the fields, the price in øre as it is stored, and the order of the variants. */
-const parsedFieldSchemas = dataFieldSchemas.extend({
-    variantIds: z.array(z.number().int()),
-})
-
-const paramsFieldSchemas = z.object({
+export const eventVariantParamsFieldSchemas = z.object({
     id: z.number(),
     eventId: z.number(),
 })
 
-const variantFields = {
+export const eventVariantFields = {
     name: true,
     description: true,
     registrationStart: true,
@@ -40,19 +35,20 @@ const variantFields = {
 // A variant with its quotas as a save of the whole event gives it. One without an id is new.
 const variantSetup = {
     id: z.number().int().optional(),
-    quotas: eventQuotaSchemas.data.saveSetup.shape.quotas,
+    quotas: eventQuotaInternalDataFieldSchemas.shape.quotas,
 }
+
+/**
+ * What the sub-operations take: the fields, the price in øre as it is stored, the order of the variants,
+ * and the variants with their quotas as a save of the whole event gives them.
+ */
+export const eventVariantInternalDataFieldSchemas = eventVariantDataFieldSchemas.extend({
+    variantIds: z.array(z.number().int()),
+    variants: z.array(eventVariantDataFieldSchemas.pick(eventVariantFields).extend(variantSetup)),
+})
 
 // Missing, not a date and a date that is no instant, which an emptied required date field writes, are told alike.
 const setupDate = (label: string) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
-
-const variantId = paramsFieldSchemas.pick({
-    id: true,
-})
-
-const eventId = paramsFieldSchemas.pick({
-    eventId: true,
-})
 
 /**
  * The variants of an event with their quotas as the values of its form, the price in kroner. One that
@@ -61,7 +57,7 @@ const eventId = paramsFieldSchemas.pick({
  * so what the form holds for them while payment is off is not taken for a change. So its payment
  * fields are checked only for a variant that takes payment.
  */
-export const eventVariantSetupFormSchema = z.array(dataFieldSchemas.pick(variantFields).extend({
+export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.pick(eventVariantFields).extend({
     ...variantSetup,
     registrationStart: setupDate('Påmeldingsstart'),
     registrationEnd: setupDate('Påmeldingsslutt'),
@@ -93,26 +89,6 @@ export const eventVariantSetupFormSchema = z.array(dataFieldSchemas.pick(variant
     paymentEnd: undefined,
     requeueUnpaidRegistrations: false,
 })))
-
-export const eventVariantSchemas = {
-    data: {
-        create: parsedFieldSchemas.pick(variantFields),
-        update: parsedFieldSchemas.pick(variantFields).partial(),
-        reorder: parsedFieldSchemas.pick({
-            variantIds: true,
-        }),
-        saveSetup: z.object({
-            variants: z.array(parsedFieldSchemas.pick(variantFields).extend(variantSetup)),
-        }),
-    },
-    params: {
-        create: eventId,
-        update: variantId,
-        destroy: variantId,
-        reorder: eventId,
-        saveSetup: eventId,
-    },
-}
 
 /**
  * A date that may be no instant, such as an emptied date field writes, for a field checked only when

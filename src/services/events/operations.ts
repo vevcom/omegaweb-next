@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
-import { eventSchemas } from './schemas'
-import { eventContract } from './contract'
+import { eventContract, eventInternalContract } from './contract'
 import { assertSeenThroughQuotas, readEventAccess } from './access'
 import { eventSetupCheckedOf } from './setupDraft'
 import { lockEvent } from './registration/queue'
@@ -116,11 +115,9 @@ const read = defineOperation(eventContract.read, {
  * Writes the event's own fields, taken as an authorized operation has parsed them. `updateName`
  * and `saveSetup` end here.
  */
-const updateFields = defineSubOperation({
-    paramsSchema: () => eventSchemas.params.updateFields,
-    dataSchema: () => eventSchemas.data.updateFields,
+const updateFields = defineSubOperation(eventInternalContract.updateFields, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data: { tagIds, locationMap, notifyAboutChange, ...data } }) => {
+    operation: async ({ prisma, params, data: { tagIds, locationMap, notifyAboutChange, ...data } }) => {
         const event = await prisma.event.findUniqueOrThrow({
             where: { id: params.id },
             include: { locationMap: true },

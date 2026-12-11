@@ -71,7 +71,7 @@ export const eventDataFieldSchemas = z.object({
  * The fields as an authorized operation has parsed them. An internal operation parses what it is
  * given once more, so it takes these: parsing them again changes nothing.
  */
-const parsedFieldSchemas = eventDataFieldSchemas.extend({
+export const eventInternalDataFieldSchemas = eventDataFieldSchemas.extend({
     location: z.string().nullable(),
 })
 
@@ -98,7 +98,7 @@ export const bindingRegistrationRefiner = (data: {
 
 export const bindingRegistrationMessage = 'Kan ikke ha bindende påmelding uten påmelding'
 
-const eventFields = {
+export const eventFields = {
     name: true,
     location: true,
     locationMap: true,
@@ -121,10 +121,6 @@ export const eventSetupFields = {
     basedOnUpdatedAt: true,
 } as const
 
-const eventId = eventParamsFieldSchemas.pick({
-    id: true,
-})
-
 export const eventCreateFields = {
     ...eventFields,
     takesRegistration: true,
@@ -139,16 +135,3 @@ export const eventCreateFields = {
     quotaVisibilityRequirements: true,
     visibilityAdminRequirements: true,
 } as const
-
-/** The schemas of the internal `updateFields`. */
-export const eventSchemas = {
-    data: {
-        updateFields: parsedFieldSchemas.pick({
-            ...eventFields,
-            notifyAboutChange: true,
-        }).partial(),
-    },
-    params: {
-        updateFields: eventId,
-    },
-}
