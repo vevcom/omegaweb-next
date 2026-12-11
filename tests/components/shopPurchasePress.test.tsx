@@ -11,7 +11,7 @@ import type { ExtendedShop } from '@/services/shop/shop/types'
 type Card = { onAdd: () => void }
 type Pressable = { onClick: () => unknown, disabled?: boolean, children?: ReactNode }
 
-const mockCreatePurchase = jest.fn<() => Promise<unknown>>()
+const mockCreatePurchase = jest.fn<(...args: unknown[]) => Promise<unknown>>()
 let mockUseState: ((initial: unknown) => [unknown, (next: unknown) => void]) | undefined
 let mockCards: Card[] = []
 let mockButtons: Pressable[] = []
@@ -28,7 +28,7 @@ jest.mock('react', () => {
     }
 })
 jest.mock('../../src/app/_capabilities/shop/purchase/actions', () => ({
-    createPurchaseAction: () => mockCreatePurchase(),
+    createPurchaseAction: (...args: unknown[]) => mockCreatePurchase(...args),
 }))
 jest.mock('../../src/app/(omegaweb)/shop/[shop]/ProductCard', () => ({
     __esModule: true,
@@ -90,6 +90,56 @@ describe('the shop\'s "Kjøp"', () => {
     })
 })
 
+describe('the key a purchase is sent with', () => {
+    test('is the same when "Kjøp" is pressed again after an answer that never came, with the cart unchanged', async () => {
+        mockCreatePurchase.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue({ success: false })
+        const buy = buyButtonOfAFilledCart()
+
+        await buy.onClick()
+        await buy.onClick()
+
+        const [first, second] = keysSent()
+        expect(second).toBe(first)
+    })
+
+    test('is new for a changed cart, and for the same cart once a purchase has gone through', async () => {
+        mockCreatePurchase
+            .mockRejectedValueOnce(new Error('Failed to fetch'))
+            .mockResolvedValue({ success: true, data: { remainingBalance: 0, productList: [] } })
+        const page = renderedAsInPage(() => (
+            <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed, updateProduct: allowed }} />
+        ))
+        page.press(() => mockCards[0].onAdd())
+        await buyButton().onClick()
+        page.press(() => mockCards[0].onAdd())
+        await buyButton().onClick()
+        page.press(() => mockCards[0].onAdd())
+        page.press(() => mockCards[0].onAdd())
+        await buyButton().onClick()
+
+        const keys = keysSent()
+        expect(keys).toHaveLength(3)
+        expect(new Set(keys).size).toBe(3)
+        expect(mockCreatePurchase.mock.calls.map(([, sent]) => sent)).toMatchObject([
+            { data: { products: [{ quantity: 1 }] } },
+            { data: { products: [{ quantity: 2 }] } },
+            { data: { products: [{ quantity: 2 }] } },
+        ])
+    })
+})
+
+function keysSent() {
+    return mockCreatePurchase.mock.calls.map(([, sent]) => (
+        typeof sent === 'object' && sent !== null && 'retryKey' in sent ? sent.retryKey : undefined
+    ))
+}
+
+function buyButton() {
+    const buy = mockButtons.find(button => button.children === 'Kjøp')
+    if (!buy || buy.disabled) throw new Error('The cart has no "Kjøp" to press.')
+    return buy
+}
+
 function buyButtonOfAFilledCart() {
     const page = renderedAsInPage(() => (
         <ShopUI shop={shop} userId={1} allowed={{ purchase: allowed, updateProduct: allowed }} />
@@ -128,7 +178,8 @@ function renderedAsInPage(element: () => ReactNode) {
 
     function useKeptState(initial: unknown): [unknown, (next: unknown) => void] {
         const at = hook++
-        if (!states.has(at)) states.set(at, initial)
+        // A function is called for the state it starts as, as React does.
+        if (!states.has(at)) states.set(at, isUpdater(initial) ? initial(undefined) : initial)
         return [states.get(at), update => {
             states.set(at, isUpdater(update) ? update(states.get(at)) : update)
             stale = true
