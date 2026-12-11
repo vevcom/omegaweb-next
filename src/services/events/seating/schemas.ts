@@ -22,9 +22,3 @@ export const eventSeatingParamsFieldSchemas = z.object({
     userId: z.number().int(),
     registrationId: z.number().int(),
 })
-
-export const eventSeatingSchemas = {
-    params: {
-        handOver: eventSeatingParamsFieldSchemas.pick({ registrationId: true }),
-    },
-}
