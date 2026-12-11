@@ -39,6 +39,7 @@ export const eventRegistrationParamsFieldSchemas = z.object({
     amountFromBalance: z.number().nonnegative().default(0),
     specialTag: z.nativeEnum(SpecialEventTags).optional(),
     paidById: z.number().optional(),
+    asAdmin: z.boolean(),
 })
 
 /**
@@ -57,28 +58,3 @@ export const eventRegistrationPageParamsSchema = readPageInputSchemaObject(
         search: eventRegistrationParamsFieldSchemas.shape.search.optional(),
     }),
 )
-
-// Left out, the variant is the event's only one, and the quota the first with a place.
-const variantIdOptional = { variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional() }
-const quotaIdNullish = { quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish() }
-
-const userAndEvent = eventRegistrationParamsFieldSchemas.pick({
-    userId: true,
-    eventId: true,
-}).extend(variantIdOptional)
-
-const eventId = eventRegistrationParamsFieldSchemas.pick({
-    eventId: true,
-})
-
-const eventAndVariant = eventId.extend(variantIdOptional)
-
-export const eventRegistrationSchemas = {
-    params: {
-        register: userAndEvent.extend(quotaIdNullish),
-        unregister: eventRegistrationParamsFieldSchemas.pick({
-            registrationId: true,
-        }),
-        resolveVariant: eventAndVariant,
-    },
-}

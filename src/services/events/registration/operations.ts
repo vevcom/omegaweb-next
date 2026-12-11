@@ -8,8 +8,7 @@ import {
     REGISTRATION_READER_TYPE,
     upcomingRegistrationOfUserSelection,
 } from './constants'
-import { eventRegistrationContract } from './contract'
-import { eventRegistrationSchemas } from './schemas'
+import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
 import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
 import {
@@ -75,9 +74,8 @@ const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDo
  * The variant a registration goes to: the one named, which must be the event's, or the event's only
  * one. With its quotas in fill order and what the event allows.
  */
-const resolveVariant = defineSubOperation({
-    paramsSchema: () => eventRegistrationSchemas.params.resolveVariant,
-    operation: () => async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
+const resolveVariant = defineSubOperation(eventRegistrationInternalContract.resolveVariant, {
+    operation: async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
         await prisma.eventVariant.findMany({
             where: variantsNamed(eventId, variantId),
             orderBy: eventVariantOrder,
@@ -102,9 +100,8 @@ const resolveVariant = defineSubOperation({
 })
 
 /** The visibilities of the quotas of the variant `resolveVariant` chooses. */
-const readVariantQuotaVisibilities = defineSubOperation({
-    paramsSchema: () => eventRegistrationSchemas.params.resolveVariant,
-    operation: () => async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
+const readVariantQuotaVisibilities = defineSubOperation(eventRegistrationInternalContract.readVariantQuotaVisibilities, {
+    operation: async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
         await prisma.eventVariant.findMany({
             where: variantsNamed(eventId, variantId),
             select: { quotas: { select: { visibility: { include: visibilityIncluder } } } },
@@ -119,33 +116,31 @@ const readVariantQuotaVisibilities = defineSubOperation({
  * quota they name. Either way the registration joins the waiting list and `fixVariantPlaces`
  * seats it if a place is free, so no one passes those already waiting.
  */
-const register = defineSubOperation({
-    paramsSchema: () => eventRegistrationSchemas.params.register,
+const register = defineSubOperation(eventRegistrationInternalContract.register, {
     transaction: 'OPENS',
-    operation: ({ asAdmin }: { asAdmin: boolean }) =>
-        async ({ prisma, params }) => {
-            const { registration, promoted } = await prisma.$transaction(async tx => {
-                await lockEvent(tx, params.eventId)
-                const variant = await resolveVariant.internalCall({
-                    prisma: tx,
-                    params: { eventId: params.eventId, variantId: params.variantId },
-                })
-                await assertMayJoin(tx, variant, params.userId)
-                const pickedQuotaId = 'quotaId' in params && typeof params.quotaId === 'number' ? params.quotaId : null
-                if (!asAdmin) assertOpenForUser(variant, await delayOf(tx, params.userId))
-                const placed = asAdmin
-                    ? await placeAsAdmin(tx, variant, { userId: params.userId }, pickedQuotaId)
-                    : await joinVariant(tx, variant, { userId: params.userId })
-                await eventNotificationOperations.internal.subscribeToInfoChannel.internalCall({
-                    prisma: tx,
-                    params: { eventId: params.eventId, userId: params.userId },
-                })
-                return placed
+    operation: async ({ prisma, params: { asAdmin, ...params } }) => {
+        const { registration, promoted } = await prisma.$transaction(async tx => {
+            await lockEvent(tx, params.eventId)
+            const variant = await resolveVariant.internalCall({
+                prisma: tx,
+                params: { eventId: params.eventId, variantId: params.variantId },
             })
+            await assertMayJoin(tx, variant, params.userId)
+            const pickedQuotaId = 'quotaId' in params && typeof params.quotaId === 'number' ? params.quotaId : null
+            if (!asAdmin) assertOpenForUser(variant, await delayOf(tx, params.userId))
+            const placed = asAdmin
+                ? await placeAsAdmin(tx, variant, { userId: params.userId }, pickedQuotaId)
+                : await joinVariant(tx, variant, { userId: params.userId })
+            await eventNotificationOperations.internal.subscribeToInfoChannel.internalCall({
+                prisma: tx,
+                params: { eventId: params.eventId, userId: params.userId },
+            })
+            return placed
+        })
 
-            await notifyPromoted(prisma, params.eventId, promoted)
-            return registration
-        },
+        await notifyPromoted(prisma, params.eventId, promoted)
+        return registration
+    },
 })
 
 /**
@@ -153,89 +148,87 @@ const register = defineSubOperation({
  * registration period of the variant and never from a binding registration; an administrator
  * removes any registration at any time.
  */
-const unregister = defineSubOperation({
-    paramsSchema: () => eventRegistrationSchemas.params.unregister,
+const unregister = defineSubOperation(eventRegistrationInternalContract.unregister, {
     transaction: 'OPENS',
-    operation: ({ asAdmin }: { asAdmin: boolean }) =>
-        async ({ prisma, params }) => {
-            const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
+    operation: async ({ prisma, params: { asAdmin, ...params } }) => {
+        const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
 
-            const promoted = await prisma.$transaction(async tx => {
-                await lockEvent(tx, eventId)
-                // createPayment holds this row lock, not the event's, so a payment started for the
-                // registration is either seen below or finds the registration gone.
-                await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${params.registrationId} FOR UPDATE`
-                const registration = await tx.eventRegistration.findUniqueOrThrow({
-                    where: { id: params.registrationId },
-                    select: { id: true, userId: true, state: true },
-                })
-                const [event, variant] = await Promise.all([
-                    tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { bindingRegistration: true } }),
-                    tx.eventVariant.findUniqueOrThrow({ where: { id: variantId }, select: { registrationEnd: true } }),
-                ])
-
-                if (!asAdmin) {
-                    if (event.bindingRegistration) {
-                        throw new Smorekopp(
-                            'BAD PARAMETERS',
-                            'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
-                        )
-                    }
-                    if (registration.state === 'IN_QUOTA' && variant.registrationEnd < new Date()) {
-                        throw new Smorekopp(
-                            'BAD PARAMETERS',
-                            'Du kan ikke melde deg av etter påmeldingsfristen. Ta kontakt med arrangørene.'
-                        )
-                    }
-                }
-
-                // A still-processing attempt (e.g. Stripe checkout open in another tab) needs
-                // handling too, not just an already-SUCCEEDED one.
-                const liveTransaction = await tx.ledgerTransaction.findFirst({
-                    where: {
-                        eventRegistrationId: params.registrationId,
-                        OR: [{ state: 'PENDING' }, validTransactionFilter],
-                    },
-                    select: { id: true, state: true },
-                })
-                if (liveTransaction && registration.userId) {
-                    const payerAccount = await ledgerAccountOperations.read({
-                        params: { userId: registration.userId },
-                        bypassAuth: true,
-                        prisma: tx,
-                    })
-
-                    if (liveTransaction.state === 'SUCCEEDED') {
-                        await refundOperations.reverseTransaction({
-                            params: {
-                                originalTransactionId: liveTransaction.id,
-                                reason: 'Avregistrert fra betalt arrangement.',
-                                refundTo: payerAccount.id,
-                            },
-                            prisma: tx,
-                            bypassAuth: true,
-                        })
-                    } else {
-                        // Canceled so a late webhook can't complete it. If the payment succeeds at that
-                        // very moment, the cancel fails, and unregistering again reverses it instead.
-                        await ledgerTransactionOperations.cancel({
-                            params: { id: liveTransaction.id },
-                            prisma: tx,
-                            bypassAuth: true,
-                        })
-                    }
-                }
-
-                await eventSeatingOperations.internal.handOver.internalCall({
-                    prisma: tx,
-                    params: { registrationId: params.registrationId },
-                })
-                await tx.eventRegistration.delete({ where: { id: params.registrationId } })
-                return await fixVariantPlaces(tx, variantId)
+        const promoted = await prisma.$transaction(async tx => {
+            await lockEvent(tx, eventId)
+            // createPayment holds this row lock, not the event's, so a payment started for the
+            // registration is either seen below or finds the registration gone.
+            await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${params.registrationId} FOR UPDATE`
+            const registration = await tx.eventRegistration.findUniqueOrThrow({
+                where: { id: params.registrationId },
+                select: { id: true, userId: true, state: true },
             })
+            const [event, variant] = await Promise.all([
+                tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { bindingRegistration: true } }),
+                tx.eventVariant.findUniqueOrThrow({ where: { id: variantId }, select: { registrationEnd: true } }),
+            ])
 
-            await notifyPromoted(prisma, eventId, promoted)
-        },
+            if (!asAdmin) {
+                if (event.bindingRegistration) {
+                    throw new Smorekopp(
+                        'BAD PARAMETERS',
+                        'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
+                    )
+                }
+                if (registration.state === 'IN_QUOTA' && variant.registrationEnd < new Date()) {
+                    throw new Smorekopp(
+                        'BAD PARAMETERS',
+                        'Du kan ikke melde deg av etter påmeldingsfristen. Ta kontakt med arrangørene.'
+                    )
+                }
+            }
+
+            // A still-processing attempt (e.g. Stripe checkout open in another tab) needs
+            // handling too, not just an already-SUCCEEDED one.
+            const liveTransaction = await tx.ledgerTransaction.findFirst({
+                where: {
+                    eventRegistrationId: params.registrationId,
+                    OR: [{ state: 'PENDING' }, validTransactionFilter],
+                },
+                select: { id: true, state: true },
+            })
+            if (liveTransaction && registration.userId) {
+                const payerAccount = await ledgerAccountOperations.read({
+                    params: { userId: registration.userId },
+                    bypassAuth: true,
+                    prisma: tx,
+                })
+
+                if (liveTransaction.state === 'SUCCEEDED') {
+                    await refundOperations.reverseTransaction({
+                        params: {
+                            originalTransactionId: liveTransaction.id,
+                            reason: 'Avregistrert fra betalt arrangement.',
+                            refundTo: payerAccount.id,
+                        },
+                        prisma: tx,
+                        bypassAuth: true,
+                    })
+                } else {
+                    // Canceled so a late webhook can't complete it. If the payment succeeds at that
+                    // very moment, the cancel fails, and unregistering again reverses it instead.
+                    await ledgerTransactionOperations.cancel({
+                        params: { id: liveTransaction.id },
+                        prisma: tx,
+                        bypassAuth: true,
+                    })
+                }
+            }
+
+            await eventSeatingOperations.internal.handOver.internalCall({
+                prisma: tx,
+                params: { registrationId: params.registrationId },
+            })
+            await tx.eventRegistration.delete({ where: { id: params.registrationId } })
+            return await fixVariantPlaces(tx, variantId)
+        })
+
+        await notifyPromoted(prisma, eventId, promoted)
+    },
 })
 
 export const eventRegistrationOperations = {
@@ -251,8 +244,7 @@ export const eventRegistrationOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => await register.internalCall({
             prisma,
-            params,
-            operationImplementationFields: { asAdmin: false },
+            params: { ...params, asAdmin: false },
         }),
     }),
 
@@ -261,8 +253,7 @@ export const eventRegistrationOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => await register.internalCall({
             prisma,
-            params: { eventId: params.eventId, ...data },
-            operationImplementationFields: { asAdmin: true },
+            params: { eventId: params.eventId, ...data, asAdmin: true },
         }),
     }),
 
@@ -412,8 +403,7 @@ export const eventRegistrationOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => await unregister.internalCall({
             prisma,
-            params,
-            operationImplementationFields: { asAdmin: false },
+            params: { ...params, asAdmin: false },
         }),
     }),
 
@@ -424,8 +414,7 @@ export const eventRegistrationOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => await unregister.internalCall({
             prisma,
-            params,
-            operationImplementationFields: { asAdmin: true },
+            params: { ...params, asAdmin: true },
         }),
     }),
 
@@ -658,8 +647,7 @@ export const eventRegistrationOperations = {
             return await dotOperations.internal.createInternal.internalCall({
                 prisma,
                 params: { accuserId: params.accuserId },
-                data: { ...data, userId: params.userId },
-                operationImplementationFields: { reasonContext: await eventName(prisma, params.eventId) },
+                data: { ...data, userId: params.userId, reasonContext: await eventName(prisma, params.eventId) },
             })
         },
     }),
@@ -684,8 +672,7 @@ export const eventRegistrationOperations = {
             return await dotOperations.internal.createManyInternal.internalCall({
                 prisma,
                 params: { accuserId: params.accuserId },
-                data,
-                operationImplementationFields: { reasonContext: await eventName(prisma, params.eventId) },
+                data: { ...data, reasonContext: await eventName(prisma, params.eventId) },
             })
         },
     }),
