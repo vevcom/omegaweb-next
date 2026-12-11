@@ -21,7 +21,7 @@ export const mailAddressDataFieldSchemas = z.object({
     forwardsToPrivateEmail: z.boolean(),
 })
 
-const paramsFieldSchemas = z.object({
+export const mailAddressParamsFieldSchemas = z.object({
     mailAddressId: z.coerce.number().min(1),
 })
 
@@ -30,21 +30,15 @@ const writtenAddress = mailAddressDataFieldSchemas.pick({
     domain: true,
 })
 
-const mailAddress = paramsFieldSchemas.pick({
+const mailAddress = mailAddressParamsFieldSchemas.pick({
     mailAddressId: true,
 })
 
 export const mailAddressSchemas = {
     data: {
         create: writtenAddress,
-        update: writtenAddress,
-        updateForwarding: mailAddressDataFieldSchemas.pick({
-            forwardsToPrivateEmail: true,
-        }),
     },
     params: {
-        update: mailAddress,
-        updateForwarding: mailAddress,
         destroy: mailAddress,
     },
 }
