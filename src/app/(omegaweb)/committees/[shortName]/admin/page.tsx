@@ -7,6 +7,10 @@ import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
 import { Form } from '@/components/Form/Declared/Form'
 import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
+import {
+    AddGroupMembersSubSubmitter,
+    RemoveGroupMembersSubSubmitter,
+} from '@/components/Group/GroupMemberManagementSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -15,8 +19,6 @@ import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { licenseOperations } from '@/services/licenses/operations'
-import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
-import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -42,22 +44,20 @@ const { page, generateMetadata } = serverPage({
 
         return { committee, expanded, members, currentOrder, licenses }
     },
-    capabilities: ({ committee }) => {
-        const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
-        return {
-            addMembers: { capability: committeeCapabilities.members.addMembers, authorizerData: group },
-            removeMembers: { capability: committeeCapabilities.members.removeMembers, authorizerData: group },
-            setMemberAdmin: { capability: committeeCapabilities.members.setMemberAdmin, authorizerData: group },
-            setMemberTitle: { capability: committeeCapabilities.members.setMemberTitle, authorizerData: group },
-            destroyMembership: { capability: committeeCapabilities.members.destroyMembership, authorizerData: group },
-            reorderMembers: { capability: committeeCapabilities.reorderMembers, authorizerData: group },
-        }
-    },
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const { committee, expanded, members, currentOrder, licenses } = data
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
         const migration = Form.bind(committeeMigrationClientCapabilities, { authorizerData: { migrateGroup: group } })
+        const memberManagement = Form.bind(committeeMemberClientCapabilities, {
+            authorizerData: {
+                addMembers: group,
+                removeMembers: group,
+                setMemberAdmin: group,
+                setMemberTitle: group,
+                destroyMembership: group,
+            },
+        })
 
         // Only the active members of the committee's own order can be carried into the next one.
         const membersOfGroupOrder = members.filter(
@@ -126,28 +126,22 @@ const { page, generateMetadata } = serverPage({
                     </section>
                 </Form.Allowed>
 
-                {expanded && (allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
-                    <section className={sectionClassName}>
-                        <h3>Medlemmer</h3>
-                        <ManageGroupMembers
-                            capabilities={Form.bind(committeeMemberClientCapabilities, {
-                                authorizerData: {
-                                    addMembers: group,
-                                    removeMembers: group,
-                                    setMemberAdmin: group,
-                                    setMemberTitle: group,
-                                    destroyMembership: group,
-                                },
-                            })}
-                            reorder={allowed.reorderMembers.authorized
-                                ? Form.bind(committeeMembersOrderClientCapability, { authorizerData: group })
-                                : undefined}
-                            allowed={allowedToJsObject(allowed)}
-                            groupId={committee.groupId}
-                            groupOrder={expanded.order}
-                            orders={groupMembersByOrder(members, expanded.order)}
-                        />
-                    </section>
+                {expanded && (
+                    <Form.Allowed anyOf={[
+                        Form.implement(AddGroupMembersSubSubmitter, Form.under(memberManagement, 'addMembers')),
+                        Form.implement(RemoveGroupMembersSubSubmitter, Form.under(memberManagement, 'removeMembers')),
+                    ]}>
+                        <section className={sectionClassName}>
+                            <h3>Medlemmer</h3>
+                            <ManageGroupMembers
+                                capabilities={memberManagement}
+                                reorder={Form.bind(committeeMembersOrderClientCapability, { authorizerData: group })}
+                                groupId={committee.groupId}
+                                groupOrder={expanded.order}
+                                orders={groupMembersByOrder(members, expanded.order)}
+                            />
+                        </section>
+                    </Form.Allowed>
                 )}
 
                 {expanded && (

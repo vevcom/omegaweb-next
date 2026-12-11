@@ -4,7 +4,6 @@ import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/
 import { Form } from '@/components/Form/Declared/Form'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import { useCallback } from 'react'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
@@ -14,9 +13,6 @@ export type ManageRevueSubGroupMembersProps = {
     pensioned: boolean,
     groupOrder: number,
     orders: ManageGroupMembersOrder[],
-    allowed: AllowedCapabilitiesJsObject<
-        'removeMembers' | 'setMemberAdmin' | 'setMemberTitle' | 'destroyMembership' | 'reorderMembers'
-    >,
 }
 
 /**
@@ -29,7 +25,7 @@ export default function ManageRevueSubGroupMembers(props: ManageRevueSubGroupMem
 }
 
 /** The same, given the sub group's capabilities of its member management, which a page also gates more by. */
-export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, allowed, capabilities }:
+export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, capabilities }:
     & ManageRevueSubGroupMembersProps
     & { capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract> }) {
     const readAddableUsers = useAction(revueSubGroupCapabilities.readAddableUsers, { authorizerData: { groupId } })
@@ -41,10 +37,7 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, a
 
     return <ManageGroupMembers
         capabilities={capabilities}
-        reorder={allowed.reorderMembers.authorized
-            ? Form.bind(revueSubGroupCapabilities.reorderMembers, { authorizerData: { groupId, pensioned } })
-            : undefined}
-        allowed={allowed}
+        reorder={Form.bind(revueSubGroupCapabilities.reorderMembers, { authorizerData: { groupId, pensioned } })}
         groupId={groupId}
         groupOrder={groupOrder}
         orders={orders}
