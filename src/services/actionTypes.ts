@@ -25,6 +25,8 @@ export type ActionData<T = undefined> = {
  */
 export type ActionReturn<T = undefined> = ActionData<T> | ActionError
 
+type DataArgument<DataSchema extends z.ZodTypeAny> = { data: z.input<DataSchema>, retryKey?: string }
+
 export type Action<
     Return,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
@@ -37,7 +39,7 @@ export type Action<
                 (
                     implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                     params: { params: z.input<ParamsSchema> },
-                    data: { data: z.input<DataSchema> }
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -50,7 +52,7 @@ export type Action<
                 (
                     implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                     params: { params: undefined },
-                    data: { data: z.input<DataSchema> }
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -63,7 +65,7 @@ export type Action<
             DataSchema extends z.ZodTypeAny ? (
                 (
                     params: { params: z.input<ParamsSchema> },
-                    data: { data: z.input<DataSchema> }
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -73,7 +75,7 @@ export type Action<
         ) : (
             DataSchema extends z.ZodTypeAny ? (
                 (
-                    data: { data: z.input<DataSchema> }
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 () => Promise<ActionReturn<Return>>

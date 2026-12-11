@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { createActionError } from './actionError'
 import { ParseError, Smorekopp } from './error'
+import { callerOf } from './retryGuard'
 import { ServerSession } from '@/auth/session/ServerSession'
 import type { Action, ActionFromServiceOperation, ActionReturn } from './actionTypes'
 import type { MarkOf } from './serviceContract'
@@ -36,17 +37,22 @@ export function makeAction<
     const actionUnsafe = async (
         implementationParams: { implementationParams: unknown },
         params: { params: unknown },
-        data: { data: unknown },
+        data: { data: unknown, retryKey?: unknown },
     ): Promise<ActionReturn<Return>> => {
         const session = await ServerSession.fromNextAuth()
         const processedData = data?.data ?? undefined
+        const retryKey = data?.retryKey
+        if (serviceOperation.retryGuard && retryKey === undefined && callerOf(session) !== undefined) {
+            return createActionError('BAD PARAMETERS', 'Siden er utdatert. Last den inn på nytt og prøv igjen.')
+        }
 
         return safeServerCall(
             () => serviceOperation<'UNSAFE'>({
                 session,
                 params: params?.params,
                 data: processedData,
-                implementationParams: implementationParams?.implementationParams
+                implementationParams: implementationParams?.implementationParams,
+                retryKey,
             })
         )
     }

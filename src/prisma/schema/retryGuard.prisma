@@ -1,0 +1,17 @@
+// One act a caller asked a guarded operation for, by the key the caller made for it, with what the operation gave.
+model RetryGuard {
+  id        Int      @id @default(autoincrement())
+  // The name of the operation's entry, such as `shopPurchases.create`.
+  operation String
+  // Who asked: `user:<id>`, `companyUser:<id>` or `apiKey:<id>`.
+  caller    String
+  key       String
+  // A hash of the params and data the act was asked with, so the key is not taken with others.
+  input     String
+  // Written in the transaction that claimed the key, so a row another transaction sees always has it.
+  result    Json?
+  createdAt DateTime @default(now())
+
+  @@unique([operation, caller, key])
+  @@index([createdAt])
+}
