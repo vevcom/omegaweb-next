@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { notificationChannelOperations } from './subservice/operations'
-import { notificationChannelContract } from './subservice/contract'
-import { notificationChannelSchemas } from './subservice/schemas'
+import { notificationChannelContract, notificationChannelOwnerInternalContract } from './subservice/contract'
 import { availableNotificationMethodIncluder } from './subservice/constants'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { DomainContext } from '@/lib/sites/context'
@@ -56,8 +55,8 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
     const readParentId = async (prisma: PrismaPossibleTransaction<false>): Promise<number> =>
         (await parent!.internal.read.internalCall({ prisma })).id
 
-    const generateFromConfig = defineSubOperation({
-        operation: () => async ({ prisma }): Promise<ExpandedNotificationChannel> => {
+    const generateFromConfig = defineSubOperation(notificationChannelOwnerInternalContract.generateFromConfig, {
+        operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const mailAlias = { connect: { address: aliasAddress(config.alias) } }
             const existing = await prisma.notificationChannel.findUnique({
                 where: { special },
@@ -98,8 +97,8 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
     })
 
     /** The channel, created from the config when it does not exist yet. */
-    const read = defineSubOperation({
-        operation: () => async ({ prisma }): Promise<ExpandedNotificationChannel> => {
+    const read = defineSubOperation(notificationChannelOwnerInternalContract.read, {
+        operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const channel = await prisma.notificationChannel.findUnique({
                 where: { special },
                 include: availableNotificationMethodIncluder,
@@ -108,9 +107,8 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
         },
     })
 
-    const createNotification = defineSubOperation({
-        dataSchema: () => notificationChannelSchemas.data.createNotification,
-        operation: () => async ({ prisma, data }) => notificationChannelOperations.createNotification.internalCall({
+    const createNotification = defineSubOperation(notificationChannelOwnerInternalContract.createNotification, {
+        operation: async ({ prisma, data }) => notificationChannelOperations.createNotification.internalCall({
             params: {
                 channelId: (await read.internalCall({ prisma })).id,
             },

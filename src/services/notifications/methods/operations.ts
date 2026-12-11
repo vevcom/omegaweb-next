@@ -4,7 +4,7 @@ import { sendNotificationPushes } from './dispatchPush'
 import { pushRecipientIncluder } from './constants'
 import { sendWeeklyEmailDigest } from './dispatchWeekly'
 import { notificationDispatchIncluder, readChannelChainIds, recipientsWhere } from './recipients'
-import { notificationMethodSchemas } from './schemas'
+import { notificationMethodInternalContract } from './contract'
 import logger from '@/lib/logger'
 import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
@@ -18,9 +18,8 @@ export const notificationMethodOperations = {
      * dispatched. The caller (the notification worker) is responsible for claiming the
      * notification first, so two workers never dispatch the same one.
      */
-    dispatchEmail: defineSubOperation({
-        paramsSchema: () => notificationMethodSchemas.params.dispatchEmail,
-        operation: () => async ({ prisma, params }) => {
+    dispatchEmail: defineSubOperation(notificationMethodInternalContract.dispatchEmail, {
+        operation: async ({ prisma, params }) => {
             const notification = await prisma.notification.findUniqueOrThrow({
                 where: { id: params.notificationId },
                 include: notificationDispatchIncluder,
@@ -48,9 +47,8 @@ export const notificationMethodOperations = {
      * Dispatches one notification through the push method, the way dispatchEmail does by email.
      * Subscriptions that the push services report as gone are deleted.
      */
-    dispatchPush: defineSubOperation({
-        paramsSchema: () => notificationMethodSchemas.params.dispatchPush,
-        operation: () => async ({ prisma, params }) => {
+    dispatchPush: defineSubOperation(notificationMethodInternalContract.dispatchPush, {
+        operation: async ({ prisma, params }) => {
             const notification = await prisma.notification.findUniqueOrThrow({
                 where: { id: params.notificationId },
                 include: notificationDispatchIncluder,
@@ -91,10 +89,9 @@ export const notificationMethodOperations = {
      * what makes repeated calls on the digest day harmless. The rows are sent and deleted by
      * sendWeeklyMail.
      */
-    materializeWeeklyOutbox: defineSubOperation({
-        paramsSchema: () => notificationMethodSchemas.params.materializeWeeklyOutbox,
+    materializeWeeklyOutbox: defineSubOperation(notificationMethodInternalContract.materializeWeeklyOutbox, {
         transaction: 'OPENS',
-        operation: () => async ({ prisma, params }) => {
+        operation: async ({ prisma, params }) => {
             const notifications = await prisma.notification.findMany({
                 where: {
                     emailWeeklyDispatchedAt: null,
@@ -161,8 +158,8 @@ export const notificationMethodOperations = {
      * rows and is retried on the next run. A digest skipped for being invalid is neither: it is
      * not sent, and its rows are deleted as a retry would fail the same way.
      */
-    sendWeeklyMail: defineSubOperation({
-        operation: () => async ({ prisma }) => {
+    sendWeeklyMail: defineSubOperation(notificationMethodInternalContract.sendWeeklyMail, {
+        operation: async ({ prisma }) => {
             const outboxEntries = await prisma.weeklyMailOutboxEntry.findMany({
                 include: {
                     notification: {

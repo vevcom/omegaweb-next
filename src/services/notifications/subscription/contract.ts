@@ -1,8 +1,9 @@
 import { notificationSubscriptionDataFieldSchemas, notificationSubscriptionParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 const userIdOrNotificationAdmin = Require.permission('NOTIFICATION_ADMIN').or().userId()
+const userAndChannel = notificationSubscriptionParamsFieldSchemas.pick({ userId: true, channelId: true })
 
 export const notificationSubscriptionContract = defineContract('notificationSubscriptions', {
     read: {
@@ -10,7 +11,7 @@ export const notificationSubscriptionContract = defineContract('notificationSubs
         authorizer: userIdOrNotificationAdmin,
     },
     update: {
-        params: notificationSubscriptionParamsFieldSchemas.pick({ userId: true, channelId: true }),
+        params: userAndChannel,
         data: notificationSubscriptionDataFieldSchemas.pick({
             email: true,
             emailWeekly: true,
@@ -19,4 +20,8 @@ export const notificationSubscriptionContract = defineContract('notificationSubs
         }),
         authorizer: userIdOrNotificationAdmin,
     },
+})
+
+export const notificationSubscriptionInternalContract = defineSubContract('notificationSubscriptionsInternal', {
+    subscribeByDefault: { params: userAndChannel },
 })

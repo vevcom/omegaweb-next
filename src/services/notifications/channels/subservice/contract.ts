@@ -2,6 +2,7 @@ import { notificationChannelDataFieldSchemas, notificationChannelParamsFieldSche
 import { defineSubContract } from '@/services/serviceContract'
 
 const channelId = notificationChannelParamsFieldSchemas.pick({ id: true })
+const ofPurpose = notificationChannelParamsFieldSchemas.pick({ purpose: true })
 const inChannel = notificationChannelParamsFieldSchemas.pick({ channelId: true })
 const newChannel = notificationChannelDataFieldSchemas.pick({
     name: true,
@@ -45,4 +46,24 @@ export const notificationChannelContract = defineSubContract('notificationChanne
         params: inChannel,
         data: notification,
     },
+})
+
+export const notificationChannelInternalContract = defineSubContract('notificationChannelInternal', {
+    create: { params: ofPurpose, data: newChannel },
+    readMany: { params: ofPurpose },
+    update: { params: channelId, data: channelFields },
+    destroy: { params: channelId },
+    createNotification: { params: inChannel, data: notification },
+})
+
+/** What the factories make for each owner, closing over its purpose or its special channel. */
+export const notificationChannelOwnerInternalContract = defineSubContract('notificationChannelOwnerInternal', {
+    createAsConfigured: {
+        data: notificationChannelDataFieldSchemas.pick({ name: true }).extend({
+            parentId: notificationChannelDataFieldSchemas.shape.parentId.optional(),
+        }),
+    },
+    generateFromConfig: {},
+    read: {},
+    createNotification: { data: notification },
 })

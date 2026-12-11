@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { notificationChannelOperations } from './subservice/operations'
-import { notificationChannelContract } from './subservice/contract'
-import { notificationChannelSchemas } from './subservice/schemas'
+import { notificationChannelContract, notificationChannelOwnerInternalContract } from './subservice/contract'
 import { availableNotificationMethodIncluder } from './subservice/constants'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -76,21 +75,18 @@ export function implementNotificationChannelsForPurpose<ImplementationParams = u
 
         internal: {
             readMany: defineSubOperation(notificationChannelContract.readMany, {
-                operation: () => notificationChannelOperations.readMany.internalCall({
-                    operationImplementationFields: { where: { purpose } },
-                }),
+                operation: () => notificationChannelOperations.readMany.internalCall({ params: { purpose } }),
             }),
 
             create: defineSubOperation(notificationChannelContract.create, {
                 operation: ({ data }) => notificationChannelOperations.create.internalCall({
+                    params: { purpose },
                     data,
-                    operationImplementationFields: { purpose },
                 }),
             }),
 
-            createAsConfigured: defineSubOperation({
-                dataSchema: () => notificationChannelSchemas.data.createAsConfigured,
-                operation: () => async ({ prisma, data }) => {
+            createAsConfigured: defineSubOperation(notificationChannelOwnerInternalContract.createAsConfigured, {
+                operation: async ({ prisma, data }) => {
                     if (!channelsConfig) {
                         throw new ServiceError('SERVER ERROR', `${purpose}-kanaler har ikke noe oppsett å lages fra.`)
                     }
@@ -104,13 +100,13 @@ export function implementNotificationChannelsForPurpose<ImplementationParams = u
                         throw new ServiceError('SERVER ERROR', `En ${purpose}-kanal må legges under en annen kanal.`)
                     }
                     return notificationChannelOperations.create.internalCall({
+                        params: { purpose },
                         data: {
                             name: data.name,
                             description: channelsConfig.description,
                             parentId: parent.id,
                             availableMethods: channelsConfig.availableMethods ?? parent.availableMethods,
                         },
-                        operationImplementationFields: { purpose },
                     })
                 },
             }),
