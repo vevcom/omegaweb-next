@@ -7,7 +7,7 @@ import {
 import { Require } from '@/auth/authorizer/Require'
 import { dotDataFieldSchemas, dotParamsFieldSchemas } from '@/services/dots/schemas'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import type { EventAccess } from '@/services/events/types'
 
 const registrationId = eventRegistrationParamsFieldSchemas.pick({ registrationId: true })
@@ -21,6 +21,8 @@ const placement = {
     quotaId: eventRegistrationDataFieldSchemas.shape.quotaId.nullable().optional(),
 }
 
+const eventAndVariant = eventId.extend({ variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional() })
+const asAdmin = eventRegistrationParamsFieldSchemas.pick({ asAdmin: true })
 const dotsAtEvent = eventId.extend({ accuserId: dotParamsFieldSchemas.shape.accuserId })
 
 const registerSelf = Require.allOf(canRegister, Require.userId())
@@ -176,4 +178,17 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         data: eventRegistrationDataFieldSchemas.pick({ provider: true, manualFees: true, description: true }),
         authorizer: Require.allOf(userIdOrEventAdmin, Require.callerIdOrNone()),
     },
+})
+
+/**
+ * What the registrations' own operations call, with `internalCall`. An administrator registers and
+ * unregisters `asAdmin`, past the period and the dots a user is held to.
+ */
+export const eventRegistrationInternalContract = defineSubContract('eventRegistrationsInternal', {
+    resolveVariant: { params: eventAndVariant },
+    readVariantQuotaVisibilities: { params: eventAndVariant },
+    register: {
+        params: userAndEvent.extend({ quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish() }).merge(asAdmin),
+    },
+    unregister: { params: registrationId.merge(asAdmin) },
 })

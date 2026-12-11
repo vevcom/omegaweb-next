@@ -5,6 +5,8 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import { z } from 'zod'
 import type { Action } from '@/services/actionTypes'
 import type { RuleData } from '@/services/serviceContract'
+import type { TransactionFlag } from '@/services/serviceOperation'
+import type { Prisma, PrismaClient } from '@/prisma-generated-pn-client'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -249,6 +251,37 @@ defineSubOperation(ownedContract.read, {
     // @ts-expect-error A body that declares none is handed no implementation params.
     operation: ({ implementationParams }) => Boolean(implementationParams),
 })
+
+// A sub-operation that opens its own transaction is called with `internalCall` alone, and never inside one.
+
+const destroyOpening = defineSubOperation(partContract.destroy, {
+    transaction: 'OPENS',
+    operation: ({ prisma }) => {
+        const client: PrismaClient = prisma
+        return client.$transaction(tx => tx.user.count())
+    },
+})
+declare const rootClient: PrismaClient
+declare const transactionClient: Prisma.TransactionClient
+void destroyOpening.internalCall({ prisma: rootClient, params: { partId: 1 } })
+// @ts-expect-error It is not called inside a transaction.
+void destroyOpening.internalCall({ prisma: transactionClient, params: { partId: 1 } })
+// @ts-expect-error It has no `implement`, since an owner's operation may be called inside a transaction.
+void destroyOpening.implement
+defineSubOperation(partContract.destroy, { transaction: 'RUNS_IN', operation: ({ params }) => params.partId })
+    .implement(ownerContract.destroyPart, noCheck)
+
+// A flag that may be `'OPENS'` is held as one that is.
+
+declare const someFlag: TransactionFlag
+const destroyPerhapsOpening = defineSubOperation(partContract.destroy, {
+    transaction: someFlag,
+    operation: ({ params }) => params.partId,
+})
+// @ts-expect-error It may open a transaction, so it is not called inside one.
+void destroyPerhapsOpening.internalCall({ prisma: transactionClient, params: { partId: 1 } })
+// @ts-expect-error It may open a transaction, so it has no `implement`.
+void destroyPerhapsOpening.implement
 
 // The actions and the capabilities. With implementation params they come first.
 

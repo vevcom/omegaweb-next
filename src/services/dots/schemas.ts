@@ -20,44 +20,14 @@ export const dotParamsFieldSchemas = z.object({
     onlyActive: z.boolean().default(false),
 })
 
-const dataFieldSchemas = dotDataFieldSchemas.extend({
-    value: z.coerce.number().int().min(
-        1, valueNotPositive
-    ).max(
-        100, 'Verdi kan ikke være større enn 100'
-    ),
+export const dotInternalDataFieldSchemas = dotDataFieldSchemas.extend({
+    value: z.coerce.number().int().min(1, valueNotPositive).max(100, 'Verdi kan ikke være større enn 100'),
     userId: z.coerce.number().int(),
-    userIds: z.number().array().refine(
-        userIds => userIds.length > 0, 'Velg minst én bruker'
-    ),
+    userIds: z.number().array().refine(userIds => userIds.length > 0, 'Velg minst én bruker'),
+    // What a dot is given in the name of, appended to its reason, such as the event someone did not show up to.
+    reasonContext: z.string().nullable(),
 })
 
-const paramsFieldSchemas = dotParamsFieldSchemas.extend({
+export const dotInternalParamsFieldSchemas = dotParamsFieldSchemas.extend({
     accuserId: z.coerce.number(),
 })
-
-const accuser = paramsFieldSchemas.pick({
-    accuserId: true,
-})
-
-export const dotSchemas = {
-    data: {
-        createInternal: dataFieldSchemas.pick({
-            value: true,
-            reason: true,
-            userId: true,
-        }),
-        createManyInternal: dataFieldSchemas.pick({
-            value: true,
-            reason: true,
-            userIds: true,
-        }),
-    },
-    params: {
-        createInternal: accuser,
-        createManyInternal: accuser,
-        numberOfActiveDotsForUser: paramsFieldSchemas.pick({
-            userId: true,
-        }),
-    },
-}
