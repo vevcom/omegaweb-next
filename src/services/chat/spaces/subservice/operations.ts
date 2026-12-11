@@ -1,30 +1,28 @@
 import '@ow-server-only'
-import { chatSpaceSchemas } from './schemas'
-import { chatSpaceContract, chatSpaceNameContract } from './contract'
+import { chatSpaceContract, chatSpaceInternalContract, chatSpaceNameContract } from './contract'
 import { chatSpaceNotificationOperations } from '@/services/chat/spaces/notifications/operations'
 import { reserveId } from '@/lib/reserveId'
 import { userOperations } from '@/services/users/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { ChatSpacePurpose } from '@/prisma-generated-pn-types'
 
 const liveSpace = (spaceId: number) => ({ id: spaceId, destroyedAt: null })
-const hasChatAccount = { chatUser: { deactivatedAt: null } } as const
 const userOverview = { id: true, username: true, firstname: true, lastname: true } as const
 const liveRoom = ({ spaceId, roomId }: { spaceId: number, roomId: number }) => ({ id: roomId, spaceId, destroyedAt: null })
 
 /** These only write rows. The chat sync (src/lib/chatSync) makes the homeserver follow. */
 export const chatSpaceOperations = {
-    create: defineSubOperation({
-        dataSchema: () => chatSpaceSchemas.data.create,
+    create: defineSubOperation(chatSpaceInternalContract.create, {
         transaction: 'RUNS_IN',
-        operation: ({ purpose }: { purpose: ChatSpacePurpose }) => async ({ prisma, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const id = await reserveId(prisma, 'ChatSpace')
             const notificationChannelIds = await chatSpaceNotificationOperations.internal.createChannels.internalCall({
                 params: { spaceId: id },
                 data: { name: data.name },
             })
-            return prisma.chatSpace.create({ data: { id, purpose, name: data.name, ...notificationChannelIds } })
+            return prisma.chatSpace.create({
+                data: { id, purpose: params.purpose, name: data.name, ...notificationChannelIds },
+            })
         },
     }),
 
@@ -83,8 +81,7 @@ export const chatSpaceOperations = {
     readAddableUsers: defineSubOperation(chatSpaceContract.readAddableUsers, {
         operation: ({ prisma, params }) => userOperations.internal.readPageOf.internalCall({
             prisma,
-            params: { paging: params.paging },
-            operationImplementationFields: { where: hasChatAccount },
+            params: { paging: params.paging, withChatAccount: true },
         }),
     }),
 

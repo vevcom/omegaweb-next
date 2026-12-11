@@ -8,7 +8,6 @@ import {
     userReadPageParamsSchema,
     userReadParamsSchema,
     userRegisterDataSchema,
-    userSchemas,
 } from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
@@ -16,7 +15,7 @@ import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
 const userFieldOrUsersUse = Require.permission('USERS_USE').or().userField()
@@ -98,7 +97,7 @@ export const userContract = defineContract('users', {
         authorizer: Require.userField(),
     },
     vevenMailAddress: mailAddressContract.implement({
-        implementationParams: userSchemas.params.vevenMailAddress,
+        implementationParams: userParamsFieldSchemas.pick({ userId: true }),
         authorizers: {
             read: userAuth.readVevenMailAddress,
             update: userAuth.updateVevenMailAddress,
@@ -160,4 +159,9 @@ export const userContract = defineContract('users', {
         authorizer: userFieldOrUsersAdmin,
     },
     imageCollection: specialCollectionContract.implement({ authorizers: userAuth.imageCollection }),
+})
+
+export const userInternalContract = defineSubContract('usersInternal', {
+    readPageOf: { params: userReadPageParamsSchema.merge(userParamsFieldSchemas.pick({ withChatAccount: true })) },
+    createDefault: { params: id },
 })

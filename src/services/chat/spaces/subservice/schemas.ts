@@ -1,4 +1,4 @@
-import { userReadPageParamsSchema } from '@/services/users/schemas'
+import { ChatSpacePurpose } from '@/prisma-generated-pn/enums'
 import { z } from 'zod'
 
 export const chatSpaceDataFieldSchemas = z.object({
@@ -7,40 +7,8 @@ export const chatSpaceDataFieldSchemas = z.object({
     isPrivate: z.boolean(),
 })
 
-const paramsFieldSchemas = z.object({
+export const chatSpaceParamsFieldSchemas = z.object({
     spaceId: z.coerce.number().min(1),
     roomId: z.coerce.number().min(1),
+    purpose: z.nativeEnum(ChatSpacePurpose),
 })
-
-const ofSpace = paramsFieldSchemas.pick({ spaceId: true })
-const ofRoom = paramsFieldSchemas.pick({ spaceId: true, roomId: true })
-const name = chatSpaceDataFieldSchemas.pick({ name: true })
-const users = chatSpaceDataFieldSchemas.pick({ userIds: true })
-
-export const chatSpaceSchemas = {
-    data: {
-        create: name,
-        update: name,
-        addMembers: users,
-        removeMembers: users,
-        createRoom: chatSpaceDataFieldSchemas.pick({ name: true, isPrivate: true }),
-        updateRoom: name,
-        addRoomMembers: users,
-        removeRoomMembers: users,
-    },
-    params: {
-        read: ofSpace,
-        readMembers: ofSpace,
-        update: ofSpace,
-        destroy: ofSpace,
-        addMembers: ofSpace,
-        removeMembers: ofSpace,
-        readRooms: ofSpace,
-        readAddableUsers: userReadPageParamsSchema.merge(ofSpace),
-        createRoom: ofSpace,
-        updateRoom: ofRoom,
-        destroyRoom: ofRoom,
-        addRoomMembers: ofRoom,
-        removeRoomMembers: ofRoom,
-    },
-}

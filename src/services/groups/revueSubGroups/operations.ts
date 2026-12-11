@@ -76,8 +76,7 @@ export const revueSubGroupOperations = {
             }
             return userOperations.internal.readPageOf.internalCall({
                 prisma,
-                params: { paging: params.paging },
-                operationImplementationFields: { where: {} },
+                params: { paging: params.paging, withChatAccount: false },
             })
         },
     }),
