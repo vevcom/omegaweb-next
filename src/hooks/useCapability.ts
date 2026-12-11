@@ -101,11 +101,19 @@ export type ImplementationParamsInput<ImplementationParams> =
 export type AuthorizerDataInput<EntryRule extends Rule> =
     InputPart<'authorizerData', RuleData<EntryRule>, [keyof RuleData<EntryRule>] extends [never] ? true : false>
 
-export type DecidedCapability<Data, Result = unknown> = Verdict & BoundAction<Data, Result>
+export type DecidedCapability<Data, Result = unknown> = Verdict & BoundAction<Data, Result> & Guard
 
 type BoundAction<Data, Result> =
-    | { readonly data: InputSchema<Data>, readonly action: (data: { data: Data }) => Returned<Result> }
+    | { readonly data: InputSchema<Data>, readonly action: (data: DataSent<Data>) => Returned<Result> }
     | { readonly data: undefined, readonly action: () => Returned<Result> }
+
+/**
+ * Whether the capability's operation runs an act once for each key it is sent with. Read off the capability and not
+ * typed on it, since a part more on `CallableCapability` loses the rows' type of every paging context made from one.
+ */
+type Guard = { readonly retryGuard?: true }
+
+type DataSent<Data> = { data: Data, retryKey?: string }
 
 type TakingImplementationParams<Params, Data, ImplementationParams, Result = unknown> = {
     readonly implementationParams: InputSchema<ImplementationParams>,
@@ -114,7 +122,7 @@ type TakingImplementationParams<Params, Data, ImplementationParams, Result = unk
     readonly action: (
         implementationParams: { implementationParams: ImplementationParams },
         params: { params: Params },
-        data: { data: Data },
+        data: DataSent<Data>,
     ) => Returned<Result>,
 }
 
@@ -132,7 +140,7 @@ type TakingParamsAndData<Params, Data, Result = unknown> = {
     readonly implementationParams: undefined,
     readonly params: InputSchema<Params>,
     readonly data: InputSchema<Data>,
-    readonly action: (params: { params: Params }, data: { data: Data }) => Returned<Result>,
+    readonly action: (params: { params: Params }, data: DataSent<Data>) => Returned<Result>,
 }
 
 type TakingParams<Params, Result = unknown> = {
@@ -163,9 +171,10 @@ export function bindParams<Params, Data, EntryRule extends Rule, ImplementationP
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     params: Params | undefined,
     implementationParams: ImplementationParams | undefined,
-): BoundAction<Data, Result> {
+): BoundAction<Data, Result> & Guard {
     if (capability.params === undefined) return capability
     if (params === undefined) throw new Error('A capability that takes params was decided without them.')
+    const retryGuard = 'retryGuard' in capability && capability.retryGuard === true ? true : undefined
 
     if (capability.implementationParams !== undefined) {
         if (implementationParams === undefined) {
@@ -176,12 +185,12 @@ export function bindParams<Params, Data, EntryRule extends Rule, ImplementationP
             return { data: undefined, action: () => action({ implementationParams }, { params }) }
         }
         const { data: dataSchema, action } = capability
-        return { data: dataSchema, action: data => action({ implementationParams }, { params }, data) }
+        return { data: dataSchema, action: data => action({ implementationParams }, { params }, data), retryGuard }
     }
     if (capability.data === undefined) {
         const { action } = capability
         return { data: undefined, action: () => action({ params }) }
     }
     const { data: dataSchema, action } = capability
-    return { data: dataSchema, action: data => action({ params }, data) }
+    return { data: dataSchema, action: data => action({ params }, data), retryGuard }
 }
