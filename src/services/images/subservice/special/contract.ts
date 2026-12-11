@@ -1,4 +1,8 @@
-import { imagePageParamsSchema } from '@/services/images/subservice/schemas'
+import {
+    imagePageParamsSchema,
+    imageParamsFieldSchemas,
+    imageUploadDataSchema,
+} from '@/services/images/subservice/schemas'
 import { defineSubContract, returns } from '@/services/serviceContract'
 import type { ExpandedImage, ExpandedImageCollection } from '@/services/images/subservice/types'
 
@@ -15,4 +19,12 @@ export const specialCollectionContract = defineSubContract('specialCollection', 
         params: imagePageParamsSchema,
         returns: returns<ExpandedImage[]>(),
     },
+})
+
+/** What `implementSpecialCollection` makes for each owner, closing over its special and its config. */
+export const specialCollectionInternalContract = defineSubContract('specialCollectionInternal', {
+    read: {},
+    generateFromConfig: {},
+    uploadImage: { data: imageUploadDataSchema },
+    destroyImage: { params: imageParamsFieldSchemas.pick({ imageId: true }) },
 })
