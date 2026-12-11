@@ -44,7 +44,7 @@ export const notificationChannelDataFieldSchemas = z.object({
     ]).optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const notificationChannelParamsFieldSchemas = z.object({
     id: z.number(),
     channelId: z.number().min(1),
 })
@@ -77,13 +77,13 @@ export const notificationChannelSchemas = {
         }),
     },
     params: {
-        update: paramsFieldSchemas.pick({
+        update: notificationChannelParamsFieldSchemas.pick({
             id: true,
         }),
-        destroy: paramsFieldSchemas.pick({
+        destroy: notificationChannelParamsFieldSchemas.pick({
             id: true,
         }),
-        createNotification: paramsFieldSchemas.pick({
+        createNotification: notificationChannelParamsFieldSchemas.pick({
             channelId: true,
         }),
     },
