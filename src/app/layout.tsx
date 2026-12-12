@@ -9,6 +9,7 @@ import { DomainContext } from '@/lib/sites/context'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
 import { permissionOperations } from '@/services/permissions/operations'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
@@ -87,6 +88,7 @@ export default async function RootLayout({ children }: PropTypes) {
                     <DomainContextProvider config={DomainContext.configForBrowser()} data={domainContext.toData()}>
                         <ClientDataProvider
                             session={serverSession.toJsObject()}
+                            groupTypes={groupTypesReadBy(serverSession)}
                             defaultPermissions={defaultPermissions}
                             standardImages={standardImages}
                         >
