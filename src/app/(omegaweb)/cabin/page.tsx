@@ -25,7 +25,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: () => ({ title: 'Heutten' }),
     render: ({ data: article, capabilities }) => (
-        <PageWrapper headerItem={<SiteLink href={appHref('/cabin/book')}>Trykk her for å booke</SiteLink>}>
+        <PageWrapper>
             <SpecialArticle
                 article={article}
                 capabilities={capabilities}
