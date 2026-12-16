@@ -727,6 +727,10 @@ describe('syncing mailboxes', () => {
         expect(script?.name).toMatch(/^omegaweb-forward-[0-9a-f]{16}$/)
         expect(script?.content).toMatch(/^require [^;]*;\nfileinto "INBOX";\n/)
         expect(script?.content).toContain(`redirect "${forwardingOf(alias.address)}";`)
+        // A bounce stops before the redirect, or it would go to the address that bounced, and bounce again.
+        expect(script?.content).toMatch(
+            /fileinto "INBOX";\nif anyof \(envelope :is "from" "", .*\) \{ stop; \}\n[^]*redirect /
+        )
         expect(script?.content).toContain(`Svar som ${alias.address} fra postkassen: ${webmail.origin}`)
         expect(script?.content).toContain(`<a href=\\"${webmail.origin}\\">`)
         expect(script?.content).toContain(`addheader "From" "\\"\${display} via ${alias.address}\\" <${alias.address}>";`)

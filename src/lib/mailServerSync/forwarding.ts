@@ -95,6 +95,9 @@ function htmlEscaped(value: string): string {
  * The script of a mailbox. The mail is filed into the inbox first, as it arrived, and only then
  * rewritten for the copy. A `keep` there is not enough: the server drops it once the script sends
  * the mail on.
+ *
+ * A bounce is kept and not sent on. The copies go out from the address, so the bounce of a copy
+ * comes back to it, and sending that on to the address that bounced makes another, without end.
  */
 export function forwardingScript({ address, forwardTo, webmailOrigin }: {
     address: string,
@@ -112,8 +115,9 @@ export function forwardingScript({ address, forwardTo, webmailOrigin }: {
     const htmlNotice = `<p style=\\"padding:8px;background:#eee\\">Denne e-posten kom til ${htmlAlias} fra \${who}. `
         + `<a href=\\"${htmlOrigin}\\">Svar som ${htmlAlias} fra postkassen</a>.</p>`
     return `require ["fileinto", "mime", "foreverypart", "replace", "variables", "editheader", "regex",
-    "vnd.stalwart.expressions"];
+    "envelope", "vnd.stalwart.expressions"];
 fileinto "INBOX";
+if anyof (envelope :is "from" "", address :localpart :is "From" "mailer-daemon") { stop; }
 set "sender" "";
 if address :matches "From" "*" { set "sender" "\${1}"; }
 let "name" "header.from.name";
