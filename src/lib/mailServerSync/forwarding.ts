@@ -22,6 +22,11 @@ import type { MailServerClient } from './client'
  * holds a quote, a backslash or a letter outside ASCII, which the server would write into the
  * header as it is. The address stands in for it otherwise. The letters of {@link HEADER_SPELLINGS}
  * are spelled out in ASCII for the header first, so most Norwegian names are shown there.
+ *
+ * The copy leaves with the mailbox's address as the sender a failed delivery is reported to, so a
+ * report of one comes back to the mailbox. Sent on like other mail it would fail at the same
+ * address again, and be reported again, without end. So a delivery report is kept in the mailbox
+ * and not sent on, see {@link NOT_SENT_ON}.
  */
 
 /**
@@ -48,6 +53,17 @@ function headerSpellingLines(): string {
 }
 
 const SCRIPT_NAME_PREFIX = 'omegaweb-forward-'
+
+/**
+ * The Sieve tests that tell a delivery report from other mail: it names no sender to report to, it
+ * is from a mail server's own address, or it is in the format of a delivery report. One of them is
+ * enough, since not every server that reports a failure does all three.
+ */
+const NOT_SENT_ON = [
+    'envelope :is "from" ""',
+    'address :localpart :is "From" "mailer-daemon"',
+    'header :matches "Content-Type" "multipart/report*delivery-status*"',
+]
 
 export type MailboxForwarding = {
     /** The account of the mailbox on the server. */
@@ -111,9 +127,14 @@ export function forwardingScript({ address, forwardTo, webmailOrigin }: {
         + `Svar som ${alias} fra postkassen: ${sieveQuoted(webmailOrigin)}`
     const htmlNotice = `<p style=\\"padding:8px;background:#eee\\">Denne e-posten kom til ${htmlAlias} fra \${who}. `
         + `<a href=\\"${htmlOrigin}\\">Svar som ${htmlAlias} fra postkassen</a>.</p>`
-    return `require ["fileinto", "mime", "foreverypart", "replace", "variables", "editheader", "regex",
+    return `require ["fileinto", "envelope", "mime", "foreverypart", "replace", "variables", "editheader", "regex",
     "vnd.stalwart.expressions"];
 fileinto "INBOX";
+if anyof (
+    ${NOT_SENT_ON.join(',\n    ')}
+) {
+    stop;
+}
 set "sender" "";
 if address :matches "From" "*" { set "sender" "\${1}"; }
 let "name" "header.from.name";
