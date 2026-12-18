@@ -4,7 +4,7 @@ import type { SpecialCmsImage as SpecialCmsImageT } from '@/prisma-generated-pn-
 import type { PropTypes as CmsImageProps } from './CmsImage'
 import type { ReadSpecialCmsImage } from '@/cms/images/types'
 
-export type PropTypes = Omit<CmsImageProps, 'cmsImage' | 'updateCmsImageAction' | 'allowed'> & {
+export type PropTypes = Omit<CmsImageProps, 'cmsImage'> & {
     special: SpecialCmsImageT,
     readSpecialCmsImage: ReadSpecialCmsImage
 }

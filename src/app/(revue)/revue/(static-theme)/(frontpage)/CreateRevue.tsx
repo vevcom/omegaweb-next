@@ -1,9 +1,8 @@
 'use client'
 import { revueLinks } from '@/app/(revue)/links'
 import CreateRevueForm from '@/app/(revue)/_components/CreateRevueForm'
+import { CreateRevueEditable } from '@/app/(revue)/_components/revueSubmitters'
 import PopUp from '@/components/PopUp/PopUp'
-import useEditMode from '@/hooks/useEditMode'
-import { revueAuth } from '@/services/revue/auth'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
@@ -11,10 +10,7 @@ import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
 const popUpKey = 'CreateRevue'
 
 export default function CreateRevue({ groups }: { groups: RevueGroupsForNewRevue | null }) {
-    const editable = useEditMode({ authorizer: revueAuth.create })
-
-    if (!editable) return null
-    return (
+    return <CreateRevueEditable>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -29,5 +25,5 @@ export default function CreateRevue({ groups }: { groups: RevueGroupsForNewRevue
         >
             <CreateRevueForm closePopUpOnSuccess={popUpKey} hrefOfCreated={revueLinks.revue} groups={groups} />
         </PopUp>
-    )
+    </CreateRevueEditable>
 }

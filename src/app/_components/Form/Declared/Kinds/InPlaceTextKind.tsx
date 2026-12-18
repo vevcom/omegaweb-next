@@ -5,7 +5,7 @@ import { useRef } from 'react'
 import type { UncontrolledBinding } from './kind'
 
 /**
- * Text edited where it is shown, such as a title, through `EditableTextField`'s frame. `as` is the
+ * Text edited where it is shown, such as a title, through `EditableText`'s frame. `as` is the
  * element the text is shown in. Enter submits the form once the text has been typed in.
  */
 export const inPlaceTextKind = defineKind.uncontrolled<InPlaceTextSpec>('', InPlaceText)

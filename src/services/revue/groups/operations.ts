@@ -28,10 +28,7 @@ const addToRevue = defineSubOperation({
 
 export const revueGroupOperations = {
     /** Makes a revue group, and puts it in the revue at Omega's current order when a revue is given. */
-    create: defineOperation({
-        paramsSchema: revueGroupSchemas.params.create,
-        dataSchema: revueGroupSchemas.data.create,
-        authorizer: () => revueGroupAuth.create,
+    create: defineOperation(revueGroupContract.create, {
         transaction: 'OPENS',
         operation: ({ prisma, params: { revueId }, data }) => prisma.$transaction(async tx => {
             if (data.type === 'COMMITTEE') await assertNotARevueGroupYet(tx, data.committeeId)

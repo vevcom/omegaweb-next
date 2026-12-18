@@ -24,6 +24,10 @@ export const {
     },
 })
 
+export const { Editable: CreateRevueEditable, Allowed: CreateRevueAllowed } = Form.Submitter({
+    capability: revueCapabilities.create,
+})
+
 export const { Submitter: DestroyRevueSubmitter } = Form.Submitter({
     capability: revueCapabilities.destroy,
     navigateOnSuccess: (saved, afterDestroy: AppHref) => afterDestroy,

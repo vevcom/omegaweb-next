@@ -3,7 +3,7 @@ import RevueSettings from './RevueSettings'
 import { getRevue } from './getRevue'
 import { RevueArticleEditor } from './revueArticleEditor'
 import { revueLinks } from '@/app/(revue)/links'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
+import { CreateRevueGroupAllowed } from '@/app/(revue)/_components/revueGroupSubmitters'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
@@ -22,12 +22,46 @@ const { page, generateMetadata } = serverPage({
         const revue = await getRevue(params.year)
         return { revue, groups: await revueGroupOperations.readManyInRevue({ params: { revueId: revue.id } }) }
     },
-    capabilities: () => ({
-        createGroup: revueGroupAuth.create,
-    }),
     metadata: ({ revue }) => ({ title: revue.name }),
-    render: ({ data: { revue, groups }, allowed }) => (
-        <div className="flex flex-col gap-8">
+    render: ({ data: { revue, groups } }) => {
+        const groupsSection = (
+            <section className="flex flex-col gap-6">
+                <h2 className="font-secondary text-xl">Grupper</h2>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-4 list-none">
+                    {groups.map(group => (
+                        <li key={group.id}>
+                            <SiteLink
+                                href={revueLinks.revueGroup(revue, group)}
+                                className="
+                                    group flex items-center gap-4 h-full p-5 rounded-round border-l-4 border-accent
+                                    bg-base-200 text-base-content no-underline transition-colors
+                                    hover:bg-base-300 hover:no-underline
+                                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+                                "
+                            >
+                                <span className="flex-1 min-w-0">
+                                    <span className="block font-secondary text-l font-bold wrap-anywhere">
+                                        {group.name}
+                                    </span>
+                                    <span className="block text-s text-base-content/80">
+                                        {groupTypesConfig[group.type].name} · {memberCount(group.memberCount)}
+                                    </span>
+                                </span>
+                                <FontAwesomeIcon icon={faArrowRight} className="
+                                    size-[1em]! text-primary transition-transform
+                                    group-hover:translate-x-1
+                                " />
+                            </SiteLink>
+                        </li>
+                    ))}
+                    <li className="empty:hidden">
+                        <CreateRevueGroup revue={revue} />
+                    </li>
+                </ul>
+            </section>
+        )
+
+        return <div className="flex flex-col gap-8">
             <RevueArticleEditor
                 implementationParams={{ revueId: revue.id }}
                 image={{ authorizerData: { linkedImageCollection: null } }}
@@ -69,45 +103,9 @@ const { page, generateMetadata } = serverPage({
                     articleClassName="empty:hidden"
                 />
             </RevueArticleEditor>
-            {(groups.length > 0 || allowed.createGroup.authorized) && (
-                <section className="flex flex-col gap-6">
-                    <h2 className="font-secondary text-xl">Grupper</h2>
-                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-4 list-none">
-                        {groups.map(group => (
-                            <li key={group.id}>
-                                <SiteLink
-                                    href={revueLinks.revueGroup(revue, group)}
-                                    className="
-                                        group flex items-center gap-4 h-full p-5 rounded-round border-l-4 border-accent
-                                        bg-base-200 text-base-content no-underline transition-colors
-                                        hover:bg-base-300 hover:no-underline
-                                        focus-visible:outline-2 focus-visible:outline-offset-2
-                                        focus-visible:outline-accent
-                                    "
-                                >
-                                    <span className="flex-1 min-w-0">
-                                        <span className="block font-secondary text-l font-bold wrap-anywhere">
-                                            {group.name}
-                                        </span>
-                                        <span className="block text-s text-base-content/80">
-                                            {groupTypesConfig[group.type].name} · {memberCount(group.memberCount)}
-                                        </span>
-                                    </span>
-                                    <FontAwesomeIcon icon={faArrowRight} className="
-                                        size-[1em]! text-primary transition-transform
-                                        group-hover:translate-x-1
-                                    " />
-                                </SiteLink>
-                            </li>
-                        ))}
-                        <li className="empty:hidden">
-                            <CreateRevueGroup revue={revue} />
-                        </li>
-                    </ul>
-                </section>
-            )}
+            {groups.length > 0 ? groupsSection : <CreateRevueGroupAllowed>{groupsSection}</CreateRevueGroupAllowed>}
         </div>
-    ),
+    },
 })
 
 export default page

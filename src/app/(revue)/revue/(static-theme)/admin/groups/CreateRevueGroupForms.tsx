@@ -4,7 +4,7 @@ import Form from '@/components/Form/Form'
 import { SelectNumber } from '@/components/UI/Select'
 import TextInput from '@/components/UI/TextInput'
 import { configureAction } from '@/services/configureAction'
-import { createRevueGroupAction } from '@/services/revue/groups/actions'
+import { createRevueGroupAction } from '@/capabilities/revue/groups/actions'
 
 type PropTypes = {
     /** The committees that are no revue group yet, or null for one who may not read the committees. */

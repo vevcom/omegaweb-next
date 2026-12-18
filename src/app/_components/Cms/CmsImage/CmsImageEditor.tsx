@@ -3,8 +3,6 @@ import ChangeImage from './ChangeImage'
 import ChangeImageForm from './ChangeImageForm'
 import { ImageEditable } from './imageSubSubmitter'
 import ButtonLink from '@/components/UI/ButtonLink'
-import EditOverlay from '@/cms/EditOverlay'
-import PopUp from '@/components/PopUp/PopUp'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
@@ -12,7 +10,6 @@ import {
     DynamicImageCollectionPagingProvider,
     DynamicImageCollectionPagingContext
 } from '@/contexts/paging/DynamicImageCollectionPaging'
-import useEditMode from '@/hooks/useEditMode'
 import { useSpecialCollections, useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import { readImagesPageInDynamicCollectionAction } from '@/services/images/dynamic/actions'
 import { appHref } from '@/lib/sites/href'
@@ -23,9 +20,6 @@ import type { ReadPageOfImagesInCollectionAction } from '@/components/Image/Imag
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { CmsImage } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
-import type { UpdateCmsImageAction } from '@/cms/images/types'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
-import type { ReactNode } from 'react'
 
 const collectionPagingDetails = { showOnlyCollectionsSessionAdministrates: true } as const
 const imagePageSize = 30
@@ -34,21 +28,16 @@ type PropTypes = {
     cmsImage: CmsImage & {
         image: ExpandedImage | null
     },
-} & (
-    | { updateCmsImageAction: UpdateCmsImageAction, allowed: AllowedCapabilitiesJsObject<'edit'> }
-    | { updateCmsImageAction?: undefined, allowed?: undefined }
-)
+}
 
 /**
  * A component to edit a cms image, in a pop-up opened from the pencil drawn over the image in edit
- * mode. The owner's submitter around the image saves it, or an owner not yet moved gives its action and
- * what it allows. If cmsImage.image is null the user is choosing an image for the slot for the first
- * time - no collection is pre-selected until they pick one.
+ * mode. The owner's submitter around the image saves it. If cmsImage.image is null the user is choosing
+ * an image for the slot for the first time - no collection is pre-selected until they pick one.
  * @param cmsImage - the cms image to edit
  * @returns
  */
-export default function CmsImageEditor({ cmsImage, ...owner }: PropTypes) {
-    const { updateCmsImageAction } = owner
+export default function CmsImageEditor({ cmsImage }: PropTypes) {
     const [currentCollectionId, setCurrentCollectionId] = useState<number | null>(
         cmsImage.image?.collectionId ?? null
     )
@@ -147,7 +136,6 @@ export default function CmsImageEditor({ cmsImage, ...owner }: PropTypes) {
                     currentImage={cmsImage.image}
                     selectedImage={selectedImage}
                     cmsImageId={cmsImage.id}
-                    updateCmsImageAction={updateCmsImageAction}
                 />
             </div>
             {hasNewSelection && selectedImage && (
@@ -158,7 +146,6 @@ export default function CmsImageEditor({ cmsImage, ...owner }: PropTypes) {
                     "
                     cmsImageId={cmsImage.id}
                     selectedImage={selectedImage}
-                    updateCmsImageAction={updateCmsImageAction}
                 />
             )}
             <div className="
@@ -227,27 +214,5 @@ export default function CmsImageEditor({ cmsImage, ...owner }: PropTypes) {
         </div>
     )
 
-    if (owner.updateCmsImageAction) {
-        return <EditorOfOwnerNotMoved cmsImageId={cmsImage.id} allowed={owner.allowed}>{picker}</EditorOfOwnerNotMoved>
-    }
     return <ImageEditable overlay>{picker}</ImageEditable>
-}
-
-function EditorOfOwnerNotMoved({ cmsImageId, allowed, children }: {
-    cmsImageId: number,
-    allowed: AllowedCapabilitiesJsObject<'edit'>,
-    children: ReactNode,
-}) {
-    const editable = useEditMode({ authResult: allowed.edit })
-
-    if (!editable) return null
-    return (
-        <PopUp
-            popUpKey={`EditCmsImage${cmsImageId}`}
-            showButtonContent={<EditOverlay />}
-            showButtonClass="w-full h-full absolute top-0 left-0 border-none bg-transparent"
-        >
-            {children}
-        </PopUp>
-    )
 }

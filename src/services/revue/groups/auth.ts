@@ -7,7 +7,6 @@ const revueAdmin = Require.permission('REVUE_ADMIN')
 export const revueAdminUnlessPensioned = Require.allOf(revueAdmin, groupNotPensioned)
 
 export const revueGroupAuth = {
-    create: revueAdmin,
     addToRevue: revueAdmin,
     removeFromRevue: revueAdmin,
     readMany: revueAdmin,

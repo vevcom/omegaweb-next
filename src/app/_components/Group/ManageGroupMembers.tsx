@@ -22,7 +22,7 @@ import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
 import { useMemo, useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { AuthorizerDataInput, ImplementedCapabilities } from '@/hooks/useCapability'
 import type { groupMemberManagementContract } from '@/services/groups/contract'
 import type { Rule } from '@/services/serviceContract'
@@ -44,7 +44,8 @@ const stackings = [
  * The management of a group's members, from the capabilities of a group type's implementation of
  * `groupMemberManagementContract`. `ManageGroupMembers` is given the rules' data once, and what its page
  * decided of each, which lays out its columns. Each of its forms stands inside the type's submitter of its
- * entry and shows to those its rule lets in.
+ * entry and shows to those its rule lets in. A page that lays out more with the members, shown by one of
+ * those rules, places `Submitters` around it and `Members` inside.
  */
 export function implementManageGroupMembers<EntryRule extends Rule>({ capabilities }: {
     capabilities: ManageGroupMembersCapabilities<EntryRule>,
@@ -56,19 +57,19 @@ export function implementManageGroupMembers<EntryRule extends Rule>({ capabiliti
     const DestroyMembershipSubmitter = DestroyGroupMembershipSubSubmitter.implement(capabilities.destroyMembership)
 
     function ManageGroupMembers(props: OwnerProps<EntryRule, LaidOutKey>) {
-        const { allowed } = props
-        const offers = {
-            removeMembers: allowed.removeMembers.authorized,
-            setMemberAdmin: allowed.setMemberAdmin.authorized,
-            setMemberTitle: allowed.setMemberTitle.authorized,
-            destroyMembership: allowed.destroyMembership.authorized,
-        }
+        return <Submitters {...props}>
+            <Members {...props} />
+        </Submitters>
+    }
+
+    /** The type's submitter of each entry, given the rules' data once, around what the page lays out. */
+    function Submitters(props: AuthorizerDataInput<EntryRule> & { children: ReactNode }) {
         return <AddMembersSubmitter {...props}>
             <RemoveMembersSubmitter {...props}>
                 <SetMemberAdminSubmitter {...props}>
                     <SetMemberTitleSubmitter {...props}>
                         <DestroyMembershipSubmitter {...props}>
-                            <GroupMembers {...props} offers={offers} />
+                            {props.children}
                         </DestroyMembershipSubmitter>
                     </SetMemberTitleSubmitter>
                 </SetMemberAdminSubmitter>
@@ -76,7 +77,7 @@ export function implementManageGroupMembers<EntryRule extends Rule>({ capabiliti
         </AddMembersSubmitter>
     }
 
-    return { ManageGroupMembers } as const
+    return { ManageGroupMembers, Submitters, Members } as const
 }
 
 /**
@@ -171,6 +172,18 @@ export type ManageGroupMembersCapabilities<EntryRule extends Rule> =
 /** Those of a type that offers only who is a member, whose titles and admins have no actions. */
 export type ManageGroupMembershipsCapabilities<EntryRule extends Rule> =
     ImplementedCapabilities<typeof groupMemberManagementContract, MembershipKey, EntryRule>
+
+/** The members and their forms, inside the type's `Submitters`. */
+function Members(props: ManageGroupMembersProps & { allowed: AllowedCapabilitiesJsObject<LaidOutKey> }) {
+    const { allowed } = props
+    const offers = {
+        removeMembers: allowed.removeMembers.authorized,
+        setMemberAdmin: allowed.setMemberAdmin.authorized,
+        setMemberTitle: allowed.setMemberTitle.authorized,
+        destroyMembership: allowed.destroyMembership.authorized,
+    }
+    return <GroupMembers {...props} offers={offers} />
+}
 
 /**
  * Removing deactivates the membership rather than deleting it, so the group's history of the order stays
