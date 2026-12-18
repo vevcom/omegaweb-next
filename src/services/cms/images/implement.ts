@@ -1,24 +1,27 @@
 import '@ow-server-only'
 import { cmsImageOperations } from './operations'
-import { cmsImageAuth } from './auth'
 import { cmsImageSchemas } from './schemas'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
+import type { cmsImageContract } from './contract'
+import type { LinkedImageRuleData } from './auth'
+import type { SpecialCmsRule } from '@/services/cms/types'
+import type { RequireBuilder } from '@/auth/authorizer/Require'
+import type { UserGuaranteeOption } from '@/auth/session/Session'
+import type { ImplementedEntry } from '@/services/serviceContract'
 import type { SpecialCmsImage } from '@/prisma-generated-pn-types'
 
 /**
- * The operations of the special cms images one service owns. `specials` is the ownership check,
- * so the owner never writes one: no operation here reaches a cms image that is not one of them.
- * A special cms image is created without an image when first read.
+ * The operations of the special cms images one service owns, from its implementation of
+ * `cmsImageContract`. `specials` is the ownership check, so the owner never writes one: no
+ * operation here reaches a cms image that is not one of them. A special cms image is created
+ * without an image when first read.
  */
-export function implementSpecialCmsImages({ specials, authorizers }: {
-    specials: readonly SpecialCmsImage[],
-    authorizers: {
-        read: Authorizer,
-        update: Authorizer,
-    },
-}) {
+export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateRule extends LinkedImageRule>(
+    images: ImplementedSpecialCmsImages<ReadMark, UpdateMark, UpdateRule> & AsksForLinkedImage<UpdateRule>,
+    { specials }: { specials: readonly SpecialCmsImage[] },
+) {
+    const update: ImplementedEntry<typeof cmsImageContract.update, UpdateMark, LinkedImageRule, undefined> = images.update
     return {
         specials,
 
@@ -34,22 +37,37 @@ export function implementSpecialCmsImages({ specials, authorizers }: {
             }),
         },
 
-        read: cmsImageOperations.readSpecial.implement({
-            authorizer: () => authorizers.read,
+        read: cmsImageOperations.readSpecial.implement(images.read, {
             ownershipCheck: ({ params }) => specials.includes(params.special),
         }),
 
-        update: cmsImageOperations.update.implement({
-            authorizer: async ({ prisma, data }) => cmsImageAuth.update(
-                authorizers.update,
-                await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+        update: cmsImageOperations.update.implement(update, {
+            authorizerData: async ({ prisma, data }) => ({
+                linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
                     prisma,
                     params: { imageId: data.imageId },
                 }),
-            ),
+            }),
             ownershipCheck: ({ params }) => cmsImageOperations.isSpecial.internalCall({
                 params: { cmsImageId: params.cmsImageId, special: [...specials] },
             }),
         }),
     } as const
 }
+
+/** An owner's implementation of `cmsImageContract`, on a key of its contract. */
+type ImplementedSpecialCmsImages<ReadMark, UpdateMark, UpdateRule extends LinkedImageRule> = {
+    readonly read: ImplementedEntry<typeof cmsImageContract.read, ReadMark, SpecialCmsRule, undefined>,
+    readonly update: ImplementedEntry<typeof cmsImageContract.update, UpdateMark, UpdateRule, undefined>,
+}
+
+/** The rule of an owner's update, made with `cmsImageAuth.updateRule`, which needs the linked image's collection. */
+type LinkedImageRule = RequireBuilder<LinkedImageRuleData, never, UserGuaranteeOption, UserGuaranteeOption>
+
+/**
+ * A rule that needs less data would also be taken as a `LinkedImageRule`, and would let any image
+ * be linked, so the update's rule must still ask for the collection.
+ */
+type AsksForLinkedImage<UpdateRule extends LinkedImageRule> = 'linkedImageCollection' extends UpdateRule['missingData']
+    ? unknown
+    : { readonly 'the update rule asks for linkedImageCollection, as cmsImageAuth.updateRule does': never }

@@ -1,13 +1,12 @@
 import CreateInterestGroupForm from './CreateInterestGroupForm'
 import InterestGroup from './InterestGroup'
+import { InterestGroupParagraphSubmitter } from './interestGroupParagraphSubmitter'
 import SpecialCmsParagraph from '@/cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import {
-    updateSpecialCmsParagraphContentGeneralInfoAction
-} from '@/services/groups/interestGroups/actions'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { Require } from '@/auth/authorizer/Require'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
@@ -41,7 +40,7 @@ const { page, generateMetadata } = serverPage({
     operation: async () => interestGroupOperations.readMany({}),
     capabilities: () => ({
         canCreate: interestGroupAuth.create,
-        canEditGeneralInfo: interestGroupAuth.generalInfo.updateContent,
+        canEditGeneralInfo: { capability: interestGroupCapabilities.cmsParagraphs.updateContent },
     }),
     metadata: () => ({ title: 'Interessegrupper' }),
     render: ({ data: interestGroups, capabilities, session }) => (
@@ -53,12 +52,13 @@ const { page, generateMetadata } = serverPage({
                             <CreateInterestGroupForm/>
                         </AddHeaderItemPopUp>
                     )}
-                    <SpecialCmsParagraph
-                        capabilities={{ canEdit: capabilities.canEditGeneralInfo }}
-                        special="INTEREST_GROUP_GENERAL_INFO"
-                        readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
-                        updateCmsParagraphAction={updateSpecialCmsParagraphContentGeneralInfoAction}
-                    />
+                    <InterestGroupParagraphSubmitter>
+                        <SpecialCmsParagraph
+                            capabilities={{ canEdit: capabilities.canEditGeneralInfo }}
+                            special="INTEREST_GROUP_GENERAL_INFO"
+                            readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
+                        />
+                    </InterestGroupParagraphSubmitter>
                 </div>
                 <main className="flex flex-col gap-2 mt-2">
                     {

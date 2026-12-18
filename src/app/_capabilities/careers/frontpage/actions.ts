@@ -1,5 +1,5 @@
 'use server'
-import { careersFrontpageOperations } from './operations'
+import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const updateCareersFrontpageSpecialCmsParagraphContentAction = makeAction(

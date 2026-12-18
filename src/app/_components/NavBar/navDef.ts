@@ -9,12 +9,12 @@ import { careerLinks } from '@/app/(careers)/links'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { jobAdAuth } from '@/services/careers/jobAds/auth'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
 import { articleCategoryAuth } from '@/services/articleCategories/auth'
 import { eventAuth } from '@/services/events/auth'
 import { ombulAuth } from '@/services/ombul/auth'
 import { newsAuth } from '@/services/news/auth'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
+import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
 import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { cabinArticleAuth } from '@/services/cabin/article/auth'
 import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
@@ -182,7 +182,7 @@ export const navDef = defineNavDef([
         name: 'Karriere',
         href: careerLinks.frontpage(), //purposly notredirectToMainDomain - keeping current domain
         icon: faSuitcase,
-        authorizers: () => [careersFrontpageAuth.cmsParagraphs.read],
+        needsCapabilities: () => [{ capability: careersFrontpageCapabilities.cmsParagraphs.read }],
         audience: 'loggedIn',
     },
     {

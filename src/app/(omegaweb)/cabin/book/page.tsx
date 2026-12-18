@@ -1,12 +1,10 @@
 import StateWrapper from './StateWrapper'
 import ConnectCabinToLedgerForm from './ConnectCabinToLedgerForm'
+import { CabinBookingParagraphSubmitter } from './cabinBookingParagraphSubmitter'
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { default as DateComponent } from '@/components/Date/Date'
-import {
-    updateSpecialCmsParagraphCabinContractAction
-} from '@/services/cabin/booking/actions'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
@@ -15,6 +13,7 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { displayDate } from '@/lib/dates/displayDate'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
+import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
@@ -89,7 +88,7 @@ const { page, generateMetadata } = serverPage({
         }
     },
     capabilities: (data) => ({
-        canEditSpecialCmsParagraphContract: cabinBookingAuth.contract.updateContent,
+        canEditSpecialCmsParagraphContract: { capability: cabinBookingCapabilities.cmsParagraphs.updateContent },
         canConnectToLedgerAccount: cabinBookingAuth.connectToLedgerAccount.data({
             accounts: data.ledgerAccounts.map(account => account.ownership),
         }),
@@ -137,12 +136,13 @@ const { page, generateMetadata } = serverPage({
                 customerSessionClientSecret={data.cabinBookingCustomerSessionSecret}
             />
 
-            <SpecialCmsParagraph
-                capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraphContract }}
-                special="CABIN_CONTRACT"
-                readSpecialCmsParagraph={cabinBookingOperations.contract.read}
-                updateCmsParagraphAction={updateSpecialCmsParagraphCabinContractAction}
-            />
+            <CabinBookingParagraphSubmitter>
+                <SpecialCmsParagraph
+                    capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraphContract }}
+                    special="CABIN_CONTRACT"
+                    readSpecialCmsParagraph={cabinBookingOperations.contract.read}
+                />
+            </CabinBookingParagraphSubmitter>
         </PageWrapper>
     },
 })
