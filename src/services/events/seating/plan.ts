@@ -349,6 +349,26 @@ export function resizePlan(plan: SeatingPlan, seats: number[]): SeatingPlan {
     return { tables, unseated: [...plan.unseated, ...dropped] }
 }
 
+/**
+ * `resizePlan`, keeping apart the locks of those it leaves without a seat, with those kept before,
+ * since a lock waits for the guest to be seated again.
+ */
+export function resizeKeepingLocks(plan: SeatingPlan, seats: number[], locked: number[], lockedWithoutSeat: number[]) {
+    const resized = resizePlan(plan, seats)
+    return {
+        plan: resized,
+        lockedWithoutSeat: [...lockedWithoutSeat, ...locked.filter(id => resized.unseated.includes(id))],
+    }
+}
+
+/** The locks after a draft: those kept apart are back on whoever of them it seats, and still apart for the others. */
+export function locksAfterDraft(drafted: SeatingPlan, locked: number[], lockedWithoutSeat: number[]) {
+    return {
+        locked: [...locked, ...lockedWithoutSeat],
+        lockedWithoutSeat: lockedWithoutSeat.filter(id => drafted.unseated.includes(id)),
+    }
+}
+
 /** Fits a plan to who is registered now, which may have changed while it was being worked on. */
 export function reconcilePlan(plan: SeatingPlan, guestIds: number[]): SeatingPlan {
     const present = new Set(guestIds)
