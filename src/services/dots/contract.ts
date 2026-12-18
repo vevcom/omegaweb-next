@@ -1,0 +1,23 @@
+import { dotDataFieldSchemas, dotParamsFieldSchemas } from './schemas'
+import { Require } from '@/auth/authorizer/Require'
+import { defineContract } from '@/services/serviceContract'
+
+const dotId = dotParamsFieldSchemas.pick({ id: true })
+
+export const dotContract = defineContract('dots', {
+    /** A dot is given in the name of the one giving it, the accuser. */
+    create: {
+        params: dotParamsFieldSchemas.pick({ accuserId: true }),
+        data: dotDataFieldSchemas.pick({ value: true, reason: true, userId: true }),
+        authorizer: Require.userId().permission('DOTS_ADMIN'),
+    },
+    update: {
+        params: dotId,
+        data: dotDataFieldSchemas.pick({ value: true, reason: true }).partial(),
+        authorizer: Require.permission('DOTS_ADMIN'),
+    },
+    destroy: {
+        params: dotId,
+        authorizer: Require.permission('DOTS_ADMIN'),
+    },
+})
