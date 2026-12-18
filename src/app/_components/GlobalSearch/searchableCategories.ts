@@ -5,7 +5,7 @@ import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
-import { companyAuth } from '@/services/careers/companies/auth'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { SearchCategory } from '@/services/search/constants'
@@ -21,7 +21,7 @@ export function searchableCategories(categories: readonly SearchCategory[], sess
         searchCommittees: { capability: committeeCapabilities.search },
         searchInterestGroups: { capability: interestGroupCapabilities.search },
         searchNews: { capability: newsCapabilities.search },
-        searchCompanies: companyAuth.search,
+        searchCompanies: { capability: companyCapabilities.search },
         searchJobAds: { capability: jobAdCapabilities.search },
     })
     const searchable: Record<SearchCategory, AuthResultAny> = {

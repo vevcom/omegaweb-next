@@ -1,5 +1,4 @@
 import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
-import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
@@ -26,12 +25,12 @@ const dataFieldSchemas = z.object({
     }),
 })
 
-const paramsFieldSchemas = z.object({
+export const companyParamsFieldSchemas = z.object({
     id: z.number(),
     name: z.string().max(100).optional(),
 })
 
-const id = paramsFieldSchemas.pick({
+const id = companyParamsFieldSchemas.pick({
     id: true,
 })
 
@@ -56,13 +55,6 @@ export const companySchemas = {
         }),
     },
     params: {
-        read: id,
-        readPage: readPageInputSchemaObject(
-            id,
-            paramsFieldSchemas.pick({
-                name: true,
-            }),
-        ),
         update: id,
         updateName: id,
         updateSponsorTier: id,
