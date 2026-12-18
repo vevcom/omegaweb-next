@@ -1,9 +1,16 @@
 'use client'
-import { ArticleNameEditable } from './articleSubSubmitters'
+import { UpdateArticleSubSubmitter } from './ArticleSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { articleContract } from '@/cms/articles/contract'
 
 /** Says the article is empty, with `onlyInEditMode` only in edit mode to those who may change the article. */
-export default function EmptyArticle({ onlyInEditMode }: { onlyInEditMode: boolean }) {
+export default function EmptyArticle({ onlyInEditMode, capability }: {
+    onlyInEditMode: boolean,
+    capability: Form.BoundCapability<typeof articleContract.update>,
+}) {
     const empty = <i className="flex h-[2em]">Denne artikkelen er tom</i>
 
-    return onlyInEditMode ? <ArticleNameEditable>{empty}</ArticleNameEditable> : empty
+    return onlyInEditMode
+        ? <Form.Editable submitter={Form.implement(UpdateArticleSubSubmitter, capability)}>{empty}</Form.Editable>
+        : empty
 }

@@ -1,5 +1,6 @@
 import useAuthorizer from './useAuthorizer'
 import { bindParams } from './useCapability'
+import { isBound, walked } from './boundCapability'
 import { useSession } from '@/auth/session/useSession'
 import { ruleOfRequest } from '@/auth/authorizer/capabilities'
 import { createActionError } from '@/services/actionError'
@@ -12,8 +13,18 @@ import type {
     ImplementationParamsInput,
     ParamsInput,
 } from './useCapability'
+import type {
+    Bound,
+    BoundData,
+    CallableEntry,
+    ImplementedData,
+    ImplementedParams,
+    ImplementedResult,
+    NothingToBind,
+    ParamsNeeded,
+} from './boundCapability'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { Rule, RuleData } from '@/services/serviceContract'
+import type { Implementing, ImplementingNothing, Rule, RuleData } from '@/services/serviceContract'
 import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
 
 /**
@@ -24,10 +35,17 @@ import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
  * refuse: `UNAUTHENTICATED` for no one signed in and `UNAUTHORIZED` otherwise. `sessionLoading`
  * tells the refusal of a session still loading from one that stands. `run` is given the params and
  * the data of one call, checks the data with the capability's schema as a form does, and gives
- * what the action gave. It is the same function until whether they may changes. The capability
- * of an owner's implementation of a sub-operation is given the implementation params once, as an
- * owner's submitter is, and a sub-service's factory reads through it so.
+ * what the action gave. It is the same function until whether they may changes. A plain capability
+ * is given its rule's data beside it. An owner's capability of an entry of a sub-contract is given
+ * bound, by `Form.bind` and `Form.under`, with the owner's values and its rule's data, and nothing
+ * beside it: `run` then takes the params and data of the entry it implements. It is refused for an
+ * entry that has no action, or that the prop it came through does not name as called.
  */
+export default function useAction<Implementation extends Implementing<unknown>, Actions = unknown>(
+    capability:
+        & (Bound<Implementation, ParamsNeeded<ImplementedParams<Implementation>>, Actions> | NothingToBind<Implementation>)
+        & CallableEntry<Implementation, Actions>,
+): ActionState<ImplementedParams<Implementation>, ImplementedData<Implementation>, ImplementedResult<Implementation>>
 export default function useAction<
     Params = never,
     Data = never,
@@ -35,24 +53,31 @@ export default function useAction<
     Result = unknown,
     ImplementationParams = never,
 >(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result> & ImplementingNothing,
     input: ImplementationParamsInput<ImplementationParams> & AuthorizerDataInput<EntryRule>,
-): ActionState<Params, Data, Result> {
-    const given: { implementationParams?: ImplementationParams, authorizerData?: RuleData<EntryRule> } = input
+): ActionState<Params, Data, Result>
+// The return is widened by what the first overload gives once its type is erased, as the compiler compares the two.
+export default function useAction<Params, Data, EntryRule extends Rule, Result, ImplementationParams>(
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result> | BoundData,
+    input?: Given<EntryRule, ImplementationParams>,
+): ActionState<Params, Data, Result> | ActionState<never, never, never> {
+    const opened = isBound(capability)
+        ? walked<Opened<Params, Data, EntryRule, Result, ImplementationParams>>(capability, { withForm: false })
+        : { capability, owner: input ?? {} }
     const { loading: sessionLoading } = useSession()
     const decided = useAuthorizer({
-        authorizer: ruleOfRequest({ capability, authorizerData: given.authorizerData }),
+        authorizer: ruleOfRequest({ capability: opened.capability, authorizerData: opened.owner.authorizerData }),
     })
     const { authorized } = decided
     const refusal = authorized ? null : decided.failureStatus
     // Read when it runs, so that implementation params given anew at each render keep `run` the same.
-    const implementationParams = useRef(given.implementationParams)
+    const implementationParams = useRef(opened.owner.implementationParams)
     useEffect(() => {
-        implementationParams.current = given.implementationParams
+        implementationParams.current = opened.owner.implementationParams
     })
     const run = useCallback(
-        (runInput: RunInput<Params, Data>) => send(capability, refusal, implementationParams.current, runInput),
-        [capability, refusal],
+        (runInput: RunInput<Params, Data>) => send(opened.capability, refusal, implementationParams.current, runInput),
+        [opened.capability, refusal],
     )
     return { authorized, sessionLoading, run }
 }
@@ -61,6 +86,18 @@ export type ActionState<Params, Data, Result> = {
     readonly authorized: boolean,
     readonly sessionLoading: boolean,
     readonly run: (input: RunInput<Params, Data>) => Promise<ActionReturn<Result>>,
+}
+
+/** What the owner gives a capability: its implementation params, and the data its rule still needs. */
+type Given<EntryRule extends Rule, ImplementationParams> = {
+    implementationParams?: ImplementationParams,
+    authorizerData?: RuleData<EntryRule>,
+}
+
+/** A capability with what its owner gave, as it was given or found where a bound value stands. */
+type Opened<Params, Data, EntryRule extends Rule, Result, ImplementationParams> = {
+    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
+    owner: Given<EntryRule, ImplementationParams>,
 }
 
 /** `params` and `data` are given exactly when the capability takes them. */

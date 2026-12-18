@@ -29,17 +29,19 @@ beforeAll(async () => {
 
 describe('a placed submit button', () => {
     test('takes the submitter\'s colour when given none, and the look it is given', () => {
-        const { CreateSubmitter } = fixtures
-        const ofSubmitter = renderToStaticMarkup(
-            <CreateSubmitter submitButton={false} submitColor="error">
-                <Form.SubmitButton>Slett</Form.SubmitButton>
-            </CreateSubmitter>
-        )
-        const ofItsOwn = renderToStaticMarkup(
-            <CreateSubmitter submitButton={false} submitColor="error">
-                <Form.SubmitButton color="neutral" className="w-auto!">Flytt opp</Form.SubmitButton>
-            </CreateSubmitter>
-        )
+        const { RenameSubmitter } = fixtures
+        const ofSubmitter = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitButton={false}
+            submitColor="error"
+            props={{ inside: <Form.SubmitButton>Slett</Form.SubmitButton> }}
+        />)
+        const ofItsOwn = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitButton={false}
+            submitColor="error"
+            props={{ inside: <Form.SubmitButton color="neutral" className="w-auto!">Flytt opp</Form.SubmitButton> }}
+        />)
 
         expect(ofSubmitter).toContain('btn-error')
         expect(ofItsOwn).toContain('btn-neutral')
@@ -48,47 +50,54 @@ describe('a placed submit button', () => {
     })
 
     test('asks its confirmation with a button marked as one that submits', () => {
-        const { CreateSubmitter } = fixtures
+        const { RenameSubmitter } = fixtures
+        const button = <Form.SubmitButton confirmation={{ confirm: true, text: 'Sikker?' }}>Slett</Form.SubmitButton>
         const rendered = renderToStaticMarkup(
-            <CreateSubmitter submitButton={false}>
-                <Form.SubmitButton confirmation={{ confirm: true, text: 'Sikker?' }}>Slett</Form.SubmitButton>
-            </CreateSubmitter>
+            <Form.Form submitter={RenameSubmitter} submitButton={false} props={{ inside: button }} />
         )
 
         expect(rendered).toMatch(/<button[^>]*type="button"[^>]*data-confirms-submit="true"[^>]*>Slett<\/button>/)
     })
 
     test('is refused inside a form that saves itself, which renders no form for it to submit', () => {
-        const { CreateSubmitter } = fixtures
+        const { RenameSubmitter } = fixtures
+        const savingItself = (inside: ReactNode) => renderToStaticMarkup(
+            <Form.Form submitter={RenameSubmitter} autosave props={{ inside }} />
+        )
 
-        expect(() => renderToStaticMarkup(
-            <CreateSubmitter autosave><Form.SubmitButton>Lagre</Form.SubmitButton></CreateSubmitter>
-        )).toThrow('Form.SubmitButton is inside a form that saves itself')
-        expect(() => renderToStaticMarkup(
-            <CreateSubmitter autosave><Form.UnstyledSubmitButton>↑</Form.UnstyledSubmitButton></CreateSubmitter>
-        )).toThrow('Form.UnstyledSubmitButton is inside a form that saves itself')
+        expect(() => savingItself(<Form.SubmitButton>Lagre</Form.SubmitButton>))
+            .toThrow('Form.SubmitButton is inside a form that saves itself')
+        expect(() => savingItself(<Form.UnstyledSubmitButton>↑</Form.UnstyledSubmitButton>))
+            .toThrow('Form.UnstyledSubmitButton is inside a form that saves itself')
     })
 })
 
 describe('a disabled submitter', () => {
     test('disables its own button, a placed one and the button that opens a confirmation', () => {
-        const { CreateSubmitter } = fixtures
-        const own = renderToStaticMarkup(<CreateSubmitter disabled submitText="Lagre" />)
-        const placed = renderToStaticMarkup(
-            <CreateSubmitter disabled submitButton={false}>
-                <Form.SubmitButton>Lagre</Form.SubmitButton>
-            </CreateSubmitter>
+        const { RenameSubmitter } = fixtures
+        const own = renderToStaticMarkup(
+            <Form.Form submitter={RenameSubmitter} disabled submitText="Lagre" props={{ inside: null }} />
         )
-        const confirmed = renderToStaticMarkup(
-            <CreateSubmitter disabled submitButton={false}>
-                <Form.SubmitButton confirmation={{ confirm: true }}>Slett</Form.SubmitButton>
-            </CreateSubmitter>
+        const placed = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            disabled
+            submitButton={false}
+            props={{ inside: <Form.SubmitButton>Lagre</Form.SubmitButton> }}
+        />)
+        const confirmed = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            disabled
+            submitButton={false}
+            props={{ inside: <Form.SubmitButton confirmation={{ confirm: true }}>Slett</Form.SubmitButton> }}
+        />)
+        const enabled = renderToStaticMarkup(
+            <Form.Form submitter={RenameSubmitter} submitText="Lagre" props={{ inside: null }} />
         )
 
         expect(own).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
         expect(placed).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
         expect(confirmed).toMatch(/<button[^>]*type="button"[^>]*disabled=""[^>]*>Slett<\/button>/)
-        expect(renderToStaticMarkup(<CreateSubmitter submitText="Lagre" />)).not.toContain('disabled=""')
+        expect(enabled).not.toContain('disabled=""')
     })
 })
 

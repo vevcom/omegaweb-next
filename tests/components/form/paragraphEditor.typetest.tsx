@@ -1,8 +1,4 @@
-import {
-    ParagraphEditor,
-    ParagraphField,
-    ParagraphSubSubmitter,
-} from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { ParagraphEditor, UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import { Form } from '@/components/Form/Declared/Form'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
@@ -89,113 +85,138 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
 
 const paragraph = { id: 1, contentMd: '', contentHtml: '<p>Hei</p>' }
 
-// Each owner makes its submitter from the paragraph's sub-submitter, which takes its implementation params and its
-// rule's data and nothing else. The paragraph's own form is the sub-service's, inside it.
+// The editor takes an owner's capability of the paragraph's update, bound with its implementation params and its
+// rule's data and nothing else, or as it is when it has nothing to bind. The paragraph's own form is the
+// sub-service's, which the editor implements with it.
 
-export const ParagraphParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateParagraph)
-export const BioParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateBio)
+const boundBio = Form.bind(ownerCapabilities.updateBio, {
+    implementationParams: { userId: 1 },
+    authorizerData: { userId: 1 },
+})
 
-export const takenByImplementations = <>
-    <ParagraphParagraphSubmitter>
-        <ParagraphEditor cmsParagraph={paragraph}>Hei</ParagraphEditor>
-    </ParagraphParagraphSubmitter>
-    <BioParagraphSubmitter implementationParams={{ userId: 1 }} authorizerData={{ userId: 1 }}>
-        <ParagraphEditor cmsParagraph={paragraph}>Hei</ParagraphEditor>
-    </BioParagraphSubmitter>
+export const takenByEditor = <>
+    <ParagraphEditor capability={ownerCapabilities.updateParagraph} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    <ParagraphEditor capability={boundBio} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    <Form.Allowed submitter={Form.implement(UpdateParagraphSubSubmitter, boundBio)}>Hei</Form.Allowed>
 </>
 
 // The editor stands outside edit mode with `standing`, and then has no read paragraph to show in its place.
 
-export const takenByStandingEditor = (
-    <BioParagraphSubmitter implementationParams={{ userId: 1 }} authorizerData={{ userId: 1 }}>
-        <ParagraphEditor cmsParagraph={paragraph} standing />
-    </BioParagraphSubmitter>
-)
+export const takenByStandingEditor = <ParagraphEditor capability={boundBio} cmsParagraph={paragraph} standing />
+
+const bioWithoutImplementationParams = Form.bind(ownerCapabilities.updateBio, { authorizerData: { userId: 1 } })
+const bioWithoutRuleData = Form.bind(ownerCapabilities.updateBio, { implementationParams: { userId: 1 } })
 
 export const refusedByEditor = <>
     {/* @ts-expect-error A standing editor is never shown in place of the read paragraph. */}
-    <ParagraphEditor cmsParagraph={paragraph} standing>Hei</ParagraphEditor>
+    <ParagraphEditor capability={boundBio} cmsParagraph={paragraph} standing>Hei</ParagraphEditor>
     {/* @ts-expect-error An editor in edit mode shows the read paragraph outside it. */}
-    <ParagraphEditor cmsParagraph={paragraph} />
-</>
-
-// @ts-expect-error An implementation of another sub-contract's entry, though its schemas are the same.
-export const OtherParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateOther)
-// @ts-expect-error An implementation of another sub-contract whose entries are the very same.
-export const LookalikeParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateLookalike)
-// @ts-expect-error A plain entry, though its schemas are the same.
-export const PlainParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updatePlain)
-// @ts-expect-error An implementation of another entry, whose params are not a paragraph's id.
-export const ByIdParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateById)
-// @ts-expect-error An implementation of another entry, which takes no data.
-export const WithoutDataParagraphSubmitter = ParagraphSubSubmitter.implement(ownerCapabilities.updateWithoutData)
-
-export const refusedByImplementations = <>
+    <ParagraphEditor capability={boundBio} cmsParagraph={paragraph} />
+    {/* @ts-expect-error An editor has the owner's capability of the paragraph. */}
+    <ParagraphEditor cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    {/* @ts-expect-error Bound, since the editor gives the owner's values nowhere. */}
+    <ParagraphEditor capability={ownerCapabilities.updateBio} cmsParagraph={paragraph}>Hei</ParagraphEditor>
     {/* @ts-expect-error The owner's implementation params cannot be left out. */}
-    <BioParagraphSubmitter authorizerData={{ userId: 1 }} />
-    {/* @ts-expect-error The owner's implementation params are its own: a user id is a number. */}
-    <BioParagraphSubmitter implementationParams={{ userId: '1' }} authorizerData={{ userId: 1 }} />
-    {/* @ts-expect-error The owner's implementation params are its own, and not another's. */}
-    <BioParagraphSubmitter implementationParams={{ id: 1 }} authorizerData={{ userId: 1 }} />
-    {/* @ts-expect-error An owner without implementation params is given none. */}
-    <ParagraphParagraphSubmitter implementationParams={{ userId: 1 }} />
+    <ParagraphEditor capability={bioWithoutImplementationParams} cmsParagraph={paragraph}>Hei</ParagraphEditor>
     {/* @ts-expect-error The owner's rule needs a user id. */}
-    <BioParagraphSubmitter implementationParams={{ userId: 1 }} />
-    {/* @ts-expect-error An owner whose rule needs no data is given none. */}
-    <ParagraphParagraphSubmitter authorizerData={{ userId: 1 }} />
-    {/* @ts-expect-error The sub-contract's params are the sub-service's, given to its sub-submitter. */}
-    <ParagraphParagraphSubmitter params={{ paragraphId: 1 }} />
+    <ParagraphEditor capability={bioWithoutRuleData} cmsParagraph={paragraph}>Hei</ParagraphEditor>
 </>
 
-// The sub-submitter is the sub-service's form, typed from the sub-contract's entry alone.
+export const refusedByCapabilities = <>
+    {/* @ts-expect-error An implementation of another sub-contract's entry, though its schemas are the same. */}
+    <ParagraphEditor capability={ownerCapabilities.updateOther} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    {/* @ts-expect-error An implementation of another sub-contract whose entries are the very same. */}
+    <ParagraphEditor capability={ownerCapabilities.updateLookalike} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    {/* @ts-expect-error A plain entry, though its schemas are the same. */}
+    <ParagraphEditor capability={ownerCapabilities.updatePlain} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    {/* @ts-expect-error An implementation of another entry, whose params are not a paragraph's id. */}
+    <ParagraphEditor capability={ownerCapabilities.updateById} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    {/* @ts-expect-error An implementation of another entry, which takes no data. */}
+    <ParagraphEditor capability={ownerCapabilities.updateWithoutData} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+</>
 
-export const takenBySubSubmitter = (
-    <ParagraphSubSubmitter params={{ paragraphId: 1 }} defaultValues={{ markdown: '' }} autosave refreshOnSuccess>
-        <ParagraphField kind="richText" name="markdown" label="Innhold" />
-    </ParagraphSubSubmitter>
+export const refusedByBindings = [
+    // @ts-expect-error The owner's implementation params are its own: a user id is a number.
+    Form.bind(ownerCapabilities.updateBio, { implementationParams: { userId: '1' }, authorizerData: { userId: 1 } }),
+    // @ts-expect-error The owner's implementation params are its own, and not another's.
+    Form.bind(ownerCapabilities.updateBio, { implementationParams: { id: 1 }, authorizerData: { userId: 1 } }),
+    // @ts-expect-error An owner without implementation params is given none.
+    Form.bind(ownerCapabilities.updateParagraph, { implementationParams: { userId: 1 } }),
+    // @ts-expect-error An owner whose rule needs no data is given none.
+    Form.bind(ownerCapabilities.updateParagraph, { authorizerData: { userId: 1 } }),
+]
+
+// The paragraph's form, implemented with the owner's capability bound, as the editor mounts it, is typed from the
+// sub-contract's entry alone.
+
+const bioForm = Form.implement(UpdateParagraphSubSubmitter, boundBio)
+
+export const takenByForm = (
+    <Form.Form
+        submitter={Form.bind(bioForm, { params: { paragraphId: 1 } })}
+        props={{ defaultHtml: '' }}
+        defaultValues={{ markdown: '' }}
+        autosave
+        refreshOnSuccess
+    />
 )
 
-export const refusedBySubSubmitter = <>
-    {/* @ts-expect-error A name the sub-entry's data does not have. */}
-    <ParagraphField kind="richText" name="html" label="Innhold" />
-    {/* @ts-expect-error The params are the sub-entry's. */}
-    <ParagraphSubSubmitter params={{ id: 1 }} />
+const own = { defaultHtml: '' }
+const bioFormBound = Form.bind(bioForm, { params: { paragraphId: 1 } })
+
+export const refusedByForm = <>
     {/* @ts-expect-error The params cannot be left out. */}
-    <ParagraphSubSubmitter />
+    <Form.Form submitter={bioForm} props={{ defaultHtml: '' }} />
+    {/* @ts-expect-error The html the editor starts from cannot be left out. */}
+    <Form.Form submitter={bioFormBound} />
     {/* @ts-expect-error A default value the sub-entry's data does not have. */}
-    <ParagraphSubSubmitter params={{ paragraphId: 1 }} defaultValues={{ html: '' }} />
-    {/* @ts-expect-error The implementation params are the owner's, given to its submitter. */}
-    <ParagraphSubSubmitter params={{ paragraphId: 1 }} implementationParams={{ userId: 1 }} />
-    {/* @ts-expect-error The rule's data is the owner's, given to its submitter. */}
-    <ParagraphSubSubmitter params={{ paragraphId: 1 }} authorizerData={{ userId: 1 }} />
-    {/* @ts-expect-error A capability is the owner's, given to the sub-submitter's implement. */}
-    <ParagraphSubSubmitter params={{ paragraphId: 1 }} capability={ownerCapabilities.updateParagraph} />
+    <Form.Form submitter={bioFormBound} props={{ defaultHtml: '' }} defaultValues={{ html: '' }} />
+    {/* @ts-expect-error The implementation params are bound with the owner's capability. */}
+    <Form.Form submitter={bioFormBound} props={own} implementationParams={{ userId: 1 }} />
+    {/* @ts-expect-error The rule's data is bound with the owner's capability. */}
+    <Form.Form submitter={bioFormBound} props={own} authorizerData={{ userId: 1 }} />
 </>
 
-// The submitter of an owner's implementation takes its implementation params beside its params.
+// @ts-expect-error The params are the sub-entry's.
+export const refusedParams = Form.bind(bioForm, { params: { id: 1 } })
 
-export const { Submitter: BioSubmitter, Field: BioField } = Form.Submitter({ capability: ownerCapabilities.updateBio })
-export const { Submitter: ParagraphSubmitter } = Form.Submitter({ capability: ownerCapabilities.updateParagraph })
-export const { Submitter: RemoveBioSubmitter } = Form.Submitter({ capability: ownerCapabilities.removeBio })
+// A plain submitter of an owner's implementation is bound with its implementation params beside its params.
+
+export const BioSubmitter = Form.Submitter({ capability: ownerCapabilities.updateBio }, ({ Field }) => (
+    <Field kind="richText" name="markdown" label="Innhold" />
+))
+export const ParagraphSubmitter = Form.Submitter({ capability: ownerCapabilities.updateParagraph })
+export const RemoveBioSubmitter = Form.Submitter({ capability: ownerCapabilities.removeBio })
+
+const paragraph1 = { paragraphId: 1 }
+const user1 = { userId: 1 }
 
 export const takenBySubmitters = <>
-    <BioSubmitter implementationParams={{ userId: 1 }} params={{ paragraphId: 1 }} authorizerData={{ userId: 1 }} autosave>
-        <BioField kind="richText" name="markdown" label="Innhold" />
-    </BioSubmitter>
-    <ParagraphSubmitter params={{ paragraphId: 1 }} />
-    <RemoveBioSubmitter implementationParams={{ userId: 1 }} params={{ paragraphId: 1 }} />
+    <Form.Form
+        submitter={Form.bind(BioSubmitter, {
+            params: { paragraphId: 1 },
+            implementationParams: { userId: 1 },
+            authorizerData: { userId: 1 },
+        })}
+        autosave
+    />
+    <Form.Form submitter={Form.bind(ParagraphSubmitter, { params: { paragraphId: 1 } })} />
+    <Form.Form submitter={Form.bind(RemoveBioSubmitter, { params: paragraph1, implementationParams: user1 })} />
 </>
 
 export const refusedBySubmitters = <>
     {/* @ts-expect-error The implementation params cannot be left out. */}
-    <BioSubmitter params={{ paragraphId: 1 }} authorizerData={{ userId: 1 }} />
-    {/* @ts-expect-error The implementation params are the capability's. */}
-    <BioSubmitter implementationParams={{ userId: '1' }} params={{ paragraphId: 1 }} authorizerData={{ userId: 1 }} />
-    {/* @ts-expect-error A capability without implementation params is given none. */}
-    <ParagraphSubmitter implementationParams={{ userId: 1 }} params={{ paragraphId: 1 }} />
+    <Form.Form submitter={Form.bind(BioSubmitter, { params: paragraph1, authorizerData: user1 })} />
     {/* @ts-expect-error The implementation params of a capability that takes no data cannot be left out. */}
-    <RemoveBioSubmitter params={{ paragraphId: 1 }} />
+    <Form.Form submitter={Form.bind(RemoveBioSubmitter, { params: paragraph1 })} />
 </>
+
+export const refusedBySubmitterBindings = [
+    // @ts-expect-error The implementation params are the capability's.
+    Form.bind(BioSubmitter, { implementationParams: { userId: '1' }, params: paragraph1, authorizerData: user1 }),
+    // @ts-expect-error A capability without implementation params is given none.
+    Form.bind(ParagraphSubmitter, { implementationParams: { userId: 1 }, params: paragraph1 }),
+]
 
 export function RemoveBioButton() {
     const removeBio = useCapability(ownerCapabilities.removeBio, {

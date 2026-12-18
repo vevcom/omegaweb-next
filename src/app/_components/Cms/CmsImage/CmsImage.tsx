@@ -1,18 +1,23 @@
 import CmsImageEditor from './CmsImageEditor'
 import Image from '@/components/Image/Image'
 import StandardImageClient from '@/components/Image/StandardImageClient'
+import type { cmsImageContract } from '@/cms/images/contract'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
+import type { Form } from '@/components/Form/Declared/Form'
 import type React from 'react'
 
-/** The owner's submitter, placed around the image, saves it and decides who may. */
-export type PropTypes = Omit<ImagePropTypes, 'className' | 'image' | 'children'> & {
-    cmsImage: ExpandedCmsImage,
-    children?: React.ReactNode
-    className?: string
-    classNameImage?: string
-    disableEditor?: boolean
-}
+export type PropTypes =
+    & Omit<ImagePropTypes, 'className' | 'image' | 'children'>
+    & {
+        cmsImage: ExpandedCmsImage,
+        /** The owner's capability of the image, which saves it and decides who may. */
+        capability: Form.BoundCapability<typeof cmsImageContract.update>,
+        children?: React.ReactNode
+        className?: string
+        classNameImage?: string
+        disableEditor?: boolean
+    }
 
 /**
  * A function to display a cms image with image relation. If the cms image has no image, the
@@ -25,6 +30,7 @@ export type PropTypes = Omit<ImagePropTypes, 'className' | 'image' | 'children'>
  */
 export default function CmsImage({
     cmsImage,
+    capability,
     children,
     className = '',
     classNameImage,
@@ -36,7 +42,7 @@ export default function CmsImage({
             relative isolate table
             ${className}
         `}>
-            {!disableEditor && <CmsImageEditor cmsImage={cmsImage} />}
+            {!disableEditor && <CmsImageEditor cmsImage={cmsImage} capability={capability} />}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
             {cmsImage.image ? (
                 <Image className={classNameImage} image={cmsImage.image} {...props}/>

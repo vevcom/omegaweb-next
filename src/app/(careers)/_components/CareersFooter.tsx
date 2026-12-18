@@ -1,5 +1,5 @@
 import CareersWordmark from './CareersWordmark'
-import { CareersFrontpageLinkSubmitter } from './careersFrontpageCmsSubmitters'
+import { careersFrontpageLinkClientCapability } from './careersFrontpageCmsClientCapabilities'
 import { careerLinks } from '@/app/(careers)/links'
 import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -55,17 +55,16 @@ export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropT
                 </div>
                 <div>
                     <h3 className={headingClassName}>Kontakt</h3>
-                    <CareersFrontpageLinkSubmitter>
-                        <SpecialCmsLink
-                            special="CAREER_CONTACT"
-                            className={`
-                                ${cmsLinkTextClassName}
-                                [&>a]:text-white/80 [&>a]:text-m [&>a]:font-normal
-                                [&>a:hover]:text-white
-                            `}
-                            readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
-                        />
-                    </CareersFrontpageLinkSubmitter>
+                    <SpecialCmsLink
+                        special="CAREER_CONTACT"
+                        className={`
+                            ${cmsLinkTextClassName}
+                            [&>a]:text-white/80 [&>a]:text-m [&>a]:font-normal
+                            [&>a:hover]:text-white
+                        `}
+                        readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
+                        capability={careersFrontpageLinkClientCapability}
+                    />
                 </div>
                 <div>
                     <h3 className={headingClassName}>Adresse</h3>

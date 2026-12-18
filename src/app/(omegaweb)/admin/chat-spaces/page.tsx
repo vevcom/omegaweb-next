@@ -1,12 +1,9 @@
-import {
-    CreateManualChatSpaceAllowed,
-    CreateManualChatSpaceField,
-    CreateManualChatSpaceSubmitter,
-} from './manualChatSpaceSubmitters'
+import { CreateManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -21,13 +18,11 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: spaces }) => (
         <PageWrapper
             headerItem={
-                <CreateManualChatSpaceAllowed>
+                <Form.Allowed submitter={CreateManualChatSpaceSubmitter}>
                     <AddHeaderItemPopUp popUpKey="create manual chat space">
-                        <CreateManualChatSpaceSubmitter title="Opprett chatområde" refreshOnSuccess>
-                            <CreateManualChatSpaceField kind="string" name="name" label="Navn" />
-                        </CreateManualChatSpaceSubmitter>
+                        <Form.Form submitter={CreateManualChatSpaceSubmitter} title="Opprett chatområde" refreshOnSuccess />
                     </AddHeaderItemPopUp>
-                </CreateManualChatSpaceAllowed>
+                </Form.Allowed>
             }
         >
             <p className="text-base-content/80 max-w-[70ch]">

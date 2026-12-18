@@ -1,7 +1,10 @@
 import SpaceAdmins from './SpaceAdmins'
-import { ManualChatSpaceNameSubmitter, ManualSpaceAdmin } from './manualSpaceAdmin'
-import { DestroyManualChatSpaceSubmitter } from './manualChatSpaceSubmitters'
+import { manualChatSpaceClientCapabilities } from './manualChatSpaceClientCapabilities'
+import { manualChatSpaceNameClientCapabilities } from './manualChatSpaceNameClientCapabilities'
+import { DestroyManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
+import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -19,18 +22,11 @@ const { page, generateMetadata } = serverPage({
                     Rom og medlemmer bestemmes her. Endringer er på plass i chatten innen et halvt minutt.
                     {!space.onHomeserver && ' Chatområdet opprettes nå.'}
                 </p>
-                <ManualChatSpaceNameSubmitter>
-                    <SpaceName space={space} />
-                </ManualChatSpaceNameSubmitter>
-                <ManualSpaceAdmin
-                    space={space}
-                    rooms={rooms}
-                    members={members}
-                    authorizerData={{ adminUserIds: admins.map(admin => admin.id) }}
-                />
+                <SpaceName capabilities={manualChatSpaceNameClientCapabilities} space={space} />
+                <SpaceAdmin capabilities={boundSpace(admins)} space={space} rooms={rooms} members={members} />
                 <SpaceAdmins spaceId={space.id} admins={admins} />
-                <DestroyManualChatSpaceSubmitter
-                    params={{ spaceId: space.id }}
+                <Form.Form
+                    submitter={Form.bind(DestroyManualChatSpaceSubmitter, { params: { spaceId: space.id } })}
                     navigateWith={appHref('/admin/chat-spaces')}
                     submitText="Slett chatområdet"
                     submitColor="error"
@@ -47,3 +43,23 @@ const { page, generateMetadata } = serverPage({
 
 export default page
 export { generateMetadata }
+
+/** The space's capabilities, each of whose rules lets the space's admins in. */
+function boundSpace(admins: { id: number }[]) {
+    const ofAdmins = { adminUserIds: admins.map(admin => admin.id) }
+    return Form.bind(manualChatSpaceClientCapabilities, {
+        authorizerData: {
+            read: ofAdmins,
+            readMembers: ofAdmins,
+            readRooms: ofAdmins,
+            readAddableUsers: ofAdmins,
+            addMembers: ofAdmins,
+            removeMembers: ofAdmins,
+            createRoom: ofAdmins,
+            updateRoom: ofAdmins,
+            destroyRoom: ofAdmins,
+            addRoomMembers: ofAdmins,
+            removeRoomMembers: ofAdmins,
+        },
+    })
+}

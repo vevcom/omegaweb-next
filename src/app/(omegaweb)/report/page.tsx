@@ -1,6 +1,7 @@
-import { ReportArticleEditor } from './reportEditor'
+import { reportArticleClientCapabilities } from './reportArticleClientCapabilities'
 import { reportOperations } from '@/services/report/operations'
 import Article from '@/cms/Article/Article'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -16,12 +17,16 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Varsling' }),
     render: ({ data: article }) => (
         <PageWrapper transparent hideTitle className={reportPageClassName}>
-            <ReportArticleEditor image={{ authorizerData: { linkedImageCollection: null } }}>
-                <Article
-                    islands
-                    article={article}
-                />
-            </ReportArticleEditor>
+            <Article
+                islands
+                article={article}
+                capabilities={Form.bind(reportArticleClientCapabilities, {
+                    authorizerData: {
+                        coverImage: { linkedImageCollection: null },
+                        sections: { cmsImage: { linkedImageCollection: null } },
+                    },
+                })}
+            />
         </PageWrapper>
     ),
 })

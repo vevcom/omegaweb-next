@@ -1,13 +1,11 @@
 'use client'
-import { implementDoubleLevelVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
-import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 
-export const articleCategoryVisibility = implementDoubleLevelVisibilityComponents({
-    capabilities: articleCategoryCapabilities.visibility,
+export const articleCategoryVisibility = implementDoubleLevelVisibilityUI({
     regular: {
         verb: 'kan lese artiklene',
         everyone: 'Alle',

@@ -1,15 +1,18 @@
 import styles from './Article.module.scss'
 import ReorderableSections from './ReorderableSections'
 import ArticleName from './ArticleName'
-import CoverImageEditor from './CoverImageEditor'
 import EmptyArticle from './EmptyArticle'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import ArticleSection from '@/cms/ArticleSection/ArticleSection'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ReactNode } from 'react'
+import type { articleContract } from '@/cms/articles/contract'
 import type { ExpandedArticle } from '@/cms/articles/types'
 
 export type PropTypes = {
     article: ExpandedArticle,
+    /** The owner's capabilities of its article, which save its forms and decide who may. */
+    capabilities: Form.BoundCapabilities<typeof articleContract>,
     coverImageClass?: string,
     hideCoverImage?: boolean
     noMargin?: boolean
@@ -24,6 +27,7 @@ export type PropTypes = {
 
 export default function Article({
     article,
+    capabilities,
     coverImageClass,
     hideCoverImage = false,
     noMargin = false,
@@ -48,22 +52,21 @@ export default function Article({
                     [&>*:nth-child(3)]:absolute [&>*:nth-child(3)]:left-4 [&>*:nth-child(3)]:bottom-4
                     [&>*:nth-child(3)]:right-4 [&>*:nth-child(3)]:wrap-anywhere
                 `}>
-                    <CoverImageEditor>
-                        <CmsImage
-                            className="
-                                relative w-full h-full
-                                after:absolute after:top-0 after:left-0 after:w-full after:h-full after:z-1
-                                [&_div]:w-full [&_div]:h-full
-                                [&_img]:absolute [&_img]:top-0 [&_img]:left-0 [&_img]:w-full [&_img]:h-[min(300px,40vh)]!
-                                [&_img]:object-cover
-                            "
-                            width={500}
-                            sizes="100vw"
-                            cmsImage={article.coverImage}
-                        />
-                    </CoverImageEditor>
+                    <CmsImage
+                        className="
+                            relative w-full h-full
+                            after:absolute after:top-0 after:left-0 after:w-full after:h-full after:z-1
+                            [&_div]:w-full [&_div]:h-full
+                            [&_img]:absolute [&_img]:top-0 [&_img]:left-0 [&_img]:w-full [&_img]:h-[min(300px,40vh)]!
+                            [&_img]:object-cover
+                        "
+                        width={500}
+                        sizes="100vw"
+                        cmsImage={article.coverImage}
+                        capability={Form.under(capabilities, 'coverImage')}
+                    />
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
-                    <ArticleName article={article} />
+                    <ArticleName article={article} capability={Form.under(capabilities, 'update')} />
                 </span>
             )}
             <article
@@ -83,13 +86,20 @@ export default function Article({
             >
                 {
                     article.articleSections.length === 0 &&
-                        <EmptyArticle onlyInEditMode={emptyTextOnlyInEditMode} />
+                        <EmptyArticle
+                            onlyInEditMode={emptyTextOnlyInEditMode}
+                            capability={Form.under(capabilities, 'update')}
+                        />
                 }
                 <ReorderableSections
+                    capabilities={capabilities}
                     articleId={article.id}
                     sections={article.articleSections.toSorted((a, b) => a.order - b.order).map(section => ({
                         id: section.id,
-                        node: <ArticleSection articleSection={section} />,
+                        node: <ArticleSection
+                            articleSection={section}
+                            capabilities={Form.under(capabilities, 'sections')}
+                        />,
                     }))}
                 />
 

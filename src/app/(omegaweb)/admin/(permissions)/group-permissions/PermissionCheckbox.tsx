@@ -1,6 +1,7 @@
 'use client'
 
-import { UpdateGroupPermissionField, UpdateGroupPermissionSubmitter } from './groupPermissionSubmitters'
+import { UpdateGroupPermissionSubmitter } from './GroupPermissionSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { Permission } from '@/prisma-generated-pn-types'
 
 
@@ -13,12 +14,10 @@ export default function PermissionCheckbox({
     permission: Permission,
     value: boolean,
 }) {
-    return <UpdateGroupPermissionSubmitter
-        params={{ groupId, permission }}
+    return <Form.Form
+        submitter={Form.bind(UpdateGroupPermissionSubmitter, { params: { groupId, permission } })}
         defaultValues={{ value }}
         autosave
         errorRoom={false}
-    >
-        <UpdateGroupPermissionField kind="boolean" name="value" label="" errorRoom={false} />
-    </UpdateGroupPermissionSubmitter>
+    />
 }

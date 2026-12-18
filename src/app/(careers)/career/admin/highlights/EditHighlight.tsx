@@ -1,6 +1,6 @@
 'use client'
-import HighlightFields from './HighlightFields'
-import { DestroyHighlightSubmitter, UpdateHighlightField, UpdateHighlightSubmitter } from './highlightSubmitters'
+import { DestroyHighlightSubmitter, UpdateHighlightSubmitter } from './HighlightSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -30,8 +30,9 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
             ariaLabel={`Rediger ${name}`}
         >
             <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-                <UpdateHighlightSubmitter
-                    params={{ id: highlight.id }}
+                <Form.Form
+                    submitter={Form.bind(UpdateHighlightSubmitter, { params: { id: highlight.id } })}
+                    props={{ targets, highlight }}
                     defaultValues={{
                         eventId: highlight.event?.id ?? null,
                         jobAdId: highlight.jobAd?.id ?? null,
@@ -42,11 +43,9 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
                     submitText="Lagre"
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
-                >
-                    <HighlightFields Field={UpdateHighlightField} targets={targets} highlight={highlight} />
-                </UpdateHighlightSubmitter>
-                <DestroyHighlightSubmitter
-                    params={{ id: highlight.id }}
+                />
+                <Form.Form
+                    submitter={Form.bind(DestroyHighlightSubmitter, { params: { id: highlight.id } })}
                     submitText="Fjern fremheving"
                     submitColor="error"
                     refreshOnSuccess

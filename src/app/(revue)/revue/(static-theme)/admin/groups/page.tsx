@@ -1,8 +1,9 @@
 import CreateRevueGroupForms from './CreateRevueGroupForms'
-import { CreateRevueSubGroupAllowed } from '@/app/(revue)/_components/revueGroupSubmitters'
+import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { omegaLinks } from '@/app/(omegaweb)/links'
+import { Form } from '@/components/Form/Declared/Form'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -45,7 +46,7 @@ const { page, generateMetadata } = serverPage({
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                     <h1 className="m-0">Grupper</h1>
-                    <CreateRevueSubGroupAllowed>
+                    <Form.Allowed submitter={CreateRevueSubGroupSubmitter}>
                         <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                             <CreateRevueGroupForms
                                 committees={committees?.filter(committee => !revueGroups.some(
@@ -54,7 +55,7 @@ const { page, generateMetadata } = serverPage({
                                 closePopUpOnSuccess={createPopUpKey}
                             />
                         </AddHeaderItemPopUp>
-                    </CreateRevueSubGroupAllowed>
+                    </Form.Allowed>
                 </div>
                 <p className="m-0 text-base-content/80">
                     En revygruppe er en revyundergruppe eller en komité. En ny gruppe er ikke med i noen revy før den

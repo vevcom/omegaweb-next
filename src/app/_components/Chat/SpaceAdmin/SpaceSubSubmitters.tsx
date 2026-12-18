@@ -5,6 +5,7 @@ import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
 import { useEffect } from 'react'
 import { z } from 'zod'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ComponentProps } from 'react'
 
 const userIdsSchema = z.number().array()
@@ -18,40 +19,63 @@ export const roomMemberKinds = {
     oneUser: Form.defineKind.controlled<OneUserSpec>([], OneUserInput),
 }
 
-export const { Submitter: SpaceNameSubSubmitter, Field: SpaceNameField } = Form.SubSubmitter({
-    subContract: chatSpaceNameContract.update,
-})
+export const SpaceNameSubSubmitter = Form.SubSubmitter(
+    { subContract: chatSpaceNameContract.update },
+    ({ Field }) => <Field kind="string" name="name" label="Navn" />,
+)
 
-export const { Submitter: CreateRoomSubSubmitter, Field: CreateRoomField } = Form.SubSubmitter({
-    subContract: chatSpaceContract.createRoom,
-})
+export const CreateRoomSubSubmitter = Form.SubSubmitter(
+    { subContract: chatSpaceContract.createRoom },
+    ({ Field }) => <>
+        <Field kind="string" name="name" label="Navn" />
+        <Field kind="boolean" slider name="isPrivate" label="Privat, bare for dem som legges til" />
+    </>,
+)
 
-export const { Submitter: UpdateRoomSubSubmitter, Field: UpdateRoomField } = Form.SubSubmitter({
-    subContract: chatSpaceContract.updateRoom,
-})
+export const UpdateRoomSubSubmitter = Form.SubSubmitter(
+    { subContract: chatSpaceContract.updateRoom },
+    ({ Field }) => <Field kind="string" name="name" label="Navn" />,
+)
 
-export const { Submitter: DestroyRoomSubSubmitter } = Form.SubSubmitter({ subContract: chatSpaceContract.destroyRoom })
+export const DestroyRoomSubSubmitter = Form.SubSubmitter({ subContract: chatSpaceContract.destroyRoom })
 
-export const { Submitter: AddRoomMembersSubSubmitter, Field: AddRoomMembersField } = Form.SubSubmitter({
-    subContract: chatSpaceContract.addRoomMembers,
-    kinds: roomMemberKinds,
-})
+export const AddRoomMembersSubSubmitter = Form.SubSubmitter(
+    { subContract: chatSpaceContract.addRoomMembers, kinds: roomMemberKinds },
+    ({ Field }) => ({ options }: AddRoomMembersProps) => (
+        <Field kind="oneUser" name="userIds" label="Medlem av chatområdet" options={options} />
+    ),
+)
 
-export const { Submitter: RemoveRoomMembersSubSubmitter, Field: RemoveRoomMembersField } = Form.SubSubmitter({
-    subContract: chatSpaceContract.removeRoomMembers,
-})
+export const RemoveRoomMembersSubSubmitter = Form.SubSubmitter(
+    { subContract: chatSpaceContract.removeRoomMembers },
+    ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
+)
 
-export const {
-    Submitter: AddMembersSubSubmitter,
-    Field: AddMembersField,
-    Values: AddMembersValues,
-} = Form.SubSubmitter({
-    subContract: chatSpaceContract.addMembers,
-})
+export const AddMembersSubSubmitter = Form.SubSubmitter(
+    { subContract: chatSpaceContract.addMembers },
+    ({ Field, Values }) => ({ readPage }: AddMembersProps) => (readPage ? <>
+        <Values of={['userIds']}>
+            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
+                Legg til {userIds.length} bruker(e)
+            </Form.SubmitButton>}
+        </Values>
+        <Field kind="users" name="userIds" label="Nye medlemmer" readPage={readPage} />
+    </> : <Field kind="hidden" name="userIds" label="Medlem" />),
+)
 
-export const { Submitter: RemoveMembersSubSubmitter, Field: RemoveMembersField } = Form.SubSubmitter({
-    subContract: chatSpaceContract.removeMembers,
-})
+export const RemoveMembersSubSubmitter = Form.SubSubmitter(
+    { subContract: chatSpaceContract.removeMembers },
+    ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
+)
+
+/**
+ * Given a reader, the users to add are picked among those it reads; given none, the form adds the user its
+ * default values hold.
+ */
+type AddMembersProps = { readPage: UserPageReader | null }
+
+/** The members of the space who are not in the room, to pick the one to add among. */
+type AddRoomMembersProps = { options: { value: number, label: string }[] }
 
 /**
  * The select is given positions, as the select kind's is, so it is always given a value. A browser

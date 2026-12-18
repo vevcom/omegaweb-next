@@ -1,6 +1,6 @@
 'use client'
-import { UpdateSeatingWishesField, UpdateSeatingWishesSubmitter } from './eventSeatingSubmitters'
-import DateDisplay from '@/components/Date/Date'
+import { UpdateSeatingWishesSubmitter } from './EventSeatingSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { sidesOf } from '@/services/events/seating/plan'
 import { Fragment } from 'react'
 import type { EventAccess } from '@/services/events/types'
@@ -56,22 +56,14 @@ export default function EventSeatingWishes({ eventId, userId, access, seating }:
         </>
     }
 
-    return <UpdateSeatingWishesSubmitter
-        params={{ id: eventId, userId }}
-        authorizerData={{ ...access, userId }}
+    return <Form.Form
+        submitter={Form.bind(UpdateSeatingWishesSubmitter, {
+            params: { id: eventId, userId },
+            authorizerData: { ...access, userId },
+        })}
         defaultValues={{ wishes: seating.wishes }}
         submitText="Lagre ønskene"
         className="flex flex-col gap-1"
-    >
-        <p className="m-0 text-base-content/80">
-            Hvem vil du sitte med? Svar innen <DateDisplay date={seating.wishesEnd ?? new Date()} includeSeconds={false} />.
-        </p>
-        <UpdateSeatingWishesField
-            kind="seatingWishes"
-            name="wishes"
-            label="Ønsker"
-            options={seating.options}
-            errorRoom={false}
-        />
-    </UpdateSeatingWishesSubmitter>
+        props={{ seating }}
+    />
 }

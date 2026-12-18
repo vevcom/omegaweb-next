@@ -1,5 +1,6 @@
 import ProductForm from './ProductForm'
-import { CreateProductAllowed } from './productSubmitters'
+import { CreateProductSubmitter } from './ProductSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
@@ -24,11 +25,11 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: { products, defaultImage } }) => (
         <PageWrapper
             headerItem={
-                <CreateProductAllowed>
+                <Form.Allowed submitter={CreateProductSubmitter}>
                     <AddHeaderItemPopUp popUpKey="createProduct">
                         <ProductForm />
                     </AddHeaderItemPopUp>
-                </CreateProductAllowed>
+                </Form.Allowed>
             }
         >
             <table className="ohma-table">

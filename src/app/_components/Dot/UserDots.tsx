@@ -1,9 +1,11 @@
 import CreateDotForm from './CreateDotForm'
 import DotExpieries from './DotExpieries'
 import DotSettings from './DotSettings'
-import { UpdateDotAllowed, UpdateDotEditable } from './dotSubmitters'
+import { UpdateDotSubmitter } from './DotSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import DateDisplay from '@/components/Date/Date'
 import type { DotExpanded } from '@/services/dots/types'
+import type { ReactNode } from 'react'
 
 type PropTypes = {
     userId: number,
@@ -31,7 +33,6 @@ export default function UserDots({
     editMode = false,
 }: PropTypes) {
     const valueLeft = dots.reduce((total, dot) => total + dot.valueLeft, 0)
-    const Settings = editMode ? UpdateDotEditable : UpdateDotAllowed
 
     return (
         <div>
@@ -52,7 +53,7 @@ export default function UserDots({
                                 <th>Gitt</th>
                                 <th>Igjen</th>
                                 <th>Utløpstider</th>
-                                <Settings><th></th></Settings>
+                                <DotSettingsGate editMode={editMode}><th></th></DotSettingsGate>
                             </tr>
                         </thead>
                         <tbody>
@@ -66,11 +67,11 @@ export default function UserDots({
                                             {dot.valueLeft} / {dot.value}
                                         </td>
                                         <td><DotExpieries dot={dot} /></td>
-                                        <Settings>
+                                        <DotSettingsGate editMode={editMode}>
                                             <td>
                                                 <DotSettings dot={dot} />
                                             </td>
-                                        </Settings>
+                                        </DotSettingsGate>
                                     </tr>
                                 ))
                             }
@@ -79,4 +80,11 @@ export default function UserDots({
             }
         </div>
     )
+}
+
+/** What stands with the settings of a dot, shown as the update's form would be: in edit mode, or outright. */
+function DotSettingsGate({ editMode, children }: { editMode: boolean, children: ReactNode }) {
+    return editMode
+        ? <Form.Editable submitter={UpdateDotSubmitter}>{children}</Form.Editable>
+        : <Form.Allowed submitter={UpdateDotSubmitter}>{children}</Form.Allowed>
 }

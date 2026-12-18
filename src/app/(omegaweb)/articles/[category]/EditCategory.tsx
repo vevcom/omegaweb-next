@@ -1,14 +1,12 @@
+'use client'
 import { articleCategoryVisibility } from '@/app/(omegaweb)/articles/articleCategoryVisibility'
 import {
-    AddArticleToCategoryAllowed,
     AddArticleToCategorySubmitter,
-    DestroyArticleCategoryAllowed,
     DestroyArticleCategorySubmitter,
-    UpdateArticleCategoryAllowed,
-    UpdateArticleCategoryField,
-    UpdateArticleCategoryStep,
     UpdateArticleCategorySubmitter,
-} from '@/app/(omegaweb)/articles/articleCategorySubmitters'
+} from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import PopUp from '@/components/PopUp/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
@@ -26,18 +24,17 @@ export default function EditCategory({ category }: PropTypes) {
 
     return (
         <>
-            <AddArticleToCategoryAllowed authorizerData={authorizerData}>
+            <Form.Allowed submitter={Form.bind(AddArticleToCategorySubmitter, { authorizerData })}>
                 <li>
-                    <AddArticleToCategorySubmitter
-                        params={{ id: category.id }}
-                        authorizerData={authorizerData}
+                    <Form.Form
+                        submitter={Form.bind(AddArticleToCategorySubmitter, { params: { id: category.id }, authorizerData })}
                         submitText="Lag ny artikkel"
                         refreshOnSuccess
                     />
                 </li>
-            </AddArticleToCategoryAllowed>
+            </Form.Allowed>
             {/* The category and both levels of its visibility are changed by one rule, the update's. */}
-            <UpdateArticleCategoryAllowed authorizerData={authorizerData}>
+            <Form.Allowed submitter={Form.bind(UpdateArticleCategorySubmitter, { authorizerData })}>
                 <PopUp
                     popUpKey="editCategory"
                     showButtonClass="
@@ -50,39 +47,41 @@ export default function EditCategory({ category }: PropTypes) {
                         <FontAwesomeIcon icon={faCog} />
                     }
                 >
-                    <UpdateArticleCategorySubmitter
+                    <Form.Form
+                        submitter={Form.bind(UpdateArticleCategorySubmitter, {
+                            params: { id: category.id },
+                            authorizerData,
+                        })}
                         className="w-[50vw]"
-                        params={{ id: category.id }}
-                        authorizerData={authorizerData}
                         defaultValues={{ name: category.name, description: category.description || '' }}
                         submitText="Oppdater"
-                    >
-                        {/* A page under the old name is gone, and one under the same name is read again. */}
-                        <UpdateArticleCategoryStep afterSave={updated => {
-                            push(appHref(`/articles/${updated.name}`))
-                            refresh()
-                        }} />
-                        <UpdateArticleCategoryField kind="string" name="name" label="Navn" />
-                        <UpdateArticleCategoryField
-                            kind="text"
-                            name="description"
-                            label="Beskrivelse"
-                            className="min-h-[150px]"
-                        />
-                    </UpdateArticleCategorySubmitter>
+                        props={{
+                            afterSave: updated => {
+                                push(appHref(`/articles/${updated.name}`))
+                                refresh()
+                            },
+                        }}
+                    />
                     <div className="flex flex-col gap-4 mt-[1em]">
                         <articleCategoryVisibility.Forms
+                            capabilities={Form.bind(articleCategoryCapabilities.visibility, {
+                                implementationParams: { id: category.id },
+                                authorizerData: {
+                                    readDoubleLevelMatrix: authorizerData,
+                                    updateRegularLevel: authorizerData,
+                                    updateAdminLevel: authorizerData,
+                                },
+                            })}
                             doubleLevelVisibility={category.visibility}
                             visibilityIds={{ regular: category.visibilityRegularId, admin: category.visibilityAdminId }}
-                            implementationParams={{ id: category.id }}
                         />
                     </div>
                 </PopUp>
-            </UpdateArticleCategoryAllowed>
-            <DestroyArticleCategoryAllowed>
+            </Form.Allowed>
+            <Form.Allowed submitter={DestroyArticleCategorySubmitter}>
                 <li>
-                    <DestroyArticleCategorySubmitter
-                        params={{ id: category.id }}
+                    <Form.Form
+                        submitter={Form.bind(DestroyArticleCategorySubmitter, { params: { id: category.id } })}
                         navigateWith={appHref('/articles')}
                         submitText="Slett kategori"
                         submitColor="error"
@@ -92,7 +91,7 @@ export default function EditCategory({ category }: PropTypes) {
                         }}
                     />
                 </li>
-            </DestroyArticleCategoryAllowed>
+            </Form.Allowed>
         </>
     )
 }

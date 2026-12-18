@@ -1,5 +1,6 @@
 'use client'
-import { CreateEventField, CreateEventSubmitter } from './eventSubmitters'
+import { CreateEventSubmitter } from './EventSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { Committee, EventTag } from '@/prisma-generated-pn-types'
 
@@ -21,9 +22,11 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
 }) {
     const lockedTag = eventTags.find(tag => config.lockedTag !== null && tag.special === config.lockedTag)
 
-    return <CreateEventSubmitter
-        params={{ createdById: creatorId ?? undefined }}
-        authorizerData={{ callerId: creatorId ?? undefined }}
+    return <Form.Form
+        submitter={Form.bind(CreateEventSubmitter, {
+            params: { createdById: creatorId ?? undefined },
+            authorizerData: { callerId: creatorId ?? undefined },
+        })}
         title="Nytt arrangement"
         className="min-w-[min(80vw,28rem)]"
         submitText="Opprett utkast"
@@ -33,17 +36,6 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
             hostedByCommitteeId: defaultHostCommitteeId,
             ...(lockedTag ? { tagIds: [lockedTag.id] } : {}),
         }}
-    >
-        <CreateEventField kind="string" name="name" label="Navn" />
-        {committees && <CreateEventField
-            kind="select"
-            name="hostedByCommitteeId"
-            label="Arrangeres av"
-            options={[
-                { value: null, label: 'Ingen komité' },
-                ...committees.map(committee => ({ value: committee.id, label: committee.name })),
-            ]}
-        />}
-        {lockedTag && <CreateEventField kind="hidden" name="tagIds" label="Tagger" />}
-    </CreateEventSubmitter>
+        props={{ committees, lockedTag: lockedTag !== undefined }}
+    />
 }

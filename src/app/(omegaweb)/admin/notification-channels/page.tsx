@@ -1,5 +1,6 @@
 import AddNotificationChannel from './AddNotificationChannel'
-import { CreateNotificationChannelAllowed } from './manualNotificationChannelSubmitters'
+import { CreateNotificationChannelSubmitter } from './ManualNotificationChannelSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
@@ -62,11 +63,11 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper
                 headerItem={
-                    <CreateNotificationChannelAllowed>
+                    <Form.Allowed submitter={CreateNotificationChannelSubmitter}>
                         <AddHeaderItemPopUp popUpKey="CreateNotificationChannel">
                             <AddNotificationChannel channels={channels}/>
                         </AddHeaderItemPopUp>
-                    </CreateNotificationChannelAllowed>
+                    </Form.Allowed>
                 }
             >
                 <table className="ohma-table">

@@ -19,7 +19,11 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
-import { EventCoverImageSubmitter, EventParagraphSubmitter } from '@/components/Event/eventCmsSubmitters'
+import {
+    eventCoverImageClientCapability,
+    eventParagraphClientCapability,
+} from '@/components/Event/eventCmsClientCapabilities'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -233,12 +237,15 @@ export function eventPage(config: EventPagesConfig) {
                         max-mobile:h-auto max-mobile:aspect-video
                         bg-base-100 rounded-round overflow-hidden
                     `}>
-                        <EventCoverImageSubmitter
-                            implementationParams={{ eventId: event.id }}
-                            authorizerData={{ ...access, linkedImageCollection: null }}
-                        >
-                            <CmsImage cmsImage={event.coverImage} width={900} sizes="100vw" />
-                        </EventCoverImageSubmitter>
+                        <CmsImage
+                            cmsImage={event.coverImage}
+                            width={900}
+                            sizes="100vw"
+                            capability={Form.bind(eventCoverImageClientCapability, {
+                                implementationParams: { eventId: event.id },
+                                authorizerData: { ...access, linkedImageCollection: null },
+                            })}
+                        />
                         <div className={`
                             ${styles.overlay}
                             absolute inset-[auto_0_0_0] flex flex-wrap items-baseline gap-x-[1em] gap-y-0 pt-8 px-6 pb-4
@@ -413,9 +420,13 @@ export function eventPage(config: EventPagesConfig) {
                             )}
                         </aside>
                         <main className="min-w-0 p-4 bg-base-100 rounded-round">
-                            <EventParagraphSubmitter implementationParams={{ eventId: event.id }} authorizerData={access}>
-                                <CmsParagraph cmsParagraph={event.paragraph} />
-                            </EventParagraphSubmitter>
+                            <CmsParagraph
+                                cmsParagraph={event.paragraph}
+                                capability={Form.bind(eventParagraphClientCapability, {
+                                    implementationParams: { eventId: event.id },
+                                    authorizerData: access,
+                                })}
+                            />
                             {event.locationMap && <section aria-label="Kart til arrangementet">
                                 <h2>Her finner du oss</h2>
                                 <EventLocationMap locationMap={event.locationMap} />

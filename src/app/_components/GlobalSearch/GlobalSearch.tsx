@@ -18,8 +18,8 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { SearchCategory } from '@/services/search/constants'
 import type { SearchSection as ResultSection } from '@/services/search/types'
-import type { SearchRule, searchContract } from '@/services/search/contract'
-import type { ImplementedCapability } from '@/hooks/useCapability'
+import type { searchContract } from '@/services/search/contract'
+import type { Form } from '@/components/Form/Declared/Form'
 import type { AppHref, ExternalHref } from '@/lib/sites/href'
 
 type Category = 'all' | 'navigation' | SearchCategory
@@ -59,7 +59,7 @@ export type GlobalSearchProps = {
 
 type GlobalSearchConfig = {
     /** The site's capability of `searchAll`, whose implementation decides which categories the search spans. */
-    capability: ImplementedCapability<typeof searchContract.searchAll, SearchRule>,
+    capability: Form.BoundCapability<typeof searchContract.searchAll>,
     /** What the search box says before anything is typed, naming what the site's search finds. */
     placeholder: string,
 }
@@ -143,7 +143,7 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
         const inputRef = useRef<HTMLInputElement>(null)
         const tabsRef = useRef<HTMLDivElement>(null)
         const router = useSiteRouter()
-        const { sessionLoading, run: searchAll } = useAction(capability, {})
+        const { sessionLoading, run: searchAll } = useAction(capability)
         const updateDebouncedQuery = useDebounce((value: string) => setDebouncedQuery(value), 300)
 
         const close = () => {

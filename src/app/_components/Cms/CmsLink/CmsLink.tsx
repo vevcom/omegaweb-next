@@ -2,11 +2,14 @@ import CmsLinkEditor from './CmsLinkEditor'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
+import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
+import type { Form } from '@/components/Form/Declared/Form'
 
-/** The link, which the submitter its owner places around it saves, and which decides who may. */
 export type PropTypes = {
     cmsLink: CmsLinkT
+    /** The owner's capability of the link, which saves it and decides who may. */
+    capability: Form.BoundCapability<typeof cmsLinkContract.update>
     className?: string
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
@@ -26,6 +29,7 @@ const colorClassNames = {
 
 export default function CmsLink({
     cmsLink,
+    capability,
     className,
     color = 'secondary',
     disabled = false,
@@ -54,7 +58,7 @@ export default function CmsLink({
                     </span>
                     : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
             }
-            <CmsLinkEditor cmsLink={cmsLink} />
+            <CmsLinkEditor cmsLink={cmsLink} capability={capability} />
         </div>
     )
 }

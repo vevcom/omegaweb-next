@@ -1,6 +1,7 @@
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import CreateJobAdForm from '@/components/JobAds/CreateJobAdForm'
-import { CreateJobAdAllowed } from '@/components/JobAds/jobAdSubmitters'
+import { CreateJobAdSubmitter } from '@/components/JobAds/JobAdSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import CurrentJobAds from '@/components/JobAds/CurrentJobAds'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
@@ -21,7 +22,7 @@ export function jobAdsPage(config: JobAdPagesConfig) {
             <PageWrapper
                 headerItem={
                     <div className="flex items-center gap-[1em]">
-                        <CreateJobAdAllowed>
+                        <Form.Allowed submitter={CreateJobAdSubmitter}>
                             <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
                                 <CompanyPagingProvider
                                     serverRenderedData={[]}
@@ -36,7 +37,7 @@ export function jobAdsPage(config: JobAdPagesConfig) {
                                     </CompanySelectionProvider>
                                 </CompanyPagingProvider>
                             </AddHeaderItemPopUp>
-                        </CreateJobAdAllowed>
+                        </Form.Allowed>
                         <ArchiveLink href={links.archive()} />
                     </div>
                 }>

@@ -1,10 +1,6 @@
 'use client'
-import {
-    DestroyInterestGroupSubmitter,
-    UpdateInterestGroupEditable,
-    UpdateInterestGroupField,
-    UpdateInterestGroupSubmitter,
-} from './interestGroupSubmitters'
+import { DestroyInterestGroupSubmitter, UpdateInterestGroupSubmitter } from './InterestGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 type PropTypes = {
@@ -27,22 +23,24 @@ export default function InterestGroupSettings({
     const popUpKey = `Update interest group ${interestGroupName}`
 
     return (
-        <UpdateInterestGroupEditable authorizerData={{ groupId, pensioned }}>
+        <Form.Editable submitter={Form.bind(UpdateInterestGroupSubmitter, { authorizerData: { groupId, pensioned } })}>
             <SettingsHeaderItemPopUp scale={40} popUpKey={popUpKey}>
                 <h2>Oppdater interessegruppe</h2>
-                <UpdateInterestGroupSubmitter
-                    params={{ id: interestGroupId }}
-                    authorizerData={{ groupId, pensioned }}
+                <Form.Form
+                    submitter={Form.bind(UpdateInterestGroupSubmitter, {
+                        params: { id: interestGroupId },
+                        authorizerData: { groupId, pensioned },
+                    })}
                     defaultValues={{ name: interestGroupName }}
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
                     submitText="Endre"
-                >
-                    <UpdateInterestGroupField kind="string" name="name" label="Navn" />
-                </UpdateInterestGroupSubmitter>
-                <DestroyInterestGroupSubmitter
-                    params={{ id: interestGroupId }}
-                    authorizerData={{ pensioned }}
+                />
+                <Form.Form
+                    submitter={Form.bind(DestroyInterestGroupSubmitter, {
+                        params: { id: interestGroupId },
+                        authorizerData: { pensioned },
+                    })}
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
                     submitText="Slett"
@@ -53,6 +51,6 @@ export default function InterestGroupSettings({
                     }}
                 />
             </SettingsHeaderItemPopUp>
-        </UpdateInterestGroupEditable>
+        </Form.Editable>
     )
 }

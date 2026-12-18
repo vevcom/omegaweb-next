@@ -1,16 +1,15 @@
 'use client'
-import { RevueSubGroupMembers } from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
-import { RevueSubGroupMemberManagementSubmitters } from '@/app/(revue)/_components/revueSubGroupManageGroupMembers'
-import { AddGroupMembersEditable } from '@/components/Group/groupMemberManagementSubSubmitters'
-import type { ComponentProps } from 'react'
+import { boundRevueSubGroupMembers, RevueSubGroupMembers } from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
+import { Form } from '@/components/Form/Declared/Form'
+import { AddGroupMembersSubSubmitter } from '@/components/Group/GroupMemberManagementSubmitters'
+import type { ManageRevueSubGroupMembersProps } from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
 
-export default function ManageMembersInEditMode(props: ComponentProps<typeof RevueSubGroupMembers>) {
-    return <RevueSubGroupMemberManagementSubmitters authorizerData={{ groupId: props.groupId, pensioned: props.pensioned }}>
-        <AddGroupMembersEditable>
-            <section className="flex flex-col gap-6">
-                <h2 className="font-secondary text-xl">Administrer medlemmer</h2>
-                <RevueSubGroupMembers {...props} />
-            </section>
-        </AddGroupMembersEditable>
-    </RevueSubGroupMemberManagementSubmitters>
+export default function ManageMembersInEditMode(props: ManageRevueSubGroupMembersProps) {
+    const capabilities = boundRevueSubGroupMembers(props)
+    return <Form.Editable submitter={Form.implement(AddGroupMembersSubSubmitter, Form.under(capabilities, 'addMembers'))}>
+        <section className="flex flex-col gap-6">
+            <h2 className="font-secondary text-xl">Administrer medlemmer</h2>
+            <RevueSubGroupMembers {...props} capabilities={capabilities} />
+        </section>
+    </Form.Editable>
 }

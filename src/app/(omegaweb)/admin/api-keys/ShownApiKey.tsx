@@ -1,8 +1,8 @@
 'use client'
-import { CreateApiKeyResult } from './apiKeySubmitters'
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCopy } from '@fortawesome/free-solid-svg-icons'
+import type { CreateApiKeyBody } from './ApiKeySubmitters'
 
 type Color = 'red' | 'green' | null
 
@@ -12,10 +12,10 @@ const copySuccessColorClass = {
 }
 
 /** The key the create form around it was given, which is shown this once, beside the form. */
-export default function ShownApiKey() {
-    return <CreateApiKeyResult>
+export default function ShownApiKey({ members: { Result } }: Pick<CreateApiKeyBody, 'members'>) {
+    return <Result>
         {created => <ApiKey apiKeyToShow={created?.key} />}
-    </CreateApiKeyResult>
+    </Result>
 }
 
 function ApiKey({ apiKeyToShow }: { apiKeyToShow: string | undefined }) {

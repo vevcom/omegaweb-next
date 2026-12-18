@@ -1,17 +1,6 @@
 'use client'
 import { displayDate } from '@/lib/dates/displayDate'
-import type { CreateHighlightField } from './highlightSubmitters'
-import type {
-    CareerFrontpageHighlightTargets,
-    ExpandedCareerFrontpageHighlight,
-} from '@/services/careers/frontpage/highlights/types'
-
-type PropTypes = {
-    /** The field of the submitter around these, since creating and updating take the same values. */
-    Field: typeof CreateHighlightField,
-    targets: CareerFrontpageHighlightTargets,
-    highlight?: ExpandedCareerFrontpageHighlight,
-}
+import type { HighlightBody } from './HighlightSubmitters'
 
 /**
  * The targets offered, with the current one kept: an event that has ended or a job ad gone inactive is no
@@ -23,7 +12,7 @@ function withCurrent<T extends { id: number }>(offered: T[], current: T | null |
 }
 
 /** A highlight of either an event or a job ad, the other left as none. */
-export default function HighlightFields({ Field, targets, highlight }: PropTypes) {
+export default function HighlightFields({ members: { Field }, props: { targets, highlight } }: HighlightBody) {
     const events = withCurrent(targets.events, highlight?.event)
     const jobAds = withCurrent(targets.jobAds, highlight?.jobAd)
     return (

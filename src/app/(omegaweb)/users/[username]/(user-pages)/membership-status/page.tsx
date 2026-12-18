@@ -1,11 +1,8 @@
-import {
-    UpdateOmegaMembershipLevelSubmitter,
-    UpdateOmegaMembershipOrderField,
-    UpdateOmegaMembershipOrderSubmitter,
-} from './omegaMembershipSubmitters'
+import { UpdateOmegaMembershipLevelSubmitter, UpdateOmegaMembershipOrderSubmitter } from './OmegaMembershipSubmitters'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
-import { CreateAdmissionTrialField, CreateAdmissionTrialSubmitter } from '@/components/Admission/admissionSubmitters'
+import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { admissionOperations } from '@/services/admission/operations'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
@@ -66,9 +63,11 @@ const { page, generateMetadata } = serverPage({
                                         Du er her
                                     </span>
                                     : (
-                                        <UpdateOmegaMembershipLevelSubmitter
+                                        <Form.Form
+                                            submitter={Form.bind(UpdateOmegaMembershipLevelSubmitter, {
+                                                params: { userId, omegaMembershipLevel: level, onlyUpgrade: false },
+                                            })}
                                             className="m-0! p-0! text-[0.8rem]!"
-                                            params={{ userId, omegaMembershipLevel: level, onlyUpgrade: false }}
                                             submitText="Flytt hit"
                                             submitColor="neutral"
                                             refreshOnSuccess
@@ -100,17 +99,17 @@ const { page, generateMetadata } = serverPage({
                                         >
                                             <span>{admissionDisplayNames[admission]}</span>
                                             {registrarId !== undefined && !sittedTrials.has(admission) && (
-                                                <CreateAdmissionTrialSubmitter
+                                                <Form.Form
+                                                    submitter={Form.bind(CreateAdmissionTrialSubmitter, {
+                                                        params: { admission, registeredById: registrarId },
+                                                        authorizerData: { callerId: registrarId },
+                                                    })}
                                                     className="m-0! p-0! text-[0.8rem]!"
-                                                    params={{ admission, registeredById: registrarId }}
-                                                    authorizerData={{ callerId: registrarId }}
                                                     defaultValues={{ userId }}
                                                     submitText="Registrer"
                                                     submitColor="neutral"
                                                     refreshOnSuccess
-                                                >
-                                                    <CreateAdmissionTrialField kind="hidden" name="userId" label="Bruker" />
-                                                </CreateAdmissionTrialSubmitter>
+                                                />
                                             )}
                                         </li>
                                     ))}
@@ -128,14 +127,12 @@ const { page, generateMetadata } = serverPage({
                     <p>
                         Medlemskapet er uudaf den {profile.omegaMembership.order}´dis orden.
                     </p>
-                    <UpdateOmegaMembershipOrderSubmitter
-                        params={{ userId }}
+                    <Form.Form
+                        submitter={Form.bind(UpdateOmegaMembershipOrderSubmitter, { params: { userId } })}
                         defaultValues={{ order: profile.omegaMembership.order }}
                         submitText="Endre orden"
                         refreshOnSuccess
-                    >
-                        <UpdateOmegaMembershipOrderField kind="number" name="order" label="Orden" min={1} />
-                    </UpdateOmegaMembershipOrderSubmitter>
+                    />
                 </section>
             </Card>
         )

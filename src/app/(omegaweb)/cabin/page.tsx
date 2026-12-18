@@ -1,6 +1,7 @@
-import { CabinArticleEditor } from './cabinArticleEditor'
+import { cabinArticleClientCapabilities } from './cabinArticleClientCapabilities'
 import { cabinArticleOperations } from '@/services/cabin/article/operations'
 import Article from '@/cms/Article/Article'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -9,12 +10,16 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Heutten' }),
     render: ({ data: article }) => (
         <PageWrapper transparent hideTitle>
-            <CabinArticleEditor image={{ authorizerData: { linkedImageCollection: null } }}>
-                <Article
-                    islands
-                    article={article}
-                />
-            </CabinArticleEditor>
+            <Article
+                islands
+                article={article}
+                capabilities={Form.bind(cabinArticleClientCapabilities, {
+                    authorizerData: {
+                        coverImage: { linkedImageCollection: null },
+                        sections: { cmsImage: { linkedImageCollection: null } },
+                    },
+                })}
+            />
         </PageWrapper>
     ),
 })

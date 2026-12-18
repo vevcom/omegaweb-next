@@ -12,35 +12,38 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
-const loadingFixtures = import('./resultFixtures')
-let fixtures: Awaited<typeof loadingFixtures>
+const loading = Promise.all([import('./resultFixtures'), import('@/components/Form/Declared/Form')])
+let fixtures: Awaited<typeof loading>[0]
+let Form: Awaited<typeof loading>[1]['Form']
 
 beforeAll(async () => {
-    fixtures = await loadingFixtures
+    const [loadedFixtures, loadedForm] = await loading
+    fixtures = loadedFixtures
+    Form = loadedForm.Form
 })
 
 describe('what a submitter\'s action gave, shown by its result', () => {
     test('gives undefined inside its form before any submit', () => {
-        const { CreateSubmitter, ResultReader } = fixtures
-        const rendered = renderToStaticMarkup(
-            <CreateSubmitter>
-                <ResultReader />
-            </CreateSubmitter>
-        )
-        expect(rendered).toContain('nothing yet')
+        expect(renderToStaticMarkup(<Form.Form submitter={fixtures.CreateSubmitter} />)).toContain('nothing yet')
     })
 
-    test('throws outside its form', () => {
+    test('throws outside its form, where only a member handed out of its body can stand', () => {
         const { ResultReader } = fixtures
-        expect(() => renderToStaticMarkup(<ResultReader />)).toThrow('is read outside that form')
+        const { Result } = createMembers()
+        expect(() => renderToStaticMarkup(<ResultReader Result={Result} />)).toThrow('is read outside that form')
     })
 
     test('throws under another submitter\'s form', () => {
         const { RenameSubmitter, ResultReader } = fixtures
+        const { Result } = createMembers()
         expect(() => renderToStaticMarkup(
-            <RenameSubmitter>
-                <ResultReader />
-            </RenameSubmitter>
+            <Form.Form submitter={RenameSubmitter} props={{ inside: <ResultReader Result={Result} /> }} />
         )).toThrow('is read outside that form')
     })
 })
+
+function createMembers() {
+    const { members } = fixtures.handedOut
+    if (!members) throw new Error('The create form\'s body has not run.')
+    return members
+}

@@ -1,6 +1,7 @@
-import { NewStudentArticleEditor } from './newStudentEditor'
+import { newStudentArticleClientCapabilities } from './newStudentArticleClientCapabilities'
 import { newStudentOperations } from '@/services/newStudent/operations'
 import Article from '@/cms/Article/Article'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -9,11 +10,15 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Ny student' }),
     render: ({ data: article }) => (
         <PageWrapper>
-            <NewStudentArticleEditor image={{ authorizerData: { linkedImageCollection: null } }}>
-                <Article
-                    article={article}
-                />
-            </NewStudentArticleEditor>
+            <Article
+                article={article}
+                capabilities={Form.bind(newStudentArticleClientCapabilities, {
+                    authorizerData: {
+                        coverImage: { linkedImageCollection: null },
+                        sections: { cmsImage: { linkedImageCollection: null } },
+                    },
+                })}
+            />
         </PageWrapper>
     ),
 })

@@ -1,11 +1,12 @@
 import RevueGroupAdminForms from './RevueGroupAdminForms'
-import { RevueSubGroupMigrateGroupSubmitter, RevueSubGroupPensionSubmitter } from './revueSubGroupMigrationSubmitters'
+import { revueSubGroupMigrationClientCapabilities } from './revueSubGroupMigrationClientCapabilities'
 import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
-import { UpdateRevueGroupAllowed } from '@/app/(revue)/_components/revueGroupSubmitters'
+import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
+import { Form } from '@/components/Form/Declared/Form'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -97,46 +98,51 @@ const { page, generateMetadata } = serverPage({
             {subGroup && allowed.migrate.authorized && (
                 <section className={sectionClassName}>
                     <h2>Migrering</h2>
-                    <RevueSubGroupMigrateGroupSubmitter authorizerData={{ pensioned: subGroup.pensioned }}>
-                        <MigrateGroup
-                            groupId={subGroup.id}
-                            groupOrder={subGroup.order}
-                            currentOmegaOrder={currentOrder}
-                            candidates={members
-                                .filter(member => member.active && member.order === subGroup.order)
-                                .map(member => ({
-                                    userId: member.userId,
-                                    name: `${member.user.firstname} ${member.user.lastname}`,
-                                    title: member.title,
-                                    admin: member.admin,
-                                }))}
-                        />
-                    </RevueSubGroupMigrateGroupSubmitter>
+                    <MigrateGroup
+                        capability={Form.under(boundMigration(subGroup), 'migrateGroup')}
+                        groupId={subGroup.id}
+                        groupOrder={subGroup.order}
+                        currentOmegaOrder={currentOrder}
+                        candidates={members
+                            .filter(member => member.active && member.order === subGroup.order)
+                            .map(member => ({
+                                userId: member.userId,
+                                name: `${member.user.firstname} ${member.user.lastname}`,
+                                title: member.title,
+                                admin: member.admin,
+                            }))}
+                    />
                 </section>
             )}
 
             {subGroup && allowed.pension.authorized && (
                 <section className={sectionClassName}>
                     <h2>Pensjonering</h2>
-                    <RevueSubGroupPensionSubmitter>
-                        <PensionGroup
-                            groupId={subGroup.id}
-                            groupName={revueGroup.name}
-                            pensioned={subGroup.pensioned}
-                            currentOmegaOrder={currentOrder}
-                        />
-                    </RevueSubGroupPensionSubmitter>
+                    <PensionGroup
+                        capability={Form.under(boundMigration(subGroup), 'pension')}
+                        groupId={subGroup.id}
+                        groupName={revueGroup.name}
+                        pensioned={subGroup.pensioned}
+                        currentOmegaOrder={currentOrder}
+                    />
                 </section>
             )}
 
-            <UpdateRevueGroupAllowed authorizerData={{ pensioned: subGroup?.pensioned ?? false }}>
+            <Form.Allowed submitter={Form.bind(UpdateRevueGroupSubmitter, {
+                authorizerData: { pensioned: subGroup?.pensioned ?? false },
+            })}>
                 <section className={sectionClassName}>
                     <RevueGroupAdminForms group={revueGroup} pensioned={subGroup?.pensioned ?? false} />
                 </section>
-            </UpdateRevueGroupAllowed>
+            </Form.Allowed>
         </div>
     ),
 })
 
 export default page
 export { generateMetadata }
+
+/** The sub group's capabilities of its migration, bound with what the migration's rule needs of it. */
+function boundMigration({ pensioned }: { pensioned: boolean }) {
+    return Form.bind(revueSubGroupMigrationClientCapabilities, { authorizerData: { migrateGroup: { pensioned } } })
+}

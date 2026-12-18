@@ -1,14 +1,6 @@
 import EventTag from './EventTag'
-import {
-    CreateEventTagAllowed,
-    CreateEventTagField,
-    CreateEventTagSubmitter,
-    DestroyEventTagAllowed,
-    DestroyEventTagSubmitter,
-    UpdateEventTagAllowed,
-    UpdateEventTagField,
-    UpdateEventTagSubmitter,
-} from './eventTagSubmitters'
+import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventLinks } from '@/pageKits/events/links'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -46,7 +38,7 @@ export default function EventTagsAdmin({
     return (
         <div className="max-h-[80svh]">
             <h1>Tagger</h1>
-            <CreateEventTagAllowed>
+            <Form.Allowed submitter={CreateEventTagSubmitter}>
                 <span className="
                     flex items-center
                     [&_form]:flex
@@ -54,13 +46,9 @@ export default function EventTagsAdmin({
                     mobile:[&_form]:grid mobile:[&_form]:grid-cols-2 mobile:[&_form]:w-[30rem]
                     mobile:[&_form]:items-center mobile:[&_form]:gap-x-[1em]
                 ">
-                    <CreateEventTagSubmitter refreshOnSuccess submitText="Lag">
-                        <CreateEventTagField kind="string" name="name" label="Navn" />
-                        <CreateEventTagField kind="text" name="description" label="Beskrivelse" />
-                        <CreateEventTagField kind="colour" name="color" label="Farge" />
-                    </CreateEventTagSubmitter>
+                    <Form.Form submitter={CreateEventTagSubmitter} refreshOnSuccess submitText="Lag" />
                 </span>
-            </CreateEventTagAllowed>
+            </Form.Allowed>
             <ul className="
                 mt-[1em] flex flex-row flex-wrap gap-[2em] overflow-y-auto overflow-x-visible list-none isolate pb-[5em]
                 [&_a]:no-underline
@@ -87,11 +75,11 @@ export default function EventTagsAdmin({
                                 <EventTag eventTag={tag} />
                             </SiteLink>
                             {/* Whoever may delete a tag may change it, so the update's rule gates the pop-up. */}
-                            <UpdateEventTagAllowed>
+                            <Form.Allowed submitter={UpdateEventTagSubmitter}>
                                 <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
                                     <span className="border-b-3 border-base-300">
-                                        <UpdateEventTagSubmitter
-                                            params={{ id: tag.id }}
+                                        <Form.Form
+                                            submitter={Form.bind(UpdateEventTagSubmitter, { params: { id: tag.id } })}
                                             defaultValues={{
                                                 name: tag.name,
                                                 description: tag.description,
@@ -99,16 +87,14 @@ export default function EventTagsAdmin({
                                             }}
                                             refreshOnSuccess
                                             submitText="Oppdater"
-                                        >
-                                            <UpdateEventTagField kind="string" name="name" label="Navn" />
-                                            <UpdateEventTagField kind="text" name="description" label="Beskrivelse" />
-                                            <UpdateEventTagField kind="colour" name="color" label="Farge" />
-                                        </UpdateEventTagSubmitter>
+                                        />
                                     </span>
-                                    <DestroyEventTagAllowed>
+                                    <Form.Allowed submitter={DestroyEventTagSubmitter}>
                                         <span>
-                                            <DestroyEventTagSubmitter
-                                                params={{ id: tag.id }}
+                                            <Form.Form
+                                                submitter={Form.bind(DestroyEventTagSubmitter, {
+                                                    params: { id: tag.id },
+                                                })}
                                                 closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
                                                 refreshOnSuccess
                                                 submitColor="error"
@@ -119,9 +105,9 @@ export default function EventTagsAdmin({
                                                 submitText="Slett"
                                             />
                                         </span>
-                                    </DestroyEventTagAllowed>
+                                    </Form.Allowed>
                                 </SettingsHeaderItemPopUp>
-                            </UpdateEventTagAllowed>
+                            </Form.Allowed>
                         </li>
                     ))
                 }

@@ -1,5 +1,6 @@
 'use client'
-import { ReorderFlairsField, ReorderFlairsSubmitter } from './flairSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons'
@@ -40,13 +41,34 @@ type PropTypes = {
     rows: FlairRow[],
 }
 
+const ReorderFlairsSubmitter = Form.Submitter(
+    { capability: flairCapabilities.reorder, revertToDefaultsOnError: true },
+    ({ Field }) => ({ rows }: PropTypes) => {
+        const rowsById = new Map(rows.map(row => [row.id, row]))
+        return <Field
+            kind="order"
+            name="flairIds"
+            label="Rangering"
+            errorRoom={false}
+            className="flex flex-col"
+            itemClassName="
+                bg-base-200 py-3 px-4 transition-[background-color] duration-300
+                even:bg-[color-mix(in_srgb,var(--color-base-200),white_3%)]
+                hover:bg-base-300
+            "
+            renderItem={(id, { handle, index }) => {
+                const row = rowsById.get(id)
+                return row && <FlairTableRow row={row} rank={index + 1} handle={handle} />
+            }}
+        />
+    },
+)
+
 /**
  * The flairs in rank order, as a form that saves the order dragged into place by each row's handle.
  * Each row holds forms of its own.
  */
 export default function FlairTable({ rows }: PropTypes) {
-    const rowsById = new Map(rows.map(row => [row.id, row]))
-
     return (
         <div
             className="
@@ -64,29 +86,14 @@ export default function FlairTable({ rows }: PropTypes) {
                 <span className={columnClass.colRank} role="columnheader">Rangering</span>
                 <span className={columnClass.colLink} role="columnheader">Lenke</span>
             </div>
-            <ReorderFlairsSubmitter
+            <Form.Form
+                submitter={ReorderFlairsSubmitter}
                 autosave
                 errorRoom={false}
                 refreshOnSuccess
                 defaultValues={{ flairIds: rows.map(row => row.id) }}
-            >
-                <ReorderFlairsField
-                    kind="order"
-                    name="flairIds"
-                    label="Rangering"
-                    errorRoom={false}
-                    className="flex flex-col"
-                    itemClassName="
-                        bg-base-200 py-3 px-4 transition-[background-color] duration-300
-                        even:bg-[color-mix(in_srgb,var(--color-base-200),white_3%)]
-                        hover:bg-base-300
-                    "
-                    renderItem={(id, { handle, index }) => {
-                        const row = rowsById.get(id)
-                        return row && <FlairTableRow row={row} rank={index + 1} handle={handle} />
-                    }}
-                />
-            </ReorderFlairsSubmitter>
+                props={{ rows }}
+            />
         </div>
     )
 }

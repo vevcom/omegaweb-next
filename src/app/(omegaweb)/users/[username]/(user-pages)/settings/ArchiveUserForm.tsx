@@ -1,4 +1,4 @@
-import { ArchiveUserSubmitter } from './archiveUserSubmitters'
+import { ArchiveUserSubmitter } from './ArchiveUserSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
@@ -11,9 +11,8 @@ type PropTypes = {
  */
 export default function ArchiveUserForm({ userId, ownAccount }: PropTypes) {
     return (
-        <ArchiveUserSubmitter
-            params={{ id: userId }}
-            authorizerData={{ userId }}
+        <Form.Form
+            submitter={Form.bind(ArchiveUserSubmitter, { params: { id: userId }, authorizerData: { userId } })}
             navigateWith={{ ownAccount }}
             title="Arkiver bruker"
             submitText={ownAccount ? 'Arkiver kontoen min' : 'Arkiver brukeren'}
@@ -26,13 +25,6 @@ export default function ArchiveUserForm({ userId, ownAccount }: PropTypes) {
                     : 'Er du sikker på at du vil arkivere brukeren? De kan ikke logge inn igjen før '
                         + 'en administrator åpner kontoen igjen.',
             }}
-        >
-            <Form.Text>
-                <p>
-                    En arkivert bruker kan ikke logge inn, får ingen e-post eller varsler, og vises ikke i
-                    brukerlister. Dataene beholdes, og en administrator kan åpne kontoen igjen.
-                </p>
-            </Form.Text>
-        </ArchiveUserSubmitter>
+        />
     )
 }

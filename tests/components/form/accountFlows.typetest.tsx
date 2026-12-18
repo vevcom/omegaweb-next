@@ -1,8 +1,10 @@
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
+import { Form } from '@/components/Form/Declared/Form'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
 import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { Require } from '@/auth/authorizer/Require'
+import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
@@ -79,7 +81,9 @@ const otherKindContract = defineContract('otherKind', {
 const ownerFlows = implementAccountFlows(ownerContract.accountFlows, kind)
 const otherKindFlows = implementAccountFlows(otherKindContract.accountFlows, kind)
 
-defineCapabilities(ownerContract, { accountFlows: { resetPassword: makeAction(ownerFlows.resetPassword) } })
+const resetOnly = defineCapabilities(ownerContract, {
+    accountFlows: { resetPassword: makeAction(ownerFlows.resetPassword) },
+})
 defineCapabilities(ownerContract, {
     // @ts-expect-error The action of the other kind's flow.
     accountFlows: { resetPassword: makeAction(otherKindFlows.resetPassword) },
@@ -90,7 +94,7 @@ showUserResetPassword(authCapabilities.accountFlows.resetPassword)
 // @ts-expect-error The company user's capability where the user's is named.
 showUserResetPassword(companyUserAuthCapabilities.accountFlows.resetPassword)
 
-// The forms, from the capabilities of a kind's implementation.
+// The forms, given the capabilities of a kind's implementation, which need nothing bound.
 
 const wording = {
     site: (): SiteName => 'OMEGAWEB',
@@ -99,15 +103,22 @@ const wording = {
     EmailVerified: ({ account }: { account: { email: string } }) => account.email,
 }
 
-implementAccountFlowComponents({ capabilities: authCapabilities.accountFlows, ...wording })
-// Not refused, since the factory takes every kind's: one kind's capabilities in the other kind's binding.
-implementAccountFlowComponents({ capabilities: companyUserAuthCapabilities.accountFlows, ...wording })
+const components = implementAccountFlowComponents(wording)
 
 implementAccountFlowComponents({
-    // @ts-expect-error The capabilities of another sub-contract's implementation.
-    capabilities: newsCapabilities.visibility,
     ...wording,
+    // @ts-expect-error What a verified email shows reads only what the entry says a verified account is.
+    EmailVerified: ({ account }: { account: { username: string } }) => account.username,
 })
+
+implementAccountFlowComponents({
+    ...wording,
+    // @ts-expect-error The capabilities are given to the components apart from the wording.
+    capabilities: authCapabilities.accountFlows,
+})
+
+// @ts-expect-error The account flows take no rule data, since the token names the account.
+Form.bind(authCapabilities.accountFlows, { authorizerData: {} })
 
 const token = z.object({ token: z.string() })
 const plainContract = defineContract('plain', {
@@ -127,22 +138,48 @@ const plainCapabilities = defineCapabilities(plainContract, {
     })),
     verifyEmail: makeAction(defineOperation(plainContract.verifyEmail, { operation: () => ({ id: 1, email: '' }) })),
 })
-implementAccountFlowComponents({
-    // @ts-expect-error A plain contract's capabilities, of the same keys, schemas and results.
-    capabilities: plainCapabilities,
-    ...wording,
-})
 
 const { resetPassword, sendResetPasswordEmail, verifyResetPasswordToken } = authCapabilities.accountFlows
-implementAccountFlowComponents({
-    // @ts-expect-error A group that leaves out a flow its UI submits.
-    capabilities: { resetPassword, sendResetPasswordEmail, verifyResetPasswordToken },
-    ...wording,
-})
+const visibilityLevels = { visibility: EMPTY_VISIBILITY }
 
-implementAccountFlowComponents({
-    capabilities: authCapabilities.accountFlows,
-    ...wording,
-    // @ts-expect-error What a verified email shows reads only what the entry says a verified account is.
-    EmailVerified: ({ account }: { account: { username: string } }) => account.username,
-})
+export const placed = <>
+    <components.ResetPasswordForm capabilities={authCapabilities.accountFlows} mount={{}} token="token" email={null} />
+    <components.VerifyEmail capabilities={authCapabilities.accountFlows} mount={{}} token="token" />
+    <components.SendResetPasswordEmailForm capabilities={authCapabilities.accountFlows} mount={{}} />
+    {/* Not refused, since the components take every kind's: one kind's capabilities in the other kind's wording. */}
+    <components.VerifyEmail capabilities={companyUserAuthCapabilities.accountFlows} mount={{}} token="token" />
+</>
+
+export const refused = <>
+    <components.VerifyEmail
+        // @ts-expect-error The capabilities of another sub-contract's implementation, whose entries are others.
+        capabilities={Form.bind(newsCapabilities.visibility, {
+            implementationParams: { id: 1 },
+            authorizerData: {
+                readDoubleLevelMatrix: visibilityLevels,
+                updateRegularLevel: visibilityLevels,
+                updateAdminLevel: visibilityLevels,
+            },
+        })}
+        mount={{}}
+        token="token"
+    />
+    {/* @ts-expect-error A plain contract's capabilities, of the same keys, schemas and results. */}
+    <components.VerifyEmail capabilities={plainCapabilities} mount={{}} token="token" />
+    <components.VerifyEmail
+        // @ts-expect-error A group that leaves out a flow its UI submits.
+        capabilities={{ resetPassword, sendResetPasswordEmail, verifyResetPasswordToken }}
+        mount={{}}
+        token="token"
+    />
+    {/* @ts-expect-error A kind given no action for flows its UI submits. */}
+    <components.ResetPasswordForm capabilities={resetOnly.accountFlows} mount={{}} token="token" email={null} />
+    <components.VerifyEmail
+        // @ts-expect-error Another flow's capability at the key of the email's verification.
+        capabilities={{ ...authCapabilities.accountFlows, verifyEmail: resetPassword }}
+        mount={{}}
+        token="token"
+    />
+    {/* @ts-expect-error The token is left out. */}
+    <components.VerifyEmail capabilities={authCapabilities.accountFlows} mount={{}} />
+</>

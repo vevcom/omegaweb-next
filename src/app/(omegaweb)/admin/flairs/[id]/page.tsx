@@ -1,4 +1,5 @@
-import { DestroyFlairSubmitter, UpdateFlairField, UpdateFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/flairSubmitters'
+import { DestroyFlairSubmitter, UpdateFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { flairOperations } from '@/services/flairs/operations'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
@@ -13,8 +14,8 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: flair }) => (
         <PageWrapper>
             <Flair flair={flair} width={200} />
-            <UpdateFlairSubmitter
-                params={{ flairId: flair.id }}
+            <Form.Form
+                submitter={Form.bind(UpdateFlairSubmitter, { params: { flairId: flair.id } })}
                 title="Oppdater flair"
                 submitText="Oppdater flair"
                 refreshOnSuccess
@@ -22,12 +23,9 @@ const { page, generateMetadata } = serverPage({
                     name: flair.name,
                     color: { red: flair.colorR, green: flair.colorG, blue: flair.colorB },
                 }}
-            >
-                <UpdateFlairField kind="string" name="name" label="Navn" />
-                <UpdateFlairField kind="colour" name="color" label="Farge" />
-            </UpdateFlairSubmitter>
-            <DestroyFlairSubmitter
-                params={{ flairId: flair.id }}
+            />
+            <Form.Form
+                submitter={Form.bind(DestroyFlairSubmitter, { params: { flairId: flair.id } })}
                 title="Slett flair"
                 submitText="Slett flair"
                 submitColor="error"

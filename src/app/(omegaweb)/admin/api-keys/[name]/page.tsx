@@ -1,8 +1,5 @@
-import {
-    DestroyApiKeySubmitter,
-    UpdateApiKeyField,
-    UpdateApiKeySubmitter,
-} from '@/app/(omegaweb)/admin/api-keys/apiKeySubmitters'
+import { DestroyApiKeySubmitter, UpdateApiKeySubmitter } from '@/app/(omegaweb)/admin/api-keys/ApiKeySubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/app/_components/Date/Date'
@@ -27,8 +24,8 @@ const { page, generateMetadata } = serverPage({
 
                 <div className="mt-[1em] pt-[1em] border-t-[.3em] border-base-300">
                     <h2>Endre nøkkelen</h2>
-                    <UpdateApiKeySubmitter
-                        params={{ id: apiKey.id }}
+                    <Form.Form
+                        submitter={Form.bind(UpdateApiKeySubmitter, { params: { id: apiKey.id } })}
                         defaultValues={{
                             name: apiKey.name,
                             active: apiKey.active,
@@ -38,14 +35,9 @@ const { page, generateMetadata } = serverPage({
                         submitText="Oppdater"
                         refreshOnSuccess
                         navigateWith={appHref('/admin/api-keys')}
-                    >
-                        <UpdateApiKeyField kind="string" name="name" label="Navn" />
-                        <UpdateApiKeyField kind="boolean" slider name="active" label="Aktiv" />
-                        <UpdateApiKeyField kind="date" includeTime name="expiresAt" label="Utløpsdato" />
-                        <UpdateApiKeyField kind="permissions" name="permissions" label="Tillatelser" />
-                    </UpdateApiKeySubmitter>
-                    <DestroyApiKeySubmitter
-                        params={{ id: apiKey.id }}
+                    />
+                    <Form.Form
+                        submitter={Form.bind(DestroyApiKeySubmitter, { params: { id: apiKey.id } })}
                         submitText="Slett nøkkel"
                         confirmation={{
                             text: 'Er du sikker på at du vil slette denne nøkkelen? ' +

@@ -2,7 +2,8 @@
 
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import UserList from '@/components/User/UserList/UserList'
-import { CreateAdmissionTrialField, CreateAdmissionTrialSubmitter } from '@/components/Admission/admissionSubmitters'
+import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import useAction from '@/hooks/useAction'
@@ -61,17 +62,17 @@ export default function RegisterAdmissiontrial({
             <UserList
                 onRowClick={null}
                 displayForUser={user => registrarId !== undefined && (
-                    <CreateAdmissionTrialSubmitter
+                    <Form.Form
+                        submitter={Form.bind(CreateAdmissionTrialSubmitter, {
+                            params: { admission, registeredById: registrarId },
+                            authorizerData: { callerId: registrarId },
+                        })}
                         className="m-0 p-0 text-[0.8rem]"
-                        params={{ admission, registeredById: registrarId }}
-                        authorizerData={{ callerId: registrarId }}
                         defaultValues={{ userId: user.id }}
                         submitText="Registrer"
                         submitColor="neutral"
                         refreshOnSuccess
-                    >
-                        <CreateAdmissionTrialField kind="hidden" name="userId" label="Bruker" />
-                    </CreateAdmissionTrialSubmitter>
+                    />
                 )}
             />
         </> : (

@@ -1,32 +1,26 @@
 'use client'
+import { MailForwardingSubSubmitter } from './MailAddressSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import { mailAddressContract } from '@/services/mail/address/contract'
+import type { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
 
-export const { Submitter: MailForwardingSubSubmitter, Field: MailForwardingField } = Form.SubSubmitter({
-    subContract: mailAddressContract.updateForwarding,
-})
-
 type PropTypes = {
+    capability: Form.BoundCapability<typeof mailAddressContract.updateForwarding>,
     mailAddressId: number,
     forwardsToPrivateEmail: boolean,
     /** What forwarding means for this address. */
     children: ReactNode,
 }
 
-/**
- * Whether mail to an address of ours is also sent on to the private email of those behind it.
- * Placed inside the submitter of the owner of the address.
- */
-export default function MailForwardingForm({ mailAddressId, forwardsToPrivateEmail, children }: PropTypes) {
-    return <MailForwardingSubSubmitter
-        params={{ mailAddressId }}
+/** Whether mail to an address of ours is also sent on to the private email of those behind it. */
+export default function MailForwardingForm({ capability, mailAddressId, forwardsToPrivateEmail, children }: PropTypes) {
+    const submitter = Form.implement(MailForwardingSubSubmitter, capability)
+    return <Form.Form
+        submitter={Form.bind(submitter, { params: { mailAddressId } })}
         defaultValues={{ forwardsToPrivateEmail }}
         title="Videresending"
         submitText="Lagre"
         refreshOnSuccess
-    >
-        <Form.Text>{children}</Form.Text>
-        <MailForwardingField kind="boolean" slider name="forwardsToPrivateEmail" label="Videresend til privat e-post" />
-    </MailForwardingSubSubmitter>
+        props={{ meaning: children }}
+    />
 }

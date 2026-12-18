@@ -1,10 +1,6 @@
 'use client'
-import LockerLocationFields from '@/app/(omegaweb)/lockers/LockerLocationFields'
-import {
-    CreateLockerField,
-    CreateLockerShow,
-    CreateLockerSubmitter,
-} from '@/app/(omegaweb)/lockers/lockerSubmitters'
+import { CreateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     locations: {
@@ -19,14 +15,13 @@ export default function CreateLockerForm({ locations }: PropTypes) {
     }
 
     return (
-        <CreateLockerSubmitter
+        <Form.Form
+            submitter={CreateLockerSubmitter}
+            props={{ locations }}
             title="Nytt skap"
             submitText="Opprett"
             refreshOnSuccess
             closePopUpOnSuccess="create_locker"
-        >
-            <LockerLocationFields Field={CreateLockerField} Show={CreateLockerShow} locations={locations} />
-            <CreateLockerField kind="number" name="id" label="Skapnummer" min={0} />
-        </CreateLockerSubmitter>
+        />
     )
 }

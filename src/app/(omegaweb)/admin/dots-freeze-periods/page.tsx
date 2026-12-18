@@ -1,10 +1,9 @@
 import {
-    CreateFreezePeriodField,
     CreateFreezePeriodSubmitter,
     DestroyFreezePeriodSubmitter,
-    UpdateFreezePeriodField,
     UpdateFreezePeriodSubmitter,
-} from './freezePeriodSubmitters'
+} from './FreezePeriodSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import DateDisplay from '@/components/Date/Date'
@@ -50,16 +49,13 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper headerItem={allowed.createFreezePeriod.authorized &&
                 <AddHeaderItemPopUp popUpKey={createPopUpKey}>
-                    <CreateFreezePeriodSubmitter
+                    <Form.Form
+                        submitter={CreateFreezePeriodSubmitter}
                         title="Ny frysperiode"
                         submitText="Lag frysperiode"
                         closePopUpOnSuccess={createPopUpKey}
                         refreshOnSuccess
-                    >
-                        <CreateFreezePeriodField kind="date" name="start" label="Start" />
-                        <CreateFreezePeriodField kind="date" name="end" label="Slutt" />
-                        <CreateFreezePeriodField kind="string" name="reason" label="Grunn" />
-                    </CreateFreezePeriodSubmitter>
+                    />
                 </AddHeaderItemPopUp>
             }>
                 <div className="p-[1em]">
@@ -99,8 +95,10 @@ const { page, generateMetadata } = serverPage({
                                                         popUpKey={`dotFreezePeriodSettings ${freezePeriod.id}`}
                                                     >
                                                         {allowed.updateFreezePeriod.authorized &&
-                                                        <UpdateFreezePeriodSubmitter
-                                                            params={{ id: freezePeriod.id }}
+                                                        <Form.Form
+                                                            submitter={Form.bind(UpdateFreezePeriodSubmitter, {
+                                                                params: { id: freezePeriod.id },
+                                                            })}
                                                             defaultValues={{
                                                                 start: freezePeriod.start,
                                                                 end: freezePeriod.end,
@@ -109,28 +107,14 @@ const { page, generateMetadata } = serverPage({
                                                             title="Endre frysperiode"
                                                             submitText="Endre"
                                                             refreshOnSuccess
-                                                        >
-                                                            <UpdateFreezePeriodField
-                                                                kind="date"
-                                                                name="start"
-                                                                label="Start"
-                                                            />
-                                                            <UpdateFreezePeriodField
-                                                                kind="date"
-                                                                name="end"
-                                                                label="Slutt"
-                                                            />
-                                                            <UpdateFreezePeriodField
-                                                                kind="string"
-                                                                name="reason"
-                                                                label="Grunn"
-                                                            />
-                                                        </UpdateFreezePeriodSubmitter>
+                                                        />
                                                         }
 
                                                         {allowed.destroyFreezePeriod.authorized &&
-                                                        <DestroyFreezePeriodSubmitter
-                                                            params={{ id: freezePeriod.id }}
+                                                        <Form.Form
+                                                            submitter={Form.bind(DestroyFreezePeriodSubmitter, {
+                                                                params: { id: freezePeriod.id },
+                                                            })}
                                                             submitText="Slett"
                                                             submitColor="error"
                                                             confirmation={{

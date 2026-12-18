@@ -1,6 +1,7 @@
 import CreateShopForm from './CreateShopForm'
-import { CreateShopAllowed } from './shopSubmitters'
+import { CreateShopSubmitter } from './ShopSubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import { Form } from '@/components/Form/Declared/Form'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
@@ -26,11 +27,11 @@ const { page, generateMetadata } = serverPage({
                     {allowed.administerProducts.authorized && (
                         <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
                     )}
-                    <CreateShopAllowed>
+                    <Form.Allowed submitter={CreateShopSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createShop">
                             <CreateShopForm />
                         </AddHeaderItemPopUp>
-                    </CreateShopAllowed>
+                    </Form.Allowed>
                 </div>
             }
         >

@@ -64,34 +64,35 @@ const capabilities = defineCapabilities(contract, {
     save: makeAction(defineOperation(contract.save, { operation: ({ data }) => data.count })),
 })
 
-export const { Submitter: SaveSubmitter, Field: SaveField } = Form.Submitter({
-    capability: capabilities.save,
-    kinds: { ...Form.kinds, count: showsItsValue, note: startsFromItsValue, labelledNote: carriesItsLabel },
-})
-
 declare const eitherNote: 'note' | 'labelledNote'
 
-export const fields = <SaveSubmitter>
-    <SaveField kind="count" name="count" label="Antall" unit="stk" />
-    <SaveField kind="note" name="note" label="Notat" rows={3} />
-    {/* @ts-expect-error A controlled kind on a name whose schema takes another value than it writes. */}
-    <SaveField kind="count" name="note" label="Antall" unit="stk" />
-    {/* @ts-expect-error An uncontrolled kind on a name whose schema takes another value than it writes. */}
-    <SaveField kind="note" name="count" label="Notat" />
-    {/* @ts-expect-error A controlled kind without a prop it takes. */}
-    <SaveField kind="count" name="count" label="Antall" />
-    {/* @ts-expect-error An uncontrolled kind given a prop of another kind. */}
-    <SaveField kind="note" name="note" label="Notat" unit="stk" />
-    <SaveField kind="labelledNote" name="note" />
-    <SaveField kind="labelledNote" name="note" label="Merknad" />
-    {/* @ts-expect-error A kind that carries no label, on a field that gives none. */}
-    <SaveField kind="note" name="note" />
-    {/* @ts-expect-error A field of a shared kind, which carries no label, that gives none. */}
-    <SaveField kind="string" name="note" />
-    {/* @ts-expect-error A kind that may be one carrying no label, on a field that gives none. */}
-    <SaveField kind={eitherNote} name="note" />
-    <SaveField kind={eitherNote} name="note" label="Notat" />
-</SaveSubmitter>
+export const SaveSubmitter = Form.Submitter(
+    {
+        capability: capabilities.save,
+        kinds: { ...Form.kinds, count: showsItsValue, note: startsFromItsValue, labelledNote: carriesItsLabel },
+    },
+    ({ Field }) => <>
+        <Field kind="count" name="count" label="Antall" unit="stk" />
+        <Field kind="note" name="note" label="Notat" rows={3} />
+        {/* @ts-expect-error A controlled kind on a name whose schema takes another value than it writes. */}
+        <Field kind="count" name="note" label="Antall" unit="stk" />
+        {/* @ts-expect-error An uncontrolled kind on a name whose schema takes another value than it writes. */}
+        <Field kind="note" name="count" label="Notat" />
+        {/* @ts-expect-error A controlled kind without a prop it takes. */}
+        <Field kind="count" name="count" label="Antall" />
+        {/* @ts-expect-error An uncontrolled kind given a prop of another kind. */}
+        <Field kind="note" name="note" label="Notat" unit="stk" />
+        <Field kind="labelledNote" name="note" />
+        <Field kind="labelledNote" name="note" label="Merknad" />
+        {/* @ts-expect-error A kind that carries no label, on a field that gives none. */}
+        <Field kind="note" name="note" />
+        {/* @ts-expect-error A field of a shared kind, which carries no label, that gives none. */}
+        <Field kind="string" name="note" />
+        {/* @ts-expect-error A kind that may be one carrying no label, on a field that gives none. */}
+        <Field kind={eitherNote} name="note" />
+        <Field kind={eitherNote} name="note" label="Notat" />
+    </>,
+)
 
 // @ts-expect-error A kind written as an object, which no definer made, so nothing holds what it is handed.
 export const handMadeKind: typeof showsItsValue = {
