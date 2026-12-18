@@ -1,10 +1,10 @@
 'use client'
 import { defineGlobalSearch } from '@/components/GlobalSearch/GlobalSearch'
-import { careersSearchAllAction } from '@/services/careers/search/actions'
+import { careersSearchCapabilities } from '@/capabilities/careers/search/capabilities'
 
 /** The global search of the career site, on its own `searchAll`, which spans what the site has pages for. */
 const careersGlobalSearch = defineGlobalSearch({
-    action: careersSearchAllAction,
+    capability: careersSearchCapabilities.searchAll,
     placeholder: 'Søk etter bedrifter, jobbannonser og sider...',
 })
 

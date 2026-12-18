@@ -6,7 +6,6 @@ export const interestGroupAuth = {
     create: Require.permission('INTEREST_GROUP_ADMIN'),
     read: Require.permission('INTEREST_GROUP_USE'),
     readMany: Require.permission('INTEREST_GROUP_USE'),
-    search: Require.permission('INTEREST_GROUP_USE'),
     readExpanded: Require.permission('INTEREST_GROUP_USE'),
     addMembers: groupAdminOrInterestGroupAdmin,
     removeMembers: groupAdminOrInterestGroupAdmin,

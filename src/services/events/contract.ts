@@ -5,6 +5,7 @@ import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Require } from '@/auth/authorizer/Require'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { visibilityContract } from '@/services/visibility/contract'
+import { categorySearchContract } from '@/services/search/contract'
 import { defineContract } from '@/services/serviceContract'
 
 /**
@@ -35,4 +36,5 @@ export const eventContract = defineContract('events', {
         ),
         authorizer: visibleEvents,
     },
+    search: categorySearchContract.search.implement({ authorizer: visibleEvents }),
 })

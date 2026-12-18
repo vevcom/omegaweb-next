@@ -108,7 +108,6 @@ export const eventAuth = {
     read: canSeeEvent,
     readStatistics: eventAdminLevel,
     readManyCurrent: visibleEvents,
-    search: visibleEvents,
 
     update: eventAdminLevel,
     connectToLedgerAccount: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
