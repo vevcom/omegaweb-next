@@ -91,6 +91,11 @@ export const imageCollectionIdOrNameSchema = z.union([
     }),
 ])
 
+/** A collection by its id alone, as the entries of `imageCollectionContract` name it. */
+export const imageCollectionIdSchema = paramsFieldSchemas.pick({
+    collectionId: true,
+})
+
 const imageId = paramsFieldSchemas.pick({
     imageId: true,
 })
@@ -132,8 +137,8 @@ export const imageSchemas = {
         }),
     },
     params: {
-        destroyCollection: imageCollectionIdOrNameSchema,
-        updateCollection: imageCollectionIdOrNameSchema,
+        destroyCollection: imageCollectionIdSchema,
+        updateCollection: imageCollectionIdSchema,
         uploadImage: imageCollectionIdOrNameSchema,
         replaceImageFile: imageId,
         processImageVariants: imageId,
@@ -142,9 +147,7 @@ export const imageSchemas = {
             collectionId: true,
             useFileName: true,
         }),
-        readPageOfImagesInCollection: imagePage.merge(paramsFieldSchemas.pick({
-            collectionId: true,
-        })),
+        readPageOfImagesInCollection: imagePage.merge(imageCollectionIdSchema),
         // The special collection panel's readPageOfImagesInCollection: the panel knows its collection.
         readPageOfImagesInSpecialCollection: imagePage,
         updateImageMeta: imageId,
