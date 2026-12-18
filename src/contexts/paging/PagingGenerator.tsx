@@ -73,6 +73,14 @@ type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details 
  *
  * A service not yet in the contract form gives a `fetcher` around its action in place of the
  * capability.
+ *
+ * A list whose reader is picked where it is mounted, among capabilities or from a caller, gives
+ * neither, and names its rows, cursor and details. Its provider is handed `reader`, a
+ * `{ sessionLoading, read }` made from what `useAction` gives. It is read by its two parts, so a
+ * reader made anew at each render reads nothing anew, and the list starts over when `read` is
+ * another function, as when the reader of another capability is picked. So `read` is one that stays
+ * the same between renders, a `useCallback` around `run`: one written inline starts the list over at
+ * every render of its caller.
  */
 export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(config: {
     capability: PagingCapability<Data, Cursor, Details, EntryRule>,
@@ -81,13 +89,17 @@ export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(co
 export function generatePaging<Data, Cursor, PageSize extends number = number, FetcherDetails = undefined>(
     config: GeneratePagingProviderProps<Data, Cursor, PageSize, FetcherDetails>,
 ): Paging<Data, Cursor, PageSize, FetcherDetails, object>
+export function generatePaging<Data, Cursor, Details>(config: {
+    getCursor: CursorGetter<Data, Cursor>,
+}): Paging<Data, Cursor, number, Details, { reader: PagingReader<Data, Cursor, Details> }>
 export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(
     config:
         | {
             capability: PagingCapability<Data, Cursor, Details, EntryRule>,
             getCursor: CursorGetter<Data, NonNullable<Cursor>>,
         }
-        | GeneratePagingProviderProps<Data, NonNullable<Cursor>, number, Details>,
+        | GeneratePagingProviderProps<Data, NonNullable<Cursor>, number, Details>
+        | { capability?: undefined, getCursor: CursorGetter<Data, NonNullable<Cursor>> },
 ) {
     if ('fetcher' in config) {
         const { fetcher } = config
@@ -97,6 +109,7 @@ export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(
         }
         return pagingOf(() => reader, config.getCursor)
     }
+    if (config.capability === undefined) return pagingOf(useGivenReader, config.getCursor)
     const { capability } = config
     function useCapabilityReader(input: AuthorizerDataInput<EntryRule>): Reader<Data, NonNullable<Cursor>, number, Details> {
         const { sessionLoading, run } = useAction(capability, input)
@@ -107,6 +120,21 @@ export function generatePaging<Data, Cursor, Details, EntryRule extends Rule>(
         return useMemo(() => ({ sessionLoading, read }), [sessionLoading, read])
     }
     return pagingOf(useCapabilityReader, config.getCursor)
+
+    /** The reader the provider is handed, the same while its parts are. A new `read` starts the list over. */
+    function useGivenReader(
+        { reader }: { reader: PagingReader<Data, NonNullable<Cursor>, Details> },
+        startOver: () => void,
+    ): PagingReader<Data, NonNullable<Cursor>, Details> {
+        const { sessionLoading, read } = reader
+        const readOfState = useRef(read)
+        useEffect(() => {
+            if (readOfState.current === read) return
+            readOfState.current = read
+            startOver()
+        }, [read, startOver])
+        return useMemo(() => ({ sessionLoading, read }), [sessionLoading, read])
+    }
 }
 
 type CursorGetter<Data, Cursor> = ({ lastElement, fetchedCount }: { lastElement: Data, fetchedCount: number }) => Cursor
@@ -122,9 +150,15 @@ type Reader<Data, Cursor, PageSize extends number, Details> = {
     read: (paging: ReadPageInput<PageSize, Cursor, Details>) => Promise<ActionReturn<Data[]>>,
 }
 
-/** The context and the provider, given a hook the provider calls for its reader with its props. */
+/** The reader a provider of a paging with neither capability nor fetcher is handed. */
+export type PagingReader<Data, Cursor, Details> = Reader<Data, Cursor, number, Details>
+
+/**
+ * The context and the provider, given a hook the provider calls for its reader with its props and
+ * what starts the list over.
+ */
 function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
-    useReader: (input: ReaderInput) => Reader<Data, Cursor, PageSize, Details>,
+    useReader: (input: ReaderInput, startOver: () => void) => Reader<Data, Cursor, PageSize, Details>,
     getCursor: CursorGetter<Data, Cursor>,
 ): Paging<Data, Cursor, PageSize, Details, ReaderInput> {
     const getCursorAfterFetch = (data: Data[]) => {
@@ -141,7 +175,6 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
             children,
             details: startDetails,
         } = props
-        const reader = useReader(props)
 
         const generateStartState = useCallback((): PagingState<Data, Cursor, PageSize> => {
             const cursor = getCursorAfterFetch(serverRenderedData)
@@ -175,6 +208,7 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
             setLoading(false)
             return startState
         }, [generateStartState])
+        const reader = useReader(props, resetState)
 
         const handleDetailsChange = useEffectEvent(resetState)
 

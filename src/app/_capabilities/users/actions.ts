@@ -3,6 +3,9 @@ import { userOperations } from '@/services/users/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const createUserAction = makeAction(userOperations.create)
+export const readUserPageAction = makeAction(userOperations.readPage)
+export const readUnarchivedUserPageAction = makeAction(userOperations.readUnarchivedPage)
+export const readArchivedUserPageAction = makeAction(userOperations.readArchivedPage)
 export const updateUserAction = makeAction(userOperations.update)
 export const updateUserProfileAction = makeAction(userOperations.updateProfile)
 export const updateUserThemeAction = makeAction(userOperations.updateTheme)

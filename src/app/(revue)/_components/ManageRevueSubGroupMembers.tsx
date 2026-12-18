@@ -6,7 +6,7 @@ import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/
 import { useCallback } from 'react'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
-import type { UserPageReader } from '@/services/users/types'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
 
 type PropTypes = {
     groupId: number,
@@ -33,9 +33,9 @@ export default function ManageRevueSubGroupMembers(props: PropTypes) {
 export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, allowed }: PropTypes) {
     const group = { groupId, pensioned }
     const readAddableUsers = useAction(revueSubGroupCapabilities.readAddableUsers, { authorizerData: { groupId } })
-    const { run } = readAddableUsers
-    const readPage = useCallback<UserPageReader>(
-        ({ params }) => run({ params: { ...params, groupId } }),
+    const { sessionLoading, run } = readAddableUsers
+    const read = useCallback<UserPageReader['read']>(
+        paging => run({ params: { paging, groupId } }),
         [run, groupId],
     )
 
@@ -45,7 +45,7 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, a
             groupId={groupId}
             groupOrder={groupOrder}
             orders={orders}
-            readAddableUsers={readAddableUsers.authorized ? readPage : undefined}
+            readAddableUsers={readAddableUsers.authorized ? { sessionLoading, read } : undefined}
             reordersMembers={allowed.reorderMembers.authorized}
             hidesInactiveByDefault
         />

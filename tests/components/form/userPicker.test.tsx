@@ -64,7 +64,10 @@ describe('the user picker', () => {
     })
 
     test('says none is selected, and hands the list what is selected, its reader and the toggle for a row too', () => {
-        const readPage = jest.fn(() => Promise.resolve({ success: true as const, data: [] }))
+        const readPage = {
+            sessionLoading: false,
+            read: jest.fn(() => Promise.resolve({ success: true as const, data: [] })),
+        }
         const picker = renderedPicker([], { readPage })
 
         expect(picker.markup()).toContain('Ingen er valgt.')

@@ -1,4 +1,3 @@
-import { userAuth } from '@/services/users/auth'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
@@ -71,7 +70,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'users/archived',
                 name: 'Arkiverte brukere',
                 href: appHref('/admin/users/archived'),
-                authorizers: () => [userAuth.readArchivedPage],
+                needsCapabilities: () => [{ capability: userCapabilities.readArchivedPage }],
             },
         ],
     },

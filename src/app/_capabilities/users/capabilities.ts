@@ -3,8 +3,11 @@ import {
     connectStudentCardAction,
     createUserAction,
     disconnectStudentCardAction,
+    readArchivedUserPageAction,
     readPageOfImagesInProfileImageCollectionAction,
     readProfileImageCollectionAction,
+    readUnarchivedUserPageAction,
+    readUserPageAction,
     registerNewEmailAction,
     registerUserAction,
     unarchiveUserAction,
@@ -20,6 +23,9 @@ import { defineCapabilities } from '@/services/serviceContract'
 
 export const userCapabilities = defineCapabilities(userContract, {
     create: createUserAction,
+    readPage: readUserPageAction,
+    readUnarchivedPage: readUnarchivedUserPageAction,
+    readArchivedPage: readArchivedUserPageAction,
     update: updateUserAction,
     updateProfile: updateUserProfileAction,
     updateTheme: updateUserThemeAction,

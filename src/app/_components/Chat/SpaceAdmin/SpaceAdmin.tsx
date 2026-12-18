@@ -20,7 +20,7 @@ import type { ImplementationParamsInput, ImplementedCapabilities, AuthorizerData
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 import type { Rule } from '@/services/serviceContract'
-import type { UserPageReader } from '@/services/users/types'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ReactNode } from 'react'
 
 /**
@@ -76,9 +76,9 @@ export function implementSpaceAdmin<EntryRule extends Rule, ImplementationParams
     function AddMembersPopUp(props: AddMembersPopUpProps<EntryRule, ImplementationParams>) {
         const { spaceId, buttonText, whoCanBeAdded } = props
         const readAddableUsers = useAction(capabilities.readAddableUsers, props)
-        const { run } = readAddableUsers
-        const readPage = useCallback<UserPageReader>(
-            ({ params }) => run({ params: { ...params, spaceId } }),
+        const { sessionLoading, run } = readAddableUsers
+        const read = useCallback<UserPageReader['read']>(
+            paging => run({ params: { paging, spaceId } }),
             [run, spaceId],
         )
         if (!readAddableUsers.authorized) return null
@@ -97,7 +97,12 @@ export function implementSpaceAdmin<EntryRule extends Rule, ImplementationParams
                         Legg til {userIds.length} bruker(e)
                     </Form.SubmitButton>}
                 </AddMembersValues>
-                <AddMembersField kind="users" name="userIds" label="Nye medlemmer" readPage={readPage} />
+                <AddMembersField
+                    kind="users"
+                    name="userIds"
+                    label="Nye medlemmer"
+                    readPage={{ sessionLoading, read }}
+                />
             </AddMembersSubSubmitter>
         </AddUsersPopUp>
     }

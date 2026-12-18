@@ -18,7 +18,7 @@ import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/c
 import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { cabinArticleCapabilities } from '@/capabilities/cabin/article/capabilities'
 import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
-import { userAuth } from '@/services/users/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
@@ -107,7 +107,7 @@ export const navDef = defineNavDef([
         name: 'Broedre iitem Systre',
         href: appHref('/users'),
         icon: faPeopleLine,
-        authorizers: () => [userAuth.readPage],
+        needsCapabilities: () => [{ capability: userCapabilities.readPage }],
     },
     {
         key: 'committees',
