@@ -1,18 +1,19 @@
 'use client'
-import { updateShopAction } from '@/services/shop/shop/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import type { Shop } from '@/prisma-generated-pn-types'
+import { UpdateShopField, UpdateShopSubmitter } from '@/app/(omegaweb)/shop/shopSubmitters'
+import type { ExtendedShop } from '@/services/shop/shop/types'
 
-export default function UpdateShopForm({ shop }: { shop: Pick<Shop, 'id' | 'name' | 'description'> }) {
-    return <Form
-        action={configureAction(updateShopAction, { params: { shopId: shop.id } })}
+export default function UpdateShopForm({ shop }: {
+    shop: Pick<ExtendedShop, 'id' | 'name' | 'description' | 'visibility'>,
+}) {
+    return <UpdateShopSubmitter
+        params={{ shopId: shop.id }}
+        authorizerData={{ visibility: shop.visibility }}
+        defaultValues={{ name: shop.name, description: shop.description ?? '' }}
         submitText="Oppdater butikk"
         refreshOnSuccess
         closePopUpOnSuccess="shopSettings"
     >
-        <TextInput name="name" label="Butikk" defaultValue={shop.name} />
-        <TextInput name="description" label="Beskrivelse" defaultValue={shop.description ?? ''} />
-    </Form>
+        <UpdateShopField kind="string" name="name" label="Butikk" />
+        <UpdateShopField kind="string" name="description" label="Beskrivelse" />
+    </UpdateShopSubmitter>
 }

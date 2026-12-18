@@ -4,7 +4,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
-import { productAuth } from '@/services/shop/product/auth'
+import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import Image from '@/components/Image/Image'
@@ -21,7 +21,7 @@ const { page, generateMetadata } = serverPage({
         ),
     }),
     capabilities: () => ({
-        createProduct: productAuth.create,
+        createProduct: { capability: productCapabilities.create },
     }),
     metadata: () => ({ title: 'Produkter' }),
     render: ({ data: { products, defaultImage }, allowed }) => (

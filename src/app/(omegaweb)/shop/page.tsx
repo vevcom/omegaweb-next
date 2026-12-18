@@ -4,8 +4,8 @@ import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { shopAuth } from '@/services/shop/shop/auth'
-import { productAuth } from '@/services/shop/product/auth'
+import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
+import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -15,9 +15,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 const { page, generateMetadata } = serverPage({
     operation: () => shopOperations.readMany({}),
     capabilities: () => ({
-        createShop: shopAuth.create,
+        createShop: { capability: shopCapabilities.create },
         // The product catalogue is for those who administer products across shops.
-        administerProducts: productAuth.readMany,
+        administerProducts: { capability: productCapabilities.readMany },
     }),
     metadata: () => ({ title: 'Butikker' }),
     render: ({ data: shops, allowed }) => (

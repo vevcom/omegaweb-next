@@ -22,7 +22,7 @@ import { userAuth } from '@/services/users/auth'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
-import { shopAuth } from '@/services/shop/shop/auth'
+import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { adminNavItemHref } from '@/components/NavBar/adminNavItemHref'
 import { Require } from '@/auth/authorizer/Require'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -71,7 +71,7 @@ export const navDef = defineNavDef([
         name: 'Butikker',
         href: appHref('/shop'),
         icon: faShoppingCart,
-        authorizers: () => [shopAuth.readMany],
+        needsCapabilities: () => [{ capability: shopCapabilities.readMany }],
     },
     {
         key: 'newStudent',
