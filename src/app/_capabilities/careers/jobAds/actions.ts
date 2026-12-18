@@ -20,20 +20,20 @@ export const updateJobAdArticleCoverImageAction = makeAction(
     jobAdOperations.article.coverImage
 )
 export const updateJobAdArticleSectionAction = makeAction(
-    jobAdOperations.article.articleSections.update
+    jobAdOperations.article.updateSection
 )
 export const updateJobAdArticleSectionsAddPartAction = makeAction(
-    jobAdOperations.article.articleSections.addPart
+    jobAdOperations.article.addPart
 )
 export const updateJobAdArticleSectionsRemovePartAction = makeAction(
-    jobAdOperations.article.articleSections.removePart
+    jobAdOperations.article.removePart
 )
 export const updateJobAdArticleCmsImageAction = makeAction(
-    jobAdOperations.article.articleSections.cmsImage
+    jobAdOperations.article.cmsImage
 )
 export const updateJobAdArticleCmsParagraphAction = makeAction(
-    jobAdOperations.article.articleSections.cmsParagraph
+    jobAdOperations.article.cmsParagraph
 )
 export const updateJobAdArticleCmsLinkAction = makeAction(
-    jobAdOperations.article.articleSections.cmsLink
+    jobAdOperations.article.cmsLink
 )
