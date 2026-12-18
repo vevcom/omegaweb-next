@@ -6,7 +6,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { EventArchivePagingProvider } from '@/contexts/paging/EventArchivePaging'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { eventTagAuth } from '@/services/events/tags/auth'
+import { eventTagCapabilities } from '@/capabilities/events/tags/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
@@ -30,9 +30,9 @@ export function eventsArchivePage(config: EventPagesConfig) {
             return { pickedTagNames, search, tagNames: lockedTag ? [lockedTag.name] : pickedTagNames, eventTags }
         },
         capabilities: () => ({
-            canUpdateTags: eventTagAuth.update,
-            canCreateTags: eventTagAuth.create,
-            canDestroyTags: eventTagAuth.destroy,
+            canUpdateTags: { capability: eventTagCapabilities.update },
+            canCreateTags: { capability: eventTagCapabilities.create },
+            canDestroyTags: { capability: eventTagCapabilities.destroy },
         }),
         metadata: () => ({ title: config.titles.archive }),
         render: ({ data, capabilities }) => {

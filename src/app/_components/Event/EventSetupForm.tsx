@@ -1,33 +1,17 @@
 'use client'
 import { EventAccessOfSessions, EventQuotaVisibilities, EventSeenBy } from './EventAccessOverview'
-import EventLocationInput from './EventLocationInput'
-import { eventAdminVisibility } from './eventVisibility'
 import EventPaymentFields from './EventPaymentFields'
 import EventRegistrationFields from './EventRegistrationFields'
 import EventTagComponent from './EventTag'
-import EventVariantsField, { EventVariantsFieldInput, useEventVariantsField } from './EventVariantsField'
-import { eventSetupFromForm, variantsFromForm } from '@/services/events/setupDraft'
-import Form from '@/components/Form/Form'
-import FormSection from '@/components/Form/FormSection'
-import FormTab from '@/components/Form/FormTab'
-import Checkbox from '@/components/UI/Checkbox'
-import DateInput from '@/components/UI/DateInput'
-import { SelectNumberPossibleNULL, SelectString } from '@/components/UI/Select'
-import Slider from '@/components/UI/Slider'
-import TextInput from '@/components/UI/TextInput'
-import { saveEventSetupAction } from '@/services/events/actions'
+import { EventSetupField, EventSetupSubmitter, EventSetupValues } from './eventSetupSubmitters'
+import { variantSetupsOf } from '@/services/events/setupDraft'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
-import { eventSetupChecks, setupStatuses } from '@/services/events/publishProblems'
-import { nameVariantInErrors } from '@/services/events/setupErrors'
-import { useTabs } from '@/components/UI/Tabs'
-import { configureAction } from '@/services/configureAction'
-import { eventLinks } from '@/pageKits/events/links'
-import { useState } from 'react'
-import type { ActionFormData } from '@/services/actionTypes'
+import { readLocationMap } from '@/lib/maps/locationMap'
+import type { RegistrationCounts } from './EventSetupKinds'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { SetupPart } from '@/services/events/publishProblems'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
-import type { Committee, Event, EventTag, LedgerAccount } from '@/prisma-generated-pn-types'
+import type { Committee, EventTag, LedgerAccount } from '@/prisma-generated-pn-types'
 
 /** The tabs of the form, for the Tabs around it. */
 export const eventSetupTabs = [
@@ -37,16 +21,6 @@ export const eventSetupTabs = [
     { key: 'payment', label: 'Betaling' },
     { key: 'access', label: 'Hvem kan hva' },
 ]
-
-/** The tab each part of the setup is put right on, for the dots on the tabs. */
-const tabOfPart = {
-    time: 'about',
-    location: 'about',
-    visibility: 'access',
-    registration: 'registration',
-    payment: 'payment',
-    administrators: 'access',
-} as const satisfies Record<SetupPart, string>
 
 export type PropTypes = {
     event: Pick<EventDetailed,
@@ -67,20 +41,13 @@ export type PropTypes = {
 
 /**
  * Everything that sets up an event, in one form over the tabs of `eventSetupTabs`. It holds all of
- * it until it is saved, and saves it together, so a change refused anywhere saves nothing. Key it
- * on the event's `updatedAt`, so that it starts over from what was saved. It posts that `updatedAt`
- * with the save, which is refused if the event has been saved since.
- *
- * What it knows of its own values is what it would post. Each value too nested for an input is a
- * field component that holds it and posts it as JSON: the variants, the map and who administrates.
+ * it until it is saved, and saves it together, so a change refused anywhere saves nothing. It sends
+ * the `updatedAt` of the event it started from with the save, which is refused if the event has
+ * been saved since, and takes the event as it is saved once the page is back. A change not yet saved
+ * is kept when the event is saved elsewhere, such as published, and discard then takes the event as
+ * it is saved.
  */
-export default function EventSetupForm(props: PropTypes) {
-    return <EventVariantsField name="variants" defaultValue={props.event.variants}>
-        <SetupForm {...props} />
-    </EventVariantsField>
-}
-
-function SetupForm({
+export default function EventSetupForm({
     event,
     access,
     adminVisibilityKnown,
@@ -89,166 +56,171 @@ function SetupForm({
     committees,
     ledgerAccounts,
 }: PropTypes) {
-    const links = eventLinks(config)
     const lockedTag = config.lockedTag
-    // Whether the rules tab has the waiting list switched on, for the registration tab to show it.
-    const [waitingList, setWaitingList] = useState(event.waitingList)
-    // Who sees and administrates the event as the form has it, for the access tab to show what that gives.
-    const [shown, setShown] = useState({
-        canBeViewedBy: event.canBeViewedBy,
-        adminRequirements: access.adminVisibility.requirements,
-    })
-    const { variants } = useEventVariantsField()
-    const shownAccess = {
-        ...access,
-        canBeViewedBy: shown.canBeViewedBy,
-        // The save refuses an empty editor, so until then no one is shown as administrating.
-        adminVisibility: {
-            requirements: shown.adminRequirements.length > 0 ? shown.adminRequirements : [{ conditions: [] }],
-        },
-        quotaVisibilities: variants.flatMap(variant => variant.quotas.map(quota => ({
-            requirements: quota.visibilityRequirements,
-        }))),
-    }
-    const saveSetup: ActionFormData<Event> = configureAction(saveEventSetupAction, { params: { id: event.id } })
-    // The schema of the save tells a variant by its place in the list, so the errors are given its name here.
-    const save: ActionFormData<Event> = async formData => {
-        const result = await saveSetup(formData)
-        if (result.success || !result.error) return result
-        return { ...result, error: nameVariantInErrors(result.error, variantsFromForm(formData)) }
-    }
-    const { reportDot } = useTabs()
+    const isLocked = (tag: EventTag) => lockedTag !== null && tag.special === lockedTag
+    const counts = registrationCountsOf(event.variants)
 
-    const checkSetup = (values: FormData) => {
-        const setup = eventSetupFromForm(values, { ...event, adminVisibility: access.adminVisibility })
-        Object.entries(setupStatuses(eventSetupChecks(setup), tabOfPart)).forEach(([tab, dot]) => reportDot(tab, dot))
-        setWaitingList(values.getAll('waitingList').includes('on'))
-        setShown({ canBeViewedBy: setup.canBeViewedBy, adminRequirements: setup.adminVisibility.requirements })
-    }
-
-    return <Form
-        action={save}
+    return <EventSetupSubmitter
+        params={{ id: event.id }}
+        authorizerData={access}
         submitText="Lagre"
         className="flex flex-col min-h-full"
         saveBar
-        onValuesChange={checkSetup}
         refreshOnSuccess
-        navigateOnSuccess={data => links.event(data)}
+        navigateWith={{ config, id: event.id }}
+        defaultValues={{
+            basedOnUpdatedAt: event.updatedAt,
+            name: event.name,
+            location: event.location ?? '',
+            eventStart: event.eventStart,
+            eventEnd: event.eventEnd,
+            hostedByCommitteeId: event.hostedByCommitteeId,
+            locationMap: readLocationMap(event.locationMap),
+            tagIds: eventTags
+                .filter(tag => isLocked(tag) || event.tags.some(other => other.id === tag.id))
+                .map(tag => tag.id),
+            notifyAboutChange: false,
+            waitingList: event.waitingList,
+            bindingRegistration: event.bindingRegistration,
+            allowRegistrationInMultipleVariants: event.allowRegistrationInMultipleVariants,
+            variants: variantSetupsOf(event.variants),
+            ledgerAccountSelection: event.ledgerAccount?.id ?? null,
+            canBeViewedBy: event.canBeViewedBy,
+            // A fallback is never the form's to save or check.
+            ...(adminVisibilityKnown ? { adminRequirements: access.adminVisibility.requirements } : {}),
+        }}
     >
-        <FormTab tab="about">
-            <input type="hidden" name="basedOnUpdatedAt" value={event.updatedAt.toISOString()} />
-            <FormSection legend="Om arrangementet" columns={2}>
-                <TextInput label="Navn" name="name" defaultValue={event.name} />
-                <TextInput label="Sted" name="location" defaultValue={event.location ?? ''} />
-                <DateInput label="Start" name="eventStart" includeTime defaultValue={event.eventStart} />
-                <DateInput label="Slutt" name="eventEnd" includeTime defaultValue={event.eventEnd} />
+        <Form.Tab tab="about">
+            <Form.Section legend="Om arrangementet" columns={2}>
+                <EventSetupField kind="string" name="name" label="Navn" />
+                <EventSetupField kind="string" name="location" label="Sted" />
+                <EventSetupField kind="date" name="eventStart" label="Start" includeTime required />
+                <EventSetupField kind="date" name="eventEnd" label="Slutt" includeTime required />
                 {/*
                   * Left out when the committees could not be read: offered without the committee
                   * of the event, the select would submit its first option and clear it.
                   */}
-                {committees && <SelectNumberPossibleNULL
-                    label="Arrangeres av"
+                {committees && <EventSetupField
+                    kind="select"
                     name="hostedByCommitteeId"
+                    label="Arrangeres av"
                     options={[
-                        { value: 'NULL', label: 'Ingen komité' },
+                        { value: null, label: 'Ingen komité' },
                         ...committees.map(committee => ({ value: committee.id, label: committee.name })),
                     ]}
-                    defaultValue={event.hostedByCommitteeId ?? 'NULL'}
                 />}
-            </FormSection>
-            <FormSection legend="Kart">
-                <EventLocationInput name="locationMap" defaultValue={event.locationMap} />
-            </FormSection>
-            <FormSection legend="Tagger">
-                <ul className="
-                    m-0 p-0 flex flex-row flex-wrap gap-x-6 list-none
-                    [&_li]:flex [&_li]:items-center [&_li]:z-1
-                    [&_li:hover]:z-2
-                ">
-                    {eventTags.map(tag => {
-                        const locked = lockedTag !== null && tag.special === lockedTag
-                        return <li key={tag.id}>
-                            <Checkbox
-                                name="tagIds"
-                                value={tag.id}
-                                disabled={locked}
-                                defaultChecked={locked || event.tags.some(other => other.id === tag.id)}
-                            >
-                                <EventTagComponent eventTag={tag} />
-                            </Checkbox>
-                            {/* A disabled checkbox submits nothing, so a hidden field sends the locked tag. */}
-                            {locked && <input type="hidden" name="tagIds" value={tag.id} />}
-                        </li>
-                    })}
-                </ul>
-            </FormSection>
-            <FormSection legend="Varsling">
-                <Checkbox name="notifyAboutChange" label="Varsle de påmeldte om endringen" />
+            </Form.Section>
+            <Form.Section legend="Kart">
+                <EventSetupField kind="locationMap" name="locationMap" label="Kart" />
+            </Form.Section>
+            <Form.Section legend="Tagger">
+                <EventSetupField
+                    kind="choices"
+                    name="tagIds"
+                    label="Tagger"
+                    options={eventTags.map(tag => ({
+                        value: tag.id,
+                        label: <EventTagComponent eventTag={tag} />,
+                        disabled: isLocked(tag),
+                    }))}
+                />
+            </Form.Section>
+            <Form.Section legend="Varsling">
+                <EventSetupField kind="boolean" name="notifyAboutChange" label="Varsle de påmeldte om endringen" />
                 <p className="m-0 text-s text-base-content/80">
                     Endrer du tid eller sted, bør de som er meldt på få beskjed. De får varselet i kanalen for viktig
                     informasjon om arrangementet.
                 </p>
-            </FormSection>
-        </FormTab>
+            </Form.Section>
+        </Form.Tab>
 
-        <FormTab tab="rules">
-            <FormSection legend="Påmelding" columns={2}>
-                <Slider
-                    label="Venteliste"
-                    name="waitingList"
-                    defaultChecked={event.waitingList}
-                />
-                <Slider
-                    label="Bindende påmelding"
-                    name="bindingRegistration"
-                    defaultChecked={event.bindingRegistration}
-                />
-                <Slider
-                    label="Plass i flere varianter"
+        <Form.Tab tab="rules">
+            <Form.Section legend="Påmelding" columns={2}>
+                <EventSetupField kind="boolean" slider name="waitingList" label="Venteliste" />
+                <EventSetupField kind="boolean" slider name="bindingRegistration" label="Bindende påmelding" />
+                <EventSetupField
+                    kind="boolean"
+                    slider
                     name="allowRegistrationInMultipleVariants"
-                    defaultChecked={event.allowRegistrationInMultipleVariants}
+                    label="Plass i flere varianter"
                 />
-            </FormSection>
-        </FormTab>
+            </Form.Section>
+        </Form.Tab>
 
-        <FormTab tab="registration">
-            <EventVariantsFieldInput />
-            <EventRegistrationFields waitingList={waitingList} eventStart={event.eventStart} />
-        </FormTab>
+        <Form.Tab tab="registration">
+            <EventRegistrationFields eventStart={event.eventStart} counts={counts} />
+        </Form.Tab>
 
-        <FormTab tab="payment">
+        <Form.Tab tab="payment">
             <EventPaymentFields ledgerAccount={event.ledgerAccount} ledgerAccounts={ledgerAccounts} />
-        </FormTab>
+        </Form.Tab>
 
-        <FormTab tab="access">
-            <FormSection legend="Hvem kan se arrangementet">
-                <SelectString
-                    className="max-w-[300px]"
-                    label="Synlig for"
-                    name="canBeViewedBy"
-                    options={eventCanBeViewedByOptions}
-                    defaultValue={event.canBeViewedBy}
-                />
-                {adminVisibilityKnown && <EventSeenBy access={shownAccess} />}
-            </FormSection>
+        <Form.Tab tab="access">
+            <Form.Section legend="Hvem kan se arrangementet">
+                <div className="max-w-[300px]">
+                    <EventSetupField
+                        kind="select"
+                        name="canBeViewedBy"
+                        label="Synlig for"
+                        options={eventCanBeViewedByOptions}
+                    />
+                </div>
+                {adminVisibilityKnown && <ShownAccess access={access} part="seenBy" />}
+            </Form.Section>
             <div className="flex flex-col gap-2 pb-4">
                 <p className="m-0 font-medium">Hvem kan melde seg på</p>
-                <EventQuotaVisibilities variants={variants} />
+                <ShownAccess access={access} part="quotas" />
             </div>
             {adminVisibilityKnown ? <div className="flex flex-col gap-3 pb-4">
                 <p className="m-0 font-medium">Hvem kan administrere arrangementet</p>
                 <p className="m-0 text-s text-base-content/80">
                     Uten grupper kan bare de med rettigheten EVENT_ADMIN administrere arrangementet.
                 </p>
-                <eventAdminVisibility.Field
-                    name="adminRequirements"
-                    defaultValue={access.adminVisibility.requirements}
-                />
-            </div> : <p className="m-0 text-base-content/80">Du kan ikke se hvem som administrerer arrangementet.</p>}
+                <EventSetupField kind="adminVisibility" name="adminRequirements" label="Hvem kan administrere" />
+            </div> : <div className="pb-4">
+                <p className="m-0 text-base-content/80">Du kan ikke se hvem som administrerer arrangementet.</p>
+                {/* Sends nothing, so the save leaves who administrates as it is, and shows its check. */}
+                <EventSetupField kind="hidden" name="adminRequirements" label="Hvem kan administrere" />
+            </div>}
             {adminVisibilityKnown && <div className="flex flex-col gap-2 pb-4">
                 <p className="m-0 font-medium">Slik blir det</p>
-                <EventAccessOfSessions access={shownAccess} />
+                <ShownAccess access={access} part="sessions" />
             </div>}
-        </FormTab>
-    </Form>
+        </Form.Tab>
+        <EventSetupField kind="hidden" name="basedOnUpdatedAt" label="Sist lagret" />
+    </EventSetupSubmitter>
+}
+
+/** What who sees and administrates the event, as the form has it, gives. */
+function ShownAccess({ access, part }: { access: EventAccess, part: 'seenBy' | 'quotas' | 'sessions' }) {
+    return <EventSetupValues of={['canBeViewedBy', 'adminRequirements', 'variants']}>{([
+        canBeViewedBy = access.canBeViewedBy,
+        adminRequirements = access.adminVisibility.requirements,
+        variants = [],
+    ]) => {
+        const shown = {
+            ...access,
+            canBeViewedBy,
+            // The save refuses an empty editor, so until then no one is shown as administrating.
+            adminVisibility: { requirements: adminRequirements.length > 0 ? adminRequirements : [{ conditions: [] }] },
+            quotaVisibilities: variants.flatMap(variant => variant.quotas.map(quota => ({
+                requirements: quota.visibilityRequirements ?? [],
+            }))),
+        }
+        if (part === 'seenBy') return <EventSeenBy access={shown} />
+        if (part === 'quotas') return <EventQuotaVisibilities variants={variants} />
+        return <EventAccessOfSessions access={shown} />
+    }}</EventSetupValues>
+}
+
+function registrationCountsOf(variants: PropTypes['event']['variants']): RegistrationCounts {
+    return {
+        variants: Object.fromEntries(variants.map(variant => [variant.id, {
+            registrations: variant.numOfRegistrations,
+            waiting: variant.numOnWaitingList,
+        }])),
+        quotas: Object.fromEntries(variants.flatMap(variant => variant.quotas.map(quota => (
+            [quota.id, quota.numOfRegistrations]
+        )))),
+    }
 }

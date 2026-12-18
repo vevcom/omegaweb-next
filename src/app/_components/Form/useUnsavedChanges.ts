@@ -14,24 +14,13 @@ function serialize(formData: FormData) {
  * on the form, and when the form is reset. An input whose value React sets fires `input` with
  * `useInputEvent`.
  */
-export function useUnsavedChanges(
-    formRef: RefObject<HTMLFormElement | null>,
-    enabled: boolean,
-    onValuesChange?: (values: FormData) => void,
-) {
+export function useUnsavedChanges(formRef: RefObject<HTMLFormElement | null>, enabled: boolean) {
     const [dirty, setDirty] = useState(false)
     const savedRef = useRef('')
-    const onValuesChangeRef = useRef(onValuesChange)
-
-    useEffect(() => {
-        onValuesChangeRef.current = onValuesChange
-    })
 
     const check = useCallback(() => {
         if (!formRef.current) return
-        const values = new FormData(formRef.current)
-        setDirty(serialize(values) !== savedRef.current)
-        onValuesChangeRef.current?.(values)
+        setDirty(serialize(new FormData(formRef.current)) !== savedRef.current)
     }, [formRef])
 
     useEffect(() => {
