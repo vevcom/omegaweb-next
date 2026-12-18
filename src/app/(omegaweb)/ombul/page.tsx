@@ -3,7 +3,7 @@ import OmbulCover from './OmbulCover'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { ombulOperations } from '@/services/ombul/operations'
-import { ombulAuth } from '@/services/ombul/auth'
+import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
@@ -16,7 +16,7 @@ const { page, generateMetadata } = serverPage({
         return { latestOmbul, ombuls }
     },
     capabilities: () => ({
-        canCreate: ombulAuth.create,
+        canCreate: { capability: ombulCapabilities.create },
     }),
     metadata: () => ({ title: 'Ombul' }),
     render: ({ data, capabilities }) => {

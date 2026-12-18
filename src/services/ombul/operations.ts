@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { ombulAuth } from './auth'
-import { ombulSchemas } from './schemas'
+import { ombulContract } from './contract'
 import { ombulStore } from './store'
 import { expandedOmbulIncluder, ombulOrderBy } from './constants'
 import { ombulCoverCollection } from './ombulCoverCollection'
@@ -11,9 +10,7 @@ import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const ombulOperations = {
-    read: defineOperation({
-        authorizer: () => ombulAuth.read,
-        paramsSchema: ombulSchemas.params.read,
+    read: defineOperation(ombulContract.read, {
         operation: ({ params, prisma }) =>
             prisma.ombul.findUniqueOrThrow({
                 where: {
@@ -23,8 +20,7 @@ export const ombulOperations = {
             })
     }),
 
-    readAll: defineOperation({
-        authorizer: () => ombulAuth.readAll,
+    readAll: defineOperation(ombulContract.readAll, {
         operation: ({ prisma }) =>
             prisma.ombul.findMany({
                 orderBy: ombulOrderBy,
@@ -32,8 +28,7 @@ export const ombulOperations = {
             })
     }),
 
-    readLatest: defineOperation({
-        authorizer: () => ombulAuth.readLatest,
+    readLatest: defineOperation(ombulContract.readLatest, {
         operation: ({ prisma }) => prisma.ombul.findFirst({ orderBy: ombulOrderBy })
     }),
 
@@ -42,9 +37,7 @@ export const ombulOperations = {
      * is never committed is an orphan, which the store destroys. The notification waits until the
      * ombul is committed, so nobody is told about an ombul that was rolled back.
      */
-    create: defineOperation({
-        authorizer: () => ombulAuth.create,
-        dataSchema: ombulSchemas.data.create,
+    create: defineOperation(ombulContract.create, {
         transaction: 'OPENS',
         operation: async ({ data, prisma }) => {
             const { ombulCoverImage, ombulFile, year, issueNumber, ...rest } = data
@@ -104,10 +97,7 @@ export const ombulOperations = {
         }
     }),
 
-    update: defineOperation({
-        authorizer: () => ombulAuth.update,
-        dataSchema: ombulSchemas.data.update,
-        paramsSchema: ombulSchemas.params.update,
+    update: defineOperation(ombulContract.update, {
         operation: ({ data, prisma, params }) =>
             prisma.ombul.update({
                 where: {
@@ -119,10 +109,7 @@ export const ombulOperations = {
     }),
 
     /** The old pdf is an orphan once the row refers to the new one, which the store destroys. */
-    updateFile: defineOperation({
-        authorizer: () => ombulAuth.updateFile,
-        dataSchema: ombulSchemas.data.updateFile,
-        paramsSchema: ombulSchemas.params.updateFile,
+    updateFile: defineOperation(ombulContract.updateFile, {
         operation: async ({ data, prisma, params }) => {
             const file = await ombulStore.createFile(data.ombulFile)
             return prisma.ombul.update({
@@ -137,10 +124,7 @@ export const ombulOperations = {
         }
     }),
 
-    updateCoverImage: defineOperation({
-        authorizer: () => ombulAuth.updateCoverImage,
-        paramsSchema: ombulSchemas.params.updateCoverImage,
-        dataSchema: ombulSchemas.data.updateCoverImage,
+    updateCoverImage: defineOperation(ombulContract.updateCoverImage, {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
@@ -171,9 +155,7 @@ export const ombulOperations = {
         }
     }),
 
-    updateParagraphContent: cmsParagraphOperations.updateContent.implement({
-        implementationParamsSchema: ombulSchemas.params.updateParagraphContent,
-        authorizer: () => ombulAuth.updateParagraphContent,
+    updateParagraphContent: cmsParagraphOperations.updateContent.implement(ombulContract.updateParagraphContent, {
         ownershipCheck: async ({ implementationParams, params, prisma }) =>
             (await prisma.ombul.findUniqueOrThrow({
                 where: { id: implementationParams.ombulId },
@@ -185,9 +167,7 @@ export const ombulOperations = {
      * Everything the ombul owns goes in one transaction. The pdf and the cover image's files are
      * orphans once it has committed, which the store destroys.
      */
-    destroy: defineOperation({
-        authorizer: () => ombulAuth.destroy,
-        paramsSchema: ombulSchemas.params.destroy,
+    destroy: defineOperation(ombulContract.destroy, {
         transaction: 'OPENS',
         operation: async ({ params, prisma }) => {
             const ombul = await prisma.$transaction(async tx => {
@@ -210,6 +190,8 @@ export const ombulOperations = {
             return ombul
         }
     }),
+
+    imageCollection: ombulCoverCollection,
 } as const
 
 /** Issue numbers count up within a year, so the next one is one past the highest already written. */

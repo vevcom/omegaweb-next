@@ -1,60 +1,38 @@
 'use client'
-
-import Form from '@/components/Form/Form'
-import Textarea from '@/components/UI/Textarea'
-import Image from '@/components/Image/Image'
-import ImageUploader from '@/components/Image/ImageUploader'
 import {
-    updateOmbulAction,
-    updateOmbulFileAction,
-    destroyOmbulAction,
-    updateOmbulCoverImageAction
-} from '@/services/ombul/actions'
-import NumberInput from '@/components/UI/NumberInput'
-import FileInput from '@/components/UI/FileInput'
+    DestroyOmbulSubmitter,
+    UpdateOmbulCoverImageField,
+    UpdateOmbulCoverImageSubmitter,
+    UpdateOmbulField,
+    UpdateOmbulFileField,
+    UpdateOmbulFileSubmitter,
+    UpdateOmbulSubmitter,
+} from '@/app/(omegaweb)/ombul/ombulSubmitters'
+import Image from '@/components/Image/Image'
+import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
+import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import useEditMode from '@/hooks/useEditMode'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { ombulAuth } from '@/services/ombul/auth'
-import { configureAction } from '@/services/configureAction'
 import { appHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import type { License } from '@/prisma-generated-pn-types'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
 type PropTypes = {
     ombul: ExpandedOmbul
+    licenses: License[]
 }
 
 /**
  * The admin panel for the ombul to change cover image and update year, number, description and file.
  * The component is only shown if editmode is enabled.
  * @param ombul - The obul (expanded) to be edited
- * @returns
+ * @param licenses - What the cover's license is picked from
  */
-export default function OmbulAdmin({ ombul }: PropTypes) {
-    const canUpdate = useEditMode({
-        authorizer: ombulAuth.update
-    })
-    const canUpdateCoverAuthResult = useAuthorizer({
-        authorizer: ombulAuth.updateCoverImage
-    })
-    const canUpdateCover = useEditMode({ authResult: canUpdateCoverAuthResult })
-    const canUpdateFile = useEditMode({
-        authorizer: ombulAuth.updateFile
-    })
-    const canDestroy = useEditMode({
-        authorizer: ombulAuth.destroy
-    })
-
-    const updateOmbulActionBind = configureAction(
-        updateOmbulAction,
-        { params: { id: ombul.id } }
-    )
-    const updateOmbulFileActionBind = configureAction(
-        updateOmbulFileAction,
-        { params: { id: ombul.id } }
-    )
-
-    const ombulPath = (newOmbul: ExpandedOmbul) => omegaLinks.ombul(newOmbul)
+export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
+    const canUpdate = useEditMode({ capability: ombulCapabilities.update })
+    const canUpdateCover = useEditMode({ capability: ombulCapabilities.updateCoverImage })
+    const canUpdateFile = useEditMode({ capability: ombulCapabilities.updateFile })
+    const canDestroy = useEditMode({ capability: ombulCapabilities.destroy })
+    const ombulsHref = appHref('/ombul')
 
     if (!canUpdate && !canUpdateFile && !canDestroy && !canUpdateCover) return null
 
@@ -72,58 +50,47 @@ export default function OmbulAdmin({ ombul }: PropTypes) {
             ">
                 {
                     canUpdate && (
-                        <Form
-                            action={updateOmbulActionBind}
+                        <UpdateOmbulSubmitter
+                            params={{ id: ombul.id }}
+                            defaultValues={{
+                                year: ombul.year,
+                                issueNumber: ombul.issueNumber,
+                                description: ombul.description ?? '',
+                            }}
                             refreshOnSuccess
-                            navigateOnSuccess={ombulPath}
+                            navigateWith={ombulsHref}
                             submitText="Oppdater"
                         >
-                            <NumberInput
-                                name="year"
-                                label="År"
-                                defaultValue={ombul.year}
-                            />
-                            <NumberInput
-                                name="issueNumber"
-                                label="Nummer"
-                                defaultValue={ombul.issueNumber}
-                            />
-                            <Textarea
-                                name="description"
-                                label="Beskrivelse"
-                                defaultValue={ombul.description ?? ''}
-                            />
-                        </Form>
+                            <UpdateOmbulField kind="number" name="year" label="År" required />
+                            <UpdateOmbulField kind="number" name="issueNumber" label="Nummer" />
+                            <UpdateOmbulField kind="text" name="description" label="Beskrivelse" />
+                        </UpdateOmbulSubmitter>
                     )
                 }
                 {
                     canUpdateFile && (
-                        <Form
-                            action={updateOmbulFileActionBind}
+                        <UpdateOmbulFileSubmitter
+                            params={{ id: ombul.id }}
                             refreshOnSuccess
-                            navigateOnSuccess={ombulPath}
+                            navigateWith={ombulsHref}
                             submitText="Oppdater fil"
                         >
-                            <FileInput name="ombulFile" label="Ombul-fil" color="primary" />
-                        </Form>
+                            <UpdateOmbulFileField kind="file" name="ombulFile" label="Ombul-fil" />
+                        </UpdateOmbulFileSubmitter>
                     )
                 }
                 {
                     canDestroy && (
-                        <Form
-                            action={configureAction(
-                                destroyOmbulAction,
-                                { params: { id: ombul.id } }
-                            )}
-                            refreshOnSuccess
-                            navigateOnSuccess={appHref('/ombul')}
+                        <DestroyOmbulSubmitter
+                            params={{ id: ombul.id }}
+                            navigateWith={ombulsHref}
                             submitText="Slett"
                             submitColor="error"
                             confirmation={{
                                 confirm: true,
                                 text: 'Er du sikker på at du vil slette ombulen? Dette kan ikke angres.',
                             }}
-                        ></Form>
+                        />
                     )
                 }
             </div>
@@ -135,14 +102,24 @@ export default function OmbulAdmin({ ombul }: PropTypes) {
                             [&>*:first-child]:rounded-round [&>*:first-child]:overflow-hidden
                         ">
                             <Image image={ombul.coverImage} width={200} />
-                            <ImageUploader
+                            <UpdateOmbulCoverImageSubmitter
+                                params={{ ombulId: ombul.id }}
+                                defaultValues={{ imageLicenseId: null }}
                                 title="Endre forsidebilde"
+                                submitText="Last opp"
                                 refreshOnSuccess
-                                uploadImageAction={configureAction(
-                                    updateOmbulCoverImageAction,
-                                    { params: { ombulId: ombul.id } }
-                                )}
-                            />
+                            >
+                                <UpdateOmbulCoverImageField kind="string" name="imageName" label="Navn" />
+                                <UpdateOmbulCoverImageField kind="string" name="imageAlt" label="Alternativ tekst" />
+                                <UpdateOmbulCoverImageField kind="string" name="imageCredit" label="Kreditert" />
+                                <UpdateOmbulCoverImageField
+                                    kind="select"
+                                    name="imageLicenseId"
+                                    label="Lisens"
+                                    options={licenseOptions(licenses)}
+                                />
+                                <UpdateOmbulCoverImageField kind="file" name="imageFile" label="Fil" />
+                            </UpdateOmbulCoverImageSubmitter>
                         </div>
                     )
                 }
