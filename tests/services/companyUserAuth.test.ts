@@ -23,7 +23,7 @@ async function createCompanyUser(email: string) {
 const passwordToken = (companyUserId: number, email: string, expiresIn = 60 * 60) =>
     generateResetPasswordJWT('companyresetpassword', companyUserId, email, expiresIn)
 
-const choosePassword = (token: string, password = PASSWORD) => companyUserAuthOperations.choosePassword({
+const choosePassword = (token: string, password = PASSWORD) => companyUserAuthOperations.accountFlows.resetPassword({
     params: { token },
     data: { password, confirmPassword: password },
 })
@@ -90,11 +90,11 @@ describe('the password link of a company user', () => {
         const sentMail = recordSentMail()
 
         // The unknown email first, so its lookup is done by the time the mail of the known one is.
-        const unknown = await companyUserAuthOperations.sendResetPasswordEmail({
+        const unknown = await companyUserAuthOperations.accountFlows.sendResetPasswordEmail({
             params: { site: 'CAREERS' },
             data: { email: 'konto-ingen@example.com' },
         })
-        const known = await companyUserAuthOperations.sendResetPasswordEmail({
+        const known = await companyUserAuthOperations.accountFlows.sendResetPasswordEmail({
             params: { site: 'CAREERS' },
             data: { email: 'Konto-Glemt@example.com' },
         })
@@ -268,7 +268,7 @@ describe('changing the email of a company user', () => {
         const companyUser = await createCompanyUser('epost-bekreft@example.com')
         const sentMail = recordSentMail()
 
-        const verified = await companyUserAuthOperations.verifyEmail({
+        const verified = await companyUserAuthOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(companyUser.id, 'epost-bekreftet@example.com') },
         })
         expect(verified.email).toBe('epost-bekreftet@example.com')
@@ -282,10 +282,10 @@ describe('changing the email of a company user', () => {
         const first = verifyEmailToken(companyUser.id, 'epost-brukt-forste@example.com')
         const second = verifyEmailToken(companyUser.id, 'epost-brukt-andre@example.com')
 
-        await companyUserAuthOperations.verifyEmail({ params: { token: second } })
-        await expect(companyUserAuthOperations.verifyEmail({ params: { token: first } }))
+        await companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: second } })
+        await expect(companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: first } }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
-        await expect(companyUserAuthOperations.verifyEmail({
+        await expect(companyUserAuthOperations.accountFlows.verifyEmail({
             params: { token: generateVerifyEmailJWT('verifyemail', companyUser.id, 'epost-kryss@example.com', 60 * 60) },
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
     })
