@@ -60,9 +60,8 @@ const adminVisibility = implementVisibilityRead(eventContract.adminVisibility, {
     ).visibilityAdmin,
 })
 
-const read = defineOperation({
-    paramsSchema: eventSchemas.params.read,
-    authorizer: async ({ params, prisma }) => eventAuth.read.data(await readEventAccess(prisma, params.id)),
+const read = defineOperation(eventContract.read, {
+    authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
     operation: async ({ prisma, params }) => {
         const event = await prisma.event.findUniqueOrThrow({
             where: {
@@ -114,8 +113,8 @@ const read = defineOperation({
 })
 
 /**
- * Writes the event's own fields, taken as an authorized operation has parsed them. `update`,
- * `updateName` and `saveSetup` end here.
+ * Writes the event's own fields, taken as an authorized operation has parsed them. `updateName`
+ * and `saveSetup` end here.
  */
 const updateFields = defineSubOperation({
     paramsSchema: () => eventSchemas.params.updateFields,
@@ -198,15 +197,6 @@ const updateFields = defineSubOperation({
     },
 })
 
-/** Changes the event's own fields. Its variants, quotas, administrators and account have operations of their own. */
-const update = defineOperation({
-    paramsSchema: eventSchemas.params.update,
-    dataSchema: eventSchemas.data.update,
-    authorizer: async ({ params, prisma }) => eventAuth.update.data(await readEventAccess(prisma, params.id)),
-    transaction: 'RUNS_IN',
-    operation: ({ prisma, params, data }) => updateFields.internalCall({ prisma, params, data }),
-})
-
 /**
  * Links an event to the GROUP ledger account its registrations are paid into, replacing any
  * earlier link.
@@ -232,9 +222,8 @@ export const eventOperations = {
     adminVisibility,
 
     /** Counts only, since those who administrate the event see the numbers without the people behind them. */
-    readStatistics: defineOperation({
-        paramsSchema: eventSchemas.params.readStatistics,
-        authorizer: async ({ params, prisma }) => eventAuth.readStatistics.data(await readEventAccess(prisma, params.id)),
+    readStatistics: defineOperation(eventContract.readStatistics, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params }): Promise<VariantStatistics[]> => {
             const variants = await prisma.eventVariant.findMany({
                 where: { eventId: params.id },
@@ -291,10 +280,8 @@ export const eventOperations = {
         },
     }),
 
-    create: defineOperation({
-        paramsSchema: eventSchemas.params.create,
-        dataSchema: eventSchemas.data.create,
-        authorizer: ({ params }) => eventAuth.create.data({ callerId: params.createdById }),
+    create: defineOperation(eventContract.create, {
+        authorizerData: ({ params }) => ({ callerId: params.createdById }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const eventStart = data.eventStart ?? new Date(Date.now() + UNSET_EVENT_TIME_OFFSET_MS)
@@ -399,9 +386,7 @@ export const eventOperations = {
 
     read,
 
-    readManyCurrent: defineOperation({
-        paramsSchema: eventSchemas.params.readManyCurrent,
-        authorizer: () => eventAuth.readManyCurrent,
+    readManyCurrent: defineOperation(eventContract.readManyCurrent, {
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const events = await prisma.event.findMany({
                 select: eventListSelection,
@@ -482,9 +467,6 @@ export const eventOperations = {
         }),
     }),
 
-    update,
-
-    /** Renames the event, as `update` does given only a name. */
     updateName: defineOperation(eventContract.updateName, {
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
@@ -601,9 +583,8 @@ export const eventOperations = {
         }
     }),
 
-    destroy: defineOperation({
-        paramsSchema: eventSchemas.params.destroy,
-        authorizer: async ({ params, prisma }) => eventAuth.destroy.data(await readEventAccess(prisma, params.id)),
+    destroy: defineOperation(eventContract.destroy, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const event = await prisma.event.findUniqueOrThrow({

@@ -100,16 +100,5 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
 export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
 
 export const eventAuth = {
-    // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
-    // sets the event's admin visibility, which then governs every operation below. The creator
-    // written down, as `callerId`, is the session's user, or none for a session without one.
-    create: Require.allOf(Require.permission('EVENT_ADMIN').or().permission('EVENT_CREATE'), Require.callerIdOrNone()),
-
-    read: canSeeEvent,
-    readStatistics: eventAdminLevel,
-    readManyCurrent: visibleEvents,
-
-    update: eventAdminLevel,
     connectToLedgerAccount: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
-    destroy: eventAdminLevel,
 } as const

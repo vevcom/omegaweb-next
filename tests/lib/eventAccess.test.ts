@@ -1,4 +1,4 @@
-import { creatorHoldsDraft, eventAuth, visibilitiesShowingEvent } from '@/services/events/auth'
+import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
 import { canRegisterSelf } from '@/services/events/registration/auth'
 import { Session } from '@/auth/session/Session'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
@@ -51,7 +51,7 @@ describe('visibilitiesShowingEvent', () => {
         )
         const sessions = [memberOf(), memberOf(ARRKOM), memberOf(MEMBERS)]
         sessions.forEach(session => {
-            expect(eventAuth.read.data(access).auth(session).authorized).toBe(passesOne(session))
+            expect(canSeeEvent.data(access).auth(session).authorized).toBe(passesOne(session))
         })
     })
 })
@@ -62,7 +62,7 @@ describe('creatorHoldsDraft', () => {
     test('a draft no one administrates is its creator\'s, who then sees it', () => {
         const draft = event({ published: false, adminVisibility: noAdministrators, creatorId: 3 })
         expect(creatorHoldsDraft(draft)).toBe(true)
-        expect(eventAuth.read.data(draft).auth(memberOf()).authorized).toBe(true)
+        expect(canSeeEvent.data(draft).auth(memberOf()).authorized).toBe(true)
     })
 
     test('a draft with administrators, or a published event, is not', () => {

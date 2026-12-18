@@ -107,7 +107,7 @@ describe('waiting list promotion on more places', () => {
     test('tells no one when the places do not grow', async () => {
         const { event, quota } = await createEventWithWaitingList()
 
-        await eventOperations.update({
+        await eventOperations.saveSetup({
             params: { id: event.id },
             data: { name: 'Test waiting list renamed' },
             bypassAuth: true,
