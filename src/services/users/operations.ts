@@ -453,10 +453,8 @@ export const userOperations = {
     /**
      * Completes the last step of user creation: registration. This can only be done once per user.
      */
-    register: defineOperation({
-        paramsSchema: userSchemas.params.register,
-        dataSchema: userSchemas.data.register,
-        authorizer: ({ params }) => userAuth.register.data({ userId: params.id }),
+    register: defineOperation(userContract.register, {
+        authorizerData: ({ params }) => ({ userId: params.id }),
         transaction: 'OPENS',
         operation: async ({ prisma, data, params }) => {
             const { sex, password, allergies, imageConsent } = data
