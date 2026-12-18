@@ -10,7 +10,6 @@ import DateInput from '@/components/UI/DateInput'
 import Slider from '@/components/UI/Slider'
 import FileInput from '@/components/UI/FileInput'
 import Dropdown from '@/components/UI/Dropdown'
-import SearchableDropdown from '@/components/UI/SearchableDropdown'
 import ColorInput from '@/components/UI/ColorInput'
 import { SelectString, SelectNumber } from '@/components/UI/Select'
 import ProgressBar from '@/components/ProgressBar/ProgressBar'
@@ -173,10 +172,11 @@ export default function Components() {
                 <h2>Dropdowns</h2>
                 <div className="flex flex-wrap items-start gap-4">
                     <Dropdown name="dropdown_demo" label="Dropdown" options={dropdownOptions} />
-                    <SearchableDropdown
+                    <Dropdown
                         name="searchable_dropdown_demo"
                         label="Searchable dropdown"
                         options={dropdownOptions}
+                        searchable
                     />
                 </div>
             </section>

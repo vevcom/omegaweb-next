@@ -2,6 +2,7 @@ import { booleanKind } from './BooleanKind'
 import { choicesKind } from './ChoicesKind'
 import { colourKind } from './ColourKind'
 import { dateKind } from './DateKind'
+import { dropdownKind } from './DropdownKind'
 import { fileKind } from './FileKind'
 import { hiddenKind } from './HiddenKind'
 import { inPlaceTextKind } from './InPlaceTextKind'
@@ -24,6 +25,7 @@ export const kinds = {
     boolean: booleanKind,
     date: dateKind,
     select: selectKind,
+    dropdown: dropdownKind,
     richText: richTextKind,
     colour: colourKind,
     file: fileKind,
