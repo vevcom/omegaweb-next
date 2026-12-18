@@ -42,8 +42,7 @@ import {
     faListDots,
     faMoneyBillWave,
 } from '@fortawesome/free-solid-svg-icons'
-import type { NavAuthorizer } from '@/lib/navDef/navDef'
-import type { AnyCapabilityRequest } from '@/auth/authorizer/capabilities'
+import type { NavAuthorizer, NavRequest } from '@/lib/navDef/navDef'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
@@ -351,6 +350,6 @@ function authorizersOfOtherPages(session: SessionMaybeUser): Promise<NavAuthoriz
     return adminNavDef.authorizers(session, { except: 'components' })
 }
 
-function capabilitiesOfOtherPages(session: SessionMaybeUser): Promise<AnyCapabilityRequest[]> {
+function capabilitiesOfOtherPages(session: SessionMaybeUser): Promise<NavRequest[]> {
     return adminNavDef.needsCapabilities(session, { except: 'components' })
 }
