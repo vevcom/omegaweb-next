@@ -1,19 +1,17 @@
 import '@ow-server-only'
-import { eventQuotaAuth } from './auth'
+import { eventQuotaContract } from './contract'
 import { eventQuotaSchemas } from './schemas'
-import { readEventAccess, readEventIdOfQuota, readEventIdOfVariant } from '@/services/events/access'
-import { eventQuotaOrder, eventQuotaSummarySelection } from '@/services/events/constants'
+import { readEventAccess, readEventIdOfQuota } from '@/services/events/access'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { implementVisibilityRead, toMatrix, visibilityIncluder } from '@/services/visibility/implement'
-import type { EventQuotaExpanded } from './types'
+import { defineSubOperation } from '@/services/serviceOperation'
+import { implementVisibilityRead } from '@/services/visibility/implement'
 
 // Who may register through a quota is changed with the quota, by saving the event's setup.
-const visibility = implementVisibilityRead({
-    implementationParamsSchema: eventQuotaSchemas.params.visibility,
-    authorizer: async ({ prisma, params }) => eventQuotaAuth.readVisibility.data(
-        await readEventAccess(prisma, await readEventIdOfQuota(prisma, params.id))
+const visibility = implementVisibilityRead(eventQuotaContract.visibility, {
+    authorizerData: async ({ prisma, implementationParams }) => readEventAccess(
+        prisma,
+        await readEventIdOfQuota(prisma, implementationParams.id)
     ),
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.eventQuota.findUniqueOrThrow({
@@ -169,28 +167,6 @@ const saveSetup = defineSubOperation({
 
 export const eventQuotaOperations = {
     visibility,
-
-    readMany: defineOperation({
-        paramsSchema: eventQuotaSchemas.params.readMany,
-        authorizer: async ({ params, prisma }) => eventQuotaAuth.readMany.data(
-            await readEventAccess(prisma, await readEventIdOfVariant(prisma, params.variantId))
-        ),
-        operation: async ({ prisma, params }): Promise<EventQuotaExpanded[]> => {
-            const quotas = await prisma.eventQuota.findMany({
-                where: { variantId: params.variantId },
-                select: {
-                    ...eventQuotaSummarySelection,
-                    visibility: { include: visibilityIncluder },
-                },
-                orderBy: eventQuotaOrder,
-            })
-            return quotas.map(({ _count, visibility: quotaVisibility, ...quota }) => ({
-                ...quota,
-                numOfRegistrations: _count.registrations,
-                visibility: toMatrix(quotaVisibility),
-            }))
-        },
-    }),
 
     internal: {
         create,
