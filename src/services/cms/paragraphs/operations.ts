@@ -8,6 +8,8 @@ import logger from '@/lib/logger'
 import { HtmlTooLongError, markdownToSafeHtml } from '@/lib/html/safeHtml'
 import type { SpecialCmsParagraph } from '@/prisma-generated-pn-types'
 
+const tooLargeMessage = 'Avsnittet blir for stort. Del det opp, eller bruk færre lenker.'
+
 const create = defineSubOperation({
     dataSchema: () => cmsParagraphSchemas.data.create,
     operation: (
@@ -66,11 +68,12 @@ export const cmsParagraphOperations = {
                 maxLength: maxContentHtmlLength,
             }).catch((error: unknown) => {
                 throw error instanceof HtmlTooLongError
-                    ? new ServiceError('BAD PARAMETERS', 'Avsnittet blir for stort. Del det opp, eller bruk færre lenker.')
+                    ? new ServiceError('BAD PARAMETERS', tooLargeMessage)
                     : new ServiceError('BAD PARAMETERS', 'Ugyldig Markdown')
             })
             const contentHtml = safeHtml
                 .replace(/<img[^>]*>/g, 'Bilder i markdown er ikke støttet. Bruk det innebygde bildeverktøyet.')
+            if (contentHtml.length > maxContentHtmlLength) throw new ServiceError('BAD PARAMETERS', tooLargeMessage)
             return await prisma.cmsParagraph.update({
                 where: {
                     id: params.paragraphId

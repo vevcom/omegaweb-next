@@ -6,6 +6,8 @@ import type { EventSetupChecked } from '@/services/events/setupChecks'
 
 const HOUR = 60 * 60 * 1000
 const at = (hours: number) => new Date(Date.UTC(2026, 10, 10) + hours * HOUR)
+// What an emptied date field writes.
+const noInstant = new Date('')
 
 const variant = {
     name: 'Påmelding',
@@ -42,6 +44,12 @@ describe('the soft check of publishing an event', () => {
         ['an event that ends before it starts', { eventStart: at(30) }, [
             'eventEnd', 'missing', 'Sett når arrangementet starter og slutter.',
         ]],
+        ['an emptied start of the event', { eventStart: noInstant }, [
+            'eventEnd', 'missing', 'Sett når arrangementet starter og slutter.',
+        ]],
+        ['an emptied end of the event', { eventEnd: noInstant }, [
+            'eventEnd', 'missing', 'Sett når arrangementet starter og slutter.',
+        ]],
         ['no place', { location: ' ' }, ['location', 'missing', 'Sett hvor arrangementet er.']],
         ['seen only by those who can register, with no quotas', { canBeViewedBy: 'CAN_REGISTER' as const, variants: [] }, [
             'canBeViewedBy', 'missing', 'Bare de som kan melde seg på ser arrangementet, men det har ingen kvoter.',
@@ -61,6 +69,12 @@ describe('the soft check of publishing an event', () => {
         ['no end of registration', { variants: [{ ...variant, registrationEnd: null }] }, [
             'variants.0.registrationEnd', 'missing', 'Påmeldingsperioden må settes.',
         ]],
+        ['an emptied start of registration', { variants: [{ ...variant, registrationStart: noInstant }] }, [
+            'variants.0.registrationStart', 'missing', 'Påmeldingsperioden må settes.',
+        ]],
+        ['an emptied end of registration', { variants: [{ ...variant, registrationEnd: noInstant }] }, [
+            'variants.0.registrationEnd', 'missing', 'Påmeldingsperioden må settes.',
+        ]],
         ['registration that ends before it starts', { variants: [{ ...variant, registrationStart: at(11) }] }, [
             'variants.0.registrationEnd', 'missing', 'Påmeldingen slutter før den starter.',
         ]],
@@ -75,6 +89,12 @@ describe('the soft check of publishing an event', () => {
             'variants.0.paymentStart', 'missing', 'Betalingsperioden må settes.',
         ]],
         ['no end of payment', { variants: [{ ...paying, paymentEnd: null }] }, [
+            'variants.0.paymentEnd', 'missing', 'Betalingsperioden må settes.',
+        ]],
+        ['an emptied start of payment', { variants: [{ ...paying, paymentStart: noInstant }] }, [
+            'variants.0.paymentStart', 'missing', 'Betalingsperioden må settes.',
+        ]],
+        ['an emptied end of payment', { variants: [{ ...paying, paymentEnd: noInstant }] }, [
             'variants.0.paymentEnd', 'missing', 'Betalingsperioden må settes.',
         ]],
         ['payment that ends before it starts', { variants: [{ ...paying, paymentStart: at(21) }] }, [
@@ -109,10 +129,6 @@ describe('the soft check of publishing an event', () => {
     test('names the variant when there are several', () => {
         expect(findings({ ...ready, variants: [{ ...paying, price: 0, name: 'VIP' }, variant] }))
             .toEqual([['variants.0.price', 'missing', 'VIP: Prisen mangler.']])
-    })
-
-    test('a date that cannot be read is not reported as out of order', () => {
-        expect(findings({ ...ready, eventStart: new Date('') })).toEqual([])
     })
 
     test('an event that starts and ends at the same instant has no time', () => {

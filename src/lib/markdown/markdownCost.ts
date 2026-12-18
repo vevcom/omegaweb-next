@@ -24,8 +24,11 @@ export type MarkdownLimits = {
 const thematicBreak = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/
 
 // A fence of backticks has no backtick after it. A fence closes on one of the same kind at least as long.
-const openingFence = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/
-const closingFence = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
+const openingFence = /^(`{3,}(?=[^`]*$)|~{3,})/
+const closingFence = /^(`{3,}|~{3,})[ \t]*$/
+// A list item's marker before a fence. An ordered one only when it is 1: another number opens an item only where no
+// paragraph goes before it, which one line does not tell, so a fence in such an item is not seen.
+const listMarkerBeforeFence = /^ {0,3}(?:[-*+]|0{0,8}1[.)]) {1,4}(?=[`~])/
 
 /** Why a markdown costs more to render than the limits let it, said to whoever wrote it, or null when it does not. */
 export function costlyMarkdownIssue(markdown: string, limits: MarkdownLimits): string | null {
@@ -37,7 +40,7 @@ export function costlyMarkdownIssue(markdown: string, limits: MarkdownLimits): s
         return `Teksten har for mange linjer: den kan ha høyst ${limits.lines}. Del den opp i flere avsnitt.`
     }
     let linesInBlock = 0
-    let openFence: { fence: string, quotes: number } | undefined
+    let openFence: { fence: string, quotes: number, itemIndentation: number } | undefined
     for (const line of lines) {
         if (/^[ \t]*$/.test(line)) {
             linesInBlock = 0
@@ -49,16 +52,23 @@ export function costlyMarkdownIssue(markdown: string, limits: MarkdownLimits): s
                 + 'Del det opp i flere avsnitt, eller avslutt listen og begynn en ny.'
         }
         // What a fenced code block holds is its text, and opens no list or quote. A line without the quotes the
-        // fence was opened in, also a blank one, ends their quote and so the fence.
+        // fence was opened in, also a blank one, ends their quote and so the fence, and so does one that is not
+        // blank after them and is indented less than the text of the list item it was opened in.
         const quoteEnds = quoteMarkerEnds(line)
         if (openFence && quoteEnds.length > openFence.quotes) {
-            const closing = closingFence.exec(line.slice(quoteEnds[openFence.quotes]))?.[1]
-            if (closing?.startsWith(openFence.fence)) openFence = undefined
-            continue
+            const { columns, text } = indentationFrom(line, quoteEnds[openFence.quotes])
+            if (!text || columns >= openFence.itemIndentation) {
+                const closing = columns - openFence.itemIndentation <= 3 ? closingFence.exec(text)?.[1] : undefined
+                if (closing?.startsWith(openFence.fence)) openFence = undefined
+                continue
+            }
         }
-        const fence = openingFence.exec(line.slice(quoteEnds[quoteEnds.length - 1]))?.[1]
-        openFence = fence ? { fence, quotes: quoteEnds.length - 1 } : undefined
-        if (openFence || thematicBreak.test(line)) continue
+        const quotesEnd = quoteEnds[quoteEnds.length - 1]
+        const itemIndentation = listMarkerBeforeFence.exec(line.slice(quotesEnd))?.[0].length ?? 0
+        const opening = indentationFrom(line, quotesEnd + itemIndentation)
+        const fence = opening.columns <= 3 ? openingFence.exec(opening.text)?.[1] : undefined
+        openFence = fence ? { fence, quotes: quoteEnds.length - 1, itemIndentation } : undefined
+        if (thematicBreak.test(line)) continue
         const { indentation, markers } = containerPrefix(line)
         if (markers && (markers + Math.floor(indentation / 2) > limits.depth || markers > limits.markersOnLine)) {
             return 'En liste eller et sitat ligger for dypt inne i andre lister og sitater. '
@@ -89,6 +99,20 @@ function quoteMarkerEnds(line: string) {
         }
     }
     return ends
+}
+
+/**
+ * The columns of whitespace a line has from where its quotes end, and the text after it. A tab reaches the next
+ * fourth column of the line, and a tab right after a quote marker gives one of its columns to the marker.
+ */
+function indentationFrom(line: string, start: number) {
+    let column = start
+    let position = start
+    for (; line[position] === ' ' || line[position] === '\t'; position++) {
+        column += line[position] === '\t' ? 4 - column % 4 : 1
+    }
+    const takenByQuoteMarker = line[start - 1] === '>' && line[start] === '\t' ? 1 : 0
+    return { columns: column - start - takenByQuoteMarker, text: line.slice(position) }
 }
 
 /** The whitespace and the markers of lists and quotes a line starts with, which say how deep it nests. */

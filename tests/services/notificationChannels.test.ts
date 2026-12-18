@@ -15,6 +15,7 @@ import { activeMembersOf } from 'tests/utils'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
 const createdChannelIds: number[] = []
 
@@ -186,6 +187,7 @@ describe('a manual channel offers only what its parent offers', () => {
     const update = (
         channel: ExpandedNotificationChannel,
         change: { name?: string, parentId?: number, availableMethods?: NotificationMethodGeneral },
+        transaction?: Prisma.TransactionClient,
     ) => manualNotificationChannelOperations.update({
         params: { id: channel.id },
         data: {
@@ -196,7 +198,22 @@ describe('a manual channel offers only what its parent offers', () => {
             availableMethods: change.availableMethods ?? channel.availableMethods,
         },
         bypassAuth: true,
+        prisma: transaction,
     })
+
+    /** What `second` comes to when it is started while what `first` did is not yet committed. */
+    const meanwhile = async (
+        first: (transaction: Prisma.TransactionClient) => Promise<unknown>,
+        second: () => Promise<unknown>,
+    ) => {
+        let outcome: Promise<unknown> = Promise.resolve()
+        await prisma.$transaction(async transaction => {
+            await first(transaction)
+            outcome = second().then(() => 'saved', (error: unknown) => error)
+            await new Promise(resolve => setTimeout(resolve, 500))
+        })
+        return await outcome
+    }
 
     const refusedNaming = (...words: string[]) => expect.objectContaining({
         errorCode: 'BAD DATA',
@@ -296,6 +313,21 @@ describe('a manual channel offers only what its parent offers', () => {
             .resolves.toMatchObject({ availableMethods: noWeekly })
         await expect(update(channel, { parentId: manualParent.id, availableMethods: emailOnly }))
             .resolves.toMatchObject({ parentId: manualParent.id, availableMethods: emailOnly })
+    })
+
+    test('a parent turning a method off and a channel under it turning it on are checked one after the other', async () => {
+        const parent = await create('test-rule-race-parent', (await readRoot()).id, allNotificationMethodsOn)
+        const child = await create('test-rule-race-child', parent.id, emailOnly)
+
+        expect(await meanwhile(
+            tx => update(parent, { availableMethods: emailOnly }, tx),
+            () => update(child, { availableMethods: noWeekly }),
+        )).toEqual(refusedNaming('tilbyr ikke push-varsel'))
+        await update(parent, { availableMethods: allNotificationMethodsOn })
+        expect(await meanwhile(
+            tx => update(child, { availableMethods: noWeekly }, tx),
+            () => update(parent, { availableMethods: emailOnly }),
+        )).toEqual(refusedNaming(`«${child.name}» \\(push-varsel\\)`))
     })
 
     test('a channel saved offering more than its parent, with a manual child offering the extra, is renamed', async () => {
