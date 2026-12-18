@@ -220,6 +220,31 @@ defineContract('nestedMisspeltInGroupKeyedAsPart', {
     },
 })
 
+const keyedAsParts = defineContract('nestedKeyedAsParts', {
+    outer: {
+        data: { update: { authorizer: ownedByUser } },
+        params: { update: { authorizer: ownedByUser } },
+        softCheck: { update: { authorizer: ownedByUser } },
+    },
+})
+expectTrue<Equal<RuleData<typeof keyedAsParts.outer.data.update.authorizer>, RuleData<typeof ownedByUser>>>()
+expectTrue<Equal<RuleData<typeof keyedAsParts.outer.params.update.authorizer>, RuleData<typeof ownedByUser>>>()
+expectTrue<Equal<RuleData<typeof keyedAsParts.outer.softCheck.update.authorizer>, RuleData<typeof ownedByUser>>>()
+void keyedAsParts
+
+defineContract('nestedGroupKeyedAuthorizer', {
+    outer: {
+        // @ts-expect-error A group keyed `authorizer`, which would make `outer` an entry.
+        authorizer: { read: { authorizer: permitted } },
+    },
+})
+
+const keyedAuthorizerSubContract = defineSubContract('nestedKeyedAuthorizer', { authorizer: partContract })
+defineContract('nestedHeldKeyedAuthorizer', {
+    // @ts-expect-error The implementation of a sub-contract that holds one on the key `authorizer`.
+    held: keyedAuthorizerSubContract.implement({ authorizers: { authorizer: { update: permitted, destroy: permitted } } }),
+})
+
 // @ts-expect-error Three levels down, where an entry without its rule is no entry and no group.
 defineContract('nestedMisspeltThree', {
     outer: {
