@@ -1,7 +1,7 @@
 import { Zpn } from '@/lib/fields/zpn'
 import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn-types'
+import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { siteNameSchema } from '@/lib/sites/site'
 import { z } from 'zod'
 

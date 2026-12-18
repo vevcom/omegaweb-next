@@ -38,6 +38,7 @@ const noContractOfAnotherService = {
 }
 // The sub-contracts, which the contracts that implement them import as well.
 const subContracts = [
+    '@/services/accountFlows/contract',
     '@/services/cms/paragraphs/contract',
     '@/cms/paragraphs/contract',
     '@/services/visibility/contract',

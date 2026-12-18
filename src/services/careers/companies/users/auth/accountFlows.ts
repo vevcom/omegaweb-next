@@ -1,7 +1,7 @@
 import '@ow-server-only'
+import { companyUserAuthContract } from './contract'
 import { companyUserSelection } from '@/services/careers/companies/users/constants'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
-import { userSchemas } from '@/services/users/schemas'
 import { ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { hashAndEncryptPassword } from '@/auth/passwordHash'
@@ -12,13 +12,11 @@ import { sendCompanyUserEmailChangedMail } from '@/lib/email/systemMail/companyU
  * A company user as a kind of account: where the flows of choosing a password by mail and of
  * verifying an email find a company user's password and email, and what they tell them.
  */
-export const companyUserAccountFlows = implementAccountFlows({
+export const companyUserAccountFlows = implementAccountFlows(companyUserAuthContract.accountFlows, {
     audiences: {
         resetPassword: 'companyresetpassword',
         verifyEmail: 'companyverifyemail',
     },
-    // A company user's password is held to what a user's is.
-    passwordSchema: userSchemas.data.updatePassword,
     readCredentialsUpdatedAt: async (prisma, companyUserId) => {
         const companyUser = await prisma.companyUser.findUnique({
             where: { id: companyUserId },
