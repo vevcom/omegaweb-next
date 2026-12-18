@@ -23,7 +23,7 @@ export default function useCapability<
         implementationParams?: ImplementationParams,
         authorizerData?: RuleData<EntryRule>,
     } = input
-    return useSubmission(capability, given)(given.params)
+    return useSubmission(capability, given).decide(given.params)
 }
 
 /**
@@ -33,12 +33,28 @@ export default function useCapability<
 export function useSubmission<Params, Data, EntryRule extends Rule, ImplementationParams, Result = unknown>(
     capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
     given: { implementationParams?: ImplementationParams, authorizerData?: RuleData<EntryRule> },
-): (params: Params | undefined) => DecidedCapability<Data, Result> {
-    const { authorized } = useAuthorizer({
-        authorizer: ruleOfRequest({ capability, authorizerData: given.authorizerData }),
-    })
-    return params => ({ authorized, ...bindParams(capability, params, given.implementationParams) })
+): Submission<Params, Data, Result> {
+    const verdict = useVerdict(capability, given.authorizerData)
+    return { verdict, decide: params => ({ ...verdict, ...bindParams(capability, params, given.implementationParams) }) }
 }
+
+/** The capability's rule decided with its data for the user who is signed in. */
+export function useVerdict<EntryRule extends Rule>(
+    capability: { readonly authorizer: EntryRule },
+    authorizerData: RuleData<EntryRule> | undefined,
+): Verdict {
+    const { authorized } = useAuthorizer({ authorizer: ruleOfRequest({ capability, authorizerData }) })
+    return { authorized }
+}
+
+/** What a form submits with: the verdict of the rule, and the action bound to the params the form is given. */
+export type Submission<Params, Data, Result = unknown> = {
+    verdict: Verdict,
+    decide: (params: Params | undefined) => DecidedCapability<Data, Result>,
+}
+
+/** Whether the rule of a capability passes for the session. */
+export type Verdict = { readonly authorized: boolean }
 
 /**
  * A declared capability that has an action, in each of the shapes an action takes, with what the
@@ -112,7 +128,7 @@ export type ImplementationParamsInput<ImplementationParams> =
 export type AuthorizerDataInput<EntryRule extends Rule> =
     InputPart<'authorizerData', RuleData<EntryRule>, [keyof RuleData<EntryRule>] extends [never] ? true : false>
 
-export type DecidedCapability<Data, Result = unknown> = { readonly authorized: boolean } & BoundAction<Data, Result>
+export type DecidedCapability<Data, Result = unknown> = Verdict & BoundAction<Data, Result>
 
 type BoundAction<Data, Result> =
     | { readonly data: InputSchema<Data>, readonly action: (data: { data: Data }) => Returned<Result> }

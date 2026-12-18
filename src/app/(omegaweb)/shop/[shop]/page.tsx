@@ -5,6 +5,7 @@ import ShopVisibilityAdmin from './ShopVisibilityAdmin'
 import FindProductForm from './FindProductForm'
 import { EditProductForShopForm } from './EditProductForShopForm'
 import { administersShop } from './administersShop'
+import { CreateShopProductAllowed, UpdateShopAllowed } from '@/app/(omegaweb)/shop/shopSubmitters'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -46,15 +47,10 @@ const { page, generateMetadata } = serverPage({
             purchase: session.user
                 ? purchaseAuth.create.data({ userId: session.user.id, visibility: data.shop.visibility })
                 : Require.user(),
-            updateShop: { capability: shopCapabilities.update, authorizerData },
-            updateRegularLevel: { capability: shopCapabilities.visibility.updateRegularLevel, authorizerData },
-            updateAdminLevel: { capability: shopCapabilities.visibility.updateAdminLevel, authorizerData },
             connectToLedgerAccount: {
                 capability: shopCapabilities.connectToLedgerAccount,
                 authorizerData: { ...authorizerData, accounts: data.ledgerAccounts.map(account => account.ownership) },
             },
-            createProduct: { capability: shopCapabilities.createProduct, authorizerData },
-            addProduct: { capability: shopCapabilities.connectProduct, authorizerData },
             updateProduct: { capability: shopCapabilities.updateProduct, authorizerData },
         }
     },
@@ -63,24 +59,17 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-[0.5rem]">
-                    {(allowed.addProduct.authorized || allowed.createProduct.authorized) && (
+                    {/* Connecting a product and making one are one rule, the shop's admin level. */}
+                    <CreateShopProductAllowed authorizerData={{ visibility: shop.visibility }}>
                         <AddHeaderItemPopUp popUpKey="addProductToShop" label="Produkt">
-                            {allowed.addProduct.authorized && (
-                                <FindProductForm shop={shop} products={unconnectedProducts} />
-                            )}
-                            {allowed.createProduct.authorized && (
-                                <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
-                            )}
+                            <FindProductForm shop={shop} products={unconnectedProducts} />
+                            <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
                         </AddHeaderItemPopUp>
-                    )}
-                    {(
-                        allowed.updateShop.authorized ||
-                        allowed.connectToLedgerAccount.authorized ||
-                        allowed.updateRegularLevel.authorized ||
-                        allowed.updateAdminLevel.authorized
-                    ) && (
+                    </CreateShopProductAllowed>
+                    {/* Every setting is the shop's admin level, and the ledger account asks for more. */}
+                    <UpdateShopAllowed authorizerData={{ visibility: shop.visibility }}>
                         <SettingsHeaderItemPopUp scale={30} popUpKey="shopSettings">
-                            {allowed.updateShop.authorized && <UpdateShopForm shop={shop} />}
+                            <UpdateShopForm shop={shop} />
                             {allowed.connectToLedgerAccount.authorized && <>
                                 <p>
                                     Konto: {shop.ledgerAccount
@@ -91,7 +80,7 @@ const { page, generateMetadata } = serverPage({
                             </>}
                             <ShopVisibilityAdmin shop={shop} />
                         </SettingsHeaderItemPopUp>
-                    )}
+                    </UpdateShopAllowed>
                 </div>
             }
         >

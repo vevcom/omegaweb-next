@@ -4,7 +4,6 @@ import {
     UpdateApiKeySubmitter,
 } from '@/app/(omegaweb)/admin/api-keys/apiKeySubmitters'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
-import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/app/_components/Date/Date'
 import { serverPage } from '@/app/ServerPage'
@@ -14,12 +13,8 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ name: string }>) =>
         apiKeyOperations.read({ params: { name: decodeURIComponent(params.name) } }),
-    capabilities: () => ({
-        updateApiKey: { capability: apiKeyCapabilities.update },
-        destroyApiKey: { capability: apiKeyCapabilities.destroy },
-    }),
     metadata: () => ({ title: 'API-nøkkel' }),
-    render: ({ data: apiKey, allowed }) => (
+    render: ({ data: apiKey }) => (
         <PageWrapper>
             <div>
                 <h2>Navn: {apiKey.name}</h2>
@@ -32,7 +27,6 @@ const { page, generateMetadata } = serverPage({
 
                 <div className="mt-[1em] pt-[1em] border-t-[.3em] border-base-300">
                     <h2>Endre nøkkelen</h2>
-                    {allowed.updateApiKey.authorized &&
                     <UpdateApiKeySubmitter
                         params={{ id: apiKey.id }}
                         defaultValues={{
@@ -50,8 +44,6 @@ const { page, generateMetadata } = serverPage({
                         <UpdateApiKeyField kind="date" includeTime name="expiresAt" label="Utløpsdato" />
                         <UpdateApiKeyField kind="permissions" name="permissions" label="Tillatelser" />
                     </UpdateApiKeySubmitter>
-                    }
-                    {allowed.destroyApiKey.authorized &&
                     <DestroyApiKeySubmitter
                         params={{ id: apiKey.id }}
                         submitText="Slett nøkkel"
@@ -63,7 +55,6 @@ const { page, generateMetadata } = serverPage({
                         submitColor="error"
                         navigateWith={appHref('/admin/api-keys')}
                     />
-                    }
                 </div>
             </div>
         </PageWrapper>

@@ -10,6 +10,7 @@ export const {
     Submitter: CreateOmbulSubmitter,
     Field: CreateOmbulField,
     Values: CreateOmbulValues,
+    Allowed: CreateOmbulAllowed,
 } = Form.Submitter({
     capability: ombulCapabilities.create,
     navigateOnSuccess: (saved, ombulsHref: AppHref, ombul) => ombulHref(ombulsHref, ombul),
@@ -19,6 +20,7 @@ export const {
     Submitter: UpdateOmbulSubmitter,
     Field: UpdateOmbulField,
     Values: UpdateOmbulValues,
+    Editable: UpdateOmbulEditable,
 } = Form.Submitter({
     capability: ombulCapabilities.update,
     navigateOnSuccess: (saved, ombulsHref: AppHref, ombul) => ombulHref(ombulsHref, ombul),

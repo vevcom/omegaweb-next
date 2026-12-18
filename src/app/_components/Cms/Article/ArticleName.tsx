@@ -1,24 +1,19 @@
 'use client'
 import { ArticleNameField, ArticleNameSubSubmitter, ArticleNameValues } from './articleSubSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import useEditMode from '@/hooks/useEditMode'
 import { usePathname } from 'next/navigation'
 import type { ExpandedArticle } from '@/cms/articles/types'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 const nameClassName = 'text-xxl font-secondary uppercase text-white z-2 relative'
 
 /** The article's name, which in edit mode is edited in place and saved with its button or Enter. */
-export default function ArticleName({ article, allowed }: {
-    article: ExpandedArticle,
-    allowed: AllowedCapabilitiesJsObject<'edit'>,
-}) {
+export default function ArticleName({ article }: { article: ExpandedArticle }) {
     const path = usePathname()
-    const editable = useEditMode({ authResult: allowed.edit })
 
-    if (!editable) return <h1 className={nameClassName}>{article.name}</h1>
     return (
         <ArticleNameSubSubmitter
+            editMode
+            fallback={<h1 className={nameClassName}>{article.name}</h1>}
             params={{ articleId: article.id }}
             defaultValues={{ name: article.name }}
             navigateWith={path}

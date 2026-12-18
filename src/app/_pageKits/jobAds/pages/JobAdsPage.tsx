@@ -1,12 +1,12 @@
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import CreateJobAdForm from '@/components/JobAds/CreateJobAdForm'
+import { CreateJobAdAllowed } from '@/components/JobAds/jobAdSubmitters'
 import CurrentJobAds from '@/components/JobAds/CurrentJobAds'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { serverPage } from '@/app/ServerPage'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
@@ -16,15 +16,12 @@ export function jobAdsPage(config: JobAdPagesConfig) {
     const links = jobAdLinks(config)
     return serverPage({
         operation: () => jobAdOperations.readActive({}),
-        capabilities: () => ({
-            create: { capability: jobAdCapabilities.create },
-        }),
         metadata: () => ({ title: 'Jobbannonser' }),
-        render: ({ data: jobAds, allowed }) => (
+        render: ({ data: jobAds }) => (
             <PageWrapper
                 headerItem={
                     <div className="flex items-center gap-[1em]">
-                        {allowed.create.authorized && (
+                        <CreateJobAdAllowed>
                             <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
                                 <CompanyPagingProvider
                                     serverRenderedData={[]}
@@ -39,7 +36,7 @@ export function jobAdsPage(config: JobAdPagesConfig) {
                                     </CompanySelectionProvider>
                                 </CompanyPagingProvider>
                             </AddHeaderItemPopUp>
-                        )}
+                        </CreateJobAdAllowed>
                         <ArchiveLink href={links.archive()} />
                     </div>
                 }>

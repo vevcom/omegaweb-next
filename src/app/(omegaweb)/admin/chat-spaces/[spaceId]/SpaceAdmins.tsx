@@ -1,5 +1,6 @@
 'use client'
 import {
+    AddManualChatSpaceAdminsAllowed,
     AddManualChatSpaceAdminsField,
     AddManualChatSpaceAdminsSubmitter,
     AddManualChatSpaceAdminsValues,
@@ -8,15 +9,11 @@ import {
 } from './manualChatSpaceSubmitters'
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
 import { Form } from '@/components/Form/Declared/Form'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Admin = { id: number, firstname: string, lastname: string }
 
 export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admins: Admin[] }) {
-    const mayPickAdmins = useAuthorizer({ capability: manualChatSpaceCapabilities.addAdmins }).authorized
-
     return (
         <section className="flex flex-col gap-2">
             <h2>Styres av</h2>
@@ -24,11 +21,11 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                 De som styrer chatområdet bestemmer rommene og medlemmene her, og kan fjerne meldinger og feste dem
                 i rommene. De er selv med i chatområdet.
             </p>
-            {mayPickAdmins && (
+            <AddManualChatSpaceAdminsAllowed>
                 <AddUsersPopUp popUpKey={pickAdminsPopUpKey(spaceId)} buttonText="Velg hvem som styrer">
                     <AddAdmins spaceId={spaceId} />
                 </AddUsersPopUp>
-            )}
+            </AddManualChatSpaceAdminsAllowed>
             {admins.length === 0 && <p className="text-base-content/80 italic">Ingen styrer chatområdet ennå.</p>}
             {admins.map(admin => (
                 <div

@@ -1,8 +1,6 @@
 'use client'
 import { UpdateOmbulField, UpdateOmbulSubmitter, UpdateOmbulValues } from '@/app/(omegaweb)/ombul/ombulSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
-import useEditMode from '@/hooks/useEditMode'
 import { appHref } from '@/lib/sites/href'
 import type { Ombul } from '@/prisma-generated-pn-types'
 
@@ -11,11 +9,10 @@ import type { Ombul } from '@/prisma-generated-pn-types'
  * the page of the ombul by its new name.
  */
 export default function ChangeName({ ombul }: { ombul: Pick<Ombul, 'id' | 'name'> }) {
-    const editable = useEditMode({ capability: ombulCapabilities.update })
-
-    if (!editable) return <h1>{ombul.name}</h1>
     return (
         <UpdateOmbulSubmitter
+            editMode
+            fallback={<h1>{ombul.name}</h1>}
             params={{ id: ombul.id }}
             defaultValues={{ name: ombul.name }}
             navigateWith={appHref('/ombul')}

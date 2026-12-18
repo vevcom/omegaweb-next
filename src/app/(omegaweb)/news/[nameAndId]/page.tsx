@@ -6,7 +6,6 @@ import { newsOperations } from '@/services/news/operations'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -26,14 +25,8 @@ const { page, generateMetadata } = serverPage({
 
         return { news, doubleLevelVisibility }
     },
-    capabilities: (data) => ({
-        edit: {
-            capability: newsCapabilities.article.update,
-            authorizerData: { visibility: data.doubleLevelVisibility ?? EMPTY_VISIBILITY },
-        },
-    }),
     metadata: (data) => ({ title: data.news.article.name }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
 
@@ -48,7 +41,6 @@ const { page, generateMetadata } = serverPage({
                     image={{ authorizerData: { visibility, linkedImageCollection: null } }}
                 >
                     <Article
-                        allowed={allowed}
                         articleClassName="bg-base-100 grow"
                         article={news.article}
                     />

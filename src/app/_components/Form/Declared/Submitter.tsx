@@ -1,5 +1,6 @@
 'use client'
 import { checkValues, leftBySave } from './checkValues'
+import { AllowedContent, EditableContent, OverlayPopUpContext, Presented } from './EditMode'
 import { makeField, useOwnStore } from './Field'
 import { GENERAL_ERROR, createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
@@ -11,7 +12,7 @@ import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { PopUpContext } from '@/contexts/PopUp'
-import useCapability from '@/hooks/useCapability'
+import useCapability, { useVerdict } from '@/hooks/useCapability'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
 import { softIssuesOf } from '@/services/softCheck'
@@ -25,6 +26,7 @@ import {
     useSyncExternalStore,
     useTransition,
 } from 'react'
+import type { AllowedProps, EditableProps, PresentedProps } from './EditMode'
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues } from './formStore'
 import type { KindSpec, Kinds, SpecsOf } from './Kinds/kind'
@@ -32,12 +34,12 @@ import type { ListOf } from './List'
 import type { ShowOf, ValuesOf } from './Show'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
-import type { CallableCapability, CapabilityInput, DecidedCapability } from '@/hooks/useCapability'
+import type { AuthorizerDataInput, CallableCapability, CapabilityInput, DecidedCapability } from '@/hooks/useCapability'
 import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
 import type { Awaitable } from '@/lib/awaitable'
-import type { Rule } from '@/services/serviceContract'
+import type { Rule, RuleData } from '@/services/serviceContract'
 import type { AnySoftCheck, SoftCheck } from '@/services/softCheck'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
 import type { z } from 'zod'
@@ -51,10 +53,11 @@ const AUTOSAVE_DELAY = 1000
  * that is where the schema of the capability can be imported, and gives an object of the submitter,
  * `Submitter`, its field, `Field`, what it shows by the value of a field, `Show`, its list, `List`,
  * what renders by some of its values, `Values`, what renders by what its action gave for the last
- * submit that succeeded, typed by the action, `Result`, and what the submitter runs and awaits
- * around its save, `Step`. The submitter is rendered around the fields: it holds the values, checks
- * them with the schema of the capability and submits them to its action. It renders nothing for a
- * user who may not submit.
+ * submit that succeeded, typed by the action, `Result`, what the submitter runs and awaits
+ * around its save, `Step`, content shown as its form is with `editMode`, `Editable`, and content shown
+ * to those its rule lets in, with no edit mode, `Allowed`. The submitter
+ * is rendered around the fields: it holds the values, checks them with the schema of the capability
+ * and submits them to its action. It renders its `fallback`, or nothing, for a user who may not submit.
  * The field takes the names of that schema, and writes to that submitter alone. With no field in
  * it, the submitter is a button that calls the action. With `autosave` it has no button, saves
  * itself and renders no `<form>`, so it may hold other submitters, which one with a button may not.
@@ -94,6 +97,8 @@ export function makeSubmitter<
     revertToDefaultsOnError?: boolean,
 }): {
     Submitter: (props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) => ReactNode,
+    Editable: (props: EditableProps & AuthorizerDataInput<EntryRule>) => ReactNode,
+    Allowed: (props: AllowedProps & AuthorizerDataInput<EntryRule>) => ReactNode,
 } & FormMembers<Data, Specs, Result> {
     const { DecidedForm, ...members } = makeForm<Data, Specs, NavigateWith, Result>({
         dataSchema: capability.data,
@@ -103,16 +108,39 @@ export function makeSubmitter<
         revertToDefaultsOnError,
     })
 
-    return { Submitter, ...members }
+    return { Submitter, Editable, Allowed, ...members }
 
     function Submitter(props: SubmitterProps<Params, Data, EntryRule, ImplementationParams, NavigateWith>) {
         const params = 'params' in props ? props.params : undefined
         const implementationParams = 'implementationParams' in props ? props.implementationParams : undefined
-        return <DecidedForm
+        const decided = useCapability(capability, props)
+        return <Presented
             key={targetKeyOf([params, implementationParams])}
-            {...props}
-            decided={useCapability(capability, props)}
-        />
+            verdict={decided}
+            editMode={props.editMode}
+            fallback={props.fallback}
+        >
+            <DecidedForm {...props} decided={decided} />
+        </Presented>
+    }
+
+    /**
+     * Content the caller lays out, shown as the form is with `editMode`: in edit mode, to those the
+     * capability's rule lets in, whom it gives the pencil, and with `overlay` in the pop-up of the
+     * pencil overlay. Only the rule is decided, so it takes the rule's data and no params.
+     */
+    function Editable(props: EditableProps & AuthorizerDataInput<EntryRule>) {
+        const given: { authorizerData?: RuleData<EntryRule>, children: ReactNode } = props
+        return <EditableContent {...props} verdict={useVerdict(capability, given.authorizerData)} />
+    }
+
+    /**
+     * Content the caller lays out, such as the button of a pop-up around the form, shown to those the
+     * capability's rule lets in, with no edit mode and nothing registered, and `fallback` to the others.
+     */
+    function Allowed(props: AllowedProps & AuthorizerDataInput<EntryRule>) {
+        const given: { authorizerData?: RuleData<EntryRule>, children: ReactNode } = props
+        return <AllowedContent {...props} verdict={useVerdict(capability, given.authorizerData)} />
     }
 }
 
@@ -215,6 +243,8 @@ export function makeForm<
             if (defaultValues) store.takeDefaults(defaultValues)
         }, [store, defaultValues])
         const popUp = useContext(PopUpContext)
+        const overlayPopUp = useContext(OverlayPopUpContext)
+        const closesPopUp = closePopUpOnSuccess ?? overlayPopUp ?? undefined
         const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
         // What is still to happen after a save belongs to this form, and a pop-up may be opened again before it has.
         const refreshOwed = useRef(false)
@@ -235,8 +265,6 @@ export function makeForm<
                 + 'inside a form itself, which reloads the page and loses every value, so render the two beside each '
                 + 'other, or make the outer one save itself.')
         }
-        if (!decided.authorized) return null
-
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
             if (disabled) return
@@ -249,7 +277,7 @@ export function makeForm<
                 if (saveBar) startRefresh(refresh)
                 else refresh()
             }
-            if (closePopUpOnSuccess === undefined) {
+            if (closesPopUp === undefined) {
                 refreshIfAsked()
             } else {
                 // A refresh may take the form away, and with it the check mark and the focus, so in a
@@ -260,7 +288,7 @@ export function makeForm<
                 closing.current = setTimeout(() => {
                     refreshOwed.current = false
                     refreshIfAsked()
-                    popUp?.remove(closePopUpOnSuccess)
+                    popUp?.remove(closesPopUp)
                 }, closePopUpDelayMs)
                 timers.current.add(closing.current)
             }
@@ -470,13 +498,14 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
 
 type Kept<Result> = { result?: Result }
 
-/** What a submitter and a sub-submitter take of the form itself. */
-export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & {
+/** What a submitter and a sub-submitter take of the form itself, and how it presents itself. */
+export type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
     title?: string,
     submitText?: string,
     submitColor?: Colors,
     confirmation?: Confirmation,
     refreshOnSuccess?: boolean,
+    /** The pop-up closed after a success, which is the overlay's when the form stands in one, also with no key given. */
     closePopUpOnSuccess?: PopUpKeyType,
     /** How long after a success the pop-up of `closePopUpOnSuccess` closes, two seconds when left out. */
     closePopUpDelayMs?: number,

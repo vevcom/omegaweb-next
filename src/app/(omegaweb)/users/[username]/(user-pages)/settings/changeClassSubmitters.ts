@@ -6,4 +6,5 @@ export const {
     Submitter: ChangeClassSubmitter,
     Field: ChangeClassField,
     Values: ChangeClassValues,
+    Allowed: ChangeClassAllowed,
 } = Form.Submitter({ capability: classCapabilities.changeClassOfUser })

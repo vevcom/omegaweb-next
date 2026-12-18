@@ -6,8 +6,6 @@ import {
     UpdateShopProductSubmitter,
 } from '@/app/(omegaweb)/shop/shopSubmitters'
 import { UpdateProductField, UpdateProductSubmitter } from '@/app/(omegaweb)/shop/products/productSubmitters'
-import { productCapabilities } from '@/capabilities/shop/product/capabilities'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import { Form } from '@/components/Form/Declared/Form'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
@@ -27,10 +25,6 @@ export function EditProductForShopForm({
     closePopUpOnSuccess?: PopUpKeyType,
 }) {
     const productRuleData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
-    const canUpdateDetails = useAuthorizer({
-        capability: productCapabilities.update,
-        authorizerData: productRuleData,
-    }).authorized
 
     if (!product) {
         return <CreateShopProductSubmitter
@@ -64,34 +58,33 @@ export function EditProductForShopForm({
             <UpdateShopProductField kind="number" name="price" label="Pris" step={0.01} min={1} />
             <UpdateShopProductField kind="boolean" name="active" label="Aktiv" />
         </UpdateShopProductSubmitter>
-        {canUpdateDetails ? (
-            <UpdateProductSubmitter
-                params={{ productId: product.id }}
-                authorizerData={productRuleData}
-                defaultValues={{
-                    name: product.name,
-                    description: product.description,
-                    barcode: product.barcode ?? '',
-                    suggestedPrice: product.suggestedPrice === null ? null : product.suggestedPrice / 100,
-                }}
-                submitText="Oppdater produkt"
-                refreshOnSuccess
-                closePopUpOnSuccess={closePopUpOnSuccess}
-            >
-                <h3>Produktet</h3>
-                <UpdateProductField kind="string" name="name" label="Navn" />
-                <UpdateProductField kind="string" name="description" label="Beskrivelse" />
-                <UpdateProductField kind="string" name="barcode" label="Strekkode" />
-                <UpdateProductField
-                    kind="number"
-                    name="suggestedPrice"
-                    label="Foreslått pris for andre butikker"
-                    step={0.01}
-                    min={1}
-                />
-            </UpdateProductSubmitter>
-        ) : (
-            <p>Produktet selges også i andre butikker, så navn, beskrivelse og strekkode endres fra produktkatalogen.</p>
-        )}
+        <UpdateProductSubmitter
+            params={{ productId: product.id }}
+            authorizerData={productRuleData}
+            fallback={<p>
+                Produktet selges også i andre butikker, så navn, beskrivelse og strekkode endres fra produktkatalogen.
+            </p>}
+            defaultValues={{
+                name: product.name,
+                description: product.description,
+                barcode: product.barcode ?? '',
+                suggestedPrice: product.suggestedPrice === null ? null : product.suggestedPrice / 100,
+            }}
+            submitText="Oppdater produkt"
+            refreshOnSuccess
+            closePopUpOnSuccess={closePopUpOnSuccess}
+        >
+            <h3>Produktet</h3>
+            <UpdateProductField kind="string" name="name" label="Navn" />
+            <UpdateProductField kind="string" name="description" label="Beskrivelse" />
+            <UpdateProductField kind="string" name="barcode" label="Strekkode" />
+            <UpdateProductField
+                kind="number"
+                name="suggestedPrice"
+                label="Foreslått pris for andre butikker"
+                step={0.01}
+                min={1}
+            />
+        </UpdateProductSubmitter>
     </>
 }

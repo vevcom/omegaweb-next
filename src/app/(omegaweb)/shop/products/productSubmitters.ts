@@ -3,7 +3,11 @@ import { Form } from '@/components/Form/Declared/Form'
 import { ImageSubSubmitter } from '@/components/Cms/CmsImage/imageSubSubmitter'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 
-export const { Submitter: CreateProductSubmitter, Field: CreateProductField } = Form.Submitter({
+export const {
+    Submitter: CreateProductSubmitter,
+    Field: CreateProductField,
+    Allowed: CreateProductAllowed,
+} = Form.Submitter({
     capability: productCapabilities.create,
 })
 

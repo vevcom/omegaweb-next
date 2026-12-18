@@ -1,12 +1,12 @@
 import UpdateCommitteeForm from './UpdateCommitteeForm'
-import { UpdateCommitteeLogoField, UpdateCommitteeLogoSubmitter } from './committeeSubmitters'
+import { UpdateCommitteeAllowed, UpdateCommitteeLogoField, UpdateCommitteeLogoSubmitter } from './committeeSubmitters'
 import { CommitteeMigrateGroupSubmitter, CommitteePensionSubmitter } from './committeeMigrationSubmitters'
 import { CommitteeReorderMembersSubmitter } from './committeeMembersOrderSubmitter'
 import { CommitteeManageGroupMembers } from './committeeManageGroupMembers'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
-import MigrateGroup from '@/components/Group/MigrateGroup'
-import PensionGroup from '@/components/Group/PensionGroup'
+import MigrateGroup, { MigrateGroupAllowed } from '@/components/Group/MigrateGroup'
+import PensionGroup, { PensionGroupAllowed } from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { committeeOperations } from '@/services/groups/committees/operations'
@@ -42,16 +42,12 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ committee }) => {
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
         return {
-            update: { capability: committeeCapabilities.update, authorizerData: { pensioned: committee.group.pensioned } },
-            editLogo: { capability: committeeCapabilities.updateLogo, authorizerData: group },
-            migrate: { capability: committeeCapabilities.migration.migrateGroup, authorizerData: group },
             addMembers: { capability: committeeCapabilities.members.addMembers, authorizerData: group },
             removeMembers: { capability: committeeCapabilities.members.removeMembers, authorizerData: group },
             setMemberAdmin: { capability: committeeCapabilities.members.setMemberAdmin, authorizerData: group },
             setMemberTitle: { capability: committeeCapabilities.members.setMemberTitle, authorizerData: group },
             destroyMembership: { capability: committeeCapabilities.members.destroyMembership, authorizerData: group },
             reorderMembers: { capability: committeeCapabilities.reorderMembers, authorizerData: group },
-            pension: { capability: committeeCapabilities.migration.pension },
         }
     },
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
@@ -78,7 +74,7 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 </header>
 
-                {allowed.update.authorized && (
+                <UpdateCommitteeAllowed authorizerData={{ pensioned: committee.group.pensioned }}>
                     <section className={sectionClassName}>
                         <h3>Navn</h3>
                         <UpdateCommitteeForm
@@ -88,7 +84,7 @@ const { page, generateMetadata } = serverPage({
                             pensioned={committee.group.pensioned}
                         />
                     </section>
-                )}
+                </UpdateCommitteeAllowed>
 
                 {!committee.group.pensioned && <section className={sectionClassName}>
                     <h3>Logo</h3>
@@ -97,45 +93,41 @@ const { page, generateMetadata } = serverPage({
                         max-mobile:grid-cols-1
                     ">
                         <Image image={committee.logoImage} width={300} />
-                        {
-                            allowed.editLogo.authorized && (
-                                <UpdateCommitteeLogoSubmitter
-                                    params={{ shortName: committee.shortName }}
-                                    authorizerData={group}
-                                    defaultValues={{ imageLicenseId: null }}
-                                    title="Endre komitélogo"
-                                    submitText="Last opp"
-                                    refreshOnSuccess
-                                >
-                                    <UpdateCommitteeLogoField kind="string" name="imageName" label="Navn" />
-                                    <UpdateCommitteeLogoField kind="string" name="imageAlt" label="Alternativ tekst" />
-                                    <UpdateCommitteeLogoField kind="string" name="imageCredit" label="Kreditert" />
-                                    <UpdateCommitteeLogoField
-                                        kind="select"
-                                        name="imageLicenseId"
-                                        label="Lisens"
-                                        options={licenseOptions(licenses)}
-                                    />
-                                    <UpdateCommitteeLogoField kind="file" name="imageFile" label="Fil" />
-                                </UpdateCommitteeLogoSubmitter>
-                            )
-                        }
+                        <UpdateCommitteeLogoSubmitter
+                            params={{ shortName: committee.shortName }}
+                            authorizerData={group}
+                            defaultValues={{ imageLicenseId: null }}
+                            title="Endre komitélogo"
+                            submitText="Last opp"
+                            refreshOnSuccess
+                        >
+                            <UpdateCommitteeLogoField kind="string" name="imageName" label="Navn" />
+                            <UpdateCommitteeLogoField kind="string" name="imageAlt" label="Alternativ tekst" />
+                            <UpdateCommitteeLogoField kind="string" name="imageCredit" label="Kreditert" />
+                            <UpdateCommitteeLogoField
+                                kind="select"
+                                name="imageLicenseId"
+                                label="Lisens"
+                                options={licenseOptions(licenses)}
+                            />
+                            <UpdateCommitteeLogoField kind="file" name="imageFile" label="Fil" />
+                        </UpdateCommitteeLogoSubmitter>
                     </div>
                 </section>}
 
-                {allowed.pension.authorized && (
-                    <section className={sectionClassName}>
-                        <h3>Pensjonering</h3>
-                        <CommitteePensionSubmitter>
+                <CommitteePensionSubmitter>
+                    <PensionGroupAllowed>
+                        <section className={sectionClassName}>
+                            <h3>Pensjonering</h3>
                             <PensionGroup
                                 groupId={committee.groupId}
                                 groupName={committee.name}
                                 pensioned={committee.group.pensioned}
                                 currentOmegaOrder={currentOrder.order}
                             />
-                        </CommitteePensionSubmitter>
-                    </section>
-                )}
+                        </section>
+                    </PensionGroupAllowed>
+                </CommitteePensionSubmitter>
 
                 {expanded && (allowed.addMembers.authorized || allowed.removeMembers.authorized) && (
                     <section className={sectionClassName}>
@@ -153,23 +145,25 @@ const { page, generateMetadata } = serverPage({
                     </section>
                 )}
 
-                {allowed.migrate.authorized && expanded && (
-                    <section className={sectionClassName}>
-                        <h3>Migrering</h3>
-                        <CommitteeMigrateGroupSubmitter authorizerData={group}>
-                            <MigrateGroup
-                                groupId={committee.groupId}
-                                groupOrder={expanded.order}
-                                currentOmegaOrder={currentOrder.order}
-                                candidates={membersOfGroupOrder.map(member => ({
-                                    userId: member.userId,
-                                    name: `${member.user.firstname} ${member.user.lastname}`,
-                                    title: member.title,
-                                    admin: member.admin,
-                                }))}
-                            />
-                        </CommitteeMigrateGroupSubmitter>
-                    </section>
+                {expanded && (
+                    <CommitteeMigrateGroupSubmitter authorizerData={group}>
+                        <MigrateGroupAllowed>
+                            <section className={sectionClassName}>
+                                <h3>Migrering</h3>
+                                <MigrateGroup
+                                    groupId={committee.groupId}
+                                    groupOrder={expanded.order}
+                                    currentOmegaOrder={currentOrder.order}
+                                    candidates={membersOfGroupOrder.map(member => ({
+                                        userId: member.userId,
+                                        name: `${member.user.firstname} ${member.user.lastname}`,
+                                        title: member.title,
+                                        admin: member.admin,
+                                    }))}
+                                />
+                            </section>
+                        </MigrateGroupAllowed>
+                    </CommitteeMigrateGroupSubmitter>
                 )}
             </div>
         )

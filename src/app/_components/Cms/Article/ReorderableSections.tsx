@@ -2,23 +2,21 @@
 import {
     AddSectionField,
     AddSectionSubSubmitter,
+    ReorderSectionsEditable,
     ReorderSectionsField,
     ReorderSectionsSubSubmitter,
 } from './articleSubSubmitters'
-import useEditMode from '@/hooks/useEditMode'
 import { Form } from '@/components/Form/Declared/Form'
 import { SectionHandleContext } from '@/cms/ArticleSection/sectionHandleContext'
 import { maxSections } from '@/cms/articles/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
-import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     articleId: number
     /** The sections in the order they are shown, each already rendered. */
     sections: { id: number, node: ReactNode }[]
-    allowed: AllowedCapabilitiesJsObject<'edit'>
 }
 
 const inserterLineClassName = `
@@ -42,16 +40,10 @@ const inserterButtonClassName = `
 export default function ReorderableSections({
     articleId,
     sections,
-    allowed,
 }: PropTypes) {
-    const editable = useEditMode({ authResult: allowed.edit })
-
-    if (!editable) {
-        return sections.map(section => (
-            <span key={section.id} className="relative block">{section.node}</span>
-        ))
-    }
-
+    const read = sections.map(section => (
+        <span key={section.id} className="relative block">{section.node}</span>
+    ))
     const full = sections.length >= maxSections
     /** A new section starts as a paragraph. Its toolbar gives it an image or a link. */
     const inserter = (afterSectionId: number | null) => !full && (
@@ -87,7 +79,7 @@ export default function ReorderableSections({
     const fullText = full && <p className="text-center text-s text-base-content/80">Maks {maxSections} seksjoner er nådd.</p>
 
     const byId = new Map(sections.map(section => [section.id, section]))
-    return <>
+    return <ReorderSectionsEditable fallback={read}>
         {inserter(null)}
         <ReorderSectionsSubSubmitter
             params={{ articleId }}
@@ -105,5 +97,5 @@ export default function ReorderableSections({
             />
         </ReorderSectionsSubSubmitter>
         {fullText}
-    </>
+    </ReorderSectionsEditable>
 }

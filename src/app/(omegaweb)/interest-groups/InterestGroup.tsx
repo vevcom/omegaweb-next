@@ -11,7 +11,6 @@ import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/typ
 type PropTypes = {
     interestGroup: ExpandedInterestGroup
     allowed: AllowedCapabilities<
-        | 'editArticleSection'
         | 'addMembers'
         | 'removeMembers'
         | 'setMemberAdmin'
@@ -75,7 +74,6 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                 }}
             >
                 <ArticleSection
-                    allowed={{ edit: allowed.editArticleSection }}
                     key={interestGroup.id}
                     articleSection={interestGroup.articleSection}
                     imageFit="contain"

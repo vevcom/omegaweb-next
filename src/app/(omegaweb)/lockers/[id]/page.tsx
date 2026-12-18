@@ -2,15 +2,18 @@ import LockerNotFound from './LockerNotFound'
 import CreateLockerReservationForm from './CreateLockerReservationForm'
 import UpdateLockerReservationForm from './UpdateLockerReservationForm'
 import UpdateLockerForm from './UpdateLockerForm'
-import { DeactivateLockerReservationSubmitter } from './lockerReservationSubmitters'
-import { DestroyLockerSubmitter } from '@/app/(omegaweb)/lockers/lockerSubmitters'
+import {
+    CreateLockerReservationAllowed,
+    DeactivateLockerReservationSubmitter,
+    UpdateLockerReservationAllowed,
+} from './lockerReservationSubmitters'
+import { DestroyLockerAllowed, DestroyLockerSubmitter, UpdateLockerAllowed } from '@/app/(omegaweb)/lockers/lockerSubmitters'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
 import { lockerOperations } from '@/services/lockers/operations'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
 import { groupOperations } from '@/services/groups/operations'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
-import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -64,27 +67,8 @@ const { page, generateMetadata } = serverPage({
 
         return { lockerId, locker, groupOptions, user, locations } as const
     },
-    capabilities: (data) => {
-        const reservation = data.locker?.LockerReservation.at(0)
-        return {
-            createReservation: {
-                capability: lockerReservationCapabilities.create,
-                authorizerData: data.user ? { userId: data.user.id, groupId: null } : null,
-            },
-            updateReservation: {
-                capability: lockerReservationCapabilities.update,
-                authorizerData: reservation ? { userId: reservation.user.id, groupId: null } : null,
-            },
-            updateLocker: { capability: lockerCapabilities.update },
-            destroyLocker: { capability: lockerCapabilities.destroy },
-            deactivateReservation: {
-                capability: lockerReservationCapabilities.deactivate,
-                authorizerData: reservation ? { userId: reservation.user.id } : null,
-            },
-        }
-    },
     metadata: (data) => ({ title: data.locker ? `Skap ${data.lockerId}` : 'Skap' }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const header = <BackLink href={appHref('/lockers')} label="Alle skap" />
 
         if (!data.locker) {
@@ -124,7 +108,7 @@ const { page, generateMetadata } = serverPage({
                         ) : (
                             <p className="text-success font-medium">Skapet er ledig</p>
                         )}
-                        {reservation && allowed.deactivateReservation.authorized && (
+                        {reservation && (
                             <DeactivateLockerReservationSubmitter
                                 params={{ id: reservation.id }}
                                 authorizerData={{ userId: reservation.user.id }}
@@ -141,8 +125,8 @@ const { page, generateMetadata } = serverPage({
                         )}
                     </section>
 
-                    {reservation
-                        ? allowed.updateReservation.authorized && (
+                    {reservation ? (
+                        <UpdateLockerReservationAllowed authorizerData={{ userId: reservation.user.id, groupId: null }}>
                             <section className={cardClassName}>
                                 <UpdateLockerReservationForm
                                     reservation={{
@@ -154,8 +138,9 @@ const { page, generateMetadata } = serverPage({
                                     groupOptions={groupOptions}
                                 />
                             </section>
-                        )
-                        : allowed.createReservation.authorized && (
+                        </UpdateLockerReservationAllowed>
+                    ) : (
+                        <CreateLockerReservationAllowed authorizerData={{ userId: user.id, groupId: null }}>
                             <section className={cardClassName}>
                                 <CreateLockerReservationForm
                                     lockerId={lockerId}
@@ -163,35 +148,38 @@ const { page, generateMetadata } = serverPage({
                                     groupOptions={groupOptions}
                                 />
                             </section>
-                        )}
-
-                    {(allowed.updateLocker.authorized || allowed.destroyLocker.authorized) && (
-                        <section className={cardClassName}>
-                            {allowed.updateLocker.authorized && (
-                                <UpdateLockerForm
-                                    lockerId={lockerId}
-                                    current={{ building: locker.building, floor: locker.floor }}
-                                    locations={locations}
-                                />
-                            )}
-                            {allowed.destroyLocker.authorized && (reservation ? (
-                                <p className="mt-4 text-base-content/80">Skapet er reservert. Frigi det før det slettes.</p>
-                            ) : (
-                                <DestroyLockerSubmitter
-                                    params={{ id: lockerId }}
-                                    className="mt-4"
-                                    submitText="Slett skapet"
-                                    submitColor="error"
-                                    navigateWith={appHref('/lockers')}
-                                    confirmation={{
-                                        confirm: true,
-                                        text: `Er du sikker på at du vil slette skap ${lockerId}? ` +
-                                            'Tidligere reservasjoner av det slettes også.',
-                                    }}
-                                />
-                            ))}
-                        </section>
+                        </CreateLockerReservationAllowed>
                     )}
+
+                    <UpdateLockerAllowed>
+                        <section className={cardClassName}>
+                            <UpdateLockerForm
+                                lockerId={lockerId}
+                                current={{ building: locker.building, floor: locker.floor }}
+                                locations={locations}
+                            />
+                            <DestroyLockerAllowed>
+                                {reservation ? (
+                                    <p className="mt-4 text-base-content/80">
+                                        Skapet er reservert. Frigi det før det slettes.
+                                    </p>
+                                ) : (
+                                    <DestroyLockerSubmitter
+                                        params={{ id: lockerId }}
+                                        className="mt-4"
+                                        submitText="Slett skapet"
+                                        submitColor="error"
+                                        navigateWith={appHref('/lockers')}
+                                        confirmation={{
+                                            confirm: true,
+                                            text: `Er du sikker på at du vil slette skap ${lockerId}? ` +
+                                                'Tidligere reservasjoner av det slettes også.',
+                                        }}
+                                    />
+                                )}
+                            </DestroyLockerAllowed>
+                        </section>
+                    </UpdateLockerAllowed>
                 </div>
             </PageWrapper>
         )

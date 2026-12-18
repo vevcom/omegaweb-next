@@ -1,6 +1,7 @@
 'use client'
 import { ReorderGroupMembersField, ReorderGroupMembersSubSubmitter } from './reorderGroupMembersSubSubmitter'
 import {
+    AddGroupMembersAllowed,
     AddGroupMembersField,
     AddGroupMembersStep,
     AddGroupMembersSubSubmitter,
@@ -54,10 +55,9 @@ export function implementManageGroupMembers<EntryRule extends Rule>({ capabiliti
     const SetMemberTitleSubmitter = SetGroupMemberTitleSubSubmitter.implement(capabilities.setMemberTitle)
     const DestroyMembershipSubmitter = DestroyGroupMembershipSubSubmitter.implement(capabilities.destroyMembership)
 
-    function ManageGroupMembers(props: OwnerProps<EntryRule, MemberManagementKey>) {
+    function ManageGroupMembers(props: OwnerProps<EntryRule, LaidOutKey>) {
         const { allowed } = props
         const offers = {
-            addMembers: allowed.addMembers.authorized,
             removeMembers: allowed.removeMembers.authorized,
             setMemberAdmin: allowed.setMemberAdmin.authorized,
             setMemberTitle: allowed.setMemberTitle.authorized,
@@ -90,10 +90,9 @@ export function implementManageGroupMemberships<EntryRule extends Rule>({ capabi
     const RemoveMembersSubmitter = RemoveGroupMembersSubSubmitter.implement(capabilities.removeMembers)
     const DestroyMembershipSubmitter = DestroyGroupMembershipSubSubmitter.implement(capabilities.destroyMembership)
 
-    function ManageGroupMembers(props: OwnerProps<EntryRule, MembershipKey>) {
+    function ManageGroupMembers(props: OwnerProps<EntryRule, Exclude<MembershipKey, 'addMembers'>>) {
         const { allowed } = props
         const offers = {
-            addMembers: allowed.addMembers.authorized,
             removeMembers: allowed.removeMembers.authorized,
             setMemberAdmin: false,
             setMemberTitle: false,
@@ -149,14 +148,17 @@ type ManageGroupMembersProps = {
     readAddableUsers?: UserPageReader,
 }
 
-/** What the viewer may do here, by the rule of each entry. */
-type Offers = Record<MemberManagementKey, boolean>
+/** What the viewer may do here, by the rule of each entry whose column the rows lay out. */
+type Offers = Record<LaidOutKey, boolean>
 
 type MemberManagementKey = 'addMembers' | 'removeMembers' | 'setMemberAdmin' | 'setMemberTitle' | 'destroyMembership'
 
 type MembershipKey = 'addMembers' | 'removeMembers' | 'destroyMembership'
 
-/** What the type's page gives: the rules' data, and what it decided of each entry its forms are offered by. */
+/** The entries whose columns the rows lay out, which the page decides for them all at once. */
+type LaidOutKey = Exclude<MemberManagementKey, 'addMembers'>
+
+/** What the type's page gives: the rules' data, and what it decided of each entry whose column the rows lay out. */
 type OwnerProps<EntryRule extends Rule, Key extends MemberManagementKey> =
     & AuthorizerDataInput<EntryRule>
     & ManageGroupMembersProps
@@ -354,7 +356,7 @@ function GroupMembers({
                 )}
             </div>
 
-            {offers.addMembers && (
+            <AddGroupMembersAllowed>
                 <div className="flex flex-wrap gap-2">
                     <PopUp
                         key={selectedOrder}
@@ -386,7 +388,7 @@ function GroupMembers({
                         />
                     </PopUp>
                 </div>
-            )}
+            </AddGroupMembersAllowed>
 
             {members.length === 0 ? (
                 <p className="text-base-content/80 italic">

@@ -21,6 +21,10 @@ export const {
     ),
 })
 
-export const { Submitter: SetEventPublishedSubmitter, Field: SetEventPublishedField } = Form.Submitter({
+export const {
+    Submitter: SetEventPublishedSubmitter,
+    Field: SetEventPublishedField,
+    Allowed: SetEventPublishedAllowed,
+} = Form.Submitter({
     capability: eventCapabilities.setPublished,
 })

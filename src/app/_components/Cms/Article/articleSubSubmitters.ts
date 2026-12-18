@@ -9,7 +9,12 @@ import { renameVevenUriInPath } from '@/lib/urlEncoding'
  * is saved the page goes to the address of the new name, and stays where it is on a page whose
  * address ends in none.
  */
-export const { Submitter: ArticleNameSubSubmitter, Field: ArticleNameField, Values: ArticleNameValues } = Form.SubSubmitter({
+export const {
+    Submitter: ArticleNameSubSubmitter,
+    Field: ArticleNameField,
+    Values: ArticleNameValues,
+    Editable: ArticleNameEditable,
+} = Form.SubSubmitter({
     subContract: articleContract.update,
     navigateOnSuccess: (_, path: string, article) => {
         const renamed = renameVevenUriInPath(path, article.name, article.id)
@@ -18,7 +23,11 @@ export const { Submitter: ArticleNameSubSubmitter, Field: ArticleNameField, Valu
 })
 
 /** The order of the sections, dragged into place and saved whole, which a refused drag puts back. */
-export const { Submitter: ReorderSectionsSubSubmitter, Field: ReorderSectionsField } = Form.SubSubmitter({
+export const {
+    Submitter: ReorderSectionsSubSubmitter,
+    Field: ReorderSectionsField,
+    Editable: ReorderSectionsEditable,
+} = Form.SubSubmitter({
     subContract: articleContract.reorderSections,
     revertToDefaultsOnError: true,
 })

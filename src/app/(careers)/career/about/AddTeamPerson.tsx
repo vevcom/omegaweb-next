@@ -1,17 +1,13 @@
 'use client'
-import { CreateTeamPersonField, CreateTeamPersonSubmitter } from './teamPersonSubmitters'
+import { CreateTeamPersonEditable, CreateTeamPersonField, CreateTeamPersonSubmitter } from './teamPersonSubmitters'
 import PopUp from '@/components/PopUp/PopUp'
-import useEditMode from '@/hooks/useEditMode'
-import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 
 export default function AddTeamPerson({ departmentId }: { departmentId: number }) {
-    const editable = useEditMode({ capability: careersTeamPersonCapabilities.create })
     const popUpKey = `AddCareersTeamPerson${departmentId}`
 
-    if (!editable) return null
-    return (
+    return <CreateTeamPersonEditable>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -36,5 +32,5 @@ export default function AddTeamPerson({ departmentId }: { departmentId: number }
                 <CreateTeamPersonField kind="string" name="email" label="E-post (valgfri)" />
             </CreateTeamPersonSubmitter>
         </PopUp>
-    )
+    </CreateTeamPersonEditable>
 }

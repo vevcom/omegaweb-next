@@ -3,7 +3,6 @@ import { CommitteeSpaceAdmin } from './committeeSpaceAdmin'
 import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
-import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -13,15 +12,8 @@ const { page, generateMetadata } = serverPage({
         const chatSpace = await committeeChatSpaceOperations.read({ params: { groupId: committee.groupId } })
         return { committee, chatSpace }
     },
-    capabilities: ({ committee: { groupId, group } }) => ({
-        create: {
-            capability: committeeCapabilities.createChatSpace,
-            authorizerData: { groupId, pensioned: group.pensioned },
-        },
-        destroy: { capability: committeeCapabilities.chatSpace.destroy, authorizerData: { groupId } },
-    }),
     metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
-    render: ({ data: { committee, chatSpace }, allowed }) => {
+    render: ({ data: { committee, chatSpace } }) => {
         if (!chatSpace) {
             return (
                 <div className="flex flex-col gap-4">
@@ -30,14 +22,12 @@ const { page, generateMetadata } = serverPage({
                         {committee.name} har ikke noe chatområde. Et chatområde er komiteens egne rom på chatten, der
                         de aktive medlemmene er med av seg selv.
                     </p>
-                    {allowed.create.authorized && (
-                        <CreateCommitteeChatSpaceSubmitter
-                            params={{ groupId: committee.groupId }}
-                            authorizerData={{ groupId: committee.groupId, pensioned: committee.group.pensioned }}
-                            submitText="Opprett chatområde"
-                            refreshOnSuccess
-                        />
-                    )}
+                    <CreateCommitteeChatSpaceSubmitter
+                        params={{ groupId: committee.groupId }}
+                        authorizerData={{ groupId: committee.groupId, pensioned: committee.group.pensioned }}
+                        submitText="Opprett chatområde"
+                        refreshOnSuccess
+                    />
                 </div>
             )
         }
@@ -65,20 +55,18 @@ const { page, generateMetadata } = serverPage({
                     authorizerData={{ groupId }}
                     membersSection={<ChatSpacePeople spaceId={space.id} groupId={groupId} people={people} />}
                 />
-                {allowed.destroy.authorized && (
-                    <DestroyCommitteeChatSpaceSubmitter
-                        params={{ spaceId: space.id }}
-                        implementationParams={{ groupId }}
-                        authorizerData={{ groupId }}
-                        submitText="Slett chatområdet"
-                        submitColor="error"
-                        refreshOnSuccess
-                        confirmation={{
-                            confirm: true,
-                            text: 'Slette chatområdet? Alle blir tatt ut av det og rommene i det, og meldingene blir borte.',
-                        }}
-                    />
-                )}
+                <DestroyCommitteeChatSpaceSubmitter
+                    params={{ spaceId: space.id }}
+                    implementationParams={{ groupId }}
+                    authorizerData={{ groupId }}
+                    submitText="Slett chatområdet"
+                    submitColor="error"
+                    refreshOnSuccess
+                    confirmation={{
+                        confirm: true,
+                        text: 'Slette chatområdet? Alle blir tatt ut av det og rommene i det, og meldingene blir borte.',
+                    }}
+                />
             </div>
         )
     },

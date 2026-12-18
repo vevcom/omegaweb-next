@@ -10,9 +10,9 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
-import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
-import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
-import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddressExternal/capabilities'
+import { CreateMailAliasAllowed } from '@/pageKits/mailServer/components/mailAliasSubmitters'
+import { CreateMailingListAllowed } from '@/pageKits/mailServer/components/mailingListSubmitters'
+import { CreateMailAddressExternalAllowed } from '@/pageKits/mailServer/components/mailAddressExternalSubmitters'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { DomainContext } from '@/lib/sites/context'
@@ -22,20 +22,11 @@ import { notFound } from 'next/navigation'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
 import type { PageOperationArgs } from '@/app/ServerPage'
+import type { ReactNode } from 'react'
 
 // Whether the create form is offered. Who the creator makes the owners is checked when they submit,
 // so an empty matrix, which passes everyone, asks about the permissions alone.
-const createCapability = {
-    alias: () => ({
-        capability: mailAliasCapabilities.create,
-        authorizerData: { ownerVisibility: { requirements: [] } },
-    }),
-    mailingList: () => ({
-        capability: mailingListCapabilities.create,
-        authorizerData: { ownerVisibility: { requirements: [] } },
-    }),
-    mailaddressExternal: () => ({ capability: mailAddressExternalCapabilities.create }),
-} as const
+const anyOwners = { ownerVisibility: { requirements: [] } }
 
 /**
  * One part of the mail server: its items, and a form creating one more for those who may. Aliases
@@ -81,11 +72,8 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                 defaultDomain,
             }
         },
-        capabilities: ({ part }) => ({
-            create: createCapability[part](),
-        }),
         metadata: ({ part }) => ({ title: mailServerParts[part].title }),
-        render: ({ data: { part, items, onlyOwned, domains, defaultDomain }, allowed }) => <PageWrapper>
+        render: ({ data: { part, items, onlyOwned, domains, defaultDomain } }) => <PageWrapper>
             <div className="p-4 flex flex-col gap-4">
                 <MailServerTabs config={config} active={part} />
                 <p className="text-base-content/80 max-w-[60ch]">{mailServerParts[part].intro}</p>
@@ -113,19 +101,25 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                             {onlyOwned ? 'Du eier ingen enda.' : 'Ingen enda.'}
                         </li>}
                     </ul>
-                    {allowed.create.authorized && <aside
-                        className="flex-[0_1_20rem] bg-base-200 rounded-[calc(3*var(--rounding))] p-(--card-padding)"
-                    >
-                        {part === 'alias' && <CreateMailAlias
-                            config={config}
-                            domains={domains}
-                            defaultDomain={defaultDomain}
-                        />}
-                        {part === 'mailingList' && <CreateMailingList config={config} />}
-                        {part === 'mailaddressExternal' && <CreateMailAddressExternal config={config} />}
-                    </aside>}
+                    {part === 'alias' && <CreateMailAliasAllowed authorizerData={anyOwners}>
+                        <CreateAside>
+                            <CreateMailAlias config={config} domains={domains} defaultDomain={defaultDomain} />
+                        </CreateAside>
+                    </CreateMailAliasAllowed>}
+                    {part === 'mailingList' && <CreateMailingListAllowed authorizerData={anyOwners}>
+                        <CreateAside><CreateMailingList config={config} /></CreateAside>
+                    </CreateMailingListAllowed>}
+                    {part === 'mailaddressExternal' && <CreateMailAddressExternalAllowed>
+                        <CreateAside><CreateMailAddressExternal config={config} /></CreateAside>
+                    </CreateMailAddressExternalAllowed>}
                 </div>
             </div>
         </PageWrapper>,
     })
+}
+
+function CreateAside({ children }: { children: ReactNode }) {
+    return <aside className="flex-[0_1_20rem] bg-base-200 rounded-[calc(3*var(--rounding))] p-(--card-padding)">
+        {children}
+    </aside>
 }

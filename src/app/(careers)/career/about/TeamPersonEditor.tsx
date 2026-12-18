@@ -3,6 +3,7 @@ import {
     DestroyTeamPersonSubmitter,
     MoveTeamPersonField,
     MoveTeamPersonSubmitter,
+    UpdateTeamPersonEditable,
     UpdateTeamPersonField,
     UpdateTeamPersonImageField,
     UpdateTeamPersonImageSubmitter,
@@ -11,8 +12,6 @@ import {
 import { Form } from '@/components/Form/Declared/Form'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
-import useEditMode from '@/hooks/useEditMode'
-import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight, faPencil } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedCareerTeamPerson } from '@/services/careers/team/persons/types'
@@ -27,12 +26,10 @@ type PropTypes = {
 const controlClassName = buttonClassName({ variant: 'icon', color: 'neutral', className: 'bg-base-300! rounded-full!' })
 
 export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }: PropTypes) {
-    const editable = useEditMode({ capability: careersTeamPersonCapabilities.update })
     const popUpKey = `EditCareersTeamPerson${person.id}`
     const params = { personId: person.id }
 
-    if (!editable) return null
-    return (
+    return <UpdateTeamPersonEditable>
         <div className="flex items-center gap-2 mt-3">
             <MoveButton
                 personId={person.id}
@@ -90,7 +87,7 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                 </div>
             </PopUp>
         </div>
-    )
+    </UpdateTeamPersonEditable>
 }
 
 /**
