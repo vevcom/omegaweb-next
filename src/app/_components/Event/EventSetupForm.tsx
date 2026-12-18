@@ -176,7 +176,7 @@ export default function EventSetupForm({
                 <p className="m-0 text-s text-base-content/80">
                     Uten grupper kan bare de med rettigheten EVENT_ADMIN administrere arrangementet.
                 </p>
-                <EventSetupField kind="adminVisibility" name="adminRequirements" label="Hvem kan administrere" />
+                <EventSetupField kind="adminVisibility" name="adminRequirements" />
             </div> : <div className="pb-4">
                 <p className="m-0 text-base-content/80">Du kan ikke se hvem som administrerer arrangementet.</p>
                 {/* Sends nothing, so the save leaves who administrates as it is, and shows its check. */}

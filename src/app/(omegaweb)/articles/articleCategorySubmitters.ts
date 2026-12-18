@@ -1,12 +1,12 @@
 'use client'
-import { articleCategoryKinds } from './ArticleCategoryKinds'
+import { articleCategoryVisibility } from './articleCategoryVisibility'
 import { Form } from '@/components/Form/Declared/Form'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 
 export const { Submitter: CreateArticleCategorySubmitter, Field: CreateArticleCategoryField } = Form.Submitter({
     capability: articleCategoryCapabilities.create,
-    kinds: articleCategoryKinds,
+    kinds: articleCategoryVisibility.kinds,
 })
 
 export const {

@@ -19,6 +19,10 @@ export const startsFromItsValue = Form.defineKind.uncontrolled<NoteSpec>('', ({ 
     <textarea rows={rows} defaultValue={typeof field.initialValue === 'string' ? field.initialValue : ''} />
 ))
 
+export const carriesItsLabel = Form.defineKind.uncontrolled<NoteSpec>('', ({ field, label }) => (
+    <textarea aria-label={label} defaultValue={typeof field.initialValue === 'string' ? field.initialValue : ''} />
+), { label: 'Notat' })
+
 export const readsAValueItIsNotGiven = Form.defineKind.uncontrolled<NoteSpec>('', ({ field }) => {
     // @ts-expect-error An uncontrolled kind is given the value it started from, and no live value.
     const held: unknown = field.value
@@ -62,8 +66,10 @@ const capabilities = defineCapabilities(contract, {
 
 export const { Submitter: SaveSubmitter, Field: SaveField } = Form.Submitter({
     capability: capabilities.save,
-    kinds: { ...Form.kinds, count: showsItsValue, note: startsFromItsValue },
+    kinds: { ...Form.kinds, count: showsItsValue, note: startsFromItsValue, labelledNote: carriesItsLabel },
 })
+
+declare const eitherNote: 'note' | 'labelledNote'
 
 export const fields = <SaveSubmitter>
     <SaveField kind="count" name="count" label="Antall" unit="stk" />
@@ -76,6 +82,15 @@ export const fields = <SaveSubmitter>
     <SaveField kind="count" name="count" label="Antall" />
     {/* @ts-expect-error An uncontrolled kind given a prop of another kind. */}
     <SaveField kind="note" name="note" label="Notat" unit="stk" />
+    <SaveField kind="labelledNote" name="note" />
+    <SaveField kind="labelledNote" name="note" label="Merknad" />
+    {/* @ts-expect-error A kind that carries no label, on a field that gives none. */}
+    <SaveField kind="note" name="note" />
+    {/* @ts-expect-error A field of a shared kind, which carries no label, that gives none. */}
+    <SaveField kind="string" name="note" />
+    {/* @ts-expect-error A kind that may be one carrying no label, on a field that gives none. */}
+    <SaveField kind={eitherNote} name="note" />
+    <SaveField kind={eitherNote} name="note" label="Notat" />
 </SaveSubmitter>
 
 // @ts-expect-error A kind written as an object, which no definer made, so nothing holds what it is handed.

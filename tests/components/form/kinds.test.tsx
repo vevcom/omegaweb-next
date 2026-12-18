@@ -4,6 +4,7 @@
  * Oslo is an hour ahead of UTC in winter, so the first half hour of a day there is the day before in UTC.
  */
 import { makeField } from '@/components/Form/Declared/Field'
+import { defineKind } from '@/components/Form/Declared/Kinds/kind'
 import { createFormStore } from '@/components/Form/Declared/formStore'
 import { checkValues } from '@/components/Form/Declared/checkValues'
 import { imageFileSchema } from '@/services/images/subservice/schemas'
@@ -585,6 +586,25 @@ describe('the in-place text kind', () => {
         type('Hytta')
         pressEnter()
         expect(requestSubmit).toHaveBeenCalledTimes(2)
+    })
+})
+
+describe('a kind that carries its label', () => {
+    test('hands its component the label it carries when the field gives none, and the field\'s when it gives one', () => {
+        const OwnStoreContext = createContext<FormStore | null>(null)
+        const labelled = defineKind.controlled<{ writes: string, props: Record<never, never> }>(
+            '',
+            ({ label }) => <span>{label}</span>,
+            { label: 'Båret' },
+        )
+        const Field = makeField(OwnStoreContext, { ...kinds, labelled })
+        const store = createFormStore(() => [], { note: '' })
+        const rendered = (field: ReactElement) => renderToStaticMarkup(
+            <OwnStoreContext.Provider value={store}>{field}</OwnStoreContext.Provider>
+        )
+
+        expect(rendered(<Field kind="labelled" name="note" />)).toContain('<span>Båret</span>')
+        expect(rendered(<Field kind="labelled" name="note" label="Eget" />)).toContain('<span>Eget</span>')
     })
 })
 

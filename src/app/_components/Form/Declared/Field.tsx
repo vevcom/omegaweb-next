@@ -6,17 +6,18 @@ import { hiddenKind } from './Kinds/HiddenKind'
 import { FormInputSlot } from '@/components/Form/FormContext'
 import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
-import type { KindSpec, Kinds, SpecFor } from './Kinds/kind'
+import type { KindSpec, Kinds, LabelOf, SpecFor } from './Kinds/kind'
 import type { PathsOf, ValueAt } from './pathTypes'
 import type { Context, ReactNode } from 'react'
 
 /**
  * The field of one submitter. It reads the store from the context of the submitter it was made
  * with, so it writes to that form and to no other, and renders the component of the kind it is
- * given, made anew when its form starts over if the kind is uncontrolled. Inside a row of a list its
- * name is resolved to that row. It shows its first error, and without one the first finding of the
- * form's soft check at it, below it in the room it keeps, or laid over what is below it with
- * `errorRoom={false}`, and tells the tab it is on of both.
+ * given, made anew when its form starts over if the kind is uncontrolled, and hands it its label, or
+ * the one the kind carries when it gives none. Inside a row of a list its name is resolved to that
+ * row. It shows its first error, and without one the first finding of the form's soft check at it,
+ * below it in the room it keeps, or laid over what is below it with `errorRoom={false}`, and tells
+ * the tab it is on of both.
  * The table of kinds is a parameter so that the compiler follows that a kind's component and its
  * props belong together.
  */
@@ -28,6 +29,8 @@ export function makeField<Specs extends Record<string, KindSpec>>(
         const store = useOwnStore(OwnStoreContext, `The field "${props.name}"`)
         const path = useResolvedPath(props.name)
         const kind = kinds[props.kind]
+        const label = props.label ?? kind.label
+        if (label === undefined) throw new Error(`The field "${props.name}" has no label, and its kind carries none.`)
         const generation = useGeneration(store)
         const { errors, softIssues, ...stored } = useStoredValue(store, path, kind.emptyValue, generation)
         const report = useContext(TabContext)
@@ -42,6 +45,7 @@ export function makeField<Specs extends Record<string, KindSpec>>(
             input={<kind.Component
                 key={kind.uncontrolled ? generation : undefined}
                 {...props}
+                label={label}
                 field={{ ...stored, name: path }}
             />}
             errors={errors}
@@ -55,8 +59,9 @@ export function makeField<Specs extends Record<string, KindSpec>>(
 
 /**
  * The field of a schema: `kind` is a key of the table of kinds, `name` is a name that fits that
- * kind, and the other props are that kind's, for what the schema takes under the name. They are
- * also what the implementation takes, so the one implementation is the field of every schema.
+ * kind, `label` is left out only for a kind that carries one, and the other props are that kind's,
+ * for what the schema takes under the name. They are also what the implementation takes, so the one
+ * implementation is the field of every schema.
  */
 export type FieldOf<Input, Specs extends Record<string, KindSpec>> = <
     KindName extends keyof Specs,
@@ -64,9 +69,8 @@ export type FieldOf<Input, Specs extends Record<string, KindSpec>> = <
 >(props: {
     kind: KindName,
     name: Name,
-    label: string,
     errorRoom?: boolean,
-} & SpecFor<Specs[KindName], ValueAt<Input, Name>>['props']) => ReactNode
+} & LabelOf<Specs[KindName]> & SpecFor<Specs[KindName], ValueAt<Input, Name>>['props']) => ReactNode
 
 /**
  * The names that fit a kind: those where the kind writes something and the schema takes what it
@@ -81,7 +85,7 @@ type NamesFor<Input, Spec extends KindSpec> = {
 type Fits<Writes, Value> = [Writes] extends [never] ? false : [Writes] extends [Value] ? true : false
 
 type AnyFieldProps<Specs extends Record<string, KindSpec>, KindName extends keyof Specs> =
-    { kind: KindName, name: string, label: string, errorRoom?: boolean } & Specs[KindName]['props']
+    { kind: KindName, name: string, label?: string, errorRoom?: boolean } & Specs[KindName]['props']
 
 /** The store of the submitter that `OwnStoreContext` was made for, and an error that says why when it is not around. */
 export function useOwnStore(OwnStoreContext: Context<FormStore | null>, what: string) {
