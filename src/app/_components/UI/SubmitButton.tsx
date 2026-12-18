@@ -5,7 +5,7 @@ import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import React, { useContext, useEffect, useId, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
-import { useFormStatus } from 'react-dom'
+import { createPortal, useFormStatus } from 'react-dom'
 import type { ErrorMessage } from '@/services/error'
 import type { ReactNode } from 'react'
 import type { PropTypes as ButtonPropTypes } from '@/components/UI/Button'
@@ -60,13 +60,12 @@ export default function SubmitButton({
     const popUpKey = useId()
     const questionId = useId()
     const popUpContext = useContext(PopUpContext)
-    // Teleporting the confirmation out of a pop-up would replace the pop-up, and with it the form the
-    // confirmation is about to submit, so inside one it is asked in place instead.
+    // Showing the confirmation as a pop-up of its own would replace the pop-up, and with it the form
+    // the confirmation is about to submit, so inside one it is asked in place instead.
     const insidePopUp = useContext(InsidePopUpContext)
     // The real submit button must stay inside the <form>'s DOM tree. The popup
-    // itself is teleported out to the app-wide PopUpProvider (a sibling of the
-    // form, not a descendant), so a submit button rendered there has nothing
-    // to submit.
+    // is shown through a portal where the PopUpProvider shows pop-ups, outside
+    // the form's DOM, so a submit button rendered there has nothing to submit.
     const realSubmitRef = useRef<HTMLButtonElement>(null)
     const confirmationTriggerRef = useRef<HTMLButtonElement>(null)
 
@@ -151,40 +150,36 @@ export default function SubmitButton({
         return () => clearTimeout(timeout)
     }, [success])
 
-    // The dialog is teleported into the app-wide PopUpProvider, so it outlives this button unless it
-    // is taken down explicitly. A successful submit often removes the form from the page - a
-    // migrated group stops offering migration, a removed member stops offering removal - and the
-    // dialog would then be left on screen with nothing able to close it.
+    const show = popUpContext?.show
+    const remove = popUpContext?.remove
     useEffect(() => {
-        if (!popUpContext || insidePopUp) return undefined
-        if (!confirmedOpen) {
-            popUpContext.remove(popUpKey)
-            return undefined
-        }
-        popUpContext.teleport(
-            <PopUpDialog
-                key={popUpKey}
-                triggerRef={confirmationTriggerRef}
-                close={() => setConfirmedOpen(false)}
-                ariaLabelledBy={questionId}
-            >
-                {confirmationQuestion(
-                    <Button
-                        className={confirmationButtonClassName}
-                        aria-disabled={pending || success}
-                        color={success ? 'success' : 'error'}
-                        type="button"
-                        disabled={disabled || pending || success}
-                        onClick={() => realSubmitRef.current?.click()}
-                    >
-                        {renderButtonContent('Ja')}
-                    </Button>
-                )}
-            </PopUpDialog>,
-            popUpKey
-        )
-        return () => popUpContext.remove(popUpKey)
-    }, [confirmedOpen, pending, success, popUpKey, questionId, insidePopUp])
+        if (!show || !remove || insidePopUp || !confirmedOpen) return undefined
+        show(popUpKey)
+        return () => remove(popUpKey)
+    }, [confirmedOpen, popUpKey, insidePopUp, show, remove])
+
+    const confirmationDialog = () => confirmedOpen && popUpContext?.keyOfCurrentNode === popUpKey
+        && popUpContext.container && createPortal(
+        <PopUpDialog
+            triggerRef={confirmationTriggerRef}
+            close={() => setConfirmedOpen(false)}
+            ariaLabelledBy={questionId}
+        >
+            {confirmationQuestion(
+                <Button
+                    className={confirmationButtonClassName}
+                    aria-disabled={pending || success}
+                    color={success ? 'success' : 'error'}
+                    type="button"
+                    disabled={disabled || pending || success}
+                    onClick={() => realSubmitRef.current?.click()}
+                >
+                    {renderButtonContent('Ja')}
+                </Button>
+            )}
+        </PopUpDialog>,
+        popUpContext.container
+    )
 
     const renderButtons = () => {
         if (!confirmation?.confirm) return submitButton(children)
@@ -192,6 +187,7 @@ export default function SubmitButton({
         return (
             <>
                 {confirmationTrigger}
+                {confirmationDialog()}
                 <button
                     ref={realSubmitRef}
                     type="submit"

@@ -5,9 +5,11 @@ import React, { createContext, useState, useCallback } from 'react'
 export type PopUpKeyType = number | string
 
 type PopUpContextType = {
-    teleport: (component: React.ReactNode, key: number | string) => void,
+    show: (key: PopUpKeyType) => void,
     remove: (key: PopUpKeyType) => void,
-    keyOfCurrentNode: PopUpKeyType | undefined
+    keyOfCurrentNode: PopUpKeyType | undefined,
+    /** Where the open pop-up is shown, through a portal from where it is placed. */
+    container: HTMLElement | null,
         } | null
 
 export const PopUpContext = createContext<PopUpContextType>(null)
@@ -19,28 +21,29 @@ export const PopUpContext = createContext<PopUpContextType>(null)
 export const InsidePopUpContext = createContext(false)
 
 export default function PopUpProvider({ children }: { children: React.ReactNode }) {
-    const [current, setCurrent] = useState<{ node: React.ReactNode, key: PopUpKeyType } | null>(null)
-    useOnNavigation(() => setCurrent(null))
+    const [keyOfCurrentNode, setKeyOfCurrentNode] = useState<PopUpKeyType>()
+    const [container, setContainer] = useState<HTMLElement | null>(null)
+    useOnNavigation(() => setKeyOfCurrentNode(undefined))
 
-    const teleport = useCallback((component: React.ReactNode, key: PopUpKeyType) => {
-        setCurrent({ node: component, key })
+    const show = useCallback((key: PopUpKeyType) => {
+        setKeyOfCurrentNode(key)
     }, [])
 
     // Compares against the state at the time of removal rather than at the last render, since it is
     // also called from cleanups and timeouts that hold on to an older render's context.
     const remove = useCallback((key: PopUpKeyType) => {
-        setCurrent(open => (open?.key === key ? null : open))
+        setKeyOfCurrentNode(open => (open === key ? undefined : open))
     }, [])
 
     return (
         <PopUpContext.Provider value={{
-            teleport,
+            show,
             remove,
-            keyOfCurrentNode: current?.key
+            keyOfCurrentNode,
+            container,
         }}>
-            {current?.node}
+            <div ref={setContainer} className="contents" />
             {children}
         </PopUpContext.Provider>
     )
 }
-
