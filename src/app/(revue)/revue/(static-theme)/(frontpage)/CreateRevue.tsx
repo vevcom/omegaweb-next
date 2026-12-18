@@ -1,5 +1,4 @@
 'use client'
-import { revueLinks } from '@/app/(revue)/links'
 import CreateRevueForm from '@/app/(revue)/_components/CreateRevueForm'
 import { CreateRevueEditable } from '@/app/(revue)/_components/revueSubmitters'
 import PopUp from '@/components/PopUp/PopUp'
@@ -23,7 +22,7 @@ export default function CreateRevue({ groups }: { groups: RevueGroupsForNewRevue
                 Legg til revy
             </>}
         >
-            <CreateRevueForm closePopUpOnSuccess={popUpKey} hrefOfCreated={revueLinks.revue} groups={groups} />
+            <CreateRevueForm closePopUpOnSuccess={popUpKey} on="frontpage" groups={groups} />
         </PopUp>
     </CreateRevueEditable>
 }

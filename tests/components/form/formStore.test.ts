@@ -495,7 +495,13 @@ describe('a form that reverts to its defaults on an error', () => {
     const stale = { message: 'Listen er endret siden den ble lastet inn.' }
 
     test('a refused submit, by the check or the server, puts back what it started from and shows why', () => {
-        const store = createFormStore(requiresMarkdown, { markdown: 'Start' }, undefined, undefined, true)
+        const store = createFormStore(
+            requiresMarkdown,
+            { markdown: 'Start' },
+            undefined,
+            undefined,
+            { revertToDefaultsOnError: true },
+        )
         store.mount('markdown', '')
 
         store.setValue('markdown', 'Endret')
@@ -514,7 +520,13 @@ describe('a form that reverts to its defaults on an error', () => {
     test('a refused save of a form that saves itself puts back what it last saved, or defaults given since', async () => {
         const server = answeredByHand()
         const autosave = { delayMs: 1000, save: server.save }
-        const store = createFormStore(nothingRefused, { ids: [1, 2, 3] }, autosave, undefined, true)
+        const store = createFormStore(
+            nothingRefused,
+            { ids: [1, 2, 3] },
+            autosave,
+            undefined,
+            { revertToDefaultsOnError: true },
+        )
         store.mount('ids', [])
 
         store.setValue('ids', [2, 1, 3])
@@ -588,7 +600,7 @@ describe('a form with a soft check', () => {
             issues: (values, startedFrom) => (leftBySave(values, startedFrom).account ? [] : [noAccount]),
             settle: leftBySave,
         },
-        revertToDefaultsOnError,
+        { revertToDefaultsOnError },
     )
     const shown = (store: ReturnType<typeof storeOf>, path: string) => store.softIssues(path).map(issue => (
         [issue.level, issue.message]

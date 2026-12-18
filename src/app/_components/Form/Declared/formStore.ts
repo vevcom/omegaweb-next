@@ -21,7 +21,8 @@ const NO_SOFT_ISSUES: PlacedSoftIssue[] = []
  * are checked as they change, with what the form started from, and what it finds is shown at the
  * fields and never stands in the way of a submit. With `revertToDefaultsOnError` a refused submit or
  * save, by the check or by the server, puts back what the form started from or last saved, and
- * shows why it was refused.
+ * shows why it was refused. `alwaysSent` are keys sent with every submit and save, also with no
+ * field at them, as the discriminator of the member of a union the form is of.
  *
  * A list keeps a key for each of its rows, so that a row is told apart from the rows around it when
  * one above it is taken out. A list written whole gets new keys.
@@ -31,7 +32,7 @@ export function createFormStore(
     defaultValues: FormValues = {},
     autosave?: Autosave,
     softCheck?: SoftChecking,
-    revertToDefaultsOnError = false,
+    { revertToDefaultsOnError = false, alwaysSent = [] }: StoreOptions = {},
 ) {
     let values = defaultValues
     // What the form started from or last saved, which unsaved is measured against and discard goes back to.
@@ -581,10 +582,10 @@ export function createFormStore(
         notifyForm()
     }
 
-    /** The values of every top-level key with a field or a list mounted at it or below it, each whole. */
+    /** The values of every top-level key with a field or a list mounted at it or below it, or in `alwaysSent`, whole. */
     function submittedValues(): FormValues {
         const mountedPaths = [...Array.from(mountedBelow.keys()), ...Array.from(mountedOwn.keys())]
-        const sent = Array.from(new Set(mountedPaths.map(path => path.split('.')[0])))
+        const sent = Array.from(new Set([...mountedPaths.map(path => path.split('.')[0]), ...alwaysSent]))
         const read = Array.from(readers.entries()).reduce((made, [path, reader]) => withPath(made, path, reader()), values)
         return Object.fromEntries(sent.map(key => [key, read[key]]))
     }
@@ -717,6 +718,8 @@ export function createFormStore(
 export type FormValues = Record<string, unknown>
 
 export type FormStore = ReturnType<typeof createFormStore>
+
+type StoreOptions = { revertToDefaultsOnError?: boolean, alwaysSent?: readonly string[] }
 
 /** How a form saves itself: a moment after the last change, by sending its values to `save`. */
 export type Autosave = {
