@@ -1,10 +1,9 @@
 import '@ow-server-only'
 import { mailAddressOperations } from './operations'
-import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { mailAddressContract } from './contract'
+import { mailAddressContract } from './contract'
+import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { AuthorizerDataConfig } from '@/services/serviceOperation'
-import type { AnySubContractEntry, ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
-import type { Awaitable } from '@/lib/awaitable'
+import type { AnySubContractEntry, ImplementedEntry, Rule } from '@/services/serviceContract'
 import type { MailAddress } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
@@ -32,7 +31,7 @@ export function implementMailAddressOperations<
     { readMailAddress, read, update, updateForwarding }: {
         /** The address of the owner, or null for an owner that has none. */
         readMailAddress: (args: OwnerArgs<ImplementationParamsSchema>) => Promise<MailAddress | null>,
-        read: ReadData<ReadRule, ImplementationParamsSchema>,
+        read: EntryData<MailAddressContract['read'], ReadRule, ImplementationParamsSchema>,
         update: EntryData<MailAddressContract['update'], UpdateRule, ImplementationParamsSchema>,
         updateForwarding: EntryData<MailAddressContract['updateForwarding'], ForwardingRule, ImplementationParamsSchema>,
     },
@@ -46,13 +45,10 @@ export function implementMailAddressOperations<
             create: mailAddressOperations.create,
             destroy: mailAddressOperations.destroy,
         },
-        read: defineOperation({
-            paramsSchema: mailAddress.read.implementationParams,
-            authorizer: async ({ params, prisma }) => mailAddress.read.authorizer.data(
-                read.authorizerData ? await read.authorizerData({ prisma, implementationParams: params }) : {}
-            ),
-            operation: ({ params, prisma }) => readMailAddress({ prisma, implementationParams: params }),
-        }),
+        read: defineSubOperation(mailAddressContract.read, {
+            implementationParams: mailAddress.read.implementationParams,
+            operation: ({ prisma, implementationParams }) => readMailAddress({ prisma, implementationParams }),
+        }).implement(mailAddress.read, { ...read, ownershipCheck: () => true }),
         update: mailAddressOperations.update.implement(mailAddress.update, {
             ...update,
             ownershipCheck: isOwnersAddress,
@@ -88,16 +84,6 @@ type EntryData<
     EntryRule extends Rule,
     ImplementationParamsSchema extends z.ZodType<unknown>,
 > = AuthorizerDataConfig<Entry['params'], Entry['data'], EntryRule, false, ImplementationParamsSchema>
-
-/** As `EntryData`, for the read the factory makes, whose params are the implementation params. */
-type ReadData<ReadRule extends Rule, ImplementationParamsSchema extends z.ZodType<unknown>> =
-    [keyof RuleData<ReadRule>] extends [never]
-        ? { authorizerData?: undefined }
-        : {
-            authorizerData: (
-                args: OwnerArgs<ImplementationParamsSchema>
-            ) => Awaitable<RuleData<ReadRule> & { session?: never }>
-        }
 
 type OwnerArgs<ImplementationParamsSchema extends z.ZodType<unknown>> = {
     prisma: PrismaPossibleTransaction<false>,
