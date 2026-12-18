@@ -8,8 +8,3 @@ export const createEventAction = makeAction(eventOperations.create)
 export const destroyEventAction = makeAction(eventOperations.destroy)
 
 export const readArchivedEventsPageAction = makeAction(eventOperations.readManyArchivedPage)
-
-export const updateEventAction = makeAction(eventOperations.update)
-export const updateEventParagraphContentAction = makeAction(eventOperations.updateParagraphContent)
-export const updateEventCmsCoverImageAction = makeAction(eventOperations.updateCmsCoverImage)
-
