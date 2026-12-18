@@ -1,6 +1,10 @@
-import { studyProgrammeAuth } from './auth'
+import { adminOrGroupAdmin, studyProgrammeAuth } from './auth'
 import { studyProgrammeDataFieldSchemas, studyProgrammeParamsFieldSchemas } from './schemas'
-import { groupStraightAwayMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import {
+    groupMemberManagementContract,
+    groupStraightAwayMigrationContract,
+    groupTypeContract,
+} from '@/services/groups/contract'
 import { requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
@@ -64,6 +68,15 @@ export const studyProgrammeContract = defineContract('studyProgrammes', {
             readExpanded: studyProgrammeAuth.readExpanded,
             readMembers: requireReadManagedGroupMembers('STUDY_PROGRAMME_USE'),
             readMembershipsOfUser: requireReadMembershipsOfUser('STUDY_PROGRAMME_USE'),
+        },
+    }),
+    members: groupMemberManagementContract.implement({
+        authorizers: {
+            addMembers: adminOrGroupAdmin,
+            removeMembers: adminOrGroupAdmin,
+            setMemberAdmin: adminOrGroupAdmin,
+            setMemberTitle: adminOrGroupAdmin,
+            destroyMembership: adminOrGroupAdmin,
         },
     }),
     migration: groupStraightAwayMigrationContract.implement({

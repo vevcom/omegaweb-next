@@ -1,6 +1,5 @@
 import '@ow-server-only'
 import { interestGroupContract } from './contract'
-import { interestGroupAuth } from './auth'
 import { groupOperations } from '@/services/groups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { articleSectionsRelationsIncluder } from '@/services/cms/articleSections/constants'
@@ -8,7 +7,7 @@ import { defineOperation } from '@/services/serviceOperation'
 import {
     implementGroupType,
     implementManualMigrationPerGroup,
-    implementSimpleAddRemoveMembersOperation,
+    implementMemberManagement,
     ruleDataOfGroup,
     ruleDataOfPensionableGroup,
     ruleDataOfUser,
@@ -29,14 +28,14 @@ const commonGroupOperations = implementGroupType(interestGroupContract.groupType
     },
 })
 
-const memberManagement = implementSimpleAddRemoveMembersOperation({
+const memberManagement = implementMemberManagement(interestGroupContract.members, {
     type: GroupType.INTEREST_GROUP,
-    auth: {
-        addMembers: group => interestGroupAuth.addMembers.data(group),
-        removeMembers: group => interestGroupAuth.removeMembers.data(group),
-        setMemberAdmin: group => interestGroupAuth.setMemberAdmin.data(group),
-        setMemberTitle: group => interestGroupAuth.setMemberTitle.data(group),
-        destroyMembership: group => interestGroupAuth.destroyMembership.data(group),
+    ruleData: {
+        addMembers: ruleDataOfPensionableGroup,
+        removeMembers: ruleDataOfPensionableGroup,
+        setMemberAdmin: ruleDataOfPensionableGroup,
+        setMemberTitle: ruleDataOfPensionableGroup,
+        destroyMembership: ruleDataOfPensionableGroup,
     },
 })
 

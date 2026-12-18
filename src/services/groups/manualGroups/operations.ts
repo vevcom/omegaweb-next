@@ -1,11 +1,10 @@
 import '@ow-server-only'
-import { manualGroupAuth } from './auth'
 import { manualGroupContract } from './contract'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
     implementManualMigrationPerGroup,
-    implementSimpleAddRemoveMembersOperation,
+    implementMemberManagement,
     ruleDataOfGroup,
     ruleDataOfPensionableGroup,
     ruleDataOfUser,
@@ -24,14 +23,14 @@ const commonGroupOperations = implementGroupType(manualGroupContract.groupType, 
     },
 })
 
-const memberManagement = implementSimpleAddRemoveMembersOperation({
+const memberManagement = implementMemberManagement(manualGroupContract.members, {
     type: GroupType.MANUAL_GROUP,
-    auth: {
-        addMembers: group => manualGroupAuth.addMembers.data(group),
-        removeMembers: group => manualGroupAuth.removeMembers.data(group),
-        setMemberAdmin: group => manualGroupAuth.setMemberAdmin.data(group),
-        setMemberTitle: group => manualGroupAuth.setMemberTitle.data(group),
-        destroyMembership: group => manualGroupAuth.destroyMembership.data(group),
+    ruleData: {
+        addMembers: ruleDataOfPensionableGroup,
+        removeMembers: ruleDataOfPensionableGroup,
+        setMemberAdmin: ruleDataOfPensionableGroup,
+        setMemberTitle: ruleDataOfPensionableGroup,
+        destroyMembership: ruleDataOfPensionableGroup,
     },
 })
 

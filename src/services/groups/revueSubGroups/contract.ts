@@ -1,6 +1,13 @@
-import { revueSubGroupAuth } from './auth'
-import { groupMembersOrderContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import { revueAdminOrGroupAdmin, revueAdminOrGroupAdminUnlessPensioned, revueSubGroupAuth } from './auth'
+import { revueSubGroupParamsFieldSchemas } from './schemas'
+import {
+    groupMemberManagementContract,
+    groupMembersOrderContract,
+    groupMigrationContract,
+    groupTypeContract,
+} from '@/services/groups/contract'
 import { groupNotPensioned, requireReadManagedGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
+import { userSchemas } from '@/services/users/schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
@@ -12,7 +19,27 @@ export const revueSubGroupContract = defineContract('revueSubGroups', {
             readMembershipsOfUser: requireReadMembershipsOfUser('USERS_USE'),
         },
     }),
-    reorderMembers: groupMembersOrderContract.reorderMembers.implement({ authorizer: revueSubGroupAuth.reorderMembers }),
+    members: groupMemberManagementContract.implement({
+        authorizers: {
+            addMembers: revueAdminOrGroupAdminUnlessPensioned,
+            removeMembers: revueAdminOrGroupAdminUnlessPensioned,
+            setMemberAdmin: revueAdminOrGroupAdminUnlessPensioned,
+            setMemberTitle: revueAdminOrGroupAdminUnlessPensioned,
+            destroyMembership: revueAdminOrGroupAdminUnlessPensioned,
+        },
+    }),
+    /**
+     * A page of those who can be added to a sub group: everyone who is not archived, since the revue
+     * has members who have graduated or are not in Omega, whom the user list itself shows a user admin
+     * alone.
+     */
+    readAddableUsers: {
+        params: userSchemas.params.readPage.merge(revueSubGroupParamsFieldSchemas.pick({ groupId: true })),
+        authorizer: revueAdminOrGroupAdmin,
+    },
+    reorderMembers: groupMembersOrderContract.reorderMembers.implement({
+        authorizer: revueAdminOrGroupAdminUnlessPensioned,
+    }),
     migration: groupMigrationContract.implement({
         authorizers: {
             migrateGroup: Require.allOf(Require.permission('REVUE_ADMIN'), groupNotPensioned),

@@ -10,9 +10,4 @@ export const adminUnlessPensioned = Require.allOf(Require.permission('MANUAL_GRO
 
 export const manualGroupAuth = {
     readExpanded: Require.permission('MANUAL_GROUP_USE'),
-    addMembers: adminOrGroupAdminUnlessPensioned,
-    removeMembers: adminOrGroupAdminUnlessPensioned,
-    destroyMembership: adminOrGroupAdminUnlessPensioned,
-    setMemberAdmin: adminOrGroupAdminUnlessPensioned,
-    setMemberTitle: adminOrGroupAdminUnlessPensioned,
 } as const

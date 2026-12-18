@@ -14,6 +14,7 @@ import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operat
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
+import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -33,14 +34,23 @@ const { page, generateMetadata } = serverPage({
         ])
         return { revueGroup, subGroup, members, currentOrder: currentOrder.order }
     },
-    capabilities: ({ subGroup }) => ({
-        migrate: {
-            capability: revueSubGroupCapabilities.migration.migrateGroup,
-            authorizerData: subGroup ? { pensioned: subGroup.pensioned } : null,
-        },
-        pension: { capability: revueSubGroupCapabilities.migration.pension },
-        update: revueGroupAuth.update.data({ pensioned: subGroup?.pensioned ?? false }),
-    }),
+    capabilities: ({ subGroup }) => {
+        const group = subGroup ? { groupId: subGroup.id, pensioned: subGroup.pensioned } : null
+        return {
+            migrate: {
+                capability: revueSubGroupCapabilities.migration.migrateGroup,
+                authorizerData: subGroup ? { pensioned: subGroup.pensioned } : null,
+            },
+            pension: { capability: revueSubGroupCapabilities.migration.pension },
+            update: revueGroupAuth.update.data({ pensioned: subGroup?.pensioned ?? false }),
+            addMembers: { capability: revueSubGroupCapabilities.members.addMembers, authorizerData: group },
+            removeMembers: { capability: revueSubGroupCapabilities.members.removeMembers, authorizerData: group },
+            setMemberAdmin: { capability: revueSubGroupCapabilities.members.setMemberAdmin, authorizerData: group },
+            setMemberTitle: { capability: revueSubGroupCapabilities.members.setMemberTitle, authorizerData: group },
+            destroyMembership: { capability: revueSubGroupCapabilities.members.destroyMembership, authorizerData: group },
+            reorderMembers: { capability: revueSubGroupCapabilities.reorderMembers, authorizerData: group },
+        }
+    },
     metadata: ({ revueGroup }) => ({ title: `Administrer ${revueGroup.name}` }),
     render: ({ data: { revueGroup, subGroup, members, currentOrder }, allowed }) => (
         <div className="flex flex-col gap-6">
@@ -81,6 +91,7 @@ const { page, generateMetadata } = serverPage({
                         pensioned={subGroup.pensioned}
                         groupOrder={subGroup.order}
                         orders={groupMembersByOrder(members, subGroup.order)}
+                        allowed={allowedToJsObject(allowed)}
                     />
                 </section>
             )}
