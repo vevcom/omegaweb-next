@@ -1,5 +1,5 @@
 import { committeeAuth } from '@/services/groups/committees/auth'
-import { committeeParticipationAuth } from '@/services/applications/committeeParticipation/auth'
+import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
@@ -28,7 +28,10 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             name: 'Søknadsperioder',
             href: appHref(`/committees/${shortName}/application-periods`),
             icon: faScroll,
-            authorizers: () => [committeeParticipationAuth.readAll.data({ groupId })],
+            needsCapabilities: () => [{
+                capability: committeeParticipationCapabilities.readAll,
+                authorizerData: { groupId },
+            }],
         },
         {
             key: 'members',
