@@ -1,11 +1,12 @@
 'use client'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
+import {
+    DestroyInterestGroupSubmitter,
+    UpdateInterestGroupField,
+    UpdateInterestGroupSubmitter,
+} from './interestGroupSubmitters'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import useEditMode from '@/hooks/useEditMode'
-import { configureAction } from '@/services/configureAction'
-import { updateInterestGroupAction, destroyInterestGroupAction } from '@/services/groups/interestGroups/actions'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 
 type PropTypes = {
     interestGroupId: number
@@ -24,8 +25,11 @@ export default function InterestGroupSettings({
     groupId,
     pensioned,
 }: PropTypes) {
-    const editableUpdate = useEditMode({ authorizer: interestGroupAuth.update.data({ groupId, pensioned }) })
-    const editableDestroy = useEditMode({ authorizer: interestGroupAuth.destroy.data({ pensioned }) })
+    const editableUpdate = useEditMode({
+        capability: interestGroupCapabilities.update,
+        authorizerData: { groupId, pensioned },
+    })
+    const editableDestroy = useEditMode({ capability: interestGroupCapabilities.destroy, authorizerData: { pensioned } })
 
     if (!editableUpdate && !editableDestroy) return null
 
@@ -37,27 +41,26 @@ export default function InterestGroupSettings({
                 editableUpdate && (
                     <>
                         <h2>Oppdater interessegruppe</h2>
-                        <Form
+                        <UpdateInterestGroupSubmitter
+                            params={{ id: interestGroupId }}
+                            authorizerData={{ groupId, pensioned }}
+                            defaultValues={{ name: interestGroupName }}
                             refreshOnSuccess
                             closePopUpOnSuccess={popUpKey}
-                            action={configureAction(updateInterestGroupAction, { params: { id: interestGroupId } })}
                             submitText="Endre"
                         >
-                            <TextInput
-                                defaultValue={interestGroupName}
-                                name="name"
-                                label="Navn"
-                            />
-                        </Form>
+                            <UpdateInterestGroupField kind="string" name="name" label="Navn" />
+                        </UpdateInterestGroupSubmitter>
                     </>
                 )
             }
             {
                 editableDestroy && (
-                    <Form
+                    <DestroyInterestGroupSubmitter
+                        params={{ id: interestGroupId }}
+                        authorizerData={{ pensioned }}
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
-                        action={configureAction(destroyInterestGroupAction, { params: { id: interestGroupId } })}
                         submitText="Slett"
                         submitColor="error"
                         confirmation={{

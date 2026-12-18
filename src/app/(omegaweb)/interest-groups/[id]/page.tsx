@@ -5,7 +5,7 @@ import {
     removeInterestGroupMembersAction,
     setInterestGroupMemberAdminAction,
     setInterestGroupMemberTitleAction,
-} from '@/services/groups/interestGroups/actions'
+} from '@/capabilities/groups/interestGroups/actions'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'

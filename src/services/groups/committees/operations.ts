@@ -2,7 +2,6 @@ import '@ow-server-only'
 import { committeeContract } from './contract'
 import { committeeAuth } from './auth'
 import { committeeExpandedIncluder, committeeLogoIncluder } from './constants'
-import { committeeSchemas } from './schemas'
 import { committeeLogoCollection } from './committeeLogoCollection'
 import { chatSpaceOfCommittee } from './chatSpace'
 import { groupOperations } from '@/services/groups/operations'
@@ -29,8 +28,7 @@ import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
-const readAll = defineOperation({
-    authorizer: () => committeeAuth.readAll,
+const readAll = defineOperation(committeeContract.readAll, {
     operation: async ({ prisma }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
@@ -77,9 +75,7 @@ const search = implementSearchOperation(committeeContract.search, {
     }),
 })
 
-const read = defineOperation({
-    authorizer: () => committeeAuth.read,
-    paramsSchema: committeeSchemas.params.read,
+const read = defineOperation(committeeContract.read, {
     operation: async ({ prisma, params }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
@@ -96,9 +92,7 @@ const read = defineOperation({
     }
 })
 
-const readArticle = defineOperation({
-    authorizer: () => committeeAuth.readArticle,
-    paramsSchema: committeeSchemas.params.readArticle,
+const readArticle = defineOperation(committeeContract.readArticle, {
     operation: async ({ prisma, params }) => (await prisma.committee.findUniqueOrThrow({
         where: params,
         select: {
@@ -120,9 +114,7 @@ const article = implementArticleOperations(committeeContract.article, {
     ],
 })
 
-const readParagraph = defineOperation({
-    authorizer: () => committeeAuth.readParagraph,
-    paramsSchema: committeeSchemas.params.readParagraph,
+const readParagraph = defineOperation(committeeContract.readParagraph, {
     operation: async ({ prisma, params }) => (await prisma.committee.findUniqueOrThrow({
         where: params,
         select: {
@@ -131,10 +123,10 @@ const readParagraph = defineOperation({
     })).paragraph
 })
 
-const updateParagraphContent = cmsParagraphOperations.updateContent.implement({
-    implementationParamsSchema: committeeSchemas.params.updateParagraphContent,
-    authorizer: async ({ implementationParams, prisma }) => committeeAuth.updateParagraphContent.data(
-        await readGroupOfCommittee(prisma, { shortName: implementationParams.shortName }),
+const updateParagraphContent = cmsParagraphOperations.updateContent.implement(committeeContract.updateParagraphContent, {
+    authorizerData: ({ implementationParams, prisma }) => readGroupOfCommittee(
+        prisma,
+        { shortName: implementationParams.shortName },
     ),
     ownershipCheck: async ({ implementationParams, params }) =>
         (await readParagraph({
@@ -143,12 +135,8 @@ const updateParagraphContent = cmsParagraphOperations.updateContent.implement({
         })).id === params.paragraphId,
 })
 
-const updateLogo = defineOperation({
-    authorizer: async ({ params, prisma }) => committeeAuth.updateLogo.data(
-        await readGroupOfCommittee(prisma, { shortName: params.shortName }),
-    ),
-    paramsSchema: committeeSchemas.params.updateLogo,
-    dataSchema: committeeSchemas.data.updateLogo,
+const updateLogo = defineOperation(committeeContract.updateLogo, {
+    authorizerData: ({ params, prisma }) => readGroupOfCommittee(prisma, { shortName: params.shortName }),
     transaction: 'OPENS',
     operation: async ({ prisma, params, data }) => {
         const newImage = await prisma.$transaction(async tx => {
@@ -183,11 +171,10 @@ const updateLogo = defineOperation({
     }
 })
 
-const destroy = defineOperation({
-    authorizer: async ({ params, prisma }) => committeeAuth.destroy.data({
+const destroy = defineOperation(committeeContract.destroy, {
+    authorizerData: async ({ params, prisma }) => ({
         pensioned: await isCommitteePensioned(prisma, { id: params.id }),
     }),
-    paramsSchema: committeeSchemas.params.destroy,
     transaction: 'OPENS',
     operation: async ({ prisma, params }) => {
         // Everything the committee owns goes in one transaction.
@@ -223,9 +210,7 @@ const destroy = defineOperation({
     }
 })
 
-const create = defineOperation({
-    authorizer: () => committeeAuth.create,
-    dataSchema: committeeSchemas.data.create,
+const create = defineOperation(committeeContract.create, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
         const logoImage = data.imageFile
@@ -286,12 +271,10 @@ const create = defineOperation({
     }
 })
 
-const update = defineOperation({
-    authorizer: async ({ params, prisma }) => committeeAuth.update.data({
+const update = defineOperation(committeeContract.update, {
+    authorizerData: async ({ params, prisma }) => ({
         pensioned: await isCommitteePensioned(prisma, { id: params.id }),
     }),
-    paramsSchema: committeeSchemas.params.update,
-    dataSchema: committeeSchemas.data.update,
     operation: async ({ prisma, params, data }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
@@ -389,6 +372,7 @@ export const committeeOperations = {
     updateParagraphContent,
     destroy,
     article,
+    imageCollection: committeeLogoCollection,
 } as const
 
 async function readDefaultCommitteeLogo() {

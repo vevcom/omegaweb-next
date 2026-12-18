@@ -3,11 +3,6 @@
 import { specialImagePanelOperations } from './operations'
 import { makeAction } from '@/services/serverAction'
 
-export const readCommitteeLogosCollectionAction =
-    makeAction(specialImagePanelOperations.COMMITTEELOGOS.readCollection)
-export const readImagesPageInCommitteeLogosCollectionAction =
-    makeAction(specialImagePanelOperations.COMMITTEELOGOS.readPageOfImagesInCollection)
-
 export const readProfileImagesCollectionAction =
     makeAction(specialImagePanelOperations.PROFILEIMAGES.readCollection)
 export const readImagesPageInProfileImagesCollectionAction =

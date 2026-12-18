@@ -1,24 +1,24 @@
 import UpdateCommitteeForm from './UpdateCommitteeForm'
+import { UpdateCommitteeLogoField, UpdateCommitteeLogoSubmitter } from './committeeSubmitters'
 import { CommitteeMigrateGroupSubmitter, CommitteePensionSubmitter } from './committeeMigrationSubmitters'
 import { CommitteeReorderMembersSubmitter } from './committeeMembersOrderSubmitter'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
-import ImageUploader from '@/components/Image/ImageUploader'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
-import { configureAction } from '@/services/configureAction'
+import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import {
     addCommitteeMembersAction,
     destroyCommitteeMembershipAction,
     removeCommitteeMembersAction,
     setCommitteeMemberAdminAction,
     setCommitteeMemberTitleAction,
-    updateCommitteeLogoAction,
-} from '@/services/groups/committees/actions'
+} from '@/capabilities/groups/committees/actions'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { licenseOperations } from '@/services/licenses/operations'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverPage } from '@/app/ServerPage'
@@ -35,21 +35,22 @@ const { page, generateMetadata } = serverPage({
 
         // Every membership, not just the active ones of the current order: the management UI can
         // address any order the committee has memberships in.
-        const [expandedGroups, members, currentOrder] = await Promise.all([
+        const [expandedGroups, members, currentOrder, licenses] = await Promise.all([
             committeeOperations.readExpanded({}),
             committeeOperations.readMembers({ params: { groupId: committee.groupId } }),
             omegaOrderOperations.readCurrent({}),
+            licenseOperations.readAll({}),
         ])
 
         const expanded = expandedGroups.find(group => group.id === committee.groupId)
 
-        return { committee, expanded, members, currentOrder }
+        return { committee, expanded, members, currentOrder, licenses }
     },
     capabilities: ({ committee }) => {
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
         return {
-            update: committeeAuth.update.data({ pensioned: committee.group.pensioned }),
-            editLogo: committeeAuth.updateLogo.data(group),
+            update: { capability: committeeCapabilities.update, authorizerData: { pensioned: committee.group.pensioned } },
+            editLogo: { capability: committeeCapabilities.updateLogo, authorizerData: group },
             migrate: { capability: committeeCapabilities.migration.migrateGroup, authorizerData: group },
             addMembers: committeeAuth.addMembers.data(group),
             setMemberAdmin: committeeAuth.setMemberAdmin.data(group),
@@ -62,7 +63,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
     render: ({ data, allowed }) => {
-        const { committee, expanded, members, currentOrder } = data
+        const { committee, expanded, members, currentOrder, licenses } = data
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
 
         // Only the active members of the committee's own order can be carried into the next one.
@@ -91,6 +92,7 @@ const { page, generateMetadata } = serverPage({
                             id={committee.id}
                             name={committee.name}
                             shortName={committee.shortName}
+                            pensioned={committee.group.pensioned}
                         />
                     </section>
                 )}
@@ -104,14 +106,25 @@ const { page, generateMetadata } = serverPage({
                         <Image image={committee.logoImage} width={300} />
                         {
                             allowed.editLogo.authorized && (
-                                <ImageUploader
+                                <UpdateCommitteeLogoSubmitter
+                                    params={{ shortName: committee.shortName }}
+                                    authorizerData={group}
+                                    defaultValues={{ imageLicenseId: null }}
                                     title="Endre komitélogo"
+                                    submitText="Last opp"
                                     refreshOnSuccess
-                                    uploadImageAction={configureAction(
-                                        updateCommitteeLogoAction,
-                                        { params: { shortName: committee.shortName } }
-                                    )}
-                                />
+                                >
+                                    <UpdateCommitteeLogoField kind="string" name="imageName" label="Navn" />
+                                    <UpdateCommitteeLogoField kind="string" name="imageAlt" label="Alternativ tekst" />
+                                    <UpdateCommitteeLogoField kind="string" name="imageCredit" label="Kreditert" />
+                                    <UpdateCommitteeLogoField
+                                        kind="select"
+                                        name="imageLicenseId"
+                                        label="Lisens"
+                                        options={licenseOptions(licenses)}
+                                    />
+                                    <UpdateCommitteeLogoField kind="file" name="imageFile" label="Fil" />
+                                </UpdateCommitteeLogoSubmitter>
                             )
                         }
                     </div>
