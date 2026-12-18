@@ -553,6 +553,25 @@ describe('double level visibility implementation', () => {
         })).rejects.toThrow(new Smorekopp('BAD DATA'))
     })
 
+    test('the admin level never holds a requirement with no group, which no one could pass', async () => {
+        await arrangeLevels(pair, { adminLevel: activeIn(groupOne) })
+
+        await expect(implementedDoubleLevelVisibility.updateAdminLevel({
+            implementationParams: pair,
+            params: { visibilityId: pair.adminId },
+            data: { requirements: [...activeIn(groupTwo).requirements, { conditions: [] }] },
+            session: sessionInGroups(groupOne),
+        })).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            parseError: { error: { issues: [{
+                path: ['requirements', 1, 'conditions'],
+                message: 'Du må velge hvem som kan administrere',
+            }] } },
+        })
+
+        expect(await readStoredMatrix(pair.adminId)).toEqual(activeIn(groupOne))
+    })
+
     describe('the levels are set independently of each other', () => {
         test('the regular level may be narrowed while the admin level is still empty', async () => {
             await implementedDoubleLevelVisibility.updateRegularLevel({

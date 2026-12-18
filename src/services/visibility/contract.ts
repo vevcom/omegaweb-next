@@ -13,7 +13,7 @@ export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisib
     },
     updateAdminLevel: {
         params: visibilitySchemas.params.update,
-        data: visibilitySchemas.data.update,
+        data: visibilitySchemas.data.updateAdminLevel,
     },
 })
 
