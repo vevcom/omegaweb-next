@@ -1,8 +1,4 @@
-'use client'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
-import { updateUserProfileAction } from '@/services/users/actions'
+import { UpdateContactInfoField, UpdateContactInfoSubmitter } from './contactInfoSubmitters'
 
 type PropTypes = {
     username: string
@@ -12,13 +8,15 @@ type PropTypes = {
 
 export default function ContactInfoForm({ username, mobile, allergies }: PropTypes) {
     return (
-        <Form
-            action={configureAction(updateUserProfileAction, { params: { username } })}
+        <UpdateContactInfoSubmitter
+            params={{ username }}
+            authorizerData={{ userField: { username } }}
             submitText="Lagre"
             refreshOnSuccess
+            defaultValues={{ mobile: mobile ?? '', allergies: allergies ?? '' }}
         >
-            <TextInput name="mobile" label="Mobilnummer" defaultValue={mobile ?? ''} />
-            <TextInput name="allergies" label="Allergier og matpreferanser" defaultValue={allergies ?? ''} />
-        </Form>
+            <UpdateContactInfoField kind="string" name="mobile" label="Mobilnummer" />
+            <UpdateContactInfoField kind="string" name="allergies" label="Allergier og matpreferanser" />
+        </UpdateContactInfoSubmitter>
     )
 }

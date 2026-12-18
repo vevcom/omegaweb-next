@@ -1,12 +1,85 @@
-import { userAuth, userIdOrUsersAdmin } from './auth'
-import { userDataFieldSchemas, userParamsFieldSchemas, userPasswordSchema, userSchemas } from './schemas'
+import { userFieldOrUsersAdmin, userAuth, userIdOrUsersAdmin } from './auth'
+import {
+    userDataFieldSchemas,
+    userParamsFieldSchemas,
+    userPasswordSchema,
+    userReadBasicParamsSchema,
+    userReadParamsSchema,
+    userSchemas,
+} from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
+import { z } from 'zod'
+
+const userFieldOrUsersUse = Require.permission('USERS_USE').or().userField()
+
+const id = userParamsFieldSchemas.pick({ id: true })
+const username = userParamsFieldSchemas.pick({ username: true })
 
 export const userContract = defineContract('users', {
+    create: {
+        data: userDataFieldSchemas.pick({
+            email: true,
+            firstname: true,
+            lastname: true,
+            username: true,
+            emailVerified: true,
+        }),
+        authorizer: Require.permission('USERS_ADMIN'),
+    },
+    read: {
+        params: userReadParamsSchema,
+        authorizer: userFieldOrUsersAdmin,
+    },
+    readBasic: {
+        params: userReadBasicParamsSchema,
+        authorizer: userFieldOrUsersUse,
+    },
+    readOrNull: {
+        params: userReadParamsSchema,
+        authorizer: userFieldOrUsersAdmin,
+    },
+    readProfile: {
+        params: username,
+        authorizer: userFieldOrUsersUse,
+    },
+    update: {
+        params: z.union([id, username]),
+        data: userDataFieldSchemas.partial().pick({
+            firstname: true,
+            lastname: true,
+            username: true,
+            mobile: true,
+            allergies: true,
+            sex: true,
+            imageConsent: true,
+            relationshipStatusText: true,
+            relationshipStatus: true,
+        }),
+        authorizer: Require.permission('USERS_ADMIN'),
+    },
+    updateProfile: {
+        params: username,
+        data: userDataFieldSchemas.partial().pick({
+            allergies: true,
+            sex: true,
+            imageConsent: true,
+            relationshipStatusText: true,
+            relationshipStatus: true,
+        }).extend({
+            mobile: userDataFieldSchemas.shape.mobile.or(z.literal('').transform(() => null)).optional(),
+        }),
+        authorizer: userFieldOrUsersAdmin,
+    },
+    updateTheme: {
+        params: username,
+        data: userDataFieldSchemas.pick({ theme: true }),
+        // The theme is only ever the session user's own, so not even a user admin sets it for someone else.
+        authorizer: Require.userField(),
+    },
     vevenMailAddress: mailAddressContract.implement({
         implementationParams: userSchemas.params.vevenMailAddress,
         authorizers: {

@@ -5,6 +5,7 @@ import { ChangeEmailAllowed } from './changeEmailSubmitters'
 import AdminUserSettingsForm from './AdminUserSettingsForm'
 import ChangeClassForm from './ChangeClassForm'
 import { ChangeClassAllowed } from './changeClassSubmitters'
+import { UpdateUserAllowed, UpdateUserProfileAllowed } from './userSettingsSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
 import { ArchiveUserAllowed } from './archiveUserSubmitters'
@@ -43,21 +44,19 @@ const { page, generateMetadata } = serverPage({
         }).manage.authorized
             ? await studyProgrammeOperations.readMany({})
             : []
-        const privateUser = userAuth.read.data({ userField: { id: profile.user.id } }).auth(session).authorized
+        const privateUser = runCapabilities(session, {
+            read: { capability: userCapabilities.read, authorizerData: { userField: { id: profile.user.id } } },
+        }).read.authorized
             ? await userOperations.read({ params: { id: profile.user.id } })
             : null
 
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
     },
     capabilities: ({ profile }) => ({
-        updateProfile: userAuth.updateProfile.data({
-            userField: { username: profile.user.username }
-        }),
         updateBio: { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId: profile.user.id } },
         updateImage: userAuth.updateProfileImage.data({
             userField: { username: profile.user.username }
         }),
-        updateUser: userAuth.update,
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
     }),
     render: ({ data, allowed }) => {
@@ -96,10 +95,12 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                {privateUser && allowed.updateProfile.authorized && (
-                    <UserProfileSettingsCard>
-                        <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
-                    </UserProfileSettingsCard>
+                {privateUser && (
+                    <UpdateUserProfileAllowed authorizerData={{ userField: { username: profile.user.username } }}>
+                        <UserProfileSettingsCard>
+                            <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
+                        </UserProfileSettingsCard>
+                    </UpdateUserProfileAllowed>
                 )}
                 {privateUser && (
                     <ChangeEmailAllowed authorizerData={{ userId: profile.user.id }}>
@@ -108,11 +109,11 @@ const { page, generateMetadata } = serverPage({
                         </UserProfileSettingsCard>
                     </ChangeEmailAllowed>
                 )}
-                {allowed.updateUser.authorized && (
+                <UpdateUserAllowed>
                     <UserProfileSettingsCard>
                         <AdminUserSettingsForm user={profile.user} />
                     </UserProfileSettingsCard>
-                )}
+                </UpdateUserAllowed>
                 <ChangeClassAllowed>
                     <UserProfileSettingsCard>
                         <ChangeClassForm
