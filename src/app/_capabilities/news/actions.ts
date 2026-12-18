@@ -1,5 +1,5 @@
 'use server'
-import { newsOperations } from './operations'
+import { newsOperations } from '@/services/news/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const createNewsAction = makeAction(newsOperations.create)

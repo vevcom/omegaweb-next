@@ -1,21 +1,16 @@
 'use client'
 import { newsVisibility } from '@/app/(omegaweb)/news/newsVisibility'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import useEditMode from '@/hooks/useEditMode'
-import Textarea from '@/components/UI/Textarea'
-import DateInput from '@/components/UI/DateInput'
 import {
-    destroyNewsAction,
-    setNewsPublishedAction,
-    updateNewsAction,
-} from '@/services/news/actions'
-import { newsAuth } from '@/services/news/auth'
-import { configureAction } from '@/services/configureAction'
+    DestroyNewsSubmitter,
+    SetNewsPublishedField,
+    SetNewsPublishedSubmitter,
+    UpdateNewsField,
+    UpdateNewsSubmitter,
+} from '@/app/(omegaweb)/news/newsSubmitters'
+import useEditMode from '@/hooks/useEditMode'
+import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
-import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 import type { ExpandedNewsArticle } from '@/services/news/types'
 import type { ReactNode } from 'react'
@@ -31,88 +26,60 @@ type PropTypes = {
  * pass it not: id of article to make sure not to display that article
  */
 export default function EditNews({ news, doubleLevelVisibility, children }: PropTypes) {
-    const { refresh, push } = useSiteRouter()
-
-    const doubleLevelMatrix = doubleLevelVisibility ?? EMPTY_VISIBILITY
-    const canUpdate = useEditMode({
-        authorizer: newsAuth.update.data({ visibility: doubleLevelMatrix })
-    })
-    const canDestroy = useEditMode({
-        authorizer: newsAuth.destroy.data({ visibility: doubleLevelMatrix })
-    })
+    const authorizerData = { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY }
+    const canUpdate = useEditMode({ capability: newsCapabilities.update, authorizerData })
+    const canDestroy = useEditMode({ capability: newsCapabilities.destroy, authorizerData })
     const canUpdateRegularVisibility = useEditMode({
-        authorizer: newsAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix })
+        capability: newsCapabilities.visibility.updateRegularLevel,
+        authorizerData,
     })
     const canUpdateAdminVisibility = useEditMode({
-        authorizer: newsAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix })
+        capability: newsCapabilities.visibility.updateAdminLevel,
+        authorizerData,
     })
-    const canSetPublished = useEditMode({
-        authorizer: newsAuth.setPublished.data({ visibility: doubleLevelMatrix })
-    })
+    const canSetPublished = useEditMode({ capability: newsCapabilities.setPublished, authorizerData })
 
-    // The editors are bound to doubleLevelVisibility rather than doubleLevelMatrix on purpose:
+    // The editors are bound to doubleLevelVisibility rather than its fallback on purpose:
     // saving the fallback would overwrite the real requirements with fabricated ones.
     const canEditVisibility = doubleLevelVisibility !== null &&
         (canUpdateRegularVisibility || canUpdateAdminVisibility)
     if (!canUpdate && !canDestroy && !canEditVisibility && !canSetPublished) return children
-
-    const updateAction = configureAction(
-        updateNewsAction,
-        { params: { id: news.id } }
-    )
-
-    const setPublishedAction = configureAction(
-        setNewsPublishedAction,
-        { params: { id: news.id } }
-    )
 
     return (
         <div className="p-4 rounded-round bg-base-100 text-base-content flex flex-wrap gap-[1em]">
             <div className="max-w-[200px]">
                 {
                     canUpdate && (
-                        <Form
-                            action={updateAction}
-                            navigateOnSuccess={data => omegaLinks.news(data)}
+                        <UpdateNewsSubmitter
+                            params={{ id: news.id }}
+                            authorizerData={authorizerData}
+                            defaultValues={{
+                                name: news.articleName,
+                                endDateTime: news.endDateTime,
+                                description: news.description || '',
+                            }}
+                            navigateWith={appHref('/news')}
                             submitText="Oppdater"
                         >
-                            <TextInput
-                                color="base"
-                                defaultValue={news.articleName}
-                                label="Navn"
-                                name="name"
-                            />
-                            <DateInput
-                                color="base"
-                                defaultValue={news.endDateTime}
-                                label="Sluttdato"
-                                name="endDateTime"
-                            />
-                            <Textarea defaultValue={news.description || ''} label="Beskrivelse" name="description" />
-                        </Form>
+                            <UpdateNewsField kind="string" name="name" label="Navn" />
+                            <UpdateNewsField kind="date" name="endDateTime" label="Sluttdato" required />
+                            <UpdateNewsField kind="text" name="description" label="Beskrivelse" />
+                        </UpdateNewsSubmitter>
                     )
                 }
                 {
                     canDestroy && (
-                        <Form
-                            action={
-                                configureAction(
-                                    destroyNewsAction,
-                                    { params: { id: news.id } }
-                                )
-                            }
-                            successCallback={() => {
-                                push(appHref('/news'))
-                                refresh()
-                            }}
+                        <DestroyNewsSubmitter
+                            params={{ id: news.id }}
+                            authorizerData={authorizerData}
+                            navigateWith={appHref('/news')}
                             submitText="Slett nyhet"
                             confirmation={{
                                 confirm: true,
                                 text: 'Er du sikker på at du vil slette denne nyheten? Dette kan ikke angres.'
                             }}
                             submitColor="error"
-                        >
-                        </Form>
+                        />
                     )
                 }
             </div>
@@ -139,8 +106,10 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                 <p>{news.published ? 'Publisert' : 'Ikke publisert'}</p>
                 {
                     canSetPublished && (
-                        <Form
-                            action={() => setPublishedAction({ data: { published: !news.published } })}
+                        <SetNewsPublishedSubmitter
+                            params={{ id: news.id }}
+                            authorizerData={authorizerData}
+                            defaultValues={{ published: !news.published }}
                             refreshOnSuccess
                             submitText={news.published ? 'Avpubliser' : 'Publiser'}
                             submitColor={news.published ? 'error' : 'success'}
@@ -152,7 +121,9 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                                     : 'Er du sikker på at du vil publisere denne nyheten? ' +
                                         'Det sender ut et varsel til alle som kan se den.'
                             }}
-                        />
+                        >
+                            <SetNewsPublishedField kind="hidden" name="published" label="Publisert" />
+                        </SetNewsPublishedSubmitter>
                     )
                 }
             </div>
