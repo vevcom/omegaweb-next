@@ -40,6 +40,7 @@ const noContractOfAnotherService = {
 const subContracts = [
     '@/services/cms/paragraphs/contract',
     '@/cms/paragraphs/contract',
+    '@/services/visibility/contract',
 ]
 const noContractOfAnotherServiceButSubContracts = {
     group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
