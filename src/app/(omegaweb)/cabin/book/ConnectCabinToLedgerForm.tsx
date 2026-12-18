@@ -1,32 +1,37 @@
-'use client'
-import { connectCabinToLedgerAccountAction } from '@/services/cabin/booking/actions'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
+import { ConnectCabinToLedgerSubmitter } from './CabinBookingSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
+import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
 export default function ConnectCabinToLedgerForm({
-    currentLedgerAccountId,
+    ledgerAccount,
     ledgerAccounts,
 }: {
-    currentLedgerAccountId: number | null,
-    ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[],
+    ledgerAccount: Pick<LedgerAccount, 'id' | 'name'> | null,
+    ledgerAccounts: (Pick<LedgerAccount, 'id' | 'name'> & { ownership: LedgerAccountOwnership })[],
 }) {
-    if (ledgerAccounts.length === 0) return <p>Du har ingen gruppekontoer å knytte hytta til.</p>
+    const connect = Form.bind(ConnectCabinToLedgerSubmitter, {
+        authorizerData: { accounts: ledgerAccounts.map(account => account.ownership) },
+    })
 
-    return <Form
-        action={connectCabinToLedgerAccountAction}
-        submitText="Knytt til konto"
-        refreshOnSuccess
-        closePopUpOnSuccess="cabinSettings"
-    >
-        <SelectNumber
-            name="ledgerAccountId"
-            label="Konto"
-            defaultValue={currentLedgerAccountId ?? undefined}
-            options={ledgerAccounts.map(account => ({
-                label: account.name ?? `Konto ${account.id}`,
-                value: account.id,
-            }))}
-        />
-    </Form>
+    return <Form.Allowed submitter={connect}>
+        <SettingsHeaderItemPopUp scale={30} popUpKey="cabinSettings">
+            <p>
+                Konto: {ledgerAccount
+                    ? (ledgerAccount.name ?? `Konto ${ledgerAccount.id}`)
+                    : 'ingen. Hytta kan ikke bookes før den er knyttet til en konto.'}
+            </p>
+            {ledgerAccounts.length === 0
+                ? <p>Du har ingen gruppekontoer å knytte hytta til.</p>
+                : <Form.Form
+                    submitter={connect}
+                    defaultValues={ledgerAccount === null ? {} : { ledgerAccountId: ledgerAccount.id }}
+                    submitText="Knytt til konto"
+                    refreshOnSuccess
+                    closePopUpOnSuccess="cabinSettings"
+                    props={{ ledgerAccounts }}
+                />}
+        </SettingsHeaderItemPopUp>
+    </Form.Allowed>
 }

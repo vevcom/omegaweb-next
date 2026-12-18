@@ -309,8 +309,7 @@ export const cabinBookingOperations = {
         operation: ({ prisma, params, data }) => reserve(prisma, asGuest('BED', params, data)),
     }),
 
-    readAvailability: defineOperation({
-        authorizer: () => cabinBookingAuth.readAvailability,
+    readAvailability: defineOperation(cabinBookingContract.readAvailability, {
         operation: async ({ prisma }) => {
             const bookings = await prisma.booking.findMany({
                 select: cabinBookingFilterSelection,
@@ -329,8 +328,7 @@ export const cabinBookingOperations = {
         }
     }),
 
-    readMany: defineOperation({
-        authorizer: () => cabinBookingAuth.readMany,
+    readMany: defineOperation(cabinBookingContract.readMany, {
         operation: ({ prisma }) => prisma.booking.findMany({
             orderBy: {
                 start: 'asc',
@@ -339,9 +337,7 @@ export const cabinBookingOperations = {
         }), // TODO: Pager
     }),
 
-    read: defineOperation({
-        authorizer: () => cabinBookingAuth.read,
-        paramsSchema: cabinBookingSchemas.params.read,
+    read: defineOperation(cabinBookingContract.read, {
         operation: ({ prisma, params }) => prisma.booking.findUniqueOrThrow({
             where: params,
             include: cabinBookingIncluder,
@@ -349,8 +345,7 @@ export const cabinBookingOperations = {
     }),
 
     /** The account cabin bookings are paid into, or null while none is linked. */
-    readLedgerAccount: defineOperation({
-        authorizer: () => cabinBookingAuth.readLedgerAccount,
+    readLedgerAccount: defineOperation(cabinBookingContract.readLedgerAccount, {
         operation: ({ prisma }) => prisma.ledgerAccount.findUnique({
             where: { special: 'CABIN' },
             select: { id: true, name: true },
@@ -363,11 +358,10 @@ export const cabinBookingOperations = {
      * it is given.
      * @param data.ledgerAccountId - The account to credit
      */
-    connectToLedgerAccount: defineOperation({
-        authorizer: async ({ data, prisma }) => cabinBookingAuth.connectToLedgerAccount.data({
+    connectToLedgerAccount: defineOperation(cabinBookingContract.connectToLedgerAccount, {
+        authorizerData: async ({ data, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
         }),
-        dataSchema: cabinBookingSchemas.data.connectToLedgerAccount,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const account = await prisma.ledgerAccount.findUniqueOrThrow({

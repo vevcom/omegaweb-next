@@ -1,5 +1,4 @@
 import { requireBookingAccess, requireBookingHolder } from '@/auth/authorizer/RequireBookingAccess'
-import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
 import { Require } from '@/auth/authorizer/Require'
 
 export const cabinBookingAuth = {
@@ -10,16 +9,6 @@ export const cabinBookingAuth = {
     createBedBookingUserAttached: Require.userId().permission('CABIN_USE'),
 
     createBedBookingNoUser: Require.permission('CABIN_USE'),
-
-    readAvailability: Require.permission('CABIN_USE'),
-
-    readMany: Require.permission('CABIN_ADMIN'),
-
-    read: Require.permission('CABIN_ADMIN'),
-
-    readLedgerAccount: Require.permission('CABIN_ADMIN'),
-
-    connectToLedgerAccount: Require.allOf(Require.permission('CABIN_ADMIN'), ledgerAccountAccess('LEDGER_ADMIN')),
 
     // Domain access only: may this session pay for *this* booking - owns it (session, or the
     // matching secret for a guest booking with no session to check ownership against) or holds
