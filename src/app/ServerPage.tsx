@@ -126,27 +126,32 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * the page render and generateMetadata via React `cache`). Throwing a service error inside
  * it sends the user to the error view - wrap non-critical calls in {@link withFallback} when
  * a failure should not take the whole page down.
- * @param capabilities - Optional: the authorizers of what the user may do on the page, under
- * `can[Something]` keys, built from the loaded data and the session. They are run against the
- * session and arrive in `render` as `capabilities` under the same keys. They do not guard the
- * page - a failing one only tells `render` to leave out what the user may not do (an edit
- * button, a form). Access to the page itself is decided in `operation`.
+ * @param capabilities - Optional: what the user may do on the page, under `can[Something]` keys,
+ * built from the loaded data and the session. Each is a capability with the data its rule needs,
+ * `{ capability, authorizerData }`, or for a service not in the contract form a bare rule. They are
+ * decided for the session and arrive in `render` as `capabilities`, the result of each under the
+ * same key. They do not guard the page - a refused one only tells `render` to leave out what the
+ * user may not do (an edit button, a form). Access to the page itself is decided in `operation`.
  * @param metadata - Optional Next.js metadata from the loaded data. Titles are plain -
  * the root layout's title template appends the site name.
  * @param render - Renders the page from the loaded data, the capabilities and the session.
  *
  * @example
  * const { page, generateMetadata } = serverPage({
- *     operation: ({ params }: { params: { username: string } }) =>
- *         userOperations.readProfile({ params: { username: params.username } }),
- *     capabilities: (profile) => ({
- *         canUpdate: userAuth.update.data({ username: profile.user.username }),
+ *     operation: () => omegaquoteOperations.readPage({
+ *         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
  *     }),
- *     metadata: (profile) => ({ title: profile.user.username }),
+ *     capabilities: (_, session) => ({
+ *         canCreate: {
+ *             capability: omegaquoteCapabilities.create,
+ *             authorizerData: session.user ? { userId: session.user.id } : null,
+ *         },
+ *     }),
+ *     metadata: () => ({ title: 'Omegaquotes' }),
  *     render: ({ data, capabilities }) => (
  *         <div>
- *             {data.user.username}
- *             {capabilities.canUpdate.authorized && <EditButton />}
+ *             {capabilities.canCreate.authorized && <CreateOmegaquoteForm />}
+ *             <Quotes quotes={data} />
  *         </div>
  *     ),
  * })
@@ -272,7 +277,7 @@ type LayoutProps<Params extends object> = {
  * @param operation - Loads everything the layout needs. Throwing a service error inside it
  * shows the error view instead of the layout and its pages.
  * @param capabilities - Optional, as for {@link serverPage}: what the user may do on the layout,
- * run against the session and given to `render` under the same `can[Something]` keys.
+ * decided for the session and given to `render` under the same `can[Something]` keys.
  * @param render - Renders the layout around `children` from the loaded data, the capabilities
  * and the session.
  *

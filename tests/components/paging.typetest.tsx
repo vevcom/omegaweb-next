@@ -1,0 +1,117 @@
+import { generatePaging } from '@/contexts/paging/PagingGenerator'
+import { Require } from '@/auth/authorizer/Require'
+import { readPageInputSchemaObject } from '@/lib/paging/schema'
+import { makeAction } from '@/services/serverAction'
+import { defineCapabilities, defineContract } from '@/services/serviceContract'
+import { defineOperation } from '@/services/serviceOperation'
+import { z } from 'zod'
+
+// Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
+// `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
+
+const cursor = z.object({ id: z.number() })
+
+const contract = defineContract('pagingTest', {
+    readPage: {
+        params: readPageInputSchemaObject(cursor, z.undefined()),
+        authorizer: Require.nothing(),
+    },
+    readGroupPage: {
+        params: readPageInputSchemaObject(cursor, z.object({ name: z.string() })),
+        authorizer: Require.groupAdmin(),
+    },
+    readOne: {
+        params: z.object({ id: z.number() }),
+        authorizer: Require.nothing(),
+    },
+    readPageWithData: {
+        params: readPageInputSchemaObject(cursor, z.undefined()),
+        data: z.object({ name: z.string() }),
+        authorizer: Require.nothing(),
+    },
+})
+
+const rows = [{ id: 1, name: 'Vår' }]
+
+const capabilities = defineCapabilities(contract, {
+    readPage: makeAction(defineOperation(contract.readPage, { operation: () => rows })),
+    readGroupPage: makeAction(defineOperation(contract.readGroupPage, {
+        authorizerData: () => ({ groupId: 1 }),
+        operation: () => rows,
+    })),
+    readOne: makeAction(defineOperation(contract.readOne, { operation: () => rows })),
+    readPageWithData: makeAction(defineOperation(contract.readPageWithData, { operation: () => rows })),
+})
+
+// The rows are what the action gives, so the cursor is read from one.
+const [, PagingProvider] = generatePaging({
+    capability: capabilities.readPage,
+    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+})
+
+const [, GroupPagingProvider] = generatePaging({
+    capability: capabilities.readGroupPage,
+    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+})
+
+export function Taken() {
+    return <>
+        <PagingProvider serverRenderedData={rows} startPage={{ page: 1, pageSize: 20 }} details={undefined}>
+            {null}
+        </PagingProvider>
+        <GroupPagingProvider
+            serverRenderedData={rows}
+            startPage={{ page: 1, pageSize: 20 }}
+            details={{ name: 'Vår' }}
+            authorizerData={{ groupId: 1 }}
+        >
+            {null}
+        </GroupPagingProvider>
+    </>
+}
+
+export function Refused() {
+    generatePaging({
+        // @ts-expect-error A capability that reads no page.
+        capability: capabilities.readOne,
+        getCursor: () => ({ id: 1 }),
+    })
+    generatePaging({
+        // @ts-expect-error A capability that takes data besides the paging.
+        capability: capabilities.readPageWithData,
+        getCursor: () => ({ id: 1 }),
+    })
+    // @ts-expect-error A cursor the params do not take.
+    generatePaging({
+        capability: capabilities.readPage,
+        getCursor: ({ lastElement }) => ({ name: lastElement.name }),
+    })
+    return <>
+        {/* @ts-expect-error The data the rule needs, left out. */}
+        <GroupPagingProvider serverRenderedData={rows} startPage={{ page: 1, pageSize: 20 }} details={{ name: 'Vår' }}>
+            {null}
+        </GroupPagingProvider>
+        <PagingProvider
+            serverRenderedData={rows}
+            startPage={{ page: 1, pageSize: 20 }}
+            details={undefined}
+            // @ts-expect-error Data for a rule that needs none.
+            authorizerData={{ groupId: 1 }}
+        >
+            {null}
+        </PagingProvider>
+        <GroupPagingProvider
+            serverRenderedData={rows}
+            startPage={{ page: 1, pageSize: 20 }}
+            // @ts-expect-error Details the params do not take.
+            details={{ name: 1 }}
+            authorizerData={{ groupId: 1 }}
+        >
+            {null}
+        </GroupPagingProvider>
+        {/* @ts-expect-error Rows of another shape than the action gives. */}
+        <PagingProvider serverRenderedData={[{ id: '1' }]} startPage={{ page: 1, pageSize: 20 }} details={undefined}>
+            {null}
+        </PagingProvider>
+    </>
+}

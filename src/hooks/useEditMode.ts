@@ -6,6 +6,8 @@ import { useContext, useEffect, useMemo } from 'react'
 import { v4 as uuid } from 'uuid'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { AuthResultTypeAny } from '@/auth/authorizer/AuthResult'
+import type { CapabilityRequest } from '@/auth/authorizer/capabilities'
+import type { Rule } from '@/services/serviceContract'
 
 /**
  * This hook does the following:
@@ -13,27 +15,30 @@ import type { AuthResultTypeAny } from '@/auth/authorizer/AuthResult'
  *   signaling that there is a editable component on the page. This causes the context to display the edit mode pencil.
  * - If the user is not authorized, it will not register the component in the edit mode context.
  * @param authorizer The authorizer used to determine if the user may edit the component - using the useAuthorizer hook.
+ * @param capability Alternatively, the capability whose rule decides it, with `authorizerData` when the rule needs data.
  * @param authResult Alternatively to authorizer, you can provide an authResult directly. This is useful when authed
  * status must be determined on server side as an authorizer cannot be dynamically chosen in a server component
  * and then passed to a client component that uses this hook.
  * @returns If the component should open editMode, i.e. if the user is authorized and edit mode is enabled.
  */
-export default function useEditMode({
-    authorizer,
-    authResult: givenAuthResult,
-}: {
+export default function useEditMode<EntryRule extends Rule>(given: {
     authorizer: Authorizer
     authResult?: undefined
+    capability?: undefined
 } | {
     authorizer?: undefined
     authResult: AuthResultTypeAny
-}): boolean {
+    capability?: undefined
+} | (CapabilityRequest<EntryRule> & {
+    authorizer?: undefined
+    authResult?: undefined
+})): boolean {
     const editModeCtx = useContext(EditModeContext)
     const uniqueKey = useMemo(() => uuid(), [])
-    const authorizerAuthResult = useAuthorizer({
-        authorizer: authorizer ? authorizer : Require.nothing()
-    })
-    const authResult = givenAuthResult ? givenAuthResult : authorizerAuthResult
+    const authorizerAuthResult = useAuthorizer(
+        given.capability ? given : { authorizer: given.authorizer ?? Require.nothing() }
+    )
+    const authResult = given.authResult ? given.authResult : authorizerAuthResult
     const { addEditableContent, removeEditableContent } = editModeCtx ?? {
         addEditableContent: () => { },
         removeEditableContent: () => { },
