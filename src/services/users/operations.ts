@@ -1,6 +1,5 @@
 import '@ow-server-only'
 import { userSchemas } from './schemas'
-import { userAuth } from './auth'
 import { userContract } from './contract'
 import {
     maxNumberOfGroupsInFilter,
@@ -521,8 +520,8 @@ export const userOperations = {
         }
     }),
 
-    readUserWithBalance: defineOperation({
-        authorizer: async ({ params, prisma }) => userAuth.readUserWithBalance.data({
+    readUserWithBalance: defineOperation(userContract.readUserWithBalance, {
+        authorizerData: async ({ params, prisma }) => ({
             userField: {
                 id: (await prisma.user.findFirst({
                     where: { ...params, ...userPartitions.unarchived },
@@ -530,7 +529,6 @@ export const userOperations = {
                 }))?.id,
             },
         }),
-        paramsSchema: userSchemas.params.readUserWithBalance,
         operation: async ({ prisma, params }) => {
             const user = await prisma.user.findFirstOrThrow({
                 where: { ...params, ...userPartitions.unarchived },
@@ -544,7 +542,7 @@ export const userOperations = {
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
 
-            // bypassAuth: userAuth.readUserWithBalance above already applies the ledger's rule (the
+            // bypassAuth: the rule of readUserWithBalance already applies the ledger's rule (the
             // user themselves or LEDGER_ADMIN); ledgerAccountAuth.read/calculateBalance's own check would
             // otherwise reject an API-key caller (no session user) looking up someone else's
             // balance.
