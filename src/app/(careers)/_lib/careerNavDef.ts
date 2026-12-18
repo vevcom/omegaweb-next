@@ -3,7 +3,7 @@ import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
 import { careerAdminLinks } from '@/app/(careers)/career/admin/links'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
+import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { companyAuth } from '@/services/careers/companies/auth'
 import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
 import { eventAuth } from '@/services/events/auth'
@@ -25,7 +25,7 @@ export const careerNavDef = defineNavDef([
         name: 'Jobbannonser',
         href: careerJobAdLinks.list(),
         icon: faBriefcase,
-        authorizers: () => [jobAdAuth.readActive],
+        needsCapabilities: () => [{ capability: jobAdCapabilities.readActive }],
     },
     {
         key: 'companyPresentations',
