@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { authAuth } from './auth'
-import { authSchemas, linkFeideAccountClaimsSchema } from './schemas'
+import { authContract } from './contract'
+import { linkFeideAccountClaimsSchema } from './schemas'
 import { moveFeideAccountToUser } from './feideAccounts/move'
 import { userAccountFlows } from './accountFlows'
 import { Site } from '@/lib/sites/site'
@@ -24,17 +24,10 @@ function readLinkFeideAccountClaims(token: string) {
 }
 
 export const authOperations = {
-    // Choosing a password by mail and verifying an email are the same for every kind of account,
-    // and are implemented for a user in accountFlows.ts.
-    verifyEmail: userAccountFlows.verifyEmail,
-    verifyResetPasswordToken: userAccountFlows.verifyResetPasswordToken,
-    resetPassword: userAccountFlows.resetPassword,
-    sendResetPasswordEmail: userAccountFlows.sendResetPasswordEmail,
+    accountFlows: userAccountFlows,
 
-    sendLinkFeideAccountEmail: defineOperation({
-        paramsSchema: authSchemas.params.sendLinkFeideAccountEmail,
-        dataSchema: authSchemas.data.sendLinkFeideAccountEmail,
-        authorizer: ({ params }) => authAuth.sendLinkFeideAccountEmail.data({ userId: params.userId }),
+    sendLinkFeideAccountEmail: defineOperation(authContract.sendLinkFeideAccountEmail, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, data, params }) => {
             // Only a user created by a Feide login that has not completed registration may ask
             // to be moved onto a migrated user - any other user asking, such as a migrated user
@@ -104,9 +97,8 @@ export const authOperations = {
      * whether it was linked to their existing user or a new user was created. Returns null if
      * the user has no Feide account.
      */
-    readFeideLoginMatch: defineOperation({
-        paramsSchema: authSchemas.params.readFeideLoginMatch,
-        authorizer: ({ params }) => authAuth.readFeideLoginMatch.data({ userId: params.userId }),
+    readFeideLoginMatch: defineOperation(authContract.readFeideLoginMatch, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const user = await prisma.user.findUniqueOrThrow({
                 where: { id: params.userId },
@@ -128,9 +120,7 @@ export const authOperations = {
         }
     }),
 
-    verifyLinkFeideAccountToken: defineOperation({
-        paramsSchema: authSchemas.params.verifyLinkFeideAccountToken,
-        authorizer: () => authAuth.verifyLinkFeideAccountToken,
+    verifyLinkFeideAccountToken: defineOperation(authContract.verifyLinkFeideAccountToken, {
         operation: async ({ prisma, params }) => {
             const claims = readLinkFeideAccountClaims(params.token)
 
@@ -149,9 +139,7 @@ export const authOperations = {
         }
     }),
 
-    linkFeideAccount: defineOperation({
-        paramsSchema: authSchemas.params.linkFeideAccount,
-        authorizer: () => authAuth.linkFeideAccount,
+    linkFeideAccount: defineOperation(authContract.linkFeideAccount, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const claims = readLinkFeideAccountClaims(params.token)
@@ -161,12 +149,15 @@ export const authOperations = {
                 toUserId: claims.targetUserId,
                 feideAccountId: claims.feideAccountId,
             })
+
+            return prisma.user.findUniqueOrThrow({
+                where: { id: claims.targetUserId },
+                select: { username: true },
+            })
         }
     }),
 
-    adminLinkFeideAccount: defineOperation({
-        dataSchema: authSchemas.data.adminLinkFeideAccount,
-        authorizer: () => authAuth.adminLinkFeideAccount,
+    adminLinkFeideAccount: defineOperation(authContract.adminLinkFeideAccount, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const fromUser = await prisma.user.findUniqueOrThrow({
@@ -175,7 +166,7 @@ export const authOperations = {
             })
             const toUser = await prisma.user.findUniqueOrThrow({
                 where: { username: data.toUsername.trim().toLowerCase() },
-                select: { id: true },
+                select: { id: true, username: true },
             })
 
             // An administrator merges duplicates however far the duplicate got, so it may have
@@ -185,6 +176,8 @@ export const authOperations = {
                 toUserId: toUser.id,
                 allowFinishedRegistration: true,
             })
+
+            return { username: toUser.username }
         }
     }),
 } as const
