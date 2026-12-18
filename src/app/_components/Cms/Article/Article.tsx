@@ -1,6 +1,8 @@
 import styles from './Article.module.scss'
 import ReorderableSections from './ReorderableSections'
 import ChangeName from './ChangeName'
+import ArticleName from './ArticleName'
+import CoverImageEditor from './CoverImageEditor'
 import EmptyArticle from './EmptyArticle'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import { configureAction } from '@/services/configureAction'
@@ -30,7 +32,11 @@ export type PropTypes = {
     articleClassName?: string
     /** Shows "Denne artikkelen er tom" in edit mode only, to the one who may fill the article. */
     emptyTextOnlyInEditMode?: boolean
-    actions: {
+    /**
+     * The owner's actions, for an owner not in the contract form. Left out, the editor an owner made
+     * with `implementArticleEditor` around the article saves.
+     */
+    actions?: {
         updateCoverImageAction: UpdateCmsImageAction,
         updateArticleAction: UpdateArticleAction,
         addSectionToArticleAction: AddSectionToArticleAction,
@@ -70,22 +76,24 @@ export default function Article({
                     [&>*:nth-child(3)]:absolute [&>*:nth-child(3)]:left-4 [&>*:nth-child(3)]:bottom-4
                     [&>*:nth-child(3)]:right-4 [&>*:nth-child(3)]:wrap-anywhere
                 `}>
-                    <CmsImage
-                        className="
-                            relative w-full h-full
-                            after:absolute after:top-0 after:left-0 after:w-full after:h-full after:z-1
-                            [&_div]:w-full [&_div]:h-full
-                            [&_img]:absolute [&_img]:top-0 [&_img]:left-0 [&_img]:w-full [&_img]:h-[min(300px,40vh)]!
-                            [&_img]:object-cover
-                        "
-                        width={500}
-                        sizes="100vw"
-                        cmsImage={article.coverImage}
-                        updateCmsImageAction={actions.updateCoverImageAction}
-                        capabilities={capabilities}
-                    />
+                    <CoverImageEditor>
+                        <CmsImage
+                            className="
+                                relative w-full h-full
+                                after:absolute after:top-0 after:left-0 after:w-full after:h-full after:z-1
+                                [&_div]:w-full [&_div]:h-full
+                                [&_img]:absolute [&_img]:top-0 [&_img]:left-0 [&_img]:w-full [&_img]:h-[min(300px,40vh)]!
+                                [&_img]:object-cover
+                            "
+                            width={500}
+                            sizes="100vw"
+                            cmsImage={article.coverImage}
+                            updateCmsImageAction={actions?.updateCoverImageAction}
+                            capabilities={capabilities}
+                        />
+                    </CoverImageEditor>
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
-                    <ChangeName
+                    {actions ? <ChangeName
                         article={article}
                         updateArticleAction={
                             configureAction(
@@ -94,7 +102,7 @@ export default function Article({
                             )
                         }
                         capabilities={clientCapabilities}
-                    />
+                    /> : <ArticleName article={article} capabilities={clientCapabilities} />}
                 </span>
             )}
             <article
@@ -117,23 +125,22 @@ export default function Article({
                         <EmptyArticle onlyInEditMode={emptyTextOnlyInEditMode} capabilities={clientCapabilities} />
                 }
                 <ReorderableSections
+                    articleId={article.id}
                     capabilities={clientCapabilities}
-                    reorderArticleSectionsAction={
-                        configureAction(
+                    actions={actions && {
+                        reorderArticleSections: configureAction(
                             actions.reorderArticleSectionsAction,
                             { params: { articleId: article.id } }
-                        )
-                    }
-                    addSectionToArticleAction={
-                        configureAction(
+                        ),
+                        addSectionToArticle: configureAction(
                             actions.addSectionToArticleAction,
                             { params: { articleId: article.id } }
-                        )
-                    }
+                        ),
+                    }}
                     sections={article.articleSections.toSorted((a, b) => a.order - b.order).map(section => ({
                         id: section.id,
                         node: <ArticleSection
-                            actions={actions.articleSections}
+                            actions={actions?.articleSections}
                             articleSection={section}
                             capabilities={capabilities}
                         />,

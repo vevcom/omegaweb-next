@@ -1,8 +1,5 @@
 import '@ow-server-only'
-import { reportAuth } from './auth'
+import { reportContract } from './contract'
 import { implementSpecialArticle } from '@/cms/articles/implement'
 
-export const reportOperations = implementSpecialArticle({
-    special: 'REPORT_PAGE',
-    authorizers: reportAuth,
-})
+export const reportOperations = implementSpecialArticle(reportContract, { special: 'REPORT_PAGE' })

@@ -2,9 +2,10 @@ import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { specialImagePanelAuth } from '@/services/images/specialPanels/auth'
 import { Require } from '@/auth/authorizer/Require'
 import type { Authorizer, UserRequiredOutOpt } from '@/auth/authorizer/Authorizer'
-import type { SessionMaybeUser } from '@/auth/session/Session'
+import type { SessionMaybeUser, UserGuaranteeOption } from '@/auth/session/Session'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
+import type { RequireBuilder } from '@/auth/authorizer/Require'
 
 type CollectionOfImage = { special: SpecialCollection | null, visibility: DoubleLevelVisibilityMatrix }
 
@@ -20,22 +21,27 @@ export const cmsImageAuth = {
      * rule does not cover. `linkedImageCollection` is null when no image is linked.
      */
     update: (implementerRule: Authorizer, linkedImageCollection: CollectionOfImage | null): Authorizer => (
-        updateRule(implementerRule).data({ linkedImageCollection })
+        Require
+            .custom(asOneCheck(implementerRule))
+            .custom<LinkedImageRuleData>(linksAdministratedImage, { errorMessage: linkImageErrorMessage })
+            .data({ linkedImageCollection })
     ),
 
     /**
      * The same rule as one const, for an owner whose update is an entry of its contract and so runs
-     * no rule but the entry's. The linked image's collection is its data.
+     * no rule but the entry's. Its data is the owner's rule's and the linked image's collection.
      */
     updateRule,
 } as const
 
-function updateRule(ownerRule: Authorizer) {
+function updateRule<OwnerData extends object>(ownerRule: OwnerRule<OwnerData>) {
     return Require
-        .custom(asOneCheck(ownerRule))
-        .custom<LinkedImageRuleData>(({ session, linkedImageCollection }) => (
-            !linkedImageCollection || administratesCollection(linkedImageCollection).auth(session).authorized
-        ), { errorMessage: linkImageErrorMessage })
+        .custom<OwnerData>(args => asOneCheck(ownerRule.data(args))(args))
+        .custom<LinkedImageRuleData>(linksAdministratedImage, { errorMessage: linkImageErrorMessage })
+}
+
+function linksAdministratedImage({ session, linkedImageCollection }: { session: SessionMaybeUser } & LinkedImageRuleData) {
+    return !linkedImageCollection || administratesCollection(linkedImageCollection).auth(session).authorized
 }
 
 /** The implementer's rule as one check, so its message is its own whichever of its branches fails. */
@@ -55,3 +61,6 @@ function administratesCollection(collection: CollectionOfImage): Authorizer<User
         ? specialImagePanelAuth[collection.special]
         : dynamicImageAuth.updateCollection.data({ visibility: collection.visibility })
 }
+
+/** An owner's rule, which may still need data of its own. */
+type OwnerRule<OwnerData extends object> = RequireBuilder<OwnerData, never, UserGuaranteeOption, UserGuaranteeOption>

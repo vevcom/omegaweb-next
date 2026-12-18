@@ -4,6 +4,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { seedDevArticleCategories } from '@/prisma/seeder/src/development/seedDevArticleCategories'
 import { testSession, activeMembersOf } from 'tests/utils'
+import { createImageInCollectionAdministratedBy } from 'tests/imageCollections'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -360,6 +361,37 @@ describe('changing a category and its articles', () => {
         expect(await prisma.article.findUniqueOrThrow({ where: { id: article.id } })).toMatchObject({
             name: article.name
         })
+    })
+
+    test('an image is linked into an article by its admin level, and only from a collection it administrates', async () => {
+        const category = await createCategory({ adminLevel: activeIn(groupOne) })
+        const article = await addArticle(category.id)
+        const { coverImageId } = await prisma.article.findUniqueOrThrow({ where: { id: article.id } })
+        const imageId = await createImageInCollectionAdministratedBy('kategoribilder')
+        const linkImage = (session: SessionMaybeUser) => articleCategoryOperations.article.coverImage({
+            implementationParams: { articleCategoryId: category.id },
+            params: { cmsImageId: coverImageId },
+            data: { imageId },
+            session,
+        })
+
+        const administratingImages = (groupId: number) => testSession({
+            user: null,
+            permissions: ['IMAGE_ADMIN'],
+            memberships: [{ groupId, order: currentOrder, active: true, admin: false }],
+        })
+
+        await expect(linkImage(administratingImages(groupTwo))).rejects.toMatchObject({
+            errorCode: 'UNAUTHENTICATED',
+            errors: [{ message: "Du trenger tillatelse 'ARTICLE_CATEGORY_ADMIN' for å få tilgang" }],
+        })
+        await expect(linkImage(sessionInGroups(groupOne))).rejects.toMatchObject({
+            errorCode: 'UNAUTHENTICATED',
+            errors: [{ message: 'Du kan bare bruke bilder fra samlinger du administrerer' }],
+        })
+        await linkImage(administratingImages(groupOne))
+
+        expect(await prisma.cmsImage.findUniqueOrThrow({ where: { id: coverImageId } })).toMatchObject({ imageId })
     })
 
     test('ARTICLE_CATEGORY_ADMIN bypasses the admin level', async () => {
