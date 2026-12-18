@@ -7,7 +7,7 @@ import { useCallback } from 'react'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
-import type { groupMemberManagementContract } from '@/services/groups/contract'
+import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 
 export type ManageRevueSubGroupMembersProps = {
     groupId: number,

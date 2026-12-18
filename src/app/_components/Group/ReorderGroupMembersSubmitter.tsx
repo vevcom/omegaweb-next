@@ -1,6 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
-import { groupMembersOrderContract } from '@/services/groups/contract'
+import { groupMembersOrderContract } from '@/services/groups/subservice/contract'
 import type { CSSProperties, ReactNode } from 'react'
 
 export const ReorderGroupMembersSubSubmitter = Form.SubSubmitter(

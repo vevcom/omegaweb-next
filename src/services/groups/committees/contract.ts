@@ -6,7 +6,7 @@ import {
     groupMembersOrderContract,
     groupMigrationContract,
     groupTypeContract,
-} from '@/services/groups/contract'
+} from '@/services/groups/subservice/contract'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { categorySearchContract } from '@/services/search/contract'
 import { articleContract } from '@/services/cms/articles/contract'

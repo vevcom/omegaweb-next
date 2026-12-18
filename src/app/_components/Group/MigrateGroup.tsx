@@ -3,7 +3,7 @@ import { MigrateGroupSubSubmitter } from './GroupMigrationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import { useState } from 'react'
-import type { groupMigrationContract } from '@/services/groups/contract'
+import type { groupMigrationContract } from '@/services/groups/subservice/contract'
 
 type MigrateGroupCandidate = {
     userId: number,

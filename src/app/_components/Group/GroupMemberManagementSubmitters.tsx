@@ -1,6 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
-import { groupMemberManagementContract } from '@/services/groups/contract'
+import { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 
 export const AddGroupMembersSubSubmitter = Form.SubSubmitter(

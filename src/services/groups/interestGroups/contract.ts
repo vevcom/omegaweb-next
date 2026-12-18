@@ -1,6 +1,10 @@
 import { groupAdminOrInterestGroupAdminUnlessPensioned, interestGroupAuth } from './auth'
 import { interestGroupDataFieldSchemas, interestGroupParamsFieldSchemas } from './schemas'
-import { groupMemberManagementContract, groupMigrationContract, groupTypeContract } from '@/services/groups/contract'
+import {
+    groupMemberManagementContract,
+    groupMigrationContract,
+    groupTypeContract,
+} from '@/services/groups/subservice/contract'
 import {
     groupNotPensioned,
     requireReadManagedGroupMembers,
