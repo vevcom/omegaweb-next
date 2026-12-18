@@ -3,6 +3,7 @@ import CommitteeOrder from './CommitteeOrder'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { committeeAuth } from '@/services/groups/committees/auth'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -23,7 +24,7 @@ const { page, generateMetadata } = serverPage({
     },
     capabilities: () => ({
         canCreate: committeeAuth.create,
-        canReorder: committeeAuth.reorder,
+        canReorder: { capability: committeeCapabilities.reorder },
     }),
     metadata: () => ({ title: 'Komitéer' }),
     render: ({ data, capabilities }) => {

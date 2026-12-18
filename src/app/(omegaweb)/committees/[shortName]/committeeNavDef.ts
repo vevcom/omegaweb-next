@@ -1,4 +1,5 @@
 import { committeeAuth } from '@/services/groups/committees/auth'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -38,7 +39,9 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             name: 'Medlemmer',
             href: appHref(`/committees/${shortName}/members`),
             icon: faUsers,
-            authorizers: () => [committeeAuth.readMembers.data({ groupId })],
+            needsCapabilities: () => [
+                { capability: committeeCapabilities.groupType.readMembers, authorizerData: { groupId } },
+            ],
         },
         {
             key: 'chat',

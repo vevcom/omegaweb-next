@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { studyProgrammeContract } from './contract'
 import { studyProgrammeAuth } from './auth'
 import { studyProgrammeSchemas } from './schemas'
 import { groupOperations } from '@/services/groups/operations'
@@ -6,17 +7,19 @@ import {
     implementGroupType,
     implementSimpleAddRemoveMembersOperation,
     implementStraightAwayMigration,
+    ruleDataOfGroup,
+    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { GroupType } from '@/prisma-generated-pn-types'
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(studyProgrammeContract.groupType, {
     type: GroupType.STUDY_PROGRAMME,
-    auth: {
-        readExpanded: studyProgrammeAuth.readExpanded,
-        readMembers: ({ groupId }) => studyProgrammeAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => studyProgrammeAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: ruleDataOfGroup,
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
@@ -37,10 +40,10 @@ const memberManagement = implementSimpleAddRemoveMembersOperation({
     },
 })
 
-const migration = implementStraightAwayMigration({
+const migration = implementStraightAwayMigration(studyProgrammeContract.migration, {
     type: GroupType.STUDY_PROGRAMME,
-    auth: {
-        migrateGroups: studyProgrammeAuth.migrateGroups,
+    ruleData: {
+        migrateGroups: {},
     },
 })
 
