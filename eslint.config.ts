@@ -45,6 +45,13 @@ const noContractOfAnotherServiceButSubContracts = {
     group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
     message: `${noContractOfAnotherService.message} A contract imports a sub-contract it implements.`,
 }
+// The UI of a sub-service binds its sub-contract with Form.SubSubmitter, and other code names it by its type alone.
+const noSubContractButItsType = {
+    group: subContracts,
+    allowTypeImports: true,
+    message: 'A sub-contract is imported by the contracts that implement it, and by the UI of its sub-service, '
+        + 'which binds it with Form.SubSubmitter.',
+}
 const noDeclaredFormInternals = {
     group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
     message: 'Only Form is imported from Form/Declared. '
@@ -102,7 +109,57 @@ const restrictedSyntax = [
         message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
             + 'depends on the host\'s local timezone and differs between server and client.'
     },
+    // A server component cannot reach into an object exported from a 'use client' file, so a
+    // bound submitter behind a key fails when the page renders, with an error that does not
+    // say why.
+    {
+        selector: "CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]"
+            + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
+            + " > VariableDeclarator[id.type='ObjectPattern']"
+            + ':not(:has(> ObjectPattern.id:has(> :matches(RestElement, '
+            + 'Property[value.name=/^(Submitter|Field|Show|List|Values|Result|Step)$/], '
+            + "Property[value.type!='Identifier']))))"
+            + ' > CallExpression.init)',
+        message: 'Bind a submitter, its field and its shown part as named exports of their own, each under a '
+            + 'name of the file\'s own, at the top of a \'use client\' file: export const { Submitter: FooSubmitter, '
+            + 'Field: FooField, Show: FooShow } = Form.Submitter({ ... }), and the same for Form.SubSubmitter.'
+    },
+    {
+        selector: "CallExpression[callee.object.name=/SubSubmitter$/][callee.property.name='implement']"
+            + ":not(Program > ExportNamedDeclaration > VariableDeclaration[kind='const']"
+            + " > VariableDeclarator[id.type='Identifier'] > CallExpression.init)"
+            + ':not(Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^implement/]'
+            + ' > BlockStatement > VariableDeclaration > VariableDeclarator > CallExpression.init)',
+        message: 'Make an owner\'s submitter as a named export of its own, at the top of a \'use client\' '
+            + 'file: export const FooParagraphSubmitter = ParagraphSubSubmitter.implement(capability), '
+            + 'or in a sub-service\'s factory that an owner calls so, such as implementFooForms.'
+    }
 ]
+// A submitter is bound for client components alone, so the file that binds one is a client file. Only src is
+// held to it, since the test fixtures are no modules of the app.
+const notOfClientFile = "Program:not(:has(> ExpressionStatement:first-child[directive='use client']))"
+const submittersInClientFiles = [
+    {
+        selector: `${notOfClientFile} CallExpression[callee.object.name='Form'][callee.property.name=/^(Sub)?Submitter$/]`,
+        message: 'A file that calls Form.Submitter or Form.SubSubmitter starts with \'use client\'.',
+    },
+    {
+        selector: `${notOfClientFile} > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator`
+            + " > CallExpression.init[callee.object.name=/SubSubmitter$/][callee.property.name='implement']",
+        message: 'A file that makes an owner\'s submitter with FooSubSubmitter.implement(capability) at its top '
+            + 'starts with \'use client\'.',
+    },
+]
+// A capability is opened by the few things made for it: Form.Submitter, useAction, useCapability,
+// serverPage and serverLayout, and the hooks, runCapabilities and the nav that decide its rule.
+// Everything else hands it to them whole. Only src is held to it, since the tests of those open it themselves.
+const noReachingIntoCapability = {
+    selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
+        + ':matches([object.object.name=/Capabilities$/], [object.object.object.name=/Capabilities$/])',
+    message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
+        + 'runCapabilities, useAuthorizer, useEditMode or a nav item\'s needsCapabilities, '
+        + 'to useCapability or useAction, or to Form.Submitter.',
+}
 
 const eslintConfig = defineConfig([
     {
@@ -651,6 +708,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
                     ],
@@ -723,8 +781,48 @@ const eslintConfig = defineConfig([
         }
     },
     {
+        // The UI of a sub-service binds its sub-contract with Form.SubSubmitter.
+        files: ['src/app/_components/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
         files: ['src/services/**/*.{ts,tsx}'],
         ignores: ['src/services/serverAction.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noSessionInServices,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
+                },
+            ],
+        }
+    },
+    {
+        // A contract imports the sub-contracts it implements.
+        files: ['src/services/**/contract.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -752,6 +850,25 @@ const eslintConfig = defineConfig([
                     patterns: [
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // The service tests implement a sub-contract as an owner does.
+        files: ['tests/services/**'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
                     ],
@@ -795,6 +912,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
                         noDeclaredFormInternals,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -843,6 +961,7 @@ const eslintConfig = defineConfig([
                         noRelativeImports,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
                         noDeclaredFormInternals,
                         noRuleOfRequest,
                     ],
@@ -917,6 +1036,12 @@ const eslintConfig = defineConfig([
         files: ['**/*.{ts,tsx}'],
         rules: {
             'no-restricted-syntax': ['error', ...restrictedSyntax],
+        },
+    },
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': ['error', ...restrictedSyntax, noReachingIntoCapability, ...submittersInClientFiles],
         },
     },
     {

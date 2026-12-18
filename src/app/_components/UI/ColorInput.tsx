@@ -1,5 +1,6 @@
 'use client'
 import { fieldPeerBackgroundClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { rgbToHex } from '@/lib/colors'
 import { useId, useState } from 'react'
 import type { FieldBackground } from './fieldClassNames'
 import type { InputHTMLAttributes, ChangeEvent } from 'react'
@@ -13,15 +14,6 @@ export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'na
     }
     label: string,
     background?: FieldBackground,
-}
-
-const rgbToHex = (red: number, green: number, blue: number): string => {
-    const toHex = (value: number) => {
-        const hex = value.toString(16)
-        return hex.length === 1 ? `0${hex}` : hex
-    }
-
-    return `#${toHex(red)}${toHex(green)}${toHex(blue)}`
 }
 
 /**
@@ -48,13 +40,14 @@ export default function ColorInput({
 
     if (defaultValueRGB) {
         const { red, green, blue } = defaultValueRGB
-        props.defaultValue = rgbToHex(red, green, blue)
+        props.defaultValue = rgbToHex([red, green, blue])
     }
 
-    const [color, setColor] = useState(String(props.value ?? props.defaultValue ?? '#000000'))
+    const [picked, setPicked] = useState(String(props.defaultValue ?? '#000000'))
+    const color = props.value === undefined ? picked : String(props.value)
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-        setColor(event.target.value)
+        setPicked(event.target.value)
         onChange?.(event)
     }
 

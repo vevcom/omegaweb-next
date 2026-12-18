@@ -1,6 +1,7 @@
 import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
+import { TeamParagraphSubmitter } from './teamParagraphSubmitter'
 import TeamPerson from './TeamPerson'
 import {
     badgeClassName,
@@ -9,10 +10,10 @@ import {
     sectionHeadingClassName,
 } from '@/app/(careers)/_lib/careersClassNames'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { ParagraphEditor } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { careersTeamOperations } from '@/services/careers/team/operations'
-import { careersTeamAuth } from '@/services/careers/team/auth'
-import { updateCareersTeamDepartmentParagraphAction } from '@/services/careers/team/actions'
+import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
 import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
 import {
     updateCareersFrontpageSpecialCmsImageAction,
@@ -26,7 +27,7 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 const { page, generateMetadata } = serverPage({
     operation: () => careersTeamOperations.readDepartments({}),
     capabilities: () => ({
-        canEditDepartmentParagraph: careersTeamAuth.updateDepartmentParagraph,
+        canEditDepartmentParagraph: { capability: careersTeamCapabilities.updateDepartmentParagraph },
         canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
     }),
     metadata: () => ({
@@ -123,7 +124,9 @@ const { page, generateMetadata } = serverPage({
                                     mb-0!
                                     [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
                                 "
-                                updateCmsParagraphAction={updateCareersTeamDepartmentParagraphAction}
+                                editor={<TeamParagraphSubmitter>
+                                    <ParagraphEditor cmsParagraph={department.paragraph} />
+                                </TeamParagraphSubmitter>}
                                 capabilities={{ canEdit: capabilities.canEditDepartmentParagraph }}
                             />
                         </div>
