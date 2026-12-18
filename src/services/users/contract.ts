@@ -24,6 +24,11 @@ export const userContract = defineContract('users', {
         data: userPasswordSchema,
         authorizer: userIdOrUsersAdmin,
     },
+    registerNewEmail: {
+        params: userParamsFieldSchemas.pick({ id: true, site: true }),
+        data: userDataFieldSchemas.pick({ email: true, currentPassword: true }),
+        authorizer: userIdOrUsersAdmin,
+    },
     search: categorySearchContract.search.implement({ authorizer: Require.permission('USERS_USE') }),
     connectStudentCard: {
         params: userParamsFieldSchemas.pick({ id: true }),

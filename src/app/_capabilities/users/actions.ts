@@ -7,3 +7,4 @@ export const connectStudentCardAction = makeAction(userOperations.connectStudent
 export const disconnectStudentCardAction = makeAction(userOperations.disconnectStudentCard)
 export const archiveUserAction = makeAction(userOperations.archive)
 export const unarchiveUserAction = makeAction(userOperations.unarchive)
+export const registerNewEmailAction = makeAction(userOperations.registerNewEmail)
