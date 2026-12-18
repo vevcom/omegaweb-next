@@ -5,14 +5,13 @@ import {
     UpdateProductField,
     UpdateProductSubmitter,
 } from './productSubmitters'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import type { Product } from '@/prisma-generated-pn-types'
 
-/** A product of the catalogue, created or changed by SHOP_ADMIN, who passes any shop's level. */
+/** A product of the catalogue, created or changed by SHOP_ADMIN. */
 export default function ProductForm({
     product
 }: {
-    product?: Product
+    product?: Product & { ShopProduct: unknown[] }
 }) {
     if (!product) {
         return <CreateProductSubmitter submitText="Lag nytt produkt" refreshOnSuccess>
@@ -25,7 +24,7 @@ export default function ProductForm({
 
     return <UpdateProductSubmitter
         params={{ productId: product.id }}
-        authorizerData={{ visibility: EMPTY_VISIBILITY }}
+        authorizerData={{ visibility: null, soldElsewhere: product.ShopProduct.length > 0 }}
         defaultValues={{
             name: product.name,
             description: product.description,
