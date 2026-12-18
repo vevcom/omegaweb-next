@@ -73,10 +73,10 @@ async function upsertStandardImage(prisma: PrismaClient, standardImage: Standard
             where: { standardImage },
             select: { id: true }
         }),
-        create: () => standardImageCollectionOperations.generateStandardImageFromConfig.internalCall({
+        create: () => standardImageCollectionOperations.internal.generateStandardImageFromConfig.internalCall({
             params: { standardImage }
         }),
-        update: () => standardImageCollectionOperations.updateStandardImageFromConfig.internalCall({
+        update: () => standardImageCollectionOperations.internal.updateStandardImageFromConfig.internalCall({
             params: { standardImage }
         }),
     })

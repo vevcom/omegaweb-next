@@ -2,7 +2,7 @@ import { flairAuth } from '@/services/flairs/auth'
 import { ombulCoversImagePanelAuth } from '@/services/ombul/auth'
 import { committeeLogosImagePanelAuth } from '@/services/groups/committees/auth'
 import { profileImagesImagePanelAuth } from '@/services/users/auth'
-import { standardImagesImagePanelAuth } from '@/services/images/standard/auth'
+import { standardImageCollectionAuth } from '@/services/images/standard/auth'
 import { promoAuth } from '@/services/promo/auth'
 import { careersTeamPersonAuth } from '@/services/careers/team/persons/auth'
 import { companyLogosImagePanelAuth } from '@/services/careers/companies/auth'
@@ -18,7 +18,7 @@ export const specialImagePanelAuth = {
     OMBULCOVERS: ombulCoversImagePanelAuth,
     COMMITTEELOGOS: committeeLogosImagePanelAuth,
     PROFILEIMAGES: profileImagesImagePanelAuth,
-    STANDARDIMAGES: standardImagesImagePanelAuth,
+    STANDARDIMAGES: standardImageCollectionAuth.imageCollection.readCollection,
     PROMOIMAGES: promoAuth.imageCollection.readCollection,
     CAREERTEAMIMAGES: careersTeamPersonAuth.imageCollection.readCollection,
     COMPANYLOGOS: companyLogosImagePanelAuth,

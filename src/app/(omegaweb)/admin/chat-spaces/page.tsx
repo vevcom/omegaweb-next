@@ -1,12 +1,10 @@
+import { CreateManualChatSpaceField, CreateManualChatSpaceSubmitter } from './manualChatSpaceSubmitters'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
-import { manualChatSpaceAuth } from '@/services/manualChat/auth'
-import { createManualChatSpaceAction } from '@/services/manualChat/actions'
+import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -16,15 +14,15 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('chat-spaces', session)
         return manualChatSpaceOperations.readAll({})
     },
-    capabilities: () => ({ canCreate: manualChatSpaceAuth.create }),
+    capabilities: () => ({ canCreate: { capability: manualChatSpaceCapabilities.create } }),
     metadata: () => ({ title: 'Chatområder' }),
     render: ({ data: spaces, capabilities }) => (
         <PageWrapper
             headerItem={capabilities.canCreate.authorized && (
                 <AddHeaderItemPopUp popUpKey="create manual chat space">
-                    <Form title="Opprett chatområde" action={createManualChatSpaceAction} refreshOnSuccess>
-                        <TextInput name="name" label="Navn" />
-                    </Form>
+                    <CreateManualChatSpaceSubmitter title="Opprett chatområde" refreshOnSuccess>
+                        <CreateManualChatSpaceField kind="string" name="name" label="Navn" />
+                    </CreateManualChatSpaceSubmitter>
                 </AddHeaderItemPopUp>
             )}
         >

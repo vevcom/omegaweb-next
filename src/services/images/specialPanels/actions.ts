@@ -18,11 +18,6 @@ export const readProfileImagesCollectionAction =
 export const readImagesPageInProfileImagesCollectionAction =
     makeAction(specialImagePanelOperations.PROFILEIMAGES.readPageOfImagesInCollection)
 
-export const readStandardImagesCollectionAction =
-    makeAction(specialImagePanelOperations.STANDARDIMAGES.readCollection)
-export const readImagesPageInStandardImagesCollectionAction =
-    makeAction(specialImagePanelOperations.STANDARDIMAGES.readPageOfImagesInCollection)
-
 export const readCompanyLogosCollectionAction =
     makeAction(specialImagePanelOperations.COMPANYLOGOS.readCollection)
 export const readImagesPageInCompanyLogosCollectionAction =

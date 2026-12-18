@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { standardImageConfig } from './constants'
-import { standardImageCollectionSchemas } from './schemas'
-import { standardImageCollectionAuth } from './auth'
+import { standardImageCollectionContract } from './contract'
+import { standardImageParamsFieldSchemas } from './schemas'
 import { standardImageCollection } from './standardImageCollection'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -13,7 +13,7 @@ import { allowedExtensions, expandedImageIncluder } from '@/services/images/subs
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
 const generateStandardImageFromConfig = defineSubOperation({
-    paramsSchema: () => standardImageCollectionSchemas.params.generateStandardImageFromConfig,
+    paramsSchema: () => standardImageParamsFieldSchemas.pick({ standardImage: true }),
     operation: () => async ({ prisma, params }) => {
         const config = standardImageConfig[params.standardImage]
         const existingImage = await prisma.image.findUnique({
@@ -53,7 +53,7 @@ const generateStandardImageFromConfig = defineSubOperation({
  * to it survive, and its file is only re-stored when it actually differs from the configured one.
  */
 const updateStandardImageFromConfig = defineSubOperation({
-    paramsSchema: () => standardImageCollectionSchemas.params.updateStandardImageFromConfig,
+    paramsSchema: () => standardImageParamsFieldSchemas.pick({ standardImage: true }),
     transaction: 'OPENS',
     operation: () => async ({ prisma, params }) => {
         const config = standardImageConfig[params.standardImage]
@@ -62,7 +62,7 @@ const updateStandardImageFromConfig = defineSubOperation({
             select: { id: true },
         })
         const licenseName = config.standardStoreFile.license()
-        const license = licenseName ? await licenseOperations.readStandardLicense.internalCall({
+        const license = licenseName ? await licenseOperations.internal.readStandardLicense.internalCall({
             prisma,
             params: { standardLicenseName: licenseName },
         }) : null
@@ -89,9 +89,7 @@ const updateStandardImageFromConfig = defineSubOperation({
     }
 })
 
-const readStandardImage = defineOperation({
-    authorizer: () => standardImageCollectionAuth.readStandardImage,
-    paramsSchema: standardImageCollectionSchemas.params.readStandardImage,
+const readStandardImage = defineOperation(standardImageCollectionContract.readStandardImage, {
     operation: async ({ prisma, params }) => {
         const image = await prisma.image.findUnique({
             where: {
@@ -141,8 +139,7 @@ const readStandardImage = defineOperation({
  * so adding a StandardImage fails the build until the key is added here. No assertions, no utilities,
  * just a maintenance reminder that this list and the enum must stay in sync.
  */
-const readAllStandardImages = defineOperation({
-    authorizer: () => standardImageCollectionAuth.readAllStandardImages,
+const readAllStandardImages = defineOperation(standardImageCollectionContract.readAllStandardImages, {
     operation: async ({ prisma }): Promise<Record<StandardImage, ExpandedImage>> => {
         const standardCollection = await standardImageCollection.internal.read.internalCall({})
         const imagesInCollection = await prisma.image.findMany({
@@ -200,6 +197,9 @@ const readAllStandardImages = defineOperation({
 export const standardImageCollectionOperations = {
     readStandardImage,
     readAllStandardImages,
-    generateStandardImageFromConfig,
-    updateStandardImageFromConfig,
+    imageCollection: standardImageCollection,
+    internal: {
+        generateStandardImageFromConfig,
+        updateStandardImageFromConfig,
+    },
 } as const

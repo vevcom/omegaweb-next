@@ -40,7 +40,7 @@ const standardStoreFile = (config: {
         license: () => config.license,
         originOfFile: () => config.originOfFile,
         imageUploadData: async (imageData) => {
-            const license = config.license ? await licenseOperations.readStandardLicense.internalCall({
+            const license = config.license ? await licenseOperations.internal.readStandardLicense.internalCall({
                 params: { standardLicenseName: config.license }
             }) : null
 

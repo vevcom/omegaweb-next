@@ -6,7 +6,7 @@ import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
-import { manualChatSpaceAuth } from '@/services/manualChat/auth'
+import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
@@ -14,7 +14,7 @@ import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities
 import { dotAuth } from '@/services/dots/auth'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { cabinBookingAuth } from '@/services/cabin/booking/auth'
-import { licenseAuth } from '@/services/licenses/auth'
+import { licenseCapabilities } from '@/capabilities/licenses/capabilities'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
 import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
@@ -162,7 +162,7 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'chat-spaces',
                 name: 'Chatområder',
                 href: appHref('/admin/chat-spaces'),
-                authorizers: () => [manualChatSpaceAuth.readAll],
+                needsCapabilities: () => [{ capability: manualChatSpaceCapabilities.readAll }],
             },
         ],
     },
@@ -311,9 +311,9 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'licenses',
                 name: 'Lisenser',
                 href: appHref('/admin/licenses'),
-                authorizers: () => [
-                    licenseAuth.create,
-                    licenseAuth.update,
+                needsCapabilities: () => [
+                    { capability: licenseCapabilities.create },
+                    { capability: licenseCapabilities.update },
                 ],
             },
             {

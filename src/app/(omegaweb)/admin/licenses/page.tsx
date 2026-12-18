@@ -1,15 +1,13 @@
-import { SettingsHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
-import Form from '@/app/_components/Form/Form'
 import {
-    destroyLicenseAction,
-    createLicenseAction,
-    updateLicenseAction,
-} from '@/services/licenses/actions'
+    CreateLicenseField,
+    CreateLicenseSubmitter,
+    DestroyLicenseSubmitter,
+    UpdateLicenseField,
+    UpdateLicenseSubmitter,
+} from './licenseSubmitters'
+import { SettingsHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { licenseOperations } from '@/services/licenses/operations'
-import { licenseAuth } from '@/services/licenses/auth'
 import { serverPage } from '@/app/ServerPage'
-import TextInput from '@/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
@@ -20,13 +18,8 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('licenses', session)
         return licenseOperations.readAll({})
     },
-    capabilities: () => ({
-        canCreateLicense: licenseAuth.create,
-        canUpdateLicense: licenseAuth.update,
-        canDestroyLicense: licenseAuth.destroy,
-    }),
     metadata: () => ({ title: 'Lisenser' }),
-    render: ({ data: licenses, capabilities }) => (
+    render: ({ data: licenses }) => (
         <div className="p-[1em]">
             <h1>Lisenser</h1>
             <p>Lisenser brukes for bilder</p>
@@ -51,25 +44,22 @@ const { page, generateMetadata } = serverPage({
                             </td>
                             <td>
                                 <SettingsHeaderItemPopUp popUpKey={`LicenseSettings ${license.id}`}>
-                                    {capabilities.canUpdateLicense.authorized &&
-                                    <Form
-                                        action={configureAction(updateLicenseAction, { params: { id: license.id } })}
+                                    <UpdateLicenseSubmitter
+                                        params={{ id: license.id }}
+                                        defaultValues={{ name: license.name, link: license.link }}
                                         title="Endre lisens"
                                         submitText="Endre"
                                     >
-                                        <TextInput name="name" label="Navn" defaultValue={license.name} />
-                                        <TextInput name="link" label="Lenke" defaultValue={license.link} />
-                                    </Form>
-                                    }
+                                        <UpdateLicenseField kind="string" name="name" label="Navn" />
+                                        <UpdateLicenseField kind="string" name="link" label="Lenke" />
+                                    </UpdateLicenseSubmitter>
 
-                                    {capabilities.canDestroyLicense.authorized &&
-                                    <Form
-                                        action={configureAction(destroyLicenseAction, { params: { id: license.id } })}
+                                    <DestroyLicenseSubmitter
+                                        params={{ id: license.id }}
                                         submitText="Slett"
                                         submitColor="error"
                                         refreshOnSuccess
                                     />
-                                    }
                                 </SettingsHeaderItemPopUp>
                             </td>
                         </tr>
@@ -77,17 +67,10 @@ const { page, generateMetadata } = serverPage({
                 </tbody>
             </table>
 
-            {capabilities.canCreateLicense.authorized &&
-            <Form
-                action={createLicenseAction}
-                title="Lag ny lisens"
-                submitText="Lag"
-                refreshOnSuccess
-            >
-                <TextInput name="name" label="Navn" />
-                <TextInput name="link" label="Lenke" />
-            </Form>
-            }
+            <CreateLicenseSubmitter title="Lag ny lisens" submitText="Lag" refreshOnSuccess>
+                <CreateLicenseField kind="string" name="name" label="Navn" />
+                <CreateLicenseField kind="string" name="link" label="Lenke" />
+            </CreateLicenseSubmitter>
         </div>
     ),
 })
