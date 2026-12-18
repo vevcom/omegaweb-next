@@ -17,3 +17,12 @@ export const articleContract = defineSubContract('article', {
     reorderSections: { params: articleSchemas.params.reorderSections, data: articleSchemas.data.reorderSections },
     coverImage: cmsImageContract.update,
 })
+
+/**
+ * An article read or destroyed by its id, which an owner of many articles offers, and an owner of one
+ * special article does not.
+ */
+export const articleByIdContract = defineSubContract('articleById', {
+    read: { params: articleSchemas.params.read },
+    destroy: { params: articleSchemas.params.destroy },
+})
