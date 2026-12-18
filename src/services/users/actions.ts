@@ -13,6 +13,5 @@ export const readUserPageAction = makeAction(userOperations.readPage)
 export const readUnarchivedUserPageAction = makeAction(userOperations.readUnarchivedPage)
 export const readArchivedUserPageAction = makeAction(userOperations.readArchivedPage)
 
-export const updateUserProfileImageAction = makeAction(userOperations.updateProfileImage)
 export const updateVevenMailAddressAction = makeAction(vevenMailAddressOperations.update)
 export const updateVevenMailAddressForwardingAction = makeAction(vevenMailAddressOperations.updateForwarding)
