@@ -1,0 +1,57 @@
+/** The value at a path of dot separated keys, where a number is a place in a list. */
+export function readPath(values: unknown, path: string): unknown {
+    return path.split('.').reduce<unknown>((held, key) => (isContainer(held) ? held[key] : undefined), values)
+}
+
+/**
+ * The values with `value` at the path. Only the objects along the path are copied, so whatever
+ * else they hold keeps its reference.
+ */
+export function withPath<Values extends Record<string, unknown>>(
+    values: Values,
+    path: string,
+    value: unknown,
+): Values {
+    const [key, ...rest] = path.split('.')
+    const held = values[key]
+    return { ...values, [key]: rest.length === 0 ? value : withRest(held, rest, value) }
+}
+
+/**
+ * Whether two values hold the same, dates as the instants they are, two that are no instant alike, and
+ * a key left out as one set to nothing.
+ */
+export function samePathValue(one: unknown, other: unknown): boolean {
+    if (one instanceof Date && other instanceof Date) return Object.is(one.getTime(), other.getTime())
+    if (Array.isArray(one) && Array.isArray(other)) {
+        return one.length === other.length && one.every((item, index) => samePathValue(item, other[index]))
+    }
+    if (isPlainObject(one) && isPlainObject(other)) {
+        const keys = new Set([...Object.keys(one), ...Object.keys(other)])
+        return Array.from(keys).every(key => samePathValue(one[key], other[key]))
+    }
+    return Object.is(one, other)
+}
+
+/** The paths at which the values hold a file. */
+export function pathsOfFiles(values: unknown, path?: string): string[] {
+    if (values instanceof File) return path === undefined ? [] : [path]
+    if (!isContainer(values) || values instanceof Date) return []
+    return Object.entries(values).flatMap(([key, held]) => pathsOfFiles(held, path === undefined ? key : `${path}.${key}`))
+}
+
+function withRest(held: unknown, rest: string[], value: unknown): unknown {
+    const [key, ...further] = rest
+    const inner = isContainer(held) ? held[key] : undefined
+    const next = further.length === 0 ? value : withRest(inner, further, value)
+    if (Array.isArray(held)) return held.map((item: unknown, index) => (String(index) === key ? next : item))
+    return { ...(isPlainObject(held) ? held : {}), [key]: next }
+}
+
+function isContainer(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return isContainer(value) && !Array.isArray(value) && !(value instanceof Date) && !(value instanceof File)
+}
