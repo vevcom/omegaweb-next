@@ -11,8 +11,7 @@ import { CareersGlobalSearch, CareersGlobalSearchProvider } from '@/app/(careers
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
 import WorkInProgressBanner from '@/components/WorkInProgressBanner/WorkInProgressBanner'
 import { externalHref } from '@/lib/sites/href'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
-import { searchableCategories } from '@/services/search/constants'
+import { searchableCategories } from '@/components/GlobalSearch/searchableCategories'
 import { careersSearchCategories } from '@/services/careers/search/constants'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
 import { serverLayout, withFallback } from '@/app/ServerPage'
@@ -56,10 +55,7 @@ export default serverLayout({
             searchCategories: searchableCategories(careersSearchCategories, session),
         }
     },
-    capabilities: () => ({
-        canEditSpecialCmsLink: careersFrontpageAuth.cmsLinks.update,
-    }),
-    render: ({ data, capabilities, children }) => (
+    render: ({ data, children }) => (
         <div
             className={`
                 min-h-dvh flex flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-base-100
@@ -95,7 +91,6 @@ export default serverLayout({
                     {children}
                 </main>
                 <CareersFooter
-                    capabilities={capabilities}
                     showOmegaLink={data.omegaMember}
                     showCompanyLogin={!data.loggedIn}
                 />

@@ -1,24 +1,13 @@
 import CreateRevue from './CreateRevue'
+import { mainRevueInfoArticleClientCapabilities } from './mainRevueInfoArticleClientCapabilities'
 import { revueLinks } from '@/app/(revue)/links'
-import {
-    updateMainRevueInfoAction,
-    updateMainRevueInfoAddSectionAction,
-    updateMainRevueInfoCmsImageAction,
-    updateMainRevueInfoCmsLinkAction,
-    updateMainRevueInfoCmsParagraphAction,
-    updateMainRevueInfoCoverImageAction,
-    updateMainRevueInfoReorderSectionsAction,
-    updateMainRevueInfoSectionAction,
-    updateMainRevueInfoSectionsAddPartAction,
-    updateMainRevueInfoSectionsRemovePartAction
-} from '@/services/revue/frontpage/actions'
 import { revueFrontpageOperations } from '@/services/revue/frontpage/operations'
 import { revueOperations } from '@/services/revue/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
-import SpecialArticle from '@/cms/SpecialArticle/SpecialArticle'
+import Article from '@/cms/Article/Article'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -40,12 +29,9 @@ const { page, generateMetadata } = serverPage({
             ['UNAUTHENTICATED', 'UNAUTHORIZED'],
         ),
     }),
-    capabilities: () => ({
-        canEdit: revueFrontpageAuth.mainRevueInfo.update,
-    }),
     // Absolute: the frontpage is the site, so the layout's template would read "Omegarevyen | Omegarevyen".
     metadata: () => ({ title: { absolute: 'Omegarevyen' } }),
-    render: ({ data: { article, revues: [currentRevue, ...earlierRevues], groupsForNewRevue }, capabilities }) => (
+    render: ({ data: { article, revues: [currentRevue, ...earlierRevues], groupsForNewRevue } }) => (
         <div className="flex flex-col gap-12">
             <CreateRevue groups={groupsForNewRevue} />
             {currentRevue && (
@@ -80,24 +66,15 @@ const { page, generateMetadata } = serverPage({
                     </RevueCover>
                 </SiteLink>
             )}
-            <SpecialArticle
+            <Article
                 article={article}
-                capabilities={capabilities}
                 coverImageClass="[&_h1]:normal-case"
-                actions={{
-                    update: updateMainRevueInfoAction,
-                    addSection: updateMainRevueInfoAddSectionAction,
-                    reorderSections: updateMainRevueInfoReorderSectionsAction,
-                    coverImage: updateMainRevueInfoCoverImageAction,
-                    articleSections: {
-                        update: updateMainRevueInfoSectionAction,
-                        addPart: updateMainRevueInfoSectionsAddPartAction,
-                        removePart: updateMainRevueInfoSectionsRemovePartAction,
-                        cmsImage: updateMainRevueInfoCmsImageAction,
-                        cmsParagraph: updateMainRevueInfoCmsParagraphAction,
-                        cmsLink: updateMainRevueInfoCmsLinkAction,
-                    }
-                }}
+                capabilities={Form.bind(mainRevueInfoArticleClientCapabilities, {
+                    authorizerData: {
+                        coverImage: { linkedImageCollection: null },
+                        sections: { cmsImage: { linkedImageCollection: null } },
+                    },
+                })}
             />
             {earlierRevues.length > 0 && (
                 <section className="flex flex-col gap-6">

@@ -1,12 +1,13 @@
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import CreateJobAdForm from '@/components/JobAds/CreateJobAdForm'
+import { CreateJobAdSubmitter } from '@/components/JobAds/JobAdSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import CurrentJobAds from '@/components/JobAds/CurrentJobAds'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { serverPage } from '@/app/ServerPage'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
@@ -16,15 +17,12 @@ export function jobAdsPage(config: JobAdPagesConfig) {
     const links = jobAdLinks(config)
     return serverPage({
         operation: () => jobAdOperations.readActive({}),
-        capabilities: () => ({
-            canCreate: jobAdAuth.create,
-        }),
         metadata: () => ({ title: 'Jobbannonser' }),
-        render: ({ data: jobAds, capabilities }) => (
+        render: ({ data: jobAds }) => (
             <PageWrapper
                 headerItem={
                     <div className="flex items-center gap-[1em]">
-                        {capabilities.canCreate.authorized && (
+                        <Form.Allowed submitter={CreateJobAdSubmitter}>
                             <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
                                 <CompanyPagingProvider
                                     serverRenderedData={[]}
@@ -39,7 +37,7 @@ export function jobAdsPage(config: JobAdPagesConfig) {
                                     </CompanySelectionProvider>
                                 </CompanyPagingProvider>
                             </AddHeaderItemPopUp>
-                        )}
+                        </Form.Allowed>
                         <ArchiveLink href={links.archive()} />
                     </div>
                 }>

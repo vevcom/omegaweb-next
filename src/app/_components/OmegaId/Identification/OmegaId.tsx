@@ -1,5 +1,5 @@
 import OmegaIdElement from './OmegaIdElement'
-import { generateOmegaIdAction } from '@/services/omegaid/actions'
+import { generateOmegaIdAction } from '@/capabilities/omegaid/actions'
 import { ServerSession } from '@/auth/session/ServerSession'
 
 /**
@@ -17,5 +17,5 @@ export default async function OmegaId() {
         return <p>Kunne ikke laste Omega-ID</p>
     }
 
-    return <OmegaIdElement token={results.data} />
+    return <OmegaIdElement userId={user.id} token={results.data} />
 }

@@ -20,26 +20,26 @@ function ClickTriggerOnMount({ children }: { children: ReactNode }) {
 
 export const Closed = () => (
     <div style={{ maxWidth: '22rem' }}>
-        <Dropdown name="committee" label="Komité" options={committees} />
+        <Dropdown label="Komité" options={committees} />
     </div>
 )
 
 export const WithSelection = () => (
     <div style={{ maxWidth: '22rem' }}>
-        <Dropdown name="committeeSelected" label="Komité" defaultValue="arrkom" options={committees} />
+        <Dropdown label="Komité" defaultValue="arrkom" options={committees} />
     </div>
 )
 
 export const Opened = () => (
     <ClickTriggerOnMount>
         <div style={{ maxWidth: '22rem' }}>
-            <Dropdown name="committeeOpen" label="Komité" defaultValue="kjellerkom" options={committees} />
+            <Dropdown label="Komité" defaultValue="kjellerkom" options={committees} />
         </div>
     </ClickTriggerOnMount>
 )
 
 export const Disabled = () => (
     <div style={{ maxWidth: '22rem' }}>
-        <Dropdown name="committeeDisabled" label="Komité" options={committees} disabled />
+        <Dropdown label="Komité" options={committees} disabled />
     </div>
 )

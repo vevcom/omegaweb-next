@@ -1,9 +1,6 @@
 'use client'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
-import { registerNewEmailAction } from '@/services/users/actions'
-import { useState } from 'react'
+import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { UserFiltered } from '@/services/users/types'
 
 type PropTypes = {
@@ -16,28 +13,17 @@ type PropTypes = {
  * already verified. A registered user has a password, and has to give it.
  */
 export default function ChangeEmailForm({ user }: PropTypes) {
-    const [feedback, setFeedback] = useState<string | null>(null)
-    const registerNewEmail = configureAction(registerNewEmailAction, { params: { id: user.id, site: 'OMEGAWEB' } })
-
     return (
-        <>
-            <Form
-                title="E-post"
-                submitText="Endre e-post"
-                action={registerNewEmail}
-                refreshOnSuccess
-                successCallback={data => {
-                    setFeedback(data.verified
-                        ? `E-posten er ${data.email}.`
-                        : `Vi har sendt en bekreftelseslenke til ${data.email}. E-posten endres når lenken er fulgt.`
-                    )
-                }}
-            >
-                <p>Nåværende e-post: {user.email}{user.emailVerified ? '' : ' (ikke bekreftet)'}</p>
-                <TextInput label="Ny e-post" name="email" defaultValue={user.email} />
-                {user.acceptedTerms && <TextInput label="Nåværende passord" name="currentPassword" type="password" />}
-            </Form>
-            {feedback && <p>{feedback}</p>}
-        </>
+        <Form.Form
+            submitter={Form.bind(ChangeEmailSubmitter, {
+                params: { id: user.id, site: 'OMEGAWEB' },
+                authorizerData: { userId: user.id },
+            })}
+            props={{ user: { email: user.email, emailVerified: user.emailVerified, acceptedTerms: user.acceptedTerms } }}
+            defaultValues={{ email: user.email }}
+            title="E-post"
+            submitButton={false}
+            refreshOnSuccess
+        />
     )
 }

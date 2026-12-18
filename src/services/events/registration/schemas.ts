@@ -1,19 +1,31 @@
-import { REGISTRATION_READER_TYPE } from './constants'
+import { maxDotsForNotShowingUp, REGISTRATION_READER_TYPE } from './constants'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { Zpn } from '@/lib/fields/zpn'
+import { dotDataFieldSchemas } from '@/services/dots/schemas'
 import { searchMaxLength } from '@/services/search/constants'
 import { PaymentProvider, SpecialEventTags } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const eventRegistrationDataFieldSchemas = z.object({
+    userId: z.number({ required_error: 'Ingen bruker er valgt' }).min(0),
+    variantId: z.number().min(0),
     note: z.string().max(200, 'Merknader kan ha maks 200 tegn'),
-    quotaId: z.coerce.number().int(),
+    quotaId: z.number().int(),
     name: z.string().min(2),
-    attended: Zpn.checkboxOrBoolean({ label: 'Møtt' }),
-    manuallyPaid: Zpn.checkboxOrBoolean({ label: 'Betalt' }),
+    attended: z.boolean(),
+    manuallyPaid: z.boolean(),
+    /** The value of each dot given to those who did not show up, capped since they are given by the dozen. */
+    value: dotDataFieldSchemas.shape.value.refine(
+        value => value <= maxDotsForNotShowingUp,
+        `Kan gi høyst ${maxDotsForNotShowingUp} prikker om gangen.`,
+    ),
+    reason: dotDataFieldSchemas.shape.reason,
+    userIds: z.number().array().refine(userIds => userIds.length > 0, 'Velg minst én bruker'),
+    provider: z.nativeEnum(PaymentProvider).optional(),
+    manualFees: z.number().nonnegative().default(0),
+    description: z.string().optional(),
 })
 
-const paramsFieldSchemas = z.object({
+export const eventRegistrationParamsFieldSchemas = z.object({
     id: z.number(),
     eventId: z.number().min(0),
     userId: z.number().min(0),
@@ -24,110 +36,25 @@ const paramsFieldSchemas = z.object({
     type: z.nativeEnum(REGISTRATION_READER_TYPE),
     search: z.string().trim().max(searchMaxLength),
     direction: z.enum(['UP', 'DOWN']),
-    provider: z.nativeEnum(PaymentProvider).optional(),
-    amountFromBalance: z.coerce.number().nonnegative().default(0),
-    manualFees: z.coerce.number().nonnegative().default(0),
-    description: z.string().optional(),
+    amountFromBalance: z.number().nonnegative().default(0),
     specialTag: z.nativeEnum(SpecialEventTags).optional(),
+    paidById: z.number().optional(),
+    asAdmin: z.boolean(),
 })
 
 /**
  * A page of one segment of the registration queue of an event - the registrations that took the
  * places of the event, or the ones on the waiting list past them.
  */
-const readPage = readPageInputSchemaObject(
-    paramsFieldSchemas.pick({
+export const eventRegistrationPageParamsSchema = readPageInputSchemaObject(
+    eventRegistrationParamsFieldSchemas.pick({
         id: true,
     }),
-    paramsFieldSchemas.pick({
+    eventRegistrationParamsFieldSchemas.pick({
         eventId: true,
         type: true,
     }).extend({
-        variantId: paramsFieldSchemas.shape.variantId.optional(),
-        search: paramsFieldSchemas.shape.search.optional(),
+        variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional(),
+        search: eventRegistrationParamsFieldSchemas.shape.search.optional(),
     }),
 )
-
-// Left out, the variant is the event's only one, and the quota the first with a place.
-const variantIdOptional = { variantId: paramsFieldSchemas.shape.variantId.optional() }
-const quotaIdOptional = { quotaId: paramsFieldSchemas.shape.quotaId.optional() }
-
-const userAndEvent = paramsFieldSchemas.pick({
-    userId: true,
-    eventId: true,
-}).extend(variantIdOptional)
-
-const registrationId = paramsFieldSchemas.pick({
-    registrationId: true,
-})
-
-const eventId = paramsFieldSchemas.pick({
-    eventId: true,
-})
-
-const eventAndVariant = eventId.extend(variantIdOptional)
-
-export const eventRegistrationSchemas = {
-    data: {
-        createGuest: dataFieldSchemas.pick({
-            name: true,
-            note: true,
-        }),
-        updateNotes: dataFieldSchemas.pick({
-            note: true,
-        }),
-        setAttendance: dataFieldSchemas.pick({
-            attended: true,
-        }),
-        setManuallyPaid: dataFieldSchemas.pick({
-            manuallyPaid: true,
-        }),
-        moveToQuota: dataFieldSchemas.pick({
-            quotaId: true,
-        }),
-    },
-    params: {
-        create: userAndEvent,
-        createAsAdmin: userAndEvent.extend(quotaIdOptional),
-        createGuest: eventAndVariant.extend(quotaIdOptional),
-        readDotPunishmentOfUser: paramsFieldSchemas.pick({
-            userId: true,
-        }),
-        readOfUser: userAndEvent,
-        readUpcomingOfUser: paramsFieldSchemas.pick({
-            userId: true,
-            specialTag: true,
-        }),
-        readPage,
-        readPageDetailed: readPage,
-        updateNotes: registrationId,
-        destroy: registrationId,
-        move: paramsFieldSchemas.pick({
-            registrationId: true,
-            direction: true,
-        }),
-        moveToQuota: registrationId,
-        setManuallyPaid: registrationId,
-        registerAttendance: paramsFieldSchemas.pick({
-            userId: true,
-            eventId: true,
-            registeredById: true,
-        }),
-        setAttendance: paramsFieldSchemas.pick({
-            registrationId: true,
-            registeredById: true,
-        }),
-        readAttendanceCounts: eventId,
-        readNotAttended: eventId,
-        createDot: eventId,
-        createDotsForNonattendingUsers: eventId,
-        createPayment: paramsFieldSchemas.pick({
-            userId: true,
-            eventId: true,
-            provider: true,
-            amountFromBalance: true,
-            manualFees: true,
-            description: true,
-        }).extend(variantIdOptional),
-    },
-}

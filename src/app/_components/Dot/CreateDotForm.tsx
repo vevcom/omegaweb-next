@@ -1,16 +1,15 @@
 'use client'
-import Form from '@/components/Form/Form'
-import NumberInput from '@/UI/NumberInput'
-import TextInput from '@/UI/TextInput'
+import { CreateDotSubmitter } from './DotSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { useSession } from '@/auth/session/useSession'
-import { configureAction } from '@/services/configureAction'
-import { createDotAction } from '@/services/dots/actions'
 
 const createPopUpKey = 'createDot'
 
 type PropTypes = {
     userId: number,
+    /** Shows the button only in edit mode, as on a profile, and otherwise outright. */
+    editMode: boolean,
 }
 
 /**
@@ -18,25 +17,31 @@ type PropTypes = {
  * it, so the session user is the accuser.
  * @param userId - The user the dot is given to.
  */
-export default function CreateDotForm({ userId }: PropTypes) {
+export default function CreateDotForm({ userId, editMode }: PropTypes) {
     const session = useSession()
     if (session.loading || !session.session.user) return null
-
-    return (
+    const accuserId = session.session.user.id
+    const popUp = (
         <AddHeaderItemPopUp popUpKey={createPopUpKey} scale={18}>
-            <Form
-                action={configureAction(createDotAction, {
-                    params: { accuserId: session.session.user.id },
+            <Form.Form
+                submitter={Form.bind(CreateDotSubmitter, {
+                    params: { accuserId },
+                    authorizerData: { userId: accuserId },
                 })}
+                defaultValues={{ value: 1, userId }}
                 title="Gi ny prikk"
                 submitText="Gi prikk"
                 closePopUpOnSuccess={createPopUpKey}
                 refreshOnSuccess
-            >
-                <NumberInput name="value" label="Antall prikker" defaultValue={1} />
-                <TextInput name="reason" label="Grunn" />
-                <input type="hidden" name="userId" value={userId} />
-            </Form>
+            />
         </AddHeaderItemPopUp>
     )
+
+    return editMode
+        ? <Form.Editable submitter={Form.bind(CreateDotSubmitter, { authorizerData: { userId: accuserId } })}>
+            {popUp}
+        </Form.Editable>
+        : <Form.Allowed submitter={Form.bind(CreateDotSubmitter, { authorizerData: { userId: accuserId } })}>
+            {popUp}
+        </Form.Allowed>
 }

@@ -1,13 +1,13 @@
 'use client'
 import useAuthorizer from '@/hooks/useAuthorizer'
-import { reportAuth } from '@/services/report/auth'
+import { reportCapabilities } from '@/capabilities/report/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faShieldHeart } from '@fortawesome/free-solid-svg-icons'
 
 export default function ReportButton() {
-    const canRead = useAuthorizer({ authorizer: reportAuth.read }).authorized
+    const canRead = useAuthorizer({ capability: reportCapabilities.read }).authorized
 
     if (!canRead) return <></>
 

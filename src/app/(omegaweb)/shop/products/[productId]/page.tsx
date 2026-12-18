@@ -3,10 +3,8 @@ import CmsImage from '@/cms/CmsImage/CmsImage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
-import { productAuth } from '@/services/shop/product/auth'
-import { updateProductCmsImageAction } from '@/services/shop/product/actions'
-import { configureAction } from '@/services/configureAction'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
+import { productImageClientCapability } from '@/app/(omegaweb)/shop/products/productImageClientCapability'
+import { Form } from '@/components/Form/Declared/Form'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -16,25 +14,19 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ productId: string }>) =>
         productOperations.read({ params: { productId: Number(params.productId) } }),
-    capabilities: () => ({
-        // The catalogue is SHOP_ADMIN's, which bypasses the shop level the rule otherwise takes.
-        canUpdateProduct: productAuth.update.data({ visibility: EMPTY_VISIBILITY }),
-        canEditImage: productAuth.updateCmsImage.data({ visibility: EMPTY_VISIBILITY }),
-    }),
     metadata: (product) => ({ title: product.name }),
-    render: ({ data: product, capabilities }) => (
+    render: ({ data: product }) => (
         <PageWrapper>
             <div className="mb-6 flex flex-wrap items-start gap-6">
                 <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-base-300">
                     <CmsImage
                         cmsImage={product.image}
-                        updateCmsImageAction={configureAction(
-                            updateProductCmsImageAction,
-                            { implementationParams: { productId: product.id } },
-                        )}
-                        capabilities={{ canEdit: capabilities.canEditImage }}
                         width={400}
                         alt={product.name}
+                        capability={Form.bind(productImageClientCapability, {
+                            implementationParams: { productId: product.id },
+                            authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
+                        })}
                         className="
                             block! size-full
                             [&_div]:size-full
@@ -44,7 +36,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
                 <div className="min-w-[260px] flex-1">
                     {product.description && <p className="mt-0 text-m text-base-content/80">{product.description}</p>}
-                    {capabilities.canUpdateProduct.authorized && <ProductForm product={product} />}
+                    <ProductForm product={product} />
                 </div>
             </div>
 
@@ -70,3 +62,8 @@ const { page, generateMetadata } = serverPage({
 
 export default page
 export { generateMetadata }
+
+/** The catalogue's page is about no one shop, so every shop selling the product sells it elsewhere. */
+function catalogueRuleData(product: { ShopProduct: unknown[] }) {
+    return { visibility: null, soldElsewhere: product.ShopProduct.length > 0 }
+}

@@ -1,23 +1,24 @@
 'use client'
 import MailServerTag from './MailServerTag'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
 import {
-    destroyAliasMailingListRelationAction,
-    destroyMailingListExternalRelationAction,
-    destroyMailingListGroupRelationAction,
-    destroyMailingListUserRelationAction
-} from '@/services/mail/actions'
+    DestroyAliasMailingListRelationSubmitter,
+    DestroyMailingListExternalRelationSubmitter,
+    DestroyMailingListGroupRelationSubmitter,
+    DestroyMailingListUserRelationSubmitter,
+} from './MailRelationSubmitters'
+import { ownersNotKnownHere } from './relationEnds'
+import { mailServerLinks } from '@/pageKits/mailServer/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import useSiteRouter from '@/hooks/useSiteRouter'
-import { useState } from 'react'
+import { Form } from '@/components/Form/Declared/Form'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
-    faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup, faXmark
+    faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup
 } from '@fortawesome/free-solid-svg-icons'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import type { ActionReturn } from '@/services/actionTypes'
-import type { MailFlowObject, MailFlowPaths, MailListTypes } from '@/services/mail/types'
+import type { ReactNode } from 'react'
+import type { MailFlowObject, MailFlowPaths, MailingListWithOwned, MailListTypes } from '@/services/mail/types'
+import type { VisibilityMatrix } from '@/services/visibility/types'
 
 const typeIcons: Record<MailListTypes, IconDefinition> = {
     alias: faAt,
@@ -34,10 +35,13 @@ type Chip = {
     paths: MailFlowPaths,
     /** What the viewer is to the node, shown as a tag: its owner, or the group's leader. */
     tag?: string,
-    destroy?: () => Promise<ActionReturn<unknown>>,
+    /** The form removing the chip's relation to the focused item, with the button inside it. */
+    remove?: ReactNode,
 }
 
 const ownerTag = (owned: boolean) => (owned ? 'Eier' : undefined)
+
+const removeProps = { submitButton: false, refreshOnSuccess: true, className: 'ml-auto flex-none w-auto!' } as const
 
 type ChipSection = {
     label?: string,
@@ -56,54 +60,44 @@ export default function MailFlow({
     filter,
     id,
     data,
+    owners,
 }: {
     config: MailServerPagesConfig,
     filter: MailListTypes,
     id: number,
     data: MailFlowObject,
+    /** The owners of the focused alias or list. */
+    owners: VisibilityMatrix,
 }) {
-    const { refresh } = useSiteRouter()
     const links = mailServerLinks(config)
-    const [error, setError] = useState<string | null>(null)
 
     // Which relations are removable depends on which item is in focus - only relations directly
-    // to the focused item can be removed here, and never ones that follow from a via-path. Whether
-    // the viewer may remove one is the server's call, which answers with the rule.
+    // to the focused item can be removed here, and never ones that follow from a via-path. The cross
+    // is shown to whom the rule lets remove the relation, and the server decides with what it reads.
     const aliasChips: Chip[] = data.alias.map(alias => ({
         type: 'alias',
         id: alias.id,
         label: alias.address,
         paths: alias,
         tag: ownerTag(alias.owned),
-        destroy: (filter === 'mailingList' && alias.direct)
-            ? () => destroyAliasMailingListRelationAction({ data: { mailingListId: id, mailAliasId: alias.id } })
-            : undefined,
+        remove: (filter === 'mailingList' && alias.direct) && <Form.Form
+            submitter={Form.bind(DestroyAliasMailingListRelationSubmitter, {
+                authorizerData: { aliasVisibility: ownersNotKnownHere, listVisibility: owners },
+            })}
+            defaultValues={{ mailingListId: id, mailAliasId: alias.id }}
+            {...removeProps}
+            props={{ label: alias.address }}
+        />,
     }))
 
-    const mailingListChips: Chip[] = data.mailingList.map(list => {
-        let destroy
-        if (list.direct) {
-            if (filter === 'alias') {
-                destroy = () => destroyAliasMailingListRelationAction({ data: { mailAliasId: id, mailingListId: list.id } })
-            } else if (filter === 'mailaddressExternal') {
-                destroy = () => destroyMailingListExternalRelationAction({
-                    data: { mailAddressExternalId: id, mailingListId: list.id },
-                })
-            } else if (filter === 'user') {
-                destroy = () => destroyMailingListUserRelationAction({ data: { userId: id, mailingListId: list.id } })
-            } else if (filter === 'group') {
-                destroy = () => destroyMailingListGroupRelationAction({ data: { groupId: id, mailingListId: list.id } })
-            }
-        }
-        return {
-            type: 'mailingList',
-            id: list.id,
-            label: list.name,
-            paths: list,
-            tag: ownerTag(list.owned),
-            destroy,
-        }
-    })
+    const mailingListChips: Chip[] = data.mailingList.map(list => ({
+        type: 'mailingList',
+        id: list.id,
+        label: list.name,
+        paths: list,
+        tag: ownerTag(list.owned),
+        remove: list.direct && removeFromList(list),
+    }))
 
     const groupChips: Chip[] = data.group.map(group => ({
         type: 'group',
@@ -111,9 +105,14 @@ export default function MailFlow({
         label: group.name,
         paths: group,
         tag: group.admin ? 'Gruppeleder' : undefined,
-        destroy: (filter === 'mailingList' && group.direct)
-            ? () => destroyMailingListGroupRelationAction({ data: { mailingListId: id, groupId: group.id } })
-            : undefined,
+        remove: (filter === 'mailingList' && group.direct) && <Form.Form
+            submitter={Form.bind(DestroyMailingListGroupRelationSubmitter, {
+                authorizerData: { listVisibility: owners, groupId: group.id },
+            })}
+            defaultValues={{ mailingListId: id, groupId: group.id }}
+            {...removeProps}
+            props={{ label: group.name }}
+        />,
     }))
 
     // A group stands in for its members, so users that are only reached via a group are left
@@ -127,9 +126,14 @@ export default function MailFlow({
             id: user.id,
             label: `${user.firstname} ${user.lastname}`,
             paths: user,
-            destroy: (filter === 'mailingList' && user.direct)
-                ? () => destroyMailingListUserRelationAction({ data: { mailingListId: id, userId: user.id } })
-                : undefined,
+            remove: (filter === 'mailingList' && user.direct) && <Form.Form
+                submitter={Form.bind(DestroyMailingListUserRelationSubmitter, {
+                    authorizerData: { listVisibility: owners, userId: user.id },
+                })}
+                defaultValues={{ mailingListId: id, userId: user.id }}
+                {...removeProps}
+                props={{ label: `${user.firstname} ${user.lastname}` }}
+            />,
         }))
 
     const externalChips: Chip[] = data.mailaddressExternal.map(external => ({
@@ -137,27 +141,64 @@ export default function MailFlow({
         id: external.id,
         label: external.address,
         paths: external,
-        destroy: (filter === 'mailingList' && external.direct)
-            ? () => destroyMailingListExternalRelationAction({
-                data: { mailingListId: id, mailAddressExternalId: external.id },
-            })
-            : undefined,
+        remove: (filter === 'mailingList' && external.direct) && <Form.Form
+            submitter={Form.bind(DestroyMailingListExternalRelationSubmitter, {
+                authorizerData: { listVisibility: owners },
+            })}
+            defaultValues={{ mailingListId: id, mailAddressExternalId: external.id }}
+            {...removeProps}
+            props={{ label: external.address }}
+        />,
     }))
 
-    const removeRelation = async (chip: Chip) => {
-        if (!chip.destroy) return
-        const result = await chip.destroy()
-        if (!result.success) {
-            setError(result.error?.map(message => message.message).join(' ') ?? `Kunne ikke fjerne ${chip.label}.`)
-            return
+    /** The form removing a list's relation to the focused alias, external address, user or group. */
+    function removeFromList(list: MailingListWithOwned) {
+        if (filter === 'alias') {
+            return <Form.Form
+                submitter={Form.bind(DestroyAliasMailingListRelationSubmitter, {
+                    authorizerData: { aliasVisibility: owners, listVisibility: ownersNotKnownHere },
+                })}
+                defaultValues={{ mailAliasId: id, mailingListId: list.id }}
+                {...removeProps}
+                props={{ label: list.name }}
+            />
         }
-        setError(null)
-        refresh()
+        if (filter === 'mailaddressExternal') {
+            return <Form.Form
+                submitter={Form.bind(DestroyMailingListExternalRelationSubmitter, {
+                    authorizerData: { listVisibility: ownersNotKnownHere },
+                })}
+                defaultValues={{ mailAddressExternalId: id, mailingListId: list.id }}
+                {...removeProps}
+                props={{ label: list.name }}
+            />
+        }
+        if (filter === 'user') {
+            return <Form.Form
+                submitter={Form.bind(DestroyMailingListUserRelationSubmitter, {
+                    authorizerData: { listVisibility: ownersNotKnownHere, userId: id },
+                })}
+                defaultValues={{ userId: id, mailingListId: list.id }}
+                {...removeProps}
+                props={{ label: list.name }}
+            />
+        }
+        if (filter === 'group') {
+            return <Form.Form
+                submitter={Form.bind(DestroyMailingListGroupRelationSubmitter, {
+                    authorizerData: { listVisibility: ownersNotKnownHere, groupId: id },
+                })}
+                defaultValues={{ groupId: id, mailingListId: list.id }}
+                {...removeProps}
+                props={{ label: list.name }}
+            />
+        }
+        return undefined
     }
 
     const renderChip = (chip: Chip) => {
         const focused = chip.type === filter && chip.id === id
-        const removable = Boolean(chip.destroy) && !focused
+        const removable = Boolean(chip.remove) && !focused
         const viaLabels = chip.paths.via.map(viaItem => viaItem.label).join(', ')
         // Both paths are named when the node is connected directly and reached through others too.
         const pathsLabel = chip.paths.direct ? `direkte og via ${viaLabels}` : `via ${viaLabels}`
@@ -186,17 +227,7 @@ export default function MailFlow({
             {chip.paths.via.length > 0 && !focused && <span className="text-[0.8rem] text-base-content/80 italic">
                 {pathsLabel}
             </span>}
-            {removable && <button
-                type="button"
-                className="
-                    ml-auto bg-transparent border-none cursor-pointer text-base-content/80 p-1 leading-none flex-none
-                    hover:text-error
-                "
-                aria-label={`Fjern ${chip.label}`}
-                onClick={() => removeRelation(chip)}
-            >
-                <FontAwesomeIcon icon={faXmark} />
-            </button>}
+            {removable && chip.remove}
         </li>
     }
 
@@ -250,6 +281,5 @@ export default function MailFlow({
                 { label: 'Eksterne adresser', chips: externalChips },
             ])}
         </div>
-        {error && <p className="text-error mx-0 mb-0 mt-2">{error}</p>}
     </div>
 }

@@ -1,12 +1,8 @@
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { destroyFlairAction, updateFlairAction } from '@/services/flairs/actions'
+import { DestroyFlairSubmitter, UpdateFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { flairOperations } from '@/services/flairs/operations'
-import { flairAuth } from '@/services/flairs/auth'
 import { serverPage } from '@/app/ServerPage'
-import { configureAction } from '@/services/configureAction'
 import Flair from '@/components/Flair/Flair'
-import ColorInput from '@/components/UI/ColorInput'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -14,36 +10,26 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ id: string }>) =>
         flairOperations.read({ params: { flairId: Number(params.id) } }),
-    capabilities: () => ({
-        canUpdateFlair: flairAuth.update,
-        canDestroyFlair: flairAuth.destroy,
-    }),
     metadata: (flair) => ({ title: `Rediger flair: ${flair.name}` }),
-    render: ({ data: flair, capabilities }) => (
+    render: ({ data: flair }) => (
         <PageWrapper>
             <Flair flair={flair} width={200} />
-            {capabilities.canUpdateFlair.authorized &&
-            <Form
+            <Form.Form
+                submitter={Form.bind(UpdateFlairSubmitter, { params: { flairId: flair.id } })}
                 title="Oppdater flair"
                 submitText="Oppdater flair"
-                action={configureAction(updateFlairAction, { params: { flairId: flair.id } })}
                 refreshOnSuccess
-            >
-                <TextInput defaultValue={flair.name} label="Navn" name="name" />
-                <ColorInput defaultValueRGB={{
-                    red: flair.colorR,
-                    green: flair.colorG,
-                    blue: flair.colorB
-                }} label="Farge" name="color" />
-            </Form>
-            }
-            {capabilities.canDestroyFlair.authorized &&
-            <Form
+                defaultValues={{
+                    name: flair.name,
+                    color: { red: flair.colorR, green: flair.colorG, blue: flair.colorB },
+                }}
+            />
+            <Form.Form
+                submitter={Form.bind(DestroyFlairSubmitter, { params: { flairId: flair.id } })}
                 title="Slett flair"
                 submitText="Slett flair"
-                action={configureAction(destroyFlairAction, { params: { flairId: flair.id } })}
-                navigateOnSuccess={appHref('/admin/flairs')}
-                submitColor="red"
+                submitColor="error"
+                navigateWith={appHref('/admin/flairs')}
                 confirmation={{
                     confirm: true,
                     text: `
@@ -52,7 +38,6 @@ const { page, generateMetadata } = serverPage({
                     `
                 }}
             />
-            }
         </PageWrapper>
     ),
 })

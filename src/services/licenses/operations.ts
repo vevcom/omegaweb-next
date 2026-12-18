@@ -1,13 +1,11 @@
 import '@ow-server-only'
-import { licenseSchemas } from './schemas'
+import { licenseContract, licenseInternalContract } from './contract'
 import { standardLicensesConfig, type StandardLicenseName } from './constants'
-import { licenseAuth } from './auth'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 
-const generateStandardLicense = defineSubOperation({
-    paramsSchema: () => licenseSchemas.params.generateStandardLicense,
-    operation: () => async ({ prisma, params }) => {
+const generateStandardLicense = defineSubOperation(licenseInternalContract.generateStandardLicense, {
+    operation: async ({ prisma, params }) => {
         const licenseConfig = getStandardLicenseConfig(params.standardLicenseName)
 
         return await prisma.license.upsert({
@@ -23,9 +21,8 @@ const generateStandardLicense = defineSubOperation({
     }
 })
 
-const readStandardLicense = defineSubOperation({
-    paramsSchema: () => licenseSchemas.params.readStandardLicense,
-    operation: () => async ({ prisma, params }) => {
+const readStandardLicense = defineSubOperation(licenseInternalContract.readStandardLicense, {
+    operation: async ({ prisma, params }) => {
         const license = await prisma.license.findUnique({
             where: { name: params.standardLicenseName },
         })
@@ -51,20 +48,15 @@ const readStandardLicense = defineSubOperation({
 })
 
 export const licenseOperations = {
-    create: defineOperation({
-        authorizer: () => licenseAuth.create,
-        dataSchema: licenseSchemas.data.create,
+    create: defineOperation(licenseContract.create, {
         operation: async ({ prisma, data }) => await prisma.license.create({
             data,
         }),
     }),
-    readAll: defineOperation({
-        authorizer: () => licenseAuth.readAll,
+    readAll: defineOperation(licenseContract.readAll, {
         operation: async ({ prisma }) => await prisma.license.findMany()
     }),
-    destroy: defineOperation({
-        paramsSchema: licenseSchemas.params.destroy,
-        authorizer: () => licenseAuth.destroy,
+    destroy: defineOperation(licenseContract.destroy, {
         operation: async ({ prisma, params }) => {
             const { name: licenseName } = await prisma.license.findUniqueOrThrow({
                 where: { id: params.id },
@@ -87,10 +79,7 @@ export const licenseOperations = {
             await prisma.license.delete({ where: { id: params.id } })
         }
     }),
-    update: defineOperation({
-        paramsSchema: licenseSchemas.params.update,
-        dataSchema: licenseSchemas.data.update,
-        authorizer: () => licenseAuth.update,
+    update: defineOperation(licenseContract.update, {
         operation: async ({ prisma, params, data }) => {
             await prisma.license.update({
                 where: {
@@ -100,8 +89,10 @@ export const licenseOperations = {
             })
         }
     }),
-    generateStandardLicense,
-    readStandardLicense,
+    internal: {
+        generateStandardLicense,
+        readStandardLicense,
+    },
 } as const
 
 function getStandardLicenseConfig(standardLicenseName: StandardLicenseName) {

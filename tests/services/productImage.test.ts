@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { productOperations } from '@/services/shop/product/operations'
+import { createImageInCollectionAdministratedBy } from 'tests/imageCollections'
 import { describe, expect, test } from '@jest/globals'
 
 const shopAdmin = Session.fromJsObject({ user: null, permissions: ['SHOP_ADMIN'], memberships: [] })
@@ -51,5 +52,21 @@ describe('product photos', () => {
             data: { name: 'uautorisert' },
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+    })
+
+    test('an image is linked in only by someone who administrates its collection', async () => {
+        const product = await createProduct('Fotovare seks')
+        const imageId = await createImageInCollectionAdministratedBy('fotovare-samling')
+        const linkImage = (session: typeof shopAdmin) => productOperations.updateCmsImage({
+            implementationParams: { productId: product.id },
+            params: { cmsImageId: product.imageId },
+            data: { imageId },
+            session,
+        })
+
+        await expect(linkImage(shopAdmin))
+            .rejects.toMatchObject({ errors: [{ message: 'Du kan bare bruke bilder fra samlinger du administrerer' }] })
+        const imageAdmin = Session.fromJsObject({ user: null, permissions: ['SHOP_ADMIN', 'IMAGE_ADMIN'], memberships: [] })
+        await expect(linkImage(imageAdmin)).resolves.toMatchObject({ imageId })
     })
 })

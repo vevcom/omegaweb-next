@@ -1,21 +1,21 @@
-'use client'
-
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
-import { disconnectStudentCardAction } from '@/services/users/actions'
+import { DisconnectStudentCardSubmitter } from '@/components/User/disconnectStudentCardSubmitter'
+import { Form } from '@/components/Form/Declared/Form'
 
 const disconnectWarning = 'Er du sikker på at du vil koble fra NTNU-kortet? ' +
     'Du kan ikke handle i Kiogeskabet før et kort er registrert på nytt.'
 
 export default function DisconnectStudentCardButton({ userId }: { userId: number }) {
     return (
-        <Form
+        <Form.Form
+            submitter={Form.bind(DisconnectStudentCardSubmitter, {
+                params: { id: userId },
+                authorizerData: { userId },
+            })}
             className="w-fit!"
             submitText="Koble fra kort"
-            submitColor="red"
+            submitColor="error"
             confirmation={{ confirm: true, text: disconnectWarning }}
             refreshOnSuccess
-            action={configureAction(disconnectStudentCardAction, { params: { id: userId } })}
         />
     )
 }

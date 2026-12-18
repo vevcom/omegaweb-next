@@ -1,8 +1,7 @@
-import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { LedgerTransactionPurpose } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-const paramsFieldSchemas = z.object({
+export const ledgerTransactionParamsFieldSchemas = z.object({
     id: z.number(),
     accountId: z.number(),
     purpose: z.nativeEnum(LedgerTransactionPurpose),
@@ -18,35 +17,5 @@ const paramsFieldSchemas = z.object({
     eventRegistrationId: z.number().optional(),
     bookingId: z.number().optional(),
     purchaseId: z.number().optional(),
+    paidById: z.number().optional(),
 })
-
-const transaction = paramsFieldSchemas.pick({
-    id: true,
-})
-
-export const ledgerTransactionSchemas = {
-    params: {
-        read: transaction,
-        readStateByPayment: paramsFieldSchemas.pick({ paymentId: true }).required(),
-        cancel: transaction,
-        initiate: transaction,
-        readPage: readPageInputSchemaObject(
-            paramsFieldSchemas.pick({
-                id: true,
-            }),
-            paramsFieldSchemas.pick({
-                accountId: true,
-            }),
-        ),
-        advance: transaction,
-        create: paramsFieldSchemas.pick({
-            purpose: true,
-            ledgerEntries: true,
-            paymentId: true,
-            description: true,
-            eventRegistrationId: true,
-            bookingId: true,
-            purchaseId: true,
-        }),
-    },
-}

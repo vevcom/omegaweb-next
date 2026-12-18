@@ -1,182 +1,190 @@
 'use client'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
-import CollectionAdminUpload from './CollectionAdminUpload'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import ImageUploader from '@/components/Image/ImageUploader'
+import { Form } from '@/components/Form/Declared/Form'
 import {
     SettingsHeaderItemPopUp,
     UploadHeaderItemPopUp,
     VisibilityHeaderItemPopUp,
 } from '@/components/HeaderItems/HeaderItemPopUp'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { dynamicImageAuth } from '@/services/images/dynamic/auth'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import Button from '@/components/UI/Button'
-import { configureAction } from '@/services/configureAction'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
-import {
-    updateDynamicImageCollectionAction,
-    destroyDynamicImageCollectionAction,
-    uploadImageToDynamicCollectionAction,
-} from '@/services/images/dynamic/actions'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
+import ProgressBar from '@/components/ProgressBar/ProgressBar'
+import { imageBatches } from '@/services/images/subservice/imageBatches'
 import { appHref } from '@/lib/sites/href'
 import { useState } from 'react'
+import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
+import type { License } from '@/prisma-generated-pn-types'
+
+type Licenses = Pick<License, 'id' | 'name'>[]
+
+const UpdateImageCollectionSubmitter = Form.Submitter({
+    capability: dynamicImageCapabilities.imageCollection.updateCollection,
+    // The page is addressed by the collection's name, so a renamed collection is found under its new one.
+    navigateOnSuccess: (saved, { collectionsHref, name }: { collectionsHref: AppHref, name: string }, collection) => (
+        collection.name === name ? null : appHref(`${collectionsHref}/dynamic/${encodeURIComponent(collection.name)}`)
+    ),
+}, ({ Field }) => <>
+    <Field kind="string" name="collectionName" label="Navn" />
+    <Field kind="string" name="collectionDescription" label="Beskrivelse" />
+</>)
+
+const DestroyImageCollectionSubmitter = Form.Submitter({
+    capability: dynamicImageCapabilities.imageCollection.destroyCollection,
+    navigateOnSuccess: (saved, collectionsHref: AppHref) => collectionsHref,
+})
+
+const UploadImageSubmitter = Form.Submitter({
+    capability: dynamicImageCapabilities.imageCollection.uploadImage,
+}, ({ Field, Step }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
+    <Step afterSave={afterSave} />
+    <Field kind="string" name="imageName" label="Navn" />
+    <Field kind="string" name="imageAlt" label="Alternativ tekst" />
+    <Field kind="string" name="imageCredit" label="Kreditert" />
+    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
+    <Field kind="file" name="imageFile" label="Fil" />
+</>)
+
+const UploadManyImagesSubmitter = Form.Submitter({
+    capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
+    inParts: { name: 'imageFiles', partsOf: imageBatches },
+}, ({ Field, Step, Progress }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
+    <Step afterSave={afterSave} />
+    <Field kind="files" name="imageFiles" label="Last opp" />
+    <Field kind="string" name="imageCredit" label="Kreditering" />
+    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
+    <Field kind="boolean" slider name="useFileName" label="Bruk filnavn som navn" />
+    <Progress>{({ sent, of }) => <ProgressBar progress={sent / of} />}</Progress>
+</>)
 
 type PropTypes = {
     collection: ExpandedImageCollection,
-    doubleLevelVisibility: DoubleLevelVisibilityMatrix | null,
+    doubleLevelVisibility: DoubleLevelVisibilityMatrix,
+    licenses: Licenses,
     refreshImages: () => void,
 }
 
-export default function CollectionAdmin({ collection, doubleLevelVisibility, refreshImages }: PropTypes) {
+const itemsClass = 'flex flex-row items-center gap-2'
+
+export default function CollectionAdmin({ collection, doubleLevelVisibility, licenses, refreshImages }: PropTypes) {
     const { id: collectionId } = collection
-    const router = useSiteRouter()
-    const doubleLevelMatrix = doubleLevelVisibility ?? EMPTY_VISIBILITY
+    const authorizerData = { visibility: doubleLevelVisibility }
+    const upload = Form.bind(UploadImageSubmitter, { authorizerData })
+    const uploadMany = Form.bind(UploadManyImagesSubmitter, { authorizerData })
+    const update = Form.bind(UpdateImageCollectionSubmitter, { authorizerData })
+    const destroy = Form.bind(DestroyImageCollectionSubmitter, { authorizerData })
+    const [uploadOption, setUploadOption] = useState<'MANY' | 'ONE'>('MANY')
 
-    const canUploadOne = useAuthorizer({
-        authorizer: dynamicImageAuth.uploadImage.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canUploadMany = useAuthorizer({
-        authorizer: dynamicImageAuth.uploadManyImages.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canUpdateCollection = useAuthorizer({
-        authorizer: dynamicImageAuth.updateCollection.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canDestroyCollection = useAuthorizer({
-        authorizer: dynamicImageAuth.destroyCollection.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canUpdateRegularVisibility = useAuthorizer({
-        authorizer: dynamicImageAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix })
-    }).authorized
-    const canUpdateAdminVisibility = useAuthorizer({
-        authorizer: dynamicImageAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix })
-    }).authorized
+    const uploadAndEdit = <>
+        {/* One image and many are uploaded by one rule, the admin level, so the single upload's gate shows both. */}
+        <Form.Allowed submitter={upload}>
+            <UploadHeaderItemPopUp popUpKey="UploadImages">
+                <div className="
+                    flex flex-col gap-4 w-[min(50vw,560px)] max-w-full
+                    max-mobile:w-full
+                ">
+                    {
+                        uploadOption === 'MANY' ? (
+                            <Form.Form
+                                submitter={Form.bind(uploadMany, { params: { collectionId } })}
+                                className="
+                                    w-full
+                                    [&_button[type=submit]]:w-[calc(19*var(--gap))] [&_button[type=submit]]:ml-0
+                                    [&_label]:block [&_label]:w-full
+                                "
+                                title="Last opp bilder"
+                                submitText="Last opp"
+                                closePopUpOnSuccess="UploadImages"
+                                defaultValues={{ imageLicenseId: null }}
+                                props={{ licenses, afterSave: refreshImages }}
+                            />
+                        ) : (
+                            <Form.Form
+                                submitter={Form.bind(upload, { params: { collectionId } })}
+                                title="Last opp bilde"
+                                submitText="Last opp"
+                                closePopUpOnSuccess="UploadImages"
+                                defaultValues={{ imageLicenseId: null }}
+                                props={{ licenses, afterSave: refreshImages }}
+                            />
+                        )
+                    }
+                    <Button
+                        className="self-start m-0!"
+                        onClick={() => setUploadOption(uploadOption === 'MANY' ? 'ONE' : 'MANY')}
+                        color="neutral"
+                    >
+                        {uploadOption === 'MANY' ? 'Last opp ett bilde' : 'Last opp mange'}
+                    </Button>
+                </div>
+            </UploadHeaderItemPopUp>
+        </Form.Allowed>
+        <Form.Allowed anyOf={[update, destroy]}>
+            {/* The settings variant defaults to a smaller button than the other two, so it is
+              * matched to them explicitly. */}
+            <SettingsHeaderItemPopUp scale={40} popUpKey="Edit">
+                <Form.Form
+                    submitter={Form.bind(update, { params: { collectionId } })}
+                    navigateWith={{ collectionsHref: appHref('/image-collections'), name: collection.name }}
+                    defaultValues={{
+                        collectionName: collection.name,
+                        collectionDescription: collection.description || '',
+                    }}
+                    refreshOnSuccess
+                    title="Rediger samling"
+                    submitText="Oppdater"
+                    closePopUpOnSuccess="Edit"
+                />
+                <Form.Form
+                    submitter={Form.bind(destroy, { params: { collectionId } })}
+                    navigateWith={appHref('/image-collections')}
+                    submitText="Slett samling"
+                    submitColor="error"
+                    confirmation={{
+                        confirm: true,
+                        text:
+                            'Er du sikker på at du vil slette samlingen? ' +
+                            'Dette sletter også alle bildene i samlingen.'
+                    }}
+                />
+            </SettingsHeaderItemPopUp>
+        </Form.Allowed>
+    </>
+    // An empty element in the page's header would still take the header's margin.
+    const uploadAndEditAlone = (
+        <Form.Allowed anyOf={[upload, update, destroy]}>
+            <div className={itemsClass}>{uploadAndEdit}</div>
+        </Form.Allowed>
+    )
 
-    const [chosenUploadOption, setUploadOption] = useState<'MANY' | 'ONE' | null>(null)
-    const uploadOption = chosenUploadOption ?? (canUploadMany ? 'MANY' : 'ONE')
-
-    const canUpload = canUploadOne || canUploadMany
-    const canOpenEditPopUp = canUpdateCollection || canDestroyCollection
-    const canOpenVisibilityPopUp = canUpdateRegularVisibility || canUpdateAdminVisibility
-
-    if (!canUpload && !canOpenEditPopUp && !canOpenVisibilityPopUp) return null
+    const visibility = Form.bind(dynamicImageCapabilities.visibility, {
+        implementationParams: { collectionId },
+        authorizerData: {
+            readDoubleLevelMatrix: authorizerData,
+            updateRegularLevel: authorizerData,
+            updateAdminLevel: authorizerData,
+        },
+    })
 
     return (
-        <div className="flex flex-row items-center gap-2">
-            {
-                canUpload && (
-                    <UploadHeaderItemPopUp popUpKey="UploadImages">
-                        <div className="
-                            flex flex-col gap-4 w-[min(50vw,560px)] max-w-full
-                            max-mobile:w-full
-                        ">
-                            {
-                                uploadOption === 'MANY' ? canUploadMany && (
-                                    <CollectionAdminUpload
-                                        collectionId={collectionId}
-                                        refreshImages={refreshImages}
-                                    />
-                                ) : canUploadOne && (
-                                    <ImageUploader
-                                        title="Last opp bilde"
-                                        successCallback={refreshImages}
-                                        closePopUpOnSuccess="UploadImages"
-                                        uploadImageAction={configureAction(
-                                            uploadImageToDynamicCollectionAction,
-                                            { params: { collectionId } }
-                                        )}
-                                    />
-                                )
-                            }
-                            {
-                                canUploadOne && canUploadMany && (
-                                    <Button
-                                        className="self-start m-0!"
-                                        onClick={() =>
-                                            setUploadOption(uploadOption === 'MANY' ? 'ONE' : 'MANY')}
-                                        color="secondary"
-                                    >
-                                        {uploadOption === 'MANY' ? 'Last opp ett bilde' : 'Last opp mange'}
-                                    </Button>
-                                )
-                            }
-                        </div>
-                    </UploadHeaderItemPopUp>
-                )
-            }
-            {
-                // The settings variant defaults to a smaller button than the other two, so it is
-                // matched to them explicitly.
-                canOpenEditPopUp && (
-                    <SettingsHeaderItemPopUp scale={40} popUpKey="Edit">
-                        {
-                            canUpdateCollection && (
-                                <Form
-                                    refreshOnSuccess
-                                    title="Rediger samling"
-                                    submitText="Oppdater"
-                                    closePopUpOnSuccess="Edit"
-                                    action={configureAction(
-                                        updateDynamicImageCollectionAction,
-                                        { params: { collectionId } }
-                                    )}
-                                >
-                                    <TextInput
-                                        defaultValue={collection.name}
-                                        color="base"
-                                        label="Navn"
-                                        name="collectionName"
-                                    />
-                                    <TextInput
-                                        defaultValue={collection.description || ''}
-                                        color="base"
-                                        label="Beskrivelse"
-                                        name="collectionDescription"
-                                    />
-                                </Form>
-                            )
-                        }
-                        {
-                            canDestroyCollection && (
-                                <Form
-                                    submitText="Slett samling"
-                                    successCallback={() => router.push(appHref('/image-collections'))}
-                                    action={configureAction(
-                                        destroyDynamicImageCollectionAction,
-                                        { params: { collectionId } }
-                                    )}
-                                    submitColor="red"
-                                    confirmation={{
-                                        confirm: true,
-                                        text:
-                                            'Er du sikker på at du vil slette samlingen? ' +
-                                            'Dette sletter også alle bildene i samlingen.'
-                                    }}
-                                />
-                            )
-                        }
-                    </SettingsHeaderItemPopUp>
-                )
-            }
-            {
-                doubleLevelVisibility && canOpenVisibilityPopUp && (
-                    <VisibilityHeaderItemPopUp popUpKey="Visibility">
-                        <div className="flex flex-col gap-4">
-                            <imageCollectionVisibility.Forms
-                                doubleLevelVisibility={doubleLevelVisibility}
-                                visibilityIds={{
-                                    regular: collection.visibilityRegularId,
-                                    admin: collection.visibilityAdminId,
-                                }}
-                                params={{ collectionId }}
-                            />
-                        </div>
-                    </VisibilityHeaderItemPopUp>
-                )
-            }
-        </div>
+        <imageCollectionVisibility.Allowed capabilities={visibility} fallback={uploadAndEditAlone}>
+            <div className={itemsClass}>
+                {uploadAndEdit}
+                <VisibilityHeaderItemPopUp popUpKey="Visibility">
+                    <div className="flex flex-col gap-4">
+                        <imageCollectionVisibility.Forms
+                            capabilities={visibility}
+                            doubleLevelVisibility={doubleLevelVisibility}
+                            visibilityIds={{
+                                regular: collection.visibilityRegularId,
+                                admin: collection.visibilityAdminId,
+                            }}
+                        />
+                    </div>
+                </VisibilityHeaderItemPopUp>
+            </div>
+        </imageCollectionVisibility.Allowed>
     )
 }

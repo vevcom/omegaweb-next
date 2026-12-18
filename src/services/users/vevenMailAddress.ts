@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { userAuth } from './auth'
-import { userSchemas } from './schemas'
+import { userContract, userInternalContract } from './contract'
 import { userPartitions } from './constants'
 import { implementMailAddressOperations } from '@/services/mail/address/implement'
 import { MAIL_ADDRESS_LOCAL_PART, MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH } from '@/services/mail/address/schemas'
@@ -49,18 +48,18 @@ export function defaultVevenMailAddressLocalPartAt(user: { id: number, username:
     return attempt === 0 ? localPart : `${localPart}${attempt + 1}`
 }
 
-const implemented = implementMailAddressOperations({
-    implementationParamsSchema: userSchemas.params.vevenMailAddress,
-    authorizers: {
-        read: ({ implementationParams }) => userAuth.readVevenMailAddress.data({ userId: implementationParams.userId }),
-        update: () => userAuth.updateVevenMailAddress,
-        updateForwarding: ({ implementationParams }) =>
-            userAuth.updateVevenMailAddressForwarding.data({ userId: implementationParams.userId }),
-    },
+const ownUser = ({ implementationParams }: { implementationParams: { userId: number } }) => ({
+    userId: implementationParams.userId,
+})
+
+const implemented = implementMailAddressOperations(userContract.vevenMailAddress, {
     readMailAddress: async ({ prisma, implementationParams }) => (await prisma.user.findUniqueOrThrow({
         where: { id: implementationParams.userId, ...userPartitions.unarchived },
         select: { mailAddress: true },
     })).mailAddress,
+    read: { authorizerData: ownUser },
+    update: {},
+    updateForwarding: { authorizerData: ownUser },
 })
 
 /**
@@ -71,10 +70,9 @@ const implemented = implementMailAddressOperations({
  *
  * @returns the user's address.
  */
-const createDefault = defineSubOperation({
-    paramsSchema: () => userSchemas.params.createDefaultVevenMailAddress,
+const createDefault = defineSubOperation(userInternalContract.createDefault, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params }): Promise<string> => {
+    operation: async ({ prisma, params }): Promise<string> => {
         const user = await prisma.user.findUniqueOrThrow({
             where: { id: params.id },
             select: { id: true, username: true, vevenMailAddress: true },

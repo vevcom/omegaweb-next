@@ -1,25 +1,22 @@
 'use client'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
-import { configureAction } from '@/services/configureAction'
-import type {
-    ChatSpaceAdminActions,
-    ChatSpaceMemberOverview,
-    ChatSpaceRoomOverview,
-} from '@/services/chat/spaces/types'
+import { AddRoomMembersSubSubmitter, RemoveRoomMembersSubSubmitter } from './SpaceSubSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
+import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 
 type PropTypes = {
+    capabilities: Form.BoundCapabilities<typeof chatSpaceContract, 'addRoomMembers' | 'removeRoomMembers'>,
     spaceId: number,
     room: ChatSpaceRoomOverview,
     spaceMembers: ChatSpaceMemberOverview[],
-    actions: Pick<ChatSpaceAdminActions, 'addRoomMembers' | 'removeRoomMembers'>,
 }
 
 const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
-export default function PrivateRoomMembers({ spaceId, room, spaceMembers, actions }: PropTypes) {
-    const { addRoomMembers, removeRoomMembers } = actions
-    const ofRoom = { params: { spaceId, roomId: room.id } }
+export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceMembers }: PropTypes) {
+    const addRoomMembers = Form.implement(AddRoomMembersSubSubmitter, Form.under(capabilities, 'addRoomMembers'))
+    const removeRoomMembers = Form.implement(RemoveRoomMembersSubSubmitter, Form.under(capabilities, 'removeRoomMembers'))
+    const ofRoom = { spaceId, roomId: room.id }
     const spaceMembersNotPicked = spaceMembers.filter(
         spaceMember => !room.pickedMembers.some(pickedMember => pickedMember.id === spaceMember.id)
     )
@@ -35,38 +32,33 @@ export default function PrivateRoomMembers({ spaceId, room, spaceMembers, action
             {room.pickedMembers.map(pickedMember => (
                 <div key={pickedMember.id} className="flex flex-row items-center gap-4">
                     <span className="grow truncate">{nameOf(pickedMember)}</span>
-                    {removeRoomMembers && (
-                        <Form
-                            className="w-auto!"
-                            submitText="Fjern"
-                            submitColor="red"
-                            action={configureAction(removeRoomMembers, ofRoom)}
-                            refreshOnSuccess
-                        >
-                            <input type="hidden" name="userIds" value={pickedMember.id} />
-                        </Form>
-                    )}
+                    <Form.Form
+                        submitter={Form.bind(removeRoomMembers, { params: ofRoom })}
+                        defaultValues={{ userIds: [pickedMember.id] }}
+                        className="w-auto!"
+                        submitText="Fjern"
+                        submitColor="error"
+                        refreshOnSuccess
+                    />
                 </div>
             ))}
-            {addRoomMembers && spaceMembersNotPicked.length > 0 && (
-                <Form
-                    // The select keeps its choice, which is no longer among the options once it is added.
+            {spaceMembersNotPicked.length > 0 && (
+                <Form.Form
+                    submitter={Form.bind(addRoomMembers, { params: ofRoom })}
+                    // What is picked is taken from the first of those not picked, which change once one is added.
                     key={spaceMembersNotPicked.length}
+                    defaultValues={{ userIds: [spaceMembersNotPicked[0].id] }}
                     className="flex flex-row items-center gap-2 w-auto!"
                     submitText="Legg til"
-                    submitColor="secondary"
-                    action={configureAction(addRoomMembers, ofRoom)}
+                    submitColor="neutral"
                     refreshOnSuccess
-                >
-                    <SelectNumber
-                        name="userIds"
-                        label="Medlem av chatområdet"
-                        options={spaceMembersNotPicked.map(spaceMember => ({
+                    props={{
+                        options: spaceMembersNotPicked.map(spaceMember => ({
                             value: spaceMember.id,
                             label: nameOf(spaceMember),
-                        }))}
-                    />
-                </Form>
+                        })),
+                    }}
+                />
             )}
         </div>
     )

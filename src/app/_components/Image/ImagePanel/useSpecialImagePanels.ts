@@ -1,0 +1,90 @@
+'use client'
+import { Form } from '@/components/Form/Declared/Form'
+import useAction from '@/hooks/useAction'
+import { useSpecialCollectionsCache } from '@/contexts/ClientData'
+import { promoCapabilities } from '@/capabilities/promo/capabilities'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
+import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
+import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
+import { standardImageCollectionCapabilities } from '@/capabilities/images/standard/capabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { userCapabilities } from '@/capabilities/users/capabilities'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
+import { useEffect, useMemo } from 'react'
+import type { ReadPageOfImagesInCollectionAction } from './ImagePanel'
+import type { ClientDataResult } from '@/contexts/ClientData'
+import type { ActionReturn } from '@/services/actionTypes'
+import type { specialCollectionContract } from '@/services/images/subservice/special/contract'
+import type { ExpandedImageCollection } from '@/services/images/subservice/types'
+import type { SpecialCollection } from '@/prisma-generated-pn-types'
+
+/**
+ * The image panel of each special collection, keyed by the collection: whether the user may look
+ * through it, decided for the session on the client, and its reads of the collection and of a page of
+ * its images, each the same function while that stands. A read sends nothing while the user may not.
+ * `sessionLoading` tells a refusal while the session loads from one that stands.
+ */
+export function useSpecialImagePanels(): { sessionLoading: boolean, panels: Record<SpecialCollection, SpecialImagePanel> } {
+    const flairImages = useOwnedPanel(flairCapabilities.imageCollection)
+    const ombulCovers = useOwnedPanel(ombulCapabilities.imageCollection)
+    const promoImages = useOwnedPanel(promoCapabilities.imageCollection)
+    const careerTeamImages = useOwnedPanel(careersTeamPersonCapabilities.imageCollection)
+    const standardImages = useOwnedPanel(standardImageCollectionCapabilities.imageCollection)
+    const committeeLogos = useOwnedPanel(committeeCapabilities.imageCollection)
+    const profileImages = useOwnedPanel(userCapabilities.imageCollection)
+    const companyLogos = useOwnedPanel(companyCapabilities.imageCollection)
+    return {
+        sessionLoading: [
+            flairImages, ombulCovers, promoImages, careerTeamImages, standardImages, committeeLogos, profileImages,
+            companyLogos,
+        ].some(owned => owned.sessionLoading),
+        panels: {
+            FLAIRIMAGES: flairImages.panel,
+            OMBULCOVERS: ombulCovers.panel,
+            COMMITTEELOGOS: committeeLogos.panel,
+            PROFILEIMAGES: profileImages.panel,
+            STANDARDIMAGES: standardImages.panel,
+            PROMOIMAGES: promoImages.panel,
+            CAREERTEAMIMAGES: careerTeamImages.panel,
+            COMPANYLOGOS: companyLogos.panel,
+        },
+    }
+}
+
+/** The special collections the user may look through, read once the session has loaded. */
+export function useSpecialCollections(): ClientDataResult<'specialCollections', ExpandedImageCollection[]> {
+    const { specialCollections, loadSpecialCollections } = useSpecialCollectionsCache()
+    const { sessionLoading, panels } = useSpecialImagePanels()
+    useEffect(() => {
+        if (specialCollections !== null || sessionLoading) return
+        void loadSpecialCollections(
+            Object.values(panels).filter(panel => panel.authorized).map(panel => panel.readCollection)
+        )
+    }, [specialCollections, sessionLoading, panels, loadSpecialCollections])
+    return specialCollections ?? { status: 'loading' }
+}
+
+export type SpecialImagePanel = {
+    authorized: boolean,
+    readCollection: () => Promise<ActionReturn<ExpandedImageCollection>>,
+    readPageOfImagesInCollection: ReadPageOfImagesInCollectionAction<number>,
+}
+
+type SpecialCollectionCapabilities = Form.BoundCapabilities<
+    typeof specialCollectionContract,
+    'readCollection' | 'readPageOfImagesInCollection'
+>
+
+function useOwnedPanel(capabilities: SpecialCollectionCapabilities) {
+    const collection = useAction(Form.under(capabilities, 'readCollection'))
+    const { run: readPage } = useAction(Form.under(capabilities, 'readPageOfImagesInCollection'))
+    const { authorized, sessionLoading, run: readCollection } = collection
+    const panel = useMemo((): SpecialImagePanel => ({
+        authorized,
+        readCollection: () => readCollection({}),
+        readPageOfImagesInCollection: page => readPage({
+            params: { paging: { page } },
+        }),
+    }), [authorized, readCollection, readPage])
+    return { sessionLoading, panel }
+}

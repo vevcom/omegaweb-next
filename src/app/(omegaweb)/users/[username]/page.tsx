@@ -1,7 +1,6 @@
 import Button from '@/components/UI/Button'
 import UserProfile, { profileGroupSectionClassName, profileLabelClassName } from '@/components/User/UserProfile'
 import { userOperations } from '@/services/users/operations'
-import { userAuth } from '@/services/users/auth'
 import { flairOperations } from '@/services/flairs/operations'
 import { chatUserOperations } from '@/services/chat/users/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -45,11 +44,8 @@ const { page, generateMetadata } = serverPage({
             flairs: [...flairs].sort((flairOne, flairTwo) => flairOne.rank - flairTwo.rank),
         }
     },
-    capabilities: ({ profile }) => ({
-        canUpdateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
-    }),
     metadata: () => ({ title: 'Profil' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const { profile, flairs, isOwnProfile, directMessage } = data
 
         const { committeeMemberships, activeInterestGroups } = profile.groups
@@ -76,7 +72,6 @@ const { page, generateMetadata } = serverPage({
                         <div className="absolute inset-[calc(0.25rem*1.5+4px)] overflow-y-auto p-8">
                             <UserProfile
                                 profile={profile}
-                                capabilities={capabilities}
                                 highlights={
                                     <div className="flex flex-wrap gap-[0.5em]">
                                         {committeeMemberships.active.map(membership =>
@@ -148,7 +143,7 @@ const { page, generateMetadata } = serverPage({
                                     )}
                                     {isOwnProfile && (
                                         <SiteLink href={appHref('/logout')}>
-                                            <Button color="secondary" className="flex! items-center! gap-[0.5em]!">
+                                            <Button color="neutral" className="flex! items-center! gap-[0.5em]!">
                                                 <FontAwesomeIcon icon={faSignOut} />
                                                 <p className="w-[8em]">Logg ut</p>
                                             </Button>

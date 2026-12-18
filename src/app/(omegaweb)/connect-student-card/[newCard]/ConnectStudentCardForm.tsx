@@ -1,7 +1,5 @@
-'use client'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
-import { connectStudentCardAction } from '@/services/users/actions'
+import { ConnectStudentCardSubmitter } from './ConnectStudentCardSubmitter'
+import { Form } from '@/components/Form/Declared/Form'
 
 /**
  * A bare link can bind any card to the clicking session, so ask before overwriting a card
@@ -19,15 +17,14 @@ export default function ConnectStudentCardForm({
     const replacesCard = currentStudentCard !== null && currentStudentCard !== studentCard
 
     return (
-        <Form
+        <Form.Form
+            submitter={Form.bind(ConnectStudentCardSubmitter, { params: { id: userId }, authorizerData: { userId } })}
+            defaultValues={{ studentCard }}
             submitText="Registrer kort"
             confirmation={{
                 confirm: replacesCard,
                 text: `Du har allerede registrert kortet ${currentStudentCard}. Vil du erstatte det?`,
             }}
-            action={configureAction(connectStudentCardAction, { params: { id: userId } })}
-        >
-            <input type="hidden" name="studentCard" value={studentCard} />
-        </Form>
+        />
     )
 }

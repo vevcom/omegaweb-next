@@ -1,10 +1,10 @@
 'use client'
-import Form from '@/components/Form/Form'
+import { EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
-import { createEventNotificationAction, createEventPaymentReminderAction } from '@/services/events/notifications/actions'
-import { configureAction } from '@/services/configureAction'
-import { useState } from 'react'
 import type { AppHref } from '@/lib/sites/href'
+import type { EventAccess } from '@/services/events/types'
 
 const sectionClassName = `
     flex flex-col gap-3 p-4 bg-base-300 rounded-inner
@@ -16,12 +16,17 @@ const sectionClassName = `
 export default function EventNotificationsAdmin({
     event,
     eventHref,
+    access,
 }: {
     event: { id: number, takesPayment: boolean, generalNotificationChannelId: number },
     /** The event's page, which the notification links to unless another is given. */
     eventHref: AppHref,
+    access: EventAccess,
 }) {
-    const [reminderMessage, setReminderMessage] = useState<string | null>(null)
+    const audienceOptions = [
+        { label: 'Alle som kan melde seg på', audience: { canRegisterForEventId: event.id } },
+        { label: 'De som er meldt på', audience: { registeredForEventId: event.id } },
+    ]
 
     return <div className="
         flex flex-col gap-4 min-w-[min(80vw,40rem)]
@@ -35,27 +40,26 @@ export default function EventNotificationsAdmin({
                 Minner dem som har plass, men ikke har betalt, på å betale. Varselet går i kanalen for viktig
                 informasjon om arrangementet.
             </p>
-            <Form
-                action={configureAction(createEventPaymentReminderAction, { params: { eventId: event.id } })}
-                submitText="Send betalingspåminnelse"
-                confirmation={{ confirm: true, text: 'Vil du minne alle som ikke har betalt på å betale?' }}
-                successCallback={() => setReminderMessage('Påminnelsen er lagt i køen.')}
+            <Form.Form
+                submitter={Form.bind(EventPaymentReminderSubmitter, {
+                    params: { eventId: event.id },
+                    authorizerData: access,
+                })}
+                submitButton={false}
             />
-            {reminderMessage && <p>{reminderMessage}</p>}
         </section>}
 
         <section className={sectionClassName}>
             <h3>Nytt varsel</h3>
             <p>Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.</p>
             <CreateNotificationForm
-                action={configureAction(
-                    configureAction(createEventNotificationAction, { implementationParams: { eventId: event.id } }),
-                    { params: { channelId: event.generalNotificationChannelId } },
-                )}
-                audienceOptions={[
-                    { label: 'Alle som kan melde seg på', audience: { canRegisterForEventId: event.id } },
-                    { label: 'De som er meldt på', audience: { registeredForEventId: event.id } },
-                ]}
+                capability={Form.bind(eventNotificationCapabilities.createNotification, {
+                    implementationParams: { eventId: event.id },
+                    authorizerData: access,
+                })}
+                channelId={event.generalNotificationChannelId}
+                audience={{ options: audienceOptions }}
+                defaultAudience={audienceOptions[0].audience}
                 defaultUrl={eventHref}
             />
         </section>

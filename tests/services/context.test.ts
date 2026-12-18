@@ -1,20 +1,26 @@
 import { prisma as globalPrisma } from '@/prisma/client'
 import { defineOperation } from '@/services/serviceOperation'
+import { defineContract } from '@/services/serviceContract'
 import { Session } from '@/auth/session/Session'
 import { Require } from '@/auth/authorizer/Require'
+import { withPrismaLog } from 'tests/utils'
 import { describe, test, expect } from '@jest/globals'
 import type { ServiceOperationContext } from '@/services/serviceOperation'
 
-const returnContextInfo = defineOperation({
-    authorizer: () => Require.nothing(),
-    operation: ({ prisma, session }) => ({
-        inTransaction: '$transaction' in prisma,
-        apiKeyId: session.apiKeyId,
-    })
+// The session is no body's, so the log of the statement it sends says which it runs with.
+const contextContract = defineContract('contextTest', {
+    returnContextInfo: { authorizer: Require.nothing() },
+    callReturnContextInfo: { authorizer: Require.nothing() },
 })
 
-const callReturnContextInfo = defineOperation({
-    authorizer: () => Require.nothing(),
+const returnContextInfo = defineOperation(contextContract.returnContextInfo, {
+    operation: async ({ prisma }) => {
+        await prisma.user.count()
+        return { inTransaction: '$transaction' in prisma }
+    }
+})
+
+const callReturnContextInfo = defineOperation(contextContract.callReturnContextInfo, {
     operation: async () => returnContextInfo({})
 })
 
@@ -34,14 +40,10 @@ describe('context', () => {
     ]
 
     test.each(contexts)('should work', async (context) => {
-        const expected = {
-            inTransaction: '$transaction' in context.prisma,
-            apiKeyId: context.session?.apiKeyId,
-        }
-
         for (const func of [returnContextInfo, callReturnContextInfo]) {
-            const res = await func(context)
-            expect(res).toMatchObject(expected)
+            const { result, log } = await withPrismaLog(() => func(context))
+            expect(result).toMatchObject({ inTransaction: '$transaction' in context.prisma })
+            expect(log).toContainEqual(expect.objectContaining({ apiKey: context.session?.apiKeyId }))
         }
     })
 })

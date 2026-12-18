@@ -1,14 +1,11 @@
 import '@ow-server-only'
-import { promoAuth } from './auth'
-import { promoSchemas } from './schemas'
+import { promoContract } from './contract'
 import { promoImageCollection } from './promoImageCollection'
 import { promoWithImageIncluder } from './constants'
 import { defineOperation } from '@/services/serviceOperation'
 
 export const promoOperations = {
-    create: defineOperation({
-        authorizer: () => promoAuth.create,
-        dataSchema: promoSchemas.data.create,
+    create: defineOperation(promoContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const image = await promoImageCollection.internal.uploadImage.internalCall({ prisma, data })
@@ -29,10 +26,7 @@ export const promoOperations = {
             })
         }
     }),
-    update: defineOperation({
-        authorizer: () => promoAuth.update,
-        paramsSchema: promoSchemas.params.update,
-        dataSchema: promoSchemas.data.update,
+    update: defineOperation(promoContract.update, {
         operation: ({ prisma, params, data }) =>
             prisma.promo.update({
                 where: {
@@ -47,10 +41,7 @@ export const promoOperations = {
                 }
             })
     }),
-    updateImage: defineOperation({
-        authorizer: () => promoAuth.updateImage,
-        paramsSchema: promoSchemas.params.updateImage,
-        dataSchema: promoSchemas.data.updateImage,
+    updateImage: defineOperation(promoContract.updateImage, {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
@@ -78,9 +69,7 @@ export const promoOperations = {
             return newImage
         }
     }),
-    read: defineOperation({
-        authorizer: () => promoAuth.read,
-        paramsSchema: promoSchemas.params.read,
+    read: defineOperation(promoContract.read, {
         operation: async ({ prisma, params: { promoId } }) =>
             await prisma.promo.findUniqueOrThrow({
                 where: {
@@ -89,8 +78,7 @@ export const promoOperations = {
                 include: promoWithImageIncluder,
             })
     }),
-    readAll: defineOperation({
-        authorizer: () => promoAuth.readAll,
+    readAll: defineOperation(promoContract.readAll, {
         operation: async ({ prisma }) =>
             await prisma.promo.findMany({
                 include: promoWithImageIncluder,
@@ -99,8 +87,7 @@ export const promoOperations = {
     }),
     // The banner currently live on the frontpage: whichever promo's period covers now, preferring
     // the most recently created one if several periods overlap.
-    readActive: defineOperation({
-        authorizer: () => promoAuth.readActive,
+    readActive: defineOperation(promoContract.readActive, {
         operation: async ({ prisma }) => {
             const now = new Date()
             return await prisma.promo.findFirst({
@@ -113,9 +100,7 @@ export const promoOperations = {
             })
         }
     }),
-    destroy: defineOperation({
-        authorizer: () => promoAuth.destroy,
-        paramsSchema: promoSchemas.params.destroy,
+    destroy: defineOperation(promoContract.destroy, {
         transaction: 'OPENS',
         operation: async ({ prisma, params: { promoId } }) => {
             await prisma.$transaction(async tx => {
@@ -133,4 +118,5 @@ export const promoOperations = {
             })
         }
     }),
+    imageCollection: promoImageCollection,
 } as const

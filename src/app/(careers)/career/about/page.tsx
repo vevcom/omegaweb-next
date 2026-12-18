@@ -1,6 +1,7 @@
 import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
+import { teamParagraphClientCapability } from './teamParagraphClientCapability'
 import TeamPerson from './TeamPerson'
 import {
     badgeClassName,
@@ -11,13 +12,9 @@ import {
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { careersTeamOperations } from '@/services/careers/team/operations'
-import { careersTeamAuth } from '@/services/careers/team/auth'
-import { updateCareersTeamDepartmentParagraphAction } from '@/services/careers/team/actions'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
-import {
-    updateCareersFrontpageSpecialCmsImageAction,
-} from '@/services/careers/frontpage/actions'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
+import { careersFrontpageImageClientCapability } from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
+import { Form } from '@/components/Form/Declared/Form'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
@@ -25,16 +22,12 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 /** The career site's "about us" page: the team, grouped into departments. */
 const { page, generateMetadata } = serverPage({
     operation: () => careersTeamOperations.readDepartments({}),
-    capabilities: () => ({
-        canEditDepartmentParagraph: careersTeamAuth.updateDepartmentParagraph,
-        canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
-    }),
     metadata: () => ({
         title: 'Om oss',
         description: 'Møt teamet bak Contactor NTNU, studentene som jobber med bedriftskontakt, '
             + 'rekruttering og karrierearrangementer.',
     }),
-    render: ({ data: departments, capabilities }) => (
+    render: ({ data: departments }) => (
         <div className="flex flex-col">
             <section className={`
                 ${bandClassName}
@@ -49,9 +42,10 @@ const { page, generateMetadata } = serverPage({
                         special="CAREER_ABOUT"
                         width={1600}
                         hideCredit
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
                         readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                        updateCmsImageAction={updateCareersFrontpageSpecialCmsImageAction}
+                        capability={Form.bind(careersFrontpageImageClientCapability, {
+                            authorizerData: { linkedImageCollection: null },
+                        })}
                     />
                 </div>
                 <div className="
@@ -119,12 +113,11 @@ const { page, generateMetadata } = serverPage({
                             </div>
                             <CmsParagraph
                                 cmsParagraph={department.paragraph}
+                                capability={teamParagraphClientCapability}
                                 className="
                                     mb-0!
                                     [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
                                 "
-                                updateCmsParagraphAction={updateCareersTeamDepartmentParagraphAction}
-                                capabilities={{ canEdit: capabilities.canEditDepartmentParagraph }}
                             />
                         </div>
                         <div className="

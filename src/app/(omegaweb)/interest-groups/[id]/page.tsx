@@ -1,19 +1,17 @@
-import {
-    destroyInterestGroupMembershipAction,
-    addInterestGroupMembersAction,
-    migrateInterestGroupAction,
-    removeInterestGroupMembersAction,
-    setInterestGroupMemberAdminAction,
-    setInterestGroupMemberTitleAction,
-    pensionInterestGroupAction,
-} from '@/services/groups/interestGroups/actions'
+import { interestGroupMigrationClientCapabilities } from './interestGroupMigrationClientCapabilities'
+import { interestGroupMemberClientCapabilities } from './interestGroupMemberClientCapabilities'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { Form } from '@/components/Form/Declared/Form'
+import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
+import {
+    AddGroupMembersSubSubmitter,
+    RemoveGroupMembersSubSubmitter,
+} from '@/components/Group/GroupMemberManagementSubmitters'
+import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
-import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
@@ -36,30 +34,23 @@ const { page, generateMetadata } = serverPage({
 
         return { interestGroup, members, expanded, currentOrder }
     },
-    capabilities: (data) => ({
-        canMigrate: interestGroupAuth.migrateGroup.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canAddMembers: interestGroupAuth.addMembers.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canSetMemberAdmin: interestGroupAuth.setMemberAdmin.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canSetMemberTitle: interestGroupAuth.setMemberTitle.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canPension: interestGroupAuth.pension,
-        canRemoveMembers: interestGroupAuth.removeMembers.data({
-            groupId: data.interestGroup.groupId,
-        }),
-        canDestroyMembership: interestGroupAuth.destroyMembership.data({
-            groupId: data.interestGroup.groupId,
-        }),
-    }),
     metadata: (data) => ({ title: data.interestGroup.name }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const { interestGroup, members, expanded, currentOrder } = data
+        const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
+        const migration = Form.bind(
+            interestGroupMigrationClientCapabilities,
+            { authorizerData: { migrateGroup: group } },
+        )
+        const memberManagement = Form.bind(interestGroupMemberClientCapabilities, {
+            authorizerData: {
+                addMembers: group,
+                removeMembers: group,
+                setMemberAdmin: group,
+                setMemberTitle: group,
+                destroyMembership: group,
+            },
+        })
 
         const activeMembersOfGroupOrder = members.filter(
             member => member.active && member.order === expanded?.order
@@ -78,68 +69,56 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper>
-                {capabilities.canPension.authorized && expanded && (
-                    <div className="mb-6">
-                        <h2>Pensjonering</h2>
-                        <PensionGroup
-                            groupId={interestGroup.groupId}
-                            groupName={interestGroup.name}
-                            pensioned={interestGroup.group.pensioned}
-                            currentOmegaOrder={currentOrder.order}
-                            pensionGroupAction={pensionInterestGroupAction}
-                        />
-                    </div>
+                {expanded && (
+                    <Form.Allowed submitter={Form.implement(PensionGroupSubSubmitter, Form.under(migration, 'pension'))}>
+                        <div className="mb-6">
+                            <h2>Pensjonering</h2>
+                            <PensionGroup
+                                capability={Form.under(migration, 'pension')}
+                                groupId={interestGroup.groupId}
+                                groupName={interestGroup.name}
+                                pensioned={interestGroup.group.pensioned}
+                                currentOmegaOrder={currentOrder.order}
+                            />
+                        </div>
+                    </Form.Allowed>
                 )}
-                {!interestGroup.group.pensioned && expanded
-                    && (capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
-                    <div className="mb-6">
-                        <h2>Administrer medlemmer</h2>
-                        <ManageGroupMembers
-                            groupId={interestGroup.groupId}
-                            groupOrder={expanded.order}
-                            orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                capabilities.canAddMembers.authorized ? addInterestGroupMembersAction : undefined
-                            }
-                            setMemberAdminAction={
-                                capabilities.canSetMemberAdmin.authorized
-                                    ? setInterestGroupMemberAdminAction
-                                    : undefined
-                            }
-                            setMemberTitleAction={
-                                capabilities.canSetMemberTitle.authorized
-                                    ? setInterestGroupMemberTitleAction
-                                    : undefined
-                            }
-                            removeMembersAction={
-                                capabilities.canRemoveMembers.authorized
-                                    ? removeInterestGroupMembersAction
-                                    : undefined
-                            }
-                            destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized
-                                    ? destroyInterestGroupMembershipAction
-                                    : undefined
-                            }
-                        />
-                    </div>
+                {expanded && (
+                    <Form.Allowed anyOf={[
+                        Form.implement(AddGroupMembersSubSubmitter, Form.under(memberManagement, 'addMembers')),
+                        Form.implement(RemoveGroupMembersSubSubmitter, Form.under(memberManagement, 'removeMembers')),
+                    ]}>
+                        <div className="mb-6">
+                            <h2>Administrer medlemmer</h2>
+                            <ManageGroupMembers
+                                capabilities={memberManagement}
+                                groupId={interestGroup.groupId}
+                                groupOrder={expanded.order}
+                                orders={groupMembersByOrder(members, expanded.order)}
+                            />
+                        </div>
+                    </Form.Allowed>
                 )}
-                {!interestGroup.group.pensioned && capabilities.canMigrate.authorized && expanded && (
-                    <div className="mb-6">
-                        <h2>Migrering</h2>
-                        <MigrateGroup
-                            groupId={interestGroup.groupId}
-                            groupOrder={expanded.order}
-                            currentOmegaOrder={currentOrder.order}
-                            candidates={activeMembersOfGroupOrder.map(member => ({
-                                userId: member.userId,
-                                name: `${member.user.firstname} ${member.user.lastname}`,
-                                title: member.title,
-                                admin: member.admin,
-                            }))}
-                            migrateGroupAction={migrateInterestGroupAction}
-                        />
-                    </div>
+                {expanded && (
+                    <Form.Allowed
+                        submitter={Form.implement(MigrateGroupSubSubmitter, Form.under(migration, 'migrateGroup'))}
+                    >
+                        <div className="mb-6">
+                            <h2>Migrering</h2>
+                            <MigrateGroup
+                                capability={Form.under(migration, 'migrateGroup')}
+                                groupId={interestGroup.groupId}
+                                groupOrder={expanded.order}
+                                currentOmegaOrder={currentOrder.order}
+                                candidates={activeMembersOfGroupOrder.map(member => ({
+                                    userId: member.userId,
+                                    name: `${member.user.firstname} ${member.user.lastname}`,
+                                    title: member.title,
+                                    admin: member.admin,
+                                }))}
+                            />
+                        </div>
+                    </Form.Allowed>
                 )}
 
                 <h2>Medlemmer</h2>

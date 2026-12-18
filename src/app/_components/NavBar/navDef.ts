@@ -6,25 +6,24 @@ import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
 import { revueLinks } from '@/app/(revue)/links'
 import { careerLinks } from '@/app/(careers)/links'
-import { committeeAuth } from '@/services/groups/committees/auth'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
-import { eventAuth } from '@/services/events/auth'
-import { ombulAuth } from '@/services/ombul/auth'
-import { newsAuth } from '@/services/news/auth'
-import { omegaQuotesAuth } from '@/services/omegaquotes/auth'
-import { dynamicImageAuth } from '@/services/images/dynamic/auth'
-import { cabinArticleAuth } from '@/services/cabin/article/auth'
-import { revueFrontpageAuth } from '@/services/revue/frontpage/auth'
-import { userAuth } from '@/services/users/auth'
-import { applicationPeriodAuth } from '@/services/applications/periods/auth'
-import { bulshitAuth } from '@/services/bulshit/auth'
-import { lockerAuth } from '@/services/lockers/auth'
-import { shopAuth } from '@/services/shop/shop/auth'
+import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
+import { newsCapabilities } from '@/capabilities/news/capabilities'
+import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
+import { careersFrontpageCapabilities } from '@/capabilities/careers/frontpage/capabilities'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
+import { cabinArticleCapabilities } from '@/capabilities/cabin/article/capabilities'
+import { revueFrontpageCapabilities } from '@/capabilities/revue/frontpage/capabilities'
+import { userCapabilities } from '@/capabilities/users/capabilities'
+import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
+import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
+import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
+import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { adminNavItemHref } from '@/components/NavBar/adminNavItemHref'
-import { Require } from '@/auth/authorizer/Require'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
 import { externalHref } from '@/lib/sites/href'
@@ -57,28 +56,28 @@ export const navDef = defineNavDef([
         name: 'Jobbannonser',
         href: omegaJobAdLinks.list(),
         icon: faBriefcase,
-        authorizers: () => [jobAdAuth.readActive],
+        needsCapabilities: () => [{ capability: jobAdCapabilities.readActive }],
     },
     {
         key: 'events',
         name: 'Hvad der hender',
         href: omegaEventLinks.list(),
         icon: faCalendar,
-        authorizers: () => [eventAuth.readManyCurrent],
+        needsCapabilities: () => [{ capability: eventCapabilities.readManyCurrent }],
     },
     {
         key: 'shops',
         name: 'Butikker',
         href: appHref('/shop'),
         icon: faShoppingCart,
-        authorizers: () => [shopAuth.readMany],
+        needsCapabilities: () => [{ capability: shopCapabilities.readMany }],
     },
     {
         key: 'newStudent',
         name: 'Ny student?',
         href: appHref('/new-student'),
         icon: faGraduationCap,
-        authorizers: () => [articleCategoryAuth.readAll],
+        needsCapabilities: () => [{ capability: articleCategoryCapabilities.readAll }],
         audience: 'loggedOut',
     },
     {
@@ -86,98 +85,106 @@ export const navDef = defineNavDef([
         name: 'Omegaquotes',
         href: appHref('/omegaquotes'),
         icon: faComment,
-        authorizers: () => [omegaQuotesAuth.readPage],
+        needsCapabilities: () => [{ capability: omegaquoteCapabilities.readPage }],
     },
     {
         key: 'news',
         name: 'Nyheter',
         href: appHref('/news'),
         icon: faNewspaper,
-        authorizers: () => [newsAuth.readCurrent],
+        needsCapabilities: () => [{ capability: newsCapabilities.readCurrent }],
     },
     {
         key: 'articles',
         name: 'Artikler',
         href: appHref('/articles'),
         icon: faSignature,
-        authorizers: () => [articleCategoryAuth.readAll],
+        needsCapabilities: () => [{ capability: articleCategoryCapabilities.readAll }],
     },
     {
         key: 'users',
         name: 'Broedre iitem Systre',
         href: appHref('/users'),
         icon: faPeopleLine,
-        authorizers: () => [userAuth.readPage],
+        needsCapabilities: () => [{ capability: userCapabilities.readPage }],
     },
     {
         key: 'committees',
         name: 'Komitéer',
         href: appHref('/committees'),
         icon: faBeer,
-        authorizers: () => [committeeAuth.readAll],
+        needsCapabilities: () => [{ capability: committeeCapabilities.readAll }],
     },
     {
         key: 'interestGroups',
         name: 'Interessegrupper',
         href: appHref('/interest-groups'),
         icon: faGamepad,
-        authorizers: () => [interestGroupAuth.readMany],
+        needsCapabilities: () => [{ capability: interestGroupCapabilities.readMany }],
     },
     {
         key: 'ombul',
         name: 'OmBul',
         href: appHref('/ombul'),
         icon: faBook,
-        authorizers: () => [ombulAuth.readLatest],
+        needsCapabilities: () => [{ capability: ombulCapabilities.readLatest }],
     },
     {
         key: 'bulshit',
         name: 'Bulshit',
         href: appHref('/bulshit'),
         icon: faPoo,
-        authorizers: () => [bulshitAuth.readPage, bulshitAuth.createOwn],
+        needsCapabilities: ({ session }) => [
+            { capability: bulshitCapabilities.readPage },
+            ...(session.user
+                ? [{ capability: bulshitCapabilities.create, authorizerData: { userId: session.user.id } }]
+                : []),
+        ],
     },
     {
         key: 'cabin',
         name: 'Hyttebooking',
         href: appHref('/cabin'),
         icon: faHouseChimneyWindow,
-        authorizers: () => [cabinArticleAuth.read],
+        needsCapabilities: () => [{ capability: cabinArticleCapabilities.read }],
     },
     {
         key: 'lockers',
         name: 'Skap',
         href: appHref('/lockers'),
         icon: faLock,
-        authorizers: () => [lockerAuth.readPage],
+        needsCapabilities: () => [{ capability: lockerCapabilities.readPage }],
     },
     {
         key: 'images',
         name: 'Bilder',
         href: appHref('/image-collections'),
         icon: faCamera,
-        authorizers: () => [dynamicImageAuth.readCollectionPage.data({ onlyAdministrated: false })],
+        needsCapabilities: () => [{
+            capability: dynamicImageCapabilities.readCollectionPage,
+            authorizerData: { onlyAdministrated: false },
+        }],
     },
     {
         key: 'applications',
         name: 'Søknadsperioder',
         href: appHref('/applications'),
         icon: faIdCard,
-        authorizers: () => [applicationPeriodAuth.readAll],
+        needsCapabilities: () => [{ capability: applicationPeriodCapabilities.readAll }],
     },
     {
         key: 'revue',
         name: 'Omegarevyen',
         href: revueLinks.frontpage(),
         icon: faMasksTheater,
-        authorizers: () => [revueFrontpageAuth.mainRevueInfo.read],
+        needsCapabilities: () => [{ capability: revueFrontpageCapabilities.mainRevueInfo.read }],
     },
     {
         key: 'career',
         name: 'Karriere',
         href: careerLinks.frontpage(), //purposly notredirectToMainDomain - keeping current domain
         icon: faSuitcase,
-        authorizers: () => [careersFrontpageAuth.cmsParagraphs.read],
+        needsCapabilities: () => [{ capability: careersFrontpageCapabilities.cmsParagraphs.read }],
         audience: 'loggedIn',
     },
     {
@@ -185,14 +192,12 @@ export const navDef = defineNavDef([
         name: 'Phinans',
         href: externalHref('https://phinans.com/'),
         icon: faChartLine,
-        // An external site, so nothing here decides who may open it.
-        authorizers: () => [Require.nothing()],
     },
     {
         key: 'admin',
         name: 'Administrasjon',
         href: adminNavItemHref,
         icon: faTools,
-        authorizers: () => adminNavDef.authorizers(),
+        needsCapabilities: ({ session }) => adminNavDef.needsCapabilities(session),
     },
 ])

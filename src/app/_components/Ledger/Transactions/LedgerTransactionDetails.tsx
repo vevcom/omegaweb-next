@@ -1,11 +1,9 @@
 'use client'
-import Form from '@/components/Form/Form'
+import { CancelLedgerTransactionSubmitter } from './ledgerTransactionSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
-import { Require } from '@/auth/authorizer/Require'
-import { configureAction } from '@/services/configureAction'
-import { cancelLedgerTransactionAction } from '@/services/ledger/transactions/actions'
-import { ledgerTransactionAuth } from '@/services/ledger/transactions/auth'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { LedgerTransactionPurpose, LedgerTransactionState, PaymentProvider } from '@/prisma-generated-pn-types'
@@ -45,8 +43,7 @@ function DetailRow({ label, value }: { label: string, value: ReactNode }) {
 }
 
 export default function LedgerTransactionDetails({ transaction, accountId }: Props) {
-    const canViewFees = useAuthorizer({ authorizer: Require.permission('LEDGER_ADMIN') }).authorized
-    const canCancel = useAuthorizer({ authorizer: ledgerTransactionAuth.cancel }).authorized
+    const canViewFees = useAuthorizer({ capability: ledgerAccountCapabilities.readPage }).authorized
     const totalFunds = (
         transaction.ledgerEntries.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
         + Math.abs(transaction.payment?.funds ?? 0)
@@ -142,17 +139,15 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
             </div>
         )}
 
-        {transaction.state === 'PENDING' && canCancel && (
-            <Form
+        {transaction.state === 'PENDING' && (
+            <Form.Form
+                submitter={Form.bind(CancelLedgerTransactionSubmitter, { params: { id: transaction.id } })}
                 submitText="Avbryt betaling"
-                submitColor="red"
+                submitColor="error"
                 confirmation={{
                     confirm: true,
                     text: 'Er du sikker på at du vil avbryte denne betalingen?',
                 }}
-                action={configureAction(cancelLedgerTransactionAction, {
-                    params: { id: transaction.id },
-                })}
             />
         )}
     </div>

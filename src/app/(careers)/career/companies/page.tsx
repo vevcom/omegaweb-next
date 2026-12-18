@@ -1,6 +1,6 @@
 import CompanyBrowser, { readCompanyBrowser } from './CompanyBrowser'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
-import { companyAuth } from '@/services/careers/companies/auth'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
@@ -10,12 +10,12 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ searchParams }: PageOperationArgs) => readCompanyBrowser(searchParams),
     capabilities: () => ({
-        canAdminister: companyAuth.create,
+        administer: { capability: companyCapabilities.create },
     }),
     metadata: () => ({ title: 'Bedrifter' }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <PageWrapper headerItem={
-            capabilities.canAdminister.authorized && (
+            allowed.administer.authorized && (
                 <HeaderItemLink href={careerAdminNavDef.href('companies')} label="Administrer" icon={faTools} />
             )
         }>

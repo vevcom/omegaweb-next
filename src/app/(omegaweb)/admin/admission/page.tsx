@@ -1,8 +1,7 @@
 import MembershipStatusUserSearch from './MembershipStatusUserSearch'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
-import { userAuth } from '@/services/users/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -14,10 +13,10 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ session }: PageOperationArgs) => authorizeAdminPage('admission', session),
     capabilities: () => ({
-        canSearchUsers: userAuth.readPage,
+        searchUsers: { capability: userCapabilities.readPage },
     }),
     metadata: () => ({ title: 'Opptak' }),
-    render: ({ capabilities }) => (
+    render: ({ allowed }) => (
         <PageWrapper>
             <div className="flex flex-col gap-4">
                 <section className="[&_h2]:m-0">
@@ -51,14 +50,8 @@ const { page, generateMetadata } = serverPage({
                     <p className="mx-0 my-2 text-base-content/80">
                         Søk opp en bruker for å se hvilke prøver de har tatt, og for å endre medlemskapet deres.
                     </p>
-                    {capabilities.canSearchUsers.authorized ? (
-                        <UserPagingProvider
-                            startPage={{ page: 0, pageSize: 50 }}
-                            serverRenderedData={[]}
-                            details={{ partOfName: '', groups: [] }}
-                        >
-                            <MembershipStatusUserSearch />
-                        </UserPagingProvider>
+                    {allowed.searchUsers.authorized ? (
+                        <MembershipStatusUserSearch />
                     ) : (
                         <p className="mx-0 my-2 text-base-content/80">
                             Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp brukere her.

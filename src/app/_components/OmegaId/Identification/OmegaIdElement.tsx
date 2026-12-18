@@ -1,5 +1,6 @@
 'use client'
-import { generateOmegaIdAction } from '@/services/omegaid/actions'
+import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
+import useAction from '@/hooks/useAction'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
 import { compressOmegaId } from '@/services/omegaid/compress'
 import { useSession } from '@/auth/session/useSession'
@@ -8,12 +9,14 @@ import { useEffect, useState } from 'react'
 
 const EXPIRY_THRESHOLD = 60
 
-export default function OmegaIdElement({ token }: {
+export default function OmegaIdElement({ userId, token }: {
+    userId: number,
     token: string,
 }) {
     const [tokenState, setTokenState] = useState(token)
 
     const session = useSession()
+    const generate = useAction(omegaIdCapabilities.generate, { authorizerData: { userId } })
 
     const { SVG } = useQRCode()
 
@@ -25,7 +28,7 @@ export default function OmegaIdElement({ token }: {
         const refreshToken = async () => {
             if (expiryTime < new Date()) {
                 if (session.loading || !session.session.user) return
-                const results = await generateOmegaIdAction({ params: { userId: session.session.user.id } })
+                const results = await generate.run({ params: { userId } })
                 if (!results.success) {
                     console.error(results)
                     throw new Error('Kunne ikke laste QR-koden på nytt')

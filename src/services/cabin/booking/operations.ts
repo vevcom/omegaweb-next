@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from './cabinPriceCalculator'
-import { cabinBookingSchemas } from './schemas'
-import { cabinBookingAuth } from './auth'
+import { cabinBookingContract } from './contract'
 import {
     cabinBookingFilterSelection,
     cabinBookingIncluder,
@@ -87,7 +86,7 @@ export async function findAvailabilityConflict(
     return overbooked ? 'Det er ikke nok ledige senger i den perioden.' : null
 }
 
-type BookingProductParams = z.infer<typeof cabinBookingSchemas.params.createCabinBookingNoUser>['bookingProducts']
+type BookingProductParams = z.infer<typeof cabinBookingContract.createCabinBookingNoUser.params>['bookingProducts']
 
 type Booker = { userId: number } | {
     guest: { firstname: string, lastname: string, email: string, mobile: string },
@@ -107,7 +106,7 @@ type Reservation = {
 const withUser = (
     bookingType: BookingType,
     params: { userId: number, bookingProducts: BookingProductParams },
-    data: z.infer<typeof cabinBookingSchemas.data.createCabinBookingUserAttached>,
+    data: z.infer<typeof cabinBookingContract.createCabinBookingUserAttached.data>,
 ): Reservation => ({
     bookingType,
     bookingProducts: params.bookingProducts,
@@ -122,7 +121,7 @@ const withUser = (
 const asGuest = (
     bookingType: BookingType,
     params: { bookingProducts: BookingProductParams },
-    data: z.infer<typeof cabinBookingSchemas.data.createCabinBookingNoUser>,
+    data: z.infer<typeof cabinBookingContract.createCabinBookingNoUser.data>,
 ): Reservation => ({
     bookingType,
     bookingProducts: params.bookingProducts,
@@ -276,40 +275,29 @@ async function reserve(prisma: Prisma.TransactionClient, { bookingType, bookingP
 }
 
 export const cabinBookingOperations = {
-    createCabinBookingUserAttached: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createCabinBookingUserAttached,
-        authorizer: ({ params }) => cabinBookingAuth.createCabinBookingUserAttached.data({ userId: params.userId }),
-        dataSchema: cabinBookingSchemas.data.createCabinBookingUserAttached,
+    createCabinBookingUserAttached: defineOperation(cabinBookingContract.createCabinBookingUserAttached, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, withUser('CABIN', params, data)),
     }),
 
-    createBedBookingUserAttached: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createBedBookingUserAttached,
-        authorizer: ({ params }) => cabinBookingAuth.createBedBookingUserAttached.data({ userId: params.userId }),
-        dataSchema: cabinBookingSchemas.data.createBedBookingUserAttached,
+    createBedBookingUserAttached: defineOperation(cabinBookingContract.createBedBookingUserAttached, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, withUser('BED', params, data)),
     }),
 
-    createCabinBookingNoUser: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createCabinBookingNoUser,
-        authorizer: () => cabinBookingAuth.createCabinBookingNoUser,
-        dataSchema: cabinBookingSchemas.data.createCabinBookingNoUser,
+    createCabinBookingNoUser: defineOperation(cabinBookingContract.createCabinBookingNoUser, {
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, asGuest('CABIN', params, data)),
     }),
 
-    createBedBookingNoUser: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createBedBookingNoUser,
-        authorizer: () => cabinBookingAuth.createBedBookingNoUser,
-        dataSchema: cabinBookingSchemas.data.createBedBookingNoUser,
+    createBedBookingNoUser: defineOperation(cabinBookingContract.createBedBookingNoUser, {
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, asGuest('BED', params, data)),
     }),
 
-    readAvailability: defineOperation({
-        authorizer: () => cabinBookingAuth.readAvailability,
+    readAvailability: defineOperation(cabinBookingContract.readAvailability, {
         operation: async ({ prisma }) => {
             const bookings = await prisma.booking.findMany({
                 select: cabinBookingFilterSelection,
@@ -328,8 +316,7 @@ export const cabinBookingOperations = {
         }
     }),
 
-    readMany: defineOperation({
-        authorizer: () => cabinBookingAuth.readMany,
+    readMany: defineOperation(cabinBookingContract.readMany, {
         operation: ({ prisma }) => prisma.booking.findMany({
             orderBy: {
                 start: 'asc',
@@ -338,9 +325,7 @@ export const cabinBookingOperations = {
         }), // TODO: Pager
     }),
 
-    read: defineOperation({
-        authorizer: () => cabinBookingAuth.read,
-        paramsSchema: cabinBookingSchemas.params.read,
+    read: defineOperation(cabinBookingContract.read, {
         operation: ({ prisma, params }) => prisma.booking.findUniqueOrThrow({
             where: params,
             include: cabinBookingIncluder,
@@ -348,8 +333,7 @@ export const cabinBookingOperations = {
     }),
 
     /** The account cabin bookings are paid into, or null while none is linked. */
-    readLedgerAccount: defineOperation({
-        authorizer: () => cabinBookingAuth.readLedgerAccount,
+    readLedgerAccount: defineOperation(cabinBookingContract.readLedgerAccount, {
         operation: ({ prisma }) => prisma.ledgerAccount.findUnique({
             where: { special: 'CABIN' },
             select: { id: true, name: true },
@@ -362,11 +346,10 @@ export const cabinBookingOperations = {
      * it is given.
      * @param data.ledgerAccountId - The account to credit
      */
-    connectToLedgerAccount: defineOperation({
-        authorizer: async ({ data, prisma }) => cabinBookingAuth.connectToLedgerAccount.data({
+    connectToLedgerAccount: defineOperation(cabinBookingContract.connectToLedgerAccount, {
+        authorizerData: async ({ data, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
         }),
-        dataSchema: cabinBookingSchemas.data.connectToLedgerAccount,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const account = await prisma.ledgerAccount.findUniqueOrThrow({
@@ -386,10 +369,7 @@ export const cabinBookingOperations = {
         },
     }),
 
-    contract: implementSpecialCmsParagraphs({
-        specials: ['CABIN_CONTRACT'],
-        authorizers: cabinBookingAuth.contract,
-    }),
+    contract: implementSpecialCmsParagraphs(cabinBookingContract.cmsParagraphs, { specials: ['CABIN_CONTRACT'] }),
 
     /**
      * Pays for a booking reserved separately via createCabinBooking* and createBedBooking* above.
@@ -398,21 +378,21 @@ export const cabinBookingOperations = {
      * rest (`shortfall`) via `provider`; `provider` is only required when the balance doesn't
      * cover the full price.
      */
-    createPayment: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.createPayment,
-        authorizer: async ({ params, prisma }) => {
+    createPayment: defineOperation(cabinBookingContract.createPayment, {
+        authorizerData: async ({ params, prisma }) => {
             const booking = await prisma.booking.findUnique({
                 where: { id: params.bookingId },
                 select: { userId: true, secret: true },
             })
 
-            return cabinBookingAuth.createPayment.data({
+            return {
                 booking: booking ?? { userId: null, secret: '' },
                 providedSecret: params.secret,
-            })
+                callerId: params.paidById,
+            }
         },
         transaction: 'OPENS',
-        operation: async ({ prisma, params }): Promise<{ payment: ExpandedPayment | null }> => {
+        operation: async ({ prisma, params, data }): Promise<{ payment: ExpandedPayment | null }> => {
             let payment: ExpandedPayment | undefined
             const transaction: ExpandedLedgerTransaction = await prisma.$transaction(async tx => {
                 const booking = await lockBooking(tx, params.bookingId)
@@ -447,7 +427,7 @@ export const cabinBookingOperations = {
                 }
                 const shortfall = funds - params.amountFromBalance
 
-                if (shortfall > 0 && !params.provider) {
+                if (shortfall > 0 && !data.provider) {
                     throw new Smorekopp('BAD PARAMETERS', 'Betalingsmetode må oppgis.')
                 }
 
@@ -459,19 +439,18 @@ export const cabinBookingOperations = {
                 })
 
                 if (shortfall > 0) {
-                    payment = await paymentOperations.create({
-                        params: {
-                            provider: params.provider!,
-                            funds: shortfall,
-                            manualFees: params.manualFees,
-                            descriptionLong: 'Betaling for hyttebooking',
-                            descriptionShort: 'Hytta',
-                        },
-                        prisma: tx,
-                    })
+                    const paymentParams = {
+                        funds: shortfall,
+                        manualFees: data.manualFees,
+                        descriptionLong: 'Betaling for hyttebooking',
+                        descriptionShort: 'Hytta',
+                    }
+                    payment = data.provider === 'MANUAL'
+                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
+                        : await paymentOperations.create({ params: paymentParams, prisma: tx })
                 }
 
-                // Outer authorizer (cabinBookingAuth.createPayment) already covers whether this
+                // Outer authorizer (cabinBookingContract.createPayment) already covers whether this
                 // caller may pay for this booking, which read's own ownership check
                 // would otherwise re-reject an admin or a guest booking's owner for.
                 const payerAccount = params.amountFromBalance > 0
@@ -494,7 +473,7 @@ export const cabinBookingOperations = {
                         ],
                         paymentId: payment?.id,
                         bookingId: booking.id,
-                        description: params.provider === 'MANUAL' ? params.description : undefined,
+                        description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
                 })
@@ -507,7 +486,7 @@ export const cabinBookingOperations = {
             // initiate cancels the attempt, so the booking can be paid for again.
             return {
                 payment: await ledgerTransactionOperations.initiate({
-                    params: { id: transaction.id },
+                    params: { id: transaction.id, paidById: params.paidById },
                     bypassAuth: true,
                 }),
             }
@@ -519,18 +498,17 @@ export const cabinBookingOperations = {
      * once its payment window runs out. A payment attempt still under way is canceled with it, so
      * it can never complete for dates that are no longer held. Releasing it again does nothing.
      */
-    releaseReservation: defineOperation({
-        paramsSchema: cabinBookingSchemas.params.releaseReservation,
-        authorizer: async ({ params, prisma }) => {
+    releaseReservation: defineOperation(cabinBookingContract.releaseReservation, {
+        authorizerData: async ({ params, prisma }) => {
             const booking = await prisma.booking.findUnique({
                 where: { id: params.bookingId },
                 select: { userId: true, secret: true },
             })
 
-            return cabinBookingAuth.releaseReservation.data({
+            return {
                 booking: booking ?? { userId: null, secret: '' },
                 providedSecret: params.secret,
-            })
+            }
         },
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {

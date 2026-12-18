@@ -3,14 +3,15 @@ import ChangeImageForm from './ChangeImageForm'
 import Image from '@/components/Image/Image'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTurnUp } from '@fortawesome/free-solid-svg-icons'
+import type { UpdateImageSubSubmitter } from './CmsImageSubmitter'
+import type { Form } from '@/components/Form/Declared/Form'
 import type { ExpandedImage } from '@/services/images/subservice/types'
-import type { UpdateCmsImageAction } from '@/cms/images/types'
 
 type PropTypes = {
+    submitter: Form.Implemented<typeof UpdateImageSubSubmitter>,
     currentImage: ExpandedImage | null,
     selectedImage: ExpandedImage | null,
     cmsImageId: number,
-    updateCmsImageAction: UpdateCmsImageAction
 }
 
 const imageClipClassName = `
@@ -26,10 +27,10 @@ const gridCellClassName = `
 const arrowClassName = 'w-[70%] h-[70%] place-self-center'
 
 export default function ChangeImage({
+    submitter,
     currentImage,
     selectedImage,
     cmsImageId,
-    updateCmsImageAction,
 }: PropTypes) {
     // A selection only counts as "new" if it differs from the current image - or there is no
     // current image yet, in which case this is the user's first choice for this slot.
@@ -40,9 +41,9 @@ export default function ChangeImage({
         if (hasNewSelection && selectedImage) {
             return (
                 <ChangeImageForm
+                    submitter={submitter}
                     cmsImageId={cmsImageId}
                     selectedImage={selectedImage}
-                    updateCmsImageAction={updateCmsImageAction}
                 />
             )
         }

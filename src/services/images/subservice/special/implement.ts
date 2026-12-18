@@ -1,24 +1,51 @@
 import '@ow-server-only'
-import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
+import { specialCollectionContract, specialCollectionInternalContract } from './contract'
+import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { imageOperations } from '@/services/images/subservice/operations'
 import { expandImageCollection } from '@/services/images/subservice/collections'
 import { expandedImageCollectionIncluder, type ImageExtension } from '@/services/images/subservice/constants'
-import { imageSchemas } from '@/services/images/subservice/schemas'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import { visibilityOperations } from '@/services/visibility/operations'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
-import type { ExpandedImageCollection } from '@/services/images/subservice/types'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
+import type { ExpandedImage, ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
+import type { ImplementedEntry } from '@/services/serviceContract'
+import type { ServiceOperation } from '@/services/serviceOperation'
+import type { imagePageParamsSchema } from '@/services/images/subservice/schemas'
+import type { z } from 'zod'
 
-export function implementSpecialCollection({
-    special,
-    imagePanelAuth,
-    allowedExtensions,
-    config
-}: {
+/**
+ * The operations of one special collection, from its owner's implementation of
+ * `specialCollectionContract`, whose rules decide who may look through it. Every operation here
+ * reaches this collection alone, so the owner writes no ownership check.
+ */
+export function implementSpecialCollection<ReadMark, PageMark>(
+    collection: ImplementedSpecialCollection<ReadMark, PageMark>,
+    setup: SpecialCollectionSetup,
+): ReturnType<typeof implementedOfEntries<ReadMark, PageMark>> {
+    return implementedOfEntries(collection, setup)
+}
+
+/** What every special collection gives, for what reads them all: the seeder and the image panels. */
+export type SpecialCollectionImplementation = ReturnType<typeof specialCollectionParts>['shared'] & {
+    readonly readCollection: ServiceOperation<false, ExpandedImageCollection>,
+    readonly readPageOfImagesInCollection: ServiceOperation<
+        false, ExpandedImage[], typeof imagePageParamsSchema
+    >,
+}
+
+/** An owner's implementation of `specialCollectionContract`, on a key of its contract. */
+type ImplementedSpecialCollection<ReadMark, PageMark> = {
+    readonly readCollection: ImplementedEntry<
+        typeof specialCollectionContract.readCollection, ReadMark, SpecialCollectionRule, undefined
+    >,
+    readonly readPageOfImagesInCollection: ImplementedEntry<
+        typeof specialCollectionContract.readPageOfImagesInCollection, PageMark, SpecialCollectionRule, undefined
+    >,
+}
+
+type SpecialCollectionSetup = {
     special: SpecialCollection,
-    imagePanelAuth: Authorizer
     /**
      * Which of the image system's extensions this collection accepts on upload.
      * Some special collection may only for example expect svg files, while others may only expect
@@ -28,17 +55,36 @@ export function implementSpecialCollection({
     config: {
         name: string,
         description: string,
-    }
-}) {
+    },
+}
+
+function implementedOfEntries<ReadMark, PageMark>(
+    collection: ImplementedSpecialCollection<ReadMark, PageMark>,
+    setup: SpecialCollectionSetup,
+) {
+    const { shared, readCollectionInternal, readPageOfImages } = specialCollectionParts(setup)
+    return {
+        ...shared,
+        readCollection: defineSubOperation(specialCollectionContract.readCollection, {
+            operation: ({ prisma }) => readCollectionInternal({ prisma }),
+        }).implement(collection.readCollection, { ownershipCheck: () => true }),
+        readPageOfImagesInCollection: defineSubOperation(specialCollectionContract.readPageOfImagesInCollection, {
+            operation: ({ prisma, params }) => readPageOfImages({ prisma, paging: params.paging }),
+        }).implement(collection.readPageOfImagesInCollection, { ownershipCheck: () => true }),
+    } as const
+}
+
+/** What a special collection is: its internal operations, and the reads its panel's operations run. */
+function specialCollectionParts({ special, allowedExtensions, config }: SpecialCollectionSetup) {
     /**
      * Special collections are not editable through the site, so an existing one is brought in line
      * with the config (name and description), while a missing one is created. The special
      * collections are created lazily, by whatever reads them first, sometimes inside another
      * service's transaction and sometimes not.
      */
-    const generateFromConfig = defineSubOperation({
+    const generateFromConfig = defineSubOperation(specialCollectionInternalContract.generateFromConfig, {
         transaction: 'RUNS_IN',
-        operation: () => async ({ prisma }) => {
+        operation: async ({ prisma }) => {
             const existing = await prisma.imageCollection.findUnique({
                 where: { special },
                 select: { id: true },
@@ -56,8 +102,8 @@ export function implementSpecialCollection({
             }
 
             // Special collections don't use visibility for authorization. Instead, authorization is handled
-            // by the owning service's panel authorizer (imagePanelAuth passed at construction). This is
-            // because each special collection's access model is specific to its owning service.
+            // by the owning service's rules for its panel. This is because each special collection's access
+            // model is specific to its owning service.
             // Empty visibilities are required by the schema but unused; ownershipCheck in the dynamic system
             // prevents special collections from being accessed through the dynamic image operations.
             const visibilityRegular = await visibilityOperations.create.internalCall({ prisma })
@@ -87,7 +133,7 @@ export function implementSpecialCollection({
 
     /**
      * The unauthorized read of the collection, exposed as `internal.read`. Server code uses it and
-     * not `readCollection`, whose panel authorizer would demand panel access of every caller, for
+     * not `readCollection`, whose panel rule would demand panel access of every caller, for
      * instance of a member uploading their own profile picture.
      */
     const readCollectionInternal = async (
@@ -113,10 +159,18 @@ export function implementSpecialCollection({
         return generateFromConfig.internalCall({ prisma })
     }
 
-    const readCollection = defineOperation({
-        authorizer: () => imagePanelAuth,
-        operation: async ({ prisma }) => readCollectionInternal({ prisma })
-    })
+    const readPageOfImages = async ({ prisma, paging }: {
+        prisma: PrismaPossibleTransaction<false>,
+        paging: SpecialCollectionPaging,
+    }) => {
+        const collection = await readCollectionInternal({ prisma })
+        return imageOperations.readPageOfImagesInCollection.internalCall({
+            params: {
+                paging,
+                collectionId: collection.id,
+            },
+        })
+    }
 
     /**
      * Refuses an image of another collection. The internal operations are only reached from the
@@ -140,55 +194,41 @@ export function implementSpecialCollection({
         }
     }
 
-    const uploadImage = defineSubOperation({
-        dataSchema: () => imageSchemas.data.uploadImage,
-        operation: () => async ({ prisma, data }) =>
+    const uploadImage = defineSubOperation(specialCollectionInternalContract.uploadImage, {
+        operation: async ({ prisma, data }) =>
             imageOperations.uploadImage.internalCall({
                 params: {
                     collectionId: (await readCollectionInternal({ prisma })).id,
+                    uploadAsStandardImage: null,
+                    allowedExtensions,
                 },
                 data,
-                operationImplementationFields: { uploadAsStandardImage: null, allowedExtensions }
             })
     })
 
-    const destroyImage = defineSubOperation({
-        paramsSchema: () => imageSchemas.params.destroyImage,
-        operation: () => async ({ prisma, params }) => {
+    const destroyImage = defineSubOperation(specialCollectionInternalContract.destroyImage, {
+        operation: async ({ prisma, params }) => {
             await assertImageInCollection(prisma, params.imageId)
             return imageOperations.destroyImage.internalCall({ params })
         }
     })
 
-    const readPageOfImagesInCollection = defineOperation({
-        authorizer: () => imagePanelAuth,
-        paramsSchema: imageSchemas.params.readPageOfImagesInSpecialCollection,
-        operation: async ({ prisma, params }) => {
-            const collection = await readCollectionInternal({ prisma })
-            return imageOperations.readPageOfImagesInCollection.internalCall({
-                params: {
-                    paging: params.paging,
-                    collectionId: collection.id,
-                },
-            })
-        }
-    })
-
     return {
-        special,
+        shared: {
+            special,
 
-        internal: {
-            read: defineSubOperation({
-                operation: () => ({ prisma }) => readCollectionInternal({ prisma }),
-            }),
-            generateFromConfig,
-            uploadImage,
-            destroyImage,
+            internal: {
+                read: defineSubOperation(specialCollectionInternalContract.read, {
+                    operation: ({ prisma }) => readCollectionInternal({ prisma }),
+                }),
+                generateFromConfig,
+                uploadImage,
+                destroyImage,
+            },
         },
-
-        readCollection,
-        readPageOfImagesInCollection,
+        readCollectionInternal,
+        readPageOfImages,
     } as const
 }
 
-export type SpecialCollectionImplementation = ReturnType<typeof implementSpecialCollection>
+type SpecialCollectionPaging = z.infer<typeof imagePageParamsSchema>['paging']

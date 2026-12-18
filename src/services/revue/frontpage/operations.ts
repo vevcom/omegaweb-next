@@ -1,10 +1,15 @@
 import '@ow-server-only'
-import { revueFrontpageAuth } from './auth'
+import { revueFrontpageContract } from './contract'
 import { implementSpecialArticle } from '@/cms/articles/implement'
+import { defineOperation } from '@/services/serviceOperation'
+
+const mainRevueInfo = implementSpecialArticle(revueFrontpageContract.mainRevueInfo.article, { special: 'MAIN_REVUE_INFO' })
 
 export const revueFrontpageOperations = {
-    mainRevueInfo: implementSpecialArticle({
-        special: 'MAIN_REVUE_INFO',
-        authorizers: revueFrontpageAuth.mainRevueInfo,
-    }),
+    mainRevueInfo: {
+        read: defineOperation(revueFrontpageContract.mainRevueInfo.read, {
+            operation: () => mainRevueInfo.internal.read.internalCall({}),
+        }),
+        article: mainRevueInfo,
+    },
 } as const

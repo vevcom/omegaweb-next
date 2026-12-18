@@ -1,32 +1,27 @@
 'use client'
-import { connectShopProductAction } from '@/services/shop/shop/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import NumberInput from '@/components/UI/NumberInput'
-import { SelectNumber } from '@/components/UI/Select'
+import { ConnectShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { Product } from '@/prisma-generated-pn-types'
+import type { ExtendedShop } from '@/services/shop/shop/types'
 
 /** Puts a product the shop does not sell yet on sale there. Nothing to pick from, nothing shown. */
 export default function FindProductForm({
-    shopId,
+    shop,
     products,
 }: {
-    shopId: number,
+    shop: Pick<ExtendedShop, 'id' | 'visibility'>,
     products: Pick<Product, 'id' | 'name'>[]
 }) {
     if (products.length === 0) return null
 
-    return <Form
-        action={configureAction(connectShopProductAction, { params: { shopId } })}
+    return <Form.Form
+        submitter={Form.bind(ConnectShopProductSubmitter, {
+            params: { shopId: shop.id },
+            authorizerData: { visibility: shop.visibility },
+        })}
         submitText="Legg til produkt"
         refreshOnSuccess
         closePopUpOnSuccess="addProductToShop"
-    >
-        <h3>Eksisterende produkt</h3>
-        <SelectNumber name="productId" label="Produkt" options={products.map(product => ({
-            label: product.name,
-            value: product.id,
-        }))} />
-        <NumberInput name="optionalPrice" label="Pris (tom for produktets foreslåtte pris)" step={0.01} min={1} />
-    </Form>
+        props={{ products }}
+    />
 }

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 
 export type TabDot = { level: 'ok' | 'warning' | 'missing', label: string }
 
-const dotClassNames: Record<TabDot['level'], string> = {
+export const dotClassNames: Record<TabDot['level'], string> = {
     ok: 'bg-success',
     warning: 'bg-warning',
     missing: 'bg-error',
@@ -19,14 +19,15 @@ type TabsContextType = {
      */
     show: (tab: string) => void,
     reportErrors: (tab: string, hasErrors: boolean) => void,
-    reportDots: (dots: Record<string, TabDot>) => void,
+    /** Gives a tab a dot of how it stands while its content changes, or takes it away with none. */
+    reportDot: (tab: string, dot: TabDot | undefined) => void,
 }
 
 const TabsContext = createContext<TabsContextType | null>(null)
 
 export function useTabs() {
     const tabs = useContext(TabsContext)
-    if (!tabs) throw new Error('TabPanel og FormTab må ligge inni Tabs')
+    if (!tabs) throw new Error('TabPanel og Form.Tab må ligge inni Tabs')
     return tabs
 }
 
@@ -34,7 +35,7 @@ export type Tab = { key: string, label: ReactNode, dot?: TabDot }
 
 /**
  * A list of tabs with their panels as children. Panels stay mounted when hidden, so what is typed
- * in one survives moving to another. A panel may hold a whole Form, whose own FormTabs then share
+ * in one survives moving to another. A panel may hold a whole form, whose own `Form.Tab`s then share
  * this tab list, next to panels with forms of their own. A tab can carry a dot for how it stands,
  * which a panel can also report while its content changes. A refused input turns the dot red.
  */
@@ -74,8 +75,12 @@ export default function Tabs({ tabs, label, children }: {
         })
     }, [])
 
-    const reportDots = useCallback((dots: Record<string, TabDot>) => {
-        setReportedDots(current => (JSON.stringify(current) === JSON.stringify(dots) ? current : dots))
+    const reportDot = useCallback((tab: string, dot: TabDot | undefined) => {
+        setReportedDots(current => {
+            if (current[tab]?.level === dot?.level && current[tab]?.label === dot?.label) return current
+            const others = Object.fromEntries(Object.entries(current).filter(([key]) => key !== tab))
+            return dot ? { ...others, [tab]: dot } : others
+        })
     }, [])
 
     return <div className="
@@ -122,7 +127,7 @@ export default function Tabs({ tabs, label, children }: {
                 </button>
             })}
         </div>
-        <TabsContext.Provider value={{ active, show, reportErrors, reportDots }}>
+        <TabsContext.Provider value={{ active, show, reportErrors, reportDot }}>
             <div className="min-w-0 min-h-0 overflow-y-auto p-1">
                 {children}
             </div>
@@ -130,7 +135,7 @@ export default function Tabs({ tabs, label, children }: {
     </div>
 }
 
-/** The content of a tab, or of several tabs where it is what they share, such as the Form around their FormTabs. */
+/** The content of a tab, or of several tabs where it is what they share, such as the form around their `Form.Tab`s. */
 export function TabPanel({ tab, children }: { tab: string | string[], children: ReactNode }) {
     const { active } = useTabs()
     const keys = [tab].flat()

@@ -1,33 +1,33 @@
-import { userAuth } from '@/services/users/auth'
-import { admissionAuth } from '@/services/admission/auth'
-import { omegaOrderAuth } from '@/services/omegaOrder/auth'
-import { classAuth } from '@/services/groups/classes/auth'
-import { committeeAuth } from '@/services/groups/committees/auth'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
-import { manualChatSpaceAuth } from '@/services/manualChat/auth'
-import { permissionsAuth } from '@/services/permissions/auth'
-import { apiKeyAuth } from '@/services/apiKeys/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
+import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
+import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
-import { manualNotificationChannelAuth } from '@/services/notifications/channels/manual/auth'
-import { mailServerNavAuthorizers } from '@/pageKits/mailServer/navAuthorizers'
-import { dotAuth } from '@/services/dots/auth'
-import { dotFreezePeriodAuth } from '@/services/dots/freezePeriods/auth'
-import { cabinPricePeriodAuth } from '@/services/cabin/pricePeriod/auth'
-import { cabinReleasePeriodAuth } from '@/services/cabin/releasePeriod/auth'
-import { cabinProductAuth } from '@/services/cabin/product/auth'
-import { cabinBookingAuth } from '@/services/cabin/booking/auth'
-import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
-import { manualReviewAuth } from '@/services/ledger/transactions/manualReviews/auth'
-import { promoAuth } from '@/services/promo/auth'
-import { licenseAuth } from '@/services/licenses/auth'
-import { flairAuth } from '@/services/flairs/auth'
-import { lockerAuth } from '@/services/lockers/auth'
-import { lockerLocationAuth } from '@/services/lockers/locations/auth'
+import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
+import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
+import { dotCapabilities } from '@/capabilities/dots/capabilities'
+import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
+import { licenseCapabilities } from '@/capabilities/licenses/capabilities'
+import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
+import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
+import { manualReviewCapabilities } from '@/capabilities/ledger/transactions/manualReviews/capabilities'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
+import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
+import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
+import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
+import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
+import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
+import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
+import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
+import { promoCapabilities } from '@/capabilities/promo/capabilities'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
+import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
 import {
@@ -42,7 +42,8 @@ import {
     faListDots,
     faMoneyBillWave,
 } from '@fortawesome/free-solid-svg-icons'
-import type { NavAuthorizer } from '@/lib/navDef/navDef'
+import type { NavRequest } from '@/lib/navDef/navDef'
+import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
  * The admin pages, grouped and in the order the sidebar shows them, keyed by their path under `/admin`.
@@ -62,13 +63,13 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'users',
                 name: 'Brukere',
                 href: appHref('/admin/users'),
-                authorizers: () => [userAuth.create],
+                needsCapabilities: () => [{ capability: userCapabilities.create }],
             },
             {
                 key: 'users/archived',
                 name: 'Arkiverte brukere',
                 href: appHref('/admin/users/archived'),
-                authorizers: () => [userAuth.readArchivedPage],
+                needsCapabilities: () => [{ capability: userCapabilities.readArchivedPage }],
             },
         ],
     },
@@ -79,17 +80,20 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'admission',
                 name: 'Opptak',
                 href: appHref('/admin/admission'),
-                authorizers: () => [
-                    admissionAuth.createTrial,
-                    omegaMembershipGroupAuth.updateUserLevel,
-                    omegaMembershipGroupAuth.updateUserOrder,
+                needsCapabilities: ({ session }) => [
+                    { capability: omegaMembershipGroupCapabilities.updateUserLevel },
+                    { capability: omegaMembershipGroupCapabilities.updateUserOrder },
+                    {
+                        capability: admissionCapabilities.createTrial,
+                        authorizerData: session.user ? { callerId: session.user.id } : null,
+                    },
                 ],
             },
             {
                 key: 'state-of-omega',
                 name: 'Omegas tilstand',
                 href: appHref('/admin/state-of-omega'),
-                authorizers: () => [omegaOrderAuth.create],
+                needsCapabilities: () => [{ capability: omegaOrderCapabilities.create }],
             },
         ],
     },
@@ -100,64 +104,64 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'classes',
                 name: 'Klasser',
                 href: appHref('/admin/classes'),
-                authorizers: () => [
-                    classAuth.bumpClasses,
-                    classAuth.changeClassOfUser,
+                needsCapabilities: () => [
+                    { capability: classCapabilities.bumpClasses },
+                    { capability: classCapabilities.changeClassOfUser },
                 ],
             },
             {
                 key: 'committees',
                 name: 'Komitéer',
                 href: appHref('/admin/committees'),
-                authorizers: () => [
-                    committeeAuth.create,
-                    committeeAuth.update,
+                needsCapabilities: () => [
+                    { capability: committeeCapabilities.create },
+                    { capability: committeeCapabilities.update, authorizerData: { pensioned: false } },
                 ],
             },
             {
                 key: 'interest-groups',
                 name: 'Interessegrupper',
                 href: appHref('/admin/interest-groups'),
-                authorizers: () => [interestGroupAuth.create],
+                needsCapabilities: () => [{ capability: interestGroupCapabilities.create }],
             },
             {
                 key: 'omega-membership-groups',
                 name: 'Medlemsgrupper',
                 href: appHref('/admin/omega-membership-groups'),
-                authorizers: () => [
-                    omegaMembershipGroupAuth.updateUserLevel,
-                    omegaMembershipGroupAuth.updateUserOrder,
+                needsCapabilities: () => [
+                    { capability: omegaMembershipGroupCapabilities.updateUserLevel },
+                    { capability: omegaMembershipGroupCapabilities.updateUserOrder },
                 ],
             },
             {
                 key: 'study-programmes',
                 name: 'Studieprogrammer',
                 href: appHref('/admin/study-programmes'),
-                authorizers: () => [
-                    studyProgrammeAuth.create,
-                    studyProgrammeAuth.update,
+                needsCapabilities: () => [
+                    { capability: studyProgrammeCapabilities.create },
+                    { capability: studyProgrammeCapabilities.update },
                 ],
             },
             {
                 key: 'manual-groups',
                 name: 'Andre grupper',
                 href: appHref('/admin/manual-groups'),
-                authorizers: () => [
-                    manualGroupAuth.create,
-                    manualGroupAuth.update,
+                needsCapabilities: () => [
+                    { capability: manualGroupCapabilities.create },
+                    { capability: manualGroupCapabilities.update, authorizerData: { pensioned: false } },
                 ],
             },
             {
                 key: 'revue-sub-groups',
                 name: 'Revyundergrupper',
                 href: revueAdminLinks.groups(),
-                authorizers: () => [revueGroupAuth.readMany],
+                needsCapabilities: () => [{ capability: revueGroupCapabilities.readMany }],
             },
             {
                 key: 'chat-spaces',
                 name: 'Chatområder',
                 href: appHref('/admin/chat-spaces'),
-                authorizers: () => [manualChatSpaceAuth.readAll],
+                needsCapabilities: () => [{ capability: manualChatSpaceCapabilities.readAll }],
             },
         ],
     },
@@ -168,19 +172,19 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'group-permissions',
                 name: 'Gruppetilganger',
                 href: appHref('/admin/group-permissions'),
-                authorizers: () => [permissionsAuth.updateGroupPermission],
+                needsCapabilities: () => [{ capability: permissionCapabilities.updateGroupPermission }],
             },
             {
                 key: 'default-permissions',
                 name: 'Standardtilganger',
                 href: appHref('/admin/default-permissions'),
-                authorizers: () => [permissionsAuth.updateDefaultPermissions],
+                needsCapabilities: () => [{ capability: permissionCapabilities.updateDefaultPermissions }],
             },
             {
                 key: 'api-keys',
                 name: 'API-nøkler',
                 href: appHref('/admin/api-keys'),
-                authorizers: () => [apiKeyAuth.readMany],
+                needsCapabilities: () => [{ capability: apiKeyCapabilities.readMany }],
             },
         ],
     },
@@ -191,16 +195,16 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'notification-channels',
                 name: 'Varslingskanaler',
                 href: appHref('/admin/notification-channels'),
-                authorizers: () => [
-                    manualNotificationChannelAuth.create,
-                    manualNotificationChannelAuth.update,
+                needsCapabilities: () => [
+                    { capability: manualNotificationChannelCapabilities.create },
+                    { capability: manualNotificationChannelCapabilities.update },
                 ],
             },
             {
                 key: 'send-notification',
                 name: 'Send varsel',
                 href: appHref('/admin/send-notification'),
-                authorizers: () => [manualNotificationChannelAuth.createNotification],
+                needsCapabilities: () => [{ capability: manualNotificationChannelCapabilities.createNotification }],
             },
         ],
     },
@@ -211,19 +215,19 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'mail/mailingList',
                 name: 'E-postlister',
                 href: omegaMailServerLinks.part('mailingList'),
-                authorizers: mailServerNavAuthorizers,
+                needsCapabilities: mailServerNavCapabilities,
             },
             {
                 key: 'mail/alias',
                 name: 'E-postalias',
                 href: omegaMailServerLinks.part('alias'),
-                authorizers: mailServerNavAuthorizers,
+                needsCapabilities: mailServerNavCapabilities,
             },
             {
                 key: 'mail/mailaddressExternal',
                 name: 'Eksterne adresser',
                 href: omegaMailServerLinks.part('mailaddressExternal'),
-                authorizers: mailServerNavAuthorizers,
+                needsCapabilities: mailServerNavCapabilities,
             },
         ],
     },
@@ -234,18 +238,18 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'dots',
                 name: 'Prikker',
                 href: appHref('/admin/dots'),
-                authorizers: () => [
-                    dotAuth.update,
-                    dotAuth.destroy,
+                needsCapabilities: () => [
+                    { capability: dotCapabilities.update },
+                    { capability: dotCapabilities.destroy },
                 ],
             },
             {
                 key: 'dots-freeze-periods',
                 name: 'Frysperioder',
                 href: appHref('/admin/dots-freeze-periods'),
-                authorizers: () => [
-                    dotFreezePeriodAuth.create,
-                    dotFreezePeriodAuth.update,
+                needsCapabilities: () => [
+                    { capability: dotFreezePeriodCapabilities.create },
+                    { capability: dotFreezePeriodCapabilities.update },
                 ],
             },
         ],
@@ -257,22 +261,22 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'cabin-periods',
                 name: 'Perioder',
                 href: appHref('/admin/cabin-periods'),
-                authorizers: () => [
-                    cabinReleasePeriodAuth.readMany,
-                    cabinPricePeriodAuth.readMany,
+                needsCapabilities: () => [
+                    { capability: cabinReleasePeriodCapabilities.readMany },
+                    { capability: cabinPricePeriodCapabilities.readMany },
                 ],
             },
             {
                 key: 'cabin-product',
                 name: 'Produkter',
                 href: appHref('/admin/cabin-product'),
-                authorizers: () => [cabinProductAuth.create],
+                needsCapabilities: () => [{ capability: cabinProductCapabilities.create }],
             },
             {
                 key: 'cabin-booking',
                 name: 'Bookinger',
                 href: appHref('/admin/cabin-booking'),
-                authorizers: () => [cabinBookingAuth.readMany],
+                needsCapabilities: () => [{ capability: cabinBookingCapabilities.readMany }],
             },
         ],
     },
@@ -283,13 +287,13 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'accounts',
                 name: 'Kontoer',
                 href: appHref('/admin/accounts'),
-                authorizers: () => [ledgerAccountAuth.readPage],
+                needsCapabilities: () => [{ capability: ledgerAccountCapabilities.readPage }],
             },
             {
                 key: 'ledger-review',
                 name: 'Trenger oppfølging',
                 href: appHref('/admin/ledger-review'),
-                authorizers: () => [manualReviewAuth.readOpen],
+                needsCapabilities: () => [{ capability: manualReviewCapabilities.readOpen }],
             },
         ],
     },
@@ -300,47 +304,47 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'promo',
                 name: 'Promo',
                 href: appHref('/admin/promo'),
-                authorizers: () => [promoAuth.readAll],
+                needsCapabilities: () => [{ capability: promoCapabilities.readAll }],
             },
             {
                 key: 'licenses',
                 name: 'Lisenser',
                 href: appHref('/admin/licenses'),
-                authorizers: () => [
-                    licenseAuth.create,
-                    licenseAuth.update,
+                needsCapabilities: () => [
+                    { capability: licenseCapabilities.create },
+                    { capability: licenseCapabilities.update },
                 ],
             },
             {
                 key: 'flairs',
                 name: 'Flairs',
                 href: appHref('/admin/flairs'),
-                authorizers: () => [
-                    flairAuth.create,
-                    flairAuth.update,
+                needsCapabilities: () => [
+                    { capability: flairCapabilities.create },
+                    { capability: flairCapabilities.update },
                 ],
             },
             {
                 key: 'lockers',
                 name: 'Skap',
                 href: appHref('/admin/lockers'),
-                authorizers: () => [
-                    lockerAuth.create,
-                    lockerLocationAuth.create,
+                needsCapabilities: () => [
+                    { capability: lockerCapabilities.create },
+                    { capability: lockerLocationCapabilities.create },
                 ],
             },
             {
-                key: 'component-test',
+                key: 'components',
                 // A showcase with nothing of its own to administer: it is for whoever administers
                 // anything else, and must not be what puts the admin button in front of someone.
                 name: 'Komponenter',
-                href: appHref('/admin/component-test'),
-                authorizers: () => authorizersOfOtherPages(),
+                href: appHref('/admin/components'),
+                needsCapabilities: ({ session }) => capabilitiesOfOtherPages(session),
             },
         ],
     },
 ])
 
-function authorizersOfOtherPages(): Promise<NavAuthorizer[]> {
-    return adminNavDef.authorizers({ except: 'component-test' })
+function capabilitiesOfOtherPages(session: SessionMaybeUser): Promise<NavRequest[]> {
+    return adminNavDef.needsCapabilities(session, { except: 'components' })
 }

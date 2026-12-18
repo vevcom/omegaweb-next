@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { careersSearchAuth } from './auth'
-import { searchOperations } from '@/services/search/operations'
+import { careersSearchContract } from './contract'
+import { implementSearchAll } from '@/services/search/implement'
 import { companyOperations } from '@/services/careers/companies/operations'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -17,11 +17,5 @@ const providers = {
 } satisfies Record<typeof careersSearchCategories[number], SearchProvider>
 
 export const careersSearchOperations = {
-    searchAll: searchOperations.searchAll.implement({
-        authorizer: () => careersSearchAuth.searchAll,
-        // The search owns no resource of its own; the categories' searches guard theirs.
-        ownershipCheck: () => true,
-        paramsSchemaImplementationFields: { providers },
-        operationImplementationFields: { providers },
-    }),
+    searchAll: implementSearchAll(careersSearchContract.searchAll, { providers }),
 } as const

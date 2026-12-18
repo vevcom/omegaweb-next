@@ -1,13 +1,13 @@
-import {
-    destroyStudyProgrammeMembershipAction,
-    addStudyProgrammeMembersAction,
-    removeStudyProgrammeMembersAction,
-} from '@/services/groups/studyProgrammes/actions'
+import { studyProgrammeMemberClientCapabilities } from './studyProgrammeMemberClientCapabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
+import { Form } from '@/components/Form/Declared/Form'
+import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
+import {
+    AddGroupMembersSubSubmitter,
+    RemoveGroupMembersSubSubmitter,
+} from '@/components/Group/GroupMemberManagementSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { notFound } from 'next/navigation'
@@ -37,20 +37,18 @@ const { page, generateMetadata } = serverPage({
 
         return { studyProgramme, expanded, members }
     },
-    capabilities: (data) => ({
-        canAddMembers: studyProgrammeAuth.addMembers.data({
-            groupId: data.studyProgramme.groupId,
-        }),
-        canRemoveMembers: studyProgrammeAuth.removeMembers.data({
-            groupId: data.studyProgramme.groupId,
-        }),
-        canDestroyMembership: studyProgrammeAuth.destroyMembership.data({
-            groupId: data.studyProgramme.groupId,
-        }),
-    }),
     metadata: (data) => ({ title: data.studyProgramme.name }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const { studyProgramme, expanded, members } = data
+        const memberManagement = Form.bind(studyProgrammeMemberClientCapabilities, {
+            authorizerData: {
+                addMembers: { groupId: studyProgramme.groupId },
+                removeMembers: { groupId: studyProgramme.groupId },
+                setMemberAdmin: { groupId: studyProgramme.groupId },
+                setMemberTitle: { groupId: studyProgramme.groupId },
+                destroyMembership: { groupId: studyProgramme.groupId },
+            },
+        })
 
         return (
             <PageWrapper>
@@ -72,25 +70,18 @@ const { page, generateMetadata } = serverPage({
                         blir meldt for brukeren.
                     </p>
 
-                    {(capabilities.canAddMembers.authorized || capabilities.canRemoveMembers.authorized) && (
-                        <ManageGroupMembers
+                    <Form.Allowed anyOf={[
+                        Form.implement(AddGroupMembersSubSubmitter, Form.under(memberManagement, 'addMembers')),
+                        Form.implement(RemoveGroupMembersSubSubmitter, Form.under(memberManagement, 'removeMembers')),
+                    ]}>
+                        <ManageGroupMemberships
+                            capabilities={memberManagement}
                             groupId={studyProgramme.groupId}
                             groupOrder={expanded.order}
                             orders={groupMembersByOrder(members, expanded.order)}
-                            addMembersAction={
-                                capabilities.canAddMembers.authorized ? addStudyProgrammeMembersAction : undefined
-                            }
-                            removeMembersAction={
-                                capabilities.canRemoveMembers.authorized ? removeStudyProgrammeMembersAction : undefined
-                            }
-                            destroyMembershipAction={
-                                capabilities.canDestroyMembership.authorized
-                                    ? destroyStudyProgrammeMembershipAction
-                                    : undefined
-                            }
                             keepsEarlierOrdersActive
                         />
-                    )}
+                    </Form.Allowed>
                 </div>
             </PageWrapper>
         )

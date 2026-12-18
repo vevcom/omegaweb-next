@@ -30,10 +30,253 @@ const noNextRedirect = {
     message: 'Redirect with siteRedirect from @/app/domainContextOfRequest, '
         + 'which resolves an app path for the domain the request came to.',
 }
+// Every alias that reaches into src/services, so none of them is a way around the rule.
+const noContractOfAnotherService = {
+    group: ['@/services/**/contract', '@/careers/**/contract', '@/cms/**/contract'],
+    message: 'A contract is imported by its own service, as ./contract, and by its capabilities file. '
+        + 'Everything else imports from @/capabilities.',
+}
+// The sub-contracts, which the contracts that implement them import as well.
+const subContracts = [
+    '@/services/accountFlows/contract',
+    '@/services/chat/spaces/subservice/contract',
+    '@/services/groups/subservice/contract',
+    '@/services/mail/address/contract',
+    '@/services/notifications/channels/subservice/contract',
+    '@/services/mail/traversal/contract',
+    '@/services/cms/articles/contract',
+    '@/cms/articles/contract',
+    '@/services/cms/articleSections/contract',
+    '@/cms/articleSections/contract',
+    '@/services/cms/images/contract',
+    '@/cms/images/contract',
+    '@/services/images/subservice/contract',
+    '@/services/images/subservice/special/contract',
+    '@/services/cms/links/contract',
+    '@/cms/links/contract',
+    '@/services/cms/paragraphs/contract',
+    '@/cms/paragraphs/contract',
+    '@/services/visibility/contract',
+    '@/services/search/contract',
+    '@/services/ledger/payments/creation/contract',
+    '@/services/shop/purchase/creation/contract',
+]
+const noContractOfAnotherServiceButSubContracts = {
+    group: [...noContractOfAnotherService.group, ...subContracts.map(subContract => `!${subContract}`)],
+    message: `${noContractOfAnotherService.message} A contract imports a sub-contract it implements.`,
+}
+// The UI of a sub-service binds its sub-contract with Form.SubSubmitter, and other code names it by its type alone.
+const noSubContractButItsType = {
+    group: subContracts,
+    allowTypeImports: true,
+    message: 'A sub-contract is imported by the contracts that implement it, and by the UI of its sub-service, '
+        + 'which binds it with Form.SubSubmitter.',
+}
+const noDeclaredFormInternals = {
+    group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
+    message: 'Only Form is imported from Form/Declared. '
+        + 'The store and the rest of the folder are not for whoever declares a form.',
+}
+// The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
+const noServiceContext = {
+    group: ['**/serviceOperation', '@/services/serviceOperation'],
+    importNames: ['getContext'],
+    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
+        + 'Only the Prisma log reads the context.',
+}
+// Only an action reads the session of the request, which it hands to the authorizer of the operation it calls.
+// ServerPage reads it for a page and hands it to its callbacks.
+const noSessionInServices = {
+    group: ['**/session/ServerSession', '@/auth/session/ServerSession', '**/app/ServerPage', '@/app/ServerPage'],
+    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
+        + 'Only serverAction.ts reads the session of the request.',
+}
+const noNextAuthSessionInServices = ['next-auth', 'next-auth/next'].map(name => ({
+    name,
+    importNames: ['getServerSession'],
+    message: noSessionInServices.message,
+}))
+// A sub-service's contract.ts holds its internal sub-contract beside the one owners implement, which no owner takes.
+const noInternalSubContract = {
+    group: subContracts,
+    importNamePattern: 'InternalContract$',
+    message: 'An internal sub-contract is imported by its own service alone, as ./contract. '
+        + 'Another service calls its operations with internalCall and implements none of its entries.',
+}
+// Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
+const restrictedImportsEverywhere = [noRelativeImports, noServiceContext, noInternalSubContract]
+// ruleOfRequest reads a capability's rule and checks no types, so only what opens a capability uses it.
+const noRuleOfRequest = {
+    group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
+    importNames: ['ruleOfRequest'],
+    message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities, '
+        + 'useAuthorizer or a nav item\'s needsCapabilities. Only useCapability and the nav decide one with ruleOfRequest.',
+}
+// They decide any { authorizer } they are given, so only what opens a capability uses them.
+const noBareRuleHooks = {
+    group: ['@/hooks/useCapability', '**/hooks/useCapability'],
+    importNames: ['useRuleDecided', 'useVerdict'],
+    message: 'Hand a capability whole to useAuthorizer, useCapability, useAction or a submitter. '
+        + 'Only the hooks and Form/Declared import useRuleDecided and useVerdict.',
+}
+// The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it.
+const noBoundCapability = {
+    group: ['@/hooks/boundCapability', '**/hooks/boundCapability'],
+    message: 'A bound value is made by Form.bind, Form.under and Form.implement, and opened by Form.Form, its gates '
+        + 'and useAction alone. Only Form/Declared and the hooks import hooks/boundCapability.',
+}
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
     importNames: ['domainContextResolvedHref'],
     message: 'Only DomainContext.resolveHref marks an href as resolved for the domain.',
+}
+
+// What no file may write, in one list since a file has one list of restricted syntax.
+const restrictedSyntax = [
+    // Date/time fields (day, month, hour, ...) are only ever safe to read or construct through
+    // an explicitly-zoned formatter. Reading/constructing them any other way silently depends on
+    // the host's local timezone - UTC on the server, the visitor's own zone in the browser -
+    // which is how B18 (toLocalDate/getOsloTime) and a string of other DST bugs happened.
+    {
+        selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+        message: 'Never build a Date from individual fields (year, month, day, ...) - they are '
+            + 'read in the host\'s local timezone. Use an ISO string, Date.UTC(...), instant '
+            + 'arithmetic (Date.now() + ms), or Luxon\'s DateTime with an explicit zone instead.'
+    },
+    {
+        selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]'
+            + ":not(:has(Property[key.name='timeZone']))",
+        message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
+            + 'depends on the host\'s local timezone and differs between server and client.'
+    },
+]
+// A form is declared once, as the whole right side of a constant at the top of a module named for what it is, so a
+// render never declares a new one. Calls are read as they are written, so Form under another name is not seen.
+const topLevelConst = (declarator: string) => [
+    `Program > VariableDeclaration[kind='const'] > ${declarator}`,
+    `Program > ExportNamedDeclaration > VariableDeclaration[kind='const'] > ${declarator}`,
+]
+const notInitOfTopLevelConstNamed = (name: string) => topLevelConst(`VariableDeclarator[id.name=${name}]`)
+    .map(place => `:not(${place} > CallExpression.init)`)
+    .join('')
+const declaredFormCall = (name: string) => `CallExpression[callee.object.name='Form'][callee.property.name='${name}']`
+const declaredFormSyntax = [
+    {
+        selector: declaredFormCall('Submitter') + notInitOfTopLevelConstNamed('/Submitter$/'),
+        message: 'Declare a form once, at the top of a \'use client\' file, as the whole right side of a constant '
+            + 'named for it: const FooSubmitter = Form.Submitter(config, body).',
+    },
+    {
+        selector: declaredFormCall('SubSubmitter') + notInitOfTopLevelConstNamed('/SubSubmitter$/'),
+        message: 'Declare a form of a sub-service once, at the top of its \'use client\' file, as the whole right side '
+            + 'of a constant named for it: const FooSubSubmitter = Form.SubSubmitter(config, body).',
+    },
+]
+// A submitter is mounted by Form.Form, Form.Editable and Form.Allowed alone, which render the parts of its form, and
+// a bind that binds nothing gives what it was given. Only Form/Declared and its tests read the parts of a form.
+const submitterHolder = '/[sS]ubmitters?$/'
+const submitterPart = '/^(Mount|Editable|Allowed)$/'
+const formInternalsSyntax = [
+    {
+        selector: "CallExpression[callee.object.name=/^(Declared)?Form$/][callee.property.name='bind']"
+            + ' > ObjectExpression.arguments[properties.length=0]',
+        message: 'A bind that binds nothing: hand the submitter or the capabilities as they are.',
+    },
+    {
+        selector: `MemberExpression[property.name=${submitterPart}]:matches([object.name=${submitterHolder}], `
+            + `[object.property.name=${submitterHolder}], [object.object.name=${submitterHolder}], `
+            + `[object.object.property.name=${submitterHolder}], `
+            + '[object.callee.property.name=/^(under|bind|implement)$/]), '
+            + `JSXMemberExpression[property.name=${submitterPart}]:matches([object.name=${submitterHolder}], `
+            + `[object.property.name=${submitterHolder}], [object.object.name=${submitterHolder}]), `
+            + `VariableDeclarator[init.name=${submitterHolder}] > ObjectPattern > Property[key.name=${submitterPart}], `
+            + `Property[key.name=${submitterHolder}] > ObjectPattern > Property[key.name=${submitterPart}]`,
+        message: 'A submitter is no component: mount it with <Form.Form submitter={...} />, and gate content by its '
+            + 'rule with <Form.Editable submitter={...}> or <Form.Allowed submitter={...}>.',
+    },
+]
+// A schema cannot be passed from a server component to a client component, so the file that declares a form is a
+// client file. Only src is held to it, since the test fixtures are no modules of the app.
+const notOfClientFile = "Program:not(:has(> ExpressionStatement:first-child[directive='use client']))"
+const submittersInClientFiles = [
+    {
+        selector: `${notOfClientFile} CallExpression[callee.object.name='Form']`
+            + '[callee.property.name=/^(Sub)?Submitter$/]',
+        message: 'A file that calls Form.Submitter or Form.SubSubmitter starts with \'use client\'.',
+    },
+]
+// A capability is opened by the few things made for it: Form.Submitter, useAction, useCapability,
+// serverPage and serverLayout, and the hooks, runCapabilities and the nav that decide its rule.
+// Everything else hands it to them whole. Only src is held to it, since the tests of those open it themselves.
+// A capability stands on its key or in the groups of its contract, which are followed six deep, or is an owner's
+// fooClientCapability itself.
+const capabilitiesAtAnyDepth = [
+    ...Array.from({ length: 6 }, (_, depth) => `[${'object.'.repeat(depth + 2)}name=/Capabilities$/]`),
+    '[object.name=/ClientCapability$/]',
+]
+const noReachingIntoCapability = {
+    selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
+        + `:matches(${capabilitiesAtAnyDepth.join(', ')})`,
+    message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
+        + 'runCapabilities, useAuthorizer or a nav item\'s needsCapabilities, '
+        + 'to useCapability or useAction, or to Form.Submitter.',
+}
+
+// An owner's capabilities are handed to a server page as a reference to an export of its own 'use client' file, named
+// fooClientCapabilities, or fooClientCapability for one capability, which on the server is a function: a key read off
+// it is undefined, and one read off that throws.
+const clientCapabilities = '/ClientCapabilit(y|ies)$/'
+const serverCapabilities = '/(?<!Client)Capabilit(y|ies)$/'
+const rootedInServerCapabilities = `:matches(${[
+    `Identifier[name=${serverCapabilities}]`,
+    ...Array.from(
+        { length: 6 },
+        (_, depth) => `MemberExpression[${'object.'.repeat(depth + 1)}name=${serverCapabilities}]`,
+    ),
+].join(', ')})`
+const clientCapabilitiesSyntax = [
+    {
+        selector: [
+            `VariableDeclaration > VariableDeclarator[id.name=${clientCapabilities}]`,
+            `ExportSpecifier[exported.name=${clientCapabilities}]`,
+        ].map(exported => `${notOfClientFile} > ExportNamedDeclaration > ${exported}`).join(', '),
+        message: 'An owner\'s fooClientCapabilities, and fooClientCapability of one capability, are exported from a '
+            + 'file whose first statement is \'use client\', which makes them a reference a server component can hand on.',
+    },
+    {
+        selector: [
+            `MemberExpression[object.name=${clientCapabilities}]`,
+            `VariableDeclarator[init.name=${clientCapabilities}]`,
+            `AssignmentExpression[right.name=${clientCapabilities}]`,
+            `SpreadElement[argument.name=${clientCapabilities}]`,
+            `JSXSpreadAttribute[argument.name=${clientCapabilities}]`,
+            `ImportSpecifier[imported.name=${clientCapabilities}]:not([local.name=${clientCapabilities}])`,
+            `ExportSpecifier[local.name=${clientCapabilities}]:not([exported.name=${clientCapabilities}])`,
+        ].map(held => `${notOfClientFile} ${held}`).join(', '),
+        message: 'Outside a client file, fooClientCapabilities and fooClientCapability are a reference that holds '
+            + 'nothing: hand them whole and under their own name to Form.bind(fooClientCapabilities, { ... }), to '
+            + 'Form.under or to a client component, and read no key off them.',
+    },
+    {
+        selector: [
+            "CallExpression[callee.object.name='Form'][callee.property.name=/^(bind|under|implement)$/]"
+                + ` > ${rootedInServerCapabilities}.arguments`,
+            `JSXAttribute > JSXExpressionContainer.value > ${rootedInServerCapabilities}.expression`,
+        ].map(handed => `${notOfClientFile} ${handed}`).join(', '),
+        message: 'Outside a client file, fooCapabilities is the server\'s own object, which holds schemas and cannot '
+            + 'cross to a client component, so the page fails when it renders. Re-export it from a \'use client\' file '
+            + 'as fooClientCapabilities, or one capability as fooClientCapability, and hand that.',
+    },
+]
+
+const noBoundValueByHand = {
+    selector: "ObjectExpression:has(> Property:matches([key.name='at'], [key.value='at']))"
+        + ":matches(:has(> Property:matches([key.name='of'], [key.value='of'])), :has(> SpreadElement)), "
+        + 'ObjectExpression > SpreadElement > CallExpression[callee.object.name=/^(Declared)?Form$/]'
+        + '[callee.property.name=/^(bind|under|implement)$/]',
+    message: 'Bind with Form.bind(x, values), step down with Form.under(x, key), and give a sub-service\'s form its '
+        + 'capability with Form.implement(form, capability). A bound value written or re-aimed by hand is checked by '
+        + 'nothing.',
 }
 
 const eslintConfig = defineConfig([
@@ -579,7 +822,16 @@ const eslintConfig = defineConfig([
             'no-restricted-imports': [
                 'error',
                 {
-                    patterns: [noRelativeImports, noResolvedHrefTagging],
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                    ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],
@@ -630,9 +882,7 @@ const eslintConfig = defineConfig([
     {
         // Visible <input> elements should go through a component in @/components/UI
         // (TextInput, Checkbox, NumberInput, ...) rather than being written raw, so they get
-        // consistent styling/behavior (e.g. Checkbox's hidden "field present" input keeps
-        // unchecked boxes submitting correctly). type="hidden" inputs are exempt since they're
-        // just plain form data carriers with no component equivalent. The UI folder itself is
+        // consistent styling/behavior. type="hidden" inputs are exempt. The UI folder itself is
         // exempt since that's where these primitives are implemented.
         files: ['src/app/**/*.tsx'],
         ignores: ['src/app/_components/UI/**'],
@@ -649,17 +899,191 @@ const eslintConfig = defineConfig([
         }
     },
     {
+        // The UI of a sub-service binds its sub-contract with Form.SubSubmitter.
+        files: ['src/app/_components/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // The declared form's own folder makes and opens a bound value.
+        files: ['src/app/_components/Form/Declared/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        files: ['src/services/**/*.{ts,tsx}'],
+        ignores: ['src/services/serverAction.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                        noSessionInServices,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
+                },
+            ],
+        }
+    },
+    {
+        // A contract imports the sub-contracts it implements.
+        files: ['src/services/**/contract.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                        noSessionInServices,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
+                },
+            ],
+        }
+    },
+    {
+        // The one place outside its service a contract is imported: its capabilities file.
+        files: ['src/app/_capabilities/**/capabilities.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // The service tests implement a sub-contract as an owner does.
+        files: ['tests/services/**'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // The one place outside its folder the declared form's store is imported: its tests, which
+        // implement a sub-contract as an owner does.
+        files: ['tests/components/form/**'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // What decides a capability's rule with ruleOfRequest: the hooks of the form and the nav.
+        files: ['src/hooks/useCapability.ts', 'src/lib/navDef/navDef.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
         // The one place next/link is used: SiteLink wraps it.
         files: ['src/app/_components/SiteLink/SiteLink.tsx'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextRouter, noNextRedirect] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextRouter, noNextRedirect] },
+            ],
         }
     },
     {
         // The one place useRouter is used: useSiteRouter wraps it.
         files: ['src/hooks/useSiteRouter.ts'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextLink, noNextRedirect] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRedirect] },
+            ],
         }
     },
     {
@@ -668,7 +1092,29 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [noRelativeImports], paths: [noNextLink, noNextRouter, noNextRedirect] },
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter, noNextRedirect] },
+            ],
+        }
+    },
+    {
+        // The one place the service context is read: the log of the Prisma client.
+        files: ['src/prisma/client.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        noRelativeImports,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noDeclaredFormInternals,
+                        noRuleOfRequest,
+                        noBareRuleHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
             ],
         }
     },
@@ -676,7 +1122,10 @@ const eslintConfig = defineConfig([
         // The one place redirect is used: siteRedirect wraps it.
         files: ['src/app/domainContextOfRequest.ts'],
         rules: {
-            'no-restricted-imports': ['error', { patterns: [noRelativeImports], paths: [noNextLink, noNextRouter] }],
+            'no-restricted-imports': [
+                'error',
+                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter] },
+            ],
         }
     },
     {
@@ -720,8 +1169,10 @@ const eslintConfig = defineConfig([
                 {
                     'src/app/_components/**/': 'PASCAL_CASE',
                     'src/app/_pageKits/**/': 'CAMEL_CASE',
+                    // Mirrors src/services, so its folders are named as the services are.
+                    'src/app/_capabilities/**/': 'CAMEL_CASE',
                     // .well-known is the folder RFC 8615 names, for the OpenID Connect discovery document.
-                    'src/app/!(_components|_pageKits|.well-known)/**/': 'NEXT_JS_APP_ROUTER_CASE',
+                    'src/app/!(_components|_pageKits|_capabilities|.well-known)/**/': 'NEXT_JS_APP_ROUTER_CASE',
                     'src/services/**/': 'CAMEL_CASE',
                     'src/contexts/**/': 'CAMEL_CASE',
                     'src/lib/**/': 'CAMEL_CASE',
@@ -730,28 +1181,64 @@ const eslintConfig = defineConfig([
         },
     },
     {
-        // Date/time fields (day, month, hour, ...) are only ever safe to read or construct through
-        // an explicitly-zoned formatter. Reading/constructing them any other way silently depends on
-        // the host's local timezone - UTC on the server, the visitor's own zone in the browser -
-        // which is how B18 (toLocalDate/getOsloTime) and a string of other DST bugs happened.
         files: ['**/*.{ts,tsx}'],
         rules: {
             'no-restricted-syntax': [
                 'error',
-                {
-                    selector: "NewExpression[callee.name='Date'][arguments.length>1]",
-                    message: 'Never build a Date from individual fields (year, month, day, ...) - they are '
-                        + 'read in the host\'s local timezone. Use an ISO string, Date.UTC(...), instant '
-                        + 'arithmetic (Date.now() + ms), or Luxon\'s DateTime with an explicit zone instead.'
-                },
-                {
-                    selector: 'CallExpression[callee.property.name=/^toLocale(String|DateString|TimeString)$/]'
-                        + ":not(:has(Property[key.name='timeZone']))",
-                    message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
-                        + 'depends on the host\'s local timezone and differs between server and client.'
-                }
-            ]
-        }
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+            ],
+        },
+    },
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+                noReachingIntoCapability,
+                ...clientCapabilitiesSyntax,
+                ...submittersInClientFiles,
+                noBoundValueByHand,
+            ],
+        },
+    },
+    {
+        // The hooks hold the bound value's type and its walk.
+        files: ['src/hooks/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+                noReachingIntoCapability,
+                ...clientCapabilitiesSyntax,
+                ...submittersInClientFiles,
+            ],
+        },
+    },
+    {
+        // The declared form's own folder, and its tests, which make what the folder makes to show it works.
+        files: ['tests/components/form/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': ['error', ...restrictedSyntax, ...declaredFormSyntax],
+        },
+    },
+    {
+        files: ['src/app/_components/Form/Declared/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                noReachingIntoCapability,
+                ...submittersInClientFiles,
+            ],
+        },
     },
     {
         // The service/lib layer must only ever reason about real instants, never host-local
@@ -771,6 +1258,14 @@ const eslintConfig = defineConfig([
                 { property: 'getDay', message: 'Host-local getter - use getUTCDay or an explicitly-zoned formatter.' }
             ]
         }
+    },
+    {
+        // The body of a declared form with values of its own is `members => (props: Props) => ...`, whose inner
+        // function the rule takes for a component with no name, and a body may be written in any client file.
+        files: ['**/*.tsx'],
+        rules: {
+            'react/display-name': 'off',
+        },
     },
     {
         // Module augmentation (e.g. next-auth) relies on interface declaration merging

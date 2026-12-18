@@ -2,12 +2,17 @@
 import SelectCompany from './SelectCompany'
 import SponsorBadge from './SponsorBadge'
 import CompanySettings from './CompanySettings'
+import {
+    DestroyCompanySubmitter,
+    UpdateCompanyLogoSubmitter,
+    UpdateCompanySponsorTierSubmitter,
+    UpdateCompanySubmitter,
+} from './CompanySubmitters'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { Form } from '@/components/Form/Declared/Form'
 import { careerLinks } from '@/app/(careers)/links'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { companyAuth } from '@/services/careers/companies/auth'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
 
@@ -48,13 +53,8 @@ export default function Company({
     logoWidth = 300,
     squareLogo = true,
 }: PropTypes) {
-    const canUpdate = useAuthorizer({ authorizer: companyAuth.update.data({ companyId: company.id }) })
-    const canUpdateSponsorTier = useAuthorizer({ authorizer: companyAuth.updateSponsorTier })
-    const canDestroy = useAuthorizer({ authorizer: companyAuth.destroy })
-    const canUpdateLogo = useAuthorizer({ authorizer: companyAuth.updateLogo.data({ companyId: company.id }) })
-    const showSettings = !disableEdit && (
-        canUpdate.authorized || canUpdateLogo.authorized || canUpdateSponsorTier.authorized || canDestroy.authorized
-    )
+    const authorizerData = { companyId: company.id }
+    const details = <Details company={company} showSettings={false} />
     return (
         <div className={`
             relative flex flex-col h-full p-2 border rounded-round transition-[background-color,border-color] duration-300
@@ -87,30 +87,48 @@ export default function Company({
                     absolute top-2 left-2 max-w-[calc(100%-4*var(--gap))] z-1
                 " />
             </div>
-            <div className={`
-                mx-2 pb-2 relative flex-1
-                [&_h2]:text-l [&_h2]:truncate
-                [&_p]:text-base-content/80
-                ${showSettings ? 'pr-10' : ''}
-            `}>
-                <h2>
-                    <SiteLink href={careerLinks.company(company)} className="relative z-1 text-inherit">
-                        {company.name}
-                    </SiteLink>
-                </h2>
-                <p>{company.description}</p>
-                {
-                    showSettings ? (
-                        <SettingsHeaderItemPopUp
-                            showButtonClass="text-base-content absolute top-0 right-0 z-2"
-                            popUpKey={`Edit ${company.id}`}
-                        >
-                            <CompanySettings company={company} closePopUpOnSuccess={`Edit ${company.id}`} />
-                        </SettingsHeaderItemPopUp>
-                    ) : <></>
-                }
-            </div>
+            {disableEdit ? details : (
+                <Form.Allowed
+                    anyOf={[
+                        Form.bind(UpdateCompanySubmitter, { authorizerData }),
+                        Form.bind(UpdateCompanyLogoSubmitter, { authorizerData }),
+                        UpdateCompanySponsorTierSubmitter,
+                        DestroyCompanySubmitter,
+                    ]}
+                    fallback={details}
+                >
+                    <Details company={company} showSettings />
+                </Form.Allowed>
+            )}
             <SelectCompany company={company} />
+        </div>
+    )
+}
+
+function Details({ company, showSettings }: { company: CompanyExpanded, showSettings: boolean }) {
+    return (
+        <div className={`
+            mx-2 pb-2 relative flex-1
+            [&_h2]:text-l [&_h2]:truncate
+            [&_p]:text-base-content/80
+            ${showSettings ? 'pr-10' : ''}
+        `}>
+            <h2>
+                <SiteLink href={careerLinks.company(company)} className="relative z-1 text-inherit">
+                    {company.name}
+                </SiteLink>
+            </h2>
+            <p>{company.description}</p>
+            {
+                showSettings ? (
+                    <SettingsHeaderItemPopUp
+                        showButtonClass="text-base-content absolute top-0 right-0 z-2"
+                        popUpKey={`Edit ${company.id}`}
+                    >
+                        <CompanySettings company={company} closePopUpOnSuccess={`Edit ${company.id}`} />
+                    </SettingsHeaderItemPopUp>
+                ) : <></>
+            }
         </div>
     )
 }

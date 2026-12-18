@@ -1,24 +1,24 @@
 import InterestGroupSettings from './InterestGroupSettings'
+import { interestGroupSectionClientCapabilities } from './interestGroupSectionClientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import {
-    updateInterestGroupArticleSectionAction,
-    addPartToInterestGroupArticleSectionAction,
-    removePartFromInterestGroupArticleSectionAction,
-    updateInterestGroupCmsImageAction,
-    updateInterestGroupCmsParagraphAction,
-    updateInterestGroupCmsLinkAction
-} from '@/services/groups/interestGroups/actions'
-import { configureAction } from '@/services/configureAction'
+import { Form } from '@/components/Form/Declared/Form'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGear } from '@fortawesome/free-solid-svg-icons'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/types'
 
 type PropTypes = {
     interestGroup: ExpandedInterestGroup
-    capabilities: Capabilities<'canEditArticleSection' | 'canAdministrate'>
+    allowed: AllowedCapabilities<
+        | 'addMembers'
+        | 'removeMembers'
+        | 'setMemberAdmin'
+        | 'setMemberTitle'
+        | 'migrate'
+        | 'pension'
+    >
 }
 
 const administrateClassName = `
@@ -26,9 +26,15 @@ const administrateClassName = `
     hover:text-[color-mix(in_srgb,var(--color-primary),black_10%)] hover:cursor-pointer
 `
 
-export default function InterestGroup({ interestGroup, capabilities }: PropTypes) {
-    const cmsArticleActionConfig = { implementationParams: { interestGroupId: interestGroup.id } }
-
+export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
+    const administrates = allowed.addMembers.authorized
+        || allowed.removeMembers.authorized
+        || allowed.setMemberAdmin.authorized
+        || allowed.setMemberTitle.authorized
+        || allowed.migrate.authorized
+        || allowed.pension.authorized
+    const entry = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
+    const image = { ...entry, linkedImageCollection: null }
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -43,7 +49,7 @@ export default function InterestGroup({ interestGroup, capabilities }: PropTypes
                         Pensjonert
                     </span>
                 )}
-                {capabilities.canAdministrate.authorized && (
+                {administrates && (
                     <SiteLink
                         className={administrateClassName}
                         href={appHref(`/interest-groups/${interestGroup.id}`)}
@@ -60,30 +66,20 @@ export default function InterestGroup({ interestGroup, capabilities }: PropTypes
                 />
             </div>
             <ArticleSection
-                capabilities={{ canEdit: capabilities.canEditArticleSection }}
                 key={interestGroup.id}
                 articleSection={interestGroup.articleSection}
                 imageFit="contain"
-                actions={{
-                    updateArticleSection: configureAction(
-                        updateInterestGroupArticleSectionAction, cmsArticleActionConfig
-                    ),
-                    addPartToArticleSection: configureAction(
-                        addPartToInterestGroupArticleSectionAction, cmsArticleActionConfig
-                    ),
-                    removePartFromArticleSection: configureAction(
-                        removePartFromInterestGroupArticleSectionAction, cmsArticleActionConfig
-                    ),
-                    updateCmsImage: configureAction(
-                        updateInterestGroupCmsImageAction, cmsArticleActionConfig
-                    ),
-                    updateCmsParagraph: configureAction(
-                        updateInterestGroupCmsParagraphAction, cmsArticleActionConfig
-                    ),
-                    updateCmsLink: configureAction(
-                        updateInterestGroupCmsLinkAction, cmsArticleActionConfig
-                    ),
-                }}
+                capabilities={Form.bind(interestGroupSectionClientCapabilities, {
+                    implementationParams: { interestGroupId: interestGroup.id },
+                    authorizerData: {
+                        update: entry,
+                        addPart: entry,
+                        removePart: entry,
+                        cmsParagraph: entry,
+                        cmsImage: image,
+                        cmsLink: entry,
+                    },
+                })}
             />
         </div>
     )

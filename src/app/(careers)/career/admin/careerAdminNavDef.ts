@@ -1,7 +1,7 @@
 import { careerAdminLinks } from './links'
-import { companyAuth } from '@/services/careers/companies/auth'
-import { careerFrontpageHighlightAuth } from '@/services/careers/frontpage/highlights/auth'
-import { mailServerNavAuthorizers } from '@/pageKits/mailServer/navAuthorizers'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
+import { careerFrontpageHighlightCapabilities } from '@/capabilities/careers/frontpage/highlights/capabilities'
+import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { faBuilding, faEnvelopesBulk, faStar } from '@fortawesome/free-solid-svg-icons'
 
@@ -12,20 +12,20 @@ export const careerAdminNavDef = defineNavDef([
         name: 'Bedrifter',
         href: careerAdminLinks.companies(),
         icon: faBuilding,
-        authorizers: () => [companyAuth.create],
+        needsCapabilities: () => [{ capability: companyCapabilities.create }],
     },
     {
         key: 'highlights',
         name: 'Fremhevinger',
         href: careerAdminLinks.highlights(),
         icon: faStar,
-        authorizers: () => [careerFrontpageHighlightAuth.readMany],
+        needsCapabilities: () => [{ capability: careerFrontpageHighlightCapabilities.readMany }],
     },
     {
         key: 'mail',
         name: 'E-posttjener',
         href: careerAdminLinks.mail(),
         icon: faEnvelopesBulk,
-        authorizers: mailServerNavAuthorizers,
+        needsCapabilities: mailServerNavCapabilities,
     },
 ])

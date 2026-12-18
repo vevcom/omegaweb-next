@@ -1,12 +1,13 @@
 import CreateLockerForm from './CreateLockerForm'
 import CreateLockerLocationForm from './CreateLockerLocationForm'
 import LockerLocationSettings from './LockerLocationSettings'
+import { CreateLockerLocationSubmitter } from './LockerLocationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import SimpleTable from '@/components/Table/SimpleTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
-import { lockerAuth } from '@/services/lockers/auth'
-import { lockerLocationAuth } from '@/services/lockers/locations/auth'
+import { CreateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -16,14 +17,8 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('lockers', session)
         return lockerLocationOperations.readAll({})
     },
-    capabilities: () => ({
-        canCreateLocker: lockerAuth.create,
-        canCreateLockerLocation: lockerLocationAuth.create,
-        canUpdateLockerLocation: lockerLocationAuth.update,
-        canDestroyLockerLocation: lockerLocationAuth.destroy,
-    }),
     metadata: () => ({ title: 'Administrer skap' }),
-    render: ({ data: locations, capabilities }) => {
+    render: ({ data: locations }) => {
         const sortedLocations = [...locations].sort(
             (one, two) => one.building.localeCompare(two.building, 'nb') || one.floor - two.floor
         )
@@ -31,16 +26,16 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper headerItem={
                 <div className="flex justify-end items-center gap-2 w-full">
-                    {capabilities.canCreateLockerLocation.authorized && (
+                    <Form.Allowed submitter={CreateLockerLocationSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create_locker_location" label="Ny lokasjon">
                             <CreateLockerLocationForm />
                         </AddHeaderItemPopUp>
-                    )}
-                    {capabilities.canCreateLocker.authorized && (
+                    </Form.Allowed>
+                    <Form.Allowed submitter={CreateLockerSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create_locker" label="Nytt skap">
                             <CreateLockerForm locations={sortedLocations} />
                         </AddHeaderItemPopUp>
-                    )}
+                    </Form.Allowed>
                 </div>
             }>
                 <h2>Skaplokasjoner</h2>
@@ -50,14 +45,7 @@ const { page, generateMetadata } = serverPage({
                         location.building,
                         `${location.floor}.`,
                         location._count.lockers,
-                        <LockerLocationSettings
-                            key={location.id}
-                            location={location}
-                            capabilities={{
-                                canUpdate: capabilities.canUpdateLockerLocation,
-                                canDestroy: capabilities.canDestroyLockerLocation,
-                            }}
-                        />,
+                        <LockerLocationSettings key={location.id} location={location} />,
                     ])}
                 />
             </PageWrapper>

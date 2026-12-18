@@ -3,7 +3,11 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { revueOperations } from '@/services/revue/operations'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
+import { userPrivateSelection } from '@/services/users/constants'
+import { testSession } from 'tests/utils'
 import { afterEach, describe, expect, test } from '@jest/globals'
+import type { Permission } from '@/prisma-generated-pn-types'
+import type { UserFiltered } from '@/services/users/types'
 
 const revueAdmin = Session.fromJsObject({ user: null, permissions: ['REVUE_ADMIN'], memberships: [] })
 
@@ -25,6 +29,21 @@ describe('revues', () => {
             data: { year: 2026, name: 'Revyen', ...defaultRevuePalette },
             session: Session.empty(),
         })).rejects.toThrow(Smorekopp)
+    })
+
+    test('only a revue admin changes or deletes one', async () => {
+        const { id: revueId } = await createRevue(2026, 'Revyen')
+        const member = await createUser('revuemember')
+        for (const session of [Session.empty(), sessionOf(member)]) {
+            await expect(revueOperations.update({ params: { revueId }, data: { name: 'Nytt navn' }, session }))
+                .rejects.toThrow(Smorekopp)
+            await expect(revueOperations.destroy({ params: { revueId }, session })).rejects.toThrow(Smorekopp)
+        }
+
+        const admin = sessionOf(await createUser('revueadmin'), ['REVUE_ADMIN'])
+        await revueOperations.update({ params: { revueId }, data: { name: 'Nytt navn' }, session: admin })
+        await revueOperations.destroy({ params: { revueId }, session: admin })
+        expect(await prisma.revue.findUnique({ where: { id: revueId } })).toBeNull()
     })
 
     test('anyone reads them, the newest first', async () => {
@@ -88,16 +107,12 @@ describe('the palette of a revue', () => {
     }
 
     test('is needed to create one', async () => {
-        const formWithoutAccent = new FormData()
-        formWithoutAccent.set('year', '2026')
-        formWithoutAccent.set('name', 'Revyen')
-        formWithoutAccent.set('themeBackground', palette.themeBackground)
-        formWithoutAccent.set('themePrimary', palette.themePrimary)
-        formWithoutAccent.set('themeSecondary', palette.themeSecondary)
-        await expect(revueOperations.create({ data: formWithoutAccent, session: revueAdmin })).rejects.toThrow(Smorekopp)
+        const { themeAccent, ...withoutAccent } = palette
+        const revue = { year: 2026, name: 'Revyen', ...withoutAccent }
+        // @ts-expect-error -- the accent left out, as a direct caller may, to test that the operation refuses it
+        await expect(revueOperations.create({ data: revue, session: revueAdmin })).rejects.toThrow(Smorekopp)
 
-        formWithoutAccent.set('themeAccent', palette.themeAccent)
-        const created = await revueOperations.create({ data: formWithoutAccent, session: revueAdmin })
+        const created = await revueOperations.create({ data: { ...revue, themeAccent }, session: revueAdmin })
         expect(created).toMatchObject(palette)
     })
 
@@ -137,3 +152,21 @@ describe('the palette of a revue', () => {
         })
     })
 })
+
+function sessionOf(user: UserFiltered, permissions: Permission[] = []) {
+    return testSession({ memberships: [], permissions, user })
+}
+
+function createUser(username: string) {
+    return prisma.user.create({
+        data: {
+            username,
+            email: `${username}@omega.ntnu.no`,
+            firstname: 'Test',
+            lastname: 'Testesen',
+            bioParagraph: { create: {} },
+            ledgerAccount: { create: { type: 'USER' } },
+        },
+        select: userPrivateSelection,
+    })
+}

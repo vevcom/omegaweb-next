@@ -1,13 +1,12 @@
 import '@ow-server-only'
 import { articleRelationsIncluder, maxSections } from './constants'
-import { articleSchemas } from './schemas'
+import { articleByIdContract, articleContract, articleInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { articleSectionParts } from '@/cms/articleSections/constants'
 import { createArticleSectionPart } from '@/cms/articleSections/createPart'
 import { cmsImageOperations } from '@/cms/images/operations'
 import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
-import type { SpecialCmsArticle } from '@/prisma-generated-pn-types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 /** "Ny artikkel", or the first "Ny artikkel N" not taken - found in one query, not one per try. */
@@ -21,35 +20,64 @@ async function newArticleName(prisma: Prisma.TransactionClient) {
         .find(candidate => !taken.has(candidate)) ?? 'Ny artikkel'
 }
 
-const create = defineSubOperation({
-    dataSchema: ({ maxNameLength }: { maxNameLength: number }) => articleSchemas.data.create({ maxNameLength }),
-    operation: ({ special }: { special: SpecialCmsArticle | null }) => async ({ prisma, data }) => prisma.article.create({
+const create = defineSubOperation(articleInternalContract.create, {
+    operation: async ({ prisma, data }) => prisma.article.create({
         data: {
             name: data.name ?? await newArticleName(prisma),
             coverImage: {
                 create: {},
             },
-            special
         },
         include: articleRelationsIncluder,
     })
 })
 
-const createSpecial = defineSubOperation({
-    paramsSchema: () => articleSchemas.params.createSpecial,
-    operation: () => async ({ params }) => create.internalCall({
-        data: { name: `Regenerert spesiell ${params.special}` },
-        dataSchemaImplementationFields: { maxNameLength: 100 },
-        operationImplementationFields: { special: params.special }
+const createSpecial = defineSubOperation(articleInternalContract.createSpecial, {
+    operation: async ({ prisma, params }) => prisma.article.create({
+        data: {
+            name: `Regenerert spesiell ${params.special}`,
+            coverImage: {
+                create: {},
+            },
+            special: params.special,
+        },
+        include: articleRelationsIncluder,
     })
 })
+
+/**
+ * Puts the sections of an article in the order given, which must name each of them once. The orders
+ * already in use are dealt out anew, so nothing outside the article is touched.
+ */
+async function setSectionOrder(prisma: Prisma.TransactionClient, articleId: number, sectionIds: number[]) {
+    const sections = await prisma.articleSection.findMany({
+        where: { articleId },
+        select: { id: true, order: true },
+        orderBy: { order: 'asc' },
+    })
+    const remaining = new Set(sections.map(section => section.id))
+    if (sectionIds.length !== sections.length || !sectionIds.every(id => remaining.delete(id))) {
+        throw new ServiceError('BAD PARAMETERS', 'Rekkefølgen må inneholde alle seksjonene i artikkelen én gang.')
+    }
+
+    // Moved out of the way first: (articleId, order) is unique, so no section can take an order
+    // another still holds.
+    for (const section of sections) {
+        await prisma.articleSection.update({ where: { id: section.id }, data: { order: -section.id } })
+    }
+    for (let index = 0; index < sections.length; index++) {
+        await prisma.articleSection.update({
+            where: { id: sectionIds[index] },
+            data: { order: sections[index].order },
+        })
+    }
+}
 
 export const articleOperations = {
     create,
     createSpecial,
-    destroy: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.destroy,
-        operation: () => async ({ prisma, params }) => {
+    destroy: defineSubOperation(articleByIdContract.destroy, {
+        operation: async ({ prisma, params }) => {
             const article = await prisma.article.delete({
                 where: {
                     id: params.articleId
@@ -58,9 +86,8 @@ export const articleOperations = {
             await cmsImageOperations.destroy.internalCall({ params: { cmsImageId: article.coverImageId } })
         }
     }),
-    readSpecial: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.readSpecial,
-        operation: () => async ({ prisma, params }) => {
+    readSpecial: defineSubOperation(articleInternalContract.readSpecial, {
+        operation: async ({ prisma, params }) => {
             const article = await prisma.article.findUnique({
                 where: {
                     special: params.special,
@@ -75,23 +102,19 @@ export const articleOperations = {
     /**
      * Update the article metadata like name
      */
-    update: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.update,
-        dataSchema: () => articleSchemas.data.update,
-        operation: () => async ({ prisma, params, data }) =>
+    update: defineSubOperation(articleContract.update, {
+        operation: ({ prisma, params, data }) =>
             prisma.article.update({
                 where: { id: params.articleId },
                 data,
                 include: articleRelationsIncluder,
             })
     }),
-    /** Adds a section after the last one, with the parts asked for created empty in the same write. */
-    addSection: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.addSection,
-        dataSchema: () => articleSchemas.data.addSection,
+    /** Adds a section where asked, or last, with the parts asked for created empty in the same write. */
+    addSection: defineSubOperation(articleContract.addSection, {
         transaction: 'RUNS_IN',
         // The section and its parts are written together; each part is made by its own service.
-        operation: () => async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data }) => {
             const article = await prisma.article.findUnique({
                 where: { id: params.articleId },
                 select: { id: true },
@@ -114,58 +137,41 @@ export const articleOperations = {
                 (sectionSoFar, part) => ({ ...sectionSoFar, ...part }),
                 { order: (sections._max.order ?? -1) + 1 },
             )
-            return prisma.article.update({
+            const created = await prisma.articleSection.create({
+                data: { ...section, article: { connect: { id: params.articleId } } },
+                select: { id: true },
+            })
+            if (data.afterSectionId !== undefined) {
+                const others = await prisma.articleSection.findMany({
+                    where: { articleId: params.articleId, id: { not: created.id } },
+                    select: { id: true },
+                    orderBy: { order: 'asc' },
+                })
+                const place = data.afterSectionId === null
+                    ? 0
+                    : others.findIndex(other => other.id === data.afterSectionId) + 1
+                if (data.afterSectionId !== null && place === 0) {
+                    throw new ServiceError('BAD PARAMETERS', 'Seksjonen det skal settes inn etter finnes ikke i artikkelen.')
+                }
+                const sectionIds = others.map(other => other.id)
+                sectionIds.splice(place, 0, created.id)
+                await setSectionOrder(prisma, params.articleId, sectionIds)
+            }
+            return prisma.article.findUniqueOrThrow({
                 where: { id: params.articleId },
-                data: { articleSections: { create: section } },
                 include: articleRelationsIncluder,
             })
         },
     }),
-    reorderSections: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.reorderSections,
+    reorderSections: defineSubOperation(articleContract.reorderSections, {
         transaction: 'RUNS_IN',
-        dataSchema: () => articleSchemas.data.reorderSections,
-        operation: () => async ({ prisma, params, data }) => {
-            const section = await prisma.articleSection.findUnique({
-                where: {
-                    articleId: params.articleId,
-                    id: params.sectionId,
-                },
-            })
-            if (!section) throw new ServiceError('NOT FOUND', 'Seksjon ikke funnet.')
-
-            // The neighbour the section swaps places with: the nearest one above or below it.
-            const otherSection = await prisma.articleSection.findFirst({
-                where: {
-                    articleId: params.articleId,
-                    order: data.direction === 'UP' ? { lt: section.order } : { gt: section.order },
-                },
-                orderBy: {
-                    order: data.direction === 'UP' ? 'desc' : 'asc',
-                },
-            })
-            if (!otherSection) throw new ServiceError('BAD PARAMETERS', 'Seksjon kan ikke flyttes opp/ned.')
-
-            // Swapped by way of -1: (articleId, order) is unique, so neither section can take the
-            // other's order while it is still held.
-            await prisma.articleSection.update({
-                where: { id: section.id },
-                data: { order: -1 },
-            })
-            await prisma.articleSection.update({
-                where: { id: otherSection.id },
-                data: { order: section.order },
-            })
-            return prisma.articleSection.update({
-                where: { id: section.id },
-                data: { order: otherSection.order },
-            })
+        operation: async ({ prisma, params, data }) => {
+            await setSectionOrder(prisma, params.articleId, data.sectionIds)
         },
     }),
 
-    read: defineSubOperation({
-        paramsSchema: () => articleSchemas.params.read,
-        operation: () => async ({ prisma, params }) => {
+    read: defineSubOperation(articleByIdContract.read, {
+        operation: async ({ prisma, params }) => {
             const article = await prisma.article.findUnique({
                 where: {
                     id: params.articleId

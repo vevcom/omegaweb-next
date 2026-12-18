@@ -1,14 +1,13 @@
 'use client'
 
 import { EditProductForShopForm } from './EditProductForShopForm'
+import Button from '@/components/UI/Button'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import { displayAmount } from '@/lib/currency/convert'
-import { configureAction } from '@/services/configureAction'
-import { updateProductCmsImageAction } from '@/services/shop/product/actions'
-import { productAuth } from '@/services/shop/product/auth'
-import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
+import { productCapabilities } from '@/capabilities/shop/product/capabilities'
+import { Form } from '@/components/Form/Declared/Form'
+import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -17,7 +16,6 @@ type PropTypes = {
     shop: Pick<ExtendedShop, 'id' | 'visibility'>,
     product: ShopPageProduct,
     quantity: number,
-    canUpdateProduct: boolean,
     onAdd: () => void,
     onRemove: () => void,
 }
@@ -27,13 +25,12 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
     + '[&_svg]:text-inherit'
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
-export default function ProductCard({ shop, product, quantity, canUpdateProduct, onAdd, onRemove }: PropTypes) {
-    // A product other shops sell too is the catalogue's to change, photo included (see productAuth.update).
-    const canEditImage = useAuthorizer({
-        authorizer: productAuth.updateCmsImage.data({
-            visibility: product.soldElsewhere ? EMPTY_VISIBILITY : shop.visibility,
-        }),
-    })
+export default function ProductCard({ shop, product, quantity, onAdd, onRemove }: PropTypes) {
+    const imageRuleData = {
+        visibility: shop.visibility,
+        soldElsewhere: product.soldElsewhere,
+        linkedImageCollection: null,
+    }
 
     return (
         <article className={`
@@ -43,13 +40,12 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
             <div className="relative aspect-square overflow-hidden bg-base-300">
                 <CmsImage
                     cmsImage={product.image}
-                    updateCmsImageAction={configureAction(
-                        updateProductCmsImageAction,
-                        { implementationParams: { productId: product.id } },
-                    )}
-                    capabilities={{ canEdit: canEditImage }}
                     width={400}
                     alt={product.name}
+                    capability={Form.bind(productCapabilities.updateCmsImage, {
+                        implementationParams: { productId: product.id },
+                        authorizerData: imageRuleData,
+                    })}
                     className="
                         block! size-full
                         [&_div]:size-full
@@ -75,7 +71,11 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
             <div className="flex flex-1 flex-col gap-1 p-4">
                 <div className="flex items-start justify-between gap-2">
                     <h3 className="m-0 text-m font-bold leading-tight wrap-anywhere">{product.name}</h3>
-                    {canUpdateProduct && (
+                    <Form.Allowed
+                        submitter={Form.bind(UpdateShopProductSubmitter, {
+                            authorizerData: { visibility: shop.visibility },
+                        })}
+                    >
                         <PopUp
                             popUpKey={`editProductForShop-${product.id}`}
                             showButtonContent={<FontAwesomeIcon icon={faPencil} />}
@@ -92,7 +92,7 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
                                 closePopUpOnSuccess={`editProductForShop-${product.id}`}
                             />
                         </PopUp>
-                    )}
+                    </Form.Allowed>
                 </div>
                 {product.description && (
                     <p className="m-0 text-s text-base-content/80 line-clamp-2">{product.description}</p>
@@ -102,18 +102,18 @@ export default function ProductCard({ shop, product, quantity, canUpdateProduct,
                     <span className="text-l font-bold tabular-nums">{displayAmount(product.price)}</span>
                     {product.active && (
                         quantity === 0 ? (
-                            <button
+                            <Button
                                 type="button"
                                 className="
-                                    btn-primary m-0! flex w-full items-center justify-center gap-2 h-9 py-0! px-4!
-                                    rounded-full! text-s!
+                                    m-0! flex w-full items-center justify-center gap-2 h-9 py-0! px-4! rounded-full!
+                                    text-s!
                                     [&_svg]:text-inherit
                                 "
                                 onClick={onAdd}
                             >
                                 <FontAwesomeIcon icon={faPlus} />
                                 Legg til
-                            </button>
+                            </Button>
                         ) : (
                             <div className="flex items-center justify-between">
                                 <button

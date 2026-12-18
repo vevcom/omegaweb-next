@@ -23,7 +23,7 @@ async function createCompanyUser(email: string) {
 const passwordToken = (companyUserId: number, email: string, expiresIn = 60 * 60) =>
     generateResetPasswordJWT('companyresetpassword', companyUserId, email, expiresIn)
 
-const choosePassword = (token: string, password = PASSWORD) => companyUserAuthOperations.choosePassword({
+const choosePassword = (token: string, password = PASSWORD) => companyUserAuthOperations.accountFlows.resetPassword({
     params: { token },
     data: { password, confirmPassword: password },
 })
@@ -90,11 +90,11 @@ describe('the password link of a company user', () => {
         const sentMail = recordSentMail()
 
         // The unknown email first, so its lookup is done by the time the mail of the known one is.
-        const unknown = await companyUserAuthOperations.sendResetPasswordEmail({
+        const unknown = await companyUserAuthOperations.accountFlows.sendResetPasswordEmail({
             params: { site: 'CAREERS' },
             data: { email: 'konto-ingen@example.com' },
         })
-        const known = await companyUserAuthOperations.sendResetPasswordEmail({
+        const known = await companyUserAuthOperations.accountFlows.sendResetPasswordEmail({
             params: { site: 'CAREERS' },
             data: { email: 'Konto-Glemt@example.com' },
         })
@@ -181,7 +181,7 @@ describe('choosing a password as a company user', () => {
     test('a link of a company user does nothing to the user with the same id, and the other way round', async () => {
         const companyUser = await createCompanyUser('konto-kryss@example.com')
         // A company user's token, naming the id of a user.
-        await expect(authOperations.resetPassword({
+        await expect(authOperations.accountFlows.resetPassword({
             params: { token: passwordToken(1, 'en-bruker@example.com') },
             data: { password: PASSWORD, confirmPassword: PASSWORD },
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
@@ -223,20 +223,32 @@ describe('changing the email of a company user', () => {
         recordSentMail()
 
         await expect(companyUserAuthOperations.registerNewEmail({
-            params: { id: companyUser.id },
+            params: { id: companyUser.id, changedByCompanyUserId: companyUser.id },
             data: { email: 'epost-selv-ny@example.com' },
             session: self,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         await expect(companyUserAuthOperations.registerNewEmail({
-            params: { id: companyUser.id },
+            params: { id: companyUser.id, changedByCompanyUserId: companyUser.id },
             data: { email: 'epost-selv-ny@example.com', currentPassword: 'feil-passord-som-er-langt' },
             session: self,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         await expect(companyUserAuthOperations.registerNewEmail({
-            params: { id: companyUser.id },
+            params: { id: companyUser.id, changedByCompanyUserId: companyUser.id },
             data: { email: 'epost-selv-ny@example.com', currentPassword: PASSWORD },
             session: self,
         })).resolves.toEqual({ verified: false, email: 'epost-selv-ny@example.com' })
+    })
+
+    test('a company user cannot say someone else is changing their email, to skip the password', async () => {
+        const companyUser = await createWithPassword('epost-utgir@example.com')
+        const self = Session.fromToken(await companySessionTokenOf(companyUser.id))
+        recordSentMail()
+
+        await expect(companyUserAuthOperations.registerNewEmail({
+            params: { id: companyUser.id },
+            data: { email: 'epost-utgir-ny@example.com' },
+            session: self,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
     })
 
     test('an email another company user has is refused before any mail is sent', async () => {
@@ -256,7 +268,7 @@ describe('changing the email of a company user', () => {
         const companyUser = await createCompanyUser('epost-bekreft@example.com')
         const sentMail = recordSentMail()
 
-        const verified = await companyUserAuthOperations.verifyEmail({
+        const verified = await companyUserAuthOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(companyUser.id, 'epost-bekreftet@example.com') },
         })
         expect(verified.email).toBe('epost-bekreftet@example.com')
@@ -269,11 +281,13 @@ describe('changing the email of a company user', () => {
         recordSentMail()
         const first = verifyEmailToken(companyUser.id, 'epost-brukt-forste@example.com')
         const second = verifyEmailToken(companyUser.id, 'epost-brukt-andre@example.com')
+        // A link is issued at a millisecond, and only a verification after that one spends it.
+        await new Promise(resolve => setTimeout(resolve, 10))
 
-        await companyUserAuthOperations.verifyEmail({ params: { token: second } })
-        await expect(companyUserAuthOperations.verifyEmail({ params: { token: first } }))
+        await companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: second } })
+        await expect(companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: first } }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
-        await expect(companyUserAuthOperations.verifyEmail({
+        await expect(companyUserAuthOperations.accountFlows.verifyEmail({
             params: { token: generateVerifyEmailJWT('verifyemail', companyUser.id, 'epost-kryss@example.com', 60 * 60) },
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
     })

@@ -1,8 +1,8 @@
 import '@ow-server-only'
-import { eventAuth, hasNoAdministrators } from './auth'
-import { eventSchemas } from './schemas'
+import { hasNoAdministrators } from './auth'
+import { eventContract, eventInternalContract } from './contract'
 import { assertSeenThroughQuotas, readEventAccess } from './access'
-import { publishProblems } from './publishProblems'
+import { eventSetupCheckedOf } from './setupDraft'
 import { lockEvent } from './registration/queue'
 import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import {
@@ -18,6 +18,7 @@ import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
+import { missingOf } from '@/services/softCheck'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -48,11 +49,8 @@ const UNSET_EVENT_TIME_OFFSET_MS = 7 * DAY_MS
 const NO_ADMINISTRATORS = [{ conditions: [] }]
 
 // Who administrates an event is changed with the event, by saving its setup.
-const adminVisibility = implementVisibilityRead({
-    implementationParamsSchema: eventSchemas.params.adminVisibility,
-    authorizer: async ({ params, prisma }) => eventAuth.readAdminVisibility.data(
-        await readEventAccess(prisma, params.id)
-    ),
+const adminVisibility = implementVisibilityRead(eventContract.adminVisibility, {
+    authorizerData: ({ prisma, implementationParams }) => readEventAccess(prisma, implementationParams.id),
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.event.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -61,9 +59,8 @@ const adminVisibility = implementVisibilityRead({
     ).visibilityAdmin,
 })
 
-const read = defineOperation({
-    paramsSchema: eventSchemas.params.read,
-    authorizer: async ({ params, prisma }) => eventAuth.read.data(await readEventAccess(prisma, params.id)),
+const read = defineOperation(eventContract.read, {
+    authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
     operation: async ({ prisma, params }) => {
         const event = await prisma.event.findUniqueOrThrow({
             where: {
@@ -115,14 +112,12 @@ const read = defineOperation({
 })
 
 /**
- * Writes the event's own fields, taken as an authorized operation has parsed them. Both `update`
+ * Writes the event's own fields, taken as an authorized operation has parsed them. `updateName`
  * and `saveSetup` end here.
  */
-const updateFields = defineSubOperation({
-    paramsSchema: () => eventSchemas.params.updateFields,
-    dataSchema: () => eventSchemas.data.updateFields,
+const updateFields = defineSubOperation(eventInternalContract.updateFields, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data: { tagIds, locationMap, notifyAboutChange, ...data } }) => {
+    operation: async ({ prisma, params, data: { tagIds, locationMap, notifyAboutChange, ...data } }) => {
         const event = await prisma.event.findUniqueOrThrow({
             where: { id: params.id },
             include: { locationMap: true },
@@ -199,23 +194,12 @@ const updateFields = defineSubOperation({
     },
 })
 
-/** Changes the event's own fields. Its variants, quotas, administrators and account have operations of their own. */
-const update = defineOperation({
-    paramsSchema: eventSchemas.params.update,
-    dataSchema: eventSchemas.data.update,
-    authorizer: async ({ params, prisma }) => eventAuth.update.data(await readEventAccess(prisma, params.id)),
-    transaction: 'RUNS_IN',
-    operation: ({ prisma, params, data }) => updateFields.internalCall({ prisma, params, data }),
-})
-
 /**
  * Links an event to the GROUP ledger account its registrations are paid into, replacing any
  * earlier link.
  */
-const connectToLedgerAccount = defineOperation({
-    paramsSchema: eventSchemas.params.connectToLedgerAccount,
-    dataSchema: eventSchemas.data.connectToLedgerAccount,
-    authorizer: async ({ params, data, prisma }) => eventAuth.connectToLedgerAccount.data({
+const connectToLedgerAccount = defineOperation(eventContract.connectToLedgerAccount, {
+    authorizerData: async ({ params, data, prisma }) => ({
         ...await readEventAccess(prisma, params.id),
         accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
     }),
@@ -233,9 +217,8 @@ export const eventOperations = {
     adminVisibility,
 
     /** Counts only, since those who administrate the event see the numbers without the people behind them. */
-    readStatistics: defineOperation({
-        paramsSchema: eventSchemas.params.readStatistics,
-        authorizer: async ({ params, prisma }) => eventAuth.readStatistics.data(await readEventAccess(prisma, params.id)),
+    readStatistics: defineOperation(eventContract.readStatistics, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params }): Promise<VariantStatistics[]> => {
             const variants = await prisma.eventVariant.findMany({
                 where: { eventId: params.id },
@@ -292,11 +275,10 @@ export const eventOperations = {
         },
     }),
 
-    create: defineOperation({
-        dataSchema: eventSchemas.data.create,
-        authorizer: () => eventAuth.create,
+    create: defineOperation(eventContract.create, {
+        authorizerData: ({ params }) => ({ callerId: params.createdById }),
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, data, session }) => {
+        operation: async ({ prisma, params, data }) => {
             const eventStart = data.eventStart ?? new Date(Date.now() + UNSET_EVENT_TIME_OFFSET_MS)
             const eventEnd = data.eventEnd ?? eventStart
             if (eventStart > eventEnd) {
@@ -306,7 +288,7 @@ export const eventOperations = {
                 throw new ServiceError('BAD PARAMETERS', 'Kan ikke ta betaling uten påmelding')
             }
 
-            if (!data.visibilityAdminRequirements && !data.hostedByCommitteeId && !session?.user) {
+            if (!data.visibilityAdminRequirements && !data.hostedByCommitteeId && params.createdById === undefined) {
                 throw new ServiceError('BAD PARAMETERS', 'Velg hvem som arrangerer eller kan administrere arrangementet')
             }
             const adminRequirements = data.visibilityAdminRequirements
@@ -319,12 +301,10 @@ export const eventOperations = {
             const cmsParagraph = await cmsParagraphOperations.create.internalCall({
                 data: {},
                 prisma,
-                operationImplementationFields: { special: null }
             })
             const cmsImage = await cmsImageOperations.create.internalCall({
                 data: {},
                 prisma,
-                operationImplementationFields: { special: null }
             })
             const visibilityAdmin = await adminVisibility.internal.create.internalCall({
                 data: { requirements: adminRequirements },
@@ -351,7 +331,7 @@ export const eventOperations = {
                     waitingList: data.waitingList ?? false,
                     bindingRegistration: data.bindingRegistration,
                     allowRegistrationInMultipleVariants: data.allowRegistrationInMultipleVariants,
-                    createdById: session?.user?.id,
+                    createdById: params.createdById,
                     cmsParagraphId: cmsParagraph.id,
                     coverImageId: cmsImage.id,
                     visibilityAdminId: visibilityAdmin.id,
@@ -399,9 +379,7 @@ export const eventOperations = {
 
     read,
 
-    readManyCurrent: defineOperation({
-        paramsSchema: eventSchemas.params.readManyCurrent,
-        authorizer: () => eventAuth.readManyCurrent,
+    readManyCurrent: defineOperation(eventContract.readManyCurrent, {
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const events = await prisma.event.findMany({
                 select: eventListSelection,
@@ -423,9 +401,7 @@ export const eventOperations = {
             return events.map(withTagsAndVariantSummary)
         }
     }),
-    readManyArchivedPage: defineOperation({
-        paramsSchema: eventSchemas.params.readManyArchivedPage,
-        authorizer: () => eventAuth.readManyArchivedPage,
+    readManyArchivedPage: defineOperation(eventContract.readManyArchivedPage, {
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const events = await prisma.event.findMany({
                 ...cursorPagingSelection(params.paging.page),
@@ -450,11 +426,10 @@ export const eventOperations = {
     /**
      * The events matching a free text query, the most recent ones first. Both past and coming
      * events are searched, and only the events the session may see at all - the very same
-     * visibility rule as the lists of current and archived events above.
+     * visibility rule as the lists of current and archived events above. For a site's event pages,
+     * under a locked tag only the events carrying it, linking to those pages.
      */
-    /** The search for a site's event pages: under a locked tag only the events carrying it, linking to those pages. */
-    search: implementSearchOperation({
-        authorizer: () => eventAuth.search,
+    search: implementSearchOperation(eventContract.search, {
         find: ({
             prisma, query, take, prismaWhereFilter, config
         }: SearchFindArgs<Prisma.EventWhereInput, EventPagesConfig>) => prisma.event.findMany({
@@ -485,7 +460,11 @@ export const eventOperations = {
         }),
     }),
 
-    update,
+    updateName: defineOperation(eventContract.updateName, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
+        transaction: 'RUNS_IN',
+        operation: ({ prisma, params, data }) => updateFields.internalCall({ prisma, params, data }),
+    }),
 
     /**
      * Saves everything the form on the event's page holds, as one change: if any of it is refused,
@@ -493,10 +472,8 @@ export const eventOperations = {
      * and the account it is paid into may each be left out. Each part is saved by the operation
      * that owns it. This one holds them together in one transaction.
      */
-    saveSetup: defineOperation({
-        paramsSchema: eventSchemas.params.saveSetup,
-        dataSchema: eventSchemas.data.saveSetup,
-        authorizer: async ({ params, prisma }) => eventAuth.saveSetup.data(await readEventAccess(prisma, params.id)),
+    saveSetup: defineOperation(eventContract.saveSetup, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({
             prisma,
@@ -549,11 +526,14 @@ export const eventOperations = {
 
     connectToLedgerAccount,
 
-    updateCmsCoverImage: cmsImageOperations.update.implement({
-        implementationParamsSchema: eventSchemas.params.updateCmsCoverImage,
-        authorizer: async ({ implementationParams, prisma }) => eventAuth.updateCmsCoverImage.data(
-            await readEventAccess(prisma, implementationParams.eventId)
-        ),
+    updateCmsCoverImage: cmsImageOperations.update.implement(eventContract.updateCmsCoverImage, {
+        authorizerData: async ({ implementationParams, prisma, data }) => ({
+            ...await readEventAccess(prisma, implementationParams.eventId),
+            linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+                prisma,
+                params: { imageId: data.imageId },
+            }),
+        }),
         ownershipCheck: async ({ implementationParams, params }) =>
             (await read({
                 params: { id: implementationParams.eventId },
@@ -566,10 +546,8 @@ export const eventOperations = {
      * subscribers to the event's own channel about it, those of them who may register through one
      * of its quotas as the quotas are when the notification is sent.
      */
-    setPublished: defineOperation({
-        paramsSchema: eventSchemas.params.setPublished,
-        dataSchema: eventSchemas.data.setPublished,
-        authorizer: async ({ params, prisma }) => eventAuth.setPublished.data(await readEventAccess(prisma, params.id)),
+    setPublished: defineOperation(eventContract.setPublished, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             if (data.published) {
@@ -598,9 +576,8 @@ export const eventOperations = {
         }
     }),
 
-    destroy: defineOperation({
-        paramsSchema: eventSchemas.params.destroy,
-        authorizer: async ({ params, prisma }) => eventAuth.destroy.data(await readEventAccess(prisma, params.id)),
+    destroy: defineOperation(eventContract.destroy, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const event = await prisma.event.findUniqueOrThrow({
@@ -665,11 +642,8 @@ export const eventOperations = {
         }
     }),
 
-    updateParagraphContent: cmsParagraphOperations.updateContent.implement({
-        implementationParamsSchema: eventSchemas.params.updateParagraphContent,
-        authorizer: async ({ implementationParams, prisma }) => eventAuth.updateParagraphContent.data(
-            await readEventAccess(prisma, implementationParams.eventId)
-        ),
+    updateParagraphContent: cmsParagraphOperations.updateContent.implement(eventContract.updateParagraphContent, {
+        authorizerData: ({ implementationParams, prisma }) => readEventAccess(prisma, implementationParams.eventId),
         ownershipCheck: async ({ implementationParams, params }) =>
             (await read({
                 params: { id: implementationParams.eventId },
@@ -792,7 +766,7 @@ async function assertReadyToPublish(prisma: PrismaPossibleTransaction<false>, ev
         },
     })
     const access = await readEventAccess(prisma, eventId)
-    const problems = publishProblems({ ...event, adminVisibility: access.adminVisibility })
+    const problems = missingOf(eventContract.setPublished.softCheck, eventSetupCheckedOf(event, access.adminVisibility))
     if (problems.length > 0) throw new ServiceError('BAD PARAMETERS', problems.join(' '))
 }
 
@@ -821,8 +795,8 @@ async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eve
     if (event.updatedAt.getTime() !== basedOnUpdatedAt.getTime()) {
         throw new ServiceError(
             'BAD PARAMETERS',
-            'Arrangementet er lagret etter at skjemaet ble lastet. Last inn siden på nytt før du lagrer, '
-            + 'så ingenting av det som er lagret går tapt.'
+            'Arrangementet er lagret etter at skjemaet ble lastet. Trykk «Forkast» for å få det slik det er lagret nå, '
+            + 'og gjør så endringene dine på nytt.'
         )
     }
 }

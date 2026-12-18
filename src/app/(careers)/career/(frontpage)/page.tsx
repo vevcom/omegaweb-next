@@ -15,12 +15,12 @@ import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagra
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import {
-    updateCareersFrontpageSpecialCmsImageAction,
-    updateCareersFrontpageSpecialCmsLinkAction,
-    updateCareersFrontpageSpecialCmsParagraphContentAction,
-} from '@/services/careers/frontpage/actions'
+    careersFrontpageImageClientCapability,
+    careersFrontpageLinkClientCapability,
+    careersFrontpageParagraphClientCapability,
+} from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
+import { Form } from '@/components/Form/Declared/Form'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -64,24 +64,17 @@ const programmeLinkClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: () => withFallback(careerFrontpageHighlightOperations.readCurrent({}), []),
-    capabilities: () => ({
-        canEditSpecialCmsParagraph: careersFrontpageAuth.cmsParagraphs.updateContent,
-        canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
-        canEditSpecialCmsLink: careersFrontpageAuth.cmsLinks.update,
-    }),
     // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
     // and the frontpage is the site's own name.
     metadata: () => ({ title: { absolute: 'Contactor NTNU' } }),
-    render: ({ data: highlights, capabilities }) => {
+    render: ({ data: highlights }) => {
         const paragraphActions = {
-            capabilities: { canEdit: capabilities.canEditSpecialCmsParagraph },
             readSpecialCmsParagraph: careersFrontpageOperations.cmsParagraphs.read,
-            updateCmsParagraphAction: updateCareersFrontpageSpecialCmsParagraphContentAction,
+            capability: careersFrontpageParagraphClientCapability,
         }
         const linkActions = {
-            capabilities: { canEdit: capabilities.canEditSpecialCmsLink },
             readSpecialCmsLink: careersFrontpageOperations.cmsLinks.read,
-            updateCmsLinkAction: updateCareersFrontpageSpecialCmsLinkAction,
+            capability: careersFrontpageLinkClientCapability,
         }
         return (
             <div className="flex flex-col">
@@ -224,9 +217,10 @@ const { page, generateMetadata } = serverPage({
                             <SpecialCmsImage
                                 special="CAREER_ABOUT"
                                 width={900}
-                                capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
                                 readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                                updateCmsImageAction={updateCareersFrontpageSpecialCmsImageAction}
+                                capability={Form.bind(careersFrontpageImageClientCapability, {
+                                    authorizerData: { linkedImageCollection: null },
+                                })}
                             />
                         </div>
                     </div>

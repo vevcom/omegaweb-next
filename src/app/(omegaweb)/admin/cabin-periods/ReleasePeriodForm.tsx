@@ -1,9 +1,5 @@
-'use client'
-
-import { createReleasePeriodAction, updateReleasePeriodAction } from '@/services/cabin/releasePeriod/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/app/_components/Form/Form'
-import DateInput from '@/app/_components/UI/DateInput'
+import { CreateReleasePeriodSubmitter, UpdateReleasePeriodSubmitter } from './CabinPeriodSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -13,16 +9,19 @@ type PropTypes = {
 }
 
 export default function ReleasePeriodForm({ period, closePopUpOnSuccess }: PropTypes) {
-    return <Form
-        action={period
-            ? configureAction(updateReleasePeriodAction, { params: { id: period.id } })
-            : createReleasePeriodAction
-        }
-        submitText={period ? 'Oppdater slipp' : 'Lag nytt slipp'}
+    if (!period) {
+        return <Form.Form
+            submitter={CreateReleasePeriodSubmitter}
+            submitText="Lag nytt slipp"
+            refreshOnSuccess
+            closePopUpOnSuccess={closePopUpOnSuccess}
+        />
+    }
+    return <Form.Form
+        submitter={Form.bind(UpdateReleasePeriodSubmitter, { params: { id: period.id } })}
+        defaultValues={{ releaseTime: period.releaseTime, releaseUntil: period.releaseUntil }}
+        submitText="Oppdater slipp"
         refreshOnSuccess
         closePopUpOnSuccess={closePopUpOnSuccess}
-    >
-        <DateInput name="releaseTime" label="Slippdato" defaultValue={period?.releaseTime} />
-        <DateInput name="releaseUntil" label="Slipp inntil dato" defaultValue={period?.releaseUntil} />
-    </Form>
+    />
 }

@@ -1,5 +1,5 @@
-import type { visibilityOperations } from './operations'
-import type { ActionFromSubServiceOperation } from '@/services/actionTypes'
+import type { RequireBuilder } from '@/auth/authorizer/Require'
+import type { UserGuaranteeOption } from '@/auth/session/Session'
 
 /**
  * A membership of the group, of `order` or of any order when it is null, which is active when
@@ -33,8 +33,20 @@ export type DoubleLevelVisibilityMatrix = {
 export type DoubleLevel = 'REGULAR' | 'ADMIN'
 
 /**
- * The shape any owning service's `updateRegularLevel`/`updateAdminLevel` action has once its
- * implementationParams is bound (e.g. a collectionId) - still expecting `params: { visibilityId }`
- * to be bound.
+ * A rule of an owner's double level visibility. It is given the matrix of both levels, which the
+ * factory reads, and may need less.
  */
-export type UpdateVisibilityAction = ActionFromSubServiceOperation<typeof visibilityOperations.update>
+export type DoubleLevelVisibilityRule = RequireBuilder<
+    { visibility: DoubleLevelVisibilityMatrix },
+    never,
+    UserGuaranteeOption,
+    UserGuaranteeOption
+>
+
+/** A rule of an owner's visibility. It is given the owner's matrix, which the factory reads, and may need less. */
+export type VisibilityRule = RequireBuilder<
+    { visibility: VisibilityMatrix },
+    never,
+    UserGuaranteeOption,
+    UserGuaranteeOption
+>

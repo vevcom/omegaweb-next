@@ -1,12 +1,11 @@
 import '@ow-server-only'
-import { newsSchemas } from './schemas'
+import { newsContract } from './contract'
 import {
     defaultNewsArticleOldCutoff,
     newsArticleOrdering,
     newsArticleRelationsIncluder,
     simpleNewsArticleRelationsIncluder
 } from './constants'
-import { newsAuth } from './auth'
 import { newNewsArticleNotificationChannel } from './newNewsArticleNotificationChannel'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
@@ -14,18 +13,10 @@ import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { implementSearchOperation } from '@/services/search/implement'
+import type { SearchFindArgs } from '@/services/search/implement'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
-const visibility = implementDoubleLevelVisibilityOperations({
-    implementationParamsSchema: newsSchemas.params.visibility,
-    authorizers: {
-        readDoubleLevelMatrix: ({ doubleLevelMatrix }) =>
-            newsAuth.readDoubleLevelMatrix.data({ visibility: doubleLevelMatrix }),
-        updateRegularLevel: ({ doubleLevelMatrix }) =>
-            newsAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix }),
-        updateAdminLevel: ({ doubleLevelMatrix }) =>
-            newsAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix })
-    },
+const visibility = implementDoubleLevelVisibilityOperations(newsContract.visibility, {
     readDoubleLevel: async ({ prisma, implementationParams, include }) => {
         const news = await prisma.newsArticle.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -41,16 +32,13 @@ const visibility = implementDoubleLevelVisibilityOperations({
     }
 })
 
-const article = implementArticleOperations({
-    maxNameLength: 30,
-    implementationParamsSchema: newsSchemas.params.article,
-    authorizer: async ({ implementationParams, prisma }) =>
-        newsAuth.updateArticle.data({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
-                params: { id: implementationParams.newsId },
-                prisma
-            })
-        }),
+const article = implementArticleOperations(newsContract.article, {
+    ruleData: async ({ implementationParams, prisma }) => ({
+        visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
+            params: { id: implementationParams.newsId },
+            prisma
+        })
+    }),
     ownedArticles: async ({ implementationParams, prisma }) => {
         const news = await prisma.newsArticle.findUniqueOrThrow({
             where: { id: implementationParams.newsId },
@@ -62,9 +50,7 @@ const article = implementArticleOperations({
 
 export const newsOperations = {
     visibility,
-    create: defineOperation({
-        authorizer: () => newsAuth.create,
-        dataSchema: newsSchemas.data.create,
+    create: defineOperation(newsContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const { name, description, endDateTime } = data
@@ -93,12 +79,10 @@ export const newsOperations = {
             })
         }
     }),
-    destroy: defineOperation({
-        authorizer: async ({ params, prisma }) =>
-            newsAuth.destroy.data({
-                visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-            }),
-        paramsSchema: newsSchemas.params.destroy,
+    destroy: defineOperation(newsContract.destroy, {
+        authorizerData: async ({ params, prisma }) => ({
+            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+        }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             // The news row goes first: it restricts the deletion of its article and visibilities.
@@ -117,8 +101,7 @@ export const newsOperations = {
             })
         }
     }),
-    readCurrent: defineOperation({
-        authorizer: () => newsAuth.readCurrent,
+    readCurrent: defineOperation(newsContract.readCurrent, {
         operation: async ({ prisma }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {
@@ -131,9 +114,7 @@ export const newsOperations = {
             return news.map(withCoverImage)
         }
     }),
-    readOldPage: defineOperation({
-        paramsSchema: newsSchemas.params.readOldPage,
-        authorizer: () => newsAuth.readOldPage,
+    readOldPage: defineOperation(newsContract.readOldPage, {
         operation: async ({ prisma, params }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {
@@ -147,9 +128,8 @@ export const newsOperations = {
             return news.map(withCoverImage)
         }
     }),
-    search: implementSearchOperation({
-        authorizer: () => newsAuth.search,
-        find: async ({ prisma, query, take, prismaWhereFilter }) => {
+    search: implementSearchOperation(newsContract.search, {
+        find: async ({ prisma, query, take, prismaWhereFilter }: SearchFindArgs<Prisma.NewsArticleWhereInput>) => {
             const news = await prisma.newsArticle.findMany({
                 take,
                 where: {
@@ -169,30 +149,26 @@ export const newsOperations = {
             image: news.coverImage,
         }),
     }),
-    read: defineOperation({
-        paramsSchema: newsSchemas.params.read,
-        authorizer: async ({ params, prisma }) => {
+    read: defineOperation(newsContract.read, {
+        authorizerData: async ({ params, prisma }) => {
             const { published } = await prisma.newsArticle.findUniqueOrThrow({
                 where: { id: params.id },
                 select: { published: true },
             })
-            return newsAuth.read.data({
+            return {
                 published,
                 visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-            })
+            }
         },
         operation: async ({ prisma, params }) => prisma.newsArticle.findUniqueOrThrow({
             where: { id: params.id },
             include: newsArticleRelationsIncluder
         })
     }),
-    update: defineOperation({
-        authorizer: async ({ params, prisma }) =>
-            newsAuth.update.data({
-                visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-            }),
-        paramsSchema: newsSchemas.params.update,
-        dataSchema: newsSchemas.data.update,
+    update: defineOperation(newsContract.update, {
+        authorizerData: async ({ params, prisma }) => ({
+            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+        }),
         operation: async ({ prisma, params, data }) =>
             prisma.newsArticle.update({
                 where: { id: params.id },
@@ -212,13 +188,10 @@ export const newsOperations = {
      * authorizer demands follows from this flag, so retracting an article makes it visible only to
      * those who can administrate it again.
      */
-    setPublished: defineOperation({
-        authorizer: async ({ params, prisma }) =>
-            newsAuth.setPublished.data({
-                visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-            }),
-        paramsSchema: newsSchemas.params.setPublished,
-        dataSchema: newsSchemas.data.setPublished,
+    setPublished: defineOperation(newsContract.setPublished, {
+        authorizerData: async ({ params, prisma }) => ({
+            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+        }),
         operation: async ({ prisma, params, data }) => {
             const previous = await prisma.newsArticle.findUniqueOrThrow({
                 where: { id: params.id },

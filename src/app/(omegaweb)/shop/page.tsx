@@ -1,11 +1,12 @@
 import CreateShopForm from './CreateShopForm'
+import { CreateShopSubmitter } from './ShopSubmitters'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import { Form } from '@/components/Form/Declared/Form'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { shopAuth } from '@/services/shop/shop/auth'
-import { productAuth } from '@/services/shop/product/auth'
+import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -15,23 +16,22 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 const { page, generateMetadata } = serverPage({
     operation: () => shopOperations.readMany({}),
     capabilities: () => ({
-        canCreateShop: shopAuth.create,
         // The product catalogue is for those who administer products across shops.
-        canAdministerProducts: productAuth.readMany,
+        administerProducts: { capability: productCapabilities.readMany },
     }),
     metadata: () => ({ title: 'Butikker' }),
-    render: ({ data: shops, capabilities }) => (
+    render: ({ data: shops, allowed }) => (
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-[1em]">
-                    {capabilities.canAdministerProducts.authorized && (
+                    {allowed.administerProducts.authorized && (
                         <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
                     )}
-                    {capabilities.canCreateShop.authorized && (
+                    <Form.Allowed submitter={CreateShopSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createShop">
                             <CreateShopForm />
                         </AddHeaderItemPopUp>
-                    )}
+                    </Form.Allowed>
                 </div>
             }
         >

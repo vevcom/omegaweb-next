@@ -1,6 +1,5 @@
-import Form from '@/components/Form/Form'
-import { createInterestGroupAction } from '@/services/groups/interestGroups/actions'
-import TextInput from '@/components/UI/TextInput'
+import { CreateInterestGroupSubmitter } from './InterestGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 export default function CreateInterestGroupForm() {
     return (
@@ -9,15 +8,10 @@ export default function CreateInterestGroupForm() {
             [&_form]:grid [&_form]:place-items-center
             [&_form>*]:w-[200px] [&_form>*]:m-0
             [&_form_button[type=submit]]:w-[220px]
+            [&_form>*:has(>button[type=submit])]:w-[220px]
         ">
             <h2>Lag interessegruppe</h2>
-            <Form
-                refreshOnSuccess
-                action={createInterestGroupAction}
-                submitText="Lag interessegruppe"
-            >
-                <TextInput name="name" label="Navn" />
-            </Form>
+            <Form.Form submitter={CreateInterestGroupSubmitter} refreshOnSuccess submitText="Lag interessegruppe" />
         </div>
     )
 }

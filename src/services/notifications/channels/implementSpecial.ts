@@ -1,13 +1,15 @@
 import '@ow-server-only'
 import { notificationChannelOperations } from './subservice/operations'
-import { notificationChannelSchemas } from './subservice/schemas'
+import { notificationChannelContract, notificationChannelOwnerInternalContract } from './subservice/contract'
 import { availableNotificationMethodIncluder } from './subservice/constants'
-import { specialNotificationChannelAuth } from './special/auth'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineSubOperation } from '@/services/serviceOperation'
 import { DomainContext } from '@/lib/sites/context'
 import { reserveId } from '@/lib/reserveId'
 import { Site } from '@/lib/sites/site'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { ImplementedEntry } from '@/services/serviceContract'
+import type { RequireBuilder } from '@/auth/authorizer/Require'
+import type { UserGuaranteeOption } from '@/auth/session/Session'
 import type { SpecialNotificationChannel } from '@/prisma-generated-pn-types'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
 
@@ -29,14 +31,15 @@ export type ParentChannel = {
 }
 
 /**
- * A notification channel the code sends in, owned by the service that implements it. It is what its
- * config says and nothing on the site changes it: it is created from the config when first read and
- * brought in line with it by the seeder. Notifications are only created in it from server code.
- * Users subscribe to it like any other channel, and the channels of other purposes may be put under it.
+ * A notification channel the code sends in, owned by the service that implements it, whose entry
+ * implementing `readSpecial` says who may read it. It is what its config says and nothing on the
+ * site changes it: it is created from the config when first read and brought in line with it by the
+ * seeder. Notifications are only created in it from server code. Users subscribe to it like any
+ * other channel, and the channels of other purposes may be put under it.
  *
  * The root is the one channel without a parent: it is its own.
  */
-export function implementSpecialNotificationChannel({
+export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecialEntry<Mark>, {
     special,
     parent,
     config,
@@ -52,8 +55,8 @@ export function implementSpecialNotificationChannel({
     const readParentId = async (prisma: PrismaPossibleTransaction<false>): Promise<number> =>
         (await parent!.internal.read.internalCall({ prisma })).id
 
-    const generateFromConfig = defineSubOperation({
-        operation: () => async ({ prisma }): Promise<ExpandedNotificationChannel> => {
+    const generateFromConfig = defineSubOperation(notificationChannelOwnerInternalContract.generateFromConfig, {
+        operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const mailAlias = { connect: { address: aliasAddress(config.alias) } }
             const existing = await prisma.notificationChannel.findUnique({
                 where: { special },
@@ -94,8 +97,8 @@ export function implementSpecialNotificationChannel({
     })
 
     /** The channel, created from the config when it does not exist yet. */
-    const read = defineSubOperation({
-        operation: () => async ({ prisma }): Promise<ExpandedNotificationChannel> => {
+    const read = defineSubOperation(notificationChannelOwnerInternalContract.read, {
+        operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const channel = await prisma.notificationChannel.findUnique({
                 where: { special },
                 include: availableNotificationMethodIncluder,
@@ -104,9 +107,8 @@ export function implementSpecialNotificationChannel({
         },
     })
 
-    const createNotification = defineSubOperation({
-        dataSchema: () => notificationChannelSchemas.data.createNotification,
-        operation: () => async ({ prisma, data }) => notificationChannelOperations.createNotification.internalCall({
+    const createNotification = defineSubOperation(notificationChannelOwnerInternalContract.createNotification, {
+        operation: async ({ prisma, data }) => notificationChannelOperations.createNotification.internalCall({
             params: {
                 channelId: (await read.internalCall({ prisma })).id,
             },
@@ -123,12 +125,22 @@ export function implementSpecialNotificationChannel({
             createNotification,
         },
 
-        read: defineOperation({
-            authorizer: () => specialNotificationChannelAuth.read,
+        read: defineSubOperation(notificationChannelContract.readSpecial, {
             operation: ({ prisma }) => read.internalCall({ prisma }),
-        }),
+        }).implement(readEntry, { ownershipCheck: () => true }),
     } as const
 }
+
+/** An owner's entry for reading its special channel, whose rule needs no data. */
+type ReadSpecialEntry<Mark> =
+    ImplementedEntry<typeof notificationChannelContract.readSpecial, Mark, RuleNeedingNoData, undefined>
+
+type RuleNeedingNoData = RequireBuilder<
+    Record<never, never>,
+    never,
+    UserGuaranteeOption,
+    UserGuaranteeOption
+>
 
 export type SpecialNotificationChannelImplementation = ReturnType<typeof implementSpecialNotificationChannel>
 

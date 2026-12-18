@@ -10,7 +10,6 @@
     "ColorInput":            { "group": "inputs", "src": "src/app/_components/UI/ColorInput.tsx", "export": "default" },
     "FileInput":             { "group": "inputs", "src": "src/app/_components/UI/FileInput.tsx", "export": "default" },
     "Checkbox":              { "group": "inputs", "src": "src/app/_components/UI/Checkbox.tsx", "export": "default" },
-    "CheckboxFieldPresent":  { "group": "inputs", "src": "src/app/_components/UI/CheckboxFieldPresent.tsx", "export": "default" },
     "RadioLarge":            { "group": "inputs", "src": "src/app/_components/UI/RadioLarge.tsx", "export": "default" },
     "Slider":                { "group": "inputs", "src": "src/app/_components/UI/Slider.tsx", "export": "default" },
     "Dropzone":              { "group": "inputs", "src": "src/app/_components/UI/Dropzone.tsx", "export": "default" },

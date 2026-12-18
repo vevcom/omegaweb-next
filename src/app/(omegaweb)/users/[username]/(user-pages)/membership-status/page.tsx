@@ -1,19 +1,14 @@
+import { UpdateOmegaMembershipLevelSubmitter, UpdateOmegaMembershipOrderSubmitter } from './OmegaMembershipSubmitters'
+import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
-import { createAdmissionTrialAction } from '@/services/admission/actions'
-import {
-    updateOmegaMembershipUserLevelAction,
-    updateOmegaMembershipUserOrderAction,
-} from '@/services/groups/omegaMembershipGroups/actions'
-import { admissionAuth } from '@/services/admission/auth'
+import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { admissionOperations } from '@/services/admission/operations'
-import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING, OmegaMembershipLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
-import { configureAction } from '@/services/configureAction'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import Form from '@/components/Form/Form'
-import NumberInput from '@/components/UI/NumberInput'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -31,12 +26,9 @@ const { page, generateMetadata } = serverPage({
         return { profile, sittedTrials: trials.map(trial => trial.admission) }
     },
     capabilities: (data) => ({
-        canReadTrials: admissionAuth.readTrial.data({ userId: data.profile.user.id }),
-        canRegisterTrial: admissionAuth.createTrial,
-        canChangeLevel: omegaMembershipGroupAuth.updateUserLevel,
-        canChangeOrder: omegaMembershipGroupAuth.updateUserOrder,
+        readTrials: { capability: admissionCapabilities.readTrial, authorizerData: { userId: data.profile.user.id } },
     }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed, session }) => {
         const { profile } = data
         const { id: userId } = profile.user
 
@@ -44,10 +36,10 @@ const { page, generateMetadata } = serverPage({
         const sittedTrials = new Set(data.sittedTrials)
 
         // Only a soelle sits trials, so that is the only time registering one would be accepted.
-        const showTrialRegistration = capabilities.canRegisterTrial.authorized && currentLevel === 'SOELLE'
+        const registrarId = currentLevel === 'SOELLE' ? session.user?.id : undefined
 
         return (
-            <div className="bg-base-100 rounded-round p-(--card-padding)">
+            <Card>
                 <h2>Medlemsstatus</h2>
 
                 {/* Highest standing first, so the ladder is read from the top down. */}
@@ -70,20 +62,20 @@ const { page, generateMetadata } = serverPage({
                                     ? <span className="text-[0.8rem] font-normal uppercase tracking-[0.05em] text-primary">
                                         Du er her
                                     </span>
-                                    : capabilities.canChangeLevel.authorized && (
-                                        <Form
+                                    : (
+                                        <Form.Form
+                                            submitter={Form.bind(UpdateOmegaMembershipLevelSubmitter, {
+                                                params: { userId, omegaMembershipLevel: level, onlyUpgrade: false },
+                                            })}
                                             className="m-0! p-0! text-[0.8rem]!"
                                             submitText="Flytt hit"
-                                            submitColor="secondary"
+                                            submitColor="neutral"
                                             refreshOnSuccess
                                             confirmation={{
                                                 confirm: true,
                                                 text: 'Er du sikker? Opptaksprøver nullstilles om brukeren ' +
                                                     'flyttes ned.',
                                             }}
-                                            action={configureAction(updateOmegaMembershipUserLevelAction, {
-                                                params: { userId, omegaMembershipLevel: level, onlyUpgrade: false },
-                                            })}
                                         />
                                     )}
                             </div>
@@ -91,7 +83,7 @@ const { page, generateMetadata } = serverPage({
                             {/* The trials are what carries a soelle up to sysken, so they sit in the
                                 gap between the two. Hidden from anyone who may not read them, since
                                 empty boxes would read as "none sat" rather than "not shown". */}
-                            {level === 'SYSKEN' && capabilities.canReadTrials.authorized && (
+                            {level === 'SYSKEN' && allowed.readTrials.authorized && (
                                 <ul className="flex flex-wrap gap-2 list-none m-0 py-0 px-(--card-padding)">
                                     {allAdmissions.map(admission => (
                                         <li
@@ -106,18 +98,18 @@ const { page, generateMetadata } = serverPage({
                                             `}
                                         >
                                             <span>{admissionDisplayNames[admission]}</span>
-                                            {showTrialRegistration && !sittedTrials.has(admission) && (
-                                                <Form
-                                                    className="m-0! p-0! text-[0.8rem]!"
-                                                    submitText="Registrer"
-                                                    submitColor="secondary"
-                                                    refreshOnSuccess
-                                                    action={configureAction(createAdmissionTrialAction, {
-                                                        params: { admission },
+                                            {registrarId !== undefined && !sittedTrials.has(admission) && (
+                                                <Form.Form
+                                                    submitter={Form.bind(CreateAdmissionTrialSubmitter, {
+                                                        params: { admission, registeredById: registrarId },
+                                                        authorizerData: { callerId: registrarId },
                                                     })}
-                                                >
-                                                    <input type="hidden" name="userId" value={userId} />
-                                                </Form>
+                                                    className="m-0! p-0! text-[0.8rem]!"
+                                                    defaultValues={{ userId }}
+                                                    submitText="Registrer"
+                                                    submitColor="neutral"
+                                                    refreshOnSuccess
+                                                />
                                             )}
                                         </li>
                                     ))}
@@ -135,24 +127,14 @@ const { page, generateMetadata } = serverPage({
                     <p>
                         Medlemskapet er uudaf den {profile.omegaMembership.order}´dis orden.
                     </p>
-                    {capabilities.canChangeOrder.authorized && (
-                        <Form
-                            submitText="Endre orden"
-                            refreshOnSuccess
-                            action={configureAction(updateOmegaMembershipUserOrderAction, {
-                                params: { userId },
-                            })}
-                        >
-                            <NumberInput
-                                name="order"
-                                label="Orden"
-                                defaultValue={profile.omegaMembership.order}
-                                min={1}
-                            />
-                        </Form>
-                    )}
+                    <Form.Form
+                        submitter={Form.bind(UpdateOmegaMembershipOrderSubmitter, { params: { userId } })}
+                        defaultValues={{ order: profile.omegaMembership.order }}
+                        submitText="Endre orden"
+                        refreshOnSuccess
+                    />
                 </section>
-            </div>
+            </Card>
         )
     },
 })

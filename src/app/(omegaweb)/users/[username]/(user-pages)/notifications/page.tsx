@@ -1,8 +1,9 @@
+import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
 import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
-import { browserPushSubscriptionAuth } from '@/services/notifications/browserPushSubscription/auth'
+import { browserPushSubscriptionCapabilities } from '@/capabilities/notifications/browserPushSubscription/capabilities'
 import { pushIsConfigured, vapid } from '@/services/notifications/methods/constants'
 import PushDeviceSettings from '@/components/PushNotifications/PushDeviceSettings'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
@@ -26,12 +27,15 @@ const { page, generateMetadata } = serverPage({
         return { profile, channels: [...special, ...manual], subscriptions }
     },
     capabilities: (data) => ({
-        canManagePushDevice: browserPushSubscriptionAuth.create.data({ userId: data.profile.user.id }),
+        managePushDevice: {
+            capability: browserPushSubscriptionCapabilities.create,
+            authorizerData: { userId: data.profile.user.id },
+        },
     }),
-    render: ({ data, capabilities }) => (
-        <div className="bg-base-100 rounded-round p-(--card-padding)">
+    render: ({ data, allowed }) => (
+        <Card>
             <h2>Varslinger</h2>
-            {capabilities.canManagePushDevice.authorized && (
+            {allowed.managePushDevice.authorized && (
                 <PushDeviceSettings
                     userId={data.profile.user.id}
                     vapidPublicKey={pushIsConfigured ? vapid.publicKey : null}
@@ -42,7 +46,7 @@ const { page, generateMetadata } = serverPage({
                 channels={data.channels}
                 subscriptions={data.subscriptions}
             />
-        </div>
+        </Card>
     ),
 })
 

@@ -1,38 +1,26 @@
-'use client'
-
-import Form from '@/components/Form/Form'
-import { createBulshitAction } from '@/services/bulshit/actions'
-import Textarea from '@/components/UI/Textarea'
+import { CreateBulshitSubmitter } from './BulshitSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { configureAction } from '@/services/configureAction'
-import useSiteRouter from '@/hooks/useSiteRouter'
 
 type PropTypes = {
     bulshitPosterId: number
 }
 
 export default function CreateBulshitForm({ bulshitPosterId }: PropTypes) {
-    const { refresh } = useSiteRouter()
-
     return (
-        <AddHeaderItemPopUp popUpKey="new_omega_bulshit">
-            <Form
-                title="Ny Bulshit"
-                submitText="Legg til"
-                action={configureAction(createBulshitAction, { params: { bulshitPosterId } })}
-                successCallback={refresh}
-                className="
-                    w-[400px]
-                    [&_input]:w-full
-                "
-            >
-                <Textarea
-                    name="quote"
-                    label="Bulshit"
-                    placeholder="Bulshit"
-                    className="h-[100px] max-h-[300px]"
+        <Form.Allowed submitter={Form.bind(CreateBulshitSubmitter, { authorizerData: { userId: bulshitPosterId } })}>
+            <AddHeaderItemPopUp popUpKey="new_omega_bulshit">
+                <Form.Form
+                    submitter={Form.bind(CreateBulshitSubmitter, {
+                        params: { bulshitPosterId },
+                        authorizerData: { userId: bulshitPosterId },
+                    })}
+                    title="Ny Bulshit"
+                    submitText="Legg til"
+                    refreshOnSuccess
+                    className="w-[400px]"
                 />
-            </Form>
-        </AddHeaderItemPopUp>
+            </AddHeaderItemPopUp>
+        </Form.Allowed>
     )
 }

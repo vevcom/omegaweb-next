@@ -1,5 +1,5 @@
 import { oidcProtocol } from './constants'
-import { isOidcScope } from './scopes'
+import { isOidcScope } from './scopeNames'
 import { oidcWireNames } from './wire'
 import { z } from 'zod'
 
@@ -23,7 +23,7 @@ const oneOf = (wireName: string, allowed: string, message: string) =>
     parameter(wireName).refine(value => value === allowed, message)
 
 /** The parameters of the protocol, as the client sends them, see RFC 6749 and OpenID Connect Core. */
-const paramsFieldSchemas = z.object({
+export const oidcParamsFieldSchemas = z.object({
     /** The user the code is for, who is the one signed in. */
     userId: z.number().int(),
     clientId: parameter(oidcWireNames.clientId),
@@ -59,40 +59,11 @@ const paramsFieldSchemas = z.object({
     postLogoutRedirectUri: z.string().nullable(),
 })
 
-export const oidcSchemas = {
-    params: {
-        issueCode: paramsFieldSchemas.pick({
-            userId: true,
-            clientId: true,
-            redirectUri: true,
-            responseType: true,
-            scope: true,
-            state: true,
-            nonce: true,
-            codeChallenge: true,
-            codeChallengeMethod: true,
-            provider: true,
-        }),
-        exchangeCode: paramsFieldSchemas.pick({
-            clientId: true,
-            redirectUri: true,
-            code: true,
-            codeVerifier: true,
-        }),
-        userinfo: paramsFieldSchemas.pick({
-            accessToken: true,
-        }),
-        endSession: paramsFieldSchemas.pick({
-            postLogoutRedirectUri: true,
-        }),
-    },
-    data: {
-        token: paramsFieldSchemas.pick({
-            grantType: true,
-            clientId: true,
-            redirectUri: true,
-            code: true,
-            codeVerifier: true,
-        }),
-    },
-}
+/** The token request is a form the client posts, so it is data, made of the very fields of the params. */
+export const oidcDataFieldSchemas = z.object({
+    grantType: oidcParamsFieldSchemas.shape.grantType,
+    clientId: oidcParamsFieldSchemas.shape.clientId,
+    redirectUri: oidcParamsFieldSchemas.shape.redirectUri,
+    code: oidcParamsFieldSchemas.shape.code,
+    codeVerifier: oidcParamsFieldSchemas.shape.codeVerifier,
+})

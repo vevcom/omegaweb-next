@@ -1,19 +1,16 @@
 import '@ow-server-only'
-import { eventQuotaAuth } from './auth'
-import { eventQuotaSchemas } from './schemas'
-import { readEventAccess, readEventIdOfQuota, readEventIdOfVariant } from '@/services/events/access'
-import { eventQuotaOrder, eventQuotaSummarySelection } from '@/services/events/constants'
+import { eventQuotaContract, eventQuotaInternalContract } from './contract'
+import { readEventAccess, readEventIdOfQuota } from '@/services/events/access'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { implementVisibilityRead, toMatrix, visibilityIncluder } from '@/services/visibility/implement'
-import type { EventQuotaExpanded } from './types'
+import { defineSubOperation } from '@/services/serviceOperation'
+import { implementVisibilityRead } from '@/services/visibility/implement'
 
 // Who may register through a quota is changed with the quota, by saving the event's setup.
-const visibility = implementVisibilityRead({
-    implementationParamsSchema: eventQuotaSchemas.params.visibility,
-    authorizer: async ({ prisma, params }) => eventQuotaAuth.readVisibility.data(
-        await readEventAccess(prisma, await readEventIdOfQuota(prisma, params.id))
+const visibility = implementVisibilityRead(eventQuotaContract.visibility, {
+    authorizerData: async ({ prisma, implementationParams }) => readEventAccess(
+        prisma,
+        await readEventIdOfQuota(prisma, implementationParams.id)
     ),
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.eventQuota.findUniqueOrThrow({
@@ -30,11 +27,9 @@ const visibility = implementVisibilityRead({
  */
 
 /** Creates a quota with its visibility, last in the fill order of its variant. */
-const create = defineSubOperation({
-    paramsSchema: () => eventQuotaSchemas.params.create,
-    dataSchema: () => eventQuotaSchemas.data.create,
+const create = defineSubOperation(eventQuotaInternalContract.create, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data }) => {
+    operation: async ({ prisma, params, data }) => {
         const last = await prisma.eventQuota.findFirst({
             where: { variantId: params.variantId },
             orderBy: { order: 'desc' },
@@ -58,11 +53,9 @@ const create = defineSubOperation({
 })
 
 /** Changes the name and the places of a quota, and who may register through it when that is given. */
-const update = defineSubOperation({
-    paramsSchema: () => eventQuotaSchemas.params.update,
-    dataSchema: () => eventQuotaSchemas.data.update,
+const update = defineSubOperation(eventQuotaInternalContract.update, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data: { visibilityRequirements, ...fields } }) => {
+    operation: async ({ prisma, params, data: { visibilityRequirements, ...fields } }) => {
         const quota = await prisma.eventQuota.update({ where: { id: params.id }, data: fields })
         if (visibilityRequirements) {
             await visibility.internal.update.internalCall({
@@ -76,10 +69,9 @@ const update = defineSubOperation({
 })
 
 /** Removes a quota and its visibility, once no one is registered through it. */
-const destroy = defineSubOperation({
-    paramsSchema: () => eventQuotaSchemas.params.destroy,
+const destroy = defineSubOperation(eventQuotaInternalContract.destroy, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params }) => {
+    operation: async ({ prisma, params }) => {
         const quota = await prisma.eventQuota.findUniqueOrThrow({
             where: { id: params.id },
             select: { visibilityId: true, _count: { select: { registrations: true } } },
@@ -100,11 +92,9 @@ const destroy = defineSubOperation({
 })
 
 /** Puts the quotas of a variant in the fill order given, which must name each of them once. */
-const reorder = defineSubOperation({
-    paramsSchema: () => eventQuotaSchemas.params.reorder,
-    dataSchema: () => eventQuotaSchemas.data.reorder,
+const reorder = defineSubOperation(eventQuotaInternalContract.reorder, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data }) => {
+    operation: async ({ prisma, params, data }) => {
         const quotas = await prisma.eventQuota.findMany({
             where: { variantId: params.variantId },
             select: { id: true, order: true },
@@ -130,11 +120,9 @@ const reorder = defineSubOperation({
  * changes those with one and removes the ones left out, which is refused for a quota someone is
  * registered through. A quota given as it is already is left alone.
  */
-const saveSetup = defineSubOperation({
-    paramsSchema: () => eventQuotaSchemas.params.saveSetup,
-    dataSchema: () => eventQuotaSchemas.data.saveSetup,
+const saveSetup = defineSubOperation(eventQuotaInternalContract.saveSetup, {
     transaction: 'RUNS_IN',
-    operation: () => async ({ prisma, params, data }) => {
+    operation: async ({ prisma, params, data }) => {
         const existing = await prisma.eventQuota.findMany({
             where: { variantId: params.variantId },
             select: { id: true, name: true, places: true },
@@ -169,28 +157,6 @@ const saveSetup = defineSubOperation({
 
 export const eventQuotaOperations = {
     visibility,
-
-    readMany: defineOperation({
-        paramsSchema: eventQuotaSchemas.params.readMany,
-        authorizer: async ({ params, prisma }) => eventQuotaAuth.readMany.data(
-            await readEventAccess(prisma, await readEventIdOfVariant(prisma, params.variantId))
-        ),
-        operation: async ({ prisma, params }): Promise<EventQuotaExpanded[]> => {
-            const quotas = await prisma.eventQuota.findMany({
-                where: { variantId: params.variantId },
-                select: {
-                    ...eventQuotaSummarySelection,
-                    visibility: { include: visibilityIncluder },
-                },
-                orderBy: eventQuotaOrder,
-            })
-            return quotas.map(({ _count, visibility: quotaVisibility, ...quota }) => ({
-                ...quota,
-                numOfRegistrations: _count.registrations,
-                visibility: toMatrix(quotaVisibility),
-            }))
-        },
-    }),
 
     internal: {
         create,

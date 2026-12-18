@@ -1,9 +1,9 @@
-import { Zpn } from '@/lib/fields/zpn'
-import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn-types'
+import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { siteNameSchema } from '@/lib/sites/site'
 import { z } from 'zod'
+
+const acceptTermsMessage = 'Du må godta vilkårene for å bruke siden.'
 
 export const userDataFieldSchemas = z.object({
     username: z.string().max(50).min(2).toLowerCase(),
@@ -26,12 +26,8 @@ export const userDataFieldSchemas = z.object({
     }),
     confirmPassword: z.string().max(50).min(12),
     currentPassword: z.string().max(50).optional(),
-    imageConsent: Zpn.checkboxOrBoolean({
-        label: 'Samtykke til bilder'
-    }).optional(),
-    acceptedTerms: Zpn.checkboxOrBoolean({
-        label: 'Godkjente vilkår',
-    }).refine(value => value, 'Du må godta vilkårene for å bruke siden.'),
+    imageConsent: z.boolean().optional(),
+    acceptedTerms: z.boolean({ required_error: acceptTermsMessage }).refine(value => value, acceptTermsMessage),
     // Whatever the card reader gives, as is: it is only ever compared to what the reader gives later.
     studentCard: z.string().trim().min(1).max(100),
 })
@@ -41,7 +37,7 @@ const groupFilter = z.object({
     groupId: z.number()
 })
 
-const paramsFieldSchemas = z.object({
+export const userParamsFieldSchemas = z.object({
     id: z.number(),
     site: siteNameSchema,
     userId: z.number(),
@@ -55,20 +51,17 @@ const paramsFieldSchemas = z.object({
         field: z.enum(['name', 'username']),
         direction: z.enum(['asc', 'desc']),
     }).optional(),
+    withChatAccount: z.boolean(),
 })
 
 const passwordsMatch = (data: { password?: string, confirmPassword?: string }) => data.password === data.confirmPassword
 const passwordsMatchMessage = 'Passordene må være like'
 
-const id = paramsFieldSchemas.pick({
+const id = userParamsFieldSchemas.pick({
     id: true,
 })
 
-const username = paramsFieldSchemas.pick({
-    username: true,
-})
-
-const userLookup = paramsFieldSchemas.pick({
+export const userLookupParamsSchema = userParamsFieldSchemas.pick({
     username: true,
     id: true,
     email: true,
@@ -78,9 +71,16 @@ const userLookup = paramsFieldSchemas.pick({
 // The reads take the id out of a query string too, so it is coerced there.
 const coercedId = z.coerce.number().optional()
 
-const readPage = readPageInputSchemaObject(
+export const userReadParamsSchema = userLookupParamsSchema.extend({ id: coercedId })
+
+export const userReadBasicParamsSchema = userParamsFieldSchemas.pick({
+    username: true,
+    id: true,
+}).partial().extend({ id: coercedId })
+
+export const userReadPageParamsSchema = readPageInputSchemaObject(
     id,
-    paramsFieldSchemas.pick({
+    userParamsFieldSchemas.pick({
         partOfName: true,
         groups: true,
         selectedGroup: true,
@@ -88,107 +88,21 @@ const readPage = readPageInputSchemaObject(
     })
 )
 
-export const userSchemas = {
-    data: {
-        create: userDataFieldSchemas.pick({
-            email: true,
-            firstname: true,
-            lastname: true,
-            username: true,
-            emailVerified: true,
-        }),
+export const userPasswordSchema = userDataFieldSchemas.pick({
+    password: true,
+    confirmPassword: true,
+}).refine(passwordsMatch, passwordsMatchMessage)
 
-        update: userDataFieldSchemas.partial().pick({
-            firstname: true,
-            lastname: true,
-            username: true,
-            mobile: true,
-            allergies: true,
-            sex: true,
-            imageConsent: true,
-            relationshipStatusText: true,
-            relationshipStatus: true,
-        }),
+// The email a verification mail is sent to, validated by sendVerifyEmail.
+export const userEmailSchema = userDataFieldSchemas.pick({
+    email: true,
+})
 
-        updateTheme: userDataFieldSchemas.pick({
-            theme: true,
-        }),
-
-        updateProfile: userDataFieldSchemas.partial().pick({
-            allergies: true,
-            sex: true,
-            imageConsent: true,
-            relationshipStatusText: true,
-            relationshipStatus: true,
-        }).extend({
-            mobile: userDataFieldSchemas.shape.mobile.or(z.literal('').transform(() => null)).optional(),
-        }),
-
-        register: userDataFieldSchemas.pick({
-            allergies: true,
-            password: true,
-            confirmPassword: true,
-            sex: true,
-            imageConsent: true,
-            acceptedTerms: true,
-        }).refine(passwordsMatch, passwordsMatchMessage),
-
-        updatePassword: userDataFieldSchemas.pick({
-            password: true,
-            confirmPassword: true,
-        }).refine(passwordsMatch, passwordsMatchMessage),
-
-        registerNewEmail: userDataFieldSchemas.pick({
-            email: true,
-            currentPassword: true,
-        }),
-
-        // Not an operation: the email a verification mail is sent to, validated by sendVerifyEmail.
-        verifyEmail: userDataFieldSchemas.pick({
-            email: true,
-        }),
-
-        // Only the file: the operation fills in the image's name and alt text itself.
-        updateProfileImage: imageDataFieldSchemas.pick({ imageFile: true }),
-
-        connectStudentCard: userDataFieldSchemas.pick({
-            studentCard: true,
-        }),
-    },
-    params: {
-        read: userLookup.extend({ id: coercedId }),
-        readBasic: paramsFieldSchemas.pick({
-            username: true,
-            id: true,
-        }).partial().extend({ id: coercedId }),
-        readOrNull: userLookup.extend({ id: coercedId }),
-        readProfile: username,
-        readUserWithBalance: userLookup,
-
-        readPage,
-        readPageOf: readPage,
-        readUnarchivedPage: readPage,
-        readArchivedPage: readPage,
-
-        connectStudentCard: id,
-        disconnectStudentCard: id,
-        update: z.union([id, username]),
-        updateProfile: username,
-        updateBioParagraphContent: paramsFieldSchemas.pick({
-            userId: true,
-        }),
-        createDefaultVevenMailAddress: id,
-        // The user whose veven mail address the operations of vevenMailAddress.ts act on.
-        vevenMailAddress: paramsFieldSchemas.pick({
-            userId: true,
-        }),
-        updatePassword: id,
-        updateTheme: username,
-        registerNewEmail: paramsFieldSchemas.pick({ id: true, site: true }),
-        register: id,
-        destroy: id,
-        archive: id,
-        unarchive: id,
-        updateProfileImage: username,
-    },
-}
+export const userRegisterDataSchema = userDataFieldSchemas.pick({
+    allergies: true,
+    password: true,
+    confirmPassword: true,
+    sex: true,
+    imageConsent: true,
+    acceptedTerms: true,
+}).refine(passwordsMatch, passwordsMatchMessage)

@@ -1,18 +1,17 @@
+import { bioParagraphClientCapability } from './bioParagraphClientCapability'
+import { UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { Form } from '@/components/Form/Declared/Form'
 import { ClassLevelConfig } from '@/services/groups/constants'
-import { updateUserBioParagraphContentAction } from '@/services/users/actions'
-import { configureAction } from '@/services/configureAction'
 import { sexConfig } from '@/services/users/constants'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
 import type { userOperations } from '@/services/users/operations'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
     profile: Awaited<ReturnType<typeof userOperations.readProfile>>,
-    capabilities: Capabilities<'canUpdateBio'>,
     /** Shown under the membership title. */
     highlights?: ReactNode,
     /** Shown under the line below the name, before the studies. */
@@ -30,7 +29,7 @@ export const profileGroupSectionClassName = `
 export const profileLabelClassName = 'w-[10em] inline-block font-medium text-primary'
 
 /** A person as their profile shows them: picture, name with flairs, membership title, studies, bio and class. */
-export default function UserProfile({ profile, capabilities, highlights, groups, actions, details }: PropTypes) {
+export default function UserProfile({ profile, highlights, groups, actions, details }: PropTypes) {
     const { activeStudyProgrammes } = profile.groups
     const omegaMembership = profile.omegaMembership
 
@@ -56,6 +55,17 @@ export default function UserProfile({ profile, capabilities, highlights, groups,
         }
         return 'Kunne ikke finne tittel'
     }
+
+    const bioParagraph = Form.bind(bioParagraphClientCapability, {
+        implementationParams: { userId: profile.user.id },
+        authorizerData: { userId: profile.user.id },
+    })
+    const bio = (
+        <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
+            <h2>Bio:</h2>
+            <CmsParagraph cmsParagraph={profile.user.bioParagraph} capability={bioParagraph} />
+        </div>
+    )
 
     return (
         <div className="
@@ -120,20 +130,12 @@ export default function UserProfile({ profile, capabilities, highlights, groups,
             >
 
 
-                {/* An empty bio is only worth showing to someone who can write it, in edit mode. */}
-                {(profile.user.bioParagraph.contentHtml !== '' || capabilities.canUpdateBio.authorized) &&
-                    <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
-                        <h2>Bio:</h2>
-                        <CmsParagraph
-                            cmsParagraph={profile.user.bioParagraph}
-                            updateCmsParagraphAction={configureAction(
-                                updateUserBioParagraphContentAction,
-                                { implementationParams: { userId: profile.user.id } }
-                            )}
-                            capabilities={{ canEdit: capabilities.canUpdateBio }}
-                        />
-                    </div>
-                }
+                {/* An empty bio is only worth showing to someone who can write it. */}
+                {profile.user.bioParagraph.contentHtml !== ''
+                    ? bio
+                    : <Form.Allowed submitter={Form.implement(UpdateParagraphSubSubmitter, bioParagraph)}>
+                        {bio}
+                    </Form.Allowed>}
 
                 {details}
 

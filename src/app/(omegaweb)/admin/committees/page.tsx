@@ -1,8 +1,11 @@
 import CreateCommitteeForm from './CreateCommitteeForm'
 import CommitteeOrder from './CommitteeOrder'
+import { CreateCommitteeSubmitter } from './CreateCommitteeSubmitters'
+import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { committeeAuth } from '@/services/groups/committees/auth'
+import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -14,19 +17,16 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('committees', session)
-        const [committees, expandedGroups, currentOrder] = await Promise.all([
+        const [committees, expandedGroups, currentOrder, licenses] = await Promise.all([
             committeeOperations.readAll({}),
             committeeOperations.readExpanded({}),
             omegaOrderOperations.readCurrent({}),
+            licenseOperations.readAll({}),
         ])
-        return { committees, expandedGroups, currentOrder }
+        return { committees, expandedGroups, currentOrder, licenses }
     },
-    capabilities: () => ({
-        canCreate: committeeAuth.create,
-        canReorder: committeeAuth.reorder,
-    }),
     metadata: () => ({ title: 'Komitéer' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const rows = data.committees.flatMap(committee => {
             const expanded = data.expandedGroups.find(group => group.id === committee.groupId)
             return expanded ? [{
@@ -41,14 +41,16 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={capabilities.canCreate.authorized && (
-                    <AddHeaderItemPopUp popUpKey="create committee">
-                        <CreateCommitteeForm />
-                    </AddHeaderItemPopUp>
-                )}
+                headerItem={
+                    <Form.Allowed submitter={CreateCommitteeSubmitter}>
+                        <AddHeaderItemPopUp popUpKey="create committee">
+                            <CreateCommitteeForm licenses={data.licenses} />
+                        </AddHeaderItemPopUp>
+                    </Form.Allowed>
+                }
             >
                 <GroupTypeTable rows={rows} currentOrder={data.currentOrder.order} emptyText="Ingen komitéer" />
-                {capabilities.canReorder.authorized && (
+                <Form.Allowed submitter={ReorderCommitteesSubmitter}>
                     <section className="mt-8">
                         <h2>Rekkefølge</h2>
                         <p className="text-base-content/80">
@@ -59,7 +61,7 @@ const { page, generateMetadata } = serverPage({
                             .map(committee => ({ id: committee.id, name: committee.name }))}
                         />
                     </section>
-                )}
+                </Form.Allowed>
             </PageWrapper>
         )
     },

@@ -1,5 +1,8 @@
 'use client'
+import { fieldPeerBackgroundClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { rgbToHex } from '@/lib/colors'
 import { useId, useState } from 'react'
+import type { FieldBackground } from './fieldClassNames'
 import type { InputHTMLAttributes, ChangeEvent } from 'react'
 
 export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name'> & {
@@ -10,29 +13,7 @@ export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'na
         blue: number
     }
     label: string,
-    background?: 'base' | 'raised',
-}
-
-const backgroundClassNames = {
-    base: `
-        bg-base-200
-        hover:bg-base-300
-        peer-focus:bg-base-300
-    `,
-    raised: `
-        bg-base-300
-        hover:bg-[color-mix(in_srgb,var(--color-base-300),white_10%)]
-        peer-focus:bg-[color-mix(in_srgb,var(--color-base-300),white_10%)]
-    `,
-} as const
-
-const rgbToHex = (red: number, green: number, blue: number): string => {
-    const toHex = (value: number) => {
-        const hex = value.toString(16)
-        return hex.length === 1 ? `0${hex}` : hex
-    }
-
-    return `#${toHex(red)}${toHex(green)}${toHex(blue)}`
+    background?: FieldBackground,
 }
 
 /**
@@ -42,7 +23,7 @@ const rgbToHex = (red: number, green: number, blue: number): string => {
  * @param label - the label of the input (displayed to user)
  * @param className - the class name of the input
  * @param defaultValueRGB - the default value of the input in RGB format
- * @param background - 'raised' when the field sits on a raised surface
+ * @param background - The surface the field is drawn as, see `FieldBackground`
  * @prop name - the name of the input
  * @returns
  */
@@ -50,7 +31,7 @@ export default function ColorInput({
     label,
     className,
     defaultValueRGB,
-    background = 'base',
+    background = 'base200',
     onChange,
     ...props
 }: PropTypes) {
@@ -59,13 +40,14 @@ export default function ColorInput({
 
     if (defaultValueRGB) {
         const { red, green, blue } = defaultValueRGB
-        props.defaultValue = rgbToHex(red, green, blue)
+        props.defaultValue = rgbToHex([red, green, blue])
     }
 
-    const [color, setColor] = useState(String(props.value ?? props.defaultValue ?? '#000000'))
+    const [picked, setPicked] = useState(String(props.defaultValue ?? '#000000'))
+    const color = props.value === undefined ? picked : String(props.value)
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-        setColor(event.target.value)
+        setPicked(event.target.value)
         onChange?.(event)
     }
 
@@ -73,7 +55,7 @@ export default function ColorInput({
         <div
             className={
                 `
-                    relative w-full max-w-[320px] mt-2
+                    ${fieldWrapperClassName}
                     ${className ?? ''}
                 `
             }
@@ -93,7 +75,7 @@ export default function ColorInput({
                 transition-[border-color,background-color,box-shadow] duration-300 cursor-pointer
                 peer-focus:border-primary
                 peer-disabled:cursor-not-allowed peer-disabled:opacity-60
-                ${backgroundClassNames[background]}
+                ${fieldPeerBackgroundClassNames[background]}
             `}>
                 <span
                     className="

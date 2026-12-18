@@ -1,9 +1,8 @@
 'use client'
-import JsonFieldInput from '@/components/Form/JsonFieldInput'
 import Button from '@/components/UI/Button'
 import Checkbox from '@/components/UI/Checkbox'
+import Dropdown from '@/components/UI/Dropdown'
 import ModeSwitch from '@/components/UI/ModeSwitch'
-import MultiSearchableDropdown from '@/components/UI/MultiSearchableDropdown'
 import { SelectNumber } from '@/components/UI/Select'
 import { useGroups } from '@/contexts/ClientData'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
@@ -29,15 +28,9 @@ type PropTypes = {
     /** What no requirements means here. Left out where that must not be offered, as for those administrating. */
     everyone?: string,
     defaultMembershipRequirements: DefaultMembershipRequirements,
-} & ({
-    /** The form field the matrix is posted in, as JSON, which `Zpn.json` on the schema side reads. */
-    name: string,
     defaultValue?: VisibilityRequirement[],
-} | {
-    /** For a form that needs the matrix as it is edited, and posts it itself. */
-    requirements: VisibilityRequirement[],
     onChange: (requirements: VisibilityRequirement[]) => void,
-})
+}
 
 const groupTypeNames: Record<GroupType, string> = {
     OMEGA_MEMBERSHIP_GROUP: 'Medlemskap',
@@ -124,19 +117,16 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
 /**
  * An editor for a single visibility matrix, which says who gets in as a sentence. A list here is a
  * requirement, so someone must be in one group of every list, and a group picked in one starts as
- * `defaultMembershipRequirements` says. Given `name` it is a form field that posts the matrix as JSON. Given
- * `requirements` and `onChange` it is controlled, for a form that needs the matrix as it is edited
- * and posts it itself. Its other inputs have no names, since they load late, which a form would
- * count as a change.
+ * `defaultMembershipRequirements` says. It starts from `defaultValue` and tells `onChange` of each
+ * change. Its inputs have no names, since they load late, which a form would count as a change.
  */
 export default function VisibilityMatrixEditor(props: PropTypes) {
     const { verb, everyone, defaultMembershipRequirements } = props
-    const [ownRequirements, setOwnRequirements] = useState<VisibilityRequirement[]>(
-        'defaultValue' in props ? props.defaultValue ?? [] : [],
-    )
-    const controlled = 'requirements' in props
-    const requirements = controlled ? props.requirements : ownRequirements
-    const onChange = controlled ? props.onChange : setOwnRequirements
+    const [requirements, setRequirements] = useState<VisibilityRequirement[]>(props.defaultValue ?? [])
+    const onChange = (changed: VisibilityRequirement[]) => {
+        setRequirements(changed)
+        props.onChange(changed)
+    }
     const groupsResult = useGroups()
     const groups = groupsResult.status === 'success' ? flattenExpandedGroups(groupsResult.groups) : null
 
@@ -154,11 +144,6 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
         : `${describeVisibility({ requirements }, groups, { everyone })} ${verb}.`
 
     return <div className="flex flex-col gap-2 w-full min-w-0">
-        {'name' in props && <JsonFieldInput
-            name={props.name}
-            value={requirements}
-            onReset={() => setOwnRequirements(props.defaultValue ?? [])}
-        />}
         <p
             aria-live="polite"
             className={`
@@ -193,7 +178,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                         {lists.length > 1 && <Button
                             type="button"
                             variant="text"
-                            color="secondary"
+                            color="neutral"
                             onClick={() => onChange(lists.filter((_, index) => index !== listIndex))}
                         >
                             Fjern
@@ -213,11 +198,12 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                             )}
                         />)}
                     </ul>}
-                    <MultiSearchableDropdown
+                    <Dropdown
+                        searchable
+                        multiple
                         label="Legg til gruppe"
                         options={groupOptions(groups)}
-                        values={pickedGroupIds(list.conditions, groups, defaultMembershipRequirements)}
-                        hideSelected
+                        value={pickedGroupIds(list.conditions, groups, defaultMembershipRequirements)}
                         onChange={groupIds => setConditions(
                             listIndex,
                             withPickedGroups(list.conditions, groupIds, groups, defaultMembershipRequirements),
@@ -233,7 +219,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
             </p>)}
             <Button
                 type="button"
-                color="secondary"
+                color="neutral"
                 onClick={() => onChange([...lists, { conditions: [] }])}
                 className="self-start m-0! py-1! px-3! text-s!"
             >

@@ -1,8 +1,9 @@
 import { UpdateCabinProductPriceForm } from './UpdateCabinProductPriceForm'
+import { CreateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
-import { cabinProductAuth } from '@/services/cabin/product/auth'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -22,20 +23,19 @@ const { page, generateMetadata } = serverPage({
         ])
         return { product, pricePeriods }
     },
-    capabilities: () => ({
-        canCreatePrice: cabinProductAuth.createPrice,
-    }),
     metadata: (data) => ({ title: data.product.name }),
-    render: ({ data, capabilities }) => (
+    render: ({ data }) => (
         <PageWrapper
-            headerItem={capabilities.canCreatePrice.authorized &&
-                <AddHeaderItemPopUp popUpKey="AddCabinProductPrice">
-                    <UpdateCabinProductPriceForm
-                        productId={data.product.id}
-                        productType={data.product.type}
-                        pricePeriods={data.pricePeriods}
-                    />
-                </AddHeaderItemPopUp>
+            headerItem={
+                <Form.Allowed submitter={CreateCabinProductPriceSubmitter}>
+                    <AddHeaderItemPopUp popUpKey="AddCabinProductPrice">
+                        <UpdateCabinProductPriceForm
+                            productId={data.product.id}
+                            productType={data.product.type}
+                            pricePeriods={data.pricePeriods}
+                        />
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
             }
         >
             <div className="[&_p]:mt-[1rem]">

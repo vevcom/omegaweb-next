@@ -1,41 +1,38 @@
 import CmsLinkEditor from './CmsLinkEditor'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { buttonClassName } from '@/components/UI/buttonClassName'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
+import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
-import type { UpdateCmsLinkAction } from '@/cms/links/types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { Form } from '@/components/Form/Declared/Form'
 
 export type PropTypes = {
     cmsLink: CmsLinkT
+    /** The owner's capability of the link, which saves it and decides who may. */
+    capability: Form.BoundCapability<typeof cmsLinkContract.update>
     className?: string
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
     disabled?: boolean
-    updateCmsLinkAction: UpdateCmsLinkAction
-    capabilities: Capabilities<'canEdit'>
 }
 
+const secondaryClassName = buttonClassName({
+    color: 'neutral',
+    className: 'm-0 hover:bg-neutral/90 hover:text-neutral-content',
+})
+
 const colorClassNames = {
-    primary: 'btn-primary m-0',
-    secondary: `
-        btn-neutral m-0
-        hover:bg-neutral/90 hover:text-neutral-content
-    `,
-    neutral:
-        `
-            btn-neutral m-0
-            hover:bg-neutral/90 hover:text-neutral-content
-        `,
+    primary: buttonClassName({ className: 'm-0' }),
+    secondary: secondaryClassName,
+    neutral: secondaryClassName,
 } as const
 
 export default function CmsLink({
     cmsLink,
+    capability,
     className,
     color = 'secondary',
     disabled = false,
-    updateCmsLinkAction,
-    capabilities,
 }: PropTypes) {
     const buttonClass = `
         flex justify-center items-center
@@ -45,7 +42,7 @@ export default function CmsLink({
     return (
         <div
             className={`
-                relative min-w-[70px] h-[30px]
+                relative min-w-[70px] h-[30px] rounded-round
                 [&>*]:absolute [&>*]:top-0 [&>*]:left-0 [&>*]:w-full [&>*]:h-full
                 ${className}
             `}
@@ -61,11 +58,7 @@ export default function CmsLink({
                     </span>
                     : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
             }
-            <CmsLinkEditor
-                capabilities={capabilitiesToJsObject(capabilities)}
-                cmsLink={cmsLink}
-                updateCmsLinkAction={updateCmsLinkAction}
-            />
+            <CmsLinkEditor cmsLink={cmsLink} capability={capability} />
         </div>
     )
 }

@@ -12,8 +12,7 @@ export function contrastRatio(firstHex: string, secondHex: string): number {
 export function mixColors(from: string, to: string, amount: number): string {
     const fromChannels = hexToRgb(from)
     const toChannels = hexToRgb(to)
-    const mixed = fromChannels.map((channel, index) => Math.round(channel + (toChannels[index] - channel) * amount))
-    return `#${mixed.map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+    return rgbToHex(fromChannels.map((channel, index) => Math.round(channel + (toChannels[index] - channel) * amount)))
 }
 
 /** How light a colour written as `#rrggbb` is to the eye, as WCAG defines it: 0 for black, 1 for white. */
@@ -35,6 +34,11 @@ export function hexToRgb(hex: string): [number, number, number] {
     const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
     if (!match) throw new Error(`${hex} is not a colour written as #rrggbb`)
     return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)]
+}
+
+/** Channels from 0 to 255, red, green and blue, as `#rrggbb`. */
+export function rgbToHex(channels: number[]): string {
+    return `#${channels.map(channel => channel.toString(16).padStart(2, '0')).join('')}`
 }
 
 function linearChannel(channel: number): number {

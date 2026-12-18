@@ -1,14 +1,10 @@
-import {
-    assignFlairToUserAction,
-    unAssignFlairToUserAction
-} from '@/services/flairs/actions'
+import Card from '@/components/UI/Card'
+import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { flairOperations } from '@/services/flairs/operations'
-import { flairAuth } from '@/services/flairs/auth'
-import Form from '@/components/Form/Form'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
-import { configureAction } from '@/services/configureAction'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -27,12 +23,8 @@ const { page, generateMetadata } = serverPage({
 
         return { profile, flairs }
     },
-    capabilities: () => ({
-        canAssign: flairAuth.assignToUser,
-        canUnAssign: flairAuth.unAssignToUser,
-    }),
-    render: ({ data, capabilities }) => (
-        <div className="bg-base-100 rounded-round p-(--card-padding)">
+    render: ({ data }) => (
+        <Card>
             <div className="ohma-table overflow-x-auto">
                 <p>
                     Den øverste tildelte flairen vises først på brukerens profil og
@@ -50,31 +42,23 @@ const { page, generateMetadata } = serverPage({
                             <tr key={flair.id}>
                                 <td><Flair flair={flair} width={100} /></td>
                                 <td>
-                                    {(flair.assignedToUser
-                                        ? capabilities.canUnAssign.authorized
-                                        : capabilities.canAssign.authorized
-                                    ) && (
-                                        <Form
-                                            submitText={flair.assignedToUser ? 'Fjern' : 'Tildel'}
+                                    {flair.assignedToUser ? (
+                                        <Form.Form
+                                            submitter={Form.bind(UnAssignFlairSubmitter, {
+                                                params: { userId: data.profile.user.id, flairId: flair.id },
+                                            })}
+                                            submitText="Fjern"
+                                            submitColor="error"
                                             refreshOnSuccess
-                                            submitColor={flair.assignedToUser ? 'red' : 'green'}
-                                            action={
-                                                flair.assignedToUser
-                                                    ? configureAction(
-                                                        unAssignFlairToUserAction,
-                                                        { params: {
-                                                            userId: data.profile.user.id,
-                                                            flairId: flair.id,
-                                                        } }
-                                                    )
-                                                    : configureAction(
-                                                        assignFlairToUserAction,
-                                                        { params: {
-                                                            userId: data.profile.user.id,
-                                                            flairId: flair.id,
-                                                        } }
-                                                    )
-                                            }
+                                        />
+                                    ) : (
+                                        <Form.Form
+                                            submitter={Form.bind(AssignFlairSubmitter, {
+                                                params: { userId: data.profile.user.id, flairId: flair.id },
+                                            })}
+                                            submitText="Tildel"
+                                            submitColor="success"
+                                            refreshOnSuccess
                                         />
                                     )}
                                 </td>
@@ -83,7 +67,7 @@ const { page, generateMetadata } = serverPage({
                     </tbody>
                 </table>
             </div>
-        </div >
+        </Card>
     ),
 })
 

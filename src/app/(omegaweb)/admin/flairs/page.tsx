@@ -1,19 +1,14 @@
 import FlairTable from './FlairTable'
-import { createFlairAction, updateFlairImageAction } from '@/services/flairs/actions'
+import { CreateFlairSubmitter, UpdateFlairImageSubmitter } from './AdminFlairSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import { buttonClassName } from '@/components/UI/buttonClassName'
 import { flairOperations } from '@/services/flairs/operations'
-import { flairAuth } from '@/services/flairs/auth'
+import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import Form from '@/components/Form/Form'
-import ColorInput from '@/components/UI/ColorInput'
-import TextInput from '@/components/UI/TextInput'
-import FileInput from '@/components/UI/FileInput'
-import LicenseChooser from '@/components/LicenseChooser/LicenseChooser'
 import Flair from '@/components/Flair/Flair'
-import ImageUploader from '@/components/Image/ImageUploader'
 import PopUp from '@/components/PopUp/PopUp'
-import { configureAction } from '@/services/configureAction'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { appHref } from '@/lib/sites/href'
 import type { FlairRow } from './FlairTable'
@@ -22,38 +17,36 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('flairs', session)
-        return flairOperations.readAll({})
+        const [flairs, licenses] = await Promise.all([flairOperations.readAll({}), licenseOperations.readAll({})])
+        return { flairs, licenses }
     },
-    capabilities: () => ({
-        canCreateFlair: flairAuth.create,
-        canUpdateFlairImage: flairAuth.updateImage,
-    }),
     metadata: () => ({ title: 'Administrer flairs' }),
-    render: ({ data: flairs, capabilities }) => {
+    render: ({ data: { flairs, licenses } }) => {
         const rows: FlairRow[] = [...flairs].sort((one, two) => one.rank - two.rank).map(flair => ({
             id: flair.id,
             image: <>
                 <Flair flair={flair} width={100} />
-                {capabilities.canUpdateFlairImage.authorized &&
-                <PopUp
-                    popUpKey={`EditFlairImage${flair.id}`}
-                    showButtonContent="Endre bilde"
-                    showButtonClass="
-                        btn-neutral block mt-[0.5em]! py-[0.25em]! px-[0.5em]! text-s! whitespace-nowrap
-                        max-mobile:whitespace-normal
-                    "
-                >
-                    <ImageUploader
-                        title={`Endre bilde for ${flair.name}`}
-                        refreshOnSuccess
-                        closePopUpOnSuccess={`EditFlairImage${flair.id}`}
-                        uploadImageAction={configureAction(
-                            updateFlairImageAction,
-                            { params: { flairId: flair.id } }
-                        )}
-                    />
-                </PopUp>
-                }
+                <Form.Allowed submitter={UpdateFlairImageSubmitter}>
+                    <PopUp
+                        popUpKey={`EditFlairImage${flair.id}`}
+                        showButtonContent="Endre bilde"
+                        showButtonClass={buttonClassName({
+                            color: 'neutral',
+                            size: 's',
+                            className: 'block mt-[0.5em]! whitespace-nowrap max-mobile:whitespace-normal',
+                        })}
+                    >
+                        <Form.Form
+                            submitter={Form.bind(UpdateFlairImageSubmitter, { params: { flairId: flair.id } })}
+                            title={`Endre bilde for ${flair.name}`}
+                            submitText="Last opp"
+                            refreshOnSuccess
+                            closePopUpOnSuccess={`EditFlairImage${flair.id}`}
+                            defaultValues={{ imageLicenseId: null }}
+                            props={{ licenses }}
+                        />
+                    </PopUp>
+                </Form.Allowed>
             </>,
             name: flair.name,
             colorStyle: { backgroundColor: `rgb(${flair.colorR}, ${flair.colorG}, ${flair.colorB})` },
@@ -61,23 +54,20 @@ const { page, generateMetadata } = serverPage({
         }))
 
         return (
-            <PageWrapper headerItem={capabilities.canCreateFlair.authorized &&
-                <AddHeaderItemPopUp popUpKey="CreateFlair">
-                    <Form
-                        title="Opprett ny flair"
-                        submitText="Opprett flair"
-                        action={createFlairAction}
-                        closePopUpOnSuccess="CreateFlair"
-                        refreshOnSuccess
-                    >
-                        <TextInput label="Navn" name="name" />
-                        <ColorInput label="Farge" name="color" />
-                        <FileInput label="Bilde" name="imageFile" color="primary" />
-                        <TextInput label="Alternativ tekst for bilde" name="imageAlt" />
-                        <TextInput label="Kreditert" name="imageCredit" />
-                        <LicenseChooser name="imageLicenseId" />
-                    </Form>
-                </AddHeaderItemPopUp>
+            <PageWrapper headerItem={
+                <Form.Allowed submitter={CreateFlairSubmitter}>
+                    <AddHeaderItemPopUp popUpKey="CreateFlair">
+                        <Form.Form
+                            submitter={CreateFlairSubmitter}
+                            title="Opprett ny flair"
+                            submitText="Opprett flair"
+                            closePopUpOnSuccess="CreateFlair"
+                            refreshOnSuccess
+                            defaultValues={{ imageLicenseId: null }}
+                            props={{ licenses }}
+                        />
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
             }>
                 <p>
                     Flairen med lavest <strong>rangering</strong> er den som vises først på brukerens profil, og

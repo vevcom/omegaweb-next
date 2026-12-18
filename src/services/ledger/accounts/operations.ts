@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { ledgerAccountSchemas } from './schemas'
-import { ledgerAccountAuth } from './auth'
+import { ledgerAccountContract } from './contract'
 import { resolveAccountOwnership, resolveAccountsOwnership } from './ownership'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { defineOperation } from '@/services/serviceOperation'
@@ -68,12 +67,7 @@ export const ledgerAccountOperations = {
      *
      * @returns The created account.
      */
-    create: defineOperation({
-        // Only GROUP accounts are created here, and a group account has no owning user to fall
-        // back on, so there is no self-service angle (unlike a USER account, which readOrCreate
-        // used to cover): this is admin-only.
-        authorizer: () => ledgerAccountAuth.create,
-        dataSchema: ledgerAccountSchemas.data.create,
+    create: defineOperation(ledgerAccountContract.create, {
         operation: async ({ prisma, data }): Promise<LedgerAccount> => prisma.ledgerAccount.create({
             data: {
                 type: 'GROUP',
@@ -102,11 +96,10 @@ export const ledgerAccountOperations = {
      *
      * @returns The account details.
      */
-    read: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerAccountAuth.read.data({
+    read: defineOperation(ledgerAccountContract.read, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
-        paramsSchema: ledgerAccountSchemas.params.read,
         operation: async ({ prisma, params }): Promise<ExpandedLedgerAccount> => {
             const account = await prisma.ledgerAccount.findFirstOrThrow({
                 where: {
@@ -135,11 +128,10 @@ export const ledgerAccountOperations = {
      * @returns List of account details, without duplicates even when an account
      * matches more than one filter (e.g. it's shared by two requested groups).
      */
-    readMany: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerAccountAuth.readMany.data({
+    readMany: defineOperation(ledgerAccountContract.readMany, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveAccountsOwnership(prisma, params),
         }),
-        paramsSchema: ledgerAccountSchemas.params.readMany,
         operation: async ({ prisma, params }): Promise<LedgerAccount[]> => {
             const filters: Prisma.LedgerAccountWhereInput[] = []
 
@@ -172,9 +164,7 @@ export const ledgerAccountOperations = {
      *
      * @returns List of account details.
      */
-    readAccessible: defineOperation({
-        authorizer: () => ledgerAccountAuth.readAccessible,
-        paramsSchema: ledgerAccountSchemas.params.readAccessible,
+    readAccessible: defineOperation(ledgerAccountContract.readAccessible, {
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<ExpandedLedgerAccount[]> => {
             const types: LedgerAccountType[] = [
                 ...(params.includeGroupAccounts ? ['GROUP' as const] : []),
@@ -193,9 +183,7 @@ export const ledgerAccountOperations = {
         }
     }),
 
-    readPage: defineOperation({
-        authorizer: () => ledgerAccountAuth.readPage,
-        paramsSchema: ledgerAccountSchemas.params.readPage,
+    readPage: defineOperation(ledgerAccountContract.readPage, {
         operation: async ({ params: { paging }, prisma }): Promise<(LedgerAccount & { balance: Balance })[]> => {
             const accounts = await prisma.ledgerAccount.findMany({
                 where: {
@@ -227,12 +215,10 @@ export const ledgerAccountOperations = {
      *
      * @returns The updated account.
      */
-    update: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerAccountAuth.update({
+    update: defineOperation(ledgerAccountContract.update, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
-        paramsSchema: ledgerAccountSchemas.params.update,
-        dataSchema: ledgerAccountSchemas.data.update,
         operation: async ({ prisma, params, data }): Promise<LedgerAccount> => {
             const account = await ledgerAccountOperations.read({ params })
             return writeAccountUpdate(prisma, account.id, data)
@@ -241,7 +227,7 @@ export const ledgerAccountOperations = {
 
     /**
      * Updates an account's group links and/or unfreezes it - the changes that take LEDGER_ADMIN
-     * on top of ownership, split out from update (see ledgerAccountAuth.updateAsAdmin).
+     * on top of ownership, split out from update (see its entry in the contract).
      *
      * @param params.userId The ID of the user whose account to update.
      * @param params.ledgerAccountId The ID of the account to update.
@@ -249,12 +235,10 @@ export const ledgerAccountOperations = {
      *
      * @returns The updated account.
      */
-    updateAsAdmin: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerAccountAuth.updateAsAdmin({
+    updateAsAdmin: defineOperation(ledgerAccountContract.updateAsAdmin, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
-        paramsSchema: ledgerAccountSchemas.params.updateAsAdmin,
-        dataSchema: ledgerAccountSchemas.data.updateAsAdmin,
         operation: async ({ prisma, params, data }): Promise<LedgerAccount> => {
             const account = await ledgerAccountOperations.read({ params })
             return writeAccountUpdate(prisma, account.id, data)
@@ -273,11 +257,10 @@ export const ledgerAccountOperations = {
      *
      * @returns The balances of the ledger accounts.
      */
-    calculateBalances: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerAccountAuth.calculateBalances.data({
+    calculateBalances: defineOperation(ledgerAccountContract.calculateBalances, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveAccountsOwnership(prisma, params),
         }),
-        paramsSchema: ledgerAccountSchemas.params.calculateBalances,
         operation: async ({ prisma, params }): Promise<BalanceRecord> => {
             // Skip resolving userIds/groupIds to ledger account IDs when ledgerAccountIds
             // alone was given, since there is then nothing to resolve.
@@ -339,11 +322,10 @@ export const ledgerAccountOperations = {
      *
      * @returns The balance of the ledger account.
      */
-    calculateBalance: defineOperation({
-        authorizer: async ({ params, prisma }) => ledgerAccountAuth.calculateBalance.data({
+    calculateBalance: defineOperation(ledgerAccountContract.calculateBalance, {
+        authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
-        paramsSchema: ledgerAccountSchemas.params.calculateBalance,
         operation: async ({ params }): Promise<Balance> => {
             const account = await ledgerAccountOperations.read({
                 params: { userId: params.userId, ledgerAccountId: params.ledgerAccountId },

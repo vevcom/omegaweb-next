@@ -1,10 +1,11 @@
 import { oidcIssuer, oidcPaths, oidcProtocol } from './constants'
-import { OIDC_CLAIMS, OIDC_SCOPES } from './scopes'
+import { OIDC_SCOPES } from './scopeNames'
+import { OIDC_CLAIMS } from './scopes'
 
 /**
  * The document at `oidcPaths.discovery`, by which a client finds the endpoints and what they
  * support, see OpenID Connect Discovery section 3: the one protocol of oidcProtocol, and the
- * scopes and claims of oidcScopes.
+ * scopes of OIDC_SCOPES and the claims of oidcScopes.
  */
 export function discoveryDocument() {
     const issuer = oidcIssuer()

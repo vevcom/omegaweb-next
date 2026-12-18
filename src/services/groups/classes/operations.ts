@@ -1,7 +1,10 @@
 import '@ow-server-only'
-import { classAuth } from './auth'
-import { classSchemas } from './schemas'
-import { implementGroupType, implementStraightAwayMigration } from '@/services/groups/implementGroupType'
+import { classContract } from './contract'
+import {
+    implementGroupType,
+    implementStraightAwayMigration,
+    ruleDataOfUser,
+} from '@/services/groups/implementGroupType'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
@@ -19,30 +22,27 @@ function nextClassLevel(level: ClassLevel): ClassLevel | null {
     return CLASS_LEVEL_ORDERING[nextIndex] ?? null
 }
 
-const commonGroupOperations = implementGroupType({
+const commonGroupOperations = implementGroupType(classContract.groupType, {
     type: GroupType.CLASS,
-    auth: {
-        readExpanded: classAuth.readExpanded,
-        readMembers: () => classAuth.readMembers,
-        readMembershipsOfUser: ({ userId }) => classAuth.readMembershipsOfUser.data({ userId }),
+    ruleData: {
+        readExpanded: {},
+        readMembers: {},
+        readMembershipsOfUser: ruleDataOfUser,
     },
 })
 
-const migration = implementStraightAwayMigration({
+const migration = implementStraightAwayMigration(classContract.migration, {
     type: GroupType.CLASS,
-    auth: {
-        migrateGroups: classAuth.migrateGroups,
+    ruleData: {
+        migrateGroups: {},
     },
 })
 
-const readMany = defineOperation({
-    authorizer: () => classAuth.readMany,
+const readMany = defineOperation(classContract.readMany, {
     operation: async ({ prisma }) => prisma.class.findMany()
 })
 
-const read = defineOperation({
-    paramsSchema: classSchemas.params.read,
-    authorizer: () => classAuth.read,
+const read = defineOperation(classContract.read, {
     operation: async ({ prisma, params }) => prisma.class.findUniqueOrThrow({
         where: params,
     })
@@ -59,9 +59,7 @@ const read = defineOperation({
  *
  * The most recent order wins, since that is the placement that was made last.
  */
-const readClassOfUser = defineOperation({
-    paramsSchema: classSchemas.params.readClassOfUser,
-    authorizer: () => classAuth.readClassOfUser,
+const readClassOfUser = defineOperation(classContract.readClassOfUser, {
     operation: async ({ prisma, params }): Promise<{ level: ClassLevel, order: number } | null> => {
         const memberships = await prisma.membership.findMany({
             where: {
@@ -112,10 +110,7 @@ const readClassOfUser = defineOperation({
  * Correcting an *earlier* order therefore leaves the new membership inactive, because a later one
  * exists - the user's class is still the later one.
  */
-const changeClassOfUser = defineOperation({
-    paramsSchema: classSchemas.params.changeClassOfUser,
-    dataSchema: classSchemas.data.changeClassOfUser,
-    authorizer: () => classAuth.changeClassOfUser,
+const changeClassOfUser = defineOperation(classContract.changeClassOfUser, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const targetClass = await prisma.class.findUniqueOrThrow({
@@ -211,8 +206,7 @@ const changeClassOfUser = defineOperation({
  * straight into their class, say - only has the old one deactivated, since one membership per order
  * leaves nothing to create for them.
  */
-const bumpClasses = defineOperation({
-    authorizer: () => classAuth.bumpClasses,
+const bumpClasses = defineOperation(classContract.bumpClasses, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma }) => {
         const { order: currentOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })

@@ -4,11 +4,9 @@ import BulshitForm from './CreateBulshitForm'
 import { BulshitPagingProvider } from '@/contexts/paging/BulshitPaging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { bulshitOperations } from '@/services/bulshit/operations'
-import { bulshitAuth } from '@/services/bulshit/auth'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import type { PageSizeBulshit } from '@/contexts/paging/BulshitPaging'
 
-const pageSize: PageSizeBulshit = 20
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
     // Someone who may not read the page still gets it, empty - they may be allowed to create.
@@ -28,14 +26,9 @@ const { page, generateMetadata } = serverPage({
         null,
         ['UNAUTHORIZED', 'UNAUTHENTICATED']
     ),
-    capabilities: () => ({
-        canCreate: bulshitAuth.createOwn,
-    }),
     metadata: () => ({ title: 'Bulshit' }),
-    render: ({ data: bulshits, capabilities, session }) => (
-        <PageWrapper headerItem={
-            session.user && capabilities.canCreate.authorized && <BulshitForm bulshitPosterId={session.user.id} />
-        }>
+    render: ({ data: bulshits, session }) => (
+        <PageWrapper headerItem={session.user && <BulshitForm bulshitPosterId={session.user.id} />}>
             {bulshits && (
                 <BulshitPagingProvider
                     // router.refresh() after a submit hands down a new first page, but the provider

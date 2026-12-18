@@ -66,6 +66,7 @@ beforeAll(async () => {
     })
 
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Exposure test',
             location: 'Here',
@@ -83,7 +84,8 @@ beforeAll(async () => {
     eventId = event.id
     await eventOperations.setPublished({ params: { id: eventId }, data: { published: true }, bypassAuth: true })
     await eventRegistrationOperations.createAsAdmin({
-        params: { userId: target.id, eventId },
+        params: { eventId },
+        data: { userId: target.id },
         bypassAuth: true,
     })
 })

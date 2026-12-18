@@ -3,17 +3,16 @@ import EditCategory from './EditCategory'
 import useScroll from '@/hooks/useScroll'
 import useOnNavigation from '@/hooks/useOnNavigation'
 import useViewPort from '@/hooks/useViewPort'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
-import { removeArticleFromCategoryAction } from '@/services/articleCategories/actions'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
+import { RemoveArticleFromCategorySubmitter } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { formatVevenUri } from '@/lib/urlEncoding'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
 import React, { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faChevronUp, faX } from '@fortawesome/free-solid-svg-icons'
+import { faChevronUp } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedArticleCategoryWithVisibility } from '@/services/articleCategories/types'
 
 type PropTypes = {
@@ -103,20 +102,8 @@ export default function SideBar({ category, children }: PropTypes) {
 }
 
 function MainListContent({ category }: { category: ExpandedArticleCategoryWithVisibility }) {
-    const canRemoveArticle = useAuthorizer({
-        authorizer: articleCategoryAuth.removeArticleFromCategory.data({ visibility: category.visibility })
-    }).authorized
     const { push, refresh } = useSiteRouter()
-
-    const handleDestroy = async (id: number) => {
-        const res = await removeArticleFromCategoryAction(
-            { implementationParams: { articleCategoryId: category.id } },
-            { params: { articleId: id } }
-        )
-        if (!res.success) throw new Error('Kunne ikke slette artikkelen')
-        push(appHref(`/articles/${category.name}`))
-        refresh()
-    }
+    const categoryHref = appHref(`/articles/${category.name}`)
 
     return (
         <ul className="
@@ -131,20 +118,21 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
                         <SiteLink href={appHref(`/articles/${category.name}/${formatVevenUri(article.name, article.id)}`)}>
                             {article.name.toUpperCase()}
                         </SiteLink>
-                        {
-                            canRemoveArticle && (
-                                <button
-                                    className="
-                                        w-[20px] h-[20px] bg-error border-none rounded-full cursor-pointer
-                                        transition-[background] duration-500 flex justify-center items-center
-                                        hover:bg-[color-mix(in_srgb,var(--color-error),black_10%)]
-                                    "
-                                    onClick={() => handleDestroy(article.id)}
-                                >
-                                    <FontAwesomeIcon icon={faX} />
-                                </button>
-                            )
-                        }
+                        <Form.Form
+                            submitter={Form.bind(RemoveArticleFromCategorySubmitter, {
+                                params: { articleId: article.id },
+                                implementationParams: { articleCategoryId: category.id },
+                                authorizerData: { visibility: category.visibility },
+                            })}
+                            submitButton={false}
+                            className="w-auto!"
+                            props={{
+                                afterSave: () => {
+                                    push(categoryHref)
+                                    refresh()
+                                },
+                            }}
+                        />
                     </li>
                 ))
             }

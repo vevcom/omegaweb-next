@@ -1,27 +1,26 @@
 'use client'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
+import { Form } from '@/components/Form/Declared/Form'
+import type { UpdateImageSubSubmitter } from './CmsImageSubmitter'
 import type { ExpandedImage } from '@/services/images/subservice/types'
-import type { UpdateCmsImageAction } from '@/cms/images/types'
 
 type PropTypes = {
+    submitter: Form.Implemented<typeof UpdateImageSubSubmitter>
     cmsImageId: number
     selectedImage: ExpandedImage
     className?: string
-    updateCmsImageAction: UpdateCmsImageAction
 }
 
-export default function ChangeImageForm({ cmsImageId, selectedImage, className, updateCmsImageAction }: PropTypes) {
+export default function ChangeImageForm({
+    submitter,
+    cmsImageId,
+    selectedImage,
+    className,
+}: PropTypes) {
     return (
-        <Form
+        <Form.Form
+            submitter={Form.bind(submitter, { params: { cmsImageId } })}
             className={className}
-            closePopUpOnSuccess={`EditCmsImage${cmsImageId}`}
-            action={
-                configureAction(
-                    updateCmsImageAction,
-                    { params: { cmsImageId } }
-                ).bind(null, { data: { imageId: selectedImage.id } })
-            }
+            defaultValues={{ imageId: selectedImage.id }}
             submitText="Endre"
             refreshOnSuccess
         />

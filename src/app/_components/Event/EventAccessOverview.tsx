@@ -5,11 +5,13 @@ import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Session } from '@/auth/session/Session'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import useFlatGroups from '@/hooks/useFlatGroups'
-import { creatorHoldsDraft, eventAuth, visibilitiesShowingEvent } from '@/services/events/auth'
-import { canRegisterSelf } from '@/services/events/registration/auth'
+import { creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { useSession } from '@/auth/session/useSession'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
-import type { VariantDraft } from '@/services/events/setupDraft'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
+import type { VariantSetup } from '@/services/events/setupDraft'
 import type { EventAccess } from '@/services/events/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
@@ -43,24 +45,28 @@ export function EventSeenBy({ access }: { access: EventAccess }) {
 }
 
 /** Who may register, quota by quota, as the Påmelding tab has it. */
-export function EventQuotaVisibilities({ variants }: { variants: VariantDraft[] }) {
-    const quotas = variants.flatMap(variant => variant.quotas.map(quota => ({ variant, quota })))
+export function EventQuotaVisibilities({ variants }: { variants: VariantSetup[] }) {
+    const quotas = variants.flatMap((variant, variantIndex) => variant.quotas.map((quota, quotaIndex) => ({
+        variant,
+        quota,
+        key: `${variantIndex}.${quotaIndex}`,
+    })))
 
     if (quotas.length === 0) return <p className="m-0 text-base-content/80">Arrangementet har ikke påmelding.</p>
     return <>
         <ul className="m-0 pl-5">
-            {quotas.map(({ variant, quota }) => <li key={quota.key}>
+            {quotas.map(({ variant, quota, key }) => <li key={key}>
                 {quotas.length > 1 && <span className="text-base-content/80">
                     {variants.length > 1 ? `${variant.name}, ${quota.name}` : quota.name}:{' '}
                 </span>}
-                <eventQuotaVisibility.Description visibility={{ requirements: quota.visibilityRequirements }} />
+                <eventQuotaVisibility.Description visibility={{ requirements: quota.visibilityRequirements ?? [] }} />
             </li>)}
         </ul>
         <p className={noteClassName}>Dette endres under Påmelding.</p>
     </>
 }
 
-type AccessCapabilities = Capabilities<'canSee' | 'canRegister' | 'canAdminister'>
+type AllowedAccess = AllowedCapabilities<'see' | 'register' | 'administer'>
 
 /** `whenLoggedIn` is for what a visitor who is not logged in is sent to the login for. */
 function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAny, whenLoggedIn?: boolean }) {
@@ -77,19 +83,29 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
  * it before saving.
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {
-    const authorizers = {
-        canSee: eventAuth.read.data(access),
-        canRegister: canRegisterSelf.data(access),
-        canAdminister: eventAuth.saveSetup.data(access),
+    const session = useSession()
+    const declared = {
+        see: { capability: eventCapabilities.read, authorizerData: access },
+        administer: { capability: eventCapabilities.saveSetup, authorizerData: access },
     }
-    const rows: { who: string, capabilities: AccessCapabilities }[] = [
-        { who: 'Ikke innlogget', capabilities: runCapabilities(Session.empty(), authorizers) },
+    // Registering yourself, into any quota of the event.
+    const registerAs = (userId: number | undefined) => ({
+        capability: eventRegistrationCapabilities.create,
+        authorizerData: userId === undefined
+            ? null
+            : { ...access, userId, variantQuotaVisibilities: access.quotaVisibilities },
+    })
+    const rows: { who: string, allowed: AllowedAccess }[] = [
+        {
+            who: 'Ikke innlogget',
+            allowed: runCapabilities(Session.empty(), { ...declared, register: registerAs(undefined) }),
+        },
         {
             who: 'Deg',
-            capabilities: {
-                canSee: useAuthorizer({ authorizer: authorizers.canSee }),
-                canRegister: useAuthorizer({ authorizer: authorizers.canRegister }),
-                canAdminister: useAuthorizer({ authorizer: authorizers.canAdminister }),
+            allowed: {
+                see: useAuthorizer(declared.see),
+                register: useAuthorizer(registerAs(session.loading ? undefined : session.session.user?.id)),
+                administer: useAuthorizer(declared.administer),
             },
         },
     ]
@@ -106,14 +122,14 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
                 </tr>
             </thead>
             <tbody>
-                {rows.map(({ who, capabilities }) => <tr key={who} className="border-t border-base-300">
+                {rows.map(({ who, allowed }) => <tr key={who} className="border-t border-base-300">
                     <th scope="row" className="px-2 py-1 font-medium">{who}</th>
-                    <Answer capability={capabilities.canSee} />
+                    <Answer capability={allowed.see} />
                     {takesRegistration && <Answer
-                        capability={capabilities.canRegister}
-                        whenLoggedIn={capabilities.canSee.authorized}
+                        capability={allowed.register}
+                        whenLoggedIn={allowed.see.authorized}
                     />}
-                    <Answer capability={capabilities.canAdminister} />
+                    <Answer capability={allowed.administer} />
                 </tr>)}
             </tbody>
         </table>

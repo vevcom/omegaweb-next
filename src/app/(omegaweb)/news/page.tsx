@@ -1,30 +1,26 @@
 import AddNews from './AddNews'
 import CurrentNews from './CurrentNews'
+import { CreateNewsSubmitter } from './NewsSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { newsAuth } from '@/services/news/auth'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 
 const { page, generateMetadata } = serverPage({
     operation: () => ({}),
-    capabilities: () => ({
-        canCreate: newsAuth.create,
-    }),
     metadata: () => ({ title: 'Nyheter' }),
-    render: ({ capabilities }) => (
+    render: () => (
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-4">
                     <ArchiveLink href={appHref('/news/archive')} />
-                    {
-                        capabilities.canCreate.authorized && (
-                            <AddHeaderItemPopUp popUpKey="createNewsPop">
-                                <AddNews />
-                            </AddHeaderItemPopUp>
-                        )
-                    }
+                    <Form.Allowed submitter={CreateNewsSubmitter}>
+                        <AddHeaderItemPopUp popUpKey="createNewsPop">
+                            <AddNews />
+                        </AddHeaderItemPopUp>
+                    </Form.Allowed>
                 </div>
             }
         >

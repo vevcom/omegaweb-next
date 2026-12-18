@@ -1,22 +1,18 @@
 import '@ow-server-only'
 import { revueGroupArticleSection } from './articleSection'
-import { revueGroupAuth } from './auth'
+import { revueGroupContract, revueGroupInternalContract } from './contract'
 import { revueGroupInRevueIncluder, revueGroupKindIncluder } from './constants'
-import { revueGroupSchemas } from './schemas'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPartitions } from '@/services/users/constants'
-import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /** Puts a revue group in a revue, with the order whose memberships of its group are the revue's. */
-const addToRevue = defineSubOperation({
-    paramsSchema: () => revueGroupSchemas.params.addToRevue,
-    dataSchema: () => revueGroupSchemas.data.addToRevue,
-    operation: () => async ({ prisma, params, data }) => {
+const addToRevue = defineSubOperation(revueGroupInternalContract.addToRevue, {
+    operation: async ({ prisma, params, data }) => {
         if (!await prisma.omegaOrder.findUnique({ where: { order: data.order } })) {
             throw new ServiceError('BAD DATA', `Omega har ingen orden ${data.order}`)
         }
@@ -28,10 +24,7 @@ const addToRevue = defineSubOperation({
 
 export const revueGroupOperations = {
     /** Makes a revue group, and puts it in the revue at Omega's current order when a revue is given. */
-    create: defineOperation({
-        paramsSchema: revueGroupSchemas.params.create,
-        dataSchema: revueGroupSchemas.data.create,
-        authorizer: () => revueGroupAuth.create,
+    create: defineOperation(revueGroupContract.create, {
         transaction: 'OPENS',
         operation: ({ prisma, params: { revueId }, data }) => prisma.$transaction(async tx => {
             if (data.type === 'COMMITTEE') await assertNotARevueGroupYet(tx, data.committeeId)
@@ -55,14 +48,11 @@ export const revueGroupOperations = {
         }),
     }),
 
-    addToRevue: addToRevue.implement({
-        authorizer: () => revueGroupAuth.addToRevue,
-        ownershipCheck: () => true,
+    addToRevue: defineOperation(revueGroupContract.addToRevue, {
+        operation: ({ prisma, params, data }) => addToRevue.internalCall({ prisma, params, data }),
     }),
 
-    removeFromRevue: defineOperation({
-        paramsSchema: revueGroupSchemas.params.removeFromRevue,
-        authorizer: () => revueGroupAuth.removeFromRevue,
+    removeFromRevue: defineOperation(revueGroupContract.removeFromRevue, {
         operation: ({ prisma, params }) => prisma.revueGroupInRevue.delete({
             where: { revueId_revueGroupId: params },
         }),
@@ -72,8 +62,7 @@ export const revueGroupOperations = {
      * Every revue group with the order its group stands in and the order it had in the previous revue, the one of
      * the highest year, for choosing those a new revue starts with.
      */
-    readManyForNewRevue: defineOperation({
-        authorizer: () => revueGroupAuth.readManyForNewRevue,
+    readManyForNewRevue: defineOperation(revueGroupContract.readManyForNewRevue, {
         operation: async ({ prisma }) => {
             const [previousRevue, revueGroups] = await Promise.all([
                 prisma.revue.findFirst({
@@ -101,8 +90,7 @@ export const revueGroupOperations = {
         },
     }),
 
-    readMany: defineOperation({
-        authorizer: () => revueGroupAuth.readMany,
+    readMany: defineOperation(revueGroupContract.readMany, {
         operation: ({ prisma }) => prisma.revueGroup.findMany({
             include: revueGroupKindIncluder,
             orderBy: { name: 'asc' },
@@ -110,9 +98,7 @@ export const revueGroupOperations = {
     }),
 
     /** A group with the revues it is in, for its admin page. */
-    read: defineOperation({
-        paramsSchema: revueGroupSchemas.params.read,
-        authorizer: () => revueGroupAuth.read,
+    read: defineOperation(revueGroupContract.read, {
         operation: ({ prisma, params }) => prisma.revueGroup.findUniqueOrThrow({
             where: { name: params.name },
             include: {
@@ -125,9 +111,7 @@ export const revueGroupOperations = {
         }),
     }),
 
-    readManyInRevue: defineOperation({
-        paramsSchema: revueGroupSchemas.params.readManyInRevue,
-        authorizer: () => revueGroupAuth.readManyInRevue,
+    readManyInRevue: defineOperation(revueGroupContract.readManyInRevue, {
         operation: async ({ prisma, params }) => {
             const groupsInRevue = await prisma.revueGroupInRevue.findMany({
                 where: { revueId: params.revueId },
@@ -148,9 +132,7 @@ export const revueGroupOperations = {
     }),
 
     /** Who a group's members in a revue would be at an order, as names and titles, for choosing the order. */
-    readMembersAtOrder: defineOperation({
-        paramsSchema: revueGroupSchemas.params.readMembersAtOrder,
-        authorizer: () => revueGroupAuth.readMembersAtOrder,
+    readMembersAtOrder: defineOperation(revueGroupContract.readMembersAtOrder, {
         operation: async ({ prisma, params }) => {
             const revueGroup = await prisma.revueGroup.findUniqueOrThrow({
                 where: { id: params.revueGroupId },
@@ -162,9 +144,7 @@ export const revueGroupOperations = {
     }),
 
     /** A group as a revue shows it, with its members of that revue as names and titles alone. */
-    readInRevue: defineOperation({
-        paramsSchema: revueGroupSchemas.params.readInRevue,
-        authorizer: () => revueGroupAuth.readInRevue,
+    readInRevue: defineOperation(revueGroupContract.readInRevue, {
         operation: async ({ prisma, params }) => {
             const { revue, revueGroup, order } = await prisma.revueGroupInRevue.findFirstOrThrow({
                 where: { revue: { year: params.year }, revueGroup: { name: params.name } },
@@ -192,23 +172,20 @@ export const revueGroupOperations = {
         },
     }),
 
-    update: defineOperation({
-        paramsSchema: revueGroupSchemas.params.update,
-        dataSchema: revueGroupSchemas.data.update,
-        authorizer: () => revueGroupAuth.update,
-        operation: async ({ prisma, params, data }) => {
-            await assertSubGroupNotPensioned(prisma, params.revueGroupId)
-            return prisma.revueGroup.update({ where: { id: params.revueGroupId }, data })
-        },
+    update: defineOperation(revueGroupContract.update, {
+        authorizerData: async ({ prisma, params }) => ({
+            pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
+        }),
+        operation: ({ prisma, params, data }) => prisma.revueGroup.update({ where: { id: params.revueGroupId }, data }),
     }),
 
     /** A sub group goes with its revue group, its memberships too. A committee is never touched. */
-    destroy: defineOperation({
-        paramsSchema: revueGroupSchemas.params.destroy,
-        authorizer: () => revueGroupAuth.destroy,
+    destroy: defineOperation(revueGroupContract.destroy, {
+        authorizerData: async ({ prisma, params }) => ({
+            pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
+        }),
         transaction: 'OPENS',
         operation: ({ prisma, params }) => prisma.$transaction(async tx => {
-            await assertSubGroupNotPensioned(tx, params.revueGroupId)
             const revueGroup = await tx.revueGroup.delete({ where: { id: params.revueGroupId } })
             await revueGroupArticleSection.internal.destroy.internalCall({
                 prisma: tx,
@@ -233,9 +210,8 @@ export const revueGroupOperations = {
      * The revue groups a user was in, one for each revue a group was in, with the order their membership
      * is of. Newest revue first. A user is in a group in a revue by the same rule as its members there.
      */
-    readManyOfUser: defineOperation({
-        paramsSchema: revueGroupSchemas.params.readManyOfUser,
-        authorizer: ({ params }) => revueGroupAuth.readManyOfUser.data({ userId: params.userId }),
+    readManyOfUser: defineOperation(revueGroupContract.readManyOfUser, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const memberOfGroup = { group: { memberships: { some: { userId: params.userId } } } }
             const groupsInRevues = await prisma.revueGroupInRevue.findMany({
@@ -264,9 +240,7 @@ export const revueGroupOperations = {
     }),
 
     /** A group's members in a revue as `readInRevue` gives them, with the username that opens each profile. */
-    readMemberProfilesInRevue: defineOperation({
-        paramsSchema: revueGroupSchemas.params.readMemberProfilesInRevue,
-        authorizer: () => revueGroupAuth.readMemberProfilesInRevue,
+    readMemberProfilesInRevue: defineOperation(revueGroupContract.readMemberProfilesInRevue, {
         operation: async ({ prisma, params }) => {
             const { revueGroup, order } = await prisma.revueGroupInRevue.findFirstOrThrow({
                 where: { revue: { year: params.year }, revueGroup: { name: params.name } },
@@ -279,13 +253,16 @@ export const revueGroupOperations = {
 
 type GroupAndOrder = { id: number, order: number, pensioned: boolean }
 
-/** A pensioned sub group is not changed, as no group of the group system is. A committee's pension is its own. */
-async function assertSubGroupNotPensioned(prisma: PrismaPossibleTransaction<false>, revueGroupId: number) {
-    const { revueSubGroup } = await prisma.revueGroup.findUniqueOrThrow({
+/**
+ * A pensioned sub group is not changed, as no group of the group system is. A committee's pension is its own.
+ * One that does not exist is not pensioned, so its operation says it is not found.
+ */
+async function isSubGroupPensioned(prisma: PrismaPossibleTransaction<false>, revueGroupId: number) {
+    const revueGroup = await prisma.revueGroup.findUnique({
         where: { id: revueGroupId },
-        select: { revueSubGroup: { select: { groupId: true } } },
+        select: { revueSubGroup: { select: { group: { select: { pensioned: true } } } } },
     })
-    if (revueSubGroup) await assertGroupNotPensioned(prisma, revueSubGroup.groupId)
+    return revueGroup?.revueSubGroup?.group.pensioned ?? false
 }
 
 /** A committee is one revue group at most, which the unique column holds and this says in words. */

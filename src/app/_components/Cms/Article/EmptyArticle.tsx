@@ -1,15 +1,16 @@
 'use client'
-import useEditMode from '@/hooks/useEditMode'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import { UpdateArticleSubSubmitter } from './ArticleSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
+import type { articleContract } from '@/cms/articles/contract'
 
-type PropTypes = {
+/** Says the article is empty, with `onlyInEditMode` only in edit mode to those who may change the article. */
+export default function EmptyArticle({ onlyInEditMode, capability }: {
     onlyInEditMode: boolean,
-    capabilities: CapabilitiesJsObject<'canEdit'>,
-}
+    capability: Form.BoundCapability<typeof articleContract.update>,
+}) {
+    const empty = <i className="flex h-[2em]">Denne artikkelen er tom</i>
 
-export default function EmptyArticle({ onlyInEditMode, capabilities }: PropTypes) {
-    const editable = useEditMode({ authResult: capabilities.canEdit })
-
-    if (onlyInEditMode && !editable) return null
-    return <i className="flex h-[2em]">Denne artikkelen er tom</i>
+    return onlyInEditMode
+        ? <Form.Editable submitter={Form.implement(UpdateArticleSubSubmitter, capability)}>{empty}</Form.Editable>
+        : empty
 }

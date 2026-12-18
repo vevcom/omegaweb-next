@@ -5,9 +5,7 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import CommitteeImage from '@/components/Committee/CommitteeImage/CommitteeImage'
-import { committeeAuth } from '@/services/groups/committees/auth'
 import { serverLayout } from '@/app/ServerPage'
-import { Require } from '@/auth/authorizer/Require'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 export default serverLayout({
@@ -16,20 +14,13 @@ export default serverLayout({
         const navDef = committeeNavDef({ shortName: params.shortName, groupId: committee.groupId })
         return { committee, navLinks: await navDef.visible(session) }
     },
-    capabilities: ({ committee }) => ({
-        // A pensioned committee is history: the service refuses every change to it, so the
-        // editing controls are not offered on any of its pages either.
-        canEditCoverImage: Require.allOf(
-            committeeAuth.updateArticle.data({ groupId: committee.groupId }),
-            Require.custom(() => !committee.group.pensioned, { errorMessage: 'Komitéen er pensjonert' }),
-        ),
-    }),
-    render: ({ data: { committee, navLinks }, capabilities, children }) => (
+    render: ({ data: { committee, navLinks }, children }) => (
         <div className="grid grid-rows-[1fr_auto] h-full min-h-0">
             <ScrollArea className="min-h-0 rounded-round mb-2 overflow-hidden">
                 <CommitteeImage
-                    capabilities={capabilities}
                     shortName={committee.shortName}
+                    groupId={committee.groupId}
+                    pensioned={committee.group.pensioned}
                     logoImage={committee.logoImage}
                     coverImage={committee.coverImage}
                 />

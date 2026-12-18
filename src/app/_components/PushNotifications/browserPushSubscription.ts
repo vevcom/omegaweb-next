@@ -1,7 +1,7 @@
 import {
     createBrowserPushSubscriptionAction,
     destroyBrowserPushSubscriptionAction,
-} from '@/services/notifications/browserPushSubscription/actions'
+} from '@/capabilities/notifications/browserPushSubscription/actions'
 
 export type PushSupport = 'supported' | 'needsHomeScreen' | 'unsupported'
 

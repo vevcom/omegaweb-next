@@ -1,19 +1,12 @@
 'use client'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
-import FormSection from '@/components/Form/FormSection'
-import ColorInput from '@/components/UI/ColorInput'
 import { contrastRatio, readableContrast } from '@/lib/colors'
 import { scopedThemeProps } from '@/lib/theme'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
-import { useState } from 'react'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
 
-type PropTypes = {
-    defaultPalette: RevuePalette,
-}
-
-const paletteFields: { name: keyof RevuePalette, label: string }[] = [
+export const paletteFields: { name: keyof RevuePalette, label: string }[] = [
     { name: 'themeBackground', label: 'Bakgrunn' },
     { name: 'themePrimary', label: 'Primærfarge' },
     { name: 'themeSecondary', label: 'Sekundærfarge' },
@@ -22,29 +15,11 @@ const paletteFields: { name: keyof RevuePalette, label: string }[] = [
 
 const ratioFormat = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-/** The four colours of a revue in a form, with a preview of the theme they give as they are picked. */
-export default function RevuePaletteFields({ defaultPalette }: PropTypes) {
-    const [palette, setPalette] = useState(defaultPalette)
-
-    return <>
-        <FormSection legend="Farger" columns={2}>
-            {paletteFields.map(({ name, label }) => <ColorInput
-                key={name}
-                name={name}
-                label={label}
-                defaultValue={defaultPalette[name]}
-                onChange={event => setPalette(previous => ({ ...previous, [name]: event.target.value }))}
-            />)}
-        </FormSection>
-        <RevueThemePreview palette={palette} />
-    </>
-}
-
 /**
  * A small page painted with the theme of the palette, and how well the text, the primary and the accent
  * of that theme read on its background, which whoever picks it is warned of and not stopped by.
  */
-function RevueThemePreview({ palette }: { palette: RevuePalette }) {
+export function RevueThemePreview({ palette }: { palette: RevuePalette }) {
     const theme = revueThemeOf(palette)
     const background = theme['--color-base-100']
 

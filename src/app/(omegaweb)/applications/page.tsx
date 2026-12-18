@@ -1,7 +1,8 @@
 import CreateUpdateApplicationPeriodForm from './CreateUpdateApplicationPeriodForm'
+import { CreateApplicationPeriodSubmitter } from './ApplicationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
-import { applicationPeriodAuth } from '@/services/applications/periods/auth'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/components/Date/Date'
@@ -17,20 +18,17 @@ const { page, generateMetadata } = serverPage({
         ])
         return { periods, committees }
     },
-    capabilities: () => ({
-        canCreatePeriod: applicationPeriodAuth.create,
-    }),
     metadata: () => ({ title: 'Søknadsperioder' }),
-    render: ({ data, capabilities }) => (
+    render: ({ data }) => (
         <PageWrapper headerItem={
-            capabilities.canCreatePeriod.authorized && (
+            <Form.Allowed submitter={CreateApplicationPeriodSubmitter}>
                 <AddHeaderItemPopUp popUpKey="addApplicationPeriod">
                     <CreateUpdateApplicationPeriodForm
                         committees={data.committees}
                         closePopUpOnSuccess="addApplicationPeriod"
                     />
                 </AddHeaderItemPopUp>
-            )
+            </Form.Allowed>
         }>
             <ol className="
                 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2 mt-2 p-0 list-none

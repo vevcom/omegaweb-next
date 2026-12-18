@@ -1,10 +1,5 @@
-'use client'
-import { createApplicationPeriodAction, updateApplicationPeriodAction } from '@/services/applications/periods/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import Checkbox from '@/components/UI/Checkbox'
-import DateInput from '@/components/UI/DateInput'
-import TextInput from '@/components/UI/TextInput'
+import { CreateApplicationPeriodSubmitter, UpdateApplicationPeriodSubmitter } from './ApplicationSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
@@ -16,53 +11,38 @@ type PropTypes = {
 }
 
 export default function CreateUpdateApplicationPeriodForm({ committees, period, closePopUpOnSuccess }: PropTypes) {
+    const settings = {
+        refreshOnSuccess: true,
+        className: 'min-w-[50vw]',
+        closePopUpOnSuccess,
+        navigateWith: appHref('/applications'),
+    }
+    const committeeOptions = committees.map(({ id, name }) => ({ id, name }))
+    if (!period) {
+        return (
+            <Form.Form
+                submitter={CreateApplicationPeriodSubmitter}
+                title="Legg til ny søknadsperiode"
+                submitText="Lag"
+                props={{ committees: committeeOptions }}
+                {...settings}
+            />
+        )
+    }
     return (
-        <Form
-            title={period ? `Oppdater søknadsperiode: ${period.name}` : 'Legg til ny søknadsperiode'}
-            action={
-                period
-                    ? configureAction(updateApplicationPeriodAction, { params: { name: period.name } })
-                    : createApplicationPeriodAction
-            }
-            submitText={period ? 'Oppdater' : 'Lag'}
-            refreshOnSuccess
-            className="min-w-[50vw]"
-            closePopUpOnSuccess={closePopUpOnSuccess}
-            navigateOnSuccess={data => appHref(`/applications/${encodeURIComponent(data.name)}`)}
-        >
-            <TextInput name="name" label="Navn" defaultValue={period ? period.name : undefined} />
-            <DateInput
-                name="startDate"
-                label="Starttid"
-                includeTime
-                defaultValue={period ? period.startDate : undefined} />
-            <DateInput
-                name="endDate"
-                label="Sluttid"
-                includeTime
-                defaultValue={period ? period.endDate : undefined}
-            />
-            <DateInput
-                name="endPriorityDate"
-                label="Frist for prioritering"
-                includeTime
-                defaultValue={period ? period.endPriorityDate : undefined}
-            />
-            <h3>Komitéer som deltar i søknadsperioden</h3>
-            {period && <p className="text-error">Fjerner du en komité, slettes alle søknadene til komitéen!</p>}
-            {
-                committees.map(committee => (
-                    <Checkbox
-                        key={committee.id}
-                        name="participatingCommitteeIds"
-                        value={committee.id}
-                        label={committee.name}
-                        defaultChecked={period ? period.committeesParticipating.some(
-                            cp => cp.committee.id === committee.id
-                        ) : false}
-                    />
-                ))
-            }
-        </Form>
+        <Form.Form
+            submitter={Form.bind(UpdateApplicationPeriodSubmitter, { params: { name: period.name } })}
+            defaultValues={{
+                name: period.name,
+                startDate: period.startDate,
+                endDate: period.endDate,
+                endPriorityDate: period.endPriorityDate,
+                participatingCommitteeIds: period.committeesParticipating.map(cp => cp.committee.id),
+            }}
+            title={`Oppdater søknadsperiode: ${period.name}`}
+            submitText="Oppdater"
+            props={{ committees: committeeOptions, period: { name: period.name } }}
+            {...settings}
+        />
     )
 }

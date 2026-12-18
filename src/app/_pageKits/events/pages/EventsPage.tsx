@@ -1,5 +1,7 @@
 import { eventLinks } from '@/pageKits/events/links'
 import CreateEventForm from '@/components/Event/CreateEventForm'
+import { CreateEventSubmitter } from '@/components/Event/EventSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventCard from '@/components/Event/EventCard'
 import EventTag from '@/components/Event/EventTag'
@@ -8,8 +10,6 @@ import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventOperations } from '@/services/events/operations'
 import { eventTagOperations } from '@/services/events/tags/operations'
-import { eventTagAuth } from '@/services/events/tags/auth'
-import { eventAuth } from '@/services/events/auth'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -48,14 +48,8 @@ export function eventsPage(config: EventPagesConfig) {
 
             return { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId }
         },
-        capabilities: () => ({
-            canUpdateTags: eventTagAuth.update,
-            canCreateTags: eventTagAuth.create,
-            canDestroyTags: eventTagAuth.destroy,
-            canCreate: eventAuth.create,
-        }),
         metadata: () => ({ title: config.titles.current }),
-        render: ({ data, capabilities }) => {
+        render: ({ data, session }) => {
             const { pickedTagNames, search, currentEvents, eventTags, committees, defaultHostCommitteeId } = data
             const pickedTags = eventTags.filter(tag => pickedTagNames?.includes(tag.name))
             const noEvents = search ? (
@@ -94,23 +88,27 @@ export function eventsPage(config: EventPagesConfig) {
                                 <TagHeaderItem
                                     eventTags={eventTags}
                                     currentTags={pickedTags}
-                                    capabilities={capabilities}
                                     config={config}
                                     search={search}
                                 />
                             )}
-                            {capabilities.canCreate.authorized && (
+                            <Form.Allowed
+                                submitter={Form.bind(CreateEventSubmitter, {
+                                    authorizerData: { callerId: session.user?.id },
+                                })}
+                            >
                                 <AddHeaderItemPopUp popUpKey="CreateEventPopUp">
                                     <div className="min-w-[50vw] grid place-content-center">
                                         <CreateEventForm
                                             config={config}
+                                            creatorId={session.user?.id ?? null}
                                             eventTags={eventTags}
                                             committees={committees}
                                             defaultHostCommitteeId={defaultHostCommitteeId}
                                         />
                                     </div>
                                 </AddHeaderItemPopUp>
-                            )}
+                            </Form.Allowed>
                             <ArchiveLink href={links.archive(pickedTagNames, search)} />
                         </div>
                     </div>

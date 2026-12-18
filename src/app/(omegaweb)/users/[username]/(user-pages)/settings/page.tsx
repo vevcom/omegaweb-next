@@ -1,23 +1,26 @@
 import UserSettingsForm from './UserProfileSettingsForm'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import ChangeEmailForm from './ChangeEmailForm'
+import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
 import AdminUserSettingsForm from './AdminUserSettingsForm'
 import ChangeClassForm from './ChangeClassForm'
+import { ChangeClassSubmitter } from './ChangeClassSubmitters'
+import { UpdateUserProfileSubmitter, UpdateUserSubmitter } from './UserSettingsSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
+import { ArchiveUserSubmitter } from './ArchiveUserSubmitters'
+import { UpdateProfileImageSubmitter } from './ProfileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
-import CmsParagraphEditorForm from '@/components/Cms/CmsParagraph/CmsParagraphEditorForm'
-import Form from '@/components/Form/Form'
-import FileInput from '@/components/UI/FileInput'
-import { updateUserBioParagraphContentAction, updateUserProfileImageAction } from '@/services/users/actions'
-import { userAuth } from '@/services/users/auth'
+import { ParagraphEditor, UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { bioParagraphClientCapability } from '@/components/User/bioParagraphClientCapability'
+import { Form } from '@/components/Form/Declared/Form'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { userOperations } from '@/services/users/operations'
-import { classAuth } from '@/services/groups/classes/auth'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
-import { configureAction } from '@/services/configureAction'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -33,89 +36,88 @@ const { page, generateMetadata } = serverPage({
         // Study programme membership normally comes from Feide. Putting someone on one by hand is
         // an administrator's job, so the form only shows for one - the actions check per programme
         // anyway.
-        const studyProgrammes = studyProgrammeAuth.update.auth(session).authorized
+        const studyProgrammes = runCapabilities(session, {
+            manage: { capability: studyProgrammeCapabilities.update },
+        }).manage.authorized
             ? await studyProgrammeOperations.readMany({})
             : []
-        const privateUser = userAuth.read.data({ userField: { id: profile.user.id } }).auth(session).authorized
+        const privateUser = runCapabilities(session, {
+            read: { capability: userCapabilities.read, authorizerData: { userField: { id: profile.user.id } } },
+        }).read.authorized
             ? await userOperations.read({ params: { id: profile.user.id } })
             : null
 
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
     },
-    capabilities: ({ profile }) => ({
-        canUpdateProfile: userAuth.updateProfile.data({
-            userField: { username: profile.user.username }
-        }),
-        canUpdateBio: userAuth.updateBioParagraphContent.data({ userId: profile.user.id }),
-        canRegisterNewEmail: userAuth.registerNewEmail.data({ userId: profile.user.id }),
-        canUpdateImage: userAuth.updateProfileImage.data({
-            userField: { username: profile.user.username }
-        }),
-        canUpdateUser: userAuth.update,
-        canChangeClass: classAuth.changeClassOfUser,
-        canManageStudyProgrammes: studyProgrammeAuth.update,
-        canArchive: userAuth.archive.data({ userId: profile.user.id }),
+    capabilities: () => ({
+        manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
     }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const { profile, studyProgrammes, privateUser, ownAccount } = data
+        const profileImage = Form.bind(UpdateProfileImageSubmitter, {
+            authorizerData: { userField: { username: profile.user.username } },
+        })
+        const bio = Form.bind(bioParagraphClientCapability, {
+            implementationParams: { userId: profile.user.id },
+            authorizerData: { userId: profile.user.id },
+        })
 
         return (
             <div className="flex flex-col gap-2">
-                {capabilities.canUpdateImage.authorized && (
+                <Form.Allowed submitter={profileImage}>
                     <UserProfileSettingsCard>
                         <h2>Profilbilde</h2>
                         <div className="flex flex-wrap items-start gap-[1em]">
                             <Image width={300} image={profile.user.image} alt={profile.user.image.alt} />
-                            <Form
+                            <Form.Form
+                                submitter={Form.bind(profileImage, { params: { username: profile.user.username } })}
                                 className="w-fit!"
                                 submitText="Last opp"
-                                action={configureAction(
-                                    updateUserProfileImageAction,
-                                    { params: { username: profile.user.username } }
-                                )}
                                 refreshOnSuccess
-                            >
-                                <FileInput label="Velg bilde" name="imageFile" color="primary" accept="image/*" />
-                            </Form>
+                            />
                         </div>
                     </UserProfileSettingsCard>
-                )}
-                {capabilities.canUpdateBio.authorized && (
+                </Form.Allowed>
+                <Form.Allowed submitter={Form.implement(UpdateParagraphSubSubmitter, bio)}>
                     <UserProfileSettingsCard>
                         <h2>Bio</h2>
-                        <CmsParagraphEditorForm
-                            cmsParagraph={profile.user.bioParagraph}
-                            updateCmsParagraphAction={configureAction(
-                                updateUserBioParagraphContentAction,
-                                { implementationParams: { userId: profile.user.id } }
-                            )}
-                        />
+                        <ParagraphEditor capability={bio} cmsParagraph={profile.user.bioParagraph} standing />
                     </UserProfileSettingsCard>
+                </Form.Allowed>
+                {privateUser && (
+                    <Form.Allowed
+                        submitter={Form.bind(UpdateUserProfileSubmitter, {
+                            authorizerData: { userField: { username: profile.user.username } },
+                        })}
+                    >
+                        <UserProfileSettingsCard>
+                            <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
+                        </UserProfileSettingsCard>
+                    </Form.Allowed>
                 )}
-                {privateUser && capabilities.canUpdateProfile.authorized && (
-                    <UserProfileSettingsCard>
-                        <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
-                    </UserProfileSettingsCard>
+                {privateUser && (
+                    <Form.Allowed
+                        submitter={Form.bind(ChangeEmailSubmitter, { authorizerData: { userId: profile.user.id } })}
+                    >
+                        <UserProfileSettingsCard>
+                            <ChangeEmailForm user={privateUser} />
+                        </UserProfileSettingsCard>
+                    </Form.Allowed>
                 )}
-                {privateUser && capabilities.canRegisterNewEmail.authorized && (
-                    <UserProfileSettingsCard>
-                        <ChangeEmailForm user={privateUser} />
-                    </UserProfileSettingsCard>
-                )}
-                {capabilities.canUpdateUser.authorized && (
+                <Form.Allowed submitter={UpdateUserSubmitter}>
                     <UserProfileSettingsCard>
                         <AdminUserSettingsForm user={profile.user} />
                     </UserProfileSettingsCard>
-                )}
-                {capabilities.canChangeClass.authorized && (
+                </Form.Allowed>
+                <Form.Allowed submitter={ChangeClassSubmitter}>
                     <UserProfileSettingsCard>
                         <ChangeClassForm
                             userId={profile.user.id}
                             currentLevel={profile.class?.level ?? null}
                         />
                     </UserProfileSettingsCard>
-                )}
-                {capabilities.canManageStudyProgrammes.authorized && (
+                </Form.Allowed>
+                {allowed.manageStudyProgrammes.authorized && (
                     <UserProfileSettingsCard>
                         <ManageUserStudyProgrammes
                             userId={profile.user.id}
@@ -127,11 +129,11 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                {capabilities.canArchive.authorized && (
+                <Form.Allowed submitter={Form.bind(ArchiveUserSubmitter, { authorizerData: { userId: profile.user.id } })}>
                     <UserProfileSettingsCard>
                         <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
                     </UserProfileSettingsCard>
-                )}
+                </Form.Allowed>
             </div>
         )
     },

@@ -1,30 +1,30 @@
 'use client'
 import Dropdown from '@/components/UI/Dropdown'
-import SearchableDropdown from '@/components/UI/SearchableDropdown'
 import TextInput from '@/components/UI/TextInput'
 import Checkbox from '@/components/UI/Checkbox'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { userAuth } from '@/services/users/auth'
-import { UserPagingContext } from '@/contexts/paging/UserPaging'
+import useAction from '@/hooks/useAction'
+import { userCapabilities } from '@/capabilities/users/capabilities'
+import { UserPagingContext, UserPagingProvider } from '@/contexts/paging/UserPaging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
-import UnarchiveUserForm from '@/components/User/UserList/UnarchiveUserForm'
 import { useGroups } from '@/contexts/ClientData'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { orderOptions } from '@/lib/groups/groupOptions'
-import { UsersSelectionContext } from '@/contexts/UsersSelection'
-import { UserSelectionContext } from '@/contexts/UserSelection'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { UserListFiltersContext } from '@/contexts/UserListFilters'
 import { FiltersToggleButton } from '@/components/User/UserList/UserListFiltersToggle'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import { useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons'
-import type { UserPagingReturn } from '@/services/users/types'
-import type { ChangeEvent, MouseEvent, ReactNode } from 'react'
+import type { UserCursor, UserDetails, UserPagingReturn, UserPartition } from '@/services/users/types'
+import type { PagingCapability } from '@/contexts/paging/PagingGenerator'
+import type { AuthorizerDataInput } from '@/hooks/useCapability'
+import type { Rule } from '@/services/serviceContract'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
+import type { ChangeEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup, ExpandedGroupsOfAllTypes } from '@/services/groups/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -41,17 +41,32 @@ type PropTypes = {
     disableFilters?: DisableGroupFilters & {
         name?: boolean,
     },
-    linksToUser?: boolean,
     /**
-     * Where a row leads when `linksToUser` is set. Defaults to the user's profile.
+     * What a click on a row does. Left out, the row leads to `userHref`, and its name is a link there.
+     * `null`, the row does nothing.
      */
+    onRowClick?: ((user: UserPagingReturn) => void) | null,
+    /** Where a row leads when it is given no `onRowClick`. Defaults to the user's profile. */
     userHref?: (user: UserPagingReturn) => AppHref,
     /**
      * Takes the name to filter on from the `search` query param instead of its own input, for a
      * page whose PageWrapper header has the search.
      */
     nameFromSearchParam?: boolean,
+    /** Which of the user service's own lists it reads. Left out, the active omega students. */
+    partition?: UserPartition,
+    /** Reads the pages from elsewhere, such as those a chat space may take as members. With it, `partition` says nothing. */
+    readPage?: UserPageReader,
+    /**
+     * Gives each row a check button of its own, which hands its user to `onToggleClick` and not to the
+     * row, pressed for those in `selected`. What a press means is the caller's.
+     */
+    onToggleClick?: (user: UserPagingReturn) => void,
+    selected?: readonly number[],
 }
+
+const NO_USERS: UserPagingReturn[] = []
+const START_PAGE = { page: 0, pageSize: 50 } as const
 
 function getGroupType(groups: ExpandedGroupsOfAllTypes | null, type: GroupType) {
     return groups?.[type] ?? []
@@ -96,17 +111,49 @@ const sortButtonClassName = `
 `
 
 /**
+ * A list of users, read a page at a time by a paging of its own, so two lists on a page page and
+ * search apart. It starts from the name in the `search` query param when it takes the name from there.
+ */
+export default function UserList(props: PropTypes) {
+    const { readPage, nameFromSearchParam } = props
+    const searchParamName = useSearchParams().get(QueryParams.search.name) ?? ''
+    const [startName] = useState(nameFromSearchParam ? searchParamName : '')
+    // The same object across renders, since the list starts over when its details are replaced.
+    const details = useMemo((): UserDetails => ({ groups: [], partOfName: startName }), [startName])
+    const [partition, setPartition] = useState<UserPartition>(props.partition ?? 'activeOmegaStudents')
+    const ownReaders = {
+        activeOmegaStudents: useOwnReader(userCapabilities.readPage, {}),
+        unarchived: useOwnReader(userCapabilities.readUnarchivedPage, {}),
+        archived: useOwnReader(userCapabilities.readArchivedPage, {}),
+    }
+
+    return <UserPagingProvider
+        serverRenderedData={NO_USERS}
+        startPage={START_PAGE}
+        details={details}
+        reader={readPage ?? ownReaders[partition].reader}
+    >
+        <PagedUserList
+            {...props}
+            partition={partition}
+            // The list covers the active omega students. An admin may widen it to everyone who is not archived.
+            // A list read from elsewhere covers whom its reader says, and is not widened.
+            canWiden={ownReaders.unarchived.authorized && !readPage && partition !== 'archived'}
+            onWiden={widened => setPartition(widened ? 'unarchived' : 'activeOmegaStudents')}
+        />
+    </UserPagingProvider>
+}
+
+/**
  * Display users in UserPagingContext with filters for groups and a search bar.
  * @param className - The class name of the component
  * @param displayForUser - A function that returns a ReactNode for each user. It is displayed
  * to the left of the user's name, username, study, and class.
  * @param disableFilters - An object that specifies which filters to disable. The keys are the
  * names of the filters and the values are booleans. If a key is not present, the filter is enabled.
- * @param linksToUser - Whether clicking a row navigates to the user it is for.
- * @param userHref - Where such a click leads, if not the user's profile.
  * @returns - A component that displays a list of users with filters for groups and a search bar.
  */
-export default function UserList({
+function PagedUserList({
     className,
     displayForUser,
     disableFilters = {
@@ -116,26 +163,31 @@ export default function UserList({
         STUDY_PROGRAMME: false,
         OMEGA_MEMBERSHIP_GROUP: false
     },
-    linksToUser,
+    onRowClick,
     userHref = user => omegaLinks.user(user),
     nameFromSearchParam = false,
-}: PropTypes) {
+    onToggleClick,
+    selected = [],
+    partition,
+    canWiden,
+    onWiden,
+}: PropTypes & {
+    partition: UserPartition,
+    canWiden: boolean,
+    onWiden: (widened: boolean) => void,
+}) {
     const userPaging = useContext(UserPagingContext)
-    const usersSelection = useContext(UsersSelectionContext)
-    const userSelection = useContext(UserSelectionContext)
     const router = useSiteRouter()
+    const clickRow = onRowClick === undefined ? (user: UserPagingReturn) => router.push(userHref(user)) : onRowClick
+    // A row that leads to the user is reached by the link of its name, and one that does what its check button does by
+    // the button, so only a row that does something else is reached from the keyboard itself.
+    const rowTakesFocus = onRowClick && onRowClick !== onToggleClick
     const searchParamName = useSearchParams().get(QueryParams.search.name) ?? ''
     const filtersContext = useContext(UserListFiltersContext)
     const [localFiltersOpen, setLocalFiltersOpen] = useState(false)
     const filtersOpen = filtersContext?.open ?? localFiltersOpen
 
     const groupSelected = !!userPaging?.details.selectedGroup
-    const partition = userPaging?.details.partition ?? 'activeOmegaStudents'
-    // The list covers the active omega students. An admin may widen it to everyone who is not archived.
-    // A list read from elsewhere covers whom its reader says, and is not widened.
-    const readsItsOwnPartitions = userPaging?.details.readPage === undefined
-    const mayWiden = useAuthorizer({ authorizer: userAuth.readUnarchivedPage }).authorized
-    const canWiden = mayWiden && readsItsOwnPartitions && partition !== 'archived'
 
     const groupsResult = useGroups()
     const groups = groupsResult.status === 'success' ? groupsResult.groups : null
@@ -195,18 +247,12 @@ export default function UserList({
     // Navn, Brukernavn, Studie and Klasse are always there, the rest follow the same
     // conditions as the header cells below. Used to span the loading row across the table.
     const columnCount = 4 +
-        (usersSelection || userSelection ? 1 : 0) +
+        (onToggleClick ? 1 : 0) +
         (displayForUser ? 1 : 0) +
-        (partition === 'archived' ? 1 : 0) +
         (groupSelected ? 2 : 0)
 
     const handleChangeName = (e: ChangeEvent<HTMLInputElement>) => {
         userPaging.setDetails({ ...userPaging.details, partOfName: e.target.value })
-    }
-
-    const handleWiden = (event: ChangeEvent<HTMLInputElement>) => {
-        const widened = event.target.checked
-        userPaging.setDetails({ ...userPaging.details, partition: widened ? 'unarchived' : 'activeOmegaStudents' })
     }
 
     const handleSort = (field: SortField) => {
@@ -262,7 +308,7 @@ export default function UserList({
             ${'h-full flex flex-col'}
             ${className}
         `}>
-            <div className="w-full flex flex-row flex-wrap items-end mb-2 gap-4">
+            <div className="w-full flex flex-row flex-wrap items-end mb-2 gap-4" onKeyDown={keepFilterFromSubmitting}>
                 {
                     !disableFilters.name && !nameFromSearchParam && (
                         <TextInput
@@ -287,15 +333,14 @@ export default function UserList({
                     {
                         !disableFilters.COMMITTEE && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
-                                <SearchableDropdown
-                                    name="komite"
+                                <Dropdown
+                                    searchable
                                     label="Komité"
                                     onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
                                     options={getGroupOptions(groups, 'COMMITTEE')}
                                 />
                                 {
                                     groupSelection.COMMITTEE.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
                                         options={getOrdereOptions(groupSelection.COMMITTEE.group)}
@@ -308,14 +353,12 @@ export default function UserList({
                         !disableFilters.CLASS && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
                                 <Dropdown
-                                    name="klasse"
                                     label="Klasse"
                                     onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
                                     options={getGroupOptions(groups, 'CLASS')}
                                 />
                                 {
                                     groupSelection.CLASS.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'CLASS')}
                                         options={getOrdereOptions(groupSelection.CLASS.group)}
@@ -328,14 +371,12 @@ export default function UserList({
                         !disableFilters.STUDY_PROGRAMME && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
                                 <Dropdown
-                                    name="studie"
                                     label="Studieprogram"
                                     onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
                                     options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
                                 />
                                 {
                                     groupSelection.STUDY_PROGRAMME.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
                                         options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
@@ -348,14 +389,12 @@ export default function UserList({
                         !disableFilters.OMEGA_MEMBERSHIP_GROUP && (
                             <div className="flex flex-col gap-2 min-w-[150px]">
                                 <Dropdown
-                                    name="medlemskap"
                                     label="Medlemskap"
                                     onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
                                     options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
                                 />
                                 {
                                     groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
-                                        name="orden"
                                         label="Orden"
                                         onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
                                         options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
@@ -370,7 +409,7 @@ export default function UserList({
                                 name="widen"
                                 label="Vis også uteksaminerte og ikke opptatte"
                                 checked={partition === 'unarchived'}
-                                onChange={handleWiden}
+                                onChange={event => onWiden(event.target.checked)}
                             />
                         )
                     }
@@ -384,9 +423,8 @@ export default function UserList({
                 ">
                     <thead>
                         <tr className="sticky top-0 z-1">
-                            {(usersSelection ?? userSelection) && <th></th>}
+                            {onToggleClick && <th></th>}
                             {displayForUser && <th></th>}
-                            {partition === 'archived' && <th></th>}
                             <th className={sortableClassName} aria-sort={ariaSort('name')}>
                                 <button type="button" className={sortButtonClassName} onClick={() => handleSort('name')}>
                                     Navn {sortIcon('name')}
@@ -421,35 +459,28 @@ export default function UserList({
                         )} renderer={user => (
                             <tr
                                 key={user.id}
-                                className={linksToUser ? 'cursor-pointer' : ''}
-                                onClick={() => {
-                                    if (!linksToUser) return
-                                    router.push(userHref(user))
-                                }}
+                                className={clickRow ? `
+                                    cursor-pointer
+                                    focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2
+                                ` : ''}
+                                onClick={() => clickRow?.(user)}
+                                tabIndex={rowTakesFocus ? 0 : undefined}
+                                onKeyDown={rowTakesFocus ? event => {
+                                    if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return
+                                    event.preventDefault()
+                                    onRowClick(user)
+                                } : undefined}
                             >
-                                { usersSelection &&
+                                { onToggleClick &&
                                     <td>
                                         <button
-                                            className={usersSelection.includes(user) ? 'bg-primary!' : ''}
+                                            type="button"
+                                            className={selected.includes(user.id) ? 'bg-primary!' : ''}
                                             aria-label={`Velg ${user.firstname} ${user.lastname}`}
-                                            aria-pressed={usersSelection.includes(user)}
+                                            aria-pressed={selected.includes(user.id)}
                                             onClick={(event) => {
                                                 stopSelectionClickPropagation(event)
-                                                usersSelection.toggle(user)
-                                            }}>
-                                            <FontAwesomeIcon icon={faCheck} />
-                                        </button>
-                                    </td>
-                                }
-                                { userSelection &&
-                                    <td>
-                                        <button
-                                            className={userSelection.user?.id === user.id ? 'bg-primary!' : ''}
-                                            aria-label={`Velg ${user.firstname} ${user.lastname}`}
-                                            aria-pressed={userSelection.user?.id === user.id}
-                                            onClick={(event) => {
-                                                stopSelectionClickPropagation(event)
-                                                userSelection.setUser(user)
+                                                onToggleClick(user)
                                             }}>
                                             <FontAwesomeIcon icon={faCheck} />
                                         </button>
@@ -458,13 +489,10 @@ export default function UserList({
                                 {
                                     displayForUser && <td>{displayForUser(user)}</td>
                                 }
-                                {
-                                    partition === 'archived' && <td><UnarchiveUserForm userId={user.id} /></td>
-                                }
                                 <UserRow
                                     groupSelected={groupSelected}
                                     user={user}
-                                    href={linksToUser ? userHref(user) : undefined}
+                                    href={onRowClick === undefined ? userHref(user) : undefined}
                                 />
                             </tr>
                         )} />
@@ -473,4 +501,19 @@ export default function UserList({
             </div>
         </div>
     )
+}
+
+/** The reader of one of the user service's own page reads, and whether the user may read it. */
+function useOwnReader<EntryRule extends Rule>(
+    capability: PagingCapability<UserPagingReturn, UserCursor, UserDetails, EntryRule>,
+    input: AuthorizerDataInput<EntryRule>,
+) {
+    const { authorized, sessionLoading, run } = useAction(capability, input)
+    const read = useCallback<UserPageReader['read']>(paging => run({ params: { paging } }), [run])
+    return { authorized, reader: { sessionLoading, read } }
+}
+
+/** Enter in a filter narrows the list, and submits no form the list is in. */
+function keepFilterFromSubmitting(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault()
 }

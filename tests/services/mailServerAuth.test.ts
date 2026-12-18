@@ -109,7 +109,7 @@ describe('reading the mail server as an owner', () => {
         expect(ownedAliases.map(alias => [alias.id, alias.owned])).toStrictEqual([[ownAlias.id, true]])
         const ownedLists = await mailingListOperations.readMany({ params: markingOwn, session: asOwner })
         expect(ownedLists.map(list => [list.id, list.owned])).toStrictEqual([[ownList.id, true]])
-        expect(await aliasOperations.visibility.readMatrix({ params: { id: ownAlias.id }, session: asOwner }))
+        expect(await aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asOwner }))
             .toStrictEqual({ requirements: ownerRequirements })
         expect((await mailTraversalReadOfType.alias({ params: { id: ownAlias.id, ...markingOwn }, session: asOwner }))
             .alias.map(alias => [alias.id, alias.owned])).toStrictEqual([[ownAlias.id, true]])
@@ -129,7 +129,7 @@ describe('reading the mail server as an owner', () => {
         await rejectsSaying(mailingListOperations.readMany({ params: {}, session: asOther }), 'eierne av en e-postliste')
         expect(await mailOperations.readMailOptions({ session: asOther }))
             .toStrictEqual({ alias: [], mailingList: [], mailaddressExternal: [] })
-        await expect(aliasOperations.visibility.readMatrix({ params: { id: ownAlias.id }, session: asOther }))
+        await expect(aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asOther }))
             .rejects.toThrow(Smorekopp)
         await expect(mailTraversalReadOfType.mailingList({
             params: { id: ownList.id },
@@ -141,7 +141,7 @@ describe('reading the mail server as an owner', () => {
         const allAliases = await aliasOperations.readMany({ params: {}, session: asUse })
         expect(allAliases.length).toBeGreaterThanOrEqual(2)
         expect(allAliases.every(alias => !alias.owned)).toBe(true)
-        expect(await aliasOperations.visibility.readMatrix({ params: { id: ownAlias.id }, session: asUse }))
+        expect(await aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asUse }))
             .toStrictEqual({ requirements: ownerRequirements })
     })
 
@@ -331,6 +331,64 @@ describe('wiring the mail server as an owner', () => {
         expect(await prisma.mailingListGroup.count({ where: { mailingListId: foreignList.id } })).toBe(0)
     })
 
+    test('MAILSERVER_ADMIN alone sets the users directly on a list, leaving its groups and archived users', async () => {
+        const owners = await createGroup('set-owners')
+        const owner = await createUser('set-owner')
+        const kept = await createUser('set-kept')
+        const dropped = await createUser('set-dropped')
+        const added = await createUser('set-added')
+        const archived = await createUser('set-archived')
+        await prisma.user.update({ where: { id: archived.id }, data: { archived: true } })
+        const list = await mailingListOperations.create({
+            data: { name: 'test-set', description: '', ownerRequirements: activeIn(owners.id) },
+            bypassAuth: true,
+        })
+        const { list: otherList } = await createAliasAndList('set-other')
+        await prisma.mailingListUser.createMany({ data: [
+            { mailingListId: list.id, userId: kept.id },
+            { mailingListId: list.id, userId: dropped.id },
+            { mailingListId: list.id, userId: archived.id },
+            { mailingListId: otherList.id, userId: dropped.id },
+        ] })
+        await prisma.mailingListGroup.create({ data: { mailingListId: list.id, groupId: owners.id } })
+        const rows = async () => (await prisma.mailingListUser.findMany({
+            orderBy: [{ mailingListId: 'asc' }, { userId: 'asc' }],
+        })).map(row => [row.mailingListId, row.userId])
+        const setUsers = (session: SessionMaybeUser) => mailOperations.setMailingListUsers({
+            params: { mailingListId: list.id },
+            data: { userIds: [added.id, kept.id] },
+            session,
+        })
+        const missingUserId = Math.max(owner.id, kept.id, dropped.id, added.id, archived.id) + 1000
+        const before = await rows()
+
+        for (const session of [
+            Session.fromJsObject({ memberships: [], permissions: ['MAILSERVER_USE', 'MAIL_LIST_CREATE'], user: owner }),
+            memberSession(owner, [{ ...owners.membership, admin: true }]),
+            memberSession(kept, []),
+        ]) {
+            await rejectsSaying(setUsers(session), 'MAILSERVER_ADMIN')
+        }
+        expect(await rows()).toStrictEqual(before)
+
+        await setUsers(sessionWith(['MAILSERVER_ADMIN']))
+        expect(await rows()).toStrictEqual([
+            [list.id, kept.id],
+            [list.id, added.id],
+            [list.id, archived.id],
+            [otherList.id, dropped.id],
+        ])
+        expect(await prisma.mailingListGroup.count({ where: { mailingListId: list.id, groupId: owners.id } })).toBe(1)
+
+        const afterSet = await rows()
+        await expect(mailOperations.setMailingListUsers({
+            params: { mailingListId: list.id },
+            data: { userIds: [added.id, missingUserId] },
+            bypassAuth: true,
+        })).rejects.toThrow(Smorekopp)
+        expect(await rows()).toStrictEqual(afterSet)
+    })
+
     test('a creator with the permission must be among the owners, and owners change what they own', async () => {
         const owners = await createGroup('create-owners')
         const others = await createGroup('create-others')
@@ -394,6 +452,24 @@ describe('wiring the mail server as an owner', () => {
         expect(updated.address).toBe('test-renamed@omega.ntnu.no')
         expect((await prisma.mailAlias.findUniqueOrThrow({ where: { id: alias.id } })).address).toBe(updated.address)
         await rename(sessionWith(['MAILSERVER_ADMIN']))
+    })
+
+    test('the address of an alias is read by its owners and by MAILSERVER_USE, by no one else', async () => {
+        const owners = await createGroup('read-owners')
+        const others = await createGroup('read-others')
+        const member = await createUser('read-member')
+        const alias = await aliasOperations.create({
+            data: {
+                localPart: 'test-read', domain: 'omega.ntnu.no', description: '', ownerRequirements: activeIn(owners.id),
+            },
+            bypassAuth: true,
+        })
+        const read = (session: SessionMaybeUser) =>
+            aliasMailAddressOperations.read({ implementationParams: { id: alias.id }, session })
+
+        await expect(read(memberSession(member, [owners.membership]))).resolves.toMatchObject({ address: alias.address })
+        await expect(read(sessionWith(['MAILSERVER_USE']))).resolves.toMatchObject({ address: alias.address })
+        await rejectsSaying(read(memberSession(member, [others.membership])), 'Bare eierne av aliaset ser det')
     })
 
     test('the aliases a user receives mail on are read by that user alone', async () => {

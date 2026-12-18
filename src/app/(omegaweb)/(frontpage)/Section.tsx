@@ -1,11 +1,12 @@
+import {
+    frontpageImageClientCapability,
+    frontpageLinkClientCapability,
+    frontpageParagraphClientCapability,
+} from './frontpageCmsClientCapabilities'
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
-import {
-    updateSpecialCmsImageFrontpageAction,
-    updateSpecialCmsLinkFrontpageAction,
-    updateSpecialCmsParagraphFrontpageSectionAction
-} from '@/services/frontpage/actions'
+import { Form } from '@/components/Form/Declared/Form'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import type {
@@ -13,14 +14,12 @@ import type {
     SpecialCmsLink as SpecialCmsLinkT,
     SpecialCmsParagraph as SpecialCmsParagraphT
 } from '@/prisma-generated-pn-types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
     specialCmsImage: SpecialCmsImageT,
     specialCmsParagraph: SpecialCmsParagraphT,
     specialCmsLink: SpecialCmsLinkT,
-    capabilities: Capabilities<'canEditSpecialCmsImage' | 'canEditSpecialCmsParagraph' | 'canEditSpecialCmsLink'>,
     position: 'left' | 'right',
     imgWidth: number,
     id?: string,
@@ -31,7 +30,6 @@ async function Section({
     specialCmsImage,
     specialCmsParagraph,
     specialCmsLink,
-    capabilities,
     position,
     imgWidth,
     id,
@@ -56,11 +54,12 @@ async function Section({
             max-mobile:max-w-screen
         ">
             <SpecialCmsImage
-                capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
                 special={specialCmsImage}
                 width={imgWidth}
                 readSpecialCmsImage={frontpageOperations.cmsImages.read}
-                updateCmsImageAction={updateSpecialCmsImageFrontpageAction}
+                capability={Form.bind(frontpageImageClientCapability, {
+                    authorizerData: { linkedImageCollection: null },
+                })}
             />
         </div>
     )
@@ -81,18 +80,16 @@ async function Section({
                 [&_p]:text-m [&_p]:leading-[1.7em] [&_p]:mb-2
             ">
                 <SpecialCmsParagraph
-                    capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraph }}
                     className={position === 'right' ? '[&_:is(h1,h2,h3,h4,h5,h6,p,i)]:text-base-content' : ''}
                     special={specialCmsParagraph}
                     readSpecialCmsParagraph={frontpageOperations.cmsParagraphs.read}
-                    updateCmsParagraphAction={updateSpecialCmsParagraphFrontpageSectionAction}
+                    capability={frontpageParagraphClientCapability}
                 />
                 {cmsLink && (
                     <CmsLink
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
                         className="w-30 h-14!"
                         cmsLink={cmsLink}
-                        updateCmsLinkAction={updateSpecialCmsLinkFrontpageAction}
+                        capability={frontpageLinkClientCapability}
                     />
                 )}
                 {children}

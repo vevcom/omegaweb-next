@@ -1,9 +1,10 @@
 import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
 import StudyProgrammeTableBody from './StudyProgrammeTableBody'
+import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -13,25 +14,21 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('study-programmes', session)
         return studyProgrammeOperations.readMany({})
     },
-    capabilities: () => ({
-        canCreate: studyProgrammeAuth.create,
-        canEdit: studyProgrammeAuth.update,
-    }),
     metadata: () => ({ title: 'Studieprogrammer' }),
-    render: ({ data: studyprogrammes, capabilities }) => (
+    render: ({ data: studyprogrammes }) => (
         <PageWrapper
             headerItem={
-                capabilities.canCreate.authorized && (
+                <Form.Allowed submitter={CreateStudyProgrammeSubmitter}>
                     <AddHeaderItemPopUp popUpKey="CreateStudyProgramme">
                         <UpdateStudyProgrammeForm />
                     </AddHeaderItemPopUp>
-                )
+                </Form.Allowed>
             }
         >
             <table className="ohma-table">
                 <thead>
                     <tr>
-                        {capabilities.canEdit.authorized && <th>Rediger</th>}
+                        <Form.Allowed submitter={UpdateStudyProgrammeSubmitter}><th>Rediger</th></Form.Allowed>
                         <th>Navn</th>
                         <th>Kode</th>
                         <th>Instituttkode</th>

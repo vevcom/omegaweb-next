@@ -1,36 +1,25 @@
 import '@ow-server-only'
-import { cmsLinkSchemas } from './schemas'
+import { cmsLinkContract, cmsLinkInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
-import type { SpecialCmsLink } from '@/prisma-generated-pn-types'
 
-const create = defineSubOperation({
-    dataSchema: () => cmsLinkSchemas.data.create,
-    operation: (
-        { special }: { special: SpecialCmsLink | null }
-    ) => (
-        { data, prisma }
-    ) => prisma.cmsLink.create({
-        data: { ...data, special }
-    })
+const create = defineSubOperation(cmsLinkInternalContract.create, {
+    operation: ({ data, prisma }) => prisma.cmsLink.create({ data }),
 })
 
-const createSpecial = defineSubOperation({
-    paramsSchema: () => cmsLinkSchemas.params.createSpecial,
-    operation: () => async ({ params: { special } }) => create.internalCall({
-        data: { url: './', text: 'Lenketekst' },
-        operationImplementationFields: { special }
-    })
+const createSpecial = defineSubOperation(cmsLinkInternalContract.createSpecial, {
+    operation: ({ prisma, params: { special } }) => prisma.cmsLink.create({
+        data: { url: './', text: 'Lenketekst', special },
+    }),
 })
 
 export const cmsLinkOperations = {
     create,
     createSpecial,
 
-    destroy: defineSubOperation({
-        paramsSchema: () => cmsLinkSchemas.params.destroy,
-        operation: () => async ({ params, prisma }) => {
+    destroy: defineSubOperation(cmsLinkInternalContract.destroy, {
+        operation: async ({ params, prisma }) => {
             const cmsLink = await prisma.cmsLink.findUniqueOrThrow({
                 where: {
                     id: params.linkId
@@ -45,28 +34,25 @@ export const cmsLinkOperations = {
         }
     }),
 
-    update: defineSubOperation({
-        paramsSchema: () => cmsLinkSchemas.params.update,
-        dataSchema: () => cmsLinkSchemas.data.update,
-        operation: () => ({ prisma, params, data }) =>
+    update: defineSubOperation(cmsLinkContract.update, {
+        operation: ({ prisma, params, data }) =>
             prisma.cmsLink.update({
                 where: {
                     id: params.linkId
                 },
                 data
-            })
+            }),
     }),
 
-    readSpecial: defineSubOperation({
-        paramsSchema: () => cmsLinkSchemas.params.readSpecial,
-        operation: () => async ({ prisma, params: { special } }) => {
+    readSpecial: defineSubOperation(cmsLinkContract.read, {
+        operation: async ({ prisma, params: { special } }) => {
             const cmsLink = await prisma.cmsLink.findUnique({
                 where: { special }
             })
             if (cmsLink) return cmsLink
             logger.error(`Could not find special cms link with special ${special} - creating it!`)
             return await createSpecial.internalCall({ params: { special } })
-        }
+        },
     }),
 
     /**
@@ -74,9 +60,8 @@ export const cmsLinkOperations = {
      * in the provided special array
      * This is useful to do ownership checks for services using special links.
      */
-    isSpecial: defineSubOperation({
-        paramsSchema: () => cmsLinkSchemas.params.isSpecial,
-        operation: () => async ({ params, prisma }) => {
+    isSpecial: defineSubOperation(cmsLinkInternalContract.isSpecial, {
+        operation: async ({ params, prisma }) => {
             const link = await prisma.cmsLink.findUnique({
                 where: {
                     id: params.linkId,

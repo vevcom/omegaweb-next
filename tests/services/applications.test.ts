@@ -10,13 +10,15 @@ import type { UserFiltered } from '@/services/users/types'
 
 const day = 24 * 60 * 60 * 1000
 const periodName = 'applications-test-period'
+const otherPeriodName = 'applications-test-other-period'
 
 let user: UserFiltered
+let otherUser: UserFiltered
 let periodId: number
-let participationOf: Record<'a' | 'b', number>
+let participationOf: Record<'a' | 'b' | 'ofOtherUser' | 'ofOtherPeriod', number>
 let committeeIds: number[]
 
-const sessionOf = (permissions: Permission[]) => Session.fromJsObject({ memberships: [], permissions, user })
+const sessionOf = (permissions: Permission[], of = user) => Session.fromJsObject({ memberships: [], permissions, user: of })
 
 async function createCommittee(shortName: string) {
     const latestOrder = await prisma.omegaOrder.findFirstOrThrow({ orderBy: { order: 'desc' } })
@@ -49,27 +51,28 @@ const apply = (participationId: number) => applicationOperations.create({
     session: sessionOf(['APPLICATION_USE']),
 })
 
-const move = (participationId: number, priority: 'UP' | 'DOWN') => applicationOperations.update({
-    params: { userId: user.id, committeeParticipationId: participationId },
-    data: { priority },
-    session: sessionOf(['APPLICATION_USE']),
-})
+const prioritize = (committeeParticipationIds: number[], session = sessionOf(['APPLICATION_USE'])) => (
+    applicationOperations.prioritize({ params: { userId: user.id, periodId }, data: { committeeParticipationIds }, session })
+)
 
 beforeAll(async () => {
-    user = await prisma.user.create({
-        data: {
-            username: 'applications-test',
-            email: 'applications-test@omega.ntnu.no',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
-    const [committeeA, committeeB] = await Promise.all([
+    [user, otherUser] = await Promise.all(['applications-test', 'applications-test-other'].map(username => (
+        prisma.user.create({
+            data: {
+                username,
+                email: `${username}@omega.ntnu.no`,
+                bioParagraph: { create: {} },
+                ledgerAccount: { create: { type: 'USER' } },
+            },
+            select: userPrivateSelection,
+        })
+    )))
+    const [committeeA, committeeB, committeeC] = await Promise.all([
         createCommittee('applications-test-a'),
         createCommittee('applications-test-b'),
+        createCommittee('applications-test-c'),
     ])
-    committeeIds = [committeeA.id, committeeB.id]
+    committeeIds = [committeeA.id, committeeB.id, committeeC.id]
 
     const period = await prisma.applicationPeriod.create({
         data: {
@@ -78,7 +81,7 @@ beforeAll(async () => {
             endDate: new Date(Date.now() + day),
             endPriorityDate: new Date(Date.now() + 2 * day),
             committeesParticipating: {
-                create: [committeeA.id, committeeB.id].map(committeeId => ({
+                create: [committeeA.id, committeeB.id, committeeC.id].map(committeeId => ({
                     committee: { connect: { id: committeeId } },
                     paragraph: { create: {} },
                     videoLink: { create: {} },
@@ -90,30 +93,93 @@ beforeAll(async () => {
     periodId = period.id
     const participationFor = (committeeId: number) => period.committeesParticipating
         .find(participation => participation.committeeId === committeeId)!.id
-    participationOf = { a: participationFor(committeeA.id), b: participationFor(committeeB.id) }
+    const otherPeriod = await prisma.applicationPeriod.create({
+        data: {
+            name: otherPeriodName,
+            startDate: period.startDate,
+            endDate: period.endDate,
+            endPriorityDate: period.endPriorityDate,
+            committeesParticipating: {
+                create: {
+                    committee: { connect: { id: committeeA.id } },
+                    paragraph: { create: {} },
+                    videoLink: { create: {} },
+                },
+            },
+        },
+        include: { committeesParticipating: true },
+    })
+    participationOf = {
+        a: participationFor(committeeA.id),
+        b: participationFor(committeeB.id),
+        ofOtherUser: participationFor(committeeC.id),
+        ofOtherPeriod: otherPeriod.committeesParticipating[0].id,
+    }
 })
 
 afterAll(async () => {
-    await prisma.applicationPeriod.deleteMany({ where: { name: periodName } })
+    await prisma.applicationPeriod.deleteMany({ where: { name: { in: [periodName, otherPeriodName] } } })
     await prisma.committee.deleteMany({ where: { id: { in: committeeIds } } })
-    await prisma.user.deleteMany({ where: { username: 'applications-test' } })
+    await prisma.user.deleteMany({ where: { username: { in: ['applications-test', 'applications-test-other'] } } })
 })
 
 describe('applications', () => {
-    test('an application takes the next priority, and swaps places with its neighbour', async () => {
+    test('an application takes the next priority, and the user sets the order of their applications', async () => {
         await apply(participationOf.a)
         await apply(participationOf.b)
         expect(await priorities()).toEqual([[participationOf.a, 1], [participationOf.b, 2]])
 
-        await move(participationOf.b, 'UP')
+        await prioritize([participationOf.b, participationOf.a])
         expect(await priorities()).toEqual([[participationOf.b, 1], [participationOf.a, 2]])
 
-        await expect(move(participationOf.b, 'UP')).rejects.toThrow(Smorekopp)
-        await expect(move(participationOf.a, 'DOWN')).rejects.toThrow(Smorekopp)
-        expect(await priorities()).toEqual([[participationOf.b, 1], [participationOf.a, 2]])
+        await prioritize([participationOf.a, participationOf.b], sessionOf(['APPLICATION_ADMIN'], otherUser))
+        expect(await priorities()).toEqual([[participationOf.a, 1], [participationOf.b, 2]])
+    })
+
+    test('an order is refused unless it is exactly the user\'s applications in the period', async () => {
+        await applicationOperations.create({
+            params: { userId: otherUser.id, committeeParticipationId: participationOf.ofOtherUser },
+            data: { text: 'Jeg vil også være med' },
+            session: sessionOf(['APPLICATION_USE'], otherUser),
+        })
+        const { a, b, ofOtherUser, ofOtherPeriod } = participationOf
+        const refused = [[], [b], [b, a, a], [b, b], [b, a, ofOtherUser], [b, a, ofOtherPeriod], [b, ofOtherPeriod]]
+
+        for (const order of refused) {
+            await expect(prioritize(order)).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+        }
+        expect(await priorities()).toEqual([[a, 1], [b, 2]])
+    })
+
+    test('an order is refused to another user and to a visitor, and outside the time to prioritize', async () => {
+        const { a, b } = participationOf
+        await expect(prioritize([b, a], sessionOf(['APPLICATION_USE'], otherUser)))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(prioritize([b, a], Session.empty())).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(prioritize([b, a], sessionOf([]))).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+
+        const period = await prisma.applicationPeriod.findUniqueOrThrow({ where: { id: periodId } })
+        const movePeriod = (data: { startDate?: Date, endPriorityDate?: Date }) => prisma.applicationPeriod.update({
+            where: { id: periodId },
+            data,
+        })
+        await movePeriod({ endPriorityDate: new Date(Date.now() - 1000) })
+        await expect(prioritize([b, a])).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Prioriteringsfristen er ute.' }],
+        })
+        await movePeriod({ startDate: new Date(Date.now() + day / 2), endPriorityDate: period.endPriorityDate })
+        await expect(prioritize([b, a])).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Søknadsperioden har ikke startet ennå.' }],
+        })
+        await movePeriod({ startDate: period.startDate })
+
+        expect(await priorities()).toEqual([[a, 1], [b, 2]])
     })
 
     test('deleting an application closes the gap behind it', async () => {
+        await prioritize([participationOf.b, participationOf.a])
         await applicationOperations.destroy({
             params: { userId: user.id, committeeParticipationId: participationOf.b },
             session: sessionOf(['APPLICATION_USE']),

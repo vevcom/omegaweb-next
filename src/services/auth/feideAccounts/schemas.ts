@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const feideAccountDataFieldSchemas = z.object({
     id: z.string(),
     userId: z.number(),
     email: z.string().trim().toLowerCase(),
@@ -8,29 +8,6 @@ const dataFieldSchemas = z.object({
     issuedAt: z.date(),
 })
 
-const paramsFieldSchemas = z.object({
+export const feideAccountParamsFieldSchemas = z.object({
     feideAccountId: z.string(),
 })
-
-const feideAccountId = paramsFieldSchemas.pick({
-    feideAccountId: true,
-})
-
-export const feideAccountSchemas = {
-    data: {
-        create: dataFieldSchemas.pick({
-            id: true,
-            userId: true,
-            email: true,
-            expiresAt: true,
-            issuedAt: true,
-        }),
-        updateEmail: dataFieldSchemas.pick({
-            email: true,
-        }),
-    },
-    params: {
-        readUser: feideAccountId,
-        updateEmail: feideAccountId,
-    },
-}

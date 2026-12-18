@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { articleCategoryAuth } from './auth'
-import { articleCategorySchemas } from './schemas'
+import { articleCategoryContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { implementArticleOperations } from '@/cms/articles/implement'
@@ -16,16 +15,7 @@ const coverImageSelection = {
     },
 } as const
 
-const visibility = implementDoubleLevelVisibilityOperations({
-    implementationParamsSchema: articleCategorySchemas.params.visibility,
-    authorizers: {
-        readDoubleLevelMatrix: ({ doubleLevelMatrix }) =>
-            articleCategoryAuth.readDoubleLevelMatrix.data({ visibility: doubleLevelMatrix }),
-        updateRegularLevel: ({ doubleLevelMatrix }) =>
-            articleCategoryAuth.updateRegularLevel.data({ visibility: doubleLevelMatrix }),
-        updateAdminLevel: ({ doubleLevelMatrix }) =>
-            articleCategoryAuth.updateAdminLevel.data({ visibility: doubleLevelMatrix })
-    },
+const visibility = implementDoubleLevelVisibilityOperations(articleCategoryContract.visibility, {
     readDoubleLevel: async ({ prisma, implementationParams, include }) => {
         const category = await prisma.articleCategory.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -52,15 +42,13 @@ async function readDoubleLevelMatrixByName(prisma: PrismaPossibleTransaction<fal
     return visibility.internal.readDoubleLevelMatrix.internalCall({ params: { id }, prisma })
 }
 
-const article = implementArticleOperations({
-    maxNameLength: 30,
-    authorizer: async ({ implementationParams, prisma }) => articleCategoryAuth.updateArticle.data({
+const article = implementArticleOperations(articleCategoryContract.article, {
+    ruleData: async ({ implementationParams, prisma }) => ({
         visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
             params: { id: implementationParams.articleCategoryId },
             prisma
         })
     }),
-    implementationParamsSchema: articleCategorySchemas.params.article,
     ownedArticles: ({ implementationParams, prisma }) => prisma.article.findMany({
         where: {
             articleCategoryId: implementationParams.articleCategoryId
@@ -81,9 +69,7 @@ const article = implementArticleOperations({
 export const articleCategoryOperations = {
     visibility,
 
-    create: defineOperation({
-        authorizer: () => articleCategoryAuth.create,
-        dataSchema: articleCategorySchemas.data.create,
+    create: defineOperation(articleCategoryContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const visibilityRegular = await visibility.internal.create.internalCall({
@@ -117,9 +103,7 @@ export const articleCategoryOperations = {
         }
     }),
 
-    destroy: defineOperation({
-        authorizer: () => articleCategoryAuth.destroy,
-        paramsSchema: articleCategorySchemas.params.destroy,
+    destroy: defineOperation(articleCategoryContract.destroy, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             // The articles cascade with the category, but their cover images would stay behind:
@@ -145,12 +129,10 @@ export const articleCategoryOperations = {
         },
     }),
 
-    update: defineOperation({
-        authorizer: async ({ params, prisma }) => articleCategoryAuth.update.data({
+    update: defineOperation(articleCategoryContract.update, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
         }),
-        paramsSchema: articleCategorySchemas.params.update,
-        dataSchema: articleCategorySchemas.data.update,
         operation: ({ prisma, data, params }) =>
             prisma.articleCategory.update({
                 where: {
@@ -163,11 +145,10 @@ export const articleCategoryOperations = {
             })
     }),
 
-    addArticleToCategory: defineOperation({
-        authorizer: async ({ params, prisma }) => articleCategoryAuth.addArticleToCategory.data({
+    addArticleToCategory: defineOperation(articleCategoryContract.addArticleToCategory, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
         }),
-        paramsSchema: articleCategorySchemas.params.addArticleToCategory,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const createdArticle = await article.internal.create.internalCall({ data: {}, prisma })
@@ -187,27 +168,19 @@ export const articleCategoryOperations = {
         }
     }),
 
-    removeArticleFromCategory: articleOperations.destroy.implement({
-        authorizer: async ({ implementationParams, prisma }) => articleCategoryAuth.removeArticleFromCategory.data({
+    removeArticleFromCategory: articleOperations.destroy.implement(articleCategoryContract.removeArticleFromCategory, {
+        authorizerData: async ({ implementationParams, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
                 params: { id: implementationParams.articleCategoryId },
                 prisma
             })
         }),
-        implementationParamsSchema: articleCategorySchemas.params.removeArticleFromCategory,
-        ownershipCheck: async ({ prisma, params, implementationParams }) => {
-            const found = await prisma.article.findUnique({
-                where: { id: params.articleId },
-                select: { articleCategoryId: true },
-            })
-            if (!found) throw new ServiceError('NOT FOUND', 'Artikkel ikke funnet.')
-            return found.articleCategoryId === implementationParams.articleCategoryId
-        }
+        ownershipCheck: async ({ prisma, params, implementationParams }) =>
+            await categoryIdOfArticle(prisma, params.articleId) === implementationParams.articleCategoryId,
     }),
 
     article,
-    readAll: defineOperation({
-        authorizer: () => articleCategoryAuth.readAll,
+    readAll: defineOperation(articleCategoryContract.readAll, {
         operation: async ({ prisma }, prismaWhereFilter) => {
             const categories = await prisma.articleCategory.findMany({
                 where: prismaWhereFilter,
@@ -233,11 +206,10 @@ export const articleCategoryOperations = {
      * Returns the category with both of its visibility levels, so the pages under it can decide which
      * editing controls to show.
      */
-    read: defineOperation({
-        authorizer: async ({ params, prisma }) => articleCategoryAuth.read.data({
+    read: defineOperation(articleCategoryContract.read, {
+        authorizerData: async ({ params, prisma }) => ({
             visibility: await readDoubleLevelMatrixByName(prisma, params.name)
         }),
-        paramsSchema: articleCategorySchemas.params.read,
         operation: async ({ prisma, params }) => {
             const category = await prisma.articleCategory.findUnique({
                 where: {
@@ -268,22 +240,27 @@ export const articleCategoryOperations = {
         }
     }),
 
-    readArticleInCategory: articleOperations.read.implement({
-        authorizer: async ({ implementationParams, prisma }) => articleCategoryAuth.readArticleInCategory.data({
+    readArticleInCategory: articleOperations.read.implement(articleCategoryContract.readArticleInCategory, {
+        authorizerData: async ({ implementationParams, prisma }) => ({
             visibility: await readDoubleLevelMatrixByName(prisma, implementationParams.articleCategoryName)
         }),
-        implementationParamsSchema: articleCategorySchemas.params.readArticleInCategory,
         ownershipCheck: async ({ prisma, params, implementationParams }) => {
-            const found = await prisma.article.findUnique({
-                where: { id: params.articleId },
-                select: { articleCategoryId: true },
-            })
-            if (!found) throw new ServiceError('NOT FOUND', 'Artikkel ikke funnet.')
+            const articleCategoryId = await categoryIdOfArticle(prisma, params.articleId)
             const category = await prisma.articleCategory.findUniqueOrThrow({
                 where: { name: implementationParams.articleCategoryName },
                 select: { id: true },
             })
-            return found.articleCategoryId === category.id
-        }
-    })
+            return articleCategoryId === category.id
+        },
+    }),
 } as const
+
+/** The id of the category an article is in, or null. A missing article is NOT FOUND. */
+async function categoryIdOfArticle(prisma: PrismaPossibleTransaction<false>, articleId: number) {
+    const found = await prisma.article.findUnique({
+        where: { id: articleId },
+        select: { articleCategoryId: true },
+    })
+    if (!found) throw new ServiceError('NOT FOUND', 'Artikkel ikke funnet.')
+    return found.articleCategoryId
+}

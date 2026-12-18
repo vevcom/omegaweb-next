@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { standardImageConfig } from './constants'
-import { standardImageCollectionSchemas } from './schemas'
-import { standardImageCollectionAuth } from './auth'
+import { standardImageCollectionContract, standardImageCollectionInternalContract } from './contract'
 import { standardImageCollection } from './standardImageCollection'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -12,39 +11,39 @@ import { licenseOperations } from '@/services/licenses/operations'
 import { allowedExtensions, expandedImageIncluder } from '@/services/images/subservice/constants'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
-const generateStandardImageFromConfig = defineSubOperation({
-    paramsSchema: () => standardImageCollectionSchemas.params.generateStandardImageFromConfig,
-    operation: () => async ({ prisma, params }) => {
-        const config = standardImageConfig[params.standardImage]
-        const existingImage = await prisma.image.findUnique({
-            where: {
-                standardImage: params.standardImage
-            }
-        })
-        if (existingImage) {
-            await prisma.image.delete({
+const generateStandardImageFromConfig = defineSubOperation(
+    standardImageCollectionInternalContract.generateStandardImageFromConfig,
+    {
+        operation: async ({ prisma, params }) => {
+            const config = standardImageConfig[params.standardImage]
+            const existingImage = await prisma.image.findUnique({
                 where: {
                     standardImage: params.standardImage
                 }
             })
-        }
-
-        return await imageOperations.uploadImage.internalCall({
-            prisma,
-            data: await config.standardStoreFile.imageUploadData({
-                name: config.name,
-                alt: config.alt
-            }),
-            params: {
-                collectionId: (await standardImageCollection.internal.read.internalCall({})).id,
-            },
-            operationImplementationFields: {
-                uploadAsStandardImage: params.standardImage,
-                allowedExtensions,
+            if (existingImage) {
+                await prisma.image.delete({
+                    where: {
+                        standardImage: params.standardImage
+                    }
+                })
             }
-        })
-    }
-})
+
+            return await imageOperations.uploadImage.internalCall({
+                prisma,
+                data: await config.standardStoreFile.imageUploadData({
+                    name: config.name,
+                    alt: config.alt
+                }),
+                params: {
+                    collectionId: (await standardImageCollection.internal.read.internalCall({})).id,
+                    uploadAsStandardImage: params.standardImage,
+                    allowedExtensions,
+                },
+            })
+        },
+    },
+)
 
 /**
  * Brings an existing standard image in line with its static config. Standard images cannot be edited
@@ -52,46 +51,45 @@ const generateStandardImageFromConfig = defineSubOperation({
  * source of truth - whatever is in the database is overwritten. The image keeps its id, so relations
  * to it survive, and its file is only re-stored when it actually differs from the configured one.
  */
-const updateStandardImageFromConfig = defineSubOperation({
-    paramsSchema: () => standardImageCollectionSchemas.params.updateStandardImageFromConfig,
-    transaction: 'OPENS',
-    operation: () => async ({ prisma, params }) => {
-        const config = standardImageConfig[params.standardImage]
-        const image = await prisma.image.findUniqueOrThrow({
-            where: { standardImage: params.standardImage },
-            select: { id: true },
-        })
-        const licenseName = config.standardStoreFile.license()
-        const license = licenseName ? await licenseOperations.readStandardLicense.internalCall({
-            prisma,
-            params: { standardLicenseName: licenseName },
-        }) : null
+const updateStandardImageFromConfig = defineSubOperation(
+    standardImageCollectionInternalContract.updateStandardImageFromConfig,
+    {
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => {
+            const config = standardImageConfig[params.standardImage]
+            const image = await prisma.image.findUniqueOrThrow({
+                where: { standardImage: params.standardImage },
+                select: { id: true },
+            })
+            const licenseName = config.standardStoreFile.license()
+            const license = licenseName ? await licenseOperations.internal.readStandardLicense.internalCall({
+                prisma,
+                params: { standardLicenseName: licenseName },
+            }) : null
 
-        await imageOperations.replaceImageFile.internalCall({
-            prisma,
-            params: { imageId: image.id },
-            data: { imageFile: await config.standardStoreFile.file() },
-            operationImplementationFields: { allowedExtensions },
-        })
+            await imageOperations.replaceImageFile.internalCall({
+                prisma,
+                params: { imageId: image.id, allowedExtensions },
+                data: { imageFile: await config.standardStoreFile.file() },
+            })
 
-        // Written directly rather than through updateImageMeta, which reads an absent credit as
-        // "leave unchanged" - one removed from the config has to be removed here too.
-        return await prisma.image.update({
-            where: { id: image.id },
-            data: {
-                name: config.name,
-                alt: config.alt,
-                credit: config.standardStoreFile.credit(),
-                license: license ? { connect: { id: license.id } } : { disconnect: true },
-            },
-            include: expandedImageIncluder,
-        })
-    }
-})
+            // Written directly rather than through updateImageMeta, which reads an absent credit as
+            // "leave unchanged" - one removed from the config has to be removed here too.
+            return await prisma.image.update({
+                where: { id: image.id },
+                data: {
+                    name: config.name,
+                    alt: config.alt,
+                    credit: config.standardStoreFile.credit(),
+                    license: license ? { connect: { id: license.id } } : { disconnect: true },
+                },
+                include: expandedImageIncluder,
+            })
+        },
+    },
+)
 
-const readStandardImage = defineOperation({
-    authorizer: () => standardImageCollectionAuth.readStandardImage,
-    paramsSchema: standardImageCollectionSchemas.params.readStandardImage,
+const readStandardImage = defineOperation(standardImageCollectionContract.readStandardImage, {
     operation: async ({ prisma, params }) => {
         const image = await prisma.image.findUnique({
             where: {
@@ -141,8 +139,7 @@ const readStandardImage = defineOperation({
  * so adding a StandardImage fails the build until the key is added here. No assertions, no utilities,
  * just a maintenance reminder that this list and the enum must stay in sync.
  */
-const readAllStandardImages = defineOperation({
-    authorizer: () => standardImageCollectionAuth.readAllStandardImages,
+const readAllStandardImages = defineOperation(standardImageCollectionContract.readAllStandardImages, {
     operation: async ({ prisma }): Promise<Record<StandardImage, ExpandedImage>> => {
         const standardCollection = await standardImageCollection.internal.read.internalCall({})
         const imagesInCollection = await prisma.image.findMany({
@@ -200,6 +197,9 @@ const readAllStandardImages = defineOperation({
 export const standardImageCollectionOperations = {
     readStandardImage,
     readAllStandardImages,
-    generateStandardImageFromConfig,
-    updateStandardImageFromConfig,
+    imageCollection: standardImageCollection,
+    internal: {
+        generateStandardImageFromConfig,
+        updateStandardImageFromConfig,
+    },
 } as const

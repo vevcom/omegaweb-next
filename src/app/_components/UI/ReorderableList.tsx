@@ -5,13 +5,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { CSSProperties, PointerEvent, ReactNode } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 
 type ItemPropTypes<Item> = {
     item: Item,
     index: number,
     className?: string,
-    style?: CSSProperties,
     onDragEnd: () => void,
     renderItem: (item: Item, extras: { handle: ReactNode, index: number }) => ReactNode,
 }
@@ -20,7 +19,6 @@ function ReorderableItem<Item>({
     item,
     index,
     className,
-    style,
     onDragEnd,
     renderItem,
 }: ItemPropTypes<Item>) {
@@ -53,7 +51,6 @@ function ReorderableItem<Item>({
                 relative
                 ${className ?? ''}
             `}
-            style={style}
         >
             {renderItem(item, { handle, index })}
         </Reorder.Item>
@@ -67,12 +64,14 @@ type PropTypes<Item> = {
     renderItem: (item: Item, extras: { handle: ReactNode, index: number }) => ReactNode,
     className?: string,
     itemClassName?: string,
-    itemStyle?: CSSProperties,
 } & ({
     /** Stores the new order, given as every item's id from first to last. */
     saveOrder: (ids: number[]) => Promise<ActionReturn<unknown>>,
 } | {
-    /** Takes the new order where the items are held in state, so nothing is saved from here. */
+    /**
+     * Takes the new order where the items are held in state, so nothing is saved from here. The list
+     * then shows the items it is given, which the holder may have kept as they were.
+     */
     onReorder: (ids: number[]) => void,
 })
 
@@ -87,7 +86,6 @@ export default function ReorderableList<Item>({
     renderItem,
     className,
     itemClassName,
-    itemStyle,
     ...reordering
 }: PropTypes<Item>) {
     const [order, setOrder] = useState(items)
@@ -106,6 +104,8 @@ export default function ReorderableList<Item>({
 
         if ('onReorder' in reordering) {
             reordering.onReorder(ids)
+            // A holder that refuses the order at once keeps the very items it gave, which would leave the drop shown.
+            setOrder(items)
             return
         }
         const result = await reordering.saveOrder(ids)
@@ -133,7 +133,6 @@ export default function ReorderableList<Item>({
                         item={item}
                         index={index}
                         className={itemClassName}
-                        style={itemStyle}
                         onDragEnd={commitOrder}
                         renderItem={renderItem}
                     />

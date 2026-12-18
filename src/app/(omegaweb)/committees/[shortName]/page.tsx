@@ -1,12 +1,10 @@
 import getCommittee from './getCommittee'
-import { updateCommitteeParagraphAction } from '@/services/groups/committees/actions'
+import { committeeParagraphClientCapability } from './committeeParagraphClientCapability'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { Form } from '@/components/Form/Declared/Form'
 import UserCard from '@/components/User/UserCard'
-import { configureAction } from '@/services/configureAction'
-import { committeeAuth } from '@/services/groups/committees/auth'
 import { serverPage } from '@/app/ServerPage'
-import { Require } from '@/auth/authorizer/Require'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 export type PropTypes = {
@@ -31,23 +29,15 @@ const { page, generateMetadata } = serverPage({
 
         return { committee, paragraph, members }
     },
-    capabilities: (data) => ({
-        // A pensioned committee is history: the service refuses every change to it.
-        canEditCommitteeParagraph: Require.allOf(
-            committeeAuth.updateParagraphContent.data({ groupId: data.committee.groupId }),
-            Require.custom(() => !data.committee.group.pensioned, { errorMessage: 'Komitéen er pensjonert' }),
-        ),
-    }),
     metadata: (data) => ({ title: data.committee.name }),
-    render: ({ data, capabilities }) => (
+    render: ({ data }) => (
         <div>
             <CmsParagraph
-                capabilities={{ canEdit: capabilities.canEditCommitteeParagraph }}
                 cmsParagraph={data.paragraph}
-                updateCmsParagraphAction={configureAction(
-                    updateCommitteeParagraphAction,
-                    { implementationParams: { shortName: data.committee.shortName } }
-                )}
+                capability={Form.bind(committeeParagraphClientCapability, {
+                    implementationParams: { shortName: data.committee.shortName },
+                    authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
+                })}
             />
 
             <h2>Komitémedlemmer</h2>

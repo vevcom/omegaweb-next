@@ -9,7 +9,7 @@ import type { AuthPagesConfig } from '@/pageKits/auth/config'
 type PropTypes = {
     account: {
         id: number,
-        acceptedTerms: Date | null,
+        acceptedTerms?: Date | null,
     },
     config: AuthPagesConfig,
 }

@@ -1,22 +1,12 @@
 'use client'
+import { AddManualChatSpaceAdminsSubmitter, RemoveManualChatSpaceAdminsSubmitter } from './ManualChatSpaceSubmitters'
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
-import type { UsersOfSpaceAction } from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
+import { Form } from '@/components/Form/Declared/Form'
+import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Admin = { id: number, firstname: string, lastname: string }
 
-type PropTypes = {
-    spaceId: number,
-    admins: Admin[],
-    /** Left out for one who may not pick the admins. */
-    actions?: {
-        addAdmins: UsersOfSpaceAction,
-        removeAdmins: UsersOfSpaceAction,
-    },
-}
-
-export default function SpaceAdmins({ spaceId, admins, actions }: PropTypes) {
+export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admins: Admin[] }) {
     return (
         <section className="flex flex-col gap-2">
             <h2>Styres av</h2>
@@ -24,7 +14,11 @@ export default function SpaceAdmins({ spaceId, admins, actions }: PropTypes) {
                 De som styrer chatområdet bestemmer rommene og medlemmene her, og kan fjerne meldinger og feste dem
                 i rommene. De er selv med i chatområdet.
             </p>
-            {actions && <AddUsersPopUp spaceId={spaceId} addUsers={actions.addAdmins} buttonText="Velg hvem som styrer" />}
+            <Form.Allowed submitter={AddManualChatSpaceAdminsSubmitter}>
+                <AddUsersPopUp popUpKey={pickAdminsPopUpKey(spaceId)} buttonText="Velg hvem som styrer">
+                    <AddAdmins spaceId={spaceId} />
+                </AddUsersPopUp>
+            </Form.Allowed>
             {admins.length === 0 && <p className="text-base-content/80 italic">Ingen styrer chatområdet ennå.</p>}
             {admins.map(admin => (
                 <div
@@ -35,19 +29,30 @@ export default function SpaceAdmins({ spaceId, admins, actions }: PropTypes) {
                     "
                 >
                     <span className="grow truncate">{admin.firstname} {admin.lastname}</span>
-                    {actions && (
-                        <Form
-                            className="w-auto!"
-                            submitText="Fjern"
-                            submitColor="red"
-                            action={configureAction(actions.removeAdmins, { params: { spaceId } })}
-                            refreshOnSuccess
-                        >
-                            <input type="hidden" name="userIds" value={admin.id} />
-                        </Form>
-                    )}
+                    <Form.Form
+                        submitter={Form.bind(RemoveManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
+                        defaultValues={{ userIds: [admin.id] }}
+                        className="w-auto!"
+                        submitText="Fjern"
+                        submitColor="error"
+                        refreshOnSuccess
+                    />
                 </div>
             ))}
         </section>
     )
+}
+
+function AddAdmins({ spaceId }: { spaceId: number }) {
+    return <Form.Form
+        submitter={Form.bind(AddManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
+        defaultValues={{ userIds: [] }}
+        submitButton={false}
+        refreshOnSuccess
+        closePopUpOnSuccess={pickAdminsPopUpKey(spaceId)}
+    />
+}
+
+function pickAdminsPopUpKey(spaceId: number): PopUpKeyType {
+    return `Velg hvem som styrer in chat space ${spaceId}`
 }

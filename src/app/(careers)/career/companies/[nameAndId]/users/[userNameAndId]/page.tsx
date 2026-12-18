@@ -3,9 +3,7 @@ import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getComp
 import { careerLinks } from '@/app/(careers)/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
-import { companyUserAuth } from '@/services/careers/companies/users/auth'
-import { companyUserAuthAuth } from '@/services/careers/companies/users/auth/auth'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
+import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { Smorekopp } from '@/services/error'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -30,15 +28,13 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ company, companyUser }) => {
         const ownership = { companyId: company.id, companyUserId: companyUser.id }
         return {
-            canUpdate: companyUserAuth.update.data(ownership),
-            canUpdateRole: companyUserAuth.updateRole.data(ownership),
-            canDestroy: companyUserAuth.destroy.data(ownership),
-            canSendPasswordLink: companyUserAuthAuth.sendPasswordLink.data(ownership),
-            canChangeEmail: companyUserAuthAuth.registerNewEmail.data(ownership),
+            update: { capability: companyUserCapabilities.update, authorizerData: ownership },
+            updateRole: { capability: companyUserCapabilities.updateRole, authorizerData: ownership },
+            destroy: { capability: companyUserCapabilities.destroy, authorizerData: ownership },
         }
     },
     metadata: ({ companyUser }) => ({ title: `${companyUser.firstname} ${companyUser.lastname}` }),
-    render: ({ data: { company, companyUser }, capabilities, session }) => (
+    render: ({ data: { company, companyUser }, allowed, session }) => (
         <>
             <section className={sectionClassName}>
                 <SiteLink href={careerLinks.companyUsers(company)} className="text-s text-base-content/80">
@@ -68,16 +64,15 @@ const { page, generateMetadata } = serverPage({
                 </dl>
             </section>
 
-            {Object.values(capabilities).some(capability => capability.authorized) && (
+            {Object.values(allowed).some(capability => capability.authorized) && (
                 <section className={`
                     ${sectionClassName}
                     flex flex-col gap-8
                 `}>
                     <CompanyUserSettings
                         companyUser={companyUser}
-                        capabilities={capabilitiesToJsObject(capabilities)}
                         usersHref={careerLinks.companyUsers(company)}
-                        isSelf={session.companyUser?.id === companyUser.id}
+                        viewerId={session.companyUser?.id}
                     />
                 </section>
             )}

@@ -1,7 +1,7 @@
 'use client'
-import HighlightForm from './HighlightForm'
+import { CreateHighlightSubmitter } from './HighlightSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { createCareerFrontpageHighlightAction } from '@/services/careers/frontpage/highlights/actions'
 import type { CareerFrontpageHighlightTargets } from '@/services/careers/frontpage/highlights/types'
 
 const popUpKey = 'CreateCareerFrontpageHighlight'
@@ -9,12 +9,14 @@ const popUpKey = 'CreateCareerFrontpageHighlight'
 export default function CreateHighlight({ targets }: { targets: CareerFrontpageHighlightTargets }) {
     return (
         <AddHeaderItemPopUp popUpKey={popUpKey}>
-            <HighlightForm
+            <Form.Form
+                submitter={CreateHighlightSubmitter}
+                props={{ targets }}
+                defaultValues={{ eventId: null, jobAdId: null }}
                 title="Ny fremheving"
-                action={createCareerFrontpageHighlightAction}
                 submitText="Lag"
+                refreshOnSuccess
                 closePopUpOnSuccess={popUpKey}
-                targets={targets}
             />
         </AddHeaderItemPopUp>
     )

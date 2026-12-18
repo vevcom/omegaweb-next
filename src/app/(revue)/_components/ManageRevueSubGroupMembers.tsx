@@ -1,20 +1,16 @@
 'use client'
-import ManageGroupMembers from '@/components/Group/ManageGroupMembers'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import {
-    addRevueSubGroupMembersAction,
-    destroyRevueSubGroupMembershipAction,
-    readRevueSubGroupAddableUsersAction,
-    removeRevueSubGroupMembersAction,
-    reorderRevueSubGroupMembersAction,
-    setRevueSubGroupMemberAdminAction,
-    setRevueSubGroupMemberTitleAction,
-} from '@/services/groups/revueSubGroups/actions'
-import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
+import useAction from '@/hooks/useAction'
+import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
+import { Form } from '@/components/Form/Declared/Form'
+import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
+import { useCallback } from 'react'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
+import type { UserPageReader } from '@/contexts/paging/UserPaging'
+import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 
-type PropTypes = {
+export type ManageRevueSubGroupMembersProps = {
     groupId: number,
+    pensioned: boolean,
     groupOrder: number,
     orders: ManageGroupMembersOrder[],
 }
@@ -22,28 +18,44 @@ type PropTypes = {
 /**
  * A sub group's members to add, title, make admin, order, remove and delete, each as far as the viewer may. The
  * group's own order lists the active ones until the inactive are asked for, since those are its members in the
- * revue it stands in.
+ * revue it stands in. Those who may read the sub group's addable users add among everyone who is not archived.
  */
-export default function ManageRevueSubGroupMembers({ groupId, groupOrder, orders }: PropTypes) {
-    const canAddMembers = useAuthorizer({ authorizer: revueSubGroupAuth.addMembers.data({ groupId }) })
-    const canReadAddableUsers = useAuthorizer({ authorizer: revueSubGroupAuth.readAddableUsers.data({ groupId }) })
-    const canRemoveMembers = useAuthorizer({ authorizer: revueSubGroupAuth.removeMembers.data({ groupId }) })
-    const canSetMemberAdmin = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberAdmin.data({ groupId }) })
-    const canSetMemberTitle = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberTitle.data({ groupId }) })
-    const canReorderMembers = useAuthorizer({ authorizer: revueSubGroupAuth.reorderMembers.data({ groupId }) })
-    const canDestroyMembership = useAuthorizer({ authorizer: revueSubGroupAuth.destroyMembership.data({ groupId }) })
+export default function ManageRevueSubGroupMembers(props: ManageRevueSubGroupMembersProps) {
+    return <RevueSubGroupMembers {...props} capabilities={boundRevueSubGroupMembers(props)} />
+}
+
+/** The same, given the sub group's capabilities of its member management, which a page also gates more by. */
+export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, capabilities }:
+    & ManageRevueSubGroupMembersProps
+    & { capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract> }) {
+    const readAddableUsers = useAction(revueSubGroupCapabilities.readAddableUsers, { authorizerData: { groupId } })
+    const { sessionLoading, run } = readAddableUsers
+    const read = useCallback<UserPageReader['read']>(
+        paging => run({ params: { paging, groupId } }),
+        [run, groupId],
+    )
 
     return <ManageGroupMembers
+        capabilities={capabilities}
+        reorder={Form.bind(revueSubGroupCapabilities.reorderMembers, { authorizerData: { groupId, pensioned } })}
         groupId={groupId}
         groupOrder={groupOrder}
         orders={orders}
-        addMembersAction={canAddMembers.authorized ? addRevueSubGroupMembersAction : undefined}
-        readAddableUsers={canReadAddableUsers.authorized ? readRevueSubGroupAddableUsersAction : undefined}
-        removeMembersAction={canRemoveMembers.authorized ? removeRevueSubGroupMembersAction : undefined}
-        setMemberAdminAction={canSetMemberAdmin.authorized ? setRevueSubGroupMemberAdminAction : undefined}
-        setMemberTitleAction={canSetMemberTitle.authorized ? setRevueSubGroupMemberTitleAction : undefined}
-        reorderMembersAction={canReorderMembers.authorized ? reorderRevueSubGroupMembersAction : undefined}
-        destroyMembershipAction={canDestroyMembership.authorized ? destroyRevueSubGroupMembershipAction : undefined}
+        readAddableUsers={readAddableUsers.authorized ? { sessionLoading, read } : undefined}
         hidesInactiveByDefault
     />
+}
+
+/** The sub group's capabilities of its member management, bound with what each rule needs of the group. */
+export function boundRevueSubGroupMembers({ groupId, pensioned }: { groupId: number, pensioned: boolean }) {
+    const group = { groupId, pensioned }
+    return Form.bind(revueSubGroupCapabilities.members, {
+        authorizerData: {
+            addMembers: group,
+            removeMembers: group,
+            setMemberAdmin: group,
+            setMemberTitle: group,
+            destroyMembership: group,
+        },
+    })
 }

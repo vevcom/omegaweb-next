@@ -1,33 +1,20 @@
-import { useSession } from '@/auth/session/useSession'
-import { AuthResult } from '@/auth/authorizer/AuthResult'
-import { Session, type UserGuaranteeOption } from '@/auth/session/Session'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
+import { useRuleDecided } from './useCapability'
+import type { AuthResult } from '@/auth/authorizer/AuthResult'
+import type { UserGuaranteeOption } from '@/auth/session/Session'
+import type { AnyCapabilityRequest, CapabilityRequest } from '@/auth/authorizer/capabilities'
+import type { Rule } from '@/services/serviceContract'
 
 /**
- * This function applies an authorizer to the current client side session stored. While
- * this session is still loading, it will return an AuthResult with authorized set to false.
- * @param param0
+ * The rule of a capability, given the data it needs, decided for the session of the browser. While
+ * the session loads it is refused.
  */
-function useAuthorizer({
-    authorizer
-}: {
-    authorizer: Authorizer<'USER_NOT_REQUIRED_FOR_AUTHORIZED'>
-}): AuthResult<UserGuaranteeOption, boolean, object | undefined>
-function useAuthorizer({
-    authorizer
-}: {
-    authorizer: Authorizer<'USER_REQUIRED_FOR_AUTHORIZED'>
-}): AuthResult<UserGuaranteeOption, false, object | undefined> | AuthResult<'HAS_USER', true, object | undefined>
-function useAuthorizer({
-    authorizer
-}: {
-    authorizer: Authorizer
-}): AuthResult<UserGuaranteeOption, boolean, object | undefined> {
-    const session = useSession()
-    if (session.loading) {
-        return new AuthResult(Session.empty(), false, undefined)
-    }
-    return authorizer.auth(session.session)
+function useAuthorizer<EntryRule extends Rule>(
+    given: CapabilityRequest<EntryRule>
+): AuthResult<UserGuaranteeOption, boolean, object | undefined>
+function useAuthorizer(
+    given: AnyCapabilityRequest
+): AuthResult<UserGuaranteeOption, boolean, object | undefined> {
+    return useRuleDecided(given.capability, given.authorizerData)
 }
 
 export default useAuthorizer

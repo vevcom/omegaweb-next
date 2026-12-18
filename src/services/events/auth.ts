@@ -1,6 +1,5 @@
 import { Require } from '@/auth/authorizer/Require'
 import { visibilityFilter } from '@/auth/visibility/visibilityFilter'
-import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -97,26 +96,4 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
 }
 
 /** `eventsSeenBy` as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
-const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
-
-export const eventAuth = {
-    // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
-    // sets the event's admin visibility, which then governs every operation below.
-    create: Require.permission('EVENT_ADMIN').or().permission('EVENT_CREATE'),
-
-    readAdminVisibility: canSeeEvent,
-
-    read: canSeeEvent,
-    readStatistics: eventAdminLevel,
-    readManyCurrent: visibleEvents,
-    readManyArchivedPage: visibleEvents,
-    search: visibleEvents,
-
-    update: eventAdminLevel,
-    saveSetup: eventAdminLevel,
-    connectToLedgerAccount: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
-    setPublished: eventAdminLevel,
-    updateCmsCoverImage: eventAdminLevel,
-    updateParagraphContent: eventAdminLevel,
-    destroy: eventAdminLevel,
-} as const
+export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))

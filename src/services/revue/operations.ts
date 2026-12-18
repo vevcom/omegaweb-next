@@ -1,16 +1,13 @@
 import '@ow-server-only'
-import { revueAuth } from './auth'
+import { revueContract } from './contract'
 import { revueCardIncluder, revueExpandedIncluder } from './constants'
-import { revueSchemas } from './schemas'
 import { revueGroupOperations } from './groups/operations'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { defineOperation } from '@/services/serviceOperation'
 
-const article = implementArticleOperations({
-    maxNameLength: 30,
-    implementationParamsSchema: revueSchemas.params.article,
-    authorizer: () => revueAuth.updateArticle,
+const article = implementArticleOperations(revueContract.article, {
+    ruleData: () => ({}),
     ownedArticles: async ({ prisma, implementationParams }) => [
         (await prisma.revue.findUniqueOrThrow({
             where: { id: implementationParams.revueId },
@@ -21,9 +18,7 @@ const article = implementArticleOperations({
 
 export const revueOperations = {
     /** Makes a revue, with the groups given put in it at their orders. */
-    create: defineOperation({
-        dataSchema: revueSchemas.data.create,
-        authorizer: () => revueAuth.create,
+    create: defineOperation(revueContract.create, {
         transaction: 'OPENS',
         operation: ({ prisma, data: { name, groups = [], ...revueData } }) => prisma.$transaction(async tx => {
             const createdArticle = await article.internal.create.internalCall({
@@ -45,27 +40,21 @@ export const revueOperations = {
     }),
 
     /** The newest revue comes first, which is the most current one. */
-    readMany: defineOperation({
-        authorizer: () => revueAuth.readMany,
+    readMany: defineOperation(revueContract.readMany, {
         operation: ({ prisma }) => prisma.revue.findMany({
             include: revueCardIncluder,
             orderBy: { year: 'desc' },
         }),
     }),
 
-    read: defineOperation({
-        paramsSchema: revueSchemas.params.read,
-        authorizer: () => revueAuth.read,
+    read: defineOperation(revueContract.read, {
         operation: ({ prisma, params }) => prisma.revue.findUniqueOrThrow({
             where: { year: params.year },
             include: revueExpandedIncluder,
         }),
     }),
 
-    update: defineOperation({
-        paramsSchema: revueSchemas.params.update,
-        dataSchema: revueSchemas.data.update,
-        authorizer: () => revueAuth.update,
+    update: defineOperation(revueContract.update, {
         transaction: 'OPENS',
         operation: ({ prisma, params, data: { name, ...revueData } }) => prisma.$transaction(async tx => {
             if (name !== undefined) {
@@ -80,9 +69,7 @@ export const revueOperations = {
         }),
     }),
 
-    destroy: defineOperation({
-        paramsSchema: revueSchemas.params.destroy,
-        authorizer: () => revueAuth.destroy,
+    destroy: defineOperation(revueContract.destroy, {
         transaction: 'OPENS',
         operation: ({ prisma, params }) => prisma.$transaction(async tx => {
             const revue = await tx.revue.delete({ where: { id: params.revueId } })

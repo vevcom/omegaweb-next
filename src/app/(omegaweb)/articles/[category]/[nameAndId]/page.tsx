@@ -1,20 +1,8 @@
+import { articleCategoryArticleClientCapabilities } from './articleCategoryArticleClientCapabilities'
 import Article from '@/cms/Article/Article'
-import { configureAction } from '@/services/configureAction'
-import {
-    updateArticleCategoryArticleAction,
-    updateArticleCategoryArticleAddSectionAction,
-    updateArticleCategoryArticleCmsImageAction,
-    updateArticleCategoryArticleCmsLinkAction,
-    updateArticleCategoryArticleCmsParagraphAction,
-    updateArticleCategoryArticleCoverImageAction,
-    updateArticleCategoryArticleReorderSectionsAction,
-    updateArticleCategoryArticleSectionAction,
-    updateArticleCategoryArticleSectionsAddPartAction,
-    updateArticleCategoryArticleSectionsRemovePartAction
-} from '@/services/articleCategories/actions'
+import { Form } from '@/components/Form/Declared/Form'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -26,74 +14,43 @@ const { page, generateMetadata } = serverPage({
         const [articleCategory, article] = await Promise.all([
             articleCategoryOperations.read({ params: { name: categoryName } }),
             articleCategoryOperations.readArticleInCategory({
-                implementationParams: {
-                    articleCategoryName: categoryName,
-                },
-                params: {
-                    articleId,
-                },
+                implementationParams: { articleCategoryName: categoryName },
+                params: { articleId },
             }),
         ])
 
         return { articleCategory, article }
     },
-    capabilities: (data) => ({
-        canEdit: articleCategoryAuth.updateArticle.data({ visibility: data.articleCategory.visibility }),
-    }),
     metadata: (data) => ({ title: data.article.name }),
-    render: ({ data, capabilities }) => (
-        <div>
-            <Article
-                capabilities={capabilities}
-                coverImageClass="mobile:rounded-t-round! mobile:p-0!"
-                article={data.article}
-                actions={{
-                    updateArticleAction: configureAction(
-                        updateArticleCategoryArticleAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    updateCoverImageAction: configureAction(
-                        updateArticleCategoryArticleCoverImageAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    addSectionToArticleAction: configureAction(
-                        updateArticleCategoryArticleAddSectionAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    reorderArticleSectionsAction: configureAction(
-                        updateArticleCategoryArticleReorderSectionsAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    articleSections: {
-                        updateCmsParagraph: configureAction(
-                            updateArticleCategoryArticleCmsParagraphAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        updateCmsImage: configureAction(
-                            updateArticleCategoryArticleCmsImageAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        updateCmsLink: configureAction(
-                            updateArticleCategoryArticleCmsLinkAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        updateArticleSection: configureAction(
-                            updateArticleCategoryArticleSectionAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        addPartToArticleSection: configureAction(
-                            updateArticleCategoryArticleSectionsAddPartAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        removePartFromArticleSection: configureAction(
-                            updateArticleCategoryArticleSectionsRemovePartAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        )
-                    }
-                }}
-            />
-        </div>
-    ),
+    render: ({ data }) => {
+        const entry = { visibility: data.articleCategory.visibility }
+        const image = { ...entry, linkedImageCollection: null }
+        return (
+            <div>
+                <Article
+                    coverImageClass="mobile:rounded-t-round! mobile:p-0!"
+                    article={data.article}
+                    capabilities={Form.bind(articleCategoryArticleClientCapabilities, {
+                        implementationParams: { articleCategoryId: data.articleCategory.id },
+                        authorizerData: {
+                            update: entry,
+                            addSection: entry,
+                            reorderSections: entry,
+                            coverImage: image,
+                            sections: {
+                                update: entry,
+                                addPart: entry,
+                                removePart: entry,
+                                cmsParagraph: entry,
+                                cmsImage: image,
+                                cmsLink: entry,
+                            },
+                        },
+                    })}
+                />
+            </div>
+        )
+    },
 })
 
 export default page

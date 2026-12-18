@@ -1,19 +1,19 @@
-import { destroyManualGroupAction } from '@/services/groups/manualGroups/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
+import { DestroyManualGroupSubmitter } from './ManualGroupSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 
 type PropTypes = {
     id: number,
     name: string,
+    pensioned: boolean,
 }
 
-export default function DestroyManualGroup({ id, name }: PropTypes) {
+export default function DestroyManualGroup({ id, name, pensioned }: PropTypes) {
     return (
-        <Form
-            action={configureAction(destroyManualGroupAction, { params: { id } })}
+        <Form.Form
+            submitter={Form.bind(DestroyManualGroupSubmitter, { params: { id }, authorizerData: { pensioned } })}
             refreshOnSuccess
             submitText="Slett"
-            submitColor="red"
+            submitColor="error"
             confirmation={{
                 confirm: true,
                 text: `Er du sikker på at du vil slette gruppen ${name}? Alle medlemskap forsvinner med den.`

@@ -85,6 +85,7 @@ async function createPaidEvent({ ledgerAccountId }: { ledgerAccountId?: number }
         paymentEnd: new Date(now.getTime() + 24 * HOUR),
     }
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Betalt testarrangement',
             location: 'Lophtet',
@@ -141,7 +142,8 @@ async function createPayer(username: string) {
     })
     const account = await ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
     await ledgerMovementOperations.createDeposit({
-        params: { ledgerAccountId: account.id, provider: 'MANUAL', funds: STARTING_BALANCE, manualFees: 0 },
+        params: { ledgerAccountId: account.id },
+        data: { provider: 'MANUAL', funds: STARTING_BALANCE, manualFees: 0 },
         bypassAuth: true,
     })
     return user
@@ -170,7 +172,8 @@ describe('paying for an event', () => {
         })
 
         await expect(eventRegistrationOperations.createPayment({
-            params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            data: {},
             session: payerSessionOf(payer),
         })).rejects.toThrow(new Smorekopp('SERVER ERROR'))
     })
@@ -198,7 +201,8 @@ describe('paying for an event', () => {
         const committeeBalanceBefore = await balanceOf(committeeAccountId)
 
         const { payment } = await eventRegistrationOperations.createPayment({
-            params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            data: {},
             session: payerSessionOf(payer),
         })
 
@@ -230,7 +234,8 @@ describe('paying for an event', () => {
         }
 
         const pay = (payer: UserFiltered, eventId: number) => eventRegistrationOperations.createPayment({
-            params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            data: {},
             session: payerSessionOf(payer),
         })
         const deadlineOf = async (payer: UserFiltered, eventId: number) => (await eventRegistrationOperations.readOfUser({
@@ -418,7 +423,8 @@ describe('paying for an event', () => {
                 data: { paymentEnd: new Date(Date.now() + HOUR) },
             })
             await eventRegistrationOperations.createPayment({
-                params: { userId: seated.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                params: { userId: seated.id, paidById: seated.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                data: {},
                 session: payerSessionOf(seated),
             })
             await prisma.eventVariant.updateMany({
@@ -519,7 +525,8 @@ describe('paying for an event', () => {
             const { payer, eventId, registration } = await createRegistered('eventpayraceunregister')
             const account = await ledgerAccountOperations.read({ params: { userId: payer.id }, bypassAuth: true })
             await eventRegistrationOperations.createPayment({
-                params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                data: {},
                 session: payerSessionOf(payer),
             })
             const where = { eventRegistrationId: registration.id }
@@ -545,7 +552,8 @@ describe('paying for an event', () => {
             await expect(whileLocked(
                 registration.id,
                 () => eventRegistrationOperations.createPayment({
-                    params: { userId: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                    params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+                    data: {},
                     session: payerSessionOf(payer),
                 }),
                 tx => tx.eventRegistration.update({
@@ -556,5 +564,68 @@ describe('paying for an event', () => {
 
             expect(await prisma.ledgerTransaction.count({ where: { eventRegistrationId: registration.id } })).toBe(0)
         })
+    })
+})
+
+describe('who may pay for a place, and with what', () => {
+    async function registeredPayer(username: string) {
+        const payer = await createPayer(username)
+        const eventId = await createPaidEvent({ ledgerAccountId: committeeAccountId })
+        const registration = await eventRegistrationOperations.create({
+            params: { userId: payer.id, eventId },
+            session: sessionOf(payer),
+        })
+        return { payer, eventId, registrationId: registration.id }
+    }
+
+    const attemptsOn = (registrationId: number) => prisma.ledgerTransaction.count({
+        where: { eventRegistrationId: registrationId },
+    })
+
+    test('another user may not record a payment for the place, not even a ledger admin', async () => {
+        const { payer, eventId, registrationId } = await registeredPayer('eventpayowner')
+        const other = await createPayer('eventpayother')
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, paidById: other.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'MANUAL', manualFees: 0 },
+            session: Session.fromJsObject({ user: other, permissions: ['LEDGER_USE', 'LEDGER_ADMIN'], memberships: [] }),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        expect(await attemptsOn(registrationId)).toBe(0)
+    })
+
+    test('a visitor is refused before anything of the payment is asked', async () => {
+        const { payer, eventId, registrationId } = await registeredPayer('eventpayvisited')
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, eventId, amountFromBalance: 0 },
+            data: {},
+            session: Session.empty(),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        expect(await attemptsOn(registrationId)).toBe(0)
+    })
+
+    test('the registrant may not record a manual payment without LEDGER_ADMIN', async () => {
+        const { payer, eventId, registrationId } = await registeredPayer('eventpaymanual')
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'MANUAL', manualFees: 0 },
+            session: payerSessionOf(payer),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        expect(await attemptsOn(registrationId)).toBe(0)
+    })
+
+    test('no more is taken from the balance than the price', async () => {
+        const { payer, eventId, registrationId } = await registeredPayer('eventpayabove')
+        const account = await ledgerAccountOperations.read({ params: { userId: payer.id }, bypassAuth: true })
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE + 1 },
+            data: {},
+            session: payerSessionOf(payer),
+        })).rejects.toThrow(new Smorekopp('BAD PARAMETERS', 'Beløpet fra kontosaldo kan ikke overstige prisen.'))
+        expect(await attemptsOn(registrationId)).toBe(0)
+        expect(await balanceOf(account.id)).toBe(STARTING_BALANCE)
     })
 })

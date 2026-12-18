@@ -1,15 +1,17 @@
 import RevueGroupAdminForms from './RevueGroupAdminForms'
+import { revueSubGroupMigrationClientCapabilities } from './revueSubGroupMigrationClientCapabilities'
 import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
+import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
+import { Form } from '@/components/Form/Declared/Form'
+import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { groupTypesConfig } from '@/services/groups/constants'
-import { migrateRevueSubGroupAction, pensionRevueSubGroupAction } from '@/services/groups/revueSubGroups/actions'
-import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
@@ -32,12 +34,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { revueGroup, subGroup, members, currentOrder: currentOrder.order }
     },
-    capabilities: () => ({
-        canMigrate: revueSubGroupAuth.migrateGroup,
-        canPension: revueSubGroupAuth.pension,
-    }),
     metadata: ({ revueGroup }) => ({ title: `Administrer ${revueGroup.name}` }),
-    render: ({ data: { revueGroup, subGroup, members, currentOrder }, capabilities }) => (
+    render: ({ data: { revueGroup, subGroup, members, currentOrder } }) => (
         <div className="flex flex-col gap-6">
             <header className="flex flex-col gap-2">
                 <h1 className="m-0">{revueGroup.name}</h1>
@@ -73,53 +71,71 @@ const { page, generateMetadata } = serverPage({
                     <h2>Medlemmer</h2>
                     <ManageRevueSubGroupMembers
                         groupId={subGroup.id}
+                        pensioned={subGroup.pensioned}
                         groupOrder={subGroup.order}
                         orders={groupMembersByOrder(members, subGroup.order)}
                     />
                 </section>
             )}
 
-            {subGroup && !subGroup.pensioned && capabilities.canMigrate.authorized && (
-                <section className={sectionClassName}>
-                    <h2>Migrering</h2>
-                    <MigrateGroup
-                        groupId={subGroup.id}
-                        groupOrder={subGroup.order}
-                        currentOmegaOrder={currentOrder}
-                        candidates={members
-                            .filter(member => member.active && member.order === subGroup.order)
-                            .map(member => ({
-                                userId: member.userId,
-                                name: `${member.user.firstname} ${member.user.lastname}`,
-                                title: member.title,
-                                admin: member.admin,
-                            }))}
-                        migrateGroupAction={migrateRevueSubGroupAction}
-                    />
-                </section>
+            {subGroup && (
+                <Form.Allowed submitter={Form.implement(
+                    MigrateGroupSubSubmitter,
+                    Form.under(boundMigration(subGroup), 'migrateGroup'),
+                )}>
+                    <section className={sectionClassName}>
+                        <h2>Migrering</h2>
+                        <MigrateGroup
+                            capability={Form.under(boundMigration(subGroup), 'migrateGroup')}
+                            groupId={subGroup.id}
+                            groupOrder={subGroup.order}
+                            currentOmegaOrder={currentOrder}
+                            candidates={members
+                                .filter(member => member.active && member.order === subGroup.order)
+                                .map(member => ({
+                                    userId: member.userId,
+                                    name: `${member.user.firstname} ${member.user.lastname}`,
+                                    title: member.title,
+                                    admin: member.admin,
+                                }))}
+                        />
+                    </section>
+                </Form.Allowed>
             )}
 
-            {subGroup && capabilities.canPension.authorized && (
-                <section className={sectionClassName}>
-                    <h2>Pensjonering</h2>
-                    <PensionGroup
-                        groupId={subGroup.id}
-                        groupName={revueGroup.name}
-                        pensioned={subGroup.pensioned}
-                        currentOmegaOrder={currentOrder}
-                        pensionGroupAction={pensionRevueSubGroupAction}
-                    />
-                </section>
+            {subGroup && (
+                <Form.Allowed submitter={Form.implement(
+                    PensionGroupSubSubmitter,
+                    Form.under(boundMigration(subGroup), 'pension'),
+                )}>
+                    <section className={sectionClassName}>
+                        <h2>Pensjonering</h2>
+                        <PensionGroup
+                            capability={Form.under(boundMigration(subGroup), 'pension')}
+                            groupId={subGroup.id}
+                            groupName={revueGroup.name}
+                            pensioned={subGroup.pensioned}
+                            currentOmegaOrder={currentOrder}
+                        />
+                    </section>
+                </Form.Allowed>
             )}
 
-            {!subGroup?.pensioned && (
+            <Form.Allowed submitter={Form.bind(UpdateRevueGroupSubmitter, {
+                authorizerData: { pensioned: subGroup?.pensioned ?? false },
+            })}>
                 <section className={sectionClassName}>
-                    <RevueGroupAdminForms group={revueGroup} />
+                    <RevueGroupAdminForms group={revueGroup} pensioned={subGroup?.pensioned ?? false} />
                 </section>
-            )}
+            </Form.Allowed>
         </div>
     ),
 })
 
 export default page
 export { generateMetadata }
+
+/** The sub group's capabilities of its migration, bound with what the migration's rule needs of it. */
+function boundMigration({ pensioned }: { pensioned: boolean }) {
+    return Form.bind(revueSubGroupMigrationClientCapabilities, { authorizerData: { migrateGroup: { pensioned } } })
+}

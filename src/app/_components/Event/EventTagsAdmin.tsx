@@ -1,20 +1,14 @@
 import EventTag from './EventTag'
+import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
+import { Form } from '@/components/Form/Declared/Form'
 import { eventLinks } from '@/pageKits/events/links'
-import Form from '@/components/Form/Form'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import TextInput from '@/UI/TextInput'
-import Textarea from '@/UI/Textarea'
-import ColorInput from '@/UI/ColorInput'
-import { destroyEventTagAction, updateEventTagAction, createEventTagAction } from '@/services/events/tags/actions'
-import { configureAction } from '@/services/configureAction'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
 type PropTypes = {
     eventTags: EventTagT[]
-    capabilities: Capabilities<'canCreateTags' | 'canUpdateTags' | 'canDestroyTags'>
     selectedTags: EventTagT[]
     config: EventPagesConfig
     /** Whether the tags filter the archive rather than the coming events. */
@@ -25,13 +19,11 @@ type PropTypes = {
 /**
  * Component that displays tags and admin for admins.
  * @param eventTags - the tags to display
- * @param capabilities - which of creating, updating and destroying tags to offer
  * @returns
  */
 export default function EventTagsAdmin({
     eventTags,
     selectedTags,
-    capabilities,
     config,
     archive,
     search,
@@ -46,22 +38,17 @@ export default function EventTagsAdmin({
     return (
         <div className="max-h-[80svh]">
             <h1>Tagger</h1>
-            {
-                capabilities.canCreateTags.authorized && (
-                    <span className="
-                        flex items-center
-                        [&_form]:flex
-                        max-mobile:[&_form]:flex-col
-                        mobile:[&_form]:items-center mobile:[&_form]:justify-center mobile:[&_form]:gap-[1em]
-                    ">
-                        <Form refreshOnSuccess action={createEventTagAction} submitText="Lag">
-                            <TextInput name="name" label="Navn" />
-                            <Textarea name="description" label="Beskrivelse" />
-                            <ColorInput name="color" label="Farge"/>
-                        </Form>
-                    </span>
-                )
-            }
+            <Form.Allowed submitter={CreateEventTagSubmitter}>
+                <span className="
+                    flex items-center
+                    [&_form]:flex
+                    max-mobile:[&_form]:flex-col
+                    mobile:[&_form]:grid mobile:[&_form]:grid-cols-2 mobile:[&_form]:w-[30rem]
+                    mobile:[&_form]:items-center mobile:[&_form]:gap-x-[1em]
+                ">
+                    <Form.Form submitter={CreateEventTagSubmitter} refreshOnSuccess submitText="Lag" />
+                </span>
+            </Form.Allowed>
             <ul className="
                 mt-[1em] flex flex-row flex-wrap gap-[2em] overflow-y-auto overflow-x-visible list-none isolate pb-[5em]
                 [&_a]:no-underline
@@ -69,8 +56,8 @@ export default function EventTagsAdmin({
                 [&_li:hover]:z-2
             ">
                 {
-                    eventTags.map((tag, index) => (
-                        <li key={index} >
+                    eventTags.map(tag => (
+                        <li key={tag.id} >
                             <SiteLink
                                 className={
                                     selectedTags.map(tagItem => tagItem.name).includes(tag.name) ? `
@@ -87,45 +74,30 @@ export default function EventTagsAdmin({
                             >
                                 <EventTag eventTag={tag} />
                             </SiteLink>
-                            {
-                                capabilities.canUpdateTags.authorized || capabilities.canDestroyTags.authorized ? (
-                                    <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
-                                        {capabilities.canUpdateTags.authorized && <span
-                                            className="border-b-3 border-base-300"
-                                        >
-                                            <Form
-                                                refreshOnSuccess
-                                                action={configureAction(updateEventTagAction, { params: { id: tag.id } })}
-                                                submitText="Oppdater"
-                                            >
-                                                <TextInput
-                                                    name="name"
-                                                    label="Navn"
-                                                    defaultValue={tag.name}
-                                                />
-                                                <Textarea
-                                                    name="description"
-                                                    label="Beskrivelse"
-                                                    defaultValue={tag.description}
-                                                />
-                                                <ColorInput
-                                                    name="color"
-                                                    label="Farge"
-                                                    defaultValueRGB={{
-                                                        red: tag.colorR,
-                                                        green: tag.colorG,
-                                                        blue: tag.colorB
-                                                    }}
-                                                />
-                                            </Form>
-                                        </span>
-                                        }
-                                        {capabilities.canDestroyTags.authorized && <span>
-                                            <Form
+                            {/* Whoever may delete a tag may change it, so the update's rule gates the pop-up. */}
+                            <Form.Allowed submitter={UpdateEventTagSubmitter}>
+                                <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
+                                    <span className="border-b-3 border-base-300">
+                                        <Form.Form
+                                            submitter={Form.bind(UpdateEventTagSubmitter, { params: { id: tag.id } })}
+                                            defaultValues={{
+                                                name: tag.name,
+                                                description: tag.description,
+                                                color: { red: tag.colorR, green: tag.colorG, blue: tag.colorB },
+                                            }}
+                                            refreshOnSuccess
+                                            submitText="Oppdater"
+                                        />
+                                    </span>
+                                    <Form.Allowed submitter={DestroyEventTagSubmitter}>
+                                        <span>
+                                            <Form.Form
+                                                submitter={Form.bind(DestroyEventTagSubmitter, {
+                                                    params: { id: tag.id },
+                                                })}
                                                 closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
                                                 refreshOnSuccess
-                                                action={configureAction(destroyEventTagAction, { params: { id: tag.id } })}
-                                                submitColor="red"
+                                                submitColor="error"
                                                 confirmation={{
                                                     confirm: true,
                                                     text: 'Er du sikker på at du vil slette denne taggen?'
@@ -133,10 +105,9 @@ export default function EventTagsAdmin({
                                                 submitText="Slett"
                                             />
                                         </span>
-                                        }
-                                    </SettingsHeaderItemPopUp>
-                                ) : <></>
-                            }
+                                    </Form.Allowed>
+                                </SettingsHeaderItemPopUp>
+                            </Form.Allowed>
                         </li>
                     ))
                 }
