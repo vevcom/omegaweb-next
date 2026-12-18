@@ -1,10 +1,12 @@
 'use client'
+import { EventNotificationSubmitter } from './eventNotificationSubmitters'
 import Form from '@/components/Form/Form'
-import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
-import { createEventNotificationAction, createEventPaymentReminderAction } from '@/services/events/notifications/actions'
+import CreateNotificationForm, { CreateNotificationField } from '@/components/Notifications/CreateNotificationForm'
+import { createEventPaymentReminderAction } from '@/services/events/notifications/actions'
 import { configureAction } from '@/services/configureAction'
 import { useState } from 'react'
 import type { AppHref } from '@/lib/sites/href'
+import type { EventAccess } from '@/services/events/types'
 
 const sectionClassName = `
     flex flex-col gap-3 p-4 bg-base-300 rounded-inner
@@ -16,12 +18,18 @@ const sectionClassName = `
 export default function EventNotificationsAdmin({
     event,
     eventHref,
+    access,
 }: {
     event: { id: number, takesPayment: boolean, generalNotificationChannelId: number },
     /** The event's page, which the notification links to unless another is given. */
     eventHref: AppHref,
+    access: EventAccess,
 }) {
     const [reminderMessage, setReminderMessage] = useState<string | null>(null)
+    const audienceOptions = [
+        { label: 'Alle som kan melde seg på', audience: { canRegisterForEventId: event.id } },
+        { label: 'De som er meldt på', audience: { registeredForEventId: event.id } },
+    ]
 
     return <div className="
         flex flex-col gap-4 min-w-[min(80vw,40rem)]
@@ -47,17 +55,15 @@ export default function EventNotificationsAdmin({
         <section className={sectionClassName}>
             <h3>Nytt varsel</h3>
             <p>Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.</p>
-            <CreateNotificationForm
-                action={configureAction(
-                    configureAction(createEventNotificationAction, { implementationParams: { eventId: event.id } }),
-                    { params: { channelId: event.generalNotificationChannelId } },
-                )}
-                audienceOptions={[
-                    { label: 'Alle som kan melde seg på', audience: { canRegisterForEventId: event.id } },
-                    { label: 'De som er meldt på', audience: { registeredForEventId: event.id } },
-                ]}
-                defaultUrl={eventHref}
-            />
+            <EventNotificationSubmitter implementationParams={{ eventId: event.id }} authorizerData={access}>
+                <CreateNotificationForm
+                    channelId={event.generalNotificationChannelId}
+                    defaultAudience={audienceOptions[0].audience}
+                    defaultUrl={eventHref}
+                >
+                    <CreateNotificationField kind="audienceOption" name="audience" label="Til" options={audienceOptions} />
+                </CreateNotificationForm>
+            </EventNotificationSubmitter>
         </section>
     </div>
 }

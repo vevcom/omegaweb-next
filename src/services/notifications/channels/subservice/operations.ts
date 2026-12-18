@@ -22,9 +22,8 @@ export const notificationChannelOperations = {
      */
     create: defineSubOperation({
         dataSchema: () => notificationChannelSchemas.data.create,
-        paramsSchema: () => notificationChannelSchemas.params.create,
         operation: ({ purpose }: { purpose: NotificationChannelPurpose }) =>
-            async ({ prisma, data, params }): Promise<ExpandedNotificationChannel> => prisma.notificationChannel.create({
+            async ({ prisma, data }): Promise<ExpandedNotificationChannel> => prisma.notificationChannel.create({
                 data: {
                     purpose,
                     name: data.name,
@@ -35,7 +34,7 @@ export const notificationChannelOperations = {
                         }
                     },
                     availableMethods: {
-                        create: params.availableMethods,
+                        create: data.availableMethods,
                     },
                     mailAlias: {
                         connect: {
@@ -77,12 +76,12 @@ export const notificationChannelOperations = {
                 throw new ServiceError('BAD PARAMETERS', 'Den overordnede kanalen kan ikke gi en løkke.')
             }
 
-            if (!methodsAreEqual(params.availableMethods, channel.availableMethods)) {
+            if (!methodsAreEqual(data.availableMethods, channel.availableMethods)) {
                 await prisma.notificationMethod.update({
                     where: {
                         id: channel.availableMethods.id,
                     },
-                    data: params.availableMethods,
+                    data: data.availableMethods,
                 })
             }
 

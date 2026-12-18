@@ -82,7 +82,7 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
             </TabPanel>}
 
             {canNotify && <TabPanel tab="notifications">
-                <EventNotificationsAdmin event={event} eventHref={eventHref} />
+                <EventNotificationsAdmin event={event} eventHref={eventHref} access={setup.access} />
             </TabPanel>}
 
             {showPublishing && <TabPanel tab="publishing">

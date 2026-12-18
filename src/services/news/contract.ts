@@ -2,6 +2,8 @@ import { newsAuth, visibleNews } from './auth'
 import { newsParamsFieldSchemas, newsSchemas } from './schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
+import { Require } from '@/auth/authorizer/Require'
+import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { defineContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
@@ -14,6 +16,7 @@ export const newsContract = defineContract('news', {
             updateAdminLevel: newsAuth.updateAdminLevel,
         },
     }),
+    newNewsArticleNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
     readOldPage: {
         params: readPageInputSchemaObject(newsParamsFieldSchemas.pick({ id: true }), z.undefined()),
         authorizer: visibleNews,

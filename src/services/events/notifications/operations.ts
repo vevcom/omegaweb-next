@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { eventNotificationAuth } from './auth'
+import { eventNotificationContract } from './contract'
 import { eventNotificationSchemas } from './schemas'
 import { eventChannelDescriptions, eventChannelNames, eventInfoChannelMethods } from './constants'
 import { eventNotificationChannel } from '@/services/events/eventNotificationChannel'
@@ -12,6 +13,7 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import type { ChannelsOfPurposeConfig } from '@/services/notifications/channels/implementForPurpose'
 import type { Event, NotificationChannelPurpose } from '@/prisma-generated-pn-types'
 import type { NotificationResult } from '@/services/notifications/types'
+import type { z } from 'zod'
 
 /** The channel operations per purpose of the channels an event owns. An event owns only its own. */
 const channels = {
@@ -35,7 +37,17 @@ const channels = {
  */
 export const eventNotificationOperations = {
     /** A notification of the organisers' own in the general channel of the event, to the audience they pick. */
-    createNotification: channels.general.createNotification,
+    createNotification: channels.general.internal.createNotification.implement(
+        eventNotificationContract.createNotification,
+        {
+            authorizerData: ({ prisma, implementationParams }) => readEventAccess(prisma, implementationParams.eventId),
+            ownershipCheck: ({ prisma, params, implementationParams }) => channels.general.ownsChannel({
+                prisma,
+                channelId: params.channelId,
+                implementationParams,
+            }),
+        },
+    ),
 
     /**
      * Reminds those holding an unpaid place of a paid variant to pay, in the info channel. They are
@@ -164,22 +176,17 @@ export const eventNotificationOperations = {
 
 type EventChannelIds = Pick<Event, 'notificationChannelId' | 'infoNotificationChannelId' | 'generalNotificationChannelId'>
 
+type EventOfChannel = z.infer<typeof eventNotificationSchemas.params.createNotification>
+
 /** The channels of one purpose, owned by the event given as implementation params through the key named. */
 function implementForEvents(
     purpose: NotificationChannelPurpose,
     channelKey: keyof EventChannelIds,
     channelsConfig: ChannelsOfPurposeConfig,
 ) {
-    return implementNotificationChannelsForPurpose({
+    return implementNotificationChannelsForPurpose<EventOfChannel>({
         purpose,
         channels: channelsConfig,
-        implementationParamsSchema: eventNotificationSchemas.params.createNotification,
-        authorizers: {
-            readMany: () => eventNotificationAuth.readManyChannels,
-            createNotification: async ({ prisma, implementationParams }) => eventNotificationAuth.createNotification.data(
-                await readEventAccess(prisma, implementationParams.eventId)
-            ),
-        },
         ownershipCheck: async ({ prisma, channelId, implementationParams }) => {
             const event = await prisma.event.findUniqueOrThrow({
                 where: { id: implementationParams.eventId },
