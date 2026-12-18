@@ -3,7 +3,7 @@
 import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
 import PopUp from '@/components/PopUp/PopUp'
 import { ClassLevelConfig } from '@/services/groups/constants'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -13,7 +13,7 @@ import type { StudyProgramme } from '@/prisma-generated-pn-types'
 
 
 export default function StudyProgrammeTableBody({ studyprogrammes }: { studyprogrammes: StudyProgramme[] }) {
-    const canEdit = useAuthorizer({ authorizer: studyProgrammeAuth.update }).authorized
+    const canEdit = useAuthorizer({ capability: studyProgrammeCapabilities.update }).authorized
     return <tbody>
         {studyprogrammes.map(studyProgramme =>
             <tr key={studyProgramme.id}>

@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { studyProgrammeContract } from './contract'
 import { studyProgrammeAuth } from './auth'
-import { studyProgrammeSchemas } from './schemas'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
@@ -26,7 +25,7 @@ const commonGroupOperations = implementGroupType(studyProgrammeContract.groupTyp
 /**
  * Study programme membership follows what Feide reports about a user - see
  * `updateUserStudyProgrammes` - rather than someone picking members by hand. These are therefore
- * deliberately NOT exposed as actions in `./actions`: nothing client-callable should be able to put
+ * deliberately NOT exposed as actions of the service: nothing client-callable should be able to put
  * a user in a study programme.
  */
 const memberManagement = implementSimpleAddRemoveMembersOperation({
@@ -47,9 +46,7 @@ const migration = implementStraightAwayMigration(studyProgrammeContract.migratio
     },
 })
 
-const create = defineOperation({
-    dataSchema: studyProgrammeSchemas.data.create,
-    authorizer: () => studyProgrammeAuth.create,
+const create = defineOperation(studyProgrammeContract.create, {
     operation: async ({ prisma, data }) => {
         const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
 
@@ -71,9 +68,7 @@ const create = defineOperation({
  * Creates the study programmes (identified by code) that do not exist yet and returns all the given
  * ones as they are stored. Used when Feide tells us which programmes a user belongs to.
  */
-const upsertMany = defineOperation({
-    dataSchema: studyProgrammeSchemas.data.upsertMany,
-    authorizer: () => studyProgrammeAuth.upsertMany,
+const upsertMany = defineOperation(studyProgrammeContract.upsertMany, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
         if (data.studyProgrammes.length === 0) return []
@@ -113,32 +108,24 @@ const upsertMany = defineOperation({
     }
 })
 
-const readMany = defineOperation({
-    authorizer: () => studyProgrammeAuth.readMany,
+const readMany = defineOperation(studyProgrammeContract.readMany, {
     operation: async ({ prisma }) => prisma.studyProgramme.findMany()
 })
 
-const read = defineOperation({
-    paramsSchema: studyProgrammeSchemas.params.read,
-    authorizer: () => studyProgrammeAuth.read,
+const read = defineOperation(studyProgrammeContract.read, {
     operation: async ({ prisma, params }) => prisma.studyProgramme.findUniqueOrThrow({
         where: { id: params.id },
     })
 })
 
-const update = defineOperation({
-    paramsSchema: studyProgrammeSchemas.params.update,
-    dataSchema: studyProgrammeSchemas.data.update,
-    authorizer: () => studyProgrammeAuth.update,
+const update = defineOperation(studyProgrammeContract.update, {
     operation: async ({ prisma, params, data }) => prisma.studyProgramme.update({
         where: { id: params.id },
         data,
     })
 })
 
-const destroy = defineOperation({
-    paramsSchema: studyProgrammeSchemas.params.destroy,
-    authorizer: () => studyProgrammeAuth.destroy,
+const destroy = defineOperation(studyProgrammeContract.destroy, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
         const studyProgramme = await prisma.studyProgramme.delete({
@@ -159,9 +146,7 @@ const destroy = defineOperation({
  * membership someone removed by hand would be put straight back at the user's next login - Feide
  * keeps reporting the programme whether we act on it or not.
  */
-const readFeideReturnedForUser = defineOperation({
-    paramsSchema: studyProgrammeSchemas.params.readFeideReturnedForUser,
-    authorizer: () => studyProgrammeAuth.readFeideReturnedForUser,
+const readFeideReturnedForUser = defineOperation(studyProgrammeContract.readFeideReturnedForUser, {
     operation: async ({ prisma, params }) => prisma.studyProgramme.findMany({
         where: {
             usersFeideHasAlreadyReturnedItFor: { some: { id: params.userId } },
@@ -174,10 +159,7 @@ const readFeideReturnedForUser = defineOperation({
  * Notes that Feide has now reported these programmes for the user, so that they are not acted on
  * again. Recording one that is already recorded changes nothing.
  */
-const recordFeideReturnedForUser = defineOperation({
-    paramsSchema: studyProgrammeSchemas.params.recordFeideReturnedForUser,
-    dataSchema: studyProgrammeSchemas.data.recordFeideReturnedForUser,
-    authorizer: () => studyProgrammeAuth.recordFeideReturnedForUser,
+const recordFeideReturnedForUser = defineOperation(studyProgrammeContract.recordFeideReturnedForUser, {
     operation: async ({ prisma, params, data }) => prisma.user.update({
         where: { id: params.userId },
         data: {

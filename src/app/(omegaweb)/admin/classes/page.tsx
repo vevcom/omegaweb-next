@@ -1,7 +1,7 @@
 import BumpClasses from './BumpClasses'
 import { classOperations } from '@/services/groups/classes/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { classAuth } from '@/services/groups/classes/auth'
+import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
         return { classRows, expandedClasses, currentOrder }
     },
     capabilities: () => ({
-        bump: classAuth.bumpClasses,
+        bump: { capability: classCapabilities.bumpClasses },
     }),
     metadata: () => ({ title: 'Klasser' }),
     render: ({ data, allowed }) => {

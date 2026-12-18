@@ -1,76 +1,23 @@
 import { ClassLevel } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-// Text inputs arrive as strings, and an empty one means "not set" rather than 0.
-const optionalIntFromForm = z.preprocess(
-    value => (value === '' ? null : value),
-    z.coerce.number().int().nullable().optional()
-)
-
+// A text field writes '' when it is empty, which means "not set".
 const optionalStringFromForm = z.preprocess(
     value => (value === '' ? null : value),
     z.string().trim().nullable().optional()
 )
 
-// A select submits '' when nothing is picked, which means "not set" rather than a level.
-const optionalClassLevelFromForm = z.preprocess(
-    value => (value === '' ? null : value),
-    z.nativeEnum(ClassLevel).nullable().optional()
-)
-
-const booleanFromForm = z.union([
-    z.boolean(),
-    z.enum(['true', 'false']).transform(value => value === 'true'),
-])
-
-const dataFieldSchemas = z.object({
+export const studyProgrammeDataFieldSchemas = z.object({
     name: z.string().min(1).trim(),
     code: z.string().min(1).trim(),
     instituteCode: optionalStringFromForm,
-    classLevel: optionalClassLevelFromForm,
-    yearsLength: optionalIntFromForm,
-    partOfOmega: booleanFromForm.optional(),
+    classLevel: z.nativeEnum(ClassLevel).nullable().optional(),
+    yearsLength: z.number().int().nullable().optional(),
+    partOfOmega: z.boolean().optional(),
     studyProgrammeIds: z.number().array(),
 })
 
-const paramsFieldSchemas = z.object({
+export const studyProgrammeParamsFieldSchemas = z.object({
     id: z.number(),
     userId: z.number(),
 })
-
-const studyProgramme = dataFieldSchemas.pick({
-    name: true,
-    code: true,
-    instituteCode: true,
-    classLevel: true,
-    yearsLength: true,
-    partOfOmega: true,
-})
-
-const studyProgrammeId = paramsFieldSchemas.pick({
-    id: true,
-})
-
-const user = paramsFieldSchemas.pick({
-    userId: true,
-})
-
-export const studyProgrammeSchemas = {
-    data: {
-        create: studyProgramme,
-        update: studyProgramme.partial(),
-        upsertMany: z.object({
-            studyProgrammes: studyProgramme.array(),
-        }),
-        recordFeideReturnedForUser: dataFieldSchemas.pick({
-            studyProgrammeIds: true,
-        }),
-    },
-    params: {
-        read: studyProgrammeId,
-        update: studyProgrammeId,
-        destroy: studyProgrammeId,
-        readFeideReturnedForUser: user,
-        recordFeideReturnedForUser: user,
-    },
-}

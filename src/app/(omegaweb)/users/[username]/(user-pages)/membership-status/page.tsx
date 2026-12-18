@@ -1,20 +1,18 @@
+import {
+    UpdateOmegaMembershipLevelSubmitter,
+    UpdateOmegaMembershipOrderField,
+    UpdateOmegaMembershipOrderSubmitter,
+} from './omegaMembershipSubmitters'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { CreateAdmissionTrialField, CreateAdmissionTrialSubmitter } from '@/components/Admission/admissionSubmitters'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import {
-    updateOmegaMembershipUserLevelAction,
-    updateOmegaMembershipUserOrderAction,
-} from '@/services/groups/omegaMembershipGroups/actions'
+import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
 import { admissionOperations } from '@/services/admission/operations'
-import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING, OmegaMembershipLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
-import { configureAction } from '@/services/configureAction'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import Form from '@/components/Form/Form'
-import NumberInput from '@/components/UI/NumberInput'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -37,8 +35,8 @@ const { page, generateMetadata } = serverPage({
             capability: admissionCapabilities.createTrial,
             authorizerData: session.user ? { callerId: session.user.id } : null,
         },
-        changeLevel: omegaMembershipGroupAuth.updateUserLevel,
-        changeOrder: omegaMembershipGroupAuth.updateUserOrder,
+        changeLevel: { capability: omegaMembershipGroupCapabilities.updateUserLevel },
+        changeOrder: { capability: omegaMembershipGroupCapabilities.updateUserOrder },
     }),
     render: ({ data, allowed, session }) => {
         const { profile } = data
@@ -76,8 +74,9 @@ const { page, generateMetadata } = serverPage({
                                         Du er her
                                     </span>
                                     : allowed.changeLevel.authorized && (
-                                        <Form
+                                        <UpdateOmegaMembershipLevelSubmitter
                                             className="m-0! p-0! text-[0.8rem]!"
+                                            params={{ userId, omegaMembershipLevel: level, onlyUpgrade: false }}
                                             submitText="Flytt hit"
                                             submitColor="neutral"
                                             refreshOnSuccess
@@ -86,9 +85,6 @@ const { page, generateMetadata } = serverPage({
                                                 text: 'Er du sikker? Opptaksprøver nullstilles om brukeren ' +
                                                     'flyttes ned.',
                                             }}
-                                            action={configureAction(updateOmegaMembershipUserLevelAction, {
-                                                params: { userId, omegaMembershipLevel: level, onlyUpgrade: false },
-                                            })}
                                         />
                                     )}
                             </div>
@@ -141,20 +137,14 @@ const { page, generateMetadata } = serverPage({
                         Medlemskapet er uudaf den {profile.omegaMembership.order}´dis orden.
                     </p>
                     {allowed.changeOrder.authorized && (
-                        <Form
+                        <UpdateOmegaMembershipOrderSubmitter
+                            params={{ userId }}
+                            defaultValues={{ order: profile.omegaMembership.order }}
                             submitText="Endre orden"
                             refreshOnSuccess
-                            action={configureAction(updateOmegaMembershipUserOrderAction, {
-                                params: { userId },
-                            })}
                         >
-                            <NumberInput
-                                name="order"
-                                label="Orden"
-                                defaultValue={profile.omegaMembership.order}
-                                min={1}
-                            />
-                        </Form>
+                            <UpdateOmegaMembershipOrderField kind="number" name="order" label="Orden" min={1} />
+                        </UpdateOmegaMembershipOrderSubmitter>
                     )}
                 </section>
             </Card>

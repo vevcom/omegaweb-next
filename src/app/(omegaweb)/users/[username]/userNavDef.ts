@@ -2,9 +2,6 @@ import { userAuth } from '@/services/users/auth'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { dotAuth } from '@/services/dots/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
-import { classAuth } from '@/services/groups/classes/auth'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { eventRegistrationAuth } from '@/services/events/registration/auth'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
@@ -113,15 +110,13 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             href: appHref(`/users/${username}/membership-status`),
             icon: faIdCard,
             needsCapabilities: ({ session }) => [
+                { capability: omegaMembershipGroupCapabilities.updateUserLevel },
+                { capability: omegaMembershipGroupCapabilities.updateUserOrder },
                 { capability: admissionCapabilities.readTrial, authorizerData: { userId } },
                 {
                     capability: admissionCapabilities.createTrial,
                     authorizerData: session.user ? { callerId: session.user.id } : null,
                 },
-            ],
-            authorizers: () => [
-                omegaMembershipGroupAuth.updateUserLevel,
-                omegaMembershipGroupAuth.updateUserOrder,
             ],
         },
         {
@@ -169,8 +164,10 @@ export function userNavDef({ username, userId }: UserNavSubject) {
                 userAuth.registerNewEmail.data({ userId }),
                 userAuth.updateProfileImage.data({ userField: { username } }),
                 userAuth.update,
-                classAuth.changeClassOfUser,
-                studyProgrammeAuth.update,
+            ],
+            needsCapabilities: () => [
+                { capability: classCapabilities.changeClassOfUser },
+                { capability: studyProgrammeCapabilities.update },
             ],
         },
         {

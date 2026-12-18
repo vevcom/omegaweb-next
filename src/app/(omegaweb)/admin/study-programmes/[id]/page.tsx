@@ -2,7 +2,7 @@ import {
     destroyStudyProgrammeMembershipAction,
     addStudyProgrammeMembersAction,
     removeStudyProgrammeMembersAction,
-} from '@/services/groups/studyProgrammes/actions'
+} from '@/capabilities/groups/studyProgrammes/actions'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
 import { serverPage } from '@/app/ServerPage'
