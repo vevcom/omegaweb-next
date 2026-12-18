@@ -4,11 +4,11 @@ import {
     UpdateMailAddressExternalField,
     UpdateMailAddressExternalSubmitter,
 } from './mailAddressExternalSubmitters'
-
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
-import { createMailingListExternalRelationAction } from '@/services/mail/actions'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import {
+    CreateMailingListExternalRelationField,
+    CreateMailingListExternalRelationSubmitter,
+} from './mailRelationSubmitters'
+import { ownersNotKnownHere } from './relationEnds'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
@@ -24,8 +24,6 @@ export default function EditMailAddressExternal({
     data: MailFlowObject,
     mailingLists: MailingList[],
 }) {
-    const { refresh } = useSiteRouter()
-
     const focusedExternal = data.mailaddressExternal.find(external => external.id === id)
     if (!focusedExternal) throw new Error('Fant ikke den eksterne adressen')
 
@@ -43,19 +41,21 @@ export default function EditMailAddressExternal({
             <UpdateMailAddressExternalField kind="string" name="description" label="Beskrivelse" />
         </UpdateMailAddressExternalSubmitter>
 
-        {availableLists.length > 0 && <Form
+        {availableLists.length > 0 && <CreateMailingListExternalRelationSubmitter
+            authorizerData={{ listVisibility: ownersNotKnownHere }}
+            defaultValues={{ mailAddressExternalId: focusedExternal.id }}
             title="Sett på e-postliste"
             submitText="Legg til"
-            action={createMailingListExternalRelationAction}
-            successCallback={refresh}
+            refreshOnSuccess
         >
-            <input type="hidden" name="mailAddressExternalId" value={focusedExternal.id} />
-            <SelectNumber
-                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
+            <CreateMailingListExternalRelationField kind="hidden" name="mailAddressExternalId" label="Ekstern adresse" />
+            <CreateMailingListExternalRelationField
+                kind="select"
                 name="mailingListId"
                 label="E-postliste"
+                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
             />
-        </Form>}
+        </CreateMailingListExternalRelationSubmitter>}
 
         <DestroyMailAddressExternalSubmitter
             params={{ id: focusedExternal.id }}

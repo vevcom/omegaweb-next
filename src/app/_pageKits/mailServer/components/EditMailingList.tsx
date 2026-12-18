@@ -1,20 +1,21 @@
 'use client'
 import { mailingListOwners } from './mailOwnersVisibility'
-import AddUserToMailingList from './AddUserToMailingList'
+import MailingListUsers from './MailingListUsers'
 import {
     DestroyMailingListSubmitter,
     UpdateMailingListField,
     UpdateMailingListSubmitter,
 } from './mailingListSubmitters'
-
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
 import {
-    createAliasMailingListRelationAction,
-    createMailingListExternalRelationAction,
-    createMailingListGroupRelationAction,
-} from '@/services/mail/actions'
-import useSiteRouter from '@/hooks/useSiteRouter'
+    CreateAliasMailingListRelationField,
+    CreateAliasMailingListRelationSubmitter,
+    CreateMailingListExternalRelationField,
+    CreateMailingListExternalRelationSubmitter,
+    CreateMailingListGroupRelationField,
+    CreateMailingListGroupRelationSubmitter,
+} from './mailRelationSubmitters'
+import { ownersNotKnownHere } from './relationEnds'
+
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -29,6 +30,8 @@ export default function EditMailingList({
     mailAddressExternal,
     groups,
     owners,
+    viewerId,
+    ledGroupIds,
 }: {
     config: MailServerPagesConfig,
     id: number,
@@ -37,9 +40,10 @@ export default function EditMailingList({
     mailAddressExternal: MailAddressExternal[],
     groups: ExpandedGroup[],
     owners: VisibilityMatrix,
+    viewerId: number | undefined,
+    /** The groups the viewer leads, of which one is given to the rule of adding a group before one is picked. */
+    ledGroupIds: number[],
 }) {
-    const { refresh } = useSiteRouter()
-
     const focusedMailingList = data.mailingList.find(list => list.id === id)
     if (!focusedMailingList) throw new Error('Fant ikke e-postlisten')
 
@@ -72,47 +76,57 @@ export default function EditMailingList({
             <h3 className="m-0">Eiere</h3>
         </mailingListOwners.Form>
 
-        {availableAliases.length > 0 && <Form
+        {availableAliases.length > 0 && <CreateAliasMailingListRelationSubmitter
+            authorizerData={{ aliasVisibility: ownersNotKnownHere, listVisibility: owners }}
+            defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Koble til alias"
             submitText="Legg til"
-            action={createAliasMailingListRelationAction}
-            successCallback={refresh}
+            refreshOnSuccess
         >
-            <input type="hidden" value={focusedMailingList.id} name="mailingListId" />
-            <SelectNumber
-                options={availableAliases.map(alias => ({ value: alias.id, label: alias.address }))}
+            <CreateAliasMailingListRelationField kind="hidden" name="mailingListId" label="E-postliste" />
+            <CreateAliasMailingListRelationField
+                kind="select"
                 name="mailAliasId"
                 label="E-postalias"
+                options={availableAliases.map(alias => ({ value: alias.id, label: alias.address }))}
             />
-        </Form>}
+        </CreateAliasMailingListRelationSubmitter>}
 
-        {availableGroups.length > 0 && <Form
+        {availableGroups.length > 0 && <CreateMailingListGroupRelationSubmitter
+            authorizerData={{
+                listVisibility: owners,
+                groupId: ledGroupIds.find(groupId => availableGroups.some(group => group.id === groupId))
+                    ?? availableGroups[0].id,
+            }}
+            defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Legg til gruppe"
             submitText="Legg til"
-            action={createMailingListGroupRelationAction}
-            successCallback={refresh}
+            refreshOnSuccess
         >
-            <input type="hidden" name="mailingListId" value={focusedMailingList.id} />
-            <SelectNumber
-                options={availableGroups.map(group => ({ value: group.id, label: group.name }))}
+            <CreateMailingListGroupRelationField kind="hidden" name="mailingListId" label="E-postliste" />
+            <CreateMailingListGroupRelationField
+                kind="select"
                 name="groupId"
                 label="Gruppe"
+                options={availableGroups.map(group => ({ value: group.id, label: group.name }))}
             />
-        </Form>}
+        </CreateMailingListGroupRelationSubmitter>}
 
-        {availableExternal.length > 0 && <Form
+        {availableExternal.length > 0 && <CreateMailingListExternalRelationSubmitter
+            authorizerData={{ listVisibility: owners }}
+            defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Legg til ekstern adresse"
             submitText="Legg til"
-            action={createMailingListExternalRelationAction}
-            successCallback={refresh}
+            refreshOnSuccess
         >
-            <input type="hidden" name="mailingListId" value={focusedMailingList.id} />
-            <SelectNumber
-                options={availableExternal.map(external => ({ value: external.id, label: external.address }))}
+            <CreateMailingListExternalRelationField kind="hidden" name="mailingListId" label="E-postliste" />
+            <CreateMailingListExternalRelationField
+                kind="select"
                 name="mailAddressExternalId"
                 label="Ekstern e-postadresse"
+                options={availableExternal.map(external => ({ value: external.id, label: external.address }))}
             />
-        </Form>}
+        </CreateMailingListExternalRelationSubmitter>}
 
         <DestroyMailingListSubmitter
             params={{ id: focusedMailingList.id }}
@@ -126,6 +140,11 @@ export default function EditMailingList({
             }}
         />
 
-        <AddUserToMailingList mailingListId={focusedMailingList.id} />
+        <MailingListUsers
+            mailingListId={focusedMailingList.id}
+            users={data.user.filter(user => user.direct)}
+            owners={owners}
+            viewerId={viewerId}
+        />
     </>
 }
