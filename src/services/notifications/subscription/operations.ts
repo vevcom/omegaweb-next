@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { notificationMethodIncluder } from './constants'
-import { notificationSubscriptionAuth } from './auth'
-import { notificationSubscriptionSchemas } from './schemas'
+import { notificationSubscriptionContract } from './contract'
+import { notificationSubscriptionParamsFieldSchemas } from './schemas'
 import { resolveSubscriptions } from './resolve'
 import { findDescendantIds, validateMethods } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
@@ -13,9 +13,8 @@ import type { ResolvedSubscription, Subscription } from './types'
 
 export const notificationSubscriptionOperations = {
     /** The user's subscription to the channels asked for or else to every one, see resolveSubscriptions. */
-    read: defineOperation({
-        paramsSchema: notificationSubscriptionSchemas.params.read,
-        authorizer: ({ params }) => notificationSubscriptionAuth.read.data({ userId: params.userId }),
+    read: defineOperation(notificationSubscriptionContract.read, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<ResolvedSubscription[]> => {
             const [channels, subscriptions] = await Promise.all([
                 prisma.notificationChannel.findMany({
@@ -37,10 +36,8 @@ export const notificationSubscriptionOperations = {
      * has for the channels under it are dropped, so those follow this one.
      * @returns The subscription as it is afterwards.
      */
-    update: defineOperation({
-        authorizer: ({ params }) => notificationSubscriptionAuth.update.data({ userId: params.userId }),
-        paramsSchema: notificationSubscriptionSchemas.params.update,
-        dataSchema: notificationSubscriptionSchemas.data.update,
+    update: defineOperation(notificationSubscriptionContract.update, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data: { includeChildren, ...methods } }): Promise<Subscription> => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
@@ -88,7 +85,7 @@ export const notificationSubscriptionOperations = {
          * is left as it is.
          */
         subscribeByDefault: defineSubOperation({
-            paramsSchema: () => notificationSubscriptionSchemas.params.subscribeByDefault,
+            paramsSchema: () => notificationSubscriptionParamsFieldSchemas.pick({ userId: true, channelId: true }),
             operation: () => async ({ prisma, params }): Promise<void> => {
                 const existing = await prisma.notificationSubscription.findUnique({
                     where: { userId_channelId: params },

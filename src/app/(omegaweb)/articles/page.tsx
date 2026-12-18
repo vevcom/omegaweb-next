@@ -2,7 +2,7 @@ import AddCategory from './AddCategory'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ImageCard from '@/components/ImageCard/ImageCard'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { appHref } from '@/lib/sites/href'
@@ -10,7 +10,7 @@ import { appHref } from '@/lib/sites/href'
 const { page, generateMetadata } = serverPage({
     operation: async () => articleCategoryOperations.readAll({}),
     capabilities: () => ({
-        canCreate: articleCategoryAuth.create,
+        canCreate: { capability: articleCategoryCapabilities.create },
     }),
     metadata: () => ({ title: 'Artikler' }),
     render: ({ data: categories, capabilities }) => (

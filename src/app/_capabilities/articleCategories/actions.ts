@@ -1,5 +1,5 @@
 'use server'
-import { articleCategoryOperations } from './operations'
+import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const createArticleCategoryAction = makeAction(articleCategoryOperations.create)

@@ -9,7 +9,7 @@ import { careerLinks } from '@/app/(careers)/links'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
 import { jobAdAuth } from '@/services/careers/jobAds/auth'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
+import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { eventAuth } from '@/services/events/auth'
 import { ombulAuth } from '@/services/ombul/auth'
 import { newsAuth } from '@/services/news/auth'
@@ -78,7 +78,7 @@ export const navDef = defineNavDef([
         name: 'Ny student?',
         href: appHref('/new-student'),
         icon: faGraduationCap,
-        authorizers: () => [articleCategoryAuth.readAll],
+        needsCapabilities: () => [{ capability: articleCategoryCapabilities.readAll }],
         audience: 'loggedOut',
     },
     {
@@ -100,7 +100,7 @@ export const navDef = defineNavDef([
         name: 'Artikler',
         href: appHref('/articles'),
         icon: faSignature,
-        authorizers: () => [articleCategoryAuth.readAll],
+        needsCapabilities: () => [{ capability: articleCategoryCapabilities.readAll }],
     },
     {
         key: 'users',
