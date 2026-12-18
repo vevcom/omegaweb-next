@@ -12,6 +12,7 @@ import {
 import { eventSetupChecks } from './setupChecks'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Require } from '@/auth/authorizer/Require'
+import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { cmsImageContract } from '@/services/cms/images/contract'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
@@ -20,10 +21,6 @@ import { visibilityContract } from '@/services/visibility/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { defineContract } from '@/services/serviceContract'
 
-/**
- * The operations of events. `connectToLedgerAccount` is still written in the form beside it, in
- * `operations.ts` with its rule in `auth.ts`, until the ledger is moved.
- */
 export const eventContract = defineContract('events', {
     // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
     // sets the event's admin visibility, which then governs every operation below. The creator
@@ -70,6 +67,13 @@ export const eventContract = defineContract('events', {
         data: eventDataFieldSchemas.pick({ published: true }),
         authorizer: eventAdminLevel,
         softCheck: eventSetupChecks,
+    },
+    // An event's registrations are paid into the account it is linked to, so linking takes access
+    // to that account on top of administering the event. Needs `{ accounts }` as well.
+    connectToLedgerAccount: {
+        params: eventParamsFieldSchemas.pick({ id: true }),
+        data: eventDataFieldSchemas.pick({ ledgerAccountId: true }),
+        authorizer: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
     },
     updateName: {
         params: eventParamsFieldSchemas.pick({ id: true }),

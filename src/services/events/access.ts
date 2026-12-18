@@ -6,7 +6,7 @@ import type { EventAccess } from './types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 
-/** Reads what the rules of eventAuth need to know about an event, for `.data()`. */
+/** Reads what the rules of events need to know about an event. */
 export async function readEventAccess(prisma: PrismaPossibleTransaction<false>, eventId: number): Promise<EventAccess> {
     const event = await prisma.event.findUniqueOrThrow({
         where: { id: eventId },
