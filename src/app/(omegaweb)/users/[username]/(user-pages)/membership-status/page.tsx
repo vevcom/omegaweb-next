@@ -1,11 +1,11 @@
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
-import { createAdmissionTrialAction } from '@/services/admission/actions'
+import { CreateAdmissionTrialField, CreateAdmissionTrialSubmitter } from '@/components/Admission/admissionSubmitters'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import {
     updateOmegaMembershipUserLevelAction,
     updateOmegaMembershipUserOrderAction,
 } from '@/services/groups/omegaMembershipGroups/actions'
-import { admissionAuth } from '@/services/admission/auth'
 import { admissionOperations } from '@/services/admission/operations'
 import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
@@ -32,8 +32,11 @@ const { page, generateMetadata } = serverPage({
         return { profile, sittedTrials: trials.map(trial => trial.admission) }
     },
     capabilities: (data, session) => ({
-        canReadTrials: admissionAuth.readTrial.data({ userId: data.profile.user.id }),
-        canRegisterTrial: admissionAuth.createTrial.data({ callerId: session.user?.id }),
+        canReadTrials: { capability: admissionCapabilities.readTrial, authorizerData: { userId: data.profile.user.id } },
+        canRegisterTrial: {
+            capability: admissionCapabilities.createTrial,
+            authorizerData: session.user ? { callerId: session.user.id } : null,
+        },
         canChangeLevel: omegaMembershipGroupAuth.updateUserLevel,
         canChangeOrder: omegaMembershipGroupAuth.updateUserOrder,
     }),
@@ -109,17 +112,17 @@ const { page, generateMetadata } = serverPage({
                                         >
                                             <span>{admissionDisplayNames[admission]}</span>
                                             {registrarId !== undefined && !sittedTrials.has(admission) && (
-                                                <Form
+                                                <CreateAdmissionTrialSubmitter
                                                     className="m-0! p-0! text-[0.8rem]!"
+                                                    params={{ admission, registeredById: registrarId }}
+                                                    authorizerData={{ callerId: registrarId }}
+                                                    defaultValues={{ userId }}
                                                     submitText="Registrer"
                                                     submitColor="neutral"
                                                     refreshOnSuccess
-                                                    action={configureAction(createAdmissionTrialAction, {
-                                                        params: { admission, registeredById: registrarId },
-                                                    })}
                                                 >
-                                                    <input type="hidden" name="userId" value={userId} />
-                                                </Form>
+                                                    <CreateAdmissionTrialField kind="hidden" name="userId" label="Bruker" />
+                                                </CreateAdmissionTrialSubmitter>
                                             )}
                                         </li>
                                     ))}
