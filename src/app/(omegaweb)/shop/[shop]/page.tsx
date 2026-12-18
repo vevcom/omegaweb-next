@@ -11,11 +11,10 @@ import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/Header
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
-import { Require } from '@/auth/authorizer/Require'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { purchaseAuth } from '@/services/shop/purchase/auth'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
+import { purchaseCapabilities } from '@/capabilities/shop/purchase/capabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -45,9 +44,10 @@ const { page, generateMetadata } = serverPage({
     capabilities: (data, session) => {
         const authorizerData = { visibility: data.shop.visibility }
         return {
-            purchase: session.user
-                ? purchaseAuth.create.data({ userId: session.user.id, visibility: data.shop.visibility })
-                : Require.user(),
+            purchase: {
+                capability: purchaseCapabilities.create,
+                authorizerData: session.user ? { userId: session.user.id, visibility: data.shop.visibility } : null,
+            },
             updateProduct: { capability: shopCapabilities.updateProduct, authorizerData },
         }
     },
