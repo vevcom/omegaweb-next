@@ -27,6 +27,8 @@ type Props = {
     // varies per caller, so it stays a callback rather than logic owned by this component.
     getReservation: () => Awaitable<ActionReturn<CabinBookingReservation>>,
     onReservationCreated?: (reservation: CabinBookingReservation) => void,
+    /** The user paying, or undefined for a visitor. */
+    paidById: number | undefined,
 }
 
 export default function CabinBookingPaymentModal({
@@ -38,6 +40,7 @@ export default function CabinBookingPaymentModal({
     triggerLabel = 'Betal og book',
     getReservation,
     onReservationCreated,
+    paidById,
 }: Props) {
     return <LedgerTransactionModal
         popUpKey="cabinBookingPaymentModal"
@@ -60,6 +63,7 @@ export default function CabinBookingPaymentModal({
                 params: {
                     bookingId: reservation.bookingId,
                     secret: reservation.secret,
+                    paidById,
                     provider: paymentMethod,
                     amountFromBalance,
                     manualFees: manualFees ?? 0,

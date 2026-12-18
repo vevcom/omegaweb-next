@@ -25,12 +25,12 @@ const { page, generateMetadata } = serverPage({
 
         return ledgerAccountOperations.read({ params: { ledgerAccountId: accountId } })
     },
-    capabilities: (ledgerAccount) => ({
+    capabilities: (ledgerAccount, session) => ({
         canUpdate: ledgerAccountAuth.update({ accounts: [ledgerAccount.ownership] }),
         canChangeGroups: ledgerAccountAuth.updateAsAdmin({ accounts: [ledgerAccount.ownership] }),
         // Only MANUAL deposits are offered here, and those take the payment rule on top.
         canDeposit: Require.allOf(
-            ledgerMovementAuth.createDeposit.data({ accounts: [ledgerAccount.ownership] }),
+            ledgerMovementAuth.createDeposit.data({ accounts: [ledgerAccount.ownership], callerId: session.user?.id }),
             paymentAuth.create({ provider: 'MANUAL' }),
         ),
         // A payout is always a MANUAL payment, which paymentAuth.create reserves for

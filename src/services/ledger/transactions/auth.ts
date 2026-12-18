@@ -38,5 +38,5 @@ export const ledgerTransactionAuth = {
 
     // Real callers (createPayment/createDeposit) pass bypassAuth after authorizing the resource.
     // LEDGER_USE is a safety net, not an ownership check, so admins can still pay for others.
-    initiate: Require.permission('LEDGER_USE'),
+    initiate: Require.permission('LEDGER_USE').callerIdOrNone(),
 } as const

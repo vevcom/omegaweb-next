@@ -45,13 +45,13 @@ export const admissionOperations = {
      * given a trial that would never add up to anything.
      */
     createTrial: defineOperation({
-        authorizer: () => admissionAuth.createTrial,
+        authorizer: ({ params }) => admissionAuth.createTrial.data({ callerId: params.registeredById }),
         paramsSchema: admissionSchemas.params.createTrial,
         dataSchema: admissionSchemas.data.createTrial,
         transaction: 'OPENS',
-        operation: async ({ prisma, session, params, data }): Promise<ExpandedAdmissionTrail> => {
+        operation: async ({ prisma, params, data }): Promise<ExpandedAdmissionTrail> => {
             // The last trial makes the user a sysken, so registering one's own would be self-promotion.
-            if (data.userId === session.user?.id) {
+            if (data.userId === params.registeredById) {
                 throw new ServiceError(
                     'BAD PARAMETERS',
                     'Du kan ikke registrere en opptaksprøve for deg selv.'
@@ -87,7 +87,7 @@ export const admissionOperations = {
                         },
                         registeredBy: {
                             connect: {
-                                id: session.user?.id,
+                                id: params.registeredById,
                             },
                         },
                         admission: params.admission,

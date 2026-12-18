@@ -41,6 +41,7 @@ describe('waiting list promotion on more places', () => {
      */
     async function createEventWithWaitingList() {
         const event = await eventOperations.create({
+            params: {},
             data: {
                 name: 'Test waiting list',
                 location: 'Lophtet',
@@ -146,6 +147,7 @@ describe('moving registrations in the queue', () => {
      */
     async function createEventWithQueue({ sameTime = false, places = 0 } = {}) {
         const event = await eventOperations.create({
+            params: {},
             data: {
                 name: 'Test queue moving',
                 location: 'Lophtet',

@@ -13,20 +13,28 @@ import type { Admission } from '@/prisma-generated-pn-types'
 
 export default function RegisterAdmissiontrial({
     admission,
+    registrarId,
     omegaIdPublicKey,
 }: {
     admission: Admission,
+    /** The user registering, or undefined for a visitor. */
+    registrarId: number | undefined,
     omegaIdPublicKey: string,
 }) {
     const canSearchUsers = useAuthorizer({ authorizer: userAuth.readPage }).authorized
-    const canCreateTrial = useAuthorizer({ authorizer: admissionAuth.createTrial }).authorized
+    const canCreateTrial = useAuthorizer({
+        authorizer: admissionAuth.createTrial.data({ callerId: registrarId }),
+    }).authorized
     return <div>
         <h4>Registrer med QR-kode</h4>
-        {canCreateTrial && (
+        {canCreateTrial && registrarId !== undefined && (
             <OmegaIdReader
                 publicKey={omegaIdPublicKey}
                 successCallback={async (userId) => {
-                    const results = await createAdmissionTrialAction({ params: { admission } }, { data: { userId } })
+                    const results = await createAdmissionTrialAction(
+                        { params: { admission, registeredById: registrarId } },
+                        { data: { userId } },
+                    )
 
                     let msg = results.success ?
                         `${results.data.user.firstname} ${results.data.user.lastname} er registrert` :
@@ -54,13 +62,15 @@ export default function RegisterAdmissiontrial({
             {/* A button per row rather than a box to type an id into: who is being registered is then
                 something that was looked up and read back, not something that was remembered. */}
             <UserList
-                displayForUser={user => canCreateTrial && (
+                displayForUser={user => canCreateTrial && registrarId !== undefined && (
                     <Form
                         className="m-0 p-0 text-[0.8rem]"
                         submitText="Registrer"
                         submitColor="neutral"
                         refreshOnSuccess
-                        action={configureAction(createAdmissionTrialAction, { params: { admission } })}
+                        action={configureAction(createAdmissionTrialAction, {
+                            params: { admission, registeredById: registrarId },
+                        })}
                     >
                         <input type="hidden" name="userId" value={user.id} />
                     </Form>

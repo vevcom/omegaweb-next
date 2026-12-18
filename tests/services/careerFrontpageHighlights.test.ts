@@ -28,6 +28,7 @@ async function createEvent({ tagged = true, published = true, startsIn = 10, end
     tagged?: boolean, published?: boolean, startsIn?: number, endsIn?: number,
 } = {}) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Bedpress hos Vevcom',
             location: 'Lophtet',

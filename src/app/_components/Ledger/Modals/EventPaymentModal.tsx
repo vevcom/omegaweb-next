@@ -41,6 +41,7 @@ export default function EventPaymentModal({
             createEventRegistrationPaymentAction({
                 params: {
                     userId,
+                    paidById: userId,
                     eventId,
                     variantId,
                     provider: paymentMethod,
