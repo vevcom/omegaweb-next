@@ -1,4 +1,5 @@
 import { userAuth } from '@/services/users/auth'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { dotAuth } from '@/services/dots/auth'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
@@ -160,12 +161,12 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             icon: faSliders,
             authorizers: () => [
                 userAuth.updateProfile.data({ userField: { username } }),
-                userAuth.updateBioParagraphContent.data({ userId }),
                 userAuth.registerNewEmail.data({ userId }),
                 userAuth.updateProfileImage.data({ userField: { username } }),
                 userAuth.update,
             ],
             needsCapabilities: () => [
+                { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId } },
                 { capability: classCapabilities.changeClassOfUser },
                 { capability: studyProgrammeCapabilities.update },
             ],

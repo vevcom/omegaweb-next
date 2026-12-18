@@ -367,10 +367,8 @@ export const userOperations = {
         }
     }),
 
-    updateBioParagraphContent: cmsParagraphOperations.updateContent.implement({
-        implementationParamsSchema: userSchemas.params.updateBioParagraphContent,
-        authorizer: ({ implementationParams }) =>
-            userAuth.updateBioParagraphContent.data({ userId: implementationParams.userId }),
+    updateBioParagraphContent: cmsParagraphOperations.updateContent.implement(userContract.updateBioParagraphContent, {
+        authorizerData: ({ implementationParams }) => ({ userId: implementationParams.userId }),
         ownershipCheck: async ({ prisma, implementationParams, params }) =>
             (await prisma.user.findUniqueOrThrow({
                 where: { id: implementationParams.userId },
