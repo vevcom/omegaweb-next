@@ -2,7 +2,8 @@ import '@ow-server-only'
 import { manualChatSpaceAuth } from './auth'
 import { manualChatSpaceSchemas } from './schemas'
 import { readManualChatSpaceAdminUserIds } from './roles'
-import { implementChatSpaces } from '@/services/chat/spaces/implement'
+import { manualChatSpaceContract } from './contract'
+import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -11,17 +12,34 @@ type OfSpace = { prisma: PrismaPossibleTransaction<false>, spaceId: number }
 
 const adminsOf = async (ofSpace: OfSpace) => ({ adminUserIds: await readManualChatSpaceAdminUserIds(ofSpace) })
 
-const implemented = implementChatSpaces({
+const ofAdmins = {
+    authorizerData: ({ prisma, params }: { prisma: PrismaPossibleTransaction<false>, params: { spaceId: number } }) =>
+        adminsOf({ prisma, spaceId: params.spaceId }),
+}
+
+const implemented = implementChatSpaces(manualChatSpaceContract.chatSpace, {
     purpose: 'MANUAL',
-    authorizers: {
-        read: async ofSpace => manualChatSpaceAuth.read.data(await adminsOf(ofSpace)),
-        update: () => manualChatSpaceAuth.update,
-        destroy: () => manualChatSpaceAuth.destroy,
-        setMembers: async ofSpace => manualChatSpaceAuth.setMembers.data(await adminsOf(ofSpace)),
-        setRooms: async ofSpace => manualChatSpaceAuth.setRooms.data(await adminsOf(ofSpace)),
-    },
     // Every space of this purpose is this service's.
     ownershipCheck: () => true,
+    ruleData: {
+        read: ofAdmins,
+        readMembers: ofAdmins,
+        readRooms: ofAdmins,
+        destroy: ofAdmins,
+        readAddableUsers: ofAdmins,
+        addMembers: ofAdmins,
+        removeMembers: ofAdmins,
+        createRoom: ofAdmins,
+        updateRoom: ofAdmins,
+        destroyRoom: ofAdmins,
+        addRoomMembers: ofAdmins,
+        removeRoomMembers: ofAdmins,
+    },
+})
+
+const named = implementChatSpaceName(manualChatSpaceContract.chatSpaceName, {
+    ownsSpace: implemented.ownsSpace,
+    ruleData: {},
 })
 
 async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>, spaceId: number) {
@@ -125,7 +143,7 @@ export const manualChatSpaceOperations = {
     readAdministered,
     addAdmins,
     removeAdmins,
-    update: implemented.update,
+    update: named.update,
     destroy: implemented.destroy,
     readAddableUsers: implemented.readAddableUsers,
     addMembers: implemented.addMembers,

@@ -1,20 +1,9 @@
 import ChatSpacePeople from './ChatSpacePeople'
+import { CommitteeSpaceAdmin } from './committeeSpaceAdmin'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
-import SpaceAdmin from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import Form from '@/components/Form/Form'
 import { configureAction } from '@/services/configureAction'
-import {
-    addCommitteeChatSpaceMembersAction,
-    readCommitteeChatSpaceAddableUsersAction,
-    addCommitteeChatSpaceRoomMembersAction,
-    createCommitteeChatSpaceAction,
-    createCommitteeChatSpaceRoomAction,
-    destroyCommitteeChatSpaceAction,
-    destroyCommitteeChatSpaceRoomAction,
-    removeCommitteeChatSpaceMembersAction,
-    removeCommitteeChatSpaceRoomMembersAction,
-    updateCommitteeChatSpaceRoomAction,
-} from '@/services/groups/committees/actions'
+import { createCommitteeChatSpaceAction, destroyCommitteeChatSpaceAction } from '@/services/groups/committees/actions'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
 import { committeeAuth } from '@/services/groups/committees/auth'
 import { serverPage } from '@/app/ServerPage'
@@ -29,8 +18,6 @@ const { page, generateMetadata } = serverPage({
     capabilities: ({ committee: { groupId } }) => ({
         canCreate: committeeAuth.createChatSpace.data({ groupId }),
         canDestroy: committeeAuth.destroyChatSpace.data({ groupId }),
-        canSetMembers: committeeAuth.setChatSpaceMembers.data({ groupId }),
-        canSetRooms: committeeAuth.setChatSpaceRooms.data({ groupId }),
     }),
     metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
     render: ({ data: { committee, chatSpace }, capabilities }) => {
@@ -58,18 +45,7 @@ const { page, generateMetadata } = serverPage({
         }
 
         const { space, rooms, members, people } = chatSpace
-        const membersActions = capabilities.canSetMembers.authorized ? {
-            readAddableUsers: configureAction(readCommitteeChatSpaceAddableUsersAction, ofCommittee),
-            addMembers: configureAction(addCommitteeChatSpaceMembersAction, ofCommittee),
-            removeMembers: configureAction(removeCommitteeChatSpaceMembersAction, ofCommittee),
-        } : {}
-        const roomsActions = capabilities.canSetRooms.authorized ? {
-            createRoom: configureAction(createCommitteeChatSpaceRoomAction, ofCommittee),
-            updateRoom: configureAction(updateCommitteeChatSpaceRoomAction, ofCommittee),
-            destroyRoom: configureAction(destroyCommitteeChatSpaceRoomAction, ofCommittee),
-            addRoomMembers: configureAction(addCommitteeChatSpaceRoomMembersAction, ofCommittee),
-            removeRoomMembers: configureAction(removeCommitteeChatSpaceRoomMembersAction, ofCommittee),
-        } : {}
+        const { groupId } = committee
 
         return (
             <div className="flex flex-col gap-8">
@@ -83,12 +59,13 @@ const { page, generateMetadata } = serverPage({
                         {!space.onHomeserver && ' Chatområdet opprettes nå.'}
                     </p>
                 </header>
-                <SpaceAdmin
+                <CommitteeSpaceAdmin
                     space={space}
                     rooms={rooms}
                     members={members}
-                    actions={roomsActions}
-                    membersSection={<ChatSpacePeople spaceId={space.id} people={people} actions={membersActions} />}
+                    implementationParams={{ groupId }}
+                    authorizerData={{ groupId }}
+                    membersSection={<ChatSpacePeople spaceId={space.id} groupId={groupId} people={people} />}
                 />
                 {capabilities.canDestroy.authorized && (
                     <Form
