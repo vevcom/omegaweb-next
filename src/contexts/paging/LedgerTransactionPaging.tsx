@@ -1,18 +1,8 @@
 'use client'
-
 import { generatePaging } from './PagingGenerator'
-import { readLedgerTransactionPageAction } from '@/services/ledger/transactions/actions'
-import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
+import { ledgerTransactionCapabilities } from '@/capabilities/ledger/transactions/capabilities'
 
-// TODO: Might be possible to cleanup? Why is size a type???
-export type PageSizeTransactions = 10
-
-export const [LedgerTransactionPagingContext, LedgerTransactionPagingProvider] = generatePaging<
-    ExpandedLedgerTransaction,
-    { id: number },
-    PageSizeTransactions,
-    { accountId: number }
->({
-    fetcher: (paging) => readLedgerTransactionPageAction({ params: paging }),
+export const [LedgerTransactionPagingContext, LedgerTransactionPagingProvider] = generatePaging({
+    capability: ledgerTransactionCapabilities.readPage,
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

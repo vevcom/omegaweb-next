@@ -92,8 +92,8 @@ export const eventRegistrationAuth = {
     // themselves, or a genuine event admin. Deliberately not eventRegistrationAuth.create
     // (its canRegister branch is gated on event visibility, not userId - fine for
     // "register yourself or someone else", wrong for "spend someone else's ledger balance").
-    // Provider/account-ownership rules are not this operation's business - paymentOperations.create
-    // and ledgerTransactionOperations.create already own those.
+    // Provider/account-ownership rules are not this operation's business - paymentOperations.create,
+    // createManual and ledgerTransactionOperations.create already own those.
     // The one paying, as `callerId`, is the session's user, or none without one. Needs
     // `{ userId, callerId }` via `.data()`.
     createPayment: Require.allOf(userIdOrEventAdmin, Require.callerIdOrNone()),

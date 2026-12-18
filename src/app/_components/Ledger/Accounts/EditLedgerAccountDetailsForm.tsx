@@ -1,32 +1,28 @@
-'use client'
-
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { updateLedgerAccountAction } from '@/services/ledger/accounts/actions'
-import { configureAction } from '@/services/configureAction'
+import { UpdateLedgerAccountField, UpdateLedgerAccountSubmitter } from './ledgerAccountSubmitters'
 import type { PopUpKeyType } from '@/contexts/PopUp'
-import type { LedgerAccount } from '@/prisma-generated-pn-types'
+import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
 type Props = {
-    ledgerAccount: LedgerAccount,
+    ledgerAccount: ExpandedLedgerAccount,
     popUpKey: PopUpKeyType,
 }
 
 export default function EditLedgerAccountDetailsForm({ ledgerAccount, popUpKey }: Props) {
     return (
-        <Form
+        <UpdateLedgerAccountSubmitter
+            params={{ ledgerAccountId: ledgerAccount.id }}
+            authorizerData={{ accounts: [ledgerAccount.ownership] }}
+            defaultValues={{
+                name: ledgerAccount.name ?? '',
+                payoutAccountNumber: ledgerAccount.payoutAccountNumber ?? '',
+            }}
             title="Rediger konto"
             submitText="Lagre"
-            action={configureAction(updateLedgerAccountAction, { params: { ledgerAccountId: ledgerAccount.id } })}
             closePopUpOnSuccess={popUpKey}
             refreshOnSuccess
         >
-            <TextInput name="name" label="Navn" defaultValue={ledgerAccount.name ?? ''} />
-            <TextInput
-                name="payoutAccountNumber"
-                label="Utbetalingskontonummer"
-                defaultValue={ledgerAccount.payoutAccountNumber ?? ''}
-            />
-        </Form>
+            <UpdateLedgerAccountField kind="string" name="name" label="Navn" />
+            <UpdateLedgerAccountField kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
+        </UpdateLedgerAccountSubmitter>
     )
 }

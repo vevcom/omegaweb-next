@@ -2,7 +2,8 @@ import { Smorekopp } from '@/services/error'
 import { stripe } from '@/lib/stripe'
 import { prisma } from '@/prisma-pn-client-instance'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { ledgerMovementAuth } from '@/services/ledger/movements/auth'
+// eslint-disable-next-line no-restricted-imports -- A test of the rule itself, which nothing else hands out.
+import { ledgerMovementContract } from '@/services/ledger/movements/contract'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { STRIPE_MINIMUM_PAYMENT_AMOUNT } from '@/services/ledger/payments/constants'
 import { userOperations } from '@/services/users/operations'
@@ -22,7 +23,9 @@ const sessionOf = (userId: number | null, permissions: Permission[], groupIds: n
     user: userId === null ? null : { id: userId } as SessionUser,
 })
 
-describe('ledgerMovementAuth.createDeposit', () => {
+const depositRule = ledgerMovementContract.createDeposit.authorizer
+
+describe('ledgerMovementContract.createDeposit', () => {
     const OWNER_ID = 1
     const GROUP_ID = 7
     const ownedAccount = { userId: OWNER_ID, groupIds: [] }
@@ -30,30 +33,30 @@ describe('ledgerMovementAuth.createDeposit', () => {
     const groupAccount = { userId: null, groupIds: [GROUP_ID] }
 
     test('an owner may deposit to their own account', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [ownedAccount], callerId: OWNER_ID })
+        const authorizer = depositRule.data({ accounts: [ownedAccount], callerId: OWNER_ID })
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'])).authorized).toBe(true)
         expect(authorizer.auth(sessionOf(OWNER_ID, [])).authorized).toBe(false)
     })
 
     test('a member may deposit to the account of their group', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [groupAccount], callerId: OWNER_ID })
+        const authorizer = depositRule.data({ accounts: [groupAccount], callerId: OWNER_ID })
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'], [GROUP_ID])).authorized).toBe(true)
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'])).authorized).toBe(false)
     })
 
     test('the account of someone else takes LEDGER_ADMIN', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [foreignAccount], callerId: OWNER_ID })
+        const authorizer = depositRule.data({ accounts: [foreignAccount], callerId: OWNER_ID })
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE'])).authorized).toBe(false)
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE', 'LEDGER_ADMIN'])).authorized).toBe(true)
     })
 
     test('the one paying is the session\'s user', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [ownedAccount], callerId: OWNER_ID + 1 })
+        const authorizer = depositRule.data({ accounts: [ownedAccount], callerId: OWNER_ID + 1 })
         expect(authorizer.auth(sessionOf(OWNER_ID, ['LEDGER_USE', 'LEDGER_ADMIN'])).authorized).toBe(false)
     })
 
     test('a visitor who is not logged in may not deposit, whatever their permissions', () => {
-        const authorizer = ledgerMovementAuth.createDeposit.data({ accounts: [foreignAccount], callerId: undefined })
+        const authorizer = depositRule.data({ accounts: [foreignAccount], callerId: undefined })
         expect(authorizer.auth(sessionOf(null, ['LEDGER_USE'])).authorized).toBe(false)
         expect(authorizer.auth(sessionOf(null, ['LEDGER_USE', 'LEDGER_ADMIN'])).authorized).toBe(false)
     })
@@ -95,7 +98,8 @@ describe('creating deposits', () => {
 
     const deposit = (ledgerAccountId: number, session: SessionMaybeUser, funds = DEPOSIT, description?: string) =>
         ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId, paidById: session.user?.id, provider: 'STRIPE', funds, description },
+            params: { ledgerAccountId, paidById: session.user?.id },
+            data: { provider: 'STRIPE', funds, description },
             session,
         })
 
@@ -132,13 +136,14 @@ describe('creating deposits', () => {
         const owner = await createUserWithAccount('depositsmall')
 
         await expect(deposit(owner.accountId, sessionOf(owner.userId, ['LEDGER_USE']), STRIPE_MINIMUM_PAYMENT_AMOUNT - 1))
-            .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+            .rejects.toThrow(new Smorekopp('BAD DATA'))
         expect(createIntent).not.toHaveBeenCalled()
 
         // The minimum is Stripe's own processing floor, not a general rule - a MANUAL deposit
         // (e.g. an admin recording cash received) has no such floor.
         const byHand = await ledgerMovementOperations.createDeposit({
-            params: { ledgerAccountId: owner.accountId, provider: 'MANUAL', funds: STRIPE_MINIMUM_PAYMENT_AMOUNT - 1 },
+            params: { ledgerAccountId: owner.accountId },
+            data: { provider: 'MANUAL', funds: STRIPE_MINIMUM_PAYMENT_AMOUNT - 1 },
             bypassAuth: true,
         })
         expect(byHand.state).toBe('SUCCEEDED')
@@ -151,9 +156,8 @@ describe('creating deposits', () => {
 
         const byStripe = await deposit(owner.accountId, adminSession, DEPOSIT, 'Via Stripe')
         const byHand = await ledgerMovementOperations.createDeposit({
-            params: {
-                ledgerAccountId: owner.accountId,
-                paidById: admin.userId,
+            params: { ledgerAccountId: owner.accountId, paidById: admin.userId },
+            data: {
                 provider: 'MANUAL',
                 funds: DEPOSIT,
                 description: 'Kontant',

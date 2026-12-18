@@ -8,18 +8,18 @@ import { ServerSession } from '@/auth/session/ServerSession'
 import { withPageSession } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faWarning } from '@fortawesome/free-solid-svg-icons'
-import type { LedgerAccount } from '@/prisma-generated-pn-types'
+import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 import type { LedgerTransactionPaymentMethod } from '@/components/Ledger/Modals/LedgerTransactionModal'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
 
 type Props = {
-    ledgerAccount: LedgerAccount,
+    ledgerAccount: ExpandedLedgerAccount,
     showFees?: boolean,
     // Restricts the deposit methods offered. Used by the admin accounts page, where a Stripe
     // checkout would incorrectly charge the viewing admin's own card rather than the viewed
     // account's owner.
     depositPaymentMethods?: LedgerTransactionPaymentMethod[],
-    capabilities: Capabilities<'canDeposit' | 'canPayout' | 'canFreeze'>,
+    capabilities: Capabilities<'canDeposit' | 'canPayout' | 'canPayManually' | 'canFreeze'>,
 }
 
 const getCustomerSessionClientSecret = async () => {
@@ -48,6 +48,10 @@ export default async function LedgerAccountOverview({
         ? await getCustomerSessionClientSecret()
         : undefined
     const depositorId = await withPageSession(({ user }) => user?.id)
+    // A manual payment takes a rule of its own: a deposit offering no other way to pay needs it, and
+    // so does every payout, which is always one.
+    const mayDeposit = capabilities.canDeposit.authorized && (stripeAvailable || capabilities.canPayManually.authorized)
+    const mayPayout = capabilities.canPayout.authorized && capabilities.canPayManually.authorized
 
     return <Card className="text-base-content">
         <h2 className="text-base-content">Kontooversikt</h2>
@@ -65,15 +69,16 @@ export default async function LedgerAccountOverview({
             [&>button]:mb-[calc(var(--gap)+1.15em+3px)]
         ">
             {
-                capabilities.canDeposit.authorized && depositorId !== undefined &&
+                mayDeposit && depositorId !== undefined &&
                 <DepositModal
                     ledgerAccountId={ledgerAccount.id}
+                    ownership={ledgerAccount.ownership}
                     paidById={depositorId}
                     customerSessionClientSecret={customerSessionClientSecret}
                     availablePaymentMethods={depositPaymentMethods}
                 />
             }
-            { capabilities.canPayout.authorized && <PayoutModal ledgerAccountId={ledgerAccount.id} /> }
+            { mayPayout && <PayoutModal ledgerAccountId={ledgerAccount.id} ownership={ledgerAccount.ownership} /> }
             {
                 capabilities.canFreeze.authorized &&
                 <LedgerAccountFreezeButton ledgerAccount={ledgerAccount} className="ml-auto" />

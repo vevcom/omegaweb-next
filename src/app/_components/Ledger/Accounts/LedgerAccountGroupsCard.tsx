@@ -6,14 +6,16 @@ import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { withPageSession } from '@/app/ServerPage'
 import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
 type Props = {
     ledgerAccountId: number,
+    ownership: LedgerAccountOwnership,
     groupIds: number[],
     capabilities: Capabilities<'canChangeGroups'>,
 }
 
-export default async function LedgerAccountGroupsCard({ ledgerAccountId, groupIds, capabilities }: Props) {
+export default async function LedgerAccountGroupsCard({ ledgerAccountId, ownership, groupIds, capabilities }: Props) {
     const allGroups = flattenExpandedGroups(await withPageSession(session => (
         readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
     )))
@@ -24,11 +26,15 @@ export default async function LedgerAccountGroupsCard({ ledgerAccountId, groupId
         <h2 className="text-base-content">Grupper</h2>
         <LedgerAccountGroupList
             ledgerAccountId={ledgerAccountId}
+            ownership={ownership}
             groups={currentGroups}
-            capabilities={{ canChangeGroups: capabilities.canChangeGroups.toJsObject() }}
         />
         {capabilities.canChangeGroups.authorized &&
-            <AddGroupToLedgerAccount ledgerAccountId={ledgerAccountId} availableGroups={availableGroups} />
+            <AddGroupToLedgerAccount
+                ledgerAccountId={ledgerAccountId}
+                ownership={ownership}
+                availableGroups={availableGroups}
+            />
         }
     </Card>
 }

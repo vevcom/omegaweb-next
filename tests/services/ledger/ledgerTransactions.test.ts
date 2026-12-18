@@ -46,10 +46,9 @@ describe('ledger transactions', () => {
 
     beforeEach(async () => {
         await allSettledOrThrow(testAccountIds.map(async accountId => {
-            const manualPayment = await paymentOperations.create({
+            const manualPayment = await paymentOperations.createManual({
                 params: {
                     funds: INITIAL_BALANCE.amount,
-                    provider: 'MANUAL',
                     manualFees: INITIAL_BALANCE.fees,
                 },
                 bypassAuth: true,
@@ -74,7 +73,8 @@ describe('ledger transactions', () => {
         test('a payout of fees alone can not pay out more fees than the account holds', async () => {
             const accountId = testAccountIds[0]
             const payOutFees = (fees: number) => ledgerMovementOperations.createPayout({
-                params: { ledgerAccountId: accountId, funds: 0, fees },
+                params: { ledgerAccountId: accountId },
+                data: { funds: 0, fees },
                 bypassAuth: true,
             })
 
