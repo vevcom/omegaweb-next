@@ -3,7 +3,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
 import { defineContract } from '@/services/serviceContract'
 
-// Who is registered is already shown to the same people. See eventRegistrationAuth.readPage.
+// Who is registered is already shown to the same people. See eventRegistrationContract.readPage.
 const guestOfEvent = Require.allOf(Require.userId(), canSeeEvent)
 
 const eventId = eventSeatingParamsFieldSchemas.pick({ id: true })
