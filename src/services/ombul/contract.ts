@@ -50,7 +50,13 @@ export const ombulContract = defineContract('ombul', {
     },
     update: {
         params: ombulId,
-        data: ombul.partial(),
+        // A number left out is no change, and none is refused, since an ombul always has one.
+        data: ombul.partial().extend({
+            issueNumber: ombulDataFieldSchemas.shape.issueNumber.refine(
+                (issueNumber): issueNumber is number | undefined => issueNumber !== null,
+                'Nummer må fylles ut',
+            ),
+        }),
         authorizer: Require.permission('OMBUL_ADMIN'),
     },
     updateFile: {

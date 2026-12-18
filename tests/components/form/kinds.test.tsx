@@ -25,6 +25,9 @@ import type { CSSProperties, ComponentType, FunctionComponent, ReactElement, Rea
 // The colour kind reads no more of a change than the value of its target.
 type ColorInputProps = { value?: unknown, onChange?: (event: { target: { value: string } }) => void }
 
+// The number kind reads no more of a change than the number of its target, which is no number when it is emptied.
+type NumberInputProps = { value?: unknown, onChange?: (event: { target: { valueAsNumber: number } }) => void }
+
 // The file kind reads no more of a change than the files of its target.
 type FileInputProps = { onChange?: (event: { target: { files: File[] | null } }) => void }
 
@@ -58,6 +61,7 @@ type HandedBox = { checked?: boolean, disabled?: boolean, onChange?: (event: { t
 let mockSelect: SelectPropTypes<string> | undefined
 let mockEditableText: EditableTextProps | undefined
 let mockColorInput: ColorInputProps | undefined
+let mockNumberInput: NumberInputProps | undefined
 let mockFileInput: FileInputProps | undefined
 let mockEditor: EditorOptions | undefined
 let mockReorderableList: ReorderableListProps | undefined
@@ -90,6 +94,13 @@ jest.mock('../../../src/app/_components/UI/ColorInput', () => ({
     __esModule: true,
     default: (props: ColorInputProps) => {
         mockColorInput = props
+        return null
+    },
+}))
+jest.mock('../../../src/app/_components/UI/NumberInput', () => ({
+    __esModule: true,
+    default: (props: NumberInputProps) => {
+        mockNumberInput = props
         return null
     },
 }))
@@ -168,6 +179,72 @@ describe('the date kind', () => {
         expect(dateOfInputValue('2026-03-01')).toEqual(midnightInUtc)
         expect(dateOfInputValue('')).toBeUndefined()
     })
+})
+
+describe('the number kind', () => {
+    test('shows its number, and nothing for a number left out or emptied', () => {
+        expect(shownNumber(2026)).toBe(2026)
+        expect(shownNumber(0)).toBe(0)
+        expect(shownNumber(undefined)).toBe('')
+        expect(shownNumber(null)).toBe('')
+    })
+
+    test('writes the number typed, and none when it is emptied', () => {
+        const set = jest.fn<(value: number | null | undefined) => void>()
+        renderToStaticMarkup(<kinds.number.Component label="År" field={binding(undefined, set)} />)
+
+        mockNumberInput?.onChange?.({ target: { valueAsNumber: 7 } })
+        mockNumberInput?.onChange?.({ target: { valueAsNumber: NaN } })
+        expect(set.mock.calls).toEqual([[7], [null]])
+    })
+
+    test('emptied, is a change sent as none, where one never touched is left out', () => {
+        const store = numberFieldIn({ year: 2026 })
+        expect(store.unsaved()).toBe(false)
+        expect(store.startSubmit()).toEqual({ year: 2026 })
+
+        const emptied = numberFieldIn({ year: 2026 })
+        mockNumberInput?.onChange?.({ target: { valueAsNumber: NaN } })
+        expect(emptied.unsaved()).toBe(true)
+        expect(emptied.startSubmit()).toEqual({ year: null })
+
+        expect(numberFieldIn({}).startSubmit()).toEqual({})
+    })
+
+    test('emptied, is refused with the message of a number left out by a schema that requires it', () => {
+        const message = 'Året må fylles ut'
+        const schema = z.object({
+            year: z.number({ required_error: message }).int()
+                .nullable()
+                .refine((year): year is number => year !== null, message),
+        })
+        const store = numberFieldIn({ year: 2026 }, values => checkValues(schema, values))
+        mockNumberInput?.onChange?.({ target: { valueAsNumber: NaN } })
+
+        expect(store.startSubmit()).toBeUndefined()
+        expect(store.errors('year').map(issue => issue.message)).toEqual([message])
+        expect(checkValues(schema, {}).map(issue => issue.message)).toEqual([message])
+    })
+
+    function shownNumber(value: unknown) {
+        renderToStaticMarkup(<kinds.number.Component label="År" field={binding(value, jest.fn())} />)
+        return mockNumberInput?.value
+    }
+
+    function numberFieldIn(defaultValues: FormValues, check: (values: FormValues) => ErrorMessage[] = () => []) {
+        const OwnStoreContext = createContext<FormStore | null>(null)
+        const Field = makeField(OwnStoreContext, kinds)
+        const store = createFormStore(check, defaultValues)
+
+        renderToStaticMarkup(
+            <OwnStoreContext.Provider value={store}>
+                <Field kind="number" name="year" label="År" />
+            </OwnStoreContext.Provider>
+        )
+        // A render on the server runs no effect, so the field is mounted as its effect would.
+        store.mount('year', kinds.number.emptyValue)
+        return store
+    }
 })
 
 describe('the boolean kind', () => {
