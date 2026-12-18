@@ -16,8 +16,6 @@ import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import UserSelectionProvider from '@/contexts/UserSelection'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
@@ -97,23 +95,15 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                 <MailFlow config={config} filter={filter} id={id} data={results} />
 
                 <div className="flex flex-row flex-wrap items-start gap-4">
-                    {filter === 'mailingList' && <UserSelectionProvider>
-                        <UserPagingProvider
-                            startPage={{ page: 0, pageSize: 50 }}
-                            serverRenderedData={[]}
-                            details={{ partOfName: '', groups: [] }}
-                        >
-                            <EditMailingList
-                                config={config}
-                                id={id}
-                                data={results}
-                                mailaliases={mailOptions.alias}
-                                mailAddressExternal={mailOptions.mailaddressExternal}
-                                groups={groups}
-                                owners={owners}
-                            />
-                        </UserPagingProvider>
-                    </UserSelectionProvider>}
+                    {filter === 'mailingList' && <EditMailingList
+                        config={config}
+                        id={id}
+                        data={results}
+                        mailaliases={mailOptions.alias}
+                        mailAddressExternal={mailOptions.mailaddressExternal}
+                        groups={groups}
+                        owners={owners}
+                    />}
                     {filter === 'alias' && mailAddress && <EditMailAlias
                         config={config}
                         id={id}

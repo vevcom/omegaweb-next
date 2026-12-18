@@ -93,6 +93,10 @@ export const takenByTheKindsOfValues = <EventSubmitter defaultValues={{ start: n
     <EventField kind="choices" name="tagIds" label="Tagger" options={[{ value: 3, label: <b>Bedpres</b> }]} />
     {/* Choices fit a list of words too. */}
     <EventField kind="choices" name="audiences" label="Publikum" options={[{ value: 'ALUMNI', label: 'Alumni' }]} />
+    <EventField kind="users" name="hostIds" label="Verter" known={[{ id: 3, firstname: 'Kari', lastname: 'Nordmann' }]} />
+    {/* A key that takes one number, also one that may be none, takes the user picked. */}
+    <EventField kind="user" name="hostId" label="Vert" />
+    <EventField kind="user" name="seats" label="Plasser" />
 </EventSubmitter>
 
 // A form with no fields.
@@ -176,6 +180,16 @@ export const refusedByTheKindsOfValues = <>
     <EventSubmitter defaultValues={{ start: '2026-03-01' }} />
     {/* @ts-expect-error An order on a key that takes one number and not a list of them. */}
     <EventField kind="order" name="seats" label="Plasser" renderItem={id => id} />
+    {/* @ts-expect-error Users on a key that takes one number and not a list of them. */}
+    <EventField kind="users" name="seats" label="Plasser" />
+    {/* @ts-expect-error Users on a list of words. */}
+    <EventField kind="users" name="audiences" label="Publikum" />
+    {/* @ts-expect-error Users on a list of dates. */}
+    <EventField kind="users" name="openDays" label="Åpne dager" />
+    {/* @ts-expect-error A user on a key that takes a list of numbers. */}
+    <EventField kind="user" name="hostIds" label="Verter" />
+    {/* @ts-expect-error A user on a key that takes words. */}
+    <EventField kind="user" name="name" label="Navn" />
 </>
 
 export const shownByAValue = <EventSubmitter>
