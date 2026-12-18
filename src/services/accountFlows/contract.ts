@@ -1,5 +1,5 @@
 import { siteNameSchema } from '@/lib/sites/site'
-import { userDataFieldSchemas, userSchemas } from '@/services/users/schemas'
+import { userDataFieldSchemas, userPasswordSchema } from '@/services/users/schemas'
 import { defineSubContract, returns } from '@/services/serviceContract'
 import { z } from 'zod'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
@@ -15,7 +15,7 @@ const token = z.object({ token: z.string() })
 export const accountFlowsContract = defineSubContract('accountFlows', {
     verifyResetPasswordToken: { params: token },
     // A company user's password is held to what a user's is.
-    resetPassword: { params: token, data: userSchemas.data.updatePassword, returns: returns<{ accountId: number }>() },
+    resetPassword: { params: token, data: userPasswordSchema, returns: returns<{ accountId: number }>() },
     sendResetPasswordEmail: {
         params: z.object({ site: siteNameSchema }),
         data: userDataFieldSchemas.pick({ email: true }),

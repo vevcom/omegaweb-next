@@ -373,10 +373,8 @@ export const userOperations = {
             })).bioParagraphId === params.paragraphId,
     }),
 
-    updatePassword: defineOperation({
-        paramsSchema: userSchemas.params.updatePassword,
-        dataSchema: userSchemas.data.updatePassword,
-        authorizer: ({ params }) => userAuth.updatePassword.data({ userId: params.id }),
+    updatePassword: defineOperation(userContract.updatePassword, {
+        authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, data, params }) => {
             const passwordHash = await hashAndEncryptPassword(data.password)
 
