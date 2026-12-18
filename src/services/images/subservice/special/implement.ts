@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { specialCollectionContract } from './contract'
-import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
+import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { imageOperations } from '@/services/images/subservice/operations'
 import { expandImageCollection } from '@/services/images/subservice/collections'
 import { expandedImageCollectionIncluder, type ImageExtension } from '@/services/images/subservice/constants'
@@ -10,7 +10,6 @@ import logger from '@/lib/logger'
 import { visibilityOperations } from '@/services/visibility/operations'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 import type { ExpandedImage, ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { ServiceOperation } from '@/services/serviceOperation'
 import type { z } from 'zod'
@@ -18,28 +17,16 @@ import type { z } from 'zod'
 /**
  * The operations of one special collection, from its owner's implementation of
  * `specialCollectionContract`, whose rules decide who may look through it. Every operation here
- * reaches this collection alone, so the owner writes no ownership check. An owner not yet in the
- * contract form gives its panel rule as `imagePanelAuth` instead.
+ * reaches this collection alone, so the owner writes no ownership check.
  */
 export function implementSpecialCollection<ReadMark, PageMark>(
     collection: ImplementedSpecialCollection<ReadMark, PageMark>,
     setup: SpecialCollectionSetup,
-): ReturnType<typeof implementedOfEntries<ReadMark, PageMark>>
-export function implementSpecialCollection(
-    setup: SpecialCollectionSetup & { imagePanelAuth: Authorizer },
-): ReturnType<typeof implementedOfAuthorizer>
-export function implementSpecialCollection<ReadMark, PageMark>(
-    collectionOrSetup:
-        | ImplementedSpecialCollection<ReadMark, PageMark>
-        | SpecialCollectionSetup & { imagePanelAuth: Authorizer },
-    setup?: SpecialCollectionSetup,
-) {
-    if ('imagePanelAuth' in collectionOrSetup) return implementedOfAuthorizer(collectionOrSetup)
-    if (!setup) throw new ServiceError('SERVER ERROR', 'A special collection was implemented with no setup.')
-    return implementedOfEntries(collectionOrSetup, setup)
+): ReturnType<typeof implementedOfEntries<ReadMark, PageMark>> {
+    return implementedOfEntries(collection, setup)
 }
 
-/** What every special collection gives, in either form, for what reads them all: the seeder and the image panels. */
+/** What every special collection gives, for what reads them all: the seeder and the image panels. */
 export type SpecialCollectionImplementation = ReturnType<typeof specialCollectionParts>['shared'] & {
     readonly readCollection: ServiceOperation<false, ExpandedImageCollection>,
     readonly readPageOfImagesInCollection: ServiceOperation<
@@ -87,23 +74,7 @@ function implementedOfEntries<ReadMark, PageMark>(
     } as const
 }
 
-function implementedOfAuthorizer({ imagePanelAuth, ...setup }: SpecialCollectionSetup & { imagePanelAuth: Authorizer }) {
-    const { shared, readCollectionInternal, readPageOfImages } = specialCollectionParts(setup)
-    return {
-        ...shared,
-        readCollection: defineOperation({
-            authorizer: () => imagePanelAuth,
-            operation: async ({ prisma }) => readCollectionInternal({ prisma }),
-        }),
-        readPageOfImagesInCollection: defineOperation({
-            authorizer: () => imagePanelAuth,
-            paramsSchema: imageSchemas.params.readPageOfImagesInSpecialCollection,
-            operation: async ({ prisma, params }) => readPageOfImages({ prisma, paging: params.paging }),
-        }),
-    } as const
-}
-
-/** What a special collection is in either form: its internal operations, and the reads its panel's operations run. */
+/** What a special collection is: its internal operations, and the reads its panel's operations run. */
 function specialCollectionParts({ special, allowedExtensions, config }: SpecialCollectionSetup) {
     /**
      * Special collections are not editable through the site, so an existing one is brought in line
