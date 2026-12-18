@@ -3,9 +3,8 @@ import LedgerAccountFreezeButton from './LedgerAccountFreezeButton'
 import Card from '@/components/UI/Card'
 import DepositModal from '@/components/Ledger/Modals/DepositModal'
 import PayoutModal from '@/components/Ledger/Modals/PayoutModal'
-import { createStripeCustomerSessionAction } from '@/services/stripeCustomers/actions'
-import { ServerSession } from '@/auth/session/ServerSession'
-import { withPageSession } from '@/app/ServerPage'
+import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
+import { withFallback, withPageSession } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faWarning } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
@@ -22,21 +21,6 @@ type Props = {
     allowed: AllowedCapabilities<'deposit' | 'payout' | 'payManually' | 'freeze'>,
 }
 
-const getCustomerSessionClientSecret = async () => {
-    const { user } = await ServerSession.fromNextAuth()
-
-    if (!user) {
-        return undefined
-    }
-
-    const customerSessionResult = await createStripeCustomerSessionAction({ params: { userId: user.id } })
-    if (!customerSessionResult.success) {
-        return undefined
-    }
-
-    return customerSessionResult.data.customerSessionClientSecret
-}
-
 export default async function LedgerAccountOverview({
     showFees,
     ledgerAccount,
@@ -44,10 +28,12 @@ export default async function LedgerAccountOverview({
     allowed,
 }: Props) {
     const stripeAvailable = depositPaymentMethods === undefined || depositPaymentMethods.includes('STRIPE')
-    const customerSessionClientSecret = allowed.deposit.authorized && stripeAvailable
-        ? await getCustomerSessionClientSecret()
-        : undefined
-    const depositorId = await withPageSession(({ user }) => user?.id)
+    const { customerSessionClientSecret, depositorId } = await withPageSession(async ({ user }) => ({
+        customerSessionClientSecret: allowed.deposit.authorized && stripeAvailable && user
+            ? await customerSessionClientSecretOf(user.id)
+            : undefined,
+        depositorId: user?.id,
+    }))
     // A manual payment takes a rule of its own: a deposit offering no other way to pay needs it, and
     // so does every payout, which is always one.
     const mayDeposit = allowed.deposit.authorized && (stripeAvailable || allowed.payManually.authorized)
@@ -85,4 +71,9 @@ export default async function LedgerAccountOverview({
             }
         </div>
     </Card>
+}
+
+async function customerSessionClientSecretOf(userId: number) {
+    const customerSession = await withFallback(stripeCustomerOperations.createSession({ params: { userId } }), null)
+    return customerSession?.customerSessionClientSecret
 }
