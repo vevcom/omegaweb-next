@@ -1,13 +1,8 @@
-'use client'
 import OwnersField from './OwnersField'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
-import { createMailAliasAction } from '@/services/mail/alias/actions'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import { SelectString } from '@/components/UI/Select'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { CreateMailAliasField, CreateMailAliasSubmitter } from './mailAliasSubmitters'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
+/** The form creating an alias. Who the creator makes the owners is checked on submit. */
 export default function CreateMailAlias({
     config,
     domains,
@@ -17,25 +12,23 @@ export default function CreateMailAlias({
     domains: string[],
     defaultDomain: string,
 }) {
-    const { push } = useSiteRouter()
-    const links = mailServerLinks(config)
-
-    return <Form
+    return <CreateMailAliasSubmitter
         title="Opprett nytt alias"
         submitText="Opprett"
-        action={createMailAliasAction}
-        successCallback={(data) => {
-            push(links.node('alias', data.id))
-        }}
+        authorizerData={{ ownerVisibility: { requirements: [] } }}
+        defaultValues={{ domain: defaultDomain }}
+        navigateWith={config}
     >
-        <TextInput label="Alias" name="localPart" />
-        <SelectString
-            label="Domene"
+        <CreateMailAliasField kind="string" name="localPart" label="Alias" />
+        <CreateMailAliasField
+            kind="select"
             name="domain"
+            label="Domene"
             options={domains.map(domain => ({ value: domain, label: `@${domain}` }))}
-            defaultValue={defaultDomain}
         />
-        <TextInput label="Beskrivelse" name="description" />
-        <OwnersField />
-    </Form>
+        <CreateMailAliasField kind="string" name="description" label="Beskrivelse" />
+        <OwnersField>
+            <CreateMailAliasField kind="owners" name="ownerRequirements" label="Eiere" />
+        </OwnersField>
+    </CreateMailAliasSubmitter>
 }

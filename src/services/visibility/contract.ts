@@ -16,3 +16,15 @@ export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisib
         data: visibilitySchemas.data.update,
     },
 })
+
+/**
+ * One visibility an owner holds, such as who owns a mailing list. An owner implements it whole in its
+ * own contract, with its rule for each entry and the implementation params that name its row.
+ */
+export const visibilityContract = defineSubContract('visibility', {
+    readMatrix: {},
+    update: {
+        params: visibilitySchemas.params.update,
+        data: visibilitySchemas.data.update,
+    },
+})

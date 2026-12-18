@@ -51,11 +51,8 @@ const UNSET_EVENT_TIME_OFFSET_MS = 7 * DAY_MS
 const NO_ADMINISTRATORS = [{ conditions: [] }]
 
 // Who administrates an event is changed with the event, by saving its setup.
-const adminVisibility = implementVisibilityRead({
-    implementationParamsSchema: eventSchemas.params.adminVisibility,
-    authorizer: async ({ params, prisma }) => eventAuth.readAdminVisibility.data(
-        await readEventAccess(prisma, params.id)
-    ),
+const adminVisibility = implementVisibilityRead(eventContract.adminVisibility, {
+    authorizerData: ({ prisma, implementationParams }) => readEventAccess(prisma, implementationParams.id),
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.event.findUniqueOrThrow({
             where: { id: implementationParams.id },

@@ -1,9 +1,12 @@
 'use client'
 import { mailingListOwners } from './mailOwnersVisibility'
 import AddUserToMailingList from './AddUserToMailingList'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
+import {
+    DestroyMailingListSubmitter,
+    UpdateMailingListField,
+    UpdateMailingListSubmitter,
+} from './mailingListSubmitters'
 
-import TextInput from '@/components/UI/TextInput'
 import Form from '@/components/Form/Form'
 import { SelectNumber } from '@/components/UI/Select'
 import {
@@ -11,13 +14,6 @@ import {
     createMailingListExternalRelationAction,
     createMailingListGroupRelationAction,
 } from '@/services/mail/actions'
-import {
-    updateMailingListAction,
-    destroyMailingListAction,
-} from '@/services/mail/list/actions'
-import { mailingListAuth } from '@/services/mail/list/auth'
-import { configureAction } from '@/services/configureAction'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
@@ -42,21 +38,10 @@ export default function EditMailingList({
     groups: ExpandedGroup[],
     owners: VisibilityMatrix,
 }) {
-    const { push, refresh } = useSiteRouter()
-    const links = mailServerLinks(config)
+    const { refresh } = useSiteRouter()
 
     const focusedMailingList = data.mailingList.find(list => list.id === id)
     if (!focusedMailingList) throw new Error('Fant ikke e-postlisten')
-
-    const canUpdateMailingList = useAuthorizer({
-        authorizer: mailingListAuth.update.data({ visibility: owners }),
-    }).authorized
-    const canDestroyMailingList = useAuthorizer({
-        authorizer: mailingListAuth.destroy.data({ visibility: owners }),
-    }).authorized
-    const canUpdateOwners = useAuthorizer({
-        authorizer: mailingListAuth.updateVisibility.data({ visibility: owners }),
-    }).authorized
 
     // Only offer what is not already connected - the flow graphic is where existing
     // connections are shown and removed.
@@ -68,23 +53,24 @@ export default function EditMailingList({
     const availableExternal = mailAddressExternal.filter(external => !connectedExternalIds.has(external.id))
 
     return <>
-        {canUpdateMailingList && <Form
+        <UpdateMailingListSubmitter
+            params={{ id: focusedMailingList.id }}
+            authorizerData={{ visibility: owners }}
+            defaultValues={{ name: focusedMailingList.name, description: focusedMailingList.description }}
             title="Rediger e-postliste"
             submitText="Oppdater"
-            action={configureAction(updateMailingListAction, { params: { id: focusedMailingList.id } })}
         >
-            <TextInput name="name" label="Navn" defaultValue={focusedMailingList.name} />
-            <TextInput name="description" label="Beskrivelse" defaultValue={focusedMailingList.description} />
-        </Form>}
+            <UpdateMailingListField kind="string" name="name" label="Navn" />
+            <UpdateMailingListField kind="string" name="description" label="Beskrivelse" />
+        </UpdateMailingListSubmitter>
 
-        {canUpdateOwners && <div className="flex flex-col gap-2">
+        <mailingListOwners.Form
+            visibility={owners}
+            visibilityId={focusedMailingList.ownerVisibilityId}
+            implementationParams={{ id: focusedMailingList.id }}
+        >
             <h3 className="m-0">Eiere</h3>
-            <mailingListOwners.Form
-                visibility={owners}
-                visibilityId={focusedMailingList.ownerVisibilityId}
-                params={{ id: focusedMailingList.id }}
-            />
-        </div>}
+        </mailingListOwners.Form>
 
         {availableAliases.length > 0 && <Form
             title="Koble til alias"
@@ -128,16 +114,17 @@ export default function EditMailingList({
             />
         </Form>}
 
-        {canDestroyMailingList && <Form
-            action={configureAction(destroyMailingListAction, { params: { id: focusedMailingList.id } })}
-            successCallback={() => push(links.part('mailingList'))}
+        <DestroyMailingListSubmitter
+            params={{ id: focusedMailingList.id }}
+            authorizerData={{ visibility: owners }}
+            navigateWith={config}
             submitText="Slett e-postlisten"
             submitColor="error"
             confirmation={{
                 confirm: true,
                 text: 'Er du sikker på at du vil slette denne e-postlisten? Dette kan ikke angres.',
             }}
-        />}
+        />
 
         <AddUserToMailingList mailingListId={focusedMailingList.id} />
     </>

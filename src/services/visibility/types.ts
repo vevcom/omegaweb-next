@@ -51,3 +51,11 @@ export type DoubleLevelVisibilityRule = RequireBuilder<
     UserGuaranteeOption,
     UserGuaranteeOption
 >
+
+/** A rule of an owner's visibility. It is given the owner's matrix, which the factory reads, and may need less. */
+export type VisibilityRule = RequireBuilder<
+    { visibility: VisibilityMatrix },
+    never,
+    UserGuaranteeOption,
+    UserGuaranteeOption
+>

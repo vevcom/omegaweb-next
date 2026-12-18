@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { mailAddressExternalAuth } from './auth'
-import { mailAddressExternalSchemas } from './schemas'
+import { mailAddressExternalContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 import { mailTraversalOperations } from '@/services/mail/traversal/operations'
 import { ServiceError } from '@/services/error'
@@ -10,36 +9,29 @@ import type { MailAddressExternal } from '@/prisma-generated-pn-types'
 import type { Prisma } from '@/prisma-generated-pn-client'
 
 export const mailAddressExternalOperations = {
-    create: defineOperation({
-        dataSchema: mailAddressExternalSchemas.data.create,
-        authorizer: () => mailAddressExternalAuth.create,
+    create: defineOperation(mailAddressExternalContract.create, {
         operation: async ({ prisma, data }): Promise<MailAddressExternal> => {
             await assertNotAUsersEmail(prisma, data.address)
             return prisma.mailAddressExternal.create({ data })
         },
     }),
 
-    readTraversal: mailTraversalOperations.read.implement({
-        authorizer: async ({ params, prisma }) => mailAddressExternalAuth.readTraversal.data({
+    readTraversal: mailTraversalOperations.read.mailaddressExternal.implement(mailAddressExternalContract.readTraversal, {
+        authorizerData: async ({ params, prisma }) => ({
             mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         ownershipCheck: () => true,
-        operationImplementationFields: { type: 'mailaddressExternal' },
     }),
 
-    readMany: defineOperation({
-        authorizer: async ({ prisma }) => mailAddressExternalAuth.readMany.data({
+    readMany: defineOperation(mailAddressExternalContract.readMany, {
+        authorizerData: async ({ prisma }) => ({
             mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
         }),
-        operation: async ({ prisma }): Promise<MailAddressExternal[]> =>
-            prisma.mailAddressExternal.findMany(),
+        operation: async ({ prisma }): Promise<MailAddressExternal[]> => prisma.mailAddressExternal.findMany(),
     }),
 
-    update: defineOperation({
-        paramsSchema: mailAddressExternalSchemas.params.update,
-        dataSchema: mailAddressExternalSchemas.data.update,
-        authorizer: () => mailAddressExternalAuth.update,
+    update: defineOperation(mailAddressExternalContract.update, {
         operation: async ({ prisma, params, data }): Promise<MailAddressExternal> => {
             await assertNotAUsersEmail(prisma, data.address)
             return prisma.mailAddressExternal.update({
@@ -49,9 +41,7 @@ export const mailAddressExternalOperations = {
         },
     }),
 
-    destroy: defineOperation({
-        paramsSchema: mailAddressExternalSchemas.params.destroy,
-        authorizer: () => mailAddressExternalAuth.destroy,
+    destroy: defineOperation(mailAddressExternalContract.destroy, {
         operation: async ({ prisma, params }): Promise<MailAddressExternal> =>
             prisma.mailAddressExternal.delete({
                 where: { id: params.id },

@@ -1,7 +1,7 @@
 import { careerAdminLinks } from './links'
 import { companyAuth } from '@/services/careers/companies/auth'
 import { careerFrontpageHighlightCapabilities } from '@/capabilities/careers/frontpage/highlights/capabilities'
-import { mailServerNavAuthorizers } from '@/pageKits/mailServer/navAuthorizers'
+import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { faBuilding, faEnvelopesBulk, faStar } from '@fortawesome/free-solid-svg-icons'
 
@@ -26,6 +26,6 @@ export const careerAdminNavDef = defineNavDef([
         name: 'E-posttjener',
         href: careerAdminLinks.mail(),
         icon: faEnvelopesBulk,
-        authorizers: mailServerNavAuthorizers,
+        needsCapabilities: mailServerNavCapabilities,
     },
 ])

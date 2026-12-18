@@ -1,4 +1,4 @@
-import { isOwnMailAddress, validMailAddressDomains } from '@/services/mail/constants'
+import { isOwnMailAddress, validMailAddressDomains } from '@/services/mail/domains'
 import { z } from 'zod'
 import type Mail from 'nodemailer/lib/mailer'
 import type React from 'react'

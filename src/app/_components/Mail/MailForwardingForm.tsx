@@ -1,26 +1,32 @@
 'use client'
-import Form from '@/components/Form/Form'
-import Slider from '@/components/UI/Slider'
+import { Form } from '@/components/Form/Declared/Form'
+import { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
-import type { ActionFormData } from '@/services/actionTypes'
-import type { MailAddress } from '@/prisma-generated-pn-types'
+
+export const { Submitter: MailForwardingSubSubmitter, Field: MailForwardingField } = Form.SubSubmitter({
+    subContract: mailAddressContract.updateForwarding,
+})
 
 type PropTypes = {
-    /** The forwarding operation of the service that has the address, with its params filled in. */
-    action: ActionFormData<MailAddress>,
+    mailAddressId: number,
     forwardsToPrivateEmail: boolean,
     /** What forwarding means for this address. */
     children: ReactNode,
 }
 
-/** Whether mail to an address of ours is also sent on to the private email of those behind it. */
-export default function MailForwardingForm({ action, forwardsToPrivateEmail, children }: PropTypes) {
-    return <Form title="Videresending" submitText="Lagre" action={action} refreshOnSuccess>
-        {children}
-        <Slider
-            label="Videresend til privat e-post"
-            name="forwardsToPrivateEmail"
-            defaultChecked={forwardsToPrivateEmail}
-        />
-    </Form>
+/**
+ * Whether mail to an address of ours is also sent on to the private email of those behind it.
+ * Placed inside the submitter of the owner of the address.
+ */
+export default function MailForwardingForm({ mailAddressId, forwardsToPrivateEmail, children }: PropTypes) {
+    return <MailForwardingSubSubmitter
+        params={{ mailAddressId }}
+        defaultValues={{ forwardsToPrivateEmail }}
+        title="Videresending"
+        submitText="Lagre"
+        refreshOnSuccess
+    >
+        <Form.Text>{children}</Form.Text>
+        <MailForwardingField kind="boolean" slider name="forwardsToPrivateEmail" label="Videresend til privat e-post" />
+    </MailForwardingSubSubmitter>
 }
