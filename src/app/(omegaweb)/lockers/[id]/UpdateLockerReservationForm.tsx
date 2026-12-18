@@ -1,49 +1,46 @@
-'use client'
-import Form from '@/components/Form/Form'
-import { SelectString } from '@/components/UI/Select'
-import DateInput from '@/components/UI/DateInput'
-import Checkbox from '@/components/UI/Checkbox'
-import { updateLockerReservationAction } from '@/services/lockers/reservations/actions'
-import { configureAction } from '@/services/configureAction'
-import { useState } from 'react'
+import {
+    UpdateLockerReservationField,
+    UpdateLockerReservationShow,
+    UpdateLockerReservationSubmitter,
+} from './lockerReservationSubmitters'
 
 type PropTypes = {
     reservation: {
         id: number,
+        userId: number,
         groupId: number | null,
         endDate: Date | null,
     },
-    groupsFormData: {
-        value: string,
+    groupOptions: {
+        value: number,
         label: string
     }[]
 }
 
-export default function UpdateLockerReservationForm({ reservation, groupsFormData }: PropTypes) {
-    const [indefiniteDate, setIndefiniteDate] = useState(reservation.endDate === null)
-
+export default function UpdateLockerReservationForm({ reservation, groupOptions }: PropTypes) {
     return (
-        <Form
+        <UpdateLockerReservationSubmitter
+            params={{ id: reservation.id }}
+            authorizerData={{ userId: reservation.userId, groupId: null }}
+            defaultValues={{
+                groupId: reservation.groupId,
+                indefiniteDate: reservation.endDate === null,
+                endDate: reservation.endDate ?? undefined,
+            }}
             refreshOnSuccess
             title="Endre reservasjonen"
             submitText="Oppdater"
-            action={configureAction(updateLockerReservationAction, { params: { id: reservation.id } })}
         >
-            <SelectString
-                label="Reserver for"
+            <UpdateLockerReservationField
+                kind="select"
                 name="groupId"
-                defaultValue={reservation.groupId?.toString() ?? 'null'}
-                options={[{ value: 'null', label: 'Meg selv' }, ...groupsFormData]}
+                label="Reserver for"
+                options={[{ value: null, label: 'Meg selv' }, ...groupOptions]}
             />
-            <Checkbox
-                label="Reserver på ubestemt tid"
-                name="indefiniteDate"
-                defaultChecked={indefiniteDate}
-                onChange={() => setIndefiniteDate(!indefiniteDate)}
-            />
-            {!indefiniteDate && (
-                <DateInput label="Reserver fram til" name="endDate" defaultValue={reservation.endDate ?? undefined} />
-            )}
-        </Form>
+            <UpdateLockerReservationField kind="boolean" name="indefiniteDate" label="Reserver på ubestemt tid" />
+            <UpdateLockerReservationShow field="indefiniteDate" is={false}>
+                <UpdateLockerReservationField kind="date" name="endDate" label="Reserver fram til" />
+            </UpdateLockerReservationShow>
+        </UpdateLockerReservationSubmitter>
     )
 }

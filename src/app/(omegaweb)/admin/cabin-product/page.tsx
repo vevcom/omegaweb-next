@@ -1,7 +1,7 @@
 import { UpdateCabinProductForm } from './UpdateCabinProductForm'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
-import { cabinProductAuth } from '@/services/cabin/product/auth'
+import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
@@ -15,7 +15,7 @@ const { page, generateMetadata } = serverPage({
         return cabinProductOperations.readMany({})
     },
     capabilities: () => ({
-        canCreate: cabinProductAuth.create,
+        canCreate: { capability: cabinProductCapabilities.create },
     }),
     metadata: () => ({ title: 'Heutteprodukter' }),
     render: ({ data: products, capabilities }) => (

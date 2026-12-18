@@ -1,5 +1,5 @@
 'use server'
-import { lockerOperations } from './operations'
+import { lockerOperations } from '@/services/lockers/operations'
 import { makeAction } from '@/services/serverAction'
 
 export const createLockerAction = makeAction(lockerOperations.create)

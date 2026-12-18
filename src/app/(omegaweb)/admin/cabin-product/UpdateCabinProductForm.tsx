@@ -1,17 +1,12 @@
-'use client'
-import { createCabinProductAction } from '@/services/cabin/product/actions'
-import Form from '@/app/_components/Form/Form'
-import NumberInput from '@/app/_components/UI/NumberInput'
-import TextInput from '@/app/_components/UI/TextInput'
-
+import { CreateCabinProductField, CreateCabinProductSubmitter } from './cabinProductSubmitters'
 
 export function UpdateCabinProductForm() {
-    return <Form
-        action={createCabinProductAction}
+    return <CreateCabinProductSubmitter
         submitText="Opprett nytt produkt"
+        defaultValues={{ type: 'BED', amount: 1 }}
     >
-        <input type="hidden" name="type" value="BED" />
-        <TextInput name="name" label="Produktnavn" />
-        <NumberInput name="amount" label="Antall på hytta" defaultValue={1} />
-    </Form>
+        <CreateCabinProductField kind="hidden" name="type" label="Type" />
+        <CreateCabinProductField kind="string" name="name" label="Produktnavn" />
+        <CreateCabinProductField kind="number" name="amount" label="Antall på hytta" />
+    </CreateCabinProductSubmitter>
 }
