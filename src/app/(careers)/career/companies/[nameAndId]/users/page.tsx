@@ -21,10 +21,10 @@ const { page, generateMetadata } = serverPage({
         return { company, companyUsers }
     },
     capabilities: ({ company }) => ({
-        canCreate: { capability: companyUserCapabilities.create, authorizerData: { companyId: company.id } },
+        create: { capability: companyUserCapabilities.create, authorizerData: { companyId: company.id } },
     }),
     metadata: ({ company }) => ({ title: `Brukere i ${company.name}` }),
-    render: ({ data: { company, companyUsers }, capabilities }) => (
+    render: ({ data: { company, companyUsers }, allowed }) => (
         <>
             <section className={sectionClassName}>
                 <h2 className="mb-6 text-l text-careers-navy">Brukere</h2>
@@ -53,7 +53,7 @@ const { page, generateMetadata } = serverPage({
                 )}
             </section>
 
-            {capabilities.canCreate.authorized && (
+            {allowed.create.authorized && (
                 <section className={sectionClassName}>
                     <CreateCompanyUserSubmitter
                         params={{ companyId: company.id }}

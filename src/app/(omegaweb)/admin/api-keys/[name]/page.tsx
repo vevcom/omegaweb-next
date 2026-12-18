@@ -15,11 +15,11 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ name: string }>) =>
         apiKeyOperations.read({ params: { name: decodeURIComponent(params.name) } }),
     capabilities: () => ({
-        canUpdateApiKey: { capability: apiKeyCapabilities.update },
-        canDestroyApiKey: { capability: apiKeyCapabilities.destroy },
+        updateApiKey: { capability: apiKeyCapabilities.update },
+        destroyApiKey: { capability: apiKeyCapabilities.destroy },
     }),
     metadata: () => ({ title: 'API-nøkkel' }),
-    render: ({ data: apiKey, capabilities }) => (
+    render: ({ data: apiKey, allowed }) => (
         <PageWrapper>
             <div>
                 <h2>Navn: {apiKey.name}</h2>
@@ -32,7 +32,7 @@ const { page, generateMetadata } = serverPage({
 
                 <div className="mt-[1em] pt-[1em] border-t-[.3em] border-base-300">
                     <h2>Endre nøkkelen</h2>
-                    {capabilities.canUpdateApiKey.authorized &&
+                    {allowed.updateApiKey.authorized &&
                     <UpdateApiKeySubmitter
                         params={{ id: apiKey.id }}
                         defaultValues={{
@@ -51,7 +51,7 @@ const { page, generateMetadata } = serverPage({
                         <UpdateApiKeyField kind="permissions" name="permissions" label="Tillatelser" />
                     </UpdateApiKeySubmitter>
                     }
-                    {capabilities.canDestroyApiKey.authorized &&
+                    {allowed.destroyApiKey.authorized &&
                     <DestroyApiKeySubmitter
                         params={{ id: apiKey.id }}
                         submitText="Slett nøkkel"

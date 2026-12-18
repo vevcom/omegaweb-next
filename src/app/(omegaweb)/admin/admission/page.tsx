@@ -14,10 +14,10 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ session }: PageOperationArgs) => authorizeAdminPage('admission', session),
     capabilities: () => ({
-        canSearchUsers: userAuth.readPage,
+        searchUsers: userAuth.readPage,
     }),
     metadata: () => ({ title: 'Opptak' }),
-    render: ({ capabilities }) => (
+    render: ({ allowed }) => (
         <PageWrapper>
             <div className="flex flex-col gap-4">
                 <section className="[&_h2]:m-0">
@@ -51,7 +51,7 @@ const { page, generateMetadata } = serverPage({
                     <p className="mx-0 my-2 text-base-content/80">
                         Søk opp en bruker for å se hvilke prøver de har tatt, og for å endre medlemskapet deres.
                     </p>
-                    {capabilities.canSearchUsers.authorized ? (
+                    {allowed.searchUsers.authorized ? (
                         <UserPagingProvider
                             startPage={{ page: 0, pageSize: 50 }}
                             serverRenderedData={[]}

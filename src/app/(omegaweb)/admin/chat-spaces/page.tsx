@@ -14,11 +14,11 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('chat-spaces', session)
         return manualChatSpaceOperations.readAll({})
     },
-    capabilities: () => ({ canCreate: { capability: manualChatSpaceCapabilities.create } }),
+    capabilities: () => ({ create: { capability: manualChatSpaceCapabilities.create } }),
     metadata: () => ({ title: 'Chatområder' }),
-    render: ({ data: spaces, capabilities }) => (
+    render: ({ data: spaces, allowed }) => (
         <PageWrapper
-            headerItem={capabilities.canCreate.authorized && (
+            headerItem={allowed.create.authorized && (
                 <AddHeaderItemPopUp popUpKey="create manual chat space">
                     <CreateManualChatSpaceSubmitter title="Opprett chatområde" refreshOnSuccess>
                         <CreateManualChatSpaceField kind="string" name="name" label="Navn" />

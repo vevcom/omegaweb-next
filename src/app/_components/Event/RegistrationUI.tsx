@@ -19,7 +19,7 @@ import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import type { EventExpanded, EventVariantSummary } from '@/services/events/types'
 import type { DotPunishment } from '@/services/events/registration/types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { EventRegistration } from '@/prisma-generated-pn-types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
@@ -51,7 +51,7 @@ export default function RegistrationUI({
     registration,
     dotPunishment,
     eligibility,
-    capabilities,
+    allowed,
 }: {
     /** The event pages the registration sits in, whose site's login a visitor is sent to. */
     config: EventPagesConfig,
@@ -60,7 +60,7 @@ export default function RegistrationUI({
     registration: OwnRegistration | null,
     dotPunishment: DotPunishment | null,
     eligibility: RegistrationEligibility,
-    capabilities: CapabilitiesJsObject<'canRegister' | 'canRegisterAsAdmin' | 'canUnregisterAsAdmin'>,
+    allowed: AllowedCapabilitiesJsObject<'register' | 'registerAsAdmin' | 'unregisterAsAdmin'>,
 }) {
     if (!variant.takesRegistration) {
         throw new Error('Kan bare vise påmeldingsknapp for en variant som har påmelding')
@@ -79,7 +79,7 @@ export default function RegistrationUI({
         if (dotPunishment?.type === 'ban') {
             return RegistrationButtonState.BANNED_BY_DOTS
         }
-        if (!capabilities.canRegister.authorized || !eligibility.passesAnyQuota) {
+        if (!allowed.register.authorized || !eligibility.passesAnyQuota) {
             return RegistrationButtonState.NOT_ALLOWED
         }
         if (registrationStart > new Date()) {
@@ -266,7 +266,7 @@ export default function RegistrationUI({
             <p>Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.</p>
         )}
 
-        {!registrationState && capabilities.canRegisterAsAdmin.authorized && (
+        {!registrationState && allowed.registerAsAdmin.authorized && (
             <SubmitButton
                 success={false}
                 color="neutral"
@@ -279,7 +279,7 @@ export default function RegistrationUI({
             </SubmitButton>
         )}
 
-        {registrationState && !mayUnregister && capabilities.canUnregisterAsAdmin.authorized && (
+        {registrationState && !mayUnregister && allowed.unregisterAsAdmin.authorized && (
             <SubmitButton
                 success={false}
                 color="neutral"

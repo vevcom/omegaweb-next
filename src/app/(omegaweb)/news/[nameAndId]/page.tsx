@@ -27,13 +27,13 @@ const { page, generateMetadata } = serverPage({
         return { news, doubleLevelVisibility }
     },
     capabilities: (data) => ({
-        canEdit: {
+        edit: {
             capability: newsCapabilities.article.update,
             authorizerData: { visibility: data.doubleLevelVisibility ?? EMPTY_VISIBILITY },
         },
     }),
     metadata: (data) => ({ title: data.news.article.name }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
 
@@ -48,7 +48,7 @@ const { page, generateMetadata } = serverPage({
                     image={{ authorizerData: { visibility, linkedImageCollection: null } }}
                 >
                     <Article
-                        capabilities={capabilities}
+                        allowed={allowed}
                         articleClassName="bg-base-100 grow"
                         article={news.article}
                     />

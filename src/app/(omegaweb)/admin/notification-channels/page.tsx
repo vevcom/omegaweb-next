@@ -56,15 +56,15 @@ const { page, generateMetadata } = serverPage({
         return [...special, ...manual]
     },
     capabilities: () => ({
-        canCreateChannel: { capability: manualNotificationChannelCapabilities.create },
+        createChannel: { capability: manualNotificationChannelCapabilities.create },
     }),
     metadata: () => ({ title: 'Varslingskanaler' }),
-    render: ({ data: channels, capabilities }) => {
+    render: ({ data: channels, allowed }) => {
         const rows = orderByHierarchy(channels)
 
         return (
             <PageWrapper
-                headerItem={capabilities.canCreateChannel.authorized &&
+                headerItem={allowed.createChannel.authorized &&
                     <AddHeaderItemPopUp popUpKey="CreateNotificationChannel">
                         <AddNotificationChannel channels={channels}/>
                     </AddHeaderItemPopUp>

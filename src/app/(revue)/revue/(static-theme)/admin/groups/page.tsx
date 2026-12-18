@@ -27,10 +27,10 @@ const { page, generateMetadata } = serverPage({
         return { revueGroups, subGroups, currentOrder, committees }
     },
     capabilities: () => ({
-        canCreate: revueGroupAuth.create,
+        create: revueGroupAuth.create,
     }),
     metadata: () => ({ title: 'Grupper' }),
-    render: ({ data: { revueGroups, subGroups, currentOrder, committees }, capabilities }) => {
+    render: ({ data: { revueGroups, subGroups, currentOrder, committees }, allowed }) => {
         const subGroupRows = revueGroups.flatMap(revueGroup => {
             const subGroup = subGroups.find(group => group.id === revueGroup.revueSubGroup?.group.id)
             return subGroup ? [{
@@ -48,7 +48,7 @@ const { page, generateMetadata } = serverPage({
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                     <h1 className="m-0">Grupper</h1>
-                    {capabilities.canCreate.authorized && <AddHeaderItemPopUp popUpKey={createPopUpKey}>
+                    {allowed.create.authorized && <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                         <CreateRevueGroupForms
                             committees={committees?.filter(committee => !revueGroups.some(
                                 revueGroup => revueGroup.committee?.group.id === committee.groupId

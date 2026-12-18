@@ -9,7 +9,7 @@ import { requeueNotice } from '@/services/events/registration/requeueNotice'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck, faCircleExclamation } from '@fortawesome/free-solid-svg-icons'
 import type { RequeueNotice } from '@/services/events/registration/requeueNotice'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { EventVariantSummary } from '@/services/events/types'
 import type { EventRegistrationOfUser } from '@/services/events/registration/types'
 
@@ -26,7 +26,7 @@ export default function EventPaymentSection({
     userId,
     availableBalance,
     customerSessionClientSecret,
-    capabilities,
+    allowed,
 }: {
     eventId: number,
     eventStart: Date,
@@ -36,7 +36,7 @@ export default function EventPaymentSection({
     userId: number | null,
     availableBalance?: number,
     customerSessionClientSecret?: string,
-    capabilities: Capabilities<'canPay'>,
+    allowed: AllowedCapabilities<'pay'>,
 }) {
     const { price, paymentStart, paymentEnd } = variant
     if (!variant.takesPayment || price === null || !paymentStart || !paymentEnd) return null
@@ -77,7 +77,7 @@ export default function EventPaymentSection({
                 <FontAwesomeIcon icon={faCircleExclamation} />
                 Ikke betalt
             </p>
-            {paymentOpen && userId !== null && capabilities.canPay.authorized && (
+            {paymentOpen && userId !== null && allowed.pay.authorized && (
                 <EventPaymentModal
                     eventId={eventId}
                     variantId={variant.id}

@@ -27,16 +27,16 @@ const { page, generateMetadata } = serverPage({
         return { flairs, licenses }
     },
     capabilities: () => ({
-        canCreateFlair: { capability: flairCapabilities.create },
-        canUpdateFlairImage: { capability: flairCapabilities.updateImage },
+        createFlair: { capability: flairCapabilities.create },
+        updateFlairImage: { capability: flairCapabilities.updateImage },
     }),
     metadata: () => ({ title: 'Administrer flairs' }),
-    render: ({ data: { flairs, licenses }, capabilities }) => {
+    render: ({ data: { flairs, licenses }, allowed }) => {
         const rows: FlairRow[] = [...flairs].sort((one, two) => one.rank - two.rank).map(flair => ({
             id: flair.id,
             image: <>
                 <Flair flair={flair} width={100} />
-                {capabilities.canUpdateFlairImage.authorized &&
+                {allowed.updateFlairImage.authorized &&
                 <PopUp
                     popUpKey={`EditFlairImage${flair.id}`}
                     showButtonContent="Endre bilde"
@@ -74,7 +74,7 @@ const { page, generateMetadata } = serverPage({
         }))
 
         return (
-            <PageWrapper headerItem={capabilities.canCreateFlair.authorized &&
+            <PageWrapper headerItem={allowed.createFlair.authorized &&
                 <AddHeaderItemPopUp popUpKey="CreateFlair">
                     <CreateFlairSubmitter
                         title="Opprett ny flair"

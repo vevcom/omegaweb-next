@@ -8,16 +8,16 @@ import { serverPage } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async () => cabinArticleOperations.read({}),
     capabilities: () => ({
-        canEdit: { capability: cabinArticleCapabilities.article.update },
+        edit: { capability: cabinArticleCapabilities.article.update },
     }),
     metadata: () => ({ title: 'Heutten' }),
-    render: ({ data: article, capabilities }) => (
+    render: ({ data: article, allowed }) => (
         <PageWrapper transparent hideTitle>
             <CabinArticleEditor image={{ authorizerData: { linkedImageCollection: null } }}>
                 <Article
                     islands
                     article={article}
-                    capabilities={capabilities}
+                    allowed={allowed}
                 />
             </CabinArticleEditor>
         </PageWrapper>

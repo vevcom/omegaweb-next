@@ -35,7 +35,7 @@ export default function RevueSettings({ revue }: PropTypes) {
             <div className="flex flex-col gap-8">
                 <RevueMetaForms
                     revue={revue}
-                    capabilities={{ canUpdate: canUpdate.toJsObject(), canDestroy: canDestroy.toJsObject() }}
+                    allowed={{ update: canUpdate.toJsObject(), destroy: canDestroy.toJsObject() }}
                     closePopUpOnSuccess={popUpKey}
                     hrefOfUpdated={revueLinks.revue}
                     hrefAfterDestroy={revueLinks.frontpage()}

@@ -10,16 +10,16 @@ import { appHref } from '@/lib/sites/href'
 const { page, generateMetadata } = serverPage({
     operation: () => ({}),
     capabilities: () => ({
-        canCreate: { capability: newsCapabilities.create },
+        create: { capability: newsCapabilities.create },
     }),
     metadata: () => ({ title: 'Nyheter' }),
-    render: ({ capabilities }) => (
+    render: ({ allowed }) => (
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-4">
                     <ArchiveLink href={appHref('/news/archive')} />
                     {
-                        capabilities.canCreate.authorized && (
+                        allowed.create.authorized && (
                             <AddHeaderItemPopUp popUpKey="createNewsPop">
                                 <AddNews />
                             </AddHeaderItemPopUp>

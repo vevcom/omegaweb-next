@@ -17,13 +17,13 @@ const { page, generateMetadata } = serverPage({
         return lockerLocationOperations.readAll({})
     },
     capabilities: () => ({
-        canCreateLocker: { capability: lockerCapabilities.create },
-        canCreateLockerLocation: { capability: lockerLocationCapabilities.create },
-        canUpdateLockerLocation: { capability: lockerLocationCapabilities.update },
-        canDestroyLockerLocation: { capability: lockerLocationCapabilities.destroy },
+        createLocker: { capability: lockerCapabilities.create },
+        createLockerLocation: { capability: lockerLocationCapabilities.create },
+        updateLockerLocation: { capability: lockerLocationCapabilities.update },
+        destroyLockerLocation: { capability: lockerLocationCapabilities.destroy },
     }),
     metadata: () => ({ title: 'Administrer skap' }),
-    render: ({ data: locations, capabilities }) => {
+    render: ({ data: locations, allowed }) => {
         const sortedLocations = [...locations].sort(
             (one, two) => one.building.localeCompare(two.building, 'nb') || one.floor - two.floor
         )
@@ -31,12 +31,12 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper headerItem={
                 <div className="flex justify-end items-center gap-2 w-full">
-                    {capabilities.canCreateLockerLocation.authorized && (
+                    {allowed.createLockerLocation.authorized && (
                         <AddHeaderItemPopUp popUpKey="create_locker_location" label="Ny lokasjon">
                             <CreateLockerLocationForm />
                         </AddHeaderItemPopUp>
                     )}
-                    {capabilities.canCreateLocker.authorized && (
+                    {allowed.createLocker.authorized && (
                         <AddHeaderItemPopUp popUpKey="create_locker" label="Nytt skap">
                             <CreateLockerForm locations={sortedLocations} />
                         </AddHeaderItemPopUp>
@@ -53,9 +53,9 @@ const { page, generateMetadata } = serverPage({
                         <LockerLocationSettings
                             key={location.id}
                             location={location}
-                            capabilities={{
-                                canUpdate: capabilities.canUpdateLockerLocation,
-                                canDestroy: capabilities.canDestroyLockerLocation,
+                            allowed={{
+                                update: allowed.updateLockerLocation,
+                                destroy: allowed.destroyLockerLocation,
                             }}
                         />,
                     ])}

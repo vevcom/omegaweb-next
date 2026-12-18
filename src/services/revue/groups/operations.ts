@@ -6,7 +6,6 @@ import { revueGroupSchemas } from './schemas'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPartitions } from '@/services/users/constants'
-import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -195,20 +194,20 @@ export const revueGroupOperations = {
     update: defineOperation({
         paramsSchema: revueGroupSchemas.params.update,
         dataSchema: revueGroupSchemas.data.update,
-        authorizer: () => revueGroupAuth.update,
-        operation: async ({ prisma, params, data }) => {
-            await assertSubGroupNotPensioned(prisma, params.revueGroupId)
-            return prisma.revueGroup.update({ where: { id: params.revueGroupId }, data })
-        },
+        authorizer: async ({ prisma, params }) => revueGroupAuth.update.data({
+            pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
+        }),
+        operation: ({ prisma, params, data }) => prisma.revueGroup.update({ where: { id: params.revueGroupId }, data }),
     }),
 
     /** A sub group goes with its revue group, its memberships too. A committee is never touched. */
     destroy: defineOperation({
         paramsSchema: revueGroupSchemas.params.destroy,
-        authorizer: () => revueGroupAuth.destroy,
+        authorizer: async ({ prisma, params }) => revueGroupAuth.destroy.data({
+            pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
+        }),
         transaction: 'OPENS',
         operation: ({ prisma, params }) => prisma.$transaction(async tx => {
-            await assertSubGroupNotPensioned(tx, params.revueGroupId)
             const revueGroup = await tx.revueGroup.delete({ where: { id: params.revueGroupId } })
             await revueGroupArticleSection.internal.destroy.internalCall({
                 prisma: tx,
@@ -279,13 +278,16 @@ export const revueGroupOperations = {
 
 type GroupAndOrder = { id: number, order: number, pensioned: boolean }
 
-/** A pensioned sub group is not changed, as no group of the group system is. A committee's pension is its own. */
-async function assertSubGroupNotPensioned(prisma: PrismaPossibleTransaction<false>, revueGroupId: number) {
-    const { revueSubGroup } = await prisma.revueGroup.findUniqueOrThrow({
+/**
+ * A pensioned sub group is not changed, as no group of the group system is. A committee's pension is its own.
+ * One that does not exist is not pensioned, so its operation says it is not found.
+ */
+async function isSubGroupPensioned(prisma: PrismaPossibleTransaction<false>, revueGroupId: number) {
+    const revueGroup = await prisma.revueGroup.findUnique({
         where: { id: revueGroupId },
-        select: { revueSubGroup: { select: { groupId: true } } },
+        select: { revueSubGroup: { select: { group: { select: { pensioned: true } } } } },
     })
-    if (revueSubGroup) await assertGroupNotPensioned(prisma, revueSubGroup.groupId)
+    return revueGroup?.revueSubGroup?.group.pensioned ?? false
 }
 
 /** A committee is one revue group at most, which the unique column holds and this says in words. */

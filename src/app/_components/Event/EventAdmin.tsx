@@ -10,7 +10,7 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventSetupCheckedOf } from '@/services/events/setupDraft'
 import { missingOf } from '@/services/softCheck'
 import type { PropTypes as SetupFormPropTypes } from './EventSetupForm'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { SeatingBoard } from '@/services/events/seating/types'
 import type { VariantStatistics } from '@/services/events/statistics'
 import type { EventDetailed } from '@/services/events/types'
@@ -19,9 +19,9 @@ import type { AppHref } from '@/lib/sites/href'
 type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     event: EventDetailed,
     eventHref: AppHref,
-    capabilities: CapabilitiesJsObject<
-        'canUpdate' | 'canSetPublished' | 'canDestroy' | 'canRegisterAsAdmin' | 'canRegisterGuest'
-        | 'canCreateNotification'
+    allowed: AllowedCapabilitiesJsObject<
+        'update' | 'setPublished' | 'destroy' | 'registerAsAdmin' | 'registerGuest'
+        | 'createNotification'
     >,
     /** Null when the event takes no registration, or they could not be read. */
     statistics: VariantStatistics[] | null,
@@ -32,12 +32,12 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
  * Everything those who administrate an event can do with it, on one set of tabs. Setting it up is
  * one form over several tabs. Registering others, publishing and deleting are done on the spot, next to the statistics.
  */
-export default function EventAdmin({ event, eventHref, capabilities, statistics, seatingBoard, ...setup }: PropTypes) {
-    const canUpdate = capabilities.canUpdate.authorized
-    const canRegisterOthers = capabilities.canRegisterAsAdmin.authorized || capabilities.canRegisterGuest.authorized
+export default function EventAdmin({ event, eventHref, allowed, statistics, seatingBoard, ...setup }: PropTypes) {
+    const canUpdate = allowed.update.authorized
+    const canRegisterOthers = allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
     const showRegisterOthers = event.takesRegistration && canRegisterOthers
-    const showPublishing = capabilities.canSetPublished.authorized || capabilities.canDestroy.authorized
-    const canNotify = capabilities.canCreateNotification.authorized
+    const showPublishing = allowed.setPublished.authorized || allowed.destroy.authorized
+    const canNotify = allowed.createNotification.authorized
     const publishingDot = () => {
         if (event.published) return { level: 'ok' as const, label: 'Publisert' }
         const checked = eventSetupCheckedOf(event, setup.access.adminVisibility)
@@ -66,9 +66,9 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
                 <ManualRegistrationForm
                     eventId={event.id}
                     variants={event.variants}
-                    capabilities={{
-                        canRegisterAsAdmin: capabilities.canRegisterAsAdmin,
-                        canRegisterGuest: capabilities.canRegisterGuest,
+                    allowed={{
+                        registerAsAdmin: allowed.registerAsAdmin,
+                        registerGuest: allowed.registerGuest,
                     }}
                 />
             </TabPanel>}
@@ -90,9 +90,9 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
                     event={event}
                     access={setup.access}
                     config={setup.config}
-                    capabilities={{
-                        canSetPublished: capabilities.canSetPublished,
-                        canDestroy: capabilities.canDestroy,
+                    allowed={{
+                        setPublished: allowed.setPublished,
+                        destroy: allowed.destroy,
                     }}
                 />
             </TabPanel>}

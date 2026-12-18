@@ -11,9 +11,6 @@ const refused: Authorizer = {
     auth: session => new AuthResult(session, false, undefined),
 }
 
-/** A capability is named for what it allows: `canEdit`, `canDestroy`, `canReadRegistrations`, ... */
-export type CapabilityKey = `can${string}`
-
 /**
  * A capability with the data its rule needs, as `useCapability` takes it: `authorizerData` is
  * required when the rule needs data and refused when it needs none. `null` says the data is not
@@ -46,59 +43,61 @@ export type CapabilityRequestOf<Request> =
         : never
 
 /**
- * What a set of capabilities is declared with, keyed by what each allows: a capability with the
- * data its rule needs, or a bare rule for a service not in the contract form. Used as the
- * constraint of the generic that holds them (`Authorizers extends CapabilityAuthorizers<Authorizers>`),
- * so a key that does not start with `can` is a type error, and so is a capability given other
- * data than its own rule needs.
+ * What a set of capabilities is declared with, keyed by what each allows, as `update` or
+ * `readRegistrations`: a capability with the data its rule needs, or a bare rule for a service not in
+ * the contract form. Used as the constraint of the generic that holds them
+ * (`Authorizers extends CapabilityAuthorizers<Authorizers>`), so a capability given other data than its
+ * own rule needs is a type error.
  */
 export type CapabilityAuthorizers<Authorizers> = {
-    [Key in keyof Authorizers]: Key extends CapabilityKey
-        ? Authorizers[Key] extends { capability: unknown }
-            ? CapabilityRequestOf<Authorizers[Key]>
-            : CapabilityAuthorizer
-        : never
+    [Key in keyof Authorizers]: Authorizers[Key] extends { capability: unknown }
+        ? CapabilityRequestOf<Authorizers[Key]>
+        : CapabilityAuthorizer
 }
 
 /**
- * What the current user may do: the AuthResult of each authorizer, under the same key. This is
- * what server components take, as one `capabilities` prop they read without destructuring -
- * `capabilities.canEdit.authorized` - so the rule behind each ability stays visible at the use.
+ * What the current user is allowed: the AuthResult of each capability a page or a component
+ * declared, under the same key, which holds the verdict and no action. A capability decided in the
+ * browser is a `DecidedCapability`, as `useCapability` gives it, and those a page decided on the
+ * server are its `AllowedCapabilities`. This is what server components take, as one `allowed` prop
+ * they read without destructuring, `allowed.update.authorized`, so the rule behind each stays visible
+ * at the use.
  *
  * @example
  * type PropTypes = {
  *     article: ExpandedArticle,
- *     capabilities: Capabilities<'canEdit'>,
+ *     allowed: AllowedCapabilities<'edit'>,
  * }
  */
-export type Capabilities<Keys extends CapabilityKey> = Record<Keys, AuthResultAny>
+export type AllowedCapabilities<Keys extends string> = Record<Keys, AuthResultAny>
 
 /**
- * Capabilities as plain objects, which is how they cross into a client component that gets them
- * from the server rather than running the authorizers itself - see {@link capabilitiesToJsObject}.
+ * Allowed capabilities as plain objects, which is how they cross into a client component that gets
+ * them from the server rather than running the rules itself - see {@link allowedToJsObject}.
  */
-export type CapabilitiesJsObject<Keys extends CapabilityKey> = Record<Keys, AuthResultTypeAny>
+export type AllowedCapabilitiesJsObject<Keys extends string> = Record<Keys, AuthResultTypeAny>
 
 /**
  * Decides each capability, or runs each rule, against the session. `serverPage` and `serverLayout`
  * do this for the capabilities of a page; a server component that renders a list calls it per item.
  *
  * @example
- * <Locker capabilities={runCapabilities(session, {
- *     canUpdate: { capability: lockerCapabilities.update, authorizerData: { userId: locker.ownerId } },
- *     canDestroy: lockerAuth.destroy,
+ * <Locker allowed={runCapabilities(session, {
+ *     update: { capability: lockerCapabilities.update, authorizerData: { userId: locker.ownerId } },
+ *     destroy: lockerAuth.destroy,
  * })} />
  */
 export function runCapabilities<Authorizers extends CapabilityAuthorizers<Authorizers>>(
     session: SessionMaybeUser,
     authorizers: Authorizers,
-): Capabilities<Extract<keyof Authorizers, CapabilityKey>> {
+): AllowedCapabilities<Extract<keyof Authorizers, string>>
+export function runCapabilities(
+    session: SessionMaybeUser,
+    authorizers: Record<string, CapabilityAuthorizer | AnyCapabilityRequest>,
+): AllowedCapabilities<string> {
     return Object.fromEntries(
-        Object.entries<CapabilityAuthorizer | AnyCapabilityRequest>(authorizers).map(([capability, declared]) => [
-            capability,
-            ruleOf(declared).auth(session),
-        ])
-    ) as Capabilities<Extract<keyof Authorizers, CapabilityKey>>
+        Object.entries(authorizers).map(([key, declared]) => [key, ruleOf(declared).auth(session)])
+    )
 }
 
 /**
@@ -112,18 +111,14 @@ export function ruleOfRequest(request: AnyCapabilityRequest): Authorizer {
 }
 
 /**
- * The plain-object form of capabilities, for passing them to a client component. An AuthResult
- * is a class instance, which cannot cross the server/client boundary as it is.
+ * The plain-object form of allowed capabilities, for passing them to a client component. An
+ * AuthResult is a class instance, which cannot cross the server/client boundary as it is.
  */
-export function capabilitiesToJsObject<Keys extends CapabilityKey>(
-    capabilities: Capabilities<Keys>,
-): CapabilitiesJsObject<Keys> {
-    return Object.fromEntries(
-        Object.entries<AuthResultAny>(capabilities).map(([capability, result]) => [
-            capability,
-            result.toJsObject(),
-        ])
-    ) as CapabilitiesJsObject<Keys>
+export function allowedToJsObject<Keys extends string>(
+    allowed: AllowedCapabilities<Keys>,
+): AllowedCapabilitiesJsObject<Keys>
+export function allowedToJsObject(allowed: AllowedCapabilities<string>): AllowedCapabilitiesJsObject<string> {
+    return Object.fromEntries(Object.entries(allowed).map(([key, result]) => [key, result.toJsObject()]))
 }
 
 function ruleOf(declared: CapabilityAuthorizer | AnyCapabilityRequest): CapabilityAuthorizer {

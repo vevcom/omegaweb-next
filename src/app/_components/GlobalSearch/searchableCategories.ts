@@ -15,23 +15,23 @@ import type { SearchCategory } from '@/services/search/constants'
  * which decides whether the session gets the category's tab at all.
  */
 export function searchableCategories(categories: readonly SearchCategory[], session: SessionMaybeUser): SearchCategory[] {
-    const capabilities = runCapabilities(session, {
-        canSearchUsers: { capability: userCapabilities.search },
-        canSearchEvents: { capability: eventCapabilities.search },
-        canSearchCommittees: { capability: committeeCapabilities.search },
-        canSearchInterestGroups: { capability: interestGroupCapabilities.search },
-        canSearchNews: { capability: newsCapabilities.search },
-        canSearchCompanies: companyAuth.search,
-        canSearchJobAds: { capability: jobAdCapabilities.search },
+    const allowed = runCapabilities(session, {
+        searchUsers: { capability: userCapabilities.search },
+        searchEvents: { capability: eventCapabilities.search },
+        searchCommittees: { capability: committeeCapabilities.search },
+        searchInterestGroups: { capability: interestGroupCapabilities.search },
+        searchNews: { capability: newsCapabilities.search },
+        searchCompanies: companyAuth.search,
+        searchJobAds: { capability: jobAdCapabilities.search },
     })
     const searchable: Record<SearchCategory, AuthResultAny> = {
-        users: capabilities.canSearchUsers,
-        events: capabilities.canSearchEvents,
-        committees: capabilities.canSearchCommittees,
-        interestGroups: capabilities.canSearchInterestGroups,
-        news: capabilities.canSearchNews,
-        companies: capabilities.canSearchCompanies,
-        jobAds: capabilities.canSearchJobAds,
+        users: allowed.searchUsers,
+        events: allowed.searchEvents,
+        committees: allowed.searchCommittees,
+        interestGroups: allowed.searchInterestGroups,
+        news: allowed.searchNews,
+        companies: allowed.searchCompanies,
+        jobAds: allowed.searchJobAds,
     }
     return categories.filter(category => searchable[category].authorized)
 }

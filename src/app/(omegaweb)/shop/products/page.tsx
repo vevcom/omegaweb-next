@@ -21,12 +21,12 @@ const { page, generateMetadata } = serverPage({
         ),
     }),
     capabilities: () => ({
-        canCreateProduct: productAuth.create,
+        createProduct: productAuth.create,
     }),
     metadata: () => ({ title: 'Produkter' }),
-    render: ({ data: { products, defaultImage }, capabilities }) => (
+    render: ({ data: { products, defaultImage }, allowed }) => (
         <PageWrapper
-            headerItem={capabilities.canCreateProduct.authorized &&
+            headerItem={allowed.createProduct.authorized &&
                 <AddHeaderItemPopUp popUpKey="createProduct">
                     <ProductForm />
                 </AddHeaderItemPopUp>

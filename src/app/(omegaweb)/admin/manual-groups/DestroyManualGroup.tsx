@@ -3,12 +3,14 @@ import { DestroyManualGroupSubmitter } from './manualGroupSubmitters'
 type PropTypes = {
     id: number,
     name: string,
+    pensioned: boolean,
 }
 
-export default function DestroyManualGroup({ id, name }: PropTypes) {
+export default function DestroyManualGroup({ id, name, pensioned }: PropTypes) {
     return (
         <DestroyManualGroupSubmitter
             params={{ id }}
+            authorizerData={{ pensioned }}
             refreshOnSuccess
             submitText="Slett"
             submitColor="error"

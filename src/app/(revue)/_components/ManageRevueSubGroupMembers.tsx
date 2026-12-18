@@ -16,6 +16,7 @@ import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMemb
 
 type PropTypes = {
     groupId: number,
+    pensioned: boolean,
     groupOrder: number,
     orders: ManageGroupMembersOrder[],
 }
@@ -25,19 +26,17 @@ type PropTypes = {
  * group's own order lists the active ones until the inactive are asked for, since those are its members in the
  * revue it stands in.
  */
-export default function ManageRevueSubGroupMembers({ groupId, groupOrder, orders }: PropTypes) {
-    const canAddMembers = useAuthorizer({ authorizer: revueSubGroupAuth.addMembers.data({ groupId }) })
+export default function ManageRevueSubGroupMembers({ groupId, pensioned, groupOrder, orders }: PropTypes) {
+    const group = { groupId, pensioned }
+    const canAddMembers = useAuthorizer({ authorizer: revueSubGroupAuth.addMembers.data(group) })
     const canReadAddableUsers = useAuthorizer({ authorizer: revueSubGroupAuth.readAddableUsers.data({ groupId }) })
-    const canRemoveMembers = useAuthorizer({ authorizer: revueSubGroupAuth.removeMembers.data({ groupId }) })
-    const canSetMemberAdmin = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberAdmin.data({ groupId }) })
-    const canSetMemberTitle = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberTitle.data({ groupId }) })
-    const canReorderMembers = useAuthorizer({
-        capability: revueSubGroupCapabilities.reorderMembers,
-        authorizerData: { groupId },
-    })
-    const canDestroyMembership = useAuthorizer({ authorizer: revueSubGroupAuth.destroyMembership.data({ groupId }) })
+    const canRemoveMembers = useAuthorizer({ authorizer: revueSubGroupAuth.removeMembers.data(group) })
+    const canSetMemberAdmin = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberAdmin.data(group) })
+    const canSetMemberTitle = useAuthorizer({ authorizer: revueSubGroupAuth.setMemberTitle.data(group) })
+    const canReorderMembers = useAuthorizer({ capability: revueSubGroupCapabilities.reorderMembers, authorizerData: group })
+    const canDestroyMembership = useAuthorizer({ authorizer: revueSubGroupAuth.destroyMembership.data(group) })
 
-    return <RevueSubGroupReorderMembersSubmitter authorizerData={{ groupId }}>
+    return <RevueSubGroupReorderMembersSubmitter authorizerData={group}>
         <ManageGroupMembers
             groupId={groupId}
             groupOrder={groupOrder}

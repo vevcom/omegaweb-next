@@ -13,24 +13,22 @@ import { runCapabilities } from '@/auth/authorizer/capabilities'
 import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/types'
 
 /**
- * What may be done with one interest group. A pensioned group is history: nothing about it may be
- * changed, so none of that is offered for one - except to whoever may pension it, who still gets
- * the link to its page, as bringing it back is reached from there. Administering a group is for
- * its own admins too, not just holders of the interest group permission.
+ * What may be done with one interest group. Whoever may pension it still gets the link to the page
+ * of a pensioned group, as bringing it back is reached from there. Administering a group is for its
+ * own admins too, not just holders of the interest group permission.
  */
 const interestGroupAuthorizers = (interestGroup: ExpandedInterestGroup) => {
-    const groupId = interestGroup.groupId
-    const notPensioned = Require.custom(() => !interestGroup.group.pensioned, { errorMessage: 'Gruppen er pensjonert' })
+    const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
     return {
-        canEditArticleSection: Require.allOf(interestGroupAuth.updateArticleSection.data({ groupId }), notPensioned),
-        canAdministrate: Require.anyOf(
-            Require.allOf(notPensioned, Require.anyOf(
+        editArticleSection: interestGroupAuth.updateArticleSection.data(group),
+        administrate: Require.anyOf(
+            Require.anyOf(
                 interestGroupAuth.addMembers,
                 interestGroupAuth.removeMembers,
                 interestGroupAuth.setMemberAdmin,
                 interestGroupAuth.setMemberTitle,
                 interestGroupAuth.migrateGroup,
-            ).data({ groupId })),
+            ).data(group),
             interestGroupAuth.pension,
         ),
     }
@@ -39,22 +37,22 @@ const interestGroupAuthorizers = (interestGroup: ExpandedInterestGroup) => {
 const { page, generateMetadata } = serverPage({
     operation: async () => interestGroupOperations.readMany({}),
     capabilities: () => ({
-        canCreate: interestGroupAuth.create,
-        canEditGeneralInfo: { capability: interestGroupCapabilities.cmsParagraphs.updateContent },
+        create: interestGroupAuth.create,
+        editGeneralInfo: { capability: interestGroupCapabilities.cmsParagraphs.updateContent },
     }),
     metadata: () => ({ title: 'Interessegrupper' }),
-    render: ({ data: interestGroups, capabilities, session }) => (
+    render: ({ data: interestGroups, allowed, session }) => (
         <PageWrapper transparent>
             <div>
                 <div className="bg-base-100 rounded-round p-4">
-                    {capabilities.canCreate.authorized && (
+                    {allowed.create.authorized && (
                         <AddHeaderItemPopUp popUpKey="Create interest group">
                             <CreateInterestGroupForm/>
                         </AddHeaderItemPopUp>
                     )}
                     <InterestGroupParagraphSubmitter>
                         <SpecialCmsParagraph
-                            capabilities={{ canEdit: capabilities.canEditGeneralInfo }}
+                            allowed={{ edit: allowed.editGeneralInfo }}
                             special="INTEREST_GROUP_GENERAL_INFO"
                             readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
                         />
@@ -70,7 +68,7 @@ const { page, generateMetadata } = serverPage({
                                 <InterestGroup
                                     key={interestGroup.id}
                                     interestGroup={interestGroup}
-                                    capabilities={runCapabilities(session, interestGroupAuthorizers(interestGroup))}
+                                    allowed={runCapabilities(session, interestGroupAuthorizers(interestGroup))}
                                 />
                             ))
                     }

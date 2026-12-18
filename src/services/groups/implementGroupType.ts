@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { groupOperations } from './operations'
-import { assertGroupNotPensioned, isGroupOfType } from './groupChecks'
+import { isGroupOfType, isGroupPensioned } from './groupChecks'
 import { groupStraightAwayMigrationContract, groupTypeContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { groupMembersOrderContract, groupMigrationContract } from './contract'
@@ -13,9 +13,10 @@ import type { Awaitable } from '@/lib/awaitable'
 /**
  * An authorizer for an operation that addresses one particular group. The group type's own auth
  * decides what it needs the groupId for - typically binding `RequirePermissionOrGroupAdmin` so that
- * the group's own admins are allowed through.
+ * the group's own admins are allowed through - and a type that can be pensioned refuses a pensioned
+ * group with `groupNotPensioned`.
  */
-export type GroupAuthorizerOfGroup = (args: { groupId: number }) => Awaitable<Authorizer>
+export type GroupAuthorizerOfGroup = (args: { groupId: number, pensioned: boolean }) => Awaitable<Authorizer>
 
 /**
  * The ownership check shared by every common operation addressing a single group: the group must be
@@ -110,29 +111,24 @@ export function implementSimpleAddRemoveMembersOperation({ type, auth }: {
 }) {
     return {
         addMembers: groupOperations.addMembers.implement({
-            authorizer: ({ params }) => auth.addMembers({ groupId: params.groupId }),
+            authorizer: async ({ params, prisma }) => auth.addMembers(await groupOf(prisma, params.groupId)),
             ownershipCheck: ownershipCheckOfType(type),
-            beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
         removeMembers: groupOperations.removeMembers.implement({
-            authorizer: ({ params }) => auth.removeMembers({ groupId: params.groupId }),
+            authorizer: async ({ params, prisma }) => auth.removeMembers(await groupOf(prisma, params.groupId)),
             ownershipCheck: ownershipCheckOfType(type),
-            beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
         setMemberAdmin: groupOperations.setMemberAdmin.implement({
-            authorizer: ({ params }) => auth.setMemberAdmin({ groupId: params.groupId }),
+            authorizer: async ({ params, prisma }) => auth.setMemberAdmin(await groupOf(prisma, params.groupId)),
             ownershipCheck: ownershipCheckOfType(type),
-            beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
         setMemberTitle: groupOperations.setMemberTitle.implement({
-            authorizer: ({ params }) => auth.setMemberTitle({ groupId: params.groupId }),
+            authorizer: async ({ params, prisma }) => auth.setMemberTitle(await groupOf(prisma, params.groupId)),
             ownershipCheck: ownershipCheckOfType(type),
-            beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
         destroyMembership: groupOperations.destroyMembership.implement({
-            authorizer: ({ params }) => auth.destroyMembership({ groupId: params.groupId }),
+            authorizer: async ({ params, prisma }) => auth.destroyMembership(await groupOf(prisma, params.groupId)),
             ownershipCheck: ownershipCheckOfType(type),
-            beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
     } as const
 }
@@ -154,7 +150,6 @@ export function implementReorderMembersOperation<ReorderMembersRule extends Rule
         reorderMembers: groupOperations.reorderMembers.implement(reorderMembers, {
             ...ruleData,
             ownershipCheck: ownershipCheckOfType(type),
-            beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
     } as const
 }
@@ -189,7 +184,6 @@ export function implementManualMigrationPerGroup<
         migrateGroup: groupOperations.migrateGroup.implement(migration.migrateGroup, {
             ...ruleData.migrateGroup,
             ownershipCheck: ownershipCheckOfType(type),
-            beforeRun: ({ prisma, params }) => assertGroupNotPensioned(prisma, params.groupId),
         }),
         pension: groupOperations.pension.implement(migration.pension, {
             ...ruleData.pension,
@@ -237,9 +231,19 @@ export const ruleDataOfGroup = {
     authorizerData: ({ params }: { params: { groupId: number } }) => ({ groupId: params.groupId }),
 }
 
+/** The data each rule of a group type needs, for the rules that refuse a pensioned group. */
+export const ruleDataOfPensionableGroup = {
+    authorizerData: ({ params, prisma }: { params: { groupId: number }, prisma: PrismaPossibleTransaction<false> }) =>
+        groupOf(prisma, params.groupId),
+}
+
 /** The data each rule of a group type needs, for the rules that are given the user whose memberships are read. */
 export const ruleDataOfUser = {
     authorizerData: ({ params }: { params: { userId: number } }) => ({ userId: params.userId }),
+}
+
+async function groupOf(prisma: PrismaPossibleTransaction<false>, groupId: number) {
+    return { groupId, pensioned: await isGroupPensioned(prisma, groupId) }
 }
 
 type GroupTypeContract = typeof groupTypeContract

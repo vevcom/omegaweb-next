@@ -13,6 +13,7 @@ import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -32,12 +33,16 @@ const { page, generateMetadata } = serverPage({
         ])
         return { revueGroup, subGroup, members, currentOrder: currentOrder.order }
     },
-    capabilities: () => ({
-        canMigrate: { capability: revueSubGroupCapabilities.migration.migrateGroup },
-        canPension: { capability: revueSubGroupCapabilities.migration.pension },
+    capabilities: ({ subGroup }) => ({
+        migrate: {
+            capability: revueSubGroupCapabilities.migration.migrateGroup,
+            authorizerData: subGroup ? { pensioned: subGroup.pensioned } : null,
+        },
+        pension: { capability: revueSubGroupCapabilities.migration.pension },
+        update: revueGroupAuth.update.data({ pensioned: subGroup?.pensioned ?? false }),
     }),
     metadata: ({ revueGroup }) => ({ title: `Administrer ${revueGroup.name}` }),
-    render: ({ data: { revueGroup, subGroup, members, currentOrder }, capabilities }) => (
+    render: ({ data: { revueGroup, subGroup, members, currentOrder }, allowed }) => (
         <div className="flex flex-col gap-6">
             <header className="flex flex-col gap-2">
                 <h1 className="m-0">{revueGroup.name}</h1>
@@ -73,16 +78,17 @@ const { page, generateMetadata } = serverPage({
                     <h2>Medlemmer</h2>
                     <ManageRevueSubGroupMembers
                         groupId={subGroup.id}
+                        pensioned={subGroup.pensioned}
                         groupOrder={subGroup.order}
                         orders={groupMembersByOrder(members, subGroup.order)}
                     />
                 </section>
             )}
 
-            {subGroup && !subGroup.pensioned && capabilities.canMigrate.authorized && (
+            {subGroup && allowed.migrate.authorized && (
                 <section className={sectionClassName}>
                     <h2>Migrering</h2>
-                    <RevueSubGroupMigrateGroupSubmitter>
+                    <RevueSubGroupMigrateGroupSubmitter authorizerData={{ pensioned: subGroup.pensioned }}>
                         <MigrateGroup
                             groupId={subGroup.id}
                             groupOrder={subGroup.order}
@@ -100,7 +106,7 @@ const { page, generateMetadata } = serverPage({
                 </section>
             )}
 
-            {subGroup && capabilities.canPension.authorized && (
+            {subGroup && allowed.pension.authorized && (
                 <section className={sectionClassName}>
                     <h2>Pensjonering</h2>
                     <RevueSubGroupPensionSubmitter>
@@ -114,7 +120,7 @@ const { page, generateMetadata } = serverPage({
                 </section>
             )}
 
-            {!subGroup?.pensioned && (
+            {allowed.update.authorized && (
                 <section className={sectionClassName}>
                     <RevueGroupAdminForms group={revueGroup} />
                 </section>

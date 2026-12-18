@@ -56,35 +56,35 @@ const { page, generateMetadata } = serverPage({
 
         // Groups the user has left are not offered: reserving on behalf of a group takes an active membership.
         const groupOptions = groups.filter(group => runCapabilities(session, {
-            canReserve: {
+            reserve: {
                 capability: lockerReservationCapabilities.create,
                 authorizerData: { userId: user.id, groupId: group.id },
             },
-        }).canReserve.authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
+        }).reserve.authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
 
         return { lockerId, locker, groupOptions, user, locations } as const
     },
     capabilities: (data) => {
         const reservation = data.locker?.LockerReservation.at(0)
         return {
-            canCreateReservation: {
+            createReservation: {
                 capability: lockerReservationCapabilities.create,
                 authorizerData: data.user ? { userId: data.user.id, groupId: null } : null,
             },
-            canUpdateReservation: {
+            updateReservation: {
                 capability: lockerReservationCapabilities.update,
                 authorizerData: reservation ? { userId: reservation.user.id, groupId: null } : null,
             },
-            canUpdateLocker: { capability: lockerCapabilities.update },
-            canDestroyLocker: { capability: lockerCapabilities.destroy },
-            canDeactivateReservation: {
+            updateLocker: { capability: lockerCapabilities.update },
+            destroyLocker: { capability: lockerCapabilities.destroy },
+            deactivateReservation: {
                 capability: lockerReservationCapabilities.deactivate,
                 authorizerData: reservation ? { userId: reservation.user.id } : null,
             },
         }
     },
     metadata: (data) => ({ title: data.locker ? `Skap ${data.lockerId}` : 'Skap' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const header = <BackLink href={appHref('/lockers')} label="Alle skap" />
 
         if (!data.locker) {
@@ -124,7 +124,7 @@ const { page, generateMetadata } = serverPage({
                         ) : (
                             <p className="text-success font-medium">Skapet er ledig</p>
                         )}
-                        {reservation && capabilities.canDeactivateReservation.authorized && (
+                        {reservation && allowed.deactivateReservation.authorized && (
                             <DeactivateLockerReservationSubmitter
                                 params={{ id: reservation.id }}
                                 authorizerData={{ userId: reservation.user.id }}
@@ -142,7 +142,7 @@ const { page, generateMetadata } = serverPage({
                     </section>
 
                     {reservation
-                        ? capabilities.canUpdateReservation.authorized && (
+                        ? allowed.updateReservation.authorized && (
                             <section className={cardClassName}>
                                 <UpdateLockerReservationForm
                                     reservation={{
@@ -155,7 +155,7 @@ const { page, generateMetadata } = serverPage({
                                 />
                             </section>
                         )
-                        : capabilities.canCreateReservation.authorized && (
+                        : allowed.createReservation.authorized && (
                             <section className={cardClassName}>
                                 <CreateLockerReservationForm
                                     lockerId={lockerId}
@@ -165,16 +165,16 @@ const { page, generateMetadata } = serverPage({
                             </section>
                         )}
 
-                    {(capabilities.canUpdateLocker.authorized || capabilities.canDestroyLocker.authorized) && (
+                    {(allowed.updateLocker.authorized || allowed.destroyLocker.authorized) && (
                         <section className={cardClassName}>
-                            {capabilities.canUpdateLocker.authorized && (
+                            {allowed.updateLocker.authorized && (
                                 <UpdateLockerForm
                                     lockerId={lockerId}
                                     current={{ building: locker.building, floor: locker.floor }}
                                     locations={locations}
                                 />
                             )}
-                            {capabilities.canDestroyLocker.authorized && (reservation ? (
+                            {allowed.destroyLocker.authorized && (reservation ? (
                                 <p className="mt-4 text-base-content/80">Skapet er reservert. Frigi det før det slettes.</p>
                             ) : (
                                 <DestroyLockerSubmitter

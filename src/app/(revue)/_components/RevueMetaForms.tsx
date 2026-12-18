@@ -6,12 +6,12 @@ import TextInput from '@/components/UI/TextInput'
 import { configureAction } from '@/services/configureAction'
 import { destroyRevueAction, updateRevueAction } from '@/services/revue/actions'
 import type { AppHref } from '@/lib/sites/href'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
 
 type PropTypes = {
     revue: { id: number, year: number, name: string } & RevuePalette,
-    capabilities: CapabilitiesJsObject<'canUpdate' | 'canDestroy'>,
+    allowed: AllowedCapabilitiesJsObject<'update' | 'destroy'>,
     closePopUpOnSuccess?: string,
     /** Where to go once the revue's year is changed, as its year is its address. Otherwise the page reads again. */
     hrefOfUpdated?: (revue: { year: number }) => AppHref,
@@ -22,7 +22,7 @@ type PropTypes = {
 /** A revue's year, name and colours to change, and the revue to delete. */
 export default function RevueMetaForms({
     revue,
-    capabilities,
+    allowed,
     closePopUpOnSuccess,
     hrefOfUpdated,
     hrefAfterDestroy,
@@ -30,7 +30,7 @@ export default function RevueMetaForms({
     const params = { params: { revueId: revue.id } }
 
     return <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-        {capabilities.canUpdate.authorized && <Form
+        {allowed.update.authorized && <Form
             title="Innstillinger"
             action={configureAction(updateRevueAction, params)}
             submitText="Lagre"
@@ -45,7 +45,7 @@ export default function RevueMetaForms({
             <TextInput name="name" label="Navn" defaultValue={revue.name} />
             <RevuePaletteFields defaultPalette={revue} />
         </Form>}
-        {capabilities.canDestroy.authorized && <Form
+        {allowed.destroy.authorized && <Form
             action={configureAction(destroyRevueAction, params)}
             submitText="Slett revy"
             submitColor="error"

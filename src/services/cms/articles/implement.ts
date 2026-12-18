@@ -80,13 +80,13 @@ function implementArticles<
     SectionMarks extends ArticleSectionMarks,
 >(
     article: ImplementedArticle<Rule, Rule, Rule, ImplementationParamsSchema, Marks, SectionMarks>,
-    { ownedArticles, ruleData, beforeRun }: ArticleOptions<ImplementationParamsSchema>,
+    { ownedArticles, ruleData }: ArticleOptions<ImplementationParamsSchema>,
 ) {
     type Args = OwnerArgs<ImplementationParamsSchema>
     const ownsArticle = async (args: Args & { params: { articleId: number } }) => (
         (await ownedArticles(args)).some(owned => owned.id === args.params.articleId)
     )
-    const entry = { authorizerData: ruleData, beforeRun, ownershipCheck: ownsArticle }
+    const entry = { authorizerData: ruleData, ownershipCheck: ownsArticle }
 
     return {
         update: articleOperations.update.implement(article.update, entry),
@@ -94,14 +94,12 @@ function implementArticles<
         reorderSections: articleOperations.reorderSections.implement(article.reorderSections, entry),
         coverImage: cmsImageOperations.update.implement(article.coverImage, {
             authorizerData: async args => ({ ...await ruleData(args), ...await linkedImageRuleData(args) }),
-            beforeRun,
             ownershipCheck: async args => (await ownedArticles(args))
                 .some(owned => owned.coverImage.id === args.params.cmsImageId),
         }),
         sections: implementSections(article.sections, {
             ownedSections: async args => (await ownedArticles(args)).flatMap(owned => owned.articleSections),
             ruleData,
-            beforeRun,
             removePart: articleSectionOperations.removePartInArticle,
         }),
     } as const
@@ -172,13 +170,10 @@ type OwnedArticle = { id: number, coverImage: { id: number }, articleSections: O
 type ArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny | undefined> = {
     ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
     ruleData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<object>,
-    beforeRun?: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<void>,
 }
 
 type OwnedArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny, EntryRuleData extends object> = {
     maxNameLength: number,
     ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
     ruleData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<EntryRuleData>,
-    /** Refuses every operation after its rule and its ownership check, such as for a group that is pensioned. */
-    beforeRun?: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<void>,
 }

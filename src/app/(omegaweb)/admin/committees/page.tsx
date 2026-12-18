@@ -23,11 +23,11 @@ const { page, generateMetadata } = serverPage({
         return { committees, expandedGroups, currentOrder }
     },
     capabilities: () => ({
-        canCreate: committeeAuth.create,
-        canReorder: { capability: committeeCapabilities.reorder },
+        create: committeeAuth.create,
+        reorder: { capability: committeeCapabilities.reorder },
     }),
     metadata: () => ({ title: 'Komitéer' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data, allowed }) => {
         const rows = data.committees.flatMap(committee => {
             const expanded = data.expandedGroups.find(group => group.id === committee.groupId)
             return expanded ? [{
@@ -42,14 +42,14 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={capabilities.canCreate.authorized && (
+                headerItem={allowed.create.authorized && (
                     <AddHeaderItemPopUp popUpKey="create committee">
                         <CreateCommitteeForm />
                     </AddHeaderItemPopUp>
                 )}
             >
                 <GroupTypeTable rows={rows} currentOrder={data.currentOrder.order} emptyText="Ingen komitéer" />
-                {capabilities.canReorder.authorized && (
+                {allowed.reorder.authorized && (
                     <section className="mt-8">
                         <h2>Rekkefølge</h2>
                         <p className="text-base-content/80">

@@ -1,13 +1,13 @@
 import '@ow-server-only'
 import { manualGroupAuth } from './auth'
 import { manualGroupContract } from './contract'
-import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementSimpleAddRemoveMembersOperation,
     ruleDataOfGroup,
+    ruleDataOfPensionableGroup,
     ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -27,18 +27,18 @@ const commonGroupOperations = implementGroupType(manualGroupContract.groupType, 
 const memberManagement = implementSimpleAddRemoveMembersOperation({
     type: GroupType.MANUAL_GROUP,
     auth: {
-        addMembers: ({ groupId }) => manualGroupAuth.addMembers.data({ groupId }),
-        removeMembers: ({ groupId }) => manualGroupAuth.removeMembers.data({ groupId }),
-        setMemberAdmin: ({ groupId }) => manualGroupAuth.setMemberAdmin.data({ groupId }),
-        setMemberTitle: ({ groupId }) => manualGroupAuth.setMemberTitle.data({ groupId }),
-        destroyMembership: ({ groupId }) => manualGroupAuth.destroyMembership.data({ groupId }),
+        addMembers: group => manualGroupAuth.addMembers.data(group),
+        removeMembers: group => manualGroupAuth.removeMembers.data(group),
+        setMemberAdmin: group => manualGroupAuth.setMemberAdmin.data(group),
+        setMemberTitle: group => manualGroupAuth.setMemberTitle.data(group),
+        destroyMembership: group => manualGroupAuth.destroyMembership.data(group),
     },
 })
 
 const migration = implementManualMigrationPerGroup(manualGroupContract.migration, {
     type: GroupType.MANUAL_GROUP,
     ruleData: {
-        migrateGroup: ruleDataOfGroup,
+        migrateGroup: ruleDataOfPensionableGroup,
         pension: {},
     },
 })
@@ -74,24 +74,18 @@ const read = defineOperation(manualGroupContract.read, {
     })
 })
 
-/** The group behind a manual group, for the pensioned check. */
-
 const update = defineOperation(manualGroupContract.update, {
-    operation: async ({ prisma, params, data }) => {
-        await assertGroupNotPensioned(prisma, await readGroupIdOfManualGroup(prisma, params.id))
-
-        return prisma.manualGroup.update({
-            where: { id: params.id },
-            data,
-        })
-    }
+    authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
+    operation: ({ prisma, params, data }) => prisma.manualGroup.update({
+        where: { id: params.id },
+        data,
+    }),
 })
 
 const destroy = defineOperation(manualGroupContract.destroy, {
+    authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
-        await assertGroupNotPensioned(prisma, await readGroupIdOfManualGroup(prisma, params.id))
-
         const manualGroup = await prisma.manualGroup.delete({
             where: { id: params.id },
         })
@@ -121,6 +115,11 @@ export const manualGroupOperations = {
     pension: migration.pension,
 } as const
 
-async function readGroupIdOfManualGroup(prisma: PrismaPossibleTransaction<false>, id: number) {
-    return (await prisma.manualGroup.findUniqueOrThrow({ where: { id }, select: { groupId: true } })).groupId
+/** One that does not exist is not pensioned, so its operation says it is not found. */
+async function pensionedOfManualGroup(prisma: PrismaPossibleTransaction<false>, id: number) {
+    const manualGroup = await prisma.manualGroup.findUnique({
+        where: { id },
+        select: { group: { select: { pensioned: true } } },
+    })
+    return { pensioned: manualGroup?.group.pensioned ?? false }
 }

@@ -11,7 +11,7 @@ import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@
 import { notFound, unstable_rethrow as unstableRethrow } from 'next/navigation'
 import { cache } from 'react'
 import type { ErrorCode } from '@/services/error'
-import type { Capabilities, CapabilityAuthorizers, CapabilityKey } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities, CapabilityAuthorizers } from '@/auth/authorizer/capabilities'
 import type { AnySession } from '@/auth/session/Session'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
@@ -41,14 +41,20 @@ type PageProps<Params extends object> = {
 /** The capabilities a page or layout declares, built from its data and the session of the request. */
 type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
 
-type PageCapabilities<Authorizers> = Capabilities<Extract<keyof Authorizers, CapabilityKey>>
+/** What `render` is given: the result of each capability the page declared, under the same key. */
+type AllowedOf<Authorizers> = AllowedCapabilities<Extract<keyof Authorizers, string>>
 
-function pageCapabilities<Data, Authorizers extends CapabilityAuthorizers<Authorizers>>(
+function allowedOfPage<Data, Authorizers extends CapabilityAuthorizers<Authorizers>>(
     capabilities: CapabilitiesOf<Data, Authorizers> | undefined,
     data: Data,
     session: ServerPageSession,
-): PageCapabilities<Authorizers> {
-    if (!capabilities) return {} as PageCapabilities<Authorizers>
+): AllowedOf<Authorizers>
+function allowedOfPage<Data>(
+    capabilities: CapabilitiesOf<Data, object> | undefined,
+    data: Data,
+    session: ServerPageSession,
+): object {
+    if (!capabilities) return {}
     return runCapabilities(session, capabilities(data, session))
 }
 
@@ -126,15 +132,15 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * the page render and generateMetadata via React `cache`). Throwing a service error inside
  * it sends the user to the error view - wrap non-critical calls in {@link withFallback} when
  * a failure should not take the whole page down.
- * @param capabilities - Optional: what the user may do on the page, under `can[Something]` keys,
- * built from the loaded data and the session. Each is a capability with the data its rule needs,
- * `{ capability, authorizerData }`, or for a service not in the contract form a bare rule. They are
- * decided for the session and arrive in `render` as `capabilities`, the result of each under the
- * same key. They do not guard the page - a refused one only tells `render` to leave out what the
+ * @param capabilities - Optional: what the user may do on the page, under keys named for what each
+ * allows, such as `update`, built from the loaded data and the session. Each is a capability with the
+ * data its rule needs, `{ capability, authorizerData }`, or for a service not in the contract form a
+ * bare rule. They are decided for the session and arrive in `render` as `allowed`, the result of each
+ * under the same key. They do not guard the page - a refused one only tells `render` to leave out what the
  * user may not do (an edit button, a form). Access to the page itself is decided in `operation`.
  * @param metadata - Optional Next.js metadata from the loaded data. Titles are plain -
  * the root layout's title template appends the site name.
- * @param render - Renders the page from the loaded data, the capabilities and the session.
+ * @param render - Renders the page from the loaded data, what is allowed and the session.
  *
  * @example
  * const { page, generateMetadata } = serverPage({
@@ -142,15 +148,15 @@ async function authPathWithCallback(page: 'login' | 'register') {
  *         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
  *     }),
  *     capabilities: (_, session) => ({
- *         canCreate: {
+ *         create: {
  *             capability: omegaquoteCapabilities.create,
  *             authorizerData: session.user ? { userId: session.user.id } : null,
  *         },
  *     }),
  *     metadata: () => ({ title: 'Omegaquotes' }),
- *     render: ({ data, capabilities }) => (
+ *     render: ({ data, allowed }) => (
  *         <div>
- *             {capabilities.canCreate.authorized && <CreateOmegaquoteForm />}
+ *             {allowed.create.authorized && <CreateOmegaquoteForm />}
  *             <Quotes quotes={data} />
  *         </div>
  *     ),
@@ -171,7 +177,7 @@ export function serverPage<
     metadata?: (data: Data) => Metadata,
     render: (args: {
         data: Data,
-        capabilities: PageCapabilities<Authorizers>,
+        allowed: AllowedOf<Authorizers>,
         session: ServerPageSession,
     }) => Awaitable<ReactNode>,
 }): {
@@ -199,7 +205,7 @@ export function serverPage<
             'NONE',
             () => operation({ params, searchParams, session })
         )
-        return { data, session, capabilities: pageCapabilities(capabilities, data, session) }
+        return { data, session, allowed: allowedOfPage(capabilities, data, session) }
     })
 
     const page = async (props: PageProps<Params>): Promise<ReactNode> => {
@@ -277,9 +283,9 @@ type LayoutProps<Params extends object> = {
  * @param operation - Loads everything the layout needs. Throwing a service error inside it
  * shows the error view instead of the layout and its pages.
  * @param capabilities - Optional, as for {@link serverPage}: what the user may do on the layout,
- * decided for the session and given to `render` under the same `can[Something]` keys.
- * @param render - Renders the layout around `children` from the loaded data, the capabilities
- * and the session.
+ * decided for the session and given to `render` as `allowed`, under the same keys.
+ * @param render - Renders the layout around `children` from the loaded data, what is allowed and
+ * the session.
  *
  * @example
  * export default serverLayout({
@@ -298,7 +304,7 @@ export function serverLayout<
     capabilities?: CapabilitiesOf<Data, Authorizers>,
     render: (args: {
         data: Data,
-        capabilities: PageCapabilities<Authorizers>,
+        allowed: AllowedOf<Authorizers>,
         children: ReactNode,
         session: ServerPageSession,
     }) => Awaitable<ReactNode>,
@@ -308,7 +314,7 @@ export function serverLayout<
             const loaded = await withPageSession(async session => {
                 if (!allowUnregistered) await redirectUnregistered(session)
                 const data = await operation({ params: await params, session })
-                return { data, session, capabilities: pageCapabilities(capabilities, data, session) }
+                return { data, session, allowed: allowedOfPage(capabilities, data, session) }
             })
             return await render({ ...loaded, children })
         } catch (error) {

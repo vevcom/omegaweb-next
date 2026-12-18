@@ -5,7 +5,7 @@ import type { PropTypes as PropTypesCmsParapraph } from './CmsParagraph'
 import type { SpecialCmsParagraph as SpecialCmsParagraphT } from '@/prisma-generated-pn-types'
 import type { ReadSpecialCmsParagraph } from '@/cms/paragraphs/types'
 
-type PropTypes = Pick<PropTypesCmsParapraph, 'className' | 'capabilities'> & {
+type PropTypes = Pick<PropTypesCmsParapraph, 'className' | 'allowed'> & {
     special: SpecialCmsParagraphT,
     readSpecialCmsParagraph: ReadSpecialCmsParagraph
 }
