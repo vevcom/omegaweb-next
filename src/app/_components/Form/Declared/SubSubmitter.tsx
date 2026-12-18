@@ -31,7 +31,8 @@ import type { z } from 'zod'
  * under it. A sub-submitter throws without one of its own submitters above it, and takes the
  * nearest. Its `Editable` is content shown as the sub-submitter's form is with `editMode`, and its
  * `Allowed` content shown to those the rule lets in, with no edit mode, each decided by the same
- * owner's submitter.
+ * owner's submitter. The owner's submitter's own `Allowed` is the sub-submitter's `Allowed` inside it,
+ * written once.
  */
 export function makeSubSubmitter<
     SubEntry extends AnySubContractEntry,
@@ -100,8 +101,10 @@ export function makeSubSubmitter<
 
     function implement<EntryRule extends Rule, ImplementationParams = never>(
         capability: ImplementedCapability<SubEntry, EntryRule, ImplementationParams>,
-    ) {
-        return function Submitter(props: OwnerSubmitterProps<EntryRule, ImplementationParams>) {
+    ): OwnerSubmitter<EntryRule, ImplementationParams> {
+        return Object.assign(Submitter, { Allowed: OwnerAllowed })
+
+        function Submitter(props: OwnerSubmitterProps<EntryRule, ImplementationParams>) {
             const given: {
                 implementationParams?: ImplementationParams,
                 authorizerData?: RuleData<EntryRule>,
@@ -121,6 +124,12 @@ export function makeSubSubmitter<
                 {given.children}
             </OwnSubmissionContext.Provider>
         }
+
+        function OwnerAllowed(props: OwnerSubmitterProps<EntryRule, ImplementationParams> & AllowedProps) {
+            return <Submitter {...props}>
+                <Allowed fallback={props.fallback}>{props.children}</Allowed>
+            </Submitter>
+        }
     }
 }
 
@@ -130,8 +139,16 @@ type SubSubmitter<SubEntry extends AnySubContractEntry, NavigateWith> =
     & {
         implement: <EntryRule extends Rule, ImplementationParams = never>(
             capability: ImplementedCapability<SubEntry, EntryRule, ImplementationParams>,
-        ) => (props: OwnerSubmitterProps<EntryRule, ImplementationParams>) => ReactNode,
+        ) => OwnerSubmitter<EntryRule, ImplementationParams>,
     }
+
+/**
+ * The owner's submitter, with its `Allowed`: given what the owner's submitter is given, content shown to
+ * those the owner's rule lets in, and `fallback` to the others, with no submitter written around it.
+ */
+type OwnerSubmitter<EntryRule extends Rule, ImplementationParams> =
+    & ((props: OwnerSubmitterProps<EntryRule, ImplementationParams>) => ReactNode)
+    & { Allowed: (props: OwnerSubmitterProps<EntryRule, ImplementationParams> & AllowedProps) => ReactNode }
 
 /** The owner's are given to the owner's submitter. */
 type SubSubmitterProps<SubEntry extends AnySubContractEntry, NavigateWith> =
