@@ -171,9 +171,14 @@ const submittersInClientFiles = [
 // A capability is opened by the few things made for it: Form.Submitter, useAction, useCapability,
 // serverPage and serverLayout, and the hooks, runCapabilities and the nav that decide its rule.
 // Everything else hands it to them whole. Only src is held to it, since the tests of those open it themselves.
+// A capability stands on its key or in the groups of its contract, which are followed six deep.
+const capabilitiesAtAnyDepth = Array.from(
+    { length: 6 },
+    (_, depth) => `[${'object.'.repeat(depth + 2)}name=/Capabilities$/]`,
+)
 const noReachingIntoCapability = {
     selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
-        + ':matches([object.object.name=/Capabilities$/], [object.object.object.name=/Capabilities$/])',
+        + `:matches(${capabilitiesAtAnyDepth.join(', ')})`,
     message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
         + 'runCapabilities, useAuthorizer, useEditMode or a nav item\'s needsCapabilities, '
         + 'to useCapability or useAction, or to Form.Submitter.',

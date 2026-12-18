@@ -1,3 +1,15 @@
+import {
+    updateCommitteeArticleAction,
+    updateCommitteeArticleAddSectionAction,
+    updateCommitteeArticleCmsImageAction,
+    updateCommitteeArticleCmsLinkAction,
+    updateCommitteeArticleCmsParagraphAction,
+    updateCommitteeArticleCoverImageAction,
+    updateCommitteeArticleReorderSectionsAction,
+    updateCommitteeArticleSectionAction,
+    updateCommitteeArticleSectionsAddPartAction,
+    updateCommitteeArticleSectionsRemovePartAction,
+} from './actions'
 import { committeeContract } from '@/services/groups/committees/contract'
 import {
     addCommitteeChatSpaceMembersAction,
@@ -31,5 +43,19 @@ export const committeeCapabilities = defineCapabilities(committeeContract, {
         destroyRoom: destroyCommitteeChatSpaceRoomAction,
         addRoomMembers: addCommitteeChatSpaceRoomMembersAction,
         removeRoomMembers: removeCommitteeChatSpaceRoomMembersAction,
+    },
+    article: {
+        update: updateCommitteeArticleAction,
+        addSection: updateCommitteeArticleAddSectionAction,
+        reorderSections: updateCommitteeArticleReorderSectionsAction,
+        coverImage: updateCommitteeArticleCoverImageAction,
+        sections: {
+            update: updateCommitteeArticleSectionAction,
+            addPart: updateCommitteeArticleSectionsAddPartAction,
+            removePart: updateCommitteeArticleSectionsRemovePartAction,
+            cmsParagraph: updateCommitteeArticleCmsParagraphAction,
+            cmsImage: updateCommitteeArticleCmsImageAction,
+            cmsLink: updateCommitteeArticleCmsLinkAction,
+        },
     },
 })

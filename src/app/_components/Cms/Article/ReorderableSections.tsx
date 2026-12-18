@@ -6,27 +6,18 @@ import {
     ReorderSectionsSubSubmitter,
 } from './articleSubSubmitters'
 import useEditMode from '@/hooks/useEditMode'
-import useSiteRouter from '@/hooks/useSiteRouter'
-import ReorderableList from '@/components/UI/ReorderableList'
 import { Form } from '@/components/Form/Declared/Form'
 import { SectionHandleContext } from '@/cms/ArticleSection/sectionHandleContext'
 import { maxSections } from '@/cms/articles/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
-import type { ConfiguredAction } from '@/services/actionTypes'
-import type { AddSectionToArticleAction, ReorderArticleSectionsAction } from '@/cms/articles/types'
 import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     articleId: number
     /** The sections in the order they are shown, each already rendered. */
     sections: { id: number, node: ReactNode }[]
-    /** The owner's actions, for an owner not in the contract form. Left out, the owner's article editor saves. */
-    actions?: {
-        reorderArticleSections: ConfiguredAction<ReorderArticleSectionsAction>
-        addSectionToArticle: ConfiguredAction<AddSectionToArticleAction>
-    }
     capabilities: CapabilitiesJsObject<'canEdit'>
 }
 
@@ -51,11 +42,9 @@ const inserterButtonClassName = `
 export default function ReorderableSections({
     articleId,
     sections,
-    actions,
     capabilities,
 }: PropTypes) {
     const editable = useEditMode({ authResult: capabilities.canEdit })
-    const { refresh } = useSiteRouter()
 
     if (!editable) {
         return sections.map(section => (
@@ -68,41 +57,24 @@ export default function ReorderableSections({
     const inserter = (afterSectionId: number | null) => !full && (
         <div className="group/inserter relative h-6 flex items-center justify-center">
             <span className={inserterLineClassName} />
-            {actions ? (
-                <button
-                    type="button"
+            <AddSectionSubSubmitter
+                params={{ articleId }}
+                defaultValues={{ includeParts: { cmsParagraph: true }, afterSectionId }}
+                submitButton={false}
+                refreshOnSuccess
+                className="w-auto!"
+            >
+                <AddSectionField kind="hidden" name="includeParts" label="Deler" />
+                <AddSectionField kind="hidden" name="afterSectionId" label="Etter seksjon" />
+                <Form.UnstyledSubmitButton
                     title="Ny seksjon her"
                     aria-label="Ny seksjon her"
-                    onClick={async () => {
-                        await actions.addSectionToArticle({
-                            data: { includeParts: { cmsParagraph: true }, afterSectionId },
-                        })
-                        refresh()
-                    }}
                     className={inserterButtonClassName}
                 >
                     <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                </button>
-            ) : (
-                <AddSectionSubSubmitter
-                    params={{ articleId }}
-                    defaultValues={{ includeParts: { cmsParagraph: true }, afterSectionId }}
-                    submitButton={false}
-                    refreshOnSuccess
-                    className="w-auto!"
-                >
-                    <AddSectionField kind="hidden" name="includeParts" label="Deler" />
-                    <AddSectionField kind="hidden" name="afterSectionId" label="Etter seksjon" />
-                    <Form.UnstyledSubmitButton
-                        title="Ny seksjon her"
-                        aria-label="Ny seksjon her"
-                        className={inserterButtonClassName}
-                    >
-                        <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                    </Form.UnstyledSubmitButton>
-                    <Form.SubmitError errorRoom={false} />
-                </AddSectionSubSubmitter>
-            )}
+                </Form.UnstyledSubmitButton>
+                <Form.SubmitError errorRoom={false} />
+            </AddSectionSubSubmitter>
         </div>
     )
 
@@ -113,19 +85,6 @@ export default function ReorderableSections({
         </>
     )
     const fullText = full && <p className="text-center text-s text-base-content/80">Maks {maxSections} seksjoner er nådd.</p>
-
-    if (actions) {
-        return <>
-            {inserter(null)}
-            <ReorderableList
-                items={sections}
-                getId={section => section.id}
-                saveOrder={sectionIds => actions.reorderArticleSections({ data: { sectionIds } })}
-                renderItem={(section, { handle }) => sectionWithInserter(section, handle)}
-            />
-            {fullText}
-        </>
-    }
 
     const byId = new Map(sections.map(section => [section.id, section]))
     return <>

@@ -1,3 +1,11 @@
+import {
+    addPartToInterestGroupArticleSectionAction,
+    removePartFromInterestGroupArticleSectionAction,
+    updateInterestGroupArticleSectionAction,
+    updateInterestGroupCmsImageAction,
+    updateInterestGroupCmsLinkAction,
+    updateInterestGroupCmsParagraphAction,
+} from './actions'
 import { interestGroupContract } from '@/services/groups/interestGroups/contract'
 import {
     migrateInterestGroupAction,
@@ -12,4 +20,12 @@ export const interestGroupCapabilities = defineCapabilities(interestGroupContrac
         pension: pensionInterestGroupAction,
     },
     cmsParagraphs: { updateContent: updateSpecialCmsParagraphContentGeneralInfoAction },
+    articleSection: {
+        update: updateInterestGroupArticleSectionAction,
+        addPart: addPartToInterestGroupArticleSectionAction,
+        removePart: removePartFromInterestGroupArticleSectionAction,
+        cmsParagraph: updateInterestGroupCmsParagraphAction,
+        cmsImage: updateInterestGroupCmsImageAction,
+        cmsLink: updateInterestGroupCmsLinkAction,
+    },
 })

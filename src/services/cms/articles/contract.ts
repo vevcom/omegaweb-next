@@ -6,8 +6,8 @@ import type { ExpandedArticle } from './types'
 
 /**
  * What an owner of articles implements: the article's name, its sections added and put in order,
- * its cover image, which is a cms image, and its sections, which are `articleSectionContract`'s
- * entries, so an owner implements the article and its sections at once.
+ * its cover image, which is a cms image, and its sections, which are `articleSectionContract` held
+ * whole, so an owner implements the article and its sections at once, their rules grouped the same way.
  */
 export const articleContract = defineSubContract('article', {
     update: {
@@ -18,12 +18,7 @@ export const articleContract = defineSubContract('article', {
     addSection: { params: articleSchemas.params.addSection, data: articleSchemas.data.addSection },
     reorderSections: { params: articleSchemas.params.reorderSections, data: articleSchemas.data.reorderSections },
     coverImage: cmsImageContract.update,
-    updateSection: articleSectionContract.update,
-    addPart: articleSectionContract.addPart,
-    removePart: articleSectionContract.removePart,
-    cmsParagraph: articleSectionContract.cmsParagraph,
-    cmsImage: articleSectionContract.cmsImage,
-    cmsLink: articleSectionContract.cmsLink,
+    sections: articleSectionContract,
 })
 
 /**

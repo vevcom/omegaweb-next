@@ -28,20 +28,20 @@ export const updateArticleCategoryArticleCoverImageAction = makeAction(
     articleCategoryOperations.article.coverImage
 )
 export const updateArticleCategoryArticleSectionAction = makeAction(
-    articleCategoryOperations.article.updateSection
+    articleCategoryOperations.article.sections.update
 )
 export const updateArticleCategoryArticleSectionsAddPartAction = makeAction(
-    articleCategoryOperations.article.addPart
+    articleCategoryOperations.article.sections.addPart
 )
 export const updateArticleCategoryArticleSectionsRemovePartAction = makeAction(
-    articleCategoryOperations.article.removePart
+    articleCategoryOperations.article.sections.removePart
 )
 export const updateArticleCategoryArticleCmsImageAction = makeAction(
-    articleCategoryOperations.article.cmsImage
+    articleCategoryOperations.article.sections.cmsImage
 )
 export const updateArticleCategoryArticleCmsParagraphAction = makeAction(
-    articleCategoryOperations.article.cmsParagraph
+    articleCategoryOperations.article.sections.cmsParagraph
 )
 export const updateArticleCategoryArticleCmsLinkAction = makeAction(
-    articleCategoryOperations.article.cmsLink
+    articleCategoryOperations.article.sections.cmsLink
 )

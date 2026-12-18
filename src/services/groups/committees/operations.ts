@@ -109,12 +109,11 @@ const readArticle = defineOperation({
     })).committeeArticle
 })
 
-const article = implementArticleOperations({
+const article = implementArticleOperations(committeeContract.article, {
     maxNameLength: 30,
-    authorizer: async ({ implementationParams, prisma }) => committeeAuth.updateArticle.data({
+    ruleData: async ({ implementationParams, prisma }) => ({
         groupId: await readGroupIdOfCommittee(prisma, { shortName: implementationParams.shortName }),
     }),
-    implementationParamsSchema: committeeSchemas.params.article,
     ownedArticles: async ({ implementationParams }) => [
         await readArticle({ params: { shortName: implementationParams.shortName }, bypassAuth: true }),
     ],

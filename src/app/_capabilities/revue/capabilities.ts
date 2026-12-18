@@ -1,0 +1,31 @@
+import {
+    updateRevueArticleAction,
+    updateRevueArticleAddSectionAction,
+    updateRevueArticleCmsImageAction,
+    updateRevueArticleCmsLinkAction,
+    updateRevueArticleCmsParagraphAction,
+    updateRevueArticleCoverImageAction,
+    updateRevueArticleReorderSectionsAction,
+    updateRevueArticleSectionAction,
+    updateRevueArticleSectionsAddPartAction,
+    updateRevueArticleSectionsRemovePartAction,
+} from './actions'
+import { revueContract } from '@/services/revue/contract'
+import { defineCapabilities } from '@/services/serviceContract'
+
+export const revueCapabilities = defineCapabilities(revueContract, {
+    article: {
+        update: updateRevueArticleAction,
+        addSection: updateRevueArticleAddSectionAction,
+        reorderSections: updateRevueArticleReorderSectionsAction,
+        coverImage: updateRevueArticleCoverImageAction,
+        sections: {
+            update: updateRevueArticleSectionAction,
+            addPart: updateRevueArticleSectionsAddPartAction,
+            removePart: updateRevueArticleSectionsRemovePartAction,
+            cmsParagraph: updateRevueArticleCmsParagraphAction,
+            cmsImage: updateRevueArticleCmsImageAction,
+            cmsLink: updateRevueArticleCmsLinkAction,
+        },
+    },
+})

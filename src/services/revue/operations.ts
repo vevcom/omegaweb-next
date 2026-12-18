@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { revueAuth } from './auth'
+import { revueContract } from './contract'
 import { revueCardIncluder, revueExpandedIncluder } from './constants'
 import { revueSchemas } from './schemas'
 import { revueGroupOperations } from './groups/operations'
@@ -7,10 +8,9 @@ import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { defineOperation } from '@/services/serviceOperation'
 
-const article = implementArticleOperations({
+const article = implementArticleOperations(revueContract.article, {
     maxNameLength: 30,
-    implementationParamsSchema: revueSchemas.params.article,
-    authorizer: () => revueAuth.updateArticle,
+    ruleData: () => ({}),
     ownedArticles: async ({ prisma, implementationParams }) => [
         (await prisma.revue.findUniqueOrThrow({
             where: { id: implementationParams.revueId },

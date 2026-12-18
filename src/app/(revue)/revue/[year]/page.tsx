@@ -1,29 +1,18 @@
 import CreateRevueGroup from './CreateRevueGroup'
 import RevueSettings from './RevueSettings'
 import { getRevue } from './getRevue'
+import { RevueArticleEditor } from './revueArticleEditor'
 import { revueLinks } from '@/app/(revue)/links'
-import {
-    updateRevueArticleAction,
-    updateRevueArticleAddSectionAction,
-    updateRevueArticleCmsImageAction,
-    updateRevueArticleCmsLinkAction,
-    updateRevueArticleCmsParagraphAction,
-    updateRevueArticleCoverImageAction,
-    updateRevueArticleReorderSectionsAction,
-    updateRevueArticleSectionAction,
-    updateRevueArticleSectionsAddPartAction,
-    updateRevueArticleSectionsRemovePartAction,
-} from '@/services/revue/actions'
-import { revueAuth } from '@/services/revue/auth'
+import { revueCapabilities } from '@/capabilities/revue/capabilities'
 import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/components/Cms/Article/Article'
-import ChangeName from '@/components/Cms/Article/ChangeName'
+import ArticleName from '@/components/Cms/Article/ArticleName'
+import CoverImageEditor from '@/components/Cms/Article/CoverImageEditor'
 import CmsImageEditor from '@/components/Cms/CmsImage/CmsImageEditor'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { configureAction } from '@/services/configureAction'
 import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -36,82 +25,57 @@ const { page, generateMetadata } = serverPage({
         return { revue, groups: await revueGroupOperations.readManyInRevue({ params: { revueId: revue.id } }) }
     },
     capabilities: () => ({
-        canEdit: revueAuth.updateArticle,
+        canEdit: { capability: revueCapabilities.article.update },
         canCreateGroup: revueGroupAuth.create,
     }),
     metadata: ({ revue }) => ({ title: revue.name }),
     render: ({ data: { revue, groups }, capabilities }) => {
-        const actionConfig = { implementationParams: { revueId: revue.id } }
         const clientCapabilities = capabilitiesToJsObject({ canEdit: capabilities.canEdit })
 
         return (
             <div className="flex flex-col gap-8">
-                <div className="flex flex-col gap-4">
-                    <div className="flex justify-between items-center">
-                        <SiteLink href={revueLinks.frontpage()} className="
-                            inline-flex items-center gap-2 text-m
-                            [&_svg]:size-[0.85em]!
-                        ">
-                            <FontAwesomeIcon icon={faArrowLeft} />
-                            Alle revyer
-                        </SiteLink>
-                        <RevueSettings revue={revue} />
-                    </div>
-                    <RevueCover
-                        image={revue.article.coverImage.image}
-                        year={revue.year}
-                        imageWidth={1100}
-                        className="min-h-[clamp(18rem,45vw,26rem)]"
-                        editor={
-                            <CmsImageEditor
-                                cmsImage={revue.article.coverImage}
-                                updateCmsImageAction={configureAction(updateRevueArticleCoverImageAction, actionConfig)}
-                                capabilities={clientCapabilities}
-                            />
-                        }
-                    >
-                        <div className="
-                            [&_h1]:text-[clamp(2.25rem,7cqw,4.5rem)] [&_h1]:font-bold [&_h1]:leading-[1.05]
-                            [&_h1]:text-balance [&_h1]:text-inherit [&_h1]:normal-case
-                        ">
-                            <ChangeName
-                                article={revue.article}
-                                updateArticleAction={configureAction(
-                                    configureAction(updateRevueArticleAction, actionConfig),
-                                    { params: { articleId: revue.article.id } },
-                                )}
-                                capabilities={clientCapabilities}
-                            />
+                <RevueArticleEditor
+                    implementationParams={{ revueId: revue.id }}
+                    image={{ authorizerData: { linkedImageCollection: null } }}
+                >
+                    <div className="flex flex-col gap-4">
+                        <div className="flex justify-between items-center">
+                            <SiteLink href={revueLinks.frontpage()} className="
+                                inline-flex items-center gap-2 text-m
+                                [&_svg]:size-[0.85em]!
+                            ">
+                                <FontAwesomeIcon icon={faArrowLeft} />
+                                Alle revyer
+                            </SiteLink>
+                            <RevueSettings revue={revue} />
                         </div>
-                    </RevueCover>
-                </div>
-                <Article
-                    article={revue.article}
-                    hideCoverImage
-                    emptyTextOnlyInEditMode
-                    articleClassName="empty:hidden"
-                    capabilities={{ canEdit: capabilities.canEdit }}
-                    actions={{
-                        updateArticleAction: configureAction(updateRevueArticleAction, actionConfig),
-                        updateCoverImageAction: configureAction(updateRevueArticleCoverImageAction, actionConfig),
-                        addSectionToArticleAction: configureAction(updateRevueArticleAddSectionAction, actionConfig),
-                        reorderArticleSectionsAction: configureAction(
-                            updateRevueArticleReorderSectionsAction, actionConfig
-                        ),
-                        articleSections: {
-                            updateCmsParagraph: configureAction(updateRevueArticleCmsParagraphAction, actionConfig),
-                            updateCmsImage: configureAction(updateRevueArticleCmsImageAction, actionConfig),
-                            updateCmsLink: configureAction(updateRevueArticleCmsLinkAction, actionConfig),
-                            updateArticleSection: configureAction(updateRevueArticleSectionAction, actionConfig),
-                            addPartToArticleSection: configureAction(
-                                updateRevueArticleSectionsAddPartAction, actionConfig
-                            ),
-                            removePartFromArticleSection: configureAction(
-                                updateRevueArticleSectionsRemovePartAction, actionConfig
-                            ),
-                        },
-                    }}
-                />
+                        <RevueCover
+                            image={revue.article.coverImage.image}
+                            year={revue.year}
+                            imageWidth={1100}
+                            className="min-h-[clamp(18rem,45vw,26rem)]"
+                            editor={
+                                <CoverImageEditor>
+                                    <CmsImageEditor cmsImage={revue.article.coverImage} capabilities={clientCapabilities} />
+                                </CoverImageEditor>
+                            }
+                        >
+                            <div className="
+                                [&_h1]:text-[clamp(2.25rem,7cqw,4.5rem)] [&_h1]:font-bold [&_h1]:leading-[1.05]
+                                [&_h1]:text-balance [&_h1]:text-inherit [&_h1]:normal-case
+                            ">
+                                <ArticleName article={revue.article} capabilities={clientCapabilities} />
+                            </div>
+                        </RevueCover>
+                    </div>
+                    <Article
+                        article={revue.article}
+                        hideCoverImage
+                        emptyTextOnlyInEditMode
+                        articleClassName="empty:hidden"
+                        capabilities={{ canEdit: capabilities.canEdit }}
+                    />
+                </RevueArticleEditor>
                 {(groups.length > 0 || capabilities.canCreateGroup.authorized) && (
                     <section className="flex flex-col gap-6">
                         <h2 className="font-secondary text-xl">Grupper</h2>
