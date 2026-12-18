@@ -1,34 +1,35 @@
-import { buttonClassName } from '@/components/UI/buttonClassName'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import Textarea from '@/components/UI/Textarea'
-import DateInput from '@/components/UI/DateInput'
-import PopUp from '@/components/PopUp/PopUp'
-import ImageUploader from '@/components/Image/ImageUploader'
-import Image from '@/components/Image/Image'
 import {
-    destroyPromoAction,
-    updatePromoAction,
-    updatePromoImageAction
-} from '@/services/promo/actions'
+    DestroyPromoSubmitter,
+    UpdatePromoField,
+    UpdatePromoImageField,
+    UpdatePromoImageSubmitter,
+    UpdatePromoSubmitter,
+} from '@/app/(omegaweb)/admin/promo/promoSubmitters'
+import { buttonClassName } from '@/components/UI/buttonClassName'
+import PopUp from '@/components/PopUp/PopUp'
+import Image from '@/components/Image/Image'
+import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { promoOperations } from '@/services/promo/operations'
-import { promoAuth } from '@/services/promo/auth'
+import { licenseOperations } from '@/services/licenses/operations'
+import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { serverPage } from '@/app/ServerPage'
-import { configureAction } from '@/services/configureAction'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ id: string }>) =>
-        promoOperations.read({ params: { promoId: Number(params.id) } }),
+    operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
+        const [promo, licenses] = await Promise.all([
+            promoOperations.read({ params: { promoId: Number(params.id) } }),
+            licenseOperations.readAll({}),
+        ])
+        return { promo, licenses }
+    },
     capabilities: () => ({
-        canUpdatePromoImage: promoAuth.updateImage,
-        canUpdatePromo: promoAuth.update,
-        canDestroyPromo: promoAuth.destroy,
+        canUpdatePromoImage: { capability: promoCapabilities.updateImage },
     }),
-    metadata: (promo) => ({ title: `Rediger promo: ${promo.title}` }),
-    render: ({ data: promo, capabilities }) => (
+    metadata: ({ promo }) => ({ title: `Rediger promo: ${promo.title}` }),
+    render: ({ data: { promo, licenses }, capabilities }) => (
         <PageWrapper>
             <div className="flex flex-col items-start gap-2 mb-4">
                 <Image width={400} image={promo.image} hideCredit hideCopyRight />
@@ -42,39 +43,53 @@ const { page, generateMetadata } = serverPage({
                         className: 'block whitespace-nowrap',
                     })}
                 >
-                    <ImageUploader
+                    <UpdatePromoImageSubmitter
+                        params={{ promoId: promo.id }}
                         title="Endre bilde for promo"
+                        submitText="Last opp"
                         refreshOnSuccess
                         closePopUpOnSuccess="EditPromoImage"
-                        uploadImageAction={configureAction(
-                            updatePromoImageAction,
-                            { params: { promoId: promo.id } }
-                        )}
-                    />
+                        defaultValues={{ imageLicenseId: null }}
+                    >
+                        <UpdatePromoImageField kind="string" name="imageName" label="Navn" />
+                        <UpdatePromoImageField kind="string" name="imageAlt" label="Alternativ tekst" />
+                        <UpdatePromoImageField kind="string" name="imageCredit" label="Kreditert" />
+                        <UpdatePromoImageField
+                            kind="select"
+                            name="imageLicenseId"
+                            label="Lisens"
+                            options={licenseOptions(licenses)}
+                        />
+                        <UpdatePromoImageField kind="file" name="imageFile" label="Fil" />
+                    </UpdatePromoImageSubmitter>
                 </PopUp>
                 }
             </div>
-            {capabilities.canUpdatePromo.authorized &&
-            <Form
+            <UpdatePromoSubmitter
+                params={{ promoId: promo.id }}
                 title="Oppdater promo"
                 submitText="Oppdater promo"
-                action={configureAction(updatePromoAction, { params: { promoId: promo.id } })}
                 refreshOnSuccess
+                defaultValues={{
+                    title: promo.title,
+                    text: promo.text,
+                    link: promo.link,
+                    startDate: promo.startDate,
+                    endDate: promo.endDate,
+                }}
             >
-                <TextInput defaultValue={promo.title} label="Tittel" name="title" />
-                <Textarea defaultValue={promo.text} label="Tekst" name="text" />
-                <TextInput defaultValue={promo.link} label="Lenke" name="link" />
-                <DateInput defaultValue={promo.startDate} includeTime label="Fra" name="startDate" />
-                <DateInput defaultValue={promo.endDate} includeTime label="Til" name="endDate" />
-            </Form>
-            }
-            {capabilities.canDestroyPromo.authorized &&
-            <Form
+                <UpdatePromoField kind="string" name="title" label="Tittel" />
+                <UpdatePromoField kind="text" name="text" label="Tekst" />
+                <UpdatePromoField kind="string" name="link" label="Lenke" />
+                <UpdatePromoField kind="date" name="startDate" label="Fra" includeTime />
+                <UpdatePromoField kind="date" name="endDate" label="Til" includeTime />
+            </UpdatePromoSubmitter>
+            <DestroyPromoSubmitter
+                params={{ promoId: promo.id }}
                 title="Slett promo"
                 submitText="Slett promo"
-                action={configureAction(destroyPromoAction, { params: { promoId: promo.id } })}
-                navigateOnSuccess={appHref('/admin/promo')}
                 submitColor="error"
+                navigateWith={appHref('/admin/promo')}
                 confirmation={{
                     confirm: true,
                     text: `
@@ -83,7 +98,6 @@ const { page, generateMetadata } = serverPage({
                     `
                 }}
             />
-            }
         </PageWrapper>
     ),
 })

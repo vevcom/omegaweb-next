@@ -1,16 +1,13 @@
 'use client'
-import Form from '@/components/Form/Form'
+import { CreateTeamPersonField, CreateTeamPersonSubmitter } from './teamPersonSubmitters'
 import PopUp from '@/components/PopUp/PopUp'
-import TextInput from '@/components/UI/TextInput'
 import useEditMode from '@/hooks/useEditMode'
-import { configureAction } from '@/services/configureAction'
-import { createCareersTeamPersonAction } from '@/services/careers/team/persons/actions'
-import { careersTeamPersonAuth } from '@/services/careers/team/persons/auth'
+import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 
 export default function AddTeamPerson({ departmentId }: { departmentId: number }) {
-    const editable = useEditMode({ authorizer: careersTeamPersonAuth.create })
+    const editable = useEditMode({ capability: careersTeamPersonCapabilities.create })
     const popUpKey = `AddCareersTeamPerson${departmentId}`
 
     if (!editable) return null
@@ -27,17 +24,17 @@ export default function AddTeamPerson({ departmentId }: { departmentId: number }
                 Legg til person
             </>}
         >
-            <Form
+            <CreateTeamPersonSubmitter
+                params={{ departmentId }}
                 title="Ny person"
-                action={configureAction(createCareersTeamPersonAction, { params: { departmentId } })}
                 submitText="Legg til"
                 refreshOnSuccess
                 closePopUpOnSuccess={popUpKey}
             >
-                <TextInput name="name" label="Navn" />
-                <TextInput name="title" label="Tittel" />
-                <TextInput name="email" label="E-post (valgfri)" />
-            </Form>
+                <CreateTeamPersonField kind="string" name="name" label="Navn" />
+                <CreateTeamPersonField kind="string" name="title" label="Tittel" />
+                <CreateTeamPersonField kind="string" name="email" label="E-post (valgfri)" />
+            </CreateTeamPersonSubmitter>
         </PopUp>
     )
 }

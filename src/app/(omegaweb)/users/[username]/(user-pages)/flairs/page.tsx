@@ -1,15 +1,9 @@
 import Card from '@/components/UI/Card'
-import {
-    assignFlairToUserAction,
-    unAssignFlairToUserAction
-} from '@/services/flairs/actions'
+import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/flairSubmitters'
 import { flairOperations } from '@/services/flairs/operations'
-import { flairAuth } from '@/services/flairs/auth'
-import Form from '@/components/Form/Form'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
-import { configureAction } from '@/services/configureAction'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -28,11 +22,7 @@ const { page, generateMetadata } = serverPage({
 
         return { profile, flairs }
     },
-    capabilities: () => ({
-        canAssign: flairAuth.assignToUser,
-        canUnAssign: flairAuth.unAssignToUser,
-    }),
-    render: ({ data, capabilities }) => (
+    render: ({ data }) => (
         <Card>
             <div className="ohma-table overflow-x-auto">
                 <p>
@@ -51,31 +41,19 @@ const { page, generateMetadata } = serverPage({
                             <tr key={flair.id}>
                                 <td><Flair flair={flair} width={100} /></td>
                                 <td>
-                                    {(flair.assignedToUser
-                                        ? capabilities.canUnAssign.authorized
-                                        : capabilities.canAssign.authorized
-                                    ) && (
-                                        <Form
-                                            submitText={flair.assignedToUser ? 'Fjern' : 'Tildel'}
+                                    {flair.assignedToUser ? (
+                                        <UnAssignFlairSubmitter
+                                            params={{ userId: data.profile.user.id, flairId: flair.id }}
+                                            submitText="Fjern"
+                                            submitColor="error"
                                             refreshOnSuccess
-                                            submitColor={flair.assignedToUser ? 'error' : 'success'}
-                                            action={
-                                                flair.assignedToUser
-                                                    ? configureAction(
-                                                        unAssignFlairToUserAction,
-                                                        { params: {
-                                                            userId: data.profile.user.id,
-                                                            flairId: flair.id,
-                                                        } }
-                                                    )
-                                                    : configureAction(
-                                                        assignFlairToUserAction,
-                                                        { params: {
-                                                            userId: data.profile.user.id,
-                                                            flairId: flair.id,
-                                                        } }
-                                                    )
-                                            }
+                                        />
+                                    ) : (
+                                        <AssignFlairSubmitter
+                                            params={{ userId: data.profile.user.id, flairId: flair.id }}
+                                            submitText="Tildel"
+                                            submitColor="success"
+                                            refreshOnSuccess
                                         />
                                     )}
                                 </td>
