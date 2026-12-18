@@ -1,6 +1,7 @@
 import styles from './SubmitButton.module.scss'
 import { PopUpDialog } from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
+import { errorRoomClassName } from '@/components/Form/constants'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import React, { useContext, useEffect, useId, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -70,23 +71,8 @@ export default function SubmitButton({
     const confirmationTriggerRef = useRef<HTMLButtonElement>(null)
 
     const renderButtonContent = (label: ReactNode) => {
-        if (pending) {
-            return (
-                <div className={`
-                    flex justify-between px-[20px] py-px
-                    ${styles.loader}
-                `}>
-                    <div></div>
-                    <div></div>
-                    <div></div>
-                </div>
-            )
-        }
-        if (success) {
-            return (
-                <FontAwesomeIcon icon={faCircleCheck} />
-            )
-        }
+        if (pending) return <SubmitPending />
+        if (success) return <SubmitSucceeded />
         return label
     }
     const submitButton = (label: ReactNode, isConfirmation = false) => {
@@ -137,6 +123,8 @@ export default function SubmitButton({
             color={color}
             type="button"
             onClick={() => setConfirmedOpen(true)}
+            disabled={disabled}
+            data-confirms-submit
         >
             {children}
         </Button>
@@ -208,7 +196,9 @@ export default function SubmitButton({
             {renderButtons()}
 
             <p className={`
-                flex flex-col min-h-[1.15em] mb-[3px] text-error
+                flex flex-col
+                ${errorRoomClassName}
+                text-error
                 ${pending ? 'invisible' : ''}
             `}>
                 {
@@ -217,4 +207,23 @@ export default function SubmitButton({
             </p>
         </div>
     )
+}
+
+/** What the button shows while its form submits, in place of its text. */
+export function SubmitPending() {
+    return (
+        <div className={`
+            flex justify-between px-[20px] py-px
+            ${styles.loader}
+        `}>
+            <div></div>
+            <div></div>
+            <div></div>
+        </div>
+    )
+}
+
+/** What the button shows a moment after its form has submitted, in place of its text. */
+export function SubmitSucceeded() {
+    return <FontAwesomeIcon icon={faCircleCheck} />
 }

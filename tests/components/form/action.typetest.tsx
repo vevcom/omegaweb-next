@@ -1,3 +1,4 @@
+import { Form } from '@/components/Form/Declared/Form'
 import useAction from '@/hooks/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
@@ -76,4 +77,53 @@ export function Refused() {
         const counted: string | undefined = result.success ? result.data : undefined
         return counted
     })
+}
+
+export const {
+    Submitter: CreateSubmitter,
+    Result: CreateResult,
+    Step: CreateStep,
+} = Form.Submitter({ capability: capabilities.create })
+
+export function ShownKey() {
+    return <>
+        <CreateResult>
+            {created => {
+                // What the action gave is typed by the capability, and undefined before a submit has succeeded.
+                const key: string | undefined = created?.key
+                // @ts-expect-error A key the action's result lacks.
+                void created?.id
+                // @ts-expect-error It may be undefined, before a submit has succeeded.
+                void created.key
+                return key
+            }}
+        </CreateResult>
+    </>
+}
+
+export function Steps() {
+    return <>
+        <CreateStep
+            beforeSave={sent => {
+                // What is sent, as the action's data takes it.
+                const name: string = sent.name
+                // @ts-expect-error A key the data lacks.
+                void sent.id
+                return name === '' ? 'Navnet er tomt' : undefined
+            }}
+            afterSave={(created, sent) => {
+                // What the action gave, which is there, since a step after the save runs once it has succeeded.
+                const key: string = created.key
+                // @ts-expect-error A key the action's result lacks.
+                void created.id
+                // @ts-expect-error The name sent is words, and no number.
+                const length: number = sent.name
+                return key === '' || length === 0 ? 'Nøkkelen er tom' : undefined
+            }}
+        />
+        {/* @ts-expect-error A step refuses with a message, and gives nothing else. */}
+        <CreateStep beforeSave={() => true} />
+        {/* @ts-expect-error A step before the save is given the values sent, and not what the action gave. */}
+        <CreateStep beforeSave={(created: { key: string }) => created.key} />
+    </>
 }
