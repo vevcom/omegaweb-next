@@ -34,9 +34,6 @@ export const updateVevenMailAddressForwardingAction = makeAction(vevenMailAddres
 export const registerNewEmailAction = makeAction(userOperations.registerNewEmail)
 export const registerUserAction = makeAction(userOperations.register)
 
-export const connectStudentCardAction = makeAction(userOperations.connectStudentCard)
-export const disconnectStudentCardAction = makeAction(userOperations.disconnectStudentCard)
-
 
 export const archiveUserAction = makeAction(userOperations.archive)
 export const unarchiveUserAction = makeAction(userOperations.unarchive)

@@ -150,10 +150,6 @@ export const userSchemas = {
 
         // Only the file: the operation fills in the image's name and alt text itself.
         updateProfileImage: imageDataFieldSchemas.pick({ imageFile: true }),
-
-        connectStudentCard: userDataFieldSchemas.pick({
-            studentCard: true,
-        }),
     },
     params: {
         read: userLookup.extend({ id: coercedId }),
@@ -170,8 +166,6 @@ export const userSchemas = {
         readUnarchivedPage: readPage,
         readArchivedPage: readPage,
 
-        connectStudentCard: id,
-        disconnectStudentCard: id,
         update: z.union([id, username]),
         updateProfile: username,
         createDefaultVevenMailAddress: id,
