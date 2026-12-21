@@ -1,10 +1,14 @@
 'use client'
-import { UpdateLinkSubmitter } from './CmsLinkSubmitter'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { cmsLinkContract } from '@/cms/links/contract'
 import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
-import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink } from '@/prisma-generated-pn-types'
+
+const UpdateLinkSubmitter = Submitter.fromContract({ entry: cmsLinkContract.update }, ({ Field }) => <>
+    <Field kind="string" name="text" label="Tekst" />
+    <Field kind="string" name="url" label="URL" />
+</>)
 
 /** The link's editor, in a pop-up opened from the pencil drawn over the link in edit mode. */
 export default function CmsLinkEditor({ cmsLink, capability }: {

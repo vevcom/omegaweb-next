@@ -6,7 +6,6 @@ import {
     SetGroupMemberAdminSubmitter,
     SetGroupMemberTitleSubmitter,
 } from './GroupMemberManagementSubmitters'
-import { ReorderGroupMembersSubmitter } from './ReorderGroupMembersSubmitter'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
@@ -15,10 +14,26 @@ import PopUp from '@/components/PopUp/PopUp'
 import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
+import { groupMembersOrderContract } from '@/services/groups/subservice/contract'
 import { useMemo, useState } from 'react'
-import type { groupMemberManagementContract, groupMembersOrderContract } from '@/services/groups/subservice/contract'
+import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { PopUpKeyType } from '@/contexts/PopUp'
+import type { ReactNode } from 'react'
+
+const ReorderGroupMembersSubmitter = Submitter.fromContract(
+    { entry: groupMembersOrderContract.reorderMembers, revertToDefaultsOnError: true },
+    ({ Field }) => ({ shown, itemClassName, renderItem }: ReorderGroupMembersProps) => <Field
+        kind="order"
+        name="userIds"
+        label="Rekkefølge"
+        errorRoom={false}
+        shown={shown}
+        className="flex flex-col gap-1"
+        itemClassName={itemClassName}
+        renderItem={renderItem}
+    />,
+)
 
 /**
  * Every row is a grid of its own, so the columns line up across rows only if all are laid out against the same
@@ -109,6 +124,13 @@ type ManageGroupMembersProps = {
     keepsEarlierOrdersActive?: boolean,
     /** Reads the users to add among. Left out, they are the user list's own: the active students. */
     readAddableUsers?: UserPageReader,
+}
+
+/** The members shown of the order, which the others keep their places among, and how each row is drawn. */
+type ReorderGroupMembersProps = {
+    shown: readonly number[],
+    itemClassName: string,
+    renderItem: (userId: number, extras: { handle: ReactNode }) => ReactNode,
 }
 
 type MembershipKey = 'addMembers' | 'removeMembers' | 'destroyMembership'
