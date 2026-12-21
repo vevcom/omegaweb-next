@@ -1,7 +1,7 @@
 'use client'
 import { revueGroupsAtOrdersKind, tickedRevueGroupOrderKind } from './RevueGroupOrderKinds'
 import { revueKinds } from './RevueKinds'
-import { paletteFields, RevueThemePreview } from './RevuePaletteFields'
+import { RevuePaletteFields } from './RevuePaletteFields'
 import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
@@ -32,19 +32,7 @@ export const UpdateRevueSubmitter = Submitter.fromCapability(
     ({ Field, Values }) => ({ palette }: { palette: RevuePalette }) => <>
         <Field kind="number" name="year" label="År" />
         <Field kind="string" name="name" label="Navn" />
-        <Form.Section legend="Farger" columns={2}>
-            {paletteFields.map(({ name, label }) => <Field key={name} kind="hexColour" name={name} label={label} />)}
-        </Form.Section>
-        <Form.Text>
-            <Values of={['themeBackground', 'themePrimary', 'themeSecondary', 'themeAccent']}>
-                {([themeBackground, themePrimary, themeSecondary, themeAccent]) => <RevueThemePreview palette={{
-                    themeBackground: themeBackground ?? palette.themeBackground,
-                    themePrimary: themePrimary ?? palette.themePrimary,
-                    themeSecondary: themeSecondary ?? palette.themeSecondary,
-                    themeAccent: themeAccent ?? palette.themeAccent,
-                }} />}
-            </Values>
-        </Form.Text>
+        <RevuePaletteFields members={{ Field, Values }} palette={palette} />
     </>,
 )
 
@@ -66,19 +54,7 @@ export const CreateRevueSubmitter = Submitter.fromCapability(
         const revueFields = <>
             <Field kind="number" name="year" label="År" />
             <Field kind="string" name="name" label="Navn" />
-            <Form.Section legend="Farger" columns={2}>
-                {paletteFields.map(({ name, label }) => <Field key={name} kind="hexColour" name={name} label={label} />)}
-            </Form.Section>
-            <Form.Text>
-                <Values of={['themeBackground', 'themePrimary', 'themeSecondary', 'themeAccent']}>
-                    {([themeBackground, themePrimary, themeSecondary, themeAccent]) => <RevueThemePreview palette={{
-                        themeBackground: themeBackground ?? defaultRevuePalette.themeBackground,
-                        themePrimary: themePrimary ?? defaultRevuePalette.themePrimary,
-                        themeSecondary: themeSecondary ?? defaultRevuePalette.themeSecondary,
-                        themeAccent: themeAccent ?? defaultRevuePalette.themeAccent,
-                    }} />}
-                </Values>
-            </Form.Text>
+            <RevuePaletteFields members={{ Field, Values }} palette={defaultRevuePalette} />
         </>
         if (!groups?.groups.length) return revueFields
 
