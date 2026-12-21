@@ -22,3 +22,9 @@ export const RenameAndGoSubmitter = Submitter.fromCapability({
     capability: capabilities.rename,
     navigateOnSuccess: ({ name }, under: string) => appHref(`${under}/${String(name)}`),
 })
+
+/** Goes to the page of the name saved, whose address it says itself. */
+export const RenameAndGoToCommitteeSubmitter = Submitter.fromCapability({
+    capability: capabilities.rename,
+    navigateOnSuccess: ({ name }) => appHref(`/committees/${String(name)}`),
+})

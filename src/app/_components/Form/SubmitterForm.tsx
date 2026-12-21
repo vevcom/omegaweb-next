@@ -70,7 +70,7 @@ export function makeSubmitter<
     EntryRule extends Rule = Rule,
     ImplementationParams = never,
     Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
-    NavigateWith = never,
+    NavigateWith = undefined,
     Result = unknown,
     SoftInput = never,
     Member extends MemberOf<Data> = never,
@@ -106,7 +106,7 @@ export function makeSubmitter<
 export function makeContractSubmitter<
     SubEntry extends AnySubContractEntry,
     Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
-    NavigateWith = never,
+    NavigateWith = undefined,
     Props = never,
 >(
     { entry, kinds, navigateOnSuccess, revertToDefaultsOnError }: {
@@ -267,7 +267,9 @@ export function makeForm<
 }: {
     dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
-    navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
+    // A method, whose parameters the compiler compares both ways, so that one that takes a `navigateWith` fits:
+    // `NavigateWithInput` holds every mount to give it that, and gives none to the others.
+    navigateOnSuccess?(saved: FormValues, navigateWith: NavigateWith | undefined, result: Result): AppHref | null,
     softCheck?: AnySoftCheck,
     revertToDefaultsOnError?: boolean,
     member?: FormValues,
@@ -390,10 +392,7 @@ export function makeForm<
             retry.succeeded()
 
             keep({ result: saved.result })
-            const { navigateWith } = props
-            const navigateTo = navigateOnSuccess && navigateWith !== undefined
-                ? navigateOnSuccess(saved.values, navigateWith, saved.result)
-                : null
+            const navigateTo = navigateOnSuccess?.(saved.values, props.navigateWith, saved.result) ?? null
             // A save may move the page it is on, so the page is refreshed with the push away from it and not before.
             const leavesPage = navigateTo !== null && !samePage(navigateTo, path)
             const refreshIfAsked = () => {
@@ -755,7 +754,7 @@ type SavedBy = {
 }
 
 /** What the bound `navigateOnSuccess` is given beside the values saved, such as the config of the pages it goes to. */
-type NavigateWithInput<NavigateWith> = [NavigateWith] extends [never]
+type NavigateWithInput<NavigateWith> = [NavigateWith] extends [undefined]
     ? { navigateWith?: undefined }
     : { navigateWith: NavigateWith }
 
