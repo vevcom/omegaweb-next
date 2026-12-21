@@ -27,6 +27,28 @@ beforeAll(async () => {
     Form = loadedForm.Form
 })
 
+describe('the form\'s own submit button', () => {
+    test('shows the content and takes the class it is given, also where it asks a confirmation', () => {
+        const { RenameSubmitter } = fixtures
+        const plain = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitText={<b>↑</b>}
+            buttonClassName="w-auto!"
+            props={{ inside: null }}
+        />)
+        const confirmed = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitText={<b>↑</b>}
+            buttonClassName="w-auto!"
+            confirmation={{ confirm: true, text: 'Sikker?' }}
+            props={{ inside: null }}
+        />)
+
+        expect(plain).toMatch(/<button[^>]*class="[^"]*w-auto![^>]*type="submit"[^>]*><b>↑<\/b><\/button>/)
+        expect(confirmed).toMatch(/<button[^>]*class="[^"]*w-auto![^>]*data-confirms-submit="true"[^>]*><b>↑<\/b><\/button>/)
+    })
+})
+
 describe('a placed submit button', () => {
     test('takes the submitter\'s colour when given none, and the look it is given', () => {
         const { RenameSubmitter } = fixtures

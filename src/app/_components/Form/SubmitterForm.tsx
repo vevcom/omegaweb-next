@@ -309,6 +309,7 @@ export function makeForm<
             errorRoom,
             saveBar,
             submitButton = true,
+            buttonClassName,
             className,
             children,
         } = props
@@ -432,7 +433,10 @@ export function makeForm<
             success={submitState === 'succeeded'}
             pending={submitState === 'pending'}
             generalErrors={generalErrors}
-            className={saveBar ? 'm-0' : undefined}
+            className={`
+                ${saveBar ? 'm-0' : ''}
+                ${buttonClassName ?? ''}
+            `}
             disabled={disabled || (saveBar && !unsaved && submitState !== 'succeeded')}
         >
             {submitText}
@@ -700,8 +704,10 @@ type Kept<Result> = { result?: Result }
 /** What a submitter takes of the form itself, and how it presents itself, beside its body. */
 type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
     title?: string,
-    submitText?: string,
+    submitText?: ReactNode,
     submitColor?: Colors,
+    /** The class of the form's own button. */
+    buttonClassName?: string,
     confirmation?: Confirmation,
     refreshOnSuccess?: boolean,
     /** The pop-up closed after a success, which is the overlay's when the form stands in one, also with no key given. */
