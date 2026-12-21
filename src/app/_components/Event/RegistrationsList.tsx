@@ -27,6 +27,8 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import ContactCard from '@/components/User/ContactCard'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useState } from 'react'
 import type { EventAccess, EventFiltered } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
@@ -111,9 +113,11 @@ function DetailedTable({
                                             submitter={Submitter.bind(move, {
                                                 params: { registrationId: row.id, direction },
                                             })}
-                                            submitButton={false}
+                                            submitText={<FontAwesomeIcon
+                                                icon={direction === 'UP' ? faArrowUp : faArrowDown}
+                                            />}
+                                            buttonClassName="w-auto!"
                                             refreshOnSuccess
-                                            props={{ direction }}
                                         />)}
                                         {(onWaitingList || severalQuotas) && <MoveToQuotaForm
                                             registrationId={row.id}
@@ -136,9 +140,10 @@ function DetailedTable({
                                             params: { registrationId: row.id },
                                         })}
                                         defaultValues={{ manuallyPaid: !row.manuallyPaid }}
-                                        submitButton={false}
+                                        submitText={row.manuallyPaid ? 'Fjern betalt' : 'Marker betalt'}
+                                        submitColor={row.manuallyPaid ? 'error' : 'success'}
+                                        buttonClassName="w-auto!"
                                         refreshOnSuccess
-                                        props={{ paid: row.manuallyPaid }}
                                     />}
                                 </td>}
                                 <DeclaredForm.Allowed submitter={setAttendance}><td>
