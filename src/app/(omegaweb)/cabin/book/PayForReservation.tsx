@@ -4,10 +4,8 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
+import usePaymentMethods from '@/components/Ledger/Modals/usePaymentMethods'
 import type { CabinBookingReservation } from './BookAndPay'
-import type { PaymentProvider } from '@/prisma-generated-pn-types'
 
 type Props = {
     reservation: CabinBookingReservation,
@@ -18,14 +16,7 @@ type Props = {
 }
 
 export default function PayForReservation({ reservation, userId, availableBalance, customerSessionClientSecret }: Props) {
-    const canPayManually = useAuthorizer({ capability: paymentCapabilities.createManual }).authorized
-    const availablePaymentMethods: PaymentProvider[] = userId === undefined
-        ? ['STRIPE']
-        : ['STRIPE', 'MANUAL']
-    // A manual payment offered beside another way to pay bypasses it, so only one who may pay manually is offered it.
-    const paymentMethods = availablePaymentMethods.length > 1
-        ? availablePaymentMethods.filter(method => method !== 'MANUAL' || canPayManually)
-        : availablePaymentMethods
+    const methods = usePaymentMethods(userId === undefined ? ['STRIPE'] : ['STRIPE', 'MANUAL'])
 
     const { bookingId, secret, totalPrice } = reservation
     const amountFromBalance = availableBalance ? Math.min(availableBalance, totalPrice) : 0
@@ -51,15 +42,13 @@ export default function PayForReservation({ reservation, userId, availableBalanc
                         totalPrice,
                         amountFromBalance,
                         covered,
-                        paymentMethods,
-                        chooses: paymentMethods.length > 1,
-                        canPayManually,
+                        methods,
                         customerSessionClientSecret,
                     }}
                     submitText="Betal og book"
                     refreshOnSuccess
                     closePopUpOnSuccess="cabinBookingPaymentModal"
-                    defaultValues={{ provider: covered ? undefined : paymentMethods[0], manualFees: 0 }}
+                    defaultValues={{ provider: covered ? undefined : methods.paymentMethods[0], manualFees: 0 }}
                 />
             </div>
         </PopUp>

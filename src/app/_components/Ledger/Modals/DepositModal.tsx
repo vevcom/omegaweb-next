@@ -1,12 +1,11 @@
 'use client'
 
 import { CreateDepositSubmitter } from './LedgerMovementSubmitters'
+import usePaymentMethods from './usePaymentMethods'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { STRIPE_MINIMUM_PAYMENT_AMOUNT } from '@/services/ledger/payments/constants'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -27,12 +26,7 @@ export default function DepositModal({
     customerSessionClientSecret,
     availablePaymentMethods = ['STRIPE', 'MANUAL'],
 }: Props) {
-    const canPayManually = useAuthorizer({ capability: paymentCapabilities.createManual }).authorized
-    // A manual payment offered beside another way to pay bypasses it, so only one who may pay manually is offered it.
-    const paymentMethods = availablePaymentMethods.length > 1
-        ? availablePaymentMethods.filter(method => method !== 'MANUAL' || canPayManually)
-        : availablePaymentMethods
-    const chooses = paymentMethods.length > 1
+    const methods = usePaymentMethods(availablePaymentMethods)
 
     return <PopUp
         popUpKey="depositModal"
@@ -45,11 +39,11 @@ export default function DepositModal({
                     params: { ledgerAccountId, paidById },
                     authorizerData: { accounts: [ownership], callerId: paidById },
                 })}
-                props={{ paymentMethods, chooses, canPayManually, customerSessionClientSecret }}
+                props={{ methods, customerSessionClientSecret }}
                 submitText="Sett inn"
                 refreshOnSuccess
                 closePopUpOnSuccess="depositModal"
-                defaultValues={{ funds: STRIPE_MINIMUM_PAYMENT_AMOUNT, provider: paymentMethods[0], manualFees: 0 }}
+                defaultValues={{ funds: STRIPE_MINIMUM_PAYMENT_AMOUNT, provider: methods.paymentMethods[0], manualFees: 0 }}
             />
         </div>
     </PopUp>
