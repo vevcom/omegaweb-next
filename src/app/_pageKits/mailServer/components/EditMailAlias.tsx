@@ -1,5 +1,5 @@
 'use client'
-import { mailOwners } from './mailOwnersVisibility'
+import { mailAliasOwners } from './mailOwnersVisibility'
 import { DestroyMailAliasSubmitter, UpdateMailAliasDescriptionSubmitter } from './MailAliasSubmitters'
 import { CreateAliasMailingListRelationOfAliasSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
@@ -101,16 +101,13 @@ export default function EditMailAlias({
             </p>
         </MailForwardingForm>}
 
-        <mailOwners.Form
-            capabilities={ClientCapabilities.bind(ClientCapabilities.under(mailAliasClientCapabilities, 'visibility'), {
-                implementationParams: { id: focusedAlias.id },
-                authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
-            })}
+        <mailAliasOwners.Form
+            implementationParams={{ id: focusedAlias.id }}
             visibility={owners}
             visibilityId={focusedAlias.ownerVisibilityId}
         >
             <h3 className="m-0">Eiere</h3>
-        </mailOwners.Form>
+        </mailAliasOwners.Form>
 
         {availableLists.length > 0 && <Form.Form
             submitter={Submitter.bind(CreateAliasMailingListRelationOfAliasSubmitter, {

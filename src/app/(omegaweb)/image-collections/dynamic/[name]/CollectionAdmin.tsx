@@ -1,9 +1,7 @@
 'use client'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
 import { Form } from '@/components/Form/Form'
-import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import {
     SettingsHeaderItemPopUp,
     UploadHeaderItemPopUp,
@@ -162,23 +160,18 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
         </Form.Allowed>
     )
 
-    const visibility = ClientCapabilities.bind(ClientCapabilities.under(dynamicImageClientCapabilities, 'visibility'), {
-        implementationParams: { collectionId },
-        authorizerData: {
-            readDoubleLevelMatrix: authorizerData,
-            updateRegularLevel: authorizerData,
-            updateAdminLevel: authorizerData,
-        },
-    })
-
     return (
-        <imageCollectionVisibility.Allowed capabilities={visibility} fallback={uploadAndEditAlone}>
+        <imageCollectionVisibility.Allowed
+            implementationParams={{ collectionId }}
+            doubleLevelVisibility={doubleLevelVisibility}
+            fallback={uploadAndEditAlone}
+        >
             <div className={itemsClass}>
                 {uploadAndEdit}
                 <VisibilityHeaderItemPopUp popUpKey="Visibility">
                     <div className="flex flex-col gap-4">
                         <imageCollectionVisibility.Forms
-                            capabilities={visibility}
+                            implementationParams={{ collectionId }}
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{
                                 regular: collection.visibilityRegularId,

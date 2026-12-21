@@ -1,5 +1,5 @@
 'use client'
-import { mailOwners } from './mailOwnersVisibility'
+import { mailingListOwners } from './mailOwnersVisibility'
 import MailingListUsers from './MailingListUsers'
 import { DestroyMailingListSubmitter, UpdateMailingListSubmitter } from './MailingListSubmitters'
 import {
@@ -9,9 +9,7 @@ import {
 } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 import { Form } from '@/components/Form/Form'
-import { mailingListClientCapabilities } from '@/capabilities/mail/list/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
@@ -64,16 +62,13 @@ export default function EditMailingList({
             submitText="Oppdater"
         />
 
-        <mailOwners.Form
-            capabilities={ClientCapabilities.bind(ClientCapabilities.under(mailingListClientCapabilities, 'visibility'), {
-                implementationParams: { id: focusedMailingList.id },
-                authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
-            })}
+        <mailingListOwners.Form
+            implementationParams={{ id: focusedMailingList.id }}
             visibility={owners}
             visibilityId={focusedMailingList.ownerVisibilityId}
         >
             <h3 className="m-0">Eiere</h3>
-        </mailOwners.Form>
+        </mailingListOwners.Form>
 
         {availableAliases.length > 0 && <Form.Form
             submitter={Submitter.bind(CreateAliasMailingListRelationOfMailingListSubmitter, {
