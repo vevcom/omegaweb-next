@@ -31,16 +31,11 @@ import type { AppHref } from '@/lib/sites/href'
 
 type GroupSelectionType = Exclude<GroupType, 'INTEREST_GROUP' | 'MANUAL_GROUP' | 'REVUE_SUB_GROUP'>
 
-type DisableGroupFilters = Partial<Record<GroupSelectionType, boolean>>
-
 type SortField = 'name' | 'username'
 
 type PropTypes = {
-    className?: string
+    /** What stands to the left of each user's name. */
     displayForUser?: (user: UserPagingReturn) => ReactNode
-    disableFilters?: DisableGroupFilters & {
-        name?: boolean,
-    },
     /**
      * What a click on a row does. Left out, the row leads to `userHref`, and its name is a link there.
      * `null`, the row does nothing.
@@ -144,25 +139,9 @@ export default function UserList(props: PropTypes) {
     </UserPagingProvider>
 }
 
-/**
- * Display users in UserPagingContext with filters for groups and a search bar.
- * @param className - The class name of the component
- * @param displayForUser - A function that returns a ReactNode for each user. It is displayed
- * to the left of the user's name, username, study, and class.
- * @param disableFilters - An object that specifies which filters to disable. The keys are the
- * names of the filters and the values are booleans. If a key is not present, the filter is enabled.
- * @returns - A component that displays a list of users with filters for groups and a search bar.
- */
+/** The users in UserPagingContext, with filters for groups and a search bar. */
 function PagedUserList({
-    className,
     displayForUser,
-    disableFilters = {
-        name: false,
-        COMMITTEE: false,
-        CLASS: false,
-        STUDY_PROGRAMME: false,
-        OMEGA_MEMBERSHIP_GROUP: false
-    },
     onRowClick,
     userHref = user => omegaLinks.user(user),
     nameFromSearchParam = false,
@@ -304,13 +283,10 @@ function PagedUserList({
     }
 
     return (
-        <div className={`
-            ${'h-full flex flex-col'}
-            ${className}
-        `}>
+        <div className="h-full flex flex-col">
             <div className="w-full flex flex-row flex-wrap items-end mb-2 gap-4" onKeyDown={keepFilterFromSubmitting}>
                 {
-                    !disableFilters.name && !nameFromSearchParam && (
+                    !nameFromSearchParam && (
                         <TextInput
                             name="partOfName"
                             label="Navn"
@@ -330,79 +306,63 @@ function PagedUserList({
                     contents
                     ${filtersOpen ? '' : 'max-mobile:hidden'}
                 `}>
-                    {
-                        !disableFilters.COMMITTEE && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    searchable
-                                    label="Komité"
-                                    onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
-                                    options={getGroupOptions(groups, 'COMMITTEE')}
-                                />
-                                {
-                                    groupSelection.COMMITTEE.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
-                                        options={getOrdereOptions(groupSelection.COMMITTEE.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
-                    {
-                        !disableFilters.CLASS && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    label="Klasse"
-                                    onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
-                                    options={getGroupOptions(groups, 'CLASS')}
-                                />
-                                {
-                                    groupSelection.CLASS.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'CLASS')}
-                                        options={getOrdereOptions(groupSelection.CLASS.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
-                    {
-                        !disableFilters.STUDY_PROGRAMME && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    label="Studieprogram"
-                                    onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
-                                    options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
-                                />
-                                {
-                                    groupSelection.STUDY_PROGRAMME.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
-                                        options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
-                    {
-                        !disableFilters.OMEGA_MEMBERSHIP_GROUP && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    label="Medlemskap"
-                                    onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
-                                    options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
-                                />
-                                {
-                                    groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
-                                        options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            searchable
+                            label="Komité"
+                            onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
+                            options={getGroupOptions(groups, 'COMMITTEE')}
+                        />
+                        {
+                            groupSelection.COMMITTEE.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
+                                options={getOrdereOptions(groupSelection.COMMITTEE.group)}
+                            />
+                        }
+                    </div>
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            label="Klasse"
+                            onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
+                            options={getGroupOptions(groups, 'CLASS')}
+                        />
+                        {
+                            groupSelection.CLASS.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'CLASS')}
+                                options={getOrdereOptions(groupSelection.CLASS.group)}
+                            />
+                        }
+                    </div>
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            label="Studieprogram"
+                            onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
+                            options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
+                        />
+                        {
+                            groupSelection.STUDY_PROGRAMME.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
+                                options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
+                            />
+                        }
+                    </div>
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            label="Medlemskap"
+                            onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
+                            options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
+                        />
+                        {
+                            groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
+                                options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
+                            />
+                        }
+                    </div>
                     {
                         canWiden && (
                             <Checkbox

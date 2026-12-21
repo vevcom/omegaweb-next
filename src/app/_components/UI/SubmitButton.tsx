@@ -3,7 +3,7 @@ import { PopUpDialog } from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import { errorRoomClassName } from '@/components/Form/constants'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
-import React, { useContext, useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import { createPortal, useFormStatus } from 'react-dom'
@@ -36,7 +36,6 @@ export default function SubmitButton({
     confirmation,
     className,
     pending,
-    onClick,
     disabled,
 }: {
     children: ReactNode,
@@ -46,7 +45,6 @@ export default function SubmitButton({
     confirmation?: Confirmation,
     className?: string,
     pending?: boolean,
-    onClick?: React.MouseEventHandler<HTMLButtonElement>,
     disabled?: boolean,
 }) {
     const formStatus = useFormStatus()
@@ -81,7 +79,6 @@ export default function SubmitButton({
                 aria-disabled={pending || success}
                 color={success ? 'success' : idleColor}
                 type="submit"
-                onClick={onClick}
                 disabled={disabled}
             >
                 {renderButtonContent(label)}
@@ -172,7 +169,6 @@ export default function SubmitButton({
                 <button
                     ref={realSubmitRef}
                     type="submit"
-                    onClick={onClick}
                     disabled={disabled}
                     aria-hidden="true"
                     tabIndex={-1}

@@ -34,10 +34,6 @@ jest.mock('framer-motion', () => ({
     },
     useDragControls: () => ({ start: () => undefined }),
 }))
-jest.mock('../../../src/hooks/useSiteRouter', () => ({
-    __esModule: true,
-    default: () => ({ refresh: jest.fn(), push: jest.fn() }),
-}))
 const loadingList = import('@/components/UI/ReorderableList')
 let ReorderableList: Awaited<typeof loadingList>['default']
 
