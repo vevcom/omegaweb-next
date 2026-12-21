@@ -1,12 +1,26 @@
 'use client'
-import { EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
 import { Form } from '@/components/Form/Form'
+import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventNotificationClientCapabilities } from '@/capabilities/events/notifications/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import type { AppHref } from '@/lib/sites/href'
 import type { EventAccess } from '@/services/events/types'
+
+const EventPaymentReminderSubmitter = Submitter.fromCapability(
+    { capability: eventNotificationCapabilities.createPaymentReminder },
+    ({ Result }) => <>
+        <Form.SubmitButton confirmation={{ confirm: true, text: 'Vil du minne alle som ikke har betalt på å betale?' }}>
+            Send betalingspåminnelse
+        </Form.SubmitButton>
+        <Result>
+            {sent => sent !== undefined && <p className="mt-3 text-s text-base-content/80">
+                Påminnelsen er lagt i køen.
+            </p>}
+        </Result>
+    </>,
+)
 
 const sectionClassName = `
     flex flex-col gap-3 p-4 bg-base-300 rounded-inner

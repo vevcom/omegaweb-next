@@ -1,14 +1,18 @@
 'use client'
-import { CancelLedgerTransactionSubmitter } from './ledgerTransactionSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { ledgerTransactionCapabilities } from '@/capabilities/ledger/transactions/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { LedgerTransactionPurpose, LedgerTransactionState, PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
+
+const CancelLedgerTransactionSubmitter = Submitter.fromCapability({
+    capability: ledgerTransactionCapabilities.cancelOwn,
+})
 
 type Props = {
     transaction: ExpandedLedgerTransaction,
