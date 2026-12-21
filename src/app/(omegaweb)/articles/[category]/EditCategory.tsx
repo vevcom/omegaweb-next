@@ -6,9 +6,7 @@ import {
     UpdateArticleCategorySubmitter,
 } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
 import { Form } from '@/components/Form/Form'
-import { articleCategoryClientCapabilities } from '@/capabilities/articleCategories/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PopUp from '@/components/PopUp/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
@@ -69,17 +67,7 @@ export default function EditCategory({ category }: PropTypes) {
                     />
                     <div className="flex flex-col gap-4 mt-[1em]">
                         <articleCategoryVisibility.Forms
-                            capabilities={ClientCapabilities.bind(
-                                ClientCapabilities.under(articleCategoryClientCapabilities, 'visibility'),
-                                {
-                                    implementationParams: { id: category.id },
-                                    authorizerData: {
-                                        readDoubleLevelMatrix: authorizerData,
-                                        updateRegularLevel: authorizerData,
-                                        updateAdminLevel: authorizerData,
-                                    },
-                                },
-                            )}
+                            implementationParams={{ id: category.id }}
                             doubleLevelVisibility={category.visibility}
                             visibilityIds={{ regular: category.visibilityRegularId, admin: category.visibilityAdminId }}
                         />

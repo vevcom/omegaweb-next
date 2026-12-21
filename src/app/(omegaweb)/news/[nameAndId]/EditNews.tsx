@@ -6,9 +6,7 @@ import {
     UpdateNewsSubmitter,
 } from '@/app/(omegaweb)/news/NewsSubmitters'
 import { Form } from '@/components/Form/Form'
-import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { appHref } from '@/lib/sites/href'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
@@ -62,17 +60,7 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                         [&_button[type=submit]]:w-[200px]
                     ">
                         <newsVisibility.Forms
-                            capabilities={ClientCapabilities.bind(
-                                ClientCapabilities.under(newsClientCapabilities, 'visibility'),
-                                {
-                                    implementationParams: { id: news.id },
-                                    authorizerData: {
-                                        readDoubleLevelMatrix: { visibility: doubleLevelVisibility },
-                                        updateRegularLevel: { visibility: doubleLevelVisibility },
-                                        updateAdminLevel: { visibility: doubleLevelVisibility },
-                                    },
-                                },
-                            )}
+                            implementationParams={{ id: news.id }}
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{ regular: news.visibilityRegularId, admin: news.visibilityAdminId }}
                         />
