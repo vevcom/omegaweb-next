@@ -96,6 +96,14 @@ describe('a save that refreshes and navigates', () => {
         expect(mockRouter.refresh).not.toHaveBeenCalled()
     })
 
+    test('pushes to an address the declaration says itself, with no navigateWith at the tag', async () => {
+        const { RenameAndGoToCommitteeSubmitter } = fixtures
+
+        await saved(<Form.Form submitter={RenameAndGoToCommitteeSubmitter} />, 'b')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.push).toHaveBeenCalledWith('/committees/b')
+    })
+
     test('refreshes at once and pushes after the check mark when the push gives the page it is on', async () => {
         const { RenameAndGoSubmitter } = fixtures
 

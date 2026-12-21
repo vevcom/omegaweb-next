@@ -185,12 +185,31 @@ const NavigatingSubmitter = Submitter.fromCapability({
     capability: capabilities.create,
     navigateOnSuccess: (_saved, under: string, result) => appHref(`${under}/${result.id}`),
 })
+const FixedTargetSubmitter = Submitter.fromCapability({
+    capability: capabilities.create,
+    navigateOnSuccess: (_saved, _navigateWith, result) => appHref(`/a/${result.id}`),
+})
+const addressUnder = (under: string) => appHref(`${under}/a`)
+// Without a type for `navigateWith` a declaration takes none, and is called with undefined.
+export const UntypedPassedOnSubmitter = Submitter.fromCapability({
+    capability: capabilities.create,
+    // @ts-expect-error -- a navigateWith of no type is handed to what takes a string
+    navigateOnSuccess: (_saved, under) => addressUnder(under),
+})
+export const UntypedOfSubServiceSubmitter = Submitter.fromContract({
+    entry: noteContract.update,
+    // @ts-expect-error -- the same in the form of a sub-service
+    navigateOnSuccess: (_saved, under) => addressUnder(under),
+})
 
 export const configured = <>
     <Form.Form submitter={CommitteeSubmitter} defaultValues={{ committeeId: 3 }} />
     <Form.Form submitter={NavigatingSubmitter} navigateWith="/a" />
     {/* @ts-expect-error -- what navigateOnSuccess is given is required */}
     <Form.Form submitter={NavigatingSubmitter} />
+    <Form.Form submitter={FixedTargetSubmitter} />
+    {/* @ts-expect-error -- a declaration that takes no navigateWith is given none */}
+    <Form.Form submitter={FixedTargetSubmitter} navigateWith="/a" />
 </>
 
 // A sub-service: its form is implemented with an owner's bound capability where it is mounted, and is given its params
