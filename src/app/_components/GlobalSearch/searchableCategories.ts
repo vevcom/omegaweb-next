@@ -6,7 +6,6 @@ import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
-import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { SearchCategory } from '@/services/search/constants'
 
@@ -16,22 +15,13 @@ import type { SearchCategory } from '@/services/search/constants'
  */
 export function searchableCategories(categories: readonly SearchCategory[], session: SessionMaybeUser): SearchCategory[] {
     const allowed = runCapabilities(session, {
-        searchUsers: { capability: userCapabilities.search },
-        searchEvents: { capability: eventCapabilities.search },
-        searchCommittees: { capability: committeeCapabilities.search },
-        searchInterestGroups: { capability: interestGroupCapabilities.search },
-        searchNews: { capability: newsCapabilities.search },
-        searchCompanies: { capability: companyCapabilities.search },
-        searchJobAds: { capability: jobAdCapabilities.search },
+        users: { capability: userCapabilities.search },
+        events: { capability: eventCapabilities.search },
+        committees: { capability: committeeCapabilities.search },
+        interestGroups: { capability: interestGroupCapabilities.search },
+        news: { capability: newsCapabilities.search },
+        companies: { capability: companyCapabilities.search },
+        jobAds: { capability: jobAdCapabilities.search },
     })
-    const searchable: Record<SearchCategory, AuthResultAny> = {
-        users: allowed.searchUsers,
-        events: allowed.searchEvents,
-        committees: allowed.searchCommittees,
-        interestGroups: allowed.searchInterestGroups,
-        news: allowed.searchNews,
-        companies: allowed.searchCompanies,
-        jobAds: allowed.searchJobAds,
-    }
-    return categories.filter(category => searchable[category].authorized)
+    return categories.filter(category => allowed[category].authorized)
 }
