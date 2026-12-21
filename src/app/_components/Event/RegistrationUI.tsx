@@ -26,6 +26,9 @@ export type RegistrationEligibility = {
     placeAvailable: boolean,
 }
 
+/** The buttons of the registration, and those that only say how it stands, fill the card they stand in. */
+const wideButtonClassName = 'w-full! m-0!'
+
 type OwnRegistration = Pick<EventRegistration, 'id' | 'state' | 'note' | 'userId'>
 
 export default function RegistrationUI({
@@ -88,31 +91,28 @@ export default function RegistrationUI({
                     params: { registrationId: registration.id },
                     authorizerData: { registrantId: registration.userId },
                 })}
-                props={{
-                    label: registration.state === 'WAITING_LIST' ? 'Meld meg av ventelisten' : 'Meld meg av',
-                    confirmation: { confirm: true, text: 'Er du sikker på at du vil melde deg av?' },
-                }}
-                submitButton={false}
+                submitText={registration.state === 'WAITING_LIST' ? 'Meld meg av ventelisten' : 'Meld meg av'}
+                submitColor="error"
+                buttonClassName={wideButtonClassName}
+                confirmation={{ confirm: true, text: 'Er du sikker på at du vil melde deg av?' }}
                 refreshOnSuccess
             />
             : <ShownButton label={registration.state === 'WAITING_LIST' ? 'På ventelisten' : 'Påmeldt'} />)}
         {!registration && banned && <ShownButton label="Utestengt på grunn av prikker" />}
         {!registration && !banned && <Form.Form
             submitter={register}
-            props={{
-                label: registerLabel({
-                    notOpen,
-                    closed: deadlinePassed,
-                    placeAvailable: eligibility.placeAvailable,
-                    waitingList: event.waitingList,
-                }),
-                confirmation: mayRegister && event.bindingRegistration
-                    ? { confirm: true, text: 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?' }
-                    : undefined,
-            }}
+            submitText={registerLabel({
+                notOpen,
+                closed: deadlinePassed,
+                placeAvailable: eligibility.placeAvailable,
+                waitingList: event.waitingList,
+            })}
+            buttonClassName={wideButtonClassName}
+            confirmation={mayRegister && event.bindingRegistration
+                ? { confirm: true, text: 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?' }
+                : undefined}
             disabled={!mayRegister}
             fallback={<ShownButton label="Du kan ikke melde deg på dette arrangementet" />}
-            submitButton={false}
             refreshOnSuccess
         />}
 
@@ -133,7 +133,9 @@ export default function RegistrationUI({
         {!registration && <Form.Form
             submitter={Submitter.bind(RegisterAsAdminSubmitter, { params: { eventId: event.id }, authorizerData: access })}
             defaultValues={{ userId, variantId: variant.id }}
-            submitButton={false}
+            submitText="Meld meg på som administrator"
+            submitColor="neutral"
+            buttonClassName={wideButtonClassName}
             refreshOnSuccess
         />}
         {registration && !mayUnregister && <Form.Form
@@ -141,7 +143,10 @@ export default function RegistrationUI({
                 params: { registrationId: registration.id },
                 authorizerData: access,
             })}
-            submitButton={false}
+            submitText="Meld meg av som administrator"
+            submitColor="neutral"
+            buttonClassName={wideButtonClassName}
+            confirmation={{ confirm: true, text: 'Er du sikker på at du vil melde deg av?' }}
             refreshOnSuccess
         />}
 
@@ -169,7 +174,7 @@ export default function RegistrationUI({
 
 /** A greyed button where there is nothing to submit, which says how the registration stands. */
 function ShownButton({ label }: { label: string }) {
-    return <SubmitButton success={false} color="primary" className="w-full! m-0!" disabled>{label}</SubmitButton>
+    return <SubmitButton success={false} color="primary" className={wideButtonClassName} disabled>{label}</SubmitButton>
 }
 
 function registerLabel({ notOpen, closed, placeAvailable, waitingList }: {

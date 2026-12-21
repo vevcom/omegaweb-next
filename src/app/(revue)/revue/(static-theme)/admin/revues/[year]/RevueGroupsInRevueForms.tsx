@@ -35,10 +35,14 @@ export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groups
                                 submitter={Submitter.bind(RemoveRevueGroupFromRevueSubmitter, {
                                     params: { revueId, revueGroupId: group.id },
                                 })}
+                                submitText="Ta ut"
                                 submitColor="error"
-                                submitButton={false}
+                                buttonClassName="w-24!"
+                                confirmation={{
+                                    confirm: true,
+                                    text: `Ta ${group.name} ut av revyen? Gruppen og medlemmene dens blir som de er.`,
+                                }}
                                 refreshOnSuccess
-                                props={{ groupName: group.name }}
                             />
                         </li>
                     ))}

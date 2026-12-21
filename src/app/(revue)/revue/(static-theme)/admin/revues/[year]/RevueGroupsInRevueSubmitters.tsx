@@ -37,18 +37,9 @@ export const AddRevueGroupToRevueSubmitter = Submitter.fromCapability(
     </>,
 )
 
-export const RemoveRevueGroupFromRevueSubmitter = Submitter.fromCapability(
-    { capability: revueGroupCapabilities.removeFromRevue },
-    () => ({ groupName }: { groupName: string }) => <Form.SubmitButton
-        className="w-24!"
-        confirmation={{
-            confirm: true,
-            text: `Ta ${groupName} ut av revyen? Gruppen og medlemmene dens blir som de er.`,
-        }}
-    >
-        Ta ut
-    </Form.SubmitButton>,
-)
+export const RemoveRevueGroupFromRevueSubmitter = Submitter.fromCapability({
+    capability: revueGroupCapabilities.removeFromRevue,
+})
 
 /** The groups to put in, and the first of them, which the form starts at. */
 type AddRevueGroupToRevueProps = { groupsNotInRevue: RevueGroupOfRevue[], first: RevueGroupOfRevue }
