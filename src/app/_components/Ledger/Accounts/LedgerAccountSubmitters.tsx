@@ -1,6 +1,6 @@
 'use client'
-import { ledgerAccountKinds } from './LedgerAccountKinds'
 import { Form } from '@/components/Form/Form'
+import { onePickedKind } from '@/components/FormKinds/OnePickedKind'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
@@ -10,7 +10,7 @@ const updateLedgerAccountConfig = { capability: ledgerAccountCapabilities.update
 
 const updateLedgerAccountAsAdminConfig = {
     capability: ledgerAccountCapabilities.updateAsAdmin,
-    kinds: ledgerAccountKinds,
+    kinds: { ...Form.kinds, onePicked: onePickedKind },
 }
 
 export const CreateLedgerAccountSubmitter = Submitter.fromCapability({
@@ -38,7 +38,7 @@ export const UnfreezeLedgerAccountSubmitter = Submitter.fromCapability(
 export const AddGroupToLedgerAccountSubmitter = Submitter.fromCapability(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => ({ options }: { options: { value: number, label: string }[] }) => <Field
-        kind="oneGroup"
+        kind="onePicked"
         name="addGroupIds"
         label="Gruppe"
         options={options}

@@ -202,17 +202,13 @@ describe('a form pressed in the commit that shows it, before its passive effects
         expect(beforeSave).toHaveBeenCalledTimes(1)
     })
 
-    test('sends the first option a one-group select and a one-user select show', async () => {
+    test('sends the first option a select that writes a list of its pick shows', async () => {
         const page = mounted()
         await page.render(<PressedAtCommit>
-            <Form.Form submitter={fixtures.OneGroupSubmitter} submitButton={false} />
-        </PressedAtCommit>)
-        await page.render(null)
-        await page.render(<PressedAtCommit>
-            <Form.Form submitter={fixtures.OneUserSubmitter} submitButton={false} />
+            <Form.Form submitter={fixtures.OnePickedSubmitter} submitButton={false} />
         </PressedAtCommit>)
 
-        expect(await sentAndRefused()).toEqual([[{ addGroupIds: [3] }, { userIds: [3] }], []])
+        expect(await sentAndRefused()).toEqual([[{ addGroupIds: [3] }], []])
     })
 
     test('sends no notification method its parent does not offer, and the company picked beside the form', async () => {
