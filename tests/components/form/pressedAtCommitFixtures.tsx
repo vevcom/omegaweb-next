@@ -1,9 +1,9 @@
 'use client'
 import { notificationChannelKinds } from '@/app/(omegaweb)/admin/notification-channels/NotificationChannelKinds'
-import { roomMemberKinds } from '@/components/Chat/SpaceAdmin/SpaceSubmitters'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { jobAdKinds } from '@/components/JobAds/JobAdKinds'
-import { ledgerAccountKinds } from '@/components/Ledger/Accounts/LedgerAccountKinds'
+import { onePickedKind } from '@/components/FormKinds/OnePickedKind'
+import { Form } from '@/components/Form/Form'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -40,7 +40,6 @@ const contract = defineContract('pressedAtCommitTest', {
         data: z.object({ grouped: z.boolean().optional(), addGroupIds: z.array(z.number()).min(1).optional() }),
         authorizer: Require.nothing(),
     },
-    addUsers: { data: z.object({ userIds: z.array(z.number()).min(1) }), authorizer: Require.nothing() },
     offer: { data: z.object({ availableMethods: notificationMethodSchema }), authorizer: Require.nothing() },
     advertise: { data: z.object({ companyId: z.number() }), authorizer: Require.nothing() },
 })
@@ -61,7 +60,6 @@ const capabilities = defineCapabilities(contract, {
         operation: ({ params, data }) => void received.push({ ...params, ...data }),
     })),
     addGroups: makeAction(defineOperation(contract.addGroups, { operation: ({ data }) => void received.push(data) })),
-    addUsers: makeAction(defineOperation(contract.addUsers, { operation: ({ data }) => void received.push(data) })),
     offer: makeAction(defineOperation(contract.offer, { operation: ({ data }) => void received.push(data) })),
     advertise: makeAction(defineOperation(contract.advertise, { operation: ({ data }) => void received.push(data) })),
 })
@@ -114,27 +112,23 @@ export const RenameSubmitter = Submitter.fromCapability({ capability: capabiliti
     <Field kind="string" name="note" label="Notat" />
 </>)
 
-/** As "Legg til gruppe" of a ledger account. */
-export const OneGroupSubmitter = Submitter.fromCapability(
-    { capability: capabilities.addGroups, kinds: ledgerAccountKinds },
-    ({ Field }) => <Field kind="oneGroup" name="addGroupIds" label="Gruppe" options={options} />,
+const onePickedKinds = { ...Form.kinds, onePicked: onePickedKind }
+
+/** As "Legg til gruppe" of a ledger account, and adding a member to a room of a chat space. */
+export const OnePickedSubmitter = Submitter.fromCapability(
+    { capability: capabilities.addGroups, kinds: onePickedKinds },
+    ({ Field }) => <Field kind="onePicked" name="addGroupIds" label="Gruppe" options={options} />,
 )
 
-/** The one-group select shown by a box ticked, as a field a form shows by the value of another. */
+/** The select of one shown by a box ticked, as a field a form shows by the value of another. */
 export const ShownGroupSubmitter = Submitter.fromCapability(
-    { capability: capabilities.addGroups, kinds: ledgerAccountKinds },
+    { capability: capabilities.addGroups, kinds: onePickedKinds },
     ({ Field, Show }) => <>
         <Field kind="boolean" name="grouped" label="Med gruppe" />
         <Show field="grouped" is={true}>
-            <Field kind="oneGroup" name="addGroupIds" label="Gruppe" options={options} />
+            <Field kind="onePicked" name="addGroupIds" label="Gruppe" options={options} />
         </Show>
     </>,
-)
-
-/** As adding a member to a room of a chat space. */
-export const OneUserSubmitter = Submitter.fromCapability(
-    { capability: capabilities.addUsers, kinds: roomMemberKinds },
-    ({ Field }) => <Field kind="oneUser" name="userIds" label="Medlem" options={options} />,
 )
 
 /** As the methods of a notification channel, under a parent that offers e-mail alone. */

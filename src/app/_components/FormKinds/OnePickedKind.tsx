@@ -6,24 +6,21 @@ import { useLayoutEffect } from 'react'
 import { z } from 'zod'
 import type { ComponentProps } from 'react'
 
-const groupIdsSchema = z.number().array()
+const pickedSchema = z.number().array()
 
-type OneGroupSpec = { writes: number[], props: { options: { value: number, label: string }[] } }
+type OnePickedSpec = { writes: number[], props: { options: { value: number, label: string }[] } }
 
-type OneGroupProps = ComponentProps<Parameters<typeof Form.defineKind.controlled<OneGroupSpec>>[1]>
+type OnePickedProps = ComponentProps<Parameters<typeof Form.defineKind.controlled<OnePickedSpec>>[1]>
 
-/** The kinds of the forms of a ledger account beside every kind a form has: one group picked, written as a list of it. */
-export const ledgerAccountKinds = {
-    ...Form.kinds,
-    oneGroup: Form.defineKind.controlled<OneGroupSpec>([], OneGroupInput),
-}
+/** A select of one of its options, written as a list of it, for a key that takes a list of ids. */
+export const onePickedKind = Form.defineKind.controlled<OnePickedSpec>([], OnePickedInput)
 
 /**
  * The select is given positions, as the select kind's is, so it is always given a value. A browser
  * shows the first option when no option has the value, so that is written.
  */
-function OneGroupInput({ label, field, options }: OneGroupProps) {
-    const held = hasShapeOf(groupIdsSchema, field.value) ? field.value[0] : undefined
+function OnePickedInput({ label, field, options }: OnePickedProps) {
+    const held = hasShapeOf(pickedSchema, field.value) ? field.value[0] : undefined
     const position = options.findIndex(option => option.value === held)
     const first = options.at(0)
     useLayoutEffect(() => {
