@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@/services/error'
+import type { ActionError } from '@/services/actionTypes'
 
 export type Page<PageSize extends number, Cursor> = {
     readonly pageSize: PageSize,
@@ -15,7 +15,8 @@ export type PagingState<Data, Cursor, PageSize extends number> = {
     page: Page<PageSize, Cursor>,
     data: Data[],
     allLoaded: boolean,
-    errorCode: ErrorCode | null,
+    /** The read of a page that failed, after which no more is loaded until the list starts over. */
+    failed: ActionError | null,
 }
 
 export type ReadPageInput<PageSize extends number, Cursor, InputDetails = undefined> = {

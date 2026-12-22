@@ -76,7 +76,7 @@ export const eventInternalDataFieldSchemas = eventDataFieldSchemas.extend({
 export const eventParamsFieldSchemas = z.object({
     id: z.number(),
     eventId: z.number(),
-    name: z.string().trim().max(searchMaxLength).optional(),
+    name: z.string().trim().max(searchMaxLength, `Maks lengde er ${searchMaxLength} tegn`).optional(),
     tags: z.array(z.string()).nullable(),
     // The user creating the event, who administrates a draft with no host.
     createdById: z.number().int().optional(),

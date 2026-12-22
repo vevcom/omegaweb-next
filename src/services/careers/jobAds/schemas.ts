@@ -19,6 +19,6 @@ export const jobAdParamsFieldSchemas = z.object({
     id: z.number(),
     jobAdId: z.number(),
     companyId: z.number(),
-    name: z.string().max(100).nullable(),
+    name: z.string().max(100, 'Maks lengde er 100 tegn').nullable(),
     type: z.nativeEnum(JobType).nullable(),
 })

@@ -1,6 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
-import { GENERAL_ERROR, createFormStore } from '@/components/Form/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { PopUpContext } from '@/contexts/PopUp'
 import { createActionError } from '@/services/actionError'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -243,7 +243,7 @@ describe('a form that sends a list in parts', () => {
         const store = await uploaded(remove, ['a', 'b', 'c', 'd', 'e'])
 
         expect(fixtures.server.calls.map(call => call.names)).toEqual([['a', 'b']])
-        expect(store.generalErrors()).toEqual([{ message: GENERAL_ERROR }])
+        expect(store.generalErrors()).toEqual([{ message: 'En ukjent feil har oppstått' }])
         expect(store.value('names')).toEqual(['c', 'd', 'e'])
         expect(store.submitState()).toBe('idle')
         await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)

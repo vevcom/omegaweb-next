@@ -120,7 +120,7 @@ describe('the cabin\'s "Betal og book"', () => {
 
         await press()
 
-        expect(markup()).toContain('Noe gikk galt. Prøv igjen.')
+        expect(markup()).toContain('En ukjent feil har oppstått')
     })
 })
 

@@ -1,6 +1,5 @@
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
-import { GENERAL_ERROR } from '@/components/Form/formStore'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
@@ -93,7 +92,7 @@ describe('a form of an operation guarded against retries', () => {
         const store = mounted(<Form.Form submitter={fixtures.CreateSubmitter} />, { name: 'Kari' })
 
         await pressed()
-        expect(store.generalErrors()).toEqual([{ message: GENERAL_ERROR }])
+        expect(store.generalErrors()).toEqual([{ message: 'En ukjent feil har oppstått' }])
         await pressed()
 
         expect(store.submitState()).toBe('succeeded')

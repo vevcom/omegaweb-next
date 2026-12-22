@@ -44,7 +44,7 @@ export const userParamsFieldSchemas = z.object({
     username: z.string(),
     email: z.string().trim().toLowerCase(),
     studentCard: z.string(),
-    partOfName: z.string().max(100),
+    partOfName: z.string().max(100, 'Maks lengde er 100 tegn'),
     groups: z.array(groupFilter),
     selectedGroup: groupFilter.nullable().optional(),
     sort: z.object({

@@ -203,7 +203,7 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
                 data: serverRenderedData,
                 page,
                 allLoaded: false,
-                errorCode: null,
+                failed: null,
             }
         }, [serverRenderedData, startPage])
 
@@ -251,7 +251,7 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
         }, [details, reader])
 
         const loadMore = useCallback(async () => {
-            if (state.allLoaded || state.errorCode || loading) return []
+            if (state.allLoaded || state.failed || loading) return []
             return await fetchPageAfter(state)
         }, [state, loading, fetchPageAfter])
 

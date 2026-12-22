@@ -1,4 +1,5 @@
 'use client'
+import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import { omegaIdClientCapabilities } from '@/capabilities/omegaid/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
@@ -7,6 +8,7 @@ import { compressOmegaId } from '@/services/omegaid/compress'
 import { useSession } from '@/auth/session/useSession'
 import { useQRCode } from 'next-qrcode'
 import { useEffect, useState } from 'react'
+import type { ActionError } from '@/services/actionTypes'
 
 const EXPIRY_THRESHOLD = 60
 
@@ -15,6 +17,7 @@ export default function OmegaIdElement({ userId, token }: {
     token: string,
 }) {
     const [tokenState, setTokenState] = useState(token)
+    const [failed, setFailed] = useState<ActionError | null>(null)
 
     const session = useSession()
     const generate = useAction(ClientCapabilities.bind(
@@ -33,10 +36,8 @@ export default function OmegaIdElement({ userId, token }: {
             if (expiryTime < new Date()) {
                 if (session.loading || !session.session.user) return
                 const results = await generate.run({ params: { userId } })
-                if (!results.success) {
-                    console.error(results)
-                    throw new Error('Kunne ikke laste QR-koden på nytt')
-                }
+                setFailed(results.success ? null : results)
+                if (!results.success) return
 
                 setTokenState(results.data)
 
@@ -63,6 +64,7 @@ export default function OmegaIdElement({ userId, token }: {
         <SVG
             text={compressOmegaId(tokenState)}
         />
+        <div role="alert" className="text-center">{failed && <ActionErrorMessage failed={failed} />}</div>
         <h2>{user.firstname} {user.lastname}</h2>
         <h4>{user.username}</h4>
         <h4>{user.id}</h4>

@@ -2,7 +2,7 @@
 import { checkValues, leftBySave } from './checkValues'
 import { AllowedContent, EditableContent, OverlayPopUpContext, Presented } from './EditMode'
 import { makeField, useOwnStore } from './Field'
-import { GENERAL_ERROR, createFormStore } from './formStore'
+import { createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
 import { makeShow, makeValues } from './Show'
@@ -16,7 +16,7 @@ import { PopUpContext } from '@/contexts/PopUp'
 import { useSubmission, useVerdict } from '@/hooks/capabilities/decidedCapability'
 import useDomainContext from '@/hooks/useDomainContext'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { createActionError } from '@/services/actionError'
+import { actionErrorMessages, actionErrorText, createActionError } from '@/services/actionError'
 import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { softIssuesOf } from '@/services/softCheck'
 import {
@@ -40,7 +40,7 @@ import type { SubmitOf } from './SubmitButton'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { CallableCapability, DecidedCapability, InputPart, ParamsInput } from '@/hooks/capabilities/decidedCapability'
-import type { ActionError, ActionReturn } from '@/services/actionTypes'
+import type { ActionReturn } from '@/services/actionTypes'
 import type { RetryKeys } from '@/lib/retryKey/retryKeys'
 import type { ErrorMessage } from '@/services/error'
 import type { AppHref } from '@/lib/sites/href'
@@ -418,7 +418,7 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
     }
     const result = await sendValues(values)
     if (!result.success) {
-        store.refuse(issuesOf(result))
+        store.refuse(actionErrorMessages(result))
         return undefined
     }
     const refusedAfter = await runSteps(ofThisSubmit, steps, step => step.afterSave?.(result.data, values))
@@ -549,7 +549,7 @@ async function saveItself<Data>(
     values: FormValues,
 ): Promise<ErrorMessage[]> {
     const result = await send(decided, takenBySchema<Data>(values), retry)
-    if (!result.success) return issuesOf(result)
+    if (!result.success) return actionErrorMessages(result)
     retry.succeeded()
     if (refreshOnSuccess) refresh()
     return []
@@ -601,14 +601,10 @@ async function runSteps<Data, Result>(
             const refusal = await run(step.current)
             if (typeof refusal === 'string') return refusal
         } catch {
-            return GENERAL_ERROR
+            return actionErrorText(createActionError('UNKNOWN ERROR'))
         }
     }
     return undefined
-}
-
-function issuesOf(refused: ActionError): ErrorMessage[] {
-    return refused.error?.length ? refused.error : [{ message: GENERAL_ERROR }]
 }
 
 /** Values the check has let through, which the schema has taken, as the compiler cannot follow from a parse. */

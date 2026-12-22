@@ -1,9 +1,8 @@
 import { pathsOfFiles, readPath, samePathValue, withoutFileSent, withoutPath, withPath } from './paths'
+import { actionErrorMessages, createActionError } from '@/services/actionError'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { ErrorMessage } from '@/services/error'
 import type { SoftIssue } from '@/services/softCheck'
-
-export const GENERAL_ERROR = 'Noe gikk galt. Prøv igjen.'
 
 const NO_ERRORS: ErrorMessage[] = []
 
@@ -519,7 +518,7 @@ export function createFormStore(
         try {
             refusal = await send(submitted)
         } catch {
-            refusal = [{ message: GENERAL_ERROR }]
+            refusal = actionErrorMessages(createActionError('UNKNOWN ERROR'))
         } finally {
             saving = false
         }

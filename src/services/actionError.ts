@@ -1,4 +1,4 @@
-import { getHttpErrorCode } from '@/services/error'
+import { errorCodes, getHttpErrorCode } from '@/services/error'
 import type { ErrorCode, ErrorMessage } from '@/services/error'
 import type { ActionError } from './actionTypes'
 
@@ -14,4 +14,19 @@ export function createActionError(errorCode: ErrorCode, error?: string | ErrorMe
         httpCode: getHttpErrorCode(errorCode),
         error: typeof error === 'string' ? [{ message: error }] : error,
     }
+}
+
+/** A failed action as one text, a message on each line. */
+export function actionErrorText(failed: ActionError): string {
+    return actionErrorMessages(failed).map(({ message }) => message).join('\n')
+}
+
+/** The messages of a failed action: its own, or the one of its error code where it gave none. */
+export function actionErrorMessages(failed: ActionError): ErrorMessage[] {
+    return failed.error?.length ? failed.error : [{ message: getDefaultErrorMessage(failed) }]
+}
+
+/** The text of a failed action's error code. */
+export function getDefaultErrorMessage(failed: ActionError): string {
+    return errorCodes.find(({ name }) => name === failed.errorCode)?.defaultMessage ?? 'En ukjent feil har oppstått'
 }

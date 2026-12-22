@@ -6,7 +6,7 @@ export function pagingStateAfterFetch<Data, Cursor, PageSize extends number>(
     result: ActionReturn<Data[]>,
     getCursorAfterFetch: (data: Data[]) => Cursor | null,
 ): PagingState<Data, Cursor, PageSize> {
-    if (!result.success) return { ...state, errorCode: result.errorCode }
+    if (!result.success) return { ...state, failed: result }
     const newCursor = getCursorAfterFetch(result.data)
     return {
         data: [...state.data, ...result.data],
@@ -16,6 +16,6 @@ export function pagingStateAfterFetch<Data, Cursor, PageSize extends number>(
             pageSize: state.page.pageSize,
         } : state.page,
         allLoaded: result.data.length < state.page.pageSize,
-        errorCode: null,
+        failed: null,
     }
 }
