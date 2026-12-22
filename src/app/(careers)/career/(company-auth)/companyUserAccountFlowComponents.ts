@@ -7,6 +7,7 @@ import { companyUserAuthClientCapabilities } from '@/capabilities/careers/compan
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
 const companyUserAccountFlowComponents = implementAccountFlowComponents({
+    capabilities: ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows'),
     site: () => 'CAREERS',
     resetPasswordForm: { title: 'Velg passord', submitText: 'Lagre passord og logg inn' },
     afterPasswordChosen: {
@@ -19,26 +20,6 @@ const companyUserAccountFlowComponents = implementAccountFlowComponents({
     EmailVerified: CompanyUserEmailVerified,
 })
 
-export function SendResetPasswordEmailForm() {
-    return <companyUserAccountFlowComponents.SendResetPasswordEmailForm
-        capabilities={ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows')}
-        mount={{}}
-    />
-}
-
-export function ResetPasswordForm({ token, email }: { token: string, email: string | null }) {
-    return <companyUserAccountFlowComponents.ResetPasswordForm
-        capabilities={ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows')}
-        mount={{}}
-        token={token}
-        email={email}
-    />
-}
-
-export function VerifyEmail({ token }: { token: string }) {
-    return <companyUserAccountFlowComponents.VerifyEmail
-        capabilities={ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows')}
-        mount={{}}
-        token={token}
-    />
-}
+export const SendResetPasswordEmailForm = companyUserAccountFlowComponents.SendResetPasswordEmailForm
+export const ResetPasswordForm = companyUserAccountFlowComponents.ResetPasswordForm
+export const VerifyEmail = companyUserAccountFlowComponents.VerifyEmail

@@ -1,4 +1,4 @@
-import { SendResetPasswordEmailForm } from '@/pageKits/auth/components/UserAccountFlowComponents'
+import { SendResetPasswordEmailForm } from '@/pageKits/auth/components/userAccountFlowComponents'
 import { serverPage } from '@/app/ServerPage'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 
