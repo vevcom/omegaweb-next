@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { visibilityInternalContract } from './contract'
+import { visibilityContract, visibilityInternalContract } from './contract'
 import { conditionKey } from './conditionKey'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { visibilityRequirementsSchema } from './schemas'
@@ -35,7 +35,7 @@ export const visibilityOperations = {
      * Makes the requirements of a visibility the ones given. Requirements that are the same as the
      * stored ones are left as they are, so that saving something else along with them writes nothing here.
      */
-    update: defineSubOperation(visibilityInternalContract.update, {
+    update: defineSubOperation(visibilityContract.update, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const { requirements: stored, ...visibility } = await prisma.visibility.findUniqueOrThrow({

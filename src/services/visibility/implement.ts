@@ -113,19 +113,10 @@ export function implementVisibilityOperations<
             visibility: await matrixOf({ prisma, params: implementationParams }),
         }),
     })
-    const update = defineSubOperation(visibilityContract.update, {
-        transaction: 'RUNS_IN',
-        operation: ({ prisma, params, data }) => {
-            if (emptyMeans === 'REFUSED' && data.requirements.length === 0) {
-                throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
-            }
-            return visibilityOperations.update.internalCall({ prisma, params, data })
-        },
-    })
 
     return {
         ...read,
-        update: update.implement(visibility.update, {
+        update: visibilityOperations.update.implement(visibility.update, {
             authorizerData: async ({ prisma, implementationParams }) => ({
                 visibility: await matrixOf({ prisma, params: implementationParams }),
             }),
@@ -134,6 +125,11 @@ export function implementVisibilityOperations<
                 prisma,
                 implementationParams,
             })).id === params.visibilityId,
+            beforeRun: ({ data }) => {
+                if (emptyMeans === 'REFUSED' && data.requirements.length === 0) {
+                    throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
+                }
+            },
         }),
     } as const
 }
