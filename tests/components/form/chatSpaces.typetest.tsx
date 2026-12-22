@@ -49,24 +49,7 @@ const ownerContract = defineContract('chatSpaceOwner', {
     }),
 })
 
-const byGroup = {
-    authorizerData: ({ implementationParams }: { implementationParams: { groupId: number } }) => implementationParams,
-}
-
-const ruleData = {
-    read: byGroup,
-    readMembers: byGroup,
-    readRooms: byGroup,
-    destroy: byGroup,
-    readAddableUsers: byGroup,
-    addMembers: byGroup,
-    removeMembers: byGroup,
-    createRoom: byGroup,
-    updateRoom: byGroup,
-    destroyRoom: byGroup,
-    addRoomMembers: byGroup,
-    removeRoomMembers: byGroup,
-}
+const ruleData = ({ implementationParams }: { implementationParams: { groupId: number } }) => implementationParams
 
 const owned = () => Promise.resolve(true)
 
@@ -80,14 +63,20 @@ export const refused = [
     implementChatSpaces(ownerContract.chatSpace, {
         purpose: 'COMMITTEE',
         ownershipCheck: () => true,
-        // @ts-expect-error A rule that needs data is given none.
-        ruleData: { ...ruleData, addMembers: {} },
+        // @ts-expect-error An authorizer that needs data is given none.
+        ruleData: () => ({}),
     }),
     implementChatSpaces(ownerContract.chatSpace, {
         purpose: 'COMMITTEE',
         ownershipCheck: () => true,
-        // @ts-expect-error The rule's data of another shape.
-        ruleData: { ...ruleData, createRoom: { authorizerData: () => ({ groupId: 'harcom' }) } },
+        // @ts-expect-error The authorizer's data of another shape.
+        ruleData: () => ({ groupId: 'harcom' }),
+    }),
+    implementChatSpaces(ownerContract.chatSpace, {
+        purpose: 'COMMITTEE',
+        ownershipCheck: () => true,
+        // @ts-expect-error A session is never the owner's to give.
+        ruleData: () => ({ groupId: 1, session: null }),
     }),
     // @ts-expect-error The implementation of another sub-contract.
     implementChatSpaces(ownerContract.visibility, { purpose: 'COMMITTEE', ownershipCheck: () => true, ruleData }),
