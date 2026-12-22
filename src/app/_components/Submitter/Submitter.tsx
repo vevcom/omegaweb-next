@@ -1,7 +1,7 @@
-import { makeSubmitter, makeContractSubmitter } from '@/components/Form/SubmitterForm'
+import { makeSubmitter, makeContractSubmitter } from '@/components/Submitter/makeSubmitter'
 import { bindValues, givenForm } from '@/lib/capabilities/bound'
 import type { ContractSubmitter, SubmitterData, WithCapability as WithCapabilityOf } from '@/components/Submitter/bound'
-import type { BodyOf as BodyOfConfig } from '@/components/Form/SubmitterForm'
+import type { BodyOf as BodyOfConfig } from '@/components/Submitter/makeSubmitter'
 import type {
     ActionsOf,
     Bound,

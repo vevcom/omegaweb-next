@@ -63,7 +63,7 @@ jest.mock('react/jsx-dev-runtime', () => {
 })
 const loading = Promise.all([
     import('./inPartsFixtures'),
-    import('@/components/Form/SubmitterForm'),
+    import('@/components/Form/MakeForm'),
     import('@/components/Form/Form'),
 ])
 let fixtures: Awaited<typeof loading>[0]

@@ -46,7 +46,7 @@ jest.mock('../../../src/app/_components/UI/ReorderableList', () => ({
     },
 }))
 const loadingForm = Promise.all([
-    import('@/components/Form/SubmitterForm'),
+    import('@/components/Form/MakeForm'),
     import('@/components/Form/Field'),
     import('@/components/Form/Kinds/kinds'),
     import('@/components/Form/formStore'),

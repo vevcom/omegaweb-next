@@ -19,7 +19,7 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loading = Promise.all([
     import('./resultFixtures'),
-    import('@/components/Form/SubmitterForm'),
+    import('@/components/Form/MakeForm'),
     import('@/components/Form/Form'),
 ])
 let fixtures: Awaited<typeof loading>[0]
