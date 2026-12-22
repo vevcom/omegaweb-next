@@ -676,11 +676,45 @@ export function PlainRead() {
     useAction(capabilities.create)
     // @ts-expect-error -- and so is a real read of src
     useAction(applicationPeriodCapabilities.readNumberOfApplications)
-    // @ts-expect-error -- a plain capability is not bound: it is given to useAction with its owner's values beside it
-    const plainBound = ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'rename'), {
+    return null
+}
+
+/** The client capability of a plain entry, stepped down to and bound as an owner's is. */
+export function PlainEntries() {
+    const renameEntry = ClientCapabilities.under(clientCapabilities, 'rename')
+    const rename = useAction(ClientCapabilities.bind(renameEntry, { authorizerData: { allowed: true } }))
+    void rename.run({ params: { id: 1 }, data: { name: 'a' } }).then(result => {
+        const name: string | undefined = result.success ? result.data : undefined
+        // @ts-expect-error -- what the action gives is a string
+        const count: number | undefined = result.success ? result.data : undefined
+        return [name, count]
+    })
+    // @ts-expect-error -- its params are given to run
+    void rename.run({ data: { name: 'a' } })
+    // @ts-expect-error -- and its data as its schema takes it
+    void rename.run({ params: { id: 1 }, data: { name: 1 } })
+    // One whose authorizer needs no data has nothing to bind, and one with no schema is run with nothing.
+    const destroyAll = useAction(ClientCapabilities.under(clientCapabilities, 'destroyAll'))
+    void destroyAll.run({})
+    // @ts-expect-error -- and is given no params
+    void destroyAll.run({ params: { id: 1 } })
+    // @ts-expect-error -- the authorizer's data still to bind
+    useAction(renameEntry)
+    // @ts-expect-error -- authorizer data of another shape
+    ClientCapabilities.bind(renameEntry, { authorizerData: { allowed: 1 } })
+    ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'create'), {
+        // @ts-expect-error -- authorizer data where the authorizer needs none
         authorizerData: { allowed: true },
     })
-    // @ts-expect-error -- so useAction refuses what ClientCapabilities.bind gave
-    useAction(plainBound)
+    // @ts-expect-error -- implementation params, which a plain entry never takes
+    ClientCapabilities.bind(renameEntry, { implementationParams: { ownerId: 1 } })
+    // @ts-expect-error -- a plain capability that ClientCapabilities did not make
+    ClientCapabilities.bind(capabilities.rename, { authorizerData: { allowed: true } })
+    // @ts-expect-error -- nothing stands under an entry
+    ClientCapabilities.under(renameEntry, 'params')
+    // @ts-expect-error -- a group is no entry
+    useAction(ClientCapabilities.under(clientCapabilities, 'freeNotes'))
+    // @ts-expect-error -- a plain entry's client capability is given no sub-service's form
+    void Submitter.setCapability(UpdateNoteSubmitter, ClientCapabilities.under(clientCapabilities, 'plainNote'))
     return null
 }

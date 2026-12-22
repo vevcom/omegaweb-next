@@ -4,11 +4,12 @@ import type {
     ActionsOf,
     Bound,
     BoundData,
+    EntryParams,
     Flat,
-    ImplementedParams,
     Invariant,
     NothingUnbound,
     ParamsNeeded,
+    PlainEntry,
     SubmitterWhat,
     UnboundOfBound,
     ValuesToBind,
@@ -21,6 +22,7 @@ import type {
     AnyEntryAuthorizer,
     EntryAuthorizerData,
 } from '@/services/serviceContract'
+import type { ActionReturn } from '@/services/actionTypes'
 import type { z } from 'zod'
 
 declare const capabilitiesAt: unique symbol
@@ -117,11 +119,9 @@ type CapabilitiesOf<X> = X extends { readonly [capabilitiesAt]?: Invariant<infer
 type MadeByClientCapabilities<X> = X extends { readonly form: unknown }
     ? 'A submitter is bound with Submitter.bind'
     : X extends BoundData
-        ? [WhatOfBound<X>] extends [never]
-            ? 'A plain capability is given as it is to Submitter.fromCapability, or to useAction with its authorizer data'
-            : WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
-                ? 'A submitter is bound with Submitter.bind'
-                : unknown
+        ? WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
+            ? 'A submitter is bound with Submitter.bind'
+            : unknown
         : 'Made by ClientCapabilities.from(fooCapabilities) in the clientCapabilities.ts of its service'
 
 type SchemaInput<Schema> = Schema extends z.ZodTypeAny ? z.input<Schema> : never
@@ -145,12 +145,23 @@ type WhatOfSubContract<SubContract> = {
 
 type GroupKeyOfSubContract<SubContract> = Exclude<keyof SubContract & string, 'implement'>
 
-/** The entries an owner's capabilities implement, by the mark each capability carries, grouped as they are. */
+/**
+ * What a service's capabilities are, grouped as they are: the entry of a sub-contract each implements, by the mark it
+ * carries, and of a plain one what its schemas take and its action gives.
+ */
 type WhatOfCapabilities<Capabilities> = Capabilities extends { readonly authorizer: AnyEntryAuthorizer }
-    ? ImplementationOfCapability<Capabilities>
+    ? WhatOfCapability<Capabilities>
     : { readonly [Key in keyof Capabilities]: WhatOfCapabilities<Capabilities[Key]> }
 
-type ImplementationOfCapability<Capability> = Capability extends Implementing<infer SubMark> ? Implementing<SubMark> : never
+type WhatOfCapability<Capability> = Capability extends Implementing<infer SubMark>
+    ? Implementing<SubMark>
+    : PlainEntry<SchemaUnder<Capability, 'params'>, SchemaUnder<Capability, 'data'>, ResultOfAction<Capability>>
+
+type SchemaUnder<Capability, Key extends string> =
+    Capability extends Readonly<Record<Key, infer Schema>> ? SchemaInput<Schema> : never
+
+type ResultOfAction<Capability> =
+    Capability extends { readonly action: (...args: never[]) => Promise<ActionReturn<infer Result>> } ? Result : unknown
 
 type ActionsUnder<Actions, Key> = Actions extends unknown ? Key extends keyof Actions ? Actions[Key] : unknown : never
 
@@ -162,7 +173,7 @@ type UnboundOfCapabilities<Capabilities> = Flat<
     & ImplementationParamsNeeded<ImplementationParamsIn<Capabilities>>
     & (NeedsData<Capabilities> extends true ? { authorizerData: AuthorizerDataIn<Capabilities> } : NothingUnbound)
     & (Capabilities extends { readonly authorizer: AnyEntryAuthorizer }
-        ? ParamsNeeded<ImplementedParams<ImplementationOfCapability<Capabilities>>>
+        ? ParamsNeeded<EntryParams<WhatOfCapability<Capabilities>>>
         : NothingUnbound)
 >
 
@@ -205,10 +216,13 @@ type UnboundUnder<Unbound, Key, What> = Flat<
     & (Unbound extends { authorizerData: infer Data }
         ? Key extends keyof Data ? { authorizerData: Data[Key] } : NothingUnbound
         : NothingUnbound)
-    & (What extends Implementing<infer SubMark> ? ParamsNeeded<ImplementedParams<Implementing<SubMark>>> : NothingUnbound)
+    & (What extends EntryWhat ? ParamsNeeded<EntryParams<What>> : NothingUnbound)
 >
 
 /** The keys of a group, and none of an entry or a submitter. */
-type GroupKeyOf<What> = What extends Implementing<unknown> | SubmitterWhat<unknown, unknown>
+type GroupKeyOf<What> = What extends EntryWhat | SubmitterWhat<unknown, unknown>
     ? never
     : keyof What & string
+
+/** What the client capability of one entry is, and no group's. */
+type EntryWhat = Implementing<unknown> | PlainEntry<unknown, unknown, unknown>

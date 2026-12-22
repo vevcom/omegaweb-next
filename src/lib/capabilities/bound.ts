@@ -5,6 +5,7 @@ import type { z } from 'zod'
 declare const boundWhat: unique symbol
 declare const boundUnbound: unique symbol
 declare const boundActions: unique symbol
+declare const plainEntry: unique symbol
 
 /**
  * A submitter, or an owner's client capabilities, with what is bound to it so far and the place in it that this value
@@ -47,6 +48,14 @@ export type Invariant<Type> = (value: Type) => Type
  */
 export type SubmitterWhat<Side, Implementation> = { readonly side: Side, readonly implementation: Implementation }
 
+/**
+ * What the client capability of a plain entry is: what a call of it takes and gives, since it implements no entry of a
+ * sub-contract that would say so.
+ */
+export type PlainEntry<Params, Data, Result> = {
+    readonly [plainEntry]: { readonly params: Params, readonly data: Data, readonly result: Result },
+}
+
 /** What a bound value is, as it carries it. */
 export type WhatOfBound<X> = X extends BoundData & Carrying<Invariant<infer What>, unknown> ? What : never
 
@@ -81,13 +90,23 @@ export type ImplementedData<Implementation> = InputOf<ImplementedSubEntryOf<Impl
 /** What the action of the entry of a sub-contract that an owner's capability implements gives. */
 export type ImplementedResult<Implementation> = ResultOf<ImplementedSubEntryOf<Implementation>>
 
+/** The params of the entry a client capability is of, plain or implemented, never when it takes none. */
+export type EntryParams<What> = What extends PlainEntry<infer Params, unknown, unknown> ? Params : ImplementedParams<What>
+
+/** The data of the entry a client capability is of, plain or implemented, never when it takes none. */
+export type EntryData<What> = What extends PlainEntry<unknown, infer Data, unknown> ? Data : ImplementedData<What>
+
+/** What the action of the entry a client capability is of gives. */
+export type EntryResult<What> =
+    What extends PlainEntry<unknown, unknown, infer Result> ? Result : ImplementedResult<What>
+
 /**
- * Refuses, with a sentence in its place, what is called as an owner's client capability of an entry of a sub-contract
- * but implements no such entry, as a plain one, or whose `Actions` hold none: `defineCapabilities` gave it none, or the
- * prop it came through does not name it as called.
+ * Refuses, with a sentence in its place, what is called as the client capability of an entry but is of none, as a
+ * group, or whose `Actions` hold none: `defineCapabilities` gave it none, or the prop it came through does not name it
+ * as called.
  */
-export type CallableEntry<Implementation, Actions> = [ImplementedSubEntryOf<Implementation>] extends [never]
-    ? 'No owner\'s capability of an entry: a plain one is given to useAction(capability, { authorizerData })'
+export type CallableEntry<What, Actions> = [EntryOf<What>] extends [never]
+    ? 'No entry\'s client capability: step down to the entry with ClientCapabilities.under'
     : [Actions] extends [Acting] ? unknown
     : 'Never called: no action that gives what its entry says, or not named as called where it was handed over'
 
@@ -180,6 +199,9 @@ type Listed<Keys, Order extends string[]> = Order extends [infer First extends s
         ? Listed<Keys, Rest> extends '' ? First : `${First}, ${Listed<Keys, Rest>}`
         : Listed<Keys, Rest>
     : ''
+
+/** The plain entry a client capability is of, or the sub-contract's entry it implements, and never for a group. */
+type EntryOf<What> = What extends PlainEntry<unknown, unknown, unknown> ? What : ImplementedSubEntryOf<What>
 
 type ActionGivenByDefineCapabilities = (...args: never[]) => unknown
 
