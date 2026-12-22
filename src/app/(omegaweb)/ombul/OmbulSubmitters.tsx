@@ -6,7 +6,6 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { License } from '@/prisma-generated-pn-types'
 
 export const CreateOmbulSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.create,
@@ -73,9 +72,7 @@ export const UpdateOmbulFileSubmitter = Submitter.fromCapability({
 
 export const UpdateOmbulCoverImageSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.updateCoverImage,
-}, members => ({ licenses }: { licenses: Pick<License, 'id' | 'name'>[] }) => (
-    <ImageUploadFields members={members} licenses={licenses} />
-))
+}, members => <ImageUploadFields members={members} />)
 
 export const DestroyOmbulSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.destroy,

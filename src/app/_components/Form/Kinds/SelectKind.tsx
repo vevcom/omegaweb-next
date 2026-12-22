@@ -18,13 +18,13 @@ interface SelectSpec {
 
 type SelectProps<Value> = { options: { value: Value, label: string }[] }
 
-type SelectInputProps = { label: string, field: ControlledBinding<Selectable> } & SelectProps<Selectable>
+type SelectInputProps<Value> = { label: string, field: ControlledBinding<Value> } & SelectProps<Value>
 
 /**
  * An option's value may be a number or none, which an option of the DOM cannot hold, so the input is
  * given positions. A browser shows the first option when no option has the value, so that is written.
  */
-function SelectInput({ label, field, options }: SelectInputProps) {
+export function SelectInput<Value extends Selectable>({ label, field, options }: SelectInputProps<Value>) {
     const position = options.findIndex(option => option.value === field.value)
     const first = options.at(0)
     useLayoutEffect(() => {

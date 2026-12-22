@@ -7,6 +7,7 @@ import { fileKind } from './FileKind'
 import { filesKind } from './FilesKind'
 import { hiddenKind } from './HiddenKind'
 import { inPlaceTextKind } from './InPlaceTextKind'
+import { licenseKind } from './LicenseKind'
 import { numberKind } from './NumberKind'
 import { orderKind } from './OrderKind'
 import { passwordKind } from './PasswordKind'
@@ -27,6 +28,7 @@ export const kinds = {
     date: dateKind,
     select: selectKind,
     dropdown: dropdownKind,
+    license: licenseKind,
     richText: richTextKind,
     colour: colourKind,
     file: fileKind,

@@ -13,7 +13,6 @@ import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -28,20 +27,19 @@ const { page, generateMetadata } = serverPage({
 
         // Every membership, not just the active ones of the current order: the management UI can
         // address any order the committee has memberships in.
-        const [expandedGroups, members, currentOrder, licenses] = await Promise.all([
+        const [expandedGroups, members, currentOrder] = await Promise.all([
             committeeOperations.readExpanded({}),
             committeeOperations.readMembers({ params: { groupId: committee.groupId } }),
             omegaOrderOperations.readCurrent({}),
-            licenseOperations.readAll({}),
         ])
 
         const expanded = expandedGroups.find(group => group.id === committee.groupId)
 
-        return { committee, expanded, members, currentOrder, licenses }
+        return { committee, expanded, members, currentOrder }
     },
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
     render: ({ data }) => {
-        const { committee, expanded, members, currentOrder, licenses } = data
+        const { committee, expanded, members, currentOrder } = data
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
         const migration = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'migration'), {
             authorizerData: { migrateGroup: group },
@@ -99,7 +97,6 @@ const { page, generateMetadata } = serverPage({
                             title="Endre komitélogo"
                             submitText="Last opp"
                             refreshOnSuccess
-                            props={{ licenses }}
                         />
                     </div>
                 </section>}

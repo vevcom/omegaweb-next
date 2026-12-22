@@ -9,21 +9,17 @@ import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import Image from '@/components/Image/Image'
 import { promoOperations } from '@/services/promo/operations'
-import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
-        const [promo, licenses] = await Promise.all([
-            promoOperations.read({ params: { promoId: Number(params.id) } }),
-            licenseOperations.readAll({}),
-        ])
-        return { promo, licenses }
+        const promo = await promoOperations.read({ params: { promoId: Number(params.id) } })
+        return { promo }
     },
     metadata: ({ promo }) => ({ title: `Rediger promo: ${promo.title}` }),
-    render: ({ data: { promo, licenses } }) => (
+    render: ({ data: { promo } }) => (
         <PageWrapper>
             <div className="flex flex-col items-start gap-2 mb-4">
                 <Image width={400} image={promo.image} hideCredit hideCopyRight />
@@ -44,7 +40,6 @@ const { page, generateMetadata } = serverPage({
                             refreshOnSuccess
                             closePopUpOnSuccess="EditPromoImage"
                             defaultValues={{ imageLicenseId: null }}
-                            props={{ licenses }}
                         />
                     </PopUp>
                 </Form.Allowed>
