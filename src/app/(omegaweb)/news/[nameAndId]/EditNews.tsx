@@ -20,7 +20,7 @@ type PropTypes = {
 
 /**
  * The news admin tools in edit mode, to those who administrate the news, and the children otherwise.
- * Every tool has the rule of the news' admin level.
+ * Every tool has the authorizer of the news' admin level.
  */
 export default function EditNews({ news, doubleLevelVisibility, children }: PropTypes) {
     const authorizerData = { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY }

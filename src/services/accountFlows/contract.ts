@@ -30,5 +30,5 @@ export const accountFlowsContract = defineSubContract('accountFlows', {
  */
 export type VerifiedAccount = { id: number, email: string, acceptedTerms?: Date | null }
 
-/** The rule a kind gives each flow: one that needs no data, since the token is checked by the operation. */
-export type AccountFlowRule = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>
+/** The authorizer a kind gives each flow: one that needs no data, since the token is checked by the operation. */
+export type AccountFlowAuthorizer = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>

@@ -4,7 +4,7 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 /**
  * Refuses a pensioned group, which is history: the only thing that may still happen to it is being
- * brought back. It goes after the operation's own rule, as `Require.allOf(rule, groupNotPensioned)`,
+ * brought back. It goes after the operation's own authorizer, as `Require.allOf(authorizer, groupNotPensioned)`,
  * so one who may not act on the group at all is told that first. Needs `{ pensioned }`, read from the
  * group on the server with `isGroupPensioned` and given by a page from the group it shows.
  */

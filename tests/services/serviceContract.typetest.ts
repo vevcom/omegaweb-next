@@ -26,7 +26,7 @@ const shapes = defineContract('shapes', {
     onlyParams: { params: id, authorizer: anyone },
     onlyData: { data: name, authorizer: anyone },
     neither: { authorizer: anyone },
-    // The same schemas and the same rule as onlyParams, so only the key tells the two apart.
+    // The same schemas and the same authorizer as onlyParams, so only the key tells the two apart.
     twin: { params: id, authorizer: anyone },
 })
 
@@ -115,7 +115,7 @@ defineCapabilities(shapes, {
 })
 
 defineCapabilities(shapes, {
-    // @ts-expect-error Made from another entry, whose schemas and rule are the same.
+    // @ts-expect-error Made from another entry, whose schemas and authorizer are the same.
     onlyParams: shapeActions.twin,
 })
 
@@ -158,7 +158,8 @@ defineCapabilities(shapes, {
     onlyParams: makeAction(defineOperation(widerContract.onlyParams, { operation: ({ params }) => params.id })),
 })
 
-// Two contracts of the very same entries, since a permission's name is not in a rule's type, told apart by their names.
+// Two contracts of the very same entries, since a permission's name is not in an authorizer's type, told apart by their
+// names.
 
 const quotes = defineContract('quotes', { destroy: { params: id, authorizer: Require.permission('OMEGAQUOTES_USE') } })
 const apiKeys = defineContract('apiKeys', { destroy: { params: id, authorizer: Require.permission('APIKEY_ADMIN') } })
@@ -207,21 +208,21 @@ defineCapabilities(unnamed, { destroy: quoteActions.destroy })
 // @ts-expect-error The action of a contract named never.
 defineCapabilities(quotes, { destroy: unnamedAction })
 
-// authorizerData: what the entry's rule still needs, and only when it needs something.
+// authorizerData: what the entry's authorizer still needs, and only when it needs something.
 
-const rules = defineContract('rules', {
+const authorizers = defineContract('authorizers', {
     ownedByUser: { params: id, authorizer: Require.userId().permission('OMEGAQUOTES_USE') },
     needsNoData: { params: id, authorizer: Require.permission('OMEGAQUOTES_USE') },
     filtered: { authorizer: Require.filter(() => ({ id: 1 })) },
 })
 
-defineOperation(rules.ownedByUser, {
+defineOperation(authorizers.ownedByUser, {
     authorizerData: ({ params }) => ({ userId: params.id }),
     operation: () => null,
 })
 
-// The data may be read from the database, and may hold more than the rule needs.
-defineOperation(rules.ownedByUser, {
+// The data may be read from the database, and may hold more than the authorizer needs.
+defineOperation(authorizers.ownedByUser, {
     authorizerData: async ({ params, prisma }) => {
         const user = await prisma.user.findUniqueOrThrow({ where: { id: params.id }, select: { id: true, username: true } })
         return { userId: user.id, username: user.username }
@@ -229,35 +230,35 @@ defineOperation(rules.ownedByUser, {
     operation: () => null,
 })
 
-// @ts-expect-error The rule needs a user id, so authorizerData cannot be left out.
-defineOperation(rules.ownedByUser, { operation: () => null })
+// @ts-expect-error The authorizer needs a user id, so authorizerData cannot be left out.
+defineOperation(authorizers.ownedByUser, { operation: () => null })
 
-defineOperation(rules.ownedByUser, {
+defineOperation(authorizers.ownedByUser, {
     // @ts-expect-error The user id is a number.
     authorizerData: ({ params }) => ({ userId: String(params.id) }),
     operation: () => null,
 })
 
-defineOperation(rules.ownedByUser, {
-    // @ts-expect-error Not the data the rule needs.
+defineOperation(authorizers.ownedByUser, {
+    // @ts-expect-error Not the data the authorizer needs.
     authorizerData: () => ({ groupId: 1 }),
     operation: () => null,
 })
 
-defineOperation(rules.ownedByUser, {
+defineOperation(authorizers.ownedByUser, {
     // @ts-expect-error The session is never the operation's to give.
     authorizerData: ({ params }) => ({ userId: params.id, session: Session.empty() }),
     operation: () => null,
 })
 
-defineOperation(rules.needsNoData, {
-    // @ts-expect-error The rule needs no data, so there is nothing to give it.
+defineOperation(authorizers.needsNoData, {
+    // @ts-expect-error The authorizer needs no data, so there is nothing to give it.
     authorizerData: () => ({ userId: 1 }),
     operation: () => null,
 })
 
-// A rule's filter reaches its operation as the second argument.
-defineOperation(rules.filtered, {
+// An authorizer's filter reaches its operation as the second argument.
+defineOperation(authorizers.filtered, {
     operation: ({ prisma }, prismaWhereFilter) => {
         expectTrue<Equal<typeof prismaWhereFilter, { id: number } | undefined>>()
         return prisma.user.count({ where: prismaWhereFilter })

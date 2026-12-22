@@ -76,7 +76,7 @@ beforeEach(() => {
 })
 
 describe('a form mounted again with other values', () => {
-    test('a plain one is made anew by its params, and keeps its state as its rule\'s data and props change', async () => {
+    test('a plain one is made anew by its params, and keeps its state as authorizer data and props change', async () => {
         const { ProbedSubmitter, probes } = fixtures
         const page = mounted()
         const form = (id: number, by: string, label: string) => (
@@ -138,7 +138,7 @@ describe('a step and a result in the body', () => {
 })
 
 describe('a form shown in edit mode', () => {
-    test('registers while its rule passes, from the mount to the unmount, and not while it refuses', async () => {
+    test('registers while its authorizer passes, from the mount to the unmount, and not while it refuses', async () => {
         const { RenameSubmitter } = fixtures
         const forms: Record<string, (allowed: boolean) => ReactNode> = {
             'plain form': allowed => (
@@ -185,7 +185,7 @@ describe('a form shown in edit mode', () => {
     })
 })
 
-/** The form of a note's update, given the owner's capability bound with rule data that lets the viewer in or not. */
+/** The form of a note's update, given the owner's capability bound with authorizer data that lets the viewer in or not. */
 function boundNote(allowed: boolean) {
     const bound = ClientCapabilities.bind(ClientCapabilities.from(fixtures.ownerNoteCapabilities), {
         implementationParams: { ownerId: 1 },

@@ -8,7 +8,7 @@ const groupAtOrder = groupParamsFieldSchemas.pick({ groupId: true, order: true }
 
 /**
  * What every group type offers of its groups. A type implements it whole in its own contract,
- * with its rule for each entry.
+ * with its authorizer for each entry.
  */
 export const groupTypeContract = defineSubContract('groupType', {
     readExpanded: {},

@@ -66,9 +66,9 @@ export function Refused() {
     void move.run({ params: { id: 1 }, data: { direction: 'LEFT' } })
     // @ts-expect-error Data given to a capability that takes none.
     void count.run({ params: { name: 'Vår' }, data: { name: 'Vår' } })
-    // @ts-expect-error The data the rule needs, left out.
+    // @ts-expect-error The data the authorizer needs, left out.
     useAction(capabilities.move, {})
-    // @ts-expect-error Data for a rule that needs none.
+    // @ts-expect-error Data for an authorizer that needs none.
     useAction(capabilities.count, { authorizerData: { userId: 1 } })
     // @ts-expect-error A capability with no action, which only a page decides.
     useAction(capabilities.readAll, {})

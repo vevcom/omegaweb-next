@@ -8,12 +8,12 @@ import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import { visibilityOperations } from '@/services/visibility/operations'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
-import type { ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
+import type { ExpandedImageCollection, SpecialCollectionAuthorizer } from '@/services/images/subservice/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 
 /**
  * The operations of one special collection, from its owner's implementation of
- * `specialCollectionContract`, whose rules decide who may look through it. Every operation here
+ * `specialCollectionContract`, whose authorizers decide who may look through it. Every operation here
  * reaches this collection alone, so the owner writes no ownership check.
  */
 export function implementSpecialCollection<ReadMark, PageMark>(
@@ -46,7 +46,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
             }
 
             // Special collections don't use visibility for authorization. Instead, authorization is handled
-            // by the owning service's rules for its panel. This is because each special collection's access
+            // by the owning service's authorizers for its panel. This is because each special collection's access
             // model is specific to its owning service.
             // Empty visibilities are required by the schema but unused; ownershipCheck in the dynamic system
             // prevents special collections from being accessed through the dynamic image operations.
@@ -77,7 +77,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
 
     /**
      * The unauthorized read of the collection, exposed as `internal.read`. Server code uses it and
-     * not `readCollection`, whose panel rule would demand panel access of every caller, for
+     * not `readCollection`, whose panel authorizer would demand panel access of every caller, for
      * instance of a member uploading their own profile picture.
      */
     const readCollectionInternal = async (
@@ -176,10 +176,10 @@ export type SpecialCollectionImplementation = ReturnType<typeof implementSpecial
 /** An owner's implementation of `specialCollectionContract`, on a key of its contract. */
 type ImplementedSpecialCollection<ReadMark, PageMark> = {
     readonly readCollection: ImplementedEntry<
-        typeof specialCollectionContract.readCollection, ReadMark, SpecialCollectionRule, undefined
+        typeof specialCollectionContract.readCollection, ReadMark, SpecialCollectionAuthorizer, undefined
     >,
     readonly readPageOfImagesInCollection: ImplementedEntry<
-        typeof specialCollectionContract.readPageOfImagesInCollection, PageMark, SpecialCollectionRule, undefined
+        typeof specialCollectionContract.readPageOfImagesInCollection, PageMark, SpecialCollectionAuthorizer, undefined
     >,
 }
 

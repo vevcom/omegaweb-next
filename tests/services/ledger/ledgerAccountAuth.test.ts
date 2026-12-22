@@ -1,5 +1,5 @@
 import { Session } from '@/auth/session/Session'
-// eslint-disable-next-line no-restricted-imports -- A test of the rule itself, which nothing else hands out.
+// eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { ledgerAccountContract } from '@/services/ledger/accounts/contract'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'

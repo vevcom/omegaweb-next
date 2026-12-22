@@ -1,4 +1,4 @@
-import { bindParams, useRuleDecided } from './useCapability'
+import { bindParams, useAuthorizerDecided } from './useCapability'
 import { isBound, walked } from './boundCapability'
 import { useSession } from '@/auth/session/useSession'
 import { createActionError } from '@/services/actionError'
@@ -21,7 +21,13 @@ import type {
     ParamsNeeded,
 } from './boundCapability'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { Implementing, ImplementingNothing, RetryGuarded, Rule, RuleData } from '@/services/serviceContract'
+import type {
+    AnyEntryAuthorizer,
+    EntryAuthorizerData,
+    Implementing,
+    ImplementingNothing,
+    RetryGuarded,
+} from '@/services/serviceContract'
 import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
 
 /**
@@ -48,23 +54,26 @@ export default function useAction<Implementation extends Implementing<unknown>, 
 export default function useAction<
     Params = never,
     Data = never,
-    EntryRule extends Rule = Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer = AnyEntryAuthorizer,
     Result = unknown,
     ImplementationParams = never,
 >(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result> & ImplementingNothing & Unguarded,
-    input: ImplementationParamsInput<ImplementationParams> & AuthorizerDataInput<EntryRule>,
+    capability:
+        & CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>
+        & ImplementingNothing
+        & Unguarded,
+    input: ImplementationParamsInput<ImplementationParams> & AuthorizerDataInput<EntryAuthorizer>,
 ): ActionState<Params, Data, Result>
 // The return is widened by what the first overload gives once its type is erased, as the compiler compares the two.
-export default function useAction<Params, Data, EntryRule extends Rule, Result, ImplementationParams>(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result> | BoundData,
-    input?: Given<EntryRule, ImplementationParams>,
+export default function useAction<Params, Data, EntryAuthorizer extends AnyEntryAuthorizer, Result, ImplementationParams>(
+    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result> | BoundData,
+    input?: Given<EntryAuthorizer, ImplementationParams>,
 ): ActionState<Params, Data, Result> | ActionState<never, never, never> {
     const opened = isBound(capability)
-        ? walked<Opened<Params, Data, EntryRule, Result, ImplementationParams>>(capability, { withForm: false })
+        ? walked<Opened<Params, Data, EntryAuthorizer, Result, ImplementationParams>>(capability, { withForm: false })
         : { capability, owner: input ?? {} }
     const { loading: sessionLoading } = useSession()
-    const decided = useRuleDecided(opened.capability, opened.owner.authorizerData)
+    const decided = useAuthorizerDecided(opened.capability, opened.owner.authorizerData)
     const { authorized } = decided
     const refusal = authorized ? null : decided.failureStatus
     // Read when it runs, so that implementation params given anew at each render keep `run` the same.
@@ -85,16 +94,16 @@ export type ActionState<Params, Data, Result> = {
     readonly run: (input: RunInput<Params, Data>) => Promise<ActionReturn<Result>>,
 }
 
-/** What the owner gives a capability: its implementation params, and the data its rule still needs. */
-type Given<EntryRule extends Rule, ImplementationParams> = {
+/** What the owner gives a capability: its implementation params, and the data its authorizer still needs. */
+type Given<EntryAuthorizer extends AnyEntryAuthorizer, ImplementationParams> = {
     implementationParams?: ImplementationParams,
-    authorizerData?: RuleData<EntryRule>,
+    authorizerData?: EntryAuthorizerData<EntryAuthorizer>,
 }
 
 /** A capability with what its owner gave, as it was given or found where a bound value stands. */
-type Opened<Params, Data, EntryRule extends Rule, Result, ImplementationParams> = {
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
-    owner: Given<EntryRule, ImplementationParams>,
+type Opened<Params, Data, EntryAuthorizer extends AnyEntryAuthorizer, Result, ImplementationParams> = {
+    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
+    owner: Given<EntryAuthorizer, ImplementationParams>,
 }
 
 /** A guarded act is a submit, which sends the key of its act, and `run` sends none. */
@@ -108,8 +117,8 @@ type GuardedIsNoUseAction =
 /** `params` and `data` are given exactly when the capability takes them. */
 type RunInput<Params, Data> = ParamsInput<Params> & DataInput<Data>
 
-async function send<Params, Data, EntryRule extends Rule, Result, ImplementationParams>(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
+async function send<Params, Data, EntryAuthorizer extends AnyEntryAuthorizer, Result, ImplementationParams>(
+    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
     refusal: AuthFailureStatus | null,
     implementationParams: ImplementationParams | undefined,
     runInput: RunInput<Params, Data>,

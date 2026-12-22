@@ -36,7 +36,7 @@ export default function EditMailingList({
     groups: ExpandedGroup[],
     owners: VisibilityMatrix,
     viewerId: number | undefined,
-    /** The groups the viewer leads, of which one is given to the rule of adding a group before one is picked. */
+    /** The groups the viewer leads, of which one is given to the authorizer of adding a group before one is picked. */
     ledGroupIds: number[],
 }) {
     const focusedMailingList = data.mailingList.find(list => list.id === id)

@@ -10,7 +10,7 @@ const implemented = implementChatSpaces(committeeContract.chatSpace, {
     purpose: 'COMMITTEE',
     ownershipCheck: async ({ prisma, params, implementationParams }) =>
         (await readLiveChatSpaceId(prisma, implementationParams.groupId)) === params.spaceId,
-    ruleData: ({ implementationParams }) => implementationParams,
+    authorizerData: ({ implementationParams }) => implementationParams,
 })
 
 async function readLiveChatSpaceId(prisma: PrismaPossibleTransaction<false>, groupId: number): Promise<number | null> {

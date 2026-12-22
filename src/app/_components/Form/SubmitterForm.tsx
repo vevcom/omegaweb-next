@@ -50,7 +50,7 @@ import type {
     ImplementationOf,
     ImplementingNothing,
     ResultOf,
-    Rule,
+    AnyEntryAuthorizer,
 } from '@/services/serviceContract'
 import type { AnySoftCheck, SoftCheck } from '@/services/softCheck'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
@@ -67,7 +67,7 @@ const AUTOSAVE_DELAY = 1000
 export function makeSubmitter<
     Params = never,
     Data extends FormValues = never,
-    EntryRule extends Rule = Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer = AnyEntryAuthorizer,
     ImplementationParams = never,
     Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
     NavigateWith = undefined,
@@ -78,12 +78,12 @@ export function makeSubmitter<
     PartedName extends ListNameOf<FormDataOf<Data, Member>> = never,
 >(
     config: SubmitterConfig<
-        Params, Data, EntryRule, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member, PartedName
+        Params, Data, EntryAuthorizer, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member, PartedName
     >,
     body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props, PartedName> & BodyOfNoProps<Props>,
 ): CapabilitySubmitter<
     SubmitterWhat<FormSide<FormDataOf<Data, Member>, NavigateWith, Props, PartedName>, ImplementingNothing>,
-    CapabilityNeeds<Params, EntryRule, ImplementationParams>
+    CapabilityNeeds<Params, EntryAuthorizer, ImplementationParams>
 > {
     const { capability, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member, inParts } = config
     const { DecidedForm, ...members } = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data>({
@@ -142,7 +142,7 @@ export function makeContractSubmitter<
 /**
  * What `Form.Form` and the gates render of a form, each given the capability and the values bound to it. Its form
  * is made anew when its params or implementation params change, compared by value, and keeps what it holds when the
- * rule's data or its own values change.
+ * authorizer's data or its own values change.
  */
 export type FormParts<Side, Capability, Owner> = {
     Mount: (props: { capability: Capability, side: Side, owner: Owner }) => ReactNode,
@@ -174,7 +174,7 @@ type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props, Parte
 type SubmitterConfig<
     Params,
     Data extends FormValues,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParams,
     Specs extends Record<string, KindSpec>,
     NavigateWith,
@@ -183,7 +183,7 @@ type SubmitterConfig<
     Member extends MemberOf<Data>,
     PartedName extends ListNameOf<FormDataOf<Data, Member>>,
 > = {
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
+    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: Result) => AppHref | null,
     softCheck?: SoftCheckedCapability<FormDataOf<Data, Member>, SoftInput>,
@@ -869,7 +869,7 @@ function pathnameOf(href: string) {
 /** The owner's values as a form reads them: its authorizer and implementation params are the owner's, and not its own. */
 type FormOwner<Params> = { params?: Params, implementationParams?: unknown, authorizerData?: unknown }
 
-type FormCapability<Params, Sent, Result> = CallableCapability<Params, Sent, Rule, unknown, Result>
+type FormCapability<Params, Sent, Result> = CallableCapability<Params, Sent, AnyEntryAuthorizer, unknown, Result>
 
 function formParts<Params, Data, NavigateWith, Result, Sent, Props>(
     DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,

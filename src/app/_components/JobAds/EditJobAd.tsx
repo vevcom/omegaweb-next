@@ -21,7 +21,7 @@ const columnClassName = `
 const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-base-content/80 shrink-0'
 
 /**
- * The job ad's admin tools in edit mode, to the job ads' admins, whose rule every tool has, and the
+ * The job ad's admin tools in edit mode, to the job ads' admins, whose authorizer every tool has, and the
  * children otherwise.
  * @param jobAd - the jobad to edit
  * @param children - children to render if editmode is off

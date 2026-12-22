@@ -17,7 +17,7 @@ export const careersFrontpageContract = defineContract('careersFrontpage', {
     cmsImages: cmsImageContract.implement({
         authorizers: {
             read: Require.nothing(),
-            update: cmsImageAuth.updateRule(editCareersFrontpage),
+            update: cmsImageAuth.updateAuthorizer(editCareersFrontpage),
         },
     }),
     cmsLinks: cmsLinkContract.implement({

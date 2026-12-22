@@ -33,7 +33,7 @@ const { page, generateMetadata } = serverPage({
             capability: ledgerAccountCapabilities.updateAsAdmin,
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
-        // Only MANUAL deposits are offered here, and those take the manual payment's rule on top.
+        // Only MANUAL deposits are offered here, and those take the manual payment's authorizer on top.
         deposit: {
             capability: ledgerMovementCapabilities.createDeposit,
             authorizerData: { accounts: [ledgerAccount.ownership], callerId: session.user?.id },

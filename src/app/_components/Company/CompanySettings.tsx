@@ -22,7 +22,7 @@ type PropTypes = {
 
 /**
  * The forms for managing a company: its name, details, logo, sponsor tier and removal. Each form is
- * only shown to a user its rule lets through, so nothing is rendered for one who may do none of it.
+ * only shown to a user its authorizer lets through, so nothing is rendered for one who may do none of it.
  */
 export default function CompanySettings({ company, closePopUpOnSuccess, navigateOnDestroy }: PropTypes) {
     const params = { id: company.id }

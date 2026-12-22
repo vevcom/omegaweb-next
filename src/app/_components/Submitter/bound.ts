@@ -7,7 +7,7 @@ import type {
     NothingUnbound,
     ParamsNeeded,
 } from '@/hooks/boundCapability'
-import type { Rule, RuleData } from '@/services/serviceContract'
+import type { AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 
 declare const formOfEntry: unique symbol
 
@@ -37,10 +37,12 @@ export type WithCapability<Form> = Form extends ContractSubmitter<infer Implemen
     : never
 
 /** What a plain capability needs bound: its params, implementation params and authorizer data, each when it takes them. */
-export type CapabilityNeeds<Params, EntryRule extends Rule, ImplementationParams> = Flat<
+export type CapabilityNeeds<Params, EntryAuthorizer extends AnyEntryAuthorizer, ImplementationParams> = Flat<
     & ParamsNeeded<Params>
     & ([ImplementationParams] extends [never] ? NothingUnbound : { implementationParams: ImplementationParams })
-    & ([EntryRule['missingData']] extends [never] ? NothingUnbound : { authorizerData: RuleData<EntryRule> })
+    & ([EntryAuthorizer['missingData']] extends [never]
+        ? NothingUnbound
+        : { authorizerData: EntryAuthorizerData<EntryAuthorizer> })
 >
 
 /** What a submitter made from a capability holds at run time: its form's parts and its capability. */

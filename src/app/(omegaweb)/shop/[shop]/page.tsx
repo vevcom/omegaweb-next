@@ -52,7 +52,7 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-[0.5rem]">
-                    {/* Connecting a product and making one are one rule, the shop's admin level. */}
+                    {/* Connecting a product and making one have one authorizer, the shop's admin level. */}
                     <Form.Allowed
                         submitter={Submitter.bind(CreateShopProductSubmitter, {
                             authorizerData: { visibility: shop.visibility },

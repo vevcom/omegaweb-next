@@ -18,7 +18,7 @@ type PropTypes = {
 
 /**
  * The admin panel for the ombul to change cover image and update year, number, description and file.
- * It is shown in edit mode to the ombul's admins, whose rule every form of it has.
+ * It is shown in edit mode to the ombul's admins, whose authorizer every form of it has.
  * @param ombul - The obul (expanded) to be edited
  * @param licenses - What the cover's license is picked from
  */

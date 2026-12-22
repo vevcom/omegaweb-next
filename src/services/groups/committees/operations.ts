@@ -100,7 +100,7 @@ const readArticle = defineOperation(committeeContract.readArticle, {
 })
 
 const article = implementArticleOperations(committeeContract.article, {
-    ruleData: ({ implementationParams, prisma }) => readGroupOfCommittee(
+    authorizerData: ({ implementationParams, prisma }) => readGroupOfCommittee(
         prisma,
         { shortName: implementationParams.shortName },
     ),
@@ -350,7 +350,7 @@ async function readDefaultCommitteeLogo() {
     })
 }
 
-/** The group behind a committee, for its rules, without the rest of it. */
+/** The group behind a committee, for its authorizers, without the rest of it. */
 async function readGroupOfCommittee(
     prisma: PrismaPossibleTransaction<false>,
     where: Prisma.CommitteeWhereUniqueInput,
@@ -362,7 +362,9 @@ async function readGroupOfCommittee(
     return { groupId: group.id, pensioned: group.pensioned }
 }
 
-/** For a rule that needs no group: one that does not exist is not pensioned, so its operation says it is not found. */
+/**
+ * For an authorizer that needs no group: one that does not exist is not pensioned, so its operation says it is not found.
+ */
 async function isCommitteePensioned(prisma: PrismaPossibleTransaction<false>, where: Prisma.CommitteeWhereUniqueInput) {
     const committee = await prisma.committee.findUnique({ where, select: { group: { select: { pensioned: true } } } })
     return committee?.group.pensioned ?? false

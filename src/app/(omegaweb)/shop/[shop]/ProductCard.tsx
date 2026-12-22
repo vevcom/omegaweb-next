@@ -29,7 +29,7 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
 export default function ProductCard({ shop, product, quantity, onAdd, onRemove }: PropTypes) {
-    const imageRuleData = {
+    const imageAuthorizerData = {
         visibility: shop.visibility,
         soldElsewhere: product.soldElsewhere,
         ...noImagePicked,
@@ -49,7 +49,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                         ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
                         {
                             implementationParams: { productId: product.id },
-                            authorizerData: imageRuleData,
+                            authorizerData: imageAuthorizerData,
                         },
                     )}
                     className="

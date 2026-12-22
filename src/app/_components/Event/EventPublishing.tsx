@@ -14,7 +14,7 @@ type PropTypes = {
     event: Pick<EventDetailed,
         'id' | 'published' | 'location' | 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'ledgerAccount' | 'variants'
     >,
-    /** What the rule of publishing reads, with who administrates the event, which it takes to publish it. */
+    /** What the authorizer of publishing reads, with who administrates the event, which it takes to publish it. */
     access: EventAccess,
     config: EventPagesConfig,
 }

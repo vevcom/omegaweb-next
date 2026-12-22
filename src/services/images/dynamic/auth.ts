@@ -9,7 +9,7 @@ export const regularLevel = Require.permission('IMAGE_ADMIN').or().levelOfDouble
 export const adminLevel = Require.permission('IMAGE_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
 
 /**
- * The rules of the dynamic collections' implementation of `imageCollectionContract`, kept here since
+ * The authorizers of the dynamic collections' implementation of `imageCollectionContract`, kept here since
  * `cms/images/auth.ts` reads who administrates a collection by `updateCollection`.
  */
 export const dynamicImageAuth = {

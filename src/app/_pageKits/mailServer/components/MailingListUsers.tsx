@@ -6,7 +6,7 @@ import type { UserName } from '@/components/User/UserList/UserPicker'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
 /**
- * The users directly on a mailing list. A mail server admin sets them whole, and whoever the rule of adding a
+ * The users directly on a mailing list. A mail server admin sets them whole, and whoever the authorizer of adding a
  * user lets, an owner of the list or a mail server admin, puts themself on it.
  */
 export default function MailingListUsers({ mailingListId, users, owners, viewerId }: {

@@ -1,79 +1,91 @@
 import { useSession } from '@/auth/session/useSession'
 import { AuthResult } from '@/auth/authorizer/AuthResult'
 import { Session, type UserGuaranteeOption } from '@/auth/session/Session'
-import { ruleOfRequest } from '@/auth/authorizer/capabilities'
+import { authorizerOfRequest } from '@/auth/authorizer/capabilities'
 import type { ActionReturn } from '@/services/actionTypes'
-import type { Rule, RuleData } from '@/services/serviceContract'
+import type { AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 import type { z } from 'zod'
 
 /**
- * Decides a declared capability for the user who is signed in: whether they may, by the rule of
+ * Decides a declared capability for the user who is signed in: whether they may, by the authorizer of
  * the capability, and its action with the params bound. While the session loads they may not.
  */
 export default function useCapability<
     Params = never,
     Data = never,
-    EntryRule extends Rule = Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer = AnyEntryAuthorizer,
     ImplementationParams = never,
     Result = unknown,
 >(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
-    input: CapabilityInput<Params, EntryRule, ImplementationParams>,
+    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
+    input: CapabilityInput<Params, EntryAuthorizer, ImplementationParams>,
 ): DecidedCapability<Data, Result> {
     const given: {
         params?: Params,
         implementationParams?: ImplementationParams,
-        authorizerData?: RuleData<EntryRule>,
+        authorizerData?: EntryAuthorizerData<EntryAuthorizer>,
     } = input
     return useSubmission(capability, given).decide(given.params)
 }
 
 /**
- * What a form submits with, given what an owner gives: the capability's rule decided with its data,
+ * What a form submits with, given what an owner gives: the capability's authorizer decided with its data,
  * and its action with the implementation params bound, which takes the params the form is given.
  */
-export function useSubmission<Params, Data, EntryRule extends Rule, ImplementationParams, Result = unknown>(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
-    given: { implementationParams?: ImplementationParams, authorizerData?: RuleData<EntryRule> },
+export function useSubmission<
+    Params,
+    Data,
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParams,
+    Result = unknown,
+>(
+    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
+    given: { implementationParams?: ImplementationParams, authorizerData?: EntryAuthorizerData<EntryAuthorizer> },
 ): Submission<Params, Data, Result> {
     const verdict = useVerdict(capability, given.authorizerData)
     return { verdict, decide: params => ({ ...verdict, ...bindParams(capability, params, given.implementationParams) }) }
 }
 
-/** The capability's rule decided with its data for the user who is signed in. */
-export function useVerdict<EntryRule extends Rule>(
-    capability: { readonly authorizer: EntryRule },
-    authorizerData: RuleData<EntryRule> | undefined,
+/** The capability's authorizer decided with its data for the user who is signed in. */
+export function useVerdict<EntryAuthorizer extends AnyEntryAuthorizer>(
+    capability: { readonly authorizer: EntryAuthorizer },
+    authorizerData: EntryAuthorizerData<EntryAuthorizer> | undefined,
 ): Verdict {
-    const { authorized } = useRuleDecided(capability, authorizerData)
+    const { authorized } = useAuthorizerDecided(capability, authorizerData)
     return { authorized }
 }
 
 /** The same, with the status a refusal stands on. While the session loads it is refused. */
-export function useRuleDecided<EntryRule extends Rule>(
-    capability: { readonly authorizer: EntryRule },
-    authorizerData: RuleData<EntryRule> | null | undefined,
+export function useAuthorizerDecided<EntryAuthorizer extends AnyEntryAuthorizer>(
+    capability: { readonly authorizer: EntryAuthorizer },
+    authorizerData: EntryAuthorizerData<EntryAuthorizer> | null | undefined,
 ): AuthResult<UserGuaranteeOption, boolean, object | undefined> {
     const session = useSession()
     if (session.loading) return new AuthResult(Session.empty(), false, undefined)
-    return ruleOfRequest({ capability, authorizerData }).auth(session.session)
+    return authorizerOfRequest({ capability, authorizerData }).auth(session.session)
 }
 
-/** What a form submits with: the verdict of the rule, and the action bound to the params the form is given. */
+/** What a form submits with: the verdict of the authorizer, and the action bound to the params the form is given. */
 type Submission<Params, Data, Result = unknown> = {
     verdict: Verdict,
     decide: (params: Params | undefined) => DecidedCapability<Data, Result>,
 }
 
-/** Whether the rule of a capability passes for the session. */
+/** Whether the authorizer of a capability passes for the session. */
 export type Verdict = { readonly authorized: boolean }
 
 /**
  * A declared capability that has an action, in each of the shapes an action takes, with what the
  * action gives. An owner's implementation of a sub-operation takes its implementation params first.
  */
-export type CallableCapability<Params, Data, EntryRule extends Rule, ImplementationParams = never, Result = unknown> =
-    & { readonly authorizer: EntryRule }
+export type CallableCapability<
+    Params,
+    Data,
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParams = never,
+    Result = unknown,
+> =
+    & { readonly authorizer: EntryAuthorizer }
     & (
         | TakingImplementationParams<Params, Data, ImplementationParams, Result>
         | TakingImplementationParamsAndParams<Params, ImplementationParams, Result>
@@ -84,12 +96,12 @@ export type CallableCapability<Params, Data, EntryRule extends Rule, Implementat
 
 /**
  * `params` and `implementationParams` are refused for a capability that takes none, and
- * `authorizerData` for a rule that needs none.
+ * `authorizerData` for an authorizer that needs none.
  */
-type CapabilityInput<Params, EntryRule extends Rule, ImplementationParams = never> =
+type CapabilityInput<Params, EntryAuthorizer extends AnyEntryAuthorizer, ImplementationParams = never> =
     & ParamsInput<Params>
     & ImplementationParamsInput<ImplementationParams>
-    & AuthorizerDataInput<EntryRule>
+    & AuthorizerDataInput<EntryAuthorizer>
 
 export type ParamsInput<Params> = InputPart<'params', Params, [Params] extends [never] ? true : false>
 
@@ -98,8 +110,12 @@ export type DataInput<Data> = InputPart<'data', Data, [Data] extends [never] ? t
 export type ImplementationParamsInput<ImplementationParams> =
     InputPart<'implementationParams', ImplementationParams, [ImplementationParams] extends [never] ? true : false>
 
-export type AuthorizerDataInput<EntryRule extends Rule> =
-    InputPart<'authorizerData', RuleData<EntryRule>, [keyof RuleData<EntryRule>] extends [never] ? true : false>
+export type AuthorizerDataInput<EntryAuthorizer extends AnyEntryAuthorizer> =
+    InputPart<
+        'authorizerData',
+        EntryAuthorizerData<EntryAuthorizer>,
+        [keyof EntryAuthorizerData<EntryAuthorizer>] extends [never] ? true : false
+    >
 
 export type DecidedCapability<Data, Result = unknown> = Verdict & BoundAction<Data, Result> & Guard
 
@@ -167,8 +183,8 @@ export type InputPart<Key extends string, Value, None extends boolean> =
 
 type Returned<Result> = Promise<ActionReturn<Result>>
 
-export function bindParams<Params, Data, EntryRule extends Rule, ImplementationParams, Result>(
-    capability: CallableCapability<Params, Data, EntryRule, ImplementationParams, Result>,
+export function bindParams<Params, Data, EntryAuthorizer extends AnyEntryAuthorizer, ImplementationParams, Result>(
+    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
     params: Params | undefined,
     implementationParams: ImplementationParams | undefined,
 ): BoundAction<Data, Result> & Guard {

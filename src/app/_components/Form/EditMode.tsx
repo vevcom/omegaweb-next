@@ -11,8 +11,8 @@ import type { ReactNode } from 'react'
 export const OverlayPopUpContext = createContext<PopUpKeyType | null>(null)
 
 /**
- * Whether a submitter shows its form, and how. Without `editMode` it shows it while its rule passes.
- * With `editMode` it tells the edit mode context that one more thing is editable while its rule
+ * Whether a submitter shows its form, and how. Without `editMode` it shows it while its authorizer passes.
+ * With `editMode` it tells the edit mode context that one more thing is editable while its authorizer
  * passes, which shows the pencil, and shows its form only while edit mode is on too: in place, or
  * with `"overlay"` in a pop-up opened from the pencil overlay drawn over the box it stands in. In
  * place of the form it renders `fallback`.
@@ -31,22 +31,22 @@ export function Presented({ verdict, editMode, fallback, children }: PresentedPr
 /** What a submitter is given to present itself, beside the form's own props. */
 export type PresentedProps = {
     /**
-     * Shows the form only in edit mode, to those its rule lets in, who are given the pencil: where the
+     * Shows the form only in edit mode, to those its authorizer lets in, who are given the pencil: where the
      * submitter stands, or with `"overlay"` in a pop-up opened from the pencil overlay drawn over the
      * positioned box the submitter stands in, which closes on success.
      */
     editMode?: true | 'overlay',
-    /** What renders in place of the form: when the rule refuses, and with `editMode` also while edit mode is off. */
+    /** What renders in place of the form: when the authorizer refuses, and with `editMode` also while edit mode is off. */
     fallback?: ReactNode,
 }
 
-/** What an `Allowed` takes beside the rule's data: content laid out by the caller, and what renders in its place. */
+/** What an `Allowed` takes beside the authorizer's data: content laid out by the caller, and what renders in its place. */
 export type AllowedProps = {
     fallback?: ReactNode,
     children: ReactNode,
 }
 
-/** What an `Editable` takes beside the rule's data: the content laid out by the caller is what the form would be. */
+/** What an `Editable` takes beside the authorizer's data: the content laid out by the caller is what the form would be. */
 export type EditableProps = AllowedProps & {
     /** Draws the pencil overlay over the positioned box the `Editable` stands in, and the content is its pop-up's. */
     overlay?: boolean,

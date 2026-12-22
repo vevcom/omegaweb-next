@@ -17,7 +17,7 @@ export const frontpageContract = defineContract('frontpage', {
     cmsImages: cmsImageContract.implement({
         authorizers: {
             read: Require.nothing(),
-            update: cmsImageAuth.updateRule(frontpageAdmin),
+            update: cmsImageAuth.updateAuthorizer(frontpageAdmin),
         },
     }),
     cmsLinks: cmsLinkContract.implement({

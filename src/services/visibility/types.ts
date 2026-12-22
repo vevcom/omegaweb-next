@@ -33,18 +33,18 @@ export type DoubleLevelVisibilityMatrix = {
 export type DoubleLevel = 'REGULAR' | 'ADMIN'
 
 /**
- * A rule of an owner's double level visibility. It is given the matrix of both levels, which the
+ * An authorizer of an owner's double level visibility. It is given the matrix of both levels, which the
  * factory reads, and may need less.
  */
-export type DoubleLevelVisibilityRule = RequireBuilder<
+export type DoubleLevelVisibilityAuthorizer = RequireBuilder<
     { visibility: DoubleLevelVisibilityMatrix },
     never,
     UserGuaranteeOption,
     UserGuaranteeOption
 >
 
-/** A rule of an owner's visibility. It is given the owner's matrix, which the factory reads, and may need less. */
-export type VisibilityRule = RequireBuilder<
+/** An authorizer of an owner's visibility. It is given the owner's matrix, which the factory reads, and may need less. */
+export type VisibilityAuthorizer = RequireBuilder<
     { visibility: VisibilityMatrix },
     never,
     UserGuaranteeOption,

@@ -31,7 +31,7 @@ const collectionPagingDetails = { showOnlyCollectionsSessionAdministrates: true 
 const imagePageSize = 30
 
 /**
- * The visibility of a picked collection, which the editor does not know, given to the rule as one
+ * The visibility of a picked collection, which the editor does not know, given to the authorizer as one
  * every viewer passes. The server decides with the visibility it reads, and the collections listed
  * are those the session administrates.
  */

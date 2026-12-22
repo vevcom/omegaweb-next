@@ -65,10 +65,11 @@ const kindNeedingTheUser = defineContract('kindNeedingTheUser', {
         },
     }),
 })
-// @ts-expect-error Rules that need data, which no flow gives, since the token names the account.
+// @ts-expect-error Authorizers that need data, which no flow gives, since the token names the account.
 implementAccountFlows(kindNeedingTheUser.accountFlows, kind)
 
-// Two kinds' implementations of the very same rules, as the user's and the company user's are, told apart by their names.
+// Two kinds' implementations of the very same authorizers, as the user's and the company user's are, told apart by their
+// names.
 
 const otherKindContract = defineContract('otherKind', {
     accountFlows: accountFlowsContract.implement({

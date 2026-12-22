@@ -69,6 +69,6 @@ export const productContract = defineContract('shopProducts', {
     // The photo is part of what the product is, so it is changed by the same people.
     updateCmsImage: cmsImageContract.update.implement({
         implementationParams: product,
-        authorizer: cmsImageAuth.updateRule(catalogueOrSoleShop),
+        authorizer: cmsImageAuth.updateAuthorizer(catalogueOrSoleShop),
     }),
 })

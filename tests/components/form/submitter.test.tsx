@@ -97,7 +97,7 @@ describe('a plain form mounted with Form.Form', () => {
         expect(received.rename).toEqual([{ id: 7, name: 'Ny' }])
     })
 
-    test('renders its fallback where its rule refuses, and nothing without one', () => {
+    test('renders its fallback where its authorizer refuses, and nothing without one', () => {
         const { RenameSubmitter } = fixtures
         const rendered = (fallback?: ReactNode) => renderToStaticMarkup(
             <Form.Form
@@ -135,7 +135,7 @@ describe('a body with values of its own', () => {
 })
 
 describe('the gates', () => {
-    test('Form.Form with editMode shows its form only while its rule passes and edit mode is on', () => {
+    test('Form.Form with editMode shows its form only while its authorizer passes and edit mode is on', () => {
         const { RenameSubmitter } = fixtures
         const rendered = (allowed: boolean, editing: boolean) => renderToStaticMarkup(
             <InEditMode editing={editing}>
@@ -168,7 +168,7 @@ describe('the gates', () => {
         expect(rendered(false)).toBe('')
     })
 
-    test('Form.Editable and Form.Allowed of a plain submitter are decided with the rule\'s data bound to it', () => {
+    test('Form.Editable and Form.Allowed of a plain submitter are decided with the authorizer\'s data bound to it', () => {
         const { RenameSubmitter } = fixtures
         const rendered = (allowed: boolean, editing: boolean) => {
             const rename = Submitter.bind(RenameSubmitter, { authorizerData: { allowed } })
@@ -187,7 +187,7 @@ describe('the gates', () => {
         expect(rendered(false, true)).toEqual(['<i>Nei</i>', '<i>Nei</i>'])
     })
 
-    test('of an implemented submitter are decided with the rule\'s data its owner bound', () => {
+    test('of an implemented submitter are decided with the authorizer\'s data its owner bound', () => {
         const rendered = (allowed: boolean, editing: boolean) => {
             const update = notes({ update: allowed, destroy: !allowed }).update
             return [
@@ -223,7 +223,7 @@ describe('the gates', () => {
 })
 
 describe('an owner\'s capabilities bound with its values', () => {
-    test('are stepped down to by key, to an entry whose form mounts with the rule\'s data of its own key', () => {
+    test('are stepped down to by key, to an entry whose form mounts with the authorizer\'s data of its own key', () => {
         const { update, destroy } = notes({ update: true, destroy: false })
         const params = { params: { noteId: 1 } }
 
@@ -339,7 +339,10 @@ describe('what a form does', () => {
     })
 })
 
-/** The owner's notes, bound with the rule's data of each entry, and the forms of the update and the destroy implemented. */
+/**
+ * The owner's notes, bound with the authorizer's data of each entry, and the forms of the update and the destroy
+ * implemented.
+ */
 function notes(allowed: { update: boolean, destroy: boolean }) {
     const { UpdateNoteSubmitter, DestroyNoteSubmitter, ownerNoteCapabilities } = fixtures
     const bound = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {

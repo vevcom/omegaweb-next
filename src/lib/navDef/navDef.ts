@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { prisma } from '@/prisma-pn-client-instance'
-import { ruleOfRequest } from '@/auth/authorizer/capabilities'
+import { authorizerOfRequest } from '@/auth/authorizer/capabilities'
 import { AuthResult } from '@/auth/authorizer/AuthResult'
 import { isAppPath } from '@/lib/sites/href'
 import type { AnyCapabilityRequest, CapabilityRequestOf } from '@/auth/authorizer/capabilities'
@@ -14,9 +14,9 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 export type NavAuthorizer = Authorizer<UserRequiredOutOpt, object | undefined>
 
 /**
- * What an item builds its capabilities with: the database, for a rule that needs data from it, such
- * as the owner matrices of every mailing list, and the session, for a rule that is told who calls,
- * such as `Require.callerId()`. An item supplies a rule its data the way the operation of the page
+ * What an item builds its capabilities with: the database, for an authorizer that needs data from it, such
+ * as the owner matrices of every mailing list, and the session, for an authorizer that is told who calls,
+ * such as `Require.callerId()`. An item supplies an authorizer its data the way the operation of the page
  * and its caller do.
  */
 export type NavAuthorizerContext = {
@@ -32,12 +32,12 @@ export type NavItem = {
     icon: IconDefinition,
     /**
      * The capabilities of the page the item points at, each as a `can…` key of `serverPage` takes
-     * it, `{ capability, authorizerData }`, and the compiler holds each to its own capability's rule.
-     * Passing **any** of their rules is enough to be shown it, so a link is never offered to a page
+     * it, `{ capability, authorizerData }`, and the compiler holds each to its own capability's authorizer.
+     * Passing **any** of their authorizers is enough to be shown it, so a link is never offered to a page
      * that would turn the viewer away. A page that needs several is given them as one member,
-     * `{ allOf: [...] }`, which passes when all of them do. Filtering rules are welcome: only whether
-     * they pass is looked at, not the filter they hand back. Data a rule needs is read through the
-     * context, as the page's operation would. An item with no rule at all is nobody's, unless it
+     * `{ allOf: [...] }`, which passes when all of them do. Filtering authorizers are welcome: only whether
+     * they pass is looked at, not the filter they hand back. Data an authorizer needs is read through the
+     * context, as the page's operation would. An item with no authorizer at all is nobody's, unless it
      * leads outside the app, which nothing here decides: it is shown to everyone of its audience.
      */
     needsCapabilities?: (context: NavAuthorizerContext) => Awaitable<readonly NavRequest[]>,
@@ -66,7 +66,7 @@ export type AppNavLink = NavLink<NavItem & { href: AppHref }>
 
 /**
  * The items of a nav, each with the requests of `needsCapabilities` held to their own capabilities.
- * A list of requests of any rule, which is what another nav gives of its items, was held so where
+ * A list of requests of any authorizer, which is what another nav gives of its items, was held so where
  * those items were made.
  */
 export type CheckedNavItems<Items, Item extends Partial<NavItem> = NavItem> = {
@@ -108,15 +108,15 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
         return ofItems.flat()
     }
 
-    async function rulesOf(item: Item, session: SessionMaybeUser): Promise<NavAuthorizer[]> {
+    async function authorizersOf(item: Item, session: SessionMaybeUser): Promise<NavAuthorizer[]> {
         const requests = await item.needsCapabilities?.({ prisma, session }) ?? []
-        return requests.map(ruleOfNavRequest)
+        return requests.map(authorizerOfNavRequest)
     }
 
     async function opens(item: Item, session: SessionMaybeUser): Promise<boolean> {
-        const rules = await rulesOf(item, session)
-        if (rules.length === 0) return !isAppPath(item.href)
-        return rules.some(rule => rule.auth(session).authorized)
+        const authorizers = await authorizersOf(item, session)
+        if (authorizers.length === 0) return !isAppPath(item.href)
+        return authorizers.some(authorizer => authorizer.auth(session).authorized)
     }
 
     function itemOf<ItemKey extends Key>(key: ItemKey): Extract<Item, { key: ItemKey }> {
@@ -160,32 +160,32 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
          * @throws A service error when the session passes none of them.
          */
         async authorize(key: Key, session: SessionMaybeUser): Promise<void> {
-            requireAny(await rulesOf(itemOf(key), session), session)
+            requireAny(await authorizersOf(itemOf(key), session), session)
         },
 
         /** Guards a page that anyone with any item of the nav to open may see. */
         async authorizeAny(session: SessionMaybeUser): Promise<void> {
-            const ofItems = await Promise.all(items.map(item => rulesOf(item, session)))
+            const ofItems = await Promise.all(items.map(item => authorizersOf(item, session)))
             requireAny(ofItems.flat(), session)
         },
     }
 }
 
-function ruleOfNavRequest(request: NavRequest): NavAuthorizer {
-    if (!('allOf' in request)) return ruleOfRequest(request)
-    const rules = request.allOf.map(ruleOfRequest)
+function authorizerOfNavRequest(request: NavRequest): NavAuthorizer {
+    if (!('allOf' in request)) return authorizerOfRequest(request)
+    const authorizers = request.allOf.map(authorizerOfRequest)
     return {
         auth: session => {
-            const results = rules.map(rule => rule.auth(session))
+            const results = authorizers.map(authorizer => authorizer.auth(session))
             return results.find(result => !result.authorized) ?? results[0]
         },
     }
 }
 
-function requireAny(rules: NavAuthorizer[], session: SessionMaybeUser) {
-    if (rules.some(rule => rule.auth(session).authorized)) return
+function requireAny(authorizers: NavAuthorizer[], session: SessionMaybeUser) {
+    if (authorizers.some(authorizer => authorizer.auth(session).authorized)) return
     // Any one of them would have done, so the first is as good as another to be turned away by.
-    // An item with no rule at all is nobody's to open.
-    const refusal = rules.at(0)?.auth(session) ?? new AuthResult(session, false, undefined)
+    // An item with no authorizer at all is nobody's to open.
+    const refusal = authorizers.at(0)?.auth(session) ?? new AuthResult(session, false, undefined)
     refusal.requireAuthorized()
 }

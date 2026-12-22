@@ -10,7 +10,7 @@ type PropTypes = {
 }
 
 /**
- * A pop up with the forms for changing and deleting a dot, each shown to those its rule lets in.
+ * A pop up with the forms for changing and deleting a dot, each shown to those its authorizer lets in.
  * @param dot - The dot to administrate.
  */
 export default function DotSettings({ dot }: PropTypes) {

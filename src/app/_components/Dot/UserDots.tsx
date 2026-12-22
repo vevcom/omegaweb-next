@@ -16,7 +16,7 @@ type PropTypes = {
 /**
  * Displays the dots of a single user with the expiry infered for each of their dot values.
  *
- * The forms are offered to those their rules let in, and with `editMode` only in edit mode.
+ * The forms are offered to those their authorizers let in, and with `editMode` only in edit mode.
  *
  * @param userId - The user the dots belong to. New dots are given to this user.
  * @param dots - The dots of the user, in ascending order of expiry.

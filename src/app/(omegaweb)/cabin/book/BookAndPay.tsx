@@ -38,7 +38,7 @@ const paymentMethodNames: Record<PaymentProvider, string> = {
 
 /**
  * "Betal og book": the booking is reserved and paid for in one press. The reservation is made by
- * `getReservation`, and the payment by its action alone, since its rule's data, the booking's
+ * `getReservation`, and the payment by its action alone, since its authorizer's data, the booking's
  * secret, is made in the same press. By card, Stripe's element is submitted before anything is
  * sent, and the payment is confirmed and waited for until it has settled.
  */

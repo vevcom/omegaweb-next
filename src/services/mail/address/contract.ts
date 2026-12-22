@@ -6,7 +6,7 @@ const mailAddressId = mailAddressParamsFieldSchemas.pick({ mailAddressId: true }
 
 /**
  * The address an owner's row has on our mail domains. An owner implements it whole in its own
- * contract, with its rule for each entry and the implementation params that name its row, which
+ * contract, with its authorizer for each entry and the implementation params that name its row, which
  * are also what `read` takes.
  */
 export const mailAddressContract = defineSubContract('mailAddress', {

@@ -4,7 +4,7 @@ import { withFallback } from '@/app/ServerPage'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
 
 /**
- * What the rules of an event are given on a page of it, read from the event the page shows. The admin
+ * What the authorizers of an event are given on a page of it, read from the event the page shows. The admin
  * visibility is known when the session may read it.
  */
 export async function readEventPageAccess(event: EventDetailed) {

@@ -113,7 +113,7 @@ const RenameSubmitter = Submitter.fromCapability({ capability: capabilities.rena
 export const outside = <CreateSubmitter.Field kind="string" name="name" label="Navn" />
 
 const renameBound = Submitter.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })
-const renameRuleBound = Submitter.bind(RenameSubmitter, { authorizerData: { allowed: true } })
+const renameAuthorizerBound = Submitter.bind(RenameSubmitter, { authorizerData: { allowed: true } })
 
 export const plain = <>
     <Form.Form submitter={CreateSubmitter} props={{ committees: null }} defaultValues={{ name: 'a' }} saveBar />
@@ -125,17 +125,17 @@ export const plain = <>
     {/* @ts-expect-error -- the body is declared with the form, so a mounted one takes no children */}
     <Form.Form submitter={CreateSubmitter} props={{ committees: null }}>barn</Form.Form>
     <Form.Form submitter={renameBound} editMode="overlay" fallback="nei" />
-    <Form.Editable submitter={renameRuleBound} overlay>knapp</Form.Editable>
+    <Form.Editable submitter={renameAuthorizerBound} overlay>knapp</Form.Editable>
     {/* @ts-expect-error -- a form with no values of its own takes no props */}
     <Form.Form submitter={renameBound} props={{}} />
-    {/* @ts-expect-error -- the rule's data is still to bind when only the params are */}
+    {/* @ts-expect-error -- the authorizer's data is still to bind when only the params are */}
     <Form.Form submitter={Submitter.bind(RenameSubmitter, { params: { id: 1 } })} />
     {/* @ts-expect-error -- edit mode is on or "overlay", not a word of its own */}
     <Form.Form submitter={renameBound} editMode="inline" />
-    {/* @ts-expect-error -- a gate decides only the rule, so it takes no params */}
-    <Form.Editable submitter={renameRuleBound} params={{ id: 1 }}>knapp</Form.Editable>
+    {/* @ts-expect-error -- a gate decides only the authorizer, so it takes no params */}
+    <Form.Editable submitter={renameAuthorizerBound} params={{ id: 1 }}>knapp</Form.Editable>
     {/* @ts-expect-error -- and Allowed has no edit mode */}
-    <Form.Allowed submitter={renameRuleBound} overlay>knapp</Form.Allowed>
+    <Form.Allowed submitter={renameAuthorizerBound} overlay>knapp</Form.Allowed>
     {/* @ts-expect-error -- several gates are at least one */}
     <Form.Allowed anyOf={[]}>knapp</Form.Allowed>
     {/* @ts-expect-error -- another form's members are not this helper's */}
@@ -273,7 +273,7 @@ export const bound = <>
         implementationParams: { ownerId: 1 },
         authorizerData: { update: { allowed: true } },
     })} />
-    {/* Neither of the other owner's rules needs data. */}
+    {/* Neither of the other owner's authorizers needs data. */}
     <Notes
         noteId={1}
         owned={ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'otherNotes'), {
@@ -294,17 +294,17 @@ export const refusedOwnerBindings = [
     ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'otherNotes'), { implementationParams: undefined }),
     ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'notes'), {
         implementationParams: { ownerId: 1 },
-        // @ts-expect-error -- the rule's data is held to that rule
+        // @ts-expect-error -- the authorizer's data is held to that authorizer
         authorizerData: { update: { allowed: 'yes' } },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'notes'), {
         implementationParams: { ownerId: 1 },
-        // @ts-expect-error -- rule data grouped otherwise than the capabilities are
+        // @ts-expect-error -- authorizer data grouped otherwise than the capabilities are
         authorizerData: { notes: { update: { allowed: true } } },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'otherNotes'), {
         implementationParams: { otherId: 'a' },
-        // @ts-expect-error -- the data of rules that need none
+        // @ts-expect-error -- the data of authorizers that need none
         authorizerData: { update: { allowed: true } },
     }),
     ClientCapabilities.bind(ClientCapabilities.from({ mine: capabilities.notes, theirs: capabilities.otherNotes }), {

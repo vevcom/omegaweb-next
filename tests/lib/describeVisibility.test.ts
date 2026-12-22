@@ -18,7 +18,7 @@ function condition(groupId: number, order: number | null, onlyActive = false, on
 const active = (groupId: number) => condition(groupId, null, true)
 
 describe('describeVisibility', () => {
-    test('calls everyone what it is told to, for a rule that asks more than the visibility', () => {
+    test('calls everyone what it is told to, for an authorizer that asks more than the visibility', () => {
         expect(describeVisibility({ requirements: [] }, groups, { everyone: 'Alle som er logget inn' }))
             .toBe('Alle som er logget inn')
     })

@@ -157,7 +157,7 @@ export const ledgerTransactionOperations = {
      * createPayment, nests cancel in its own). cancel's two writes - its payment's, and the
      * transaction's own - are otherwise only atomic together by accident of whichever
      * transaction happens to already be ambient when it's called. Its entry has cancel's params
-     * schema and rule: it's the exact same check and shape, not a different operation that happens
+     * schema and authorizer: it's the exact same check and shape, not a different operation that happens
      * to look similar.
      */
     cancelOwn: defineOperation(ledgerTransactionContract.cancelOwn, {

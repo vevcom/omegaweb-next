@@ -84,7 +84,7 @@ export const eventContract = defineContract('events', {
     },
     updateCmsCoverImage: cmsImageContract.update.implement({
         implementationParams: eventParamsFieldSchemas.pick({ eventId: true }),
-        authorizer: cmsImageAuth.updateRule(eventAdminLevel),
+        authorizer: cmsImageAuth.updateAuthorizer(eventAdminLevel),
     }),
     updateParagraphContent: cmsParagraphContract.updateContent.implement({
         implementationParams: eventParamsFieldSchemas.pick({ eventId: true }),

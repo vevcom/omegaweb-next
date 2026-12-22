@@ -4,7 +4,7 @@ import { defineCapabilities, defineContract, defineSubContract } from '@/service
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
 import type { Action } from '@/services/actionTypes'
-import type { RuleData } from '@/services/serviceContract'
+import type { EntryAuthorizerData } from '@/services/serviceContract'
 import type { TransactionFlag } from '@/services/serviceOperation'
 import type { Prisma, PrismaClient } from '@/prisma-generated-pn-client'
 
@@ -22,7 +22,7 @@ const ownerId = z.object({ ownerId: z.number() })
 const permitted = Require.permission('OMEGAQUOTES_USE')
 const ownedByUser = Require.userId().permission('OMEGAQUOTES_USE')
 
-// The sub-contract: what each sub-operation takes, and no rule.
+// The sub-contract: what each sub-operation takes, and no authorizer.
 
 const partContract = defineSubContract('part', {
     update: { params: partId, data: text },
@@ -31,10 +31,10 @@ const partContract = defineSubContract('part', {
     updateTwin: { params: partId, data: text },
 })
 
-defineSubContract('ruled', {
-    ruled: {
+defineSubContract('withAuthorizer', {
+    withAuthorizer: {
         params: partId,
-        // @ts-expect-error A sub-entry has no rule. The owner gives it.
+        // @ts-expect-error A sub-entry has no authorizer. The owner gives it.
         authorizer: permitted,
     },
 })
@@ -45,14 +45,14 @@ const partOperations = {
     updateTwin: defineSubOperation(partContract.updateTwin, { operation: ({ params }) => params.partId }),
 }
 
-// The owner's contract: an entry implemented, with the owner's rule and implementation params.
+// The owner's contract: an entry implemented, with the owner's authorizer and implementation params.
 
 const ownerContract = defineContract('owner', {
     rename: { params: ownerId, data: text, authorizer: permitted },
     // The schemas of the sub-entry update, written by hand.
     plainTwin: { params: partId, data: text, authorizer: permitted },
     updatePart: partContract.update.implement({ implementationParams: ownerId, authorizer: ownedByUser }),
-    // The same sub-entry, implementation params and rule: a second part of the owner.
+    // The same sub-entry, implementation params and authorizer: a second part of the owner.
     updateOtherPart: partContract.update.implement({ implementationParams: ownerId, authorizer: ownedByUser }),
     destroyPart: partContract.destroy.implement({ authorizer: permitted }),
     updateTwin: partContract.updateTwin.implement({ implementationParams: ownerId, authorizer: ownedByUser }),
@@ -85,7 +85,7 @@ const ownerOperations = {
 
 // A missing or wrong authorizerData, as for a plain operation.
 
-// @ts-expect-error The rule needs a user id, so authorizerData cannot be left out.
+// @ts-expect-error The authorizer needs a user id, so authorizerData cannot be left out.
 partOperations.update.implement(ownerContract.updatePart, { ownershipCheck: () => true })
 
 partOperations.update.implement(ownerContract.updatePart, {
@@ -95,13 +95,13 @@ partOperations.update.implement(ownerContract.updatePart, {
 })
 
 partOperations.destroy.implement(ownerContract.destroyPart, {
-    // @ts-expect-error The rule needs no data, so there is nothing to give it.
+    // @ts-expect-error The authorizer needs no data, so there is nothing to give it.
     authorizerData: () => ({ userId: 1 }),
     ownershipCheck: () => true,
 })
 
 partOperations.destroy.implement(ownerContract.destroyPart, {
-    // @ts-expect-error The rule is the entry's, so the implementation takes none.
+    // @ts-expect-error The authorizer is the entry's, so the implementation takes none.
     authorizer: () => permitted,
     ownershipCheck: () => true,
 })
@@ -202,7 +202,7 @@ defineContract('ownershipChecked', {
 // @ts-expect-error An implemented entry is no plain operation's, which would run without an ownership check.
 defineOperation(ownerContract.destroyPart, { operation: () => null })
 
-// A sub-operation whose body reads a filter is implemented by an owner whose rule hands that filter.
+// A sub-operation whose body reads a filter is implemented by an owner whose authorizer hands that filter.
 
 type PartFilter = { partId: number }
 const partsSeen = Require.permission('OMEGAQUOTES_USE').or().filter((): PartFilter => ({ partId: 1 }))
@@ -218,9 +218,9 @@ const filteredRead = defineSubOperation(filteredContract.read, {
 })
 
 filteredRead.implement(filteredOwner.read, { ownershipCheck: () => true })
-// @ts-expect-error The rule hands no filter, so the body would read every part.
+// @ts-expect-error The authorizer hands no filter, so the body would read every part.
 filteredRead.implement(filteredOwner.readUnfiltered, { ownershipCheck: () => true })
-// @ts-expect-error The rule hands a filter of another shape than the body reads.
+// @ts-expect-error The authorizer hands a filter of another shape than the body reads.
 filteredRead.implement(filteredOwner.readOtherwiseFiltered, { ownershipCheck: () => true })
 
 // A body that finds its row through the owner reads the owner's implementation params, which it declares.
@@ -307,7 +307,7 @@ void ownerCapabilities.updatePart.action(
 )
 
 defineCapabilities(ownerContract, {
-    // @ts-expect-error Made from another entry, which implements the same sub-entry with the same rule.
+    // @ts-expect-error Made from another entry, which implements the same sub-entry with the same authorizer.
     updatePart: ownerActions.updateOtherPart,
 })
 
@@ -335,11 +335,11 @@ defineCapabilities(ownerContract, {
 declare const ownedOnly: Action<string, typeof ownerId, undefined, undefined>
 void ownedOnly({ implementationParams: { ownerId: 1 } })
 
-// A rule with a check of its own written inside `implement` keeps its data type, so it needs none.
+// An authorizer with a check of its own written inside `implement` keeps its data type, so it needs none.
 const inline = defineContract('inline', {
     destroyPart: partContract.destroy.implement({ authorizer: Require.filter(() => ({ id: 1 })) }),
 })
-expectTrue<Equal<RuleData<typeof inline.destroyPart.authorizer>, RuleData<typeof Require>>>()
+expectTrue<Equal<EntryAuthorizerData<typeof inline.destroyPart.authorizer>, EntryAuthorizerData<typeof Require>>>()
 partOperations.destroy.implement(inline.destroyPart, { ownershipCheck: () => true })
 
 // A sub-contract may hold another sub-contract's entry on a key, which keeps that sub-contract's mark.

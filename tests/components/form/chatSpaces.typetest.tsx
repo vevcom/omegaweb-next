@@ -49,14 +49,14 @@ const ownerContract = defineContract('chatSpaceOwner', {
     }),
 })
 
-const ruleData = ({ implementationParams }: { implementationParams: { groupId: number } }) => implementationParams
+const authorizerData = ({ implementationParams }: { implementationParams: { groupId: number } }) => implementationParams
 
 const owned = () => Promise.resolve(true)
 
 export const taken = implementChatSpaces(ownerContract.chatSpace, {
     purpose: 'COMMITTEE',
     ownershipCheck: () => true,
-    ruleData,
+    authorizerData,
 })
 
 export const refused = [
@@ -64,28 +64,28 @@ export const refused = [
         purpose: 'COMMITTEE',
         ownershipCheck: () => true,
         // @ts-expect-error An authorizer that needs data is given none.
-        ruleData: () => ({}),
+        authorizerData: () => ({}),
     }),
     implementChatSpaces(ownerContract.chatSpace, {
         purpose: 'COMMITTEE',
         ownershipCheck: () => true,
         // @ts-expect-error The authorizer's data of another shape.
-        ruleData: () => ({ groupId: 'harcom' }),
+        authorizerData: () => ({ groupId: 'harcom' }),
     }),
     implementChatSpaces(ownerContract.chatSpace, {
         purpose: 'COMMITTEE',
         ownershipCheck: () => true,
         // @ts-expect-error A session is never the owner's to give.
-        ruleData: () => ({ groupId: 1, session: null }),
+        authorizerData: () => ({ groupId: 1, session: null }),
     }),
     // @ts-expect-error The implementation of another sub-contract.
-    implementChatSpaces(ownerContract.visibility, { purpose: 'COMMITTEE', ownershipCheck: () => true, ruleData }),
+    implementChatSpaces(ownerContract.visibility, { purpose: 'COMMITTEE', ownershipCheck: () => true, authorizerData }),
     // @ts-expect-error The implementation of the space given as the name's.
-    implementChatSpaceName(ownerContract.chatSpace, { ownsSpace: owned, ruleData: {} }),
+    implementChatSpaceName(ownerContract.chatSpace, { ownsSpace: owned, authorizerDataConfig: {} }),
     implementChatSpaceName(ownerContract.chatSpaceName, {
         ownsSpace: owned,
-        // @ts-expect-error A rule that needs no data is given data.
-        ruleData: { authorizerData: () => ({ adminUserIds: [] }) },
+        // @ts-expect-error An authorizer that needs no data is given data.
+        authorizerDataConfig: { authorizerData: () => ({ adminUserIds: [] }) },
     }),
 ]
 
@@ -109,7 +109,7 @@ const ofCommittee = {
     addRoomMembers: committee,
     removeRoomMembers: committee,
 }
-// The manual spaces' destroy is the permission's alone, so its rule takes no data.
+// The manual spaces' destroy is the permission's alone, so its authorizer takes no data.
 const ofAdmins = {
     read: admins,
     readMembers: admins,
@@ -135,11 +135,11 @@ const added = { spaceId: 1, buttonText: 'Legg til', whoCanBeAdded: '' }
 export const bindings = [
     ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {
         implementationParams: committee,
-        // @ts-expect-error A rule's data is left out.
+        // @ts-expect-error An authorizer's data is left out.
         authorizerData: { ...ofCommittee, createRoom: undefined },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
-        // @ts-expect-error The entries no form calls are given their rules' data too.
+        // @ts-expect-error The entries no form calls are given their authorizers' data too.
         authorizerData: { ...ofAdmins, read: undefined, readMembers: undefined, readRooms: undefined },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
@@ -155,7 +155,8 @@ export const bindings = [
             ...committeeCapabilities.chatSpace,
             createRoom: manualChatSpaceCapabilities.chatSpace.createRoom,
         }),
-        // @ts-expect-error A capability of the manual spaces among the committee's, its rule given the committee's data.
+        // @ts-expect-error A capability of the manual spaces among the committee's,
+        // its authorizer given the committee's data.
         { implementationParams: committee, authorizerData: ofCommittee },
     ),
 ]

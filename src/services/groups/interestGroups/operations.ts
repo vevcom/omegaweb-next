@@ -23,7 +23,10 @@ const memberManagement = implementMemberManagement(interestGroupContract.members
 const migration = implementManualMigrationPerGroup(interestGroupContract.migration, GroupType.INTEREST_GROUP)
 
 const articleSection = implementArticleSectionOperations(interestGroupContract.articleSection, {
-    ruleData: ({ implementationParams, prisma }) => readGroupOfInterestGroup(prisma, implementationParams.interestGroupId),
+    authorizerData: ({ implementationParams, prisma }) => readGroupOfInterestGroup(
+        prisma,
+        implementationParams.interestGroupId,
+    ),
     ownedSections: ({ prisma, implementationParams }) =>
         prisma.interestGroup.findUniqueOrThrow({
             where: { id: implementationParams.interestGroupId },
@@ -158,7 +161,7 @@ export const interestGroupOperations = {
     articleSection,
 } as const
 
-/** The group behind an interest group, for its rules. */
+/** The group behind an interest group, for its authorizers. */
 async function readGroupOfInterestGroup(prisma: PrismaPossibleTransaction<false>, id: number) {
     const { group } = await prisma.interestGroup.findUniqueOrThrow({
         where: { id },
@@ -167,7 +170,9 @@ async function readGroupOfInterestGroup(prisma: PrismaPossibleTransaction<false>
     return { groupId: group.id, pensioned: group.pensioned }
 }
 
-/** For a rule that needs no group: one that does not exist is not pensioned, so its operation says it is not found. */
+/**
+ * For an authorizer that needs no group: one that does not exist is not pensioned, so its operation says it is not found.
+ */
 async function isInterestGroupPensioned(prisma: PrismaPossibleTransaction<false>, id: number) {
     const interestGroup = await prisma.interestGroup.findUnique({
         where: { id },

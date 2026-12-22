@@ -3,7 +3,7 @@ import { categorySearchContract, searchContract } from './contract'
 import { defaultSearchResultLimit, singleCategorySearchResultLimit } from './constants'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ParseError, Smorekopp } from '@/services/error'
-import type { SearchRule } from './contract'
+import type { SearchAuthorizer } from './contract'
 import type { SearchCategory } from './constants'
 import type { SearchAllFields, SearchResult, SearchReturn, SearchSection } from './types'
 import type { HandingFilter, PrismaPossibleTransaction, ServiceOperation } from '@/services/serviceOperation'
@@ -36,19 +36,19 @@ export type SearchFindArgs<PrismaWhereFilter extends object | undefined, Config 
  * match only what it shows. A service with nothing to vary takes no config, and is called with `()`.
  *
  * An owner implements `categorySearchContract.search` on the key `search` of its contract and gives
- * that entry, whose rule the operation runs. The filter `find` reads is the one its args are typed
- * with, none when they are not, and the rule must hand that one.
+ * that entry, whose authorizer the operation runs. The filter `find` reads is the one its args are typed
+ * with, none when they are not, and the authorizer must hand that one.
  */
 export function implementSearchOperation<
     Row,
     Mark,
-    EntryRule extends SearchRule<PrismaWhereFilter>,
+    EntryAuthorizer extends SearchAuthorizer<PrismaWhereFilter>,
     Config = void,
     PrismaWhereFilter extends object | undefined = never,
 >(
     search:
-        & ImplementedEntry<typeof categorySearchContract.search, Mark, EntryRule, undefined>
-        & HandingFilter<EntryRule, NoInfer<PrismaWhereFilter>>,
+        & ImplementedEntry<typeof categorySearchContract.search, Mark, EntryAuthorizer, undefined>
+        & HandingFilter<EntryAuthorizer, NoInfer<PrismaWhereFilter>>,
     implementation: SearchImplementation<Row, Config, PrismaWhereFilter>,
 ): (config: Config) => SearchOperation<Row> & Marked<Mark> {
     return searchOfEntry(search, implementation)
@@ -60,7 +60,7 @@ export function implementSearchOperation<
  * category the session may not search is left out rather than failing the whole search.
  */
 export function implementSearchAll<Mark>(
-    searchAll: ImplementedEntry<typeof searchContract.searchAll, Mark, SearchRule, undefined>,
+    searchAll: ImplementedEntry<typeof searchContract.searchAll, Mark, SearchAuthorizer, undefined>,
     { providers }: SearchAllFields,
 ) {
     const paramsOfThisSearch = searchContract.searchAll.params.refine(
@@ -104,10 +104,10 @@ export function implementSearchAll<Mark>(
 
 type SearchOperation<Row> = ServiceOperation<false, SearchReturn<Row>, typeof categorySearchContract.search.params>
 
-/** An owner's search, as the factory hands it on once its signature has held its rule to the filter. */
+/** An owner's search, as the factory hands it on once its signature has held its authorizer to the filter. */
 type ImplementedCategorySearch<Mark, PrismaWhereFilter extends object | undefined> =
-    & ImplementedEntry<typeof categorySearchContract.search, Mark, SearchRule<PrismaWhereFilter>, undefined>
-    & HandingFilter<SearchRule<PrismaWhereFilter>, PrismaWhereFilter>
+    & ImplementedEntry<typeof categorySearchContract.search, Mark, SearchAuthorizer<PrismaWhereFilter>, undefined>
+    & HandingFilter<SearchAuthorizer<PrismaWhereFilter>, PrismaWhereFilter>
 
 type SearchImplementation<Row, Config, PrismaWhereFilter extends object | undefined> = {
     find: (args: SearchFindArgs<PrismaWhereFilter, Config>) => Awaitable<Row[]>,
