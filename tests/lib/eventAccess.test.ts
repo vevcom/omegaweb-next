@@ -48,7 +48,7 @@ describe('visibilitiesShowingEvent', () => {
         event({}),
         event({ canBeViewedBy: 'CAN_REGISTER', quotaVisibilities: [inGroup(MEMBERS)] }),
         event({ published: false }),
-    ])('says the same as the rule for seeing the event', access => {
+    ])('says the same as the authorizer for seeing the event', access => {
         const passesOne = (session: ReturnType<typeof memberOf>) => visibilitiesShowingEvent(access).some(
             visibility => checkVisibility(session.memberships, visibility)
         )

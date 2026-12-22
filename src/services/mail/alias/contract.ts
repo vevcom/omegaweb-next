@@ -19,7 +19,7 @@ const readsTraversal = Require.allOf(readsAlias, marksOwnedBySelf)
 const changesAliasAddress = 'Bare eiere som kan opprette aliaser kan endre adressen'
 /**
  * The address is changed by an owner who may also create aliases, since a new address is as good as a new
- * alias. Both conditions answer with the rule, so an owner without the permission is told the same as a
+ * alias. Both conditions answer with the authorizer rule, so an owner without the permission is told the same as a
  * creator who is no owner.
  */
 const updatesMailAddress = Require.permission('MAILSERVER_ADMIN')

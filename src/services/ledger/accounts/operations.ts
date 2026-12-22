@@ -154,7 +154,7 @@ export const ledgerAccountOperations = {
     /**
      * Reads every account the caller has access to: all of them with LEDGER_ADMIN, otherwise the
      * caller's own account and the accounts of the groups it is an active member of. Lets a page
-     * list the accounts a user may act on without knowing that rule.
+     * list the accounts a user may act on without knowing that authorizer rule.
      *
      * **Note**: The balance of the accounts are not included in the response.
      * Use the `calculateBalances` method to get the balances.

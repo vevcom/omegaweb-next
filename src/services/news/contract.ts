@@ -28,7 +28,7 @@ const isPublished = (expected: boolean) => Require.custom<{ published: boolean }
     ({ published }) => (published === expected ? { success: true } : { success: false })
 )
 
-/** The same rule as `read`, as a filter over a list of articles. NEWS_ADMIN lists them unfiltered. */
+/** The same authorizer rule as `read`, as a filter over a list of articles. NEWS_ADMIN lists them unfiltered. */
 const visibleNews = Require.permission('NEWS_ADMIN').or().filter(({ session }): Prisma.NewsArticleWhereInput => ({
     OR: [
         { published: true, ...doubleLevelVisibilityFilter(session.memberships, 'REGULAR') },
