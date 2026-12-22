@@ -30,6 +30,14 @@ describe('what a failed action says', () => {
         expect(actionErrorText(failed)).toBe('Kontoen har ikke nok midler')
     })
 
+    test('is that no one is signed in, whatever the authorizer said of what was refused', () => {
+        const failed = createActionError('UNAUTHENTICATED', 'Du trenger tillatelse \'USERS_USE\' for å få tilgang')
+
+        expect(actionErrorText(failed)).toBe('Du er ikke innlogget')
+        expect(actionErrorText(createActionError('UNAUTHORIZED', 'Du trenger tillatelse \'USERS_USE\' for å få tilgang')))
+            .toBe('Du trenger tillatelse \'USERS_USE\' for å få tilgang')
+    })
+
     test.each([...errorCodes])('$name has a text', ({ name, defaultMessage }) => {
         expect(defaultMessage).not.toBe('')
         expect(getDefaultErrorMessage(createActionError(name))).toBe(defaultMessage)

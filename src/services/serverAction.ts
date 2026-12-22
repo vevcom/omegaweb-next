@@ -89,6 +89,6 @@ async function safeServerCall<Return>(call: () => Promise<Return>): Promise<Acti
         if (error instanceof Smorekopp) {
             return createActionError(error.errorCode, error.errors)
         }
-        return createActionError('UNKNOWN ERROR', 'unknown error')
+        return createActionError('UNKNOWN ERROR')
     }
 }
