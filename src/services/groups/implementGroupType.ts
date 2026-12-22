@@ -1,9 +1,13 @@
 import '@ow-server-only'
 import { groupTypeOperations } from './subservice/operations'
 import { isGroupOfType, isGroupPensioned } from './groupChecks'
-import { groupStraightAwayMigrationContract, groupTypeContract } from './subservice/contract'
-import { defineSubOperation } from '@/services/serviceOperation'
-import type { groupMemberManagementContract, groupMembersOrderContract, groupMigrationContract } from './subservice/contract'
+import type {
+    groupMemberManagementContract,
+    groupMembersOrderContract,
+    groupMigrationContract,
+    groupStraightAwayMigrationContract,
+    groupTypeContract,
+} from './subservice/contract'
 import type { AuthorizerDataConfig, PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { AnySubContractEntry, ImplementedEntry, Rule } from '@/services/serviceContract'
 import type { GroupType } from '@/prisma-generated-pn-types'
@@ -53,22 +57,12 @@ export function implementGroupType<
         },
     },
 ) {
-    const readExpanded = defineSubOperation(groupTypeContract.readExpanded, {
-        operation: ({ prisma }) => groupTypeOperations.readExpandedOfType.internalCall({ prisma, params: { type } }),
-    })
-    const readMembershipsOfUser = defineSubOperation(groupTypeContract.readMembershipsOfUser, {
-        operation: ({ prisma, params }) => groupTypeOperations.readMembershipsOfUserOfType.internalCall({
-            prisma,
-            params: { ...params, type },
-        }),
-    })
-
     return {
-        readExpanded: readExpanded.implement(groupType.readExpanded, {
+        readExpanded: groupTypeOperations.readExpandedOf(type).implement(groupType.readExpanded, {
             ...ruleData.readExpanded,
             ownershipCheck: () => true,
         }),
-        readMembershipsOfUser: readMembershipsOfUser.implement(groupType.readMembershipsOfUser, {
+        readMembershipsOfUser: groupTypeOperations.readMembershipsOfUserOf(type).implement(groupType.readMembershipsOfUser, {
             ...ruleData.readMembershipsOfUser,
             ownershipCheck: () => true,
         }),
@@ -230,12 +224,8 @@ export function implementStraightAwayMigration<MigrateGroupsRule extends Rule, M
         },
     },
 ) {
-    const migrateGroups = defineSubOperation(groupStraightAwayMigrationContract.migrateGroups, {
-        operation: ({ prisma }) => groupTypeOperations.migrateStraightAwayOfType.internalCall({ prisma, params: { type } }),
-    })
-
     return {
-        migrateGroups: migrateGroups.implement(migration.migrateGroups, {
+        migrateGroups: groupTypeOperations.migrateStraightAwayOf(type).implement(migration.migrateGroups, {
             ...ruleData.migrateGroups,
             ownershipCheck: () => true,
         }),
