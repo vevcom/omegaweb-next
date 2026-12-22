@@ -3,14 +3,7 @@ import { manualGroupOperations } from '@/services/groups/manualGroups/operations
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { Form } from '@/components/Form/Form'
-import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { MigrateGroupSubmitter, PensionGroupSubmitter } from '@/components/Group/GroupMigrationSubmitters'
-import {
-    AddGroupMembersSubmitter,
-    RemoveGroupMembersSubmitter,
-} from '@/components/Group/GroupMemberManagementSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -73,67 +66,36 @@ const { page, generateMetadata } = serverPage({
                         <span>Aktive medlemmer: {expanded.members}</span>
                     </div>
 
-                    <Form.Allowed
-                        submitter={Submitter.setCapability(
-                            PensionGroupSubmitter,
-                            ClientCapabilities.under(migration, 'pension'),
-                        )}
-                    >
-                        <div className="[&_h2]:mb-2">
-                            <h2>Pensjonering</h2>
-                            <PensionGroup
-                                capability={ClientCapabilities.under(migration, 'pension')}
-                                groupId={manualGroup.groupId}
-                                groupName={manualGroup.name}
-                                pensioned={manualGroup.group.pensioned}
-                                currentOmegaOrder={currentOrder.order}
-                            />
-                        </div>
-                    </Form.Allowed>
+                    <PensionGroup
+                        frame={{ as: 'div', className: '[&_h2]:mb-2', heading: <h2>Pensjonering</h2> }}
+                        capability={ClientCapabilities.under(migration, 'pension')}
+                        groupId={manualGroup.groupId}
+                        groupName={manualGroup.name}
+                        pensioned={manualGroup.group.pensioned}
+                        currentOmegaOrder={currentOrder.order}
+                    />
 
-                    <Form.Allowed anyOf={[
-                        Submitter.setCapability(
-                            AddGroupMembersSubmitter,
-                            ClientCapabilities.under(memberManagement, 'addMembers'),
-                        ),
-                        Submitter.setCapability(
-                            RemoveGroupMembersSubmitter,
-                            ClientCapabilities.under(memberManagement, 'removeMembers'),
-                        ),
-                    ]}>
-                        <div className="[&_h2]:mb-2">
-                            <h2>Medlemmer</h2>
-                            <ManageGroupMembers
-                                capabilities={memberManagement}
-                                groupId={manualGroup.groupId}
-                                groupOrder={expanded.order}
-                                orders={groupMembersByOrder(members, expanded.order)}
-                            />
-                        </div>
-                    </Form.Allowed>
+                    <ManageGroupMembers
+                        frame={{ as: 'div', className: '[&_h2]:mb-2', heading: <h2>Medlemmer</h2> }}
+                        capabilities={memberManagement}
+                        groupId={manualGroup.groupId}
+                        groupOrder={expanded.order}
+                        orders={groupMembersByOrder(members, expanded.order)}
+                    />
 
-                    <Form.Allowed
-                        submitter={Submitter.setCapability(
-                            MigrateGroupSubmitter,
-                            ClientCapabilities.under(migration, 'migrateGroup'),
-                        )}
-                    >
-                        <div className="[&_h2]:mb-2">
-                            <h2>Migrering</h2>
-                            <MigrateGroup
-                                capability={ClientCapabilities.under(migration, 'migrateGroup')}
-                                groupId={manualGroup.groupId}
-                                groupOrder={expanded.order}
-                                currentOmegaOrder={currentOrder.order}
-                                candidates={membersOfGroupOrder.map(member => ({
-                                    userId: member.userId,
-                                    name: `${member.user.firstname} ${member.user.lastname}`,
-                                    title: member.title,
-                                    admin: member.admin,
-                                }))}
-                            />
-                        </div>
-                    </Form.Allowed>
+                    <MigrateGroup
+                        frame={{ as: 'div', className: '[&_h2]:mb-2', heading: <h2>Migrering</h2> }}
+                        capability={ClientCapabilities.under(migration, 'migrateGroup')}
+                        groupId={manualGroup.groupId}
+                        groupOrder={expanded.order}
+                        currentOmegaOrder={currentOrder.order}
+                        candidates={membersOfGroupOrder.map(member => ({
+                            userId: member.userId,
+                            name: `${member.user.firstname} ${member.user.lastname}`,
+                            title: member.title,
+                            admin: member.admin,
+                        }))}
+                    />
                 </div>
             </PageWrapper>
         )

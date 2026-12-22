@@ -1,4 +1,5 @@
 'use client'
+import GroupFrame from './GroupFrame'
 import {
     AddGroupMembersSubmitter,
     DestroyGroupMembershipSubmitter,
@@ -16,6 +17,7 @@ import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
 import { groupMembersOrderContract } from '@/services/groups/subservice/contract'
 import { useMemo, useState } from 'react'
+import type { GroupFrameProps } from './GroupFrame'
 import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { PopUpKeyType } from '@/contexts/PopUp'
@@ -72,25 +74,30 @@ const memberHeaderStackingClassName = `
 `
 
 /**
- * The management of a group's members, given a group type's capabilities of `groupMemberManagementContract`. Each
- * of its forms, and the column it stands in, shows to those its authorizer lets in. Given `reorder`, the type's
- * capability of its members' order, those its authorizer lets in drag the members into the order they are listed in.
+ * The management of a group's members, given a group type's capabilities of `groupMemberManagementContract`, shown
+ * to those who may add or remove members, in the frame when it is given one. Each of its forms, and the column it
+ * stands in, shows to those its authorizer lets in. Given `reorder`, the type's capability of its members' order,
+ * those its authorizer lets in drag the members into the order they are listed in.
  */
-export function ManageGroupMembers({ capabilities, reorder, ...props }: ManageGroupMembersProps & {
+export function ManageGroupMembers({ capabilities, reorder, frame, ...props }: ManageGroupMembersProps & {
     capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract>,
     reorder?: ClientCapabilities.Of<typeof groupMembersOrderContract.reorderMembers>,
 }) {
-    return <GroupMembers {...props} capabilities={capabilities} titleCapabilities={capabilities} reorder={reorder} />
+    return <MembersAllowed capabilities={capabilities} frame={frame}>
+        <GroupMembers {...props} capabilities={capabilities} titleCapabilities={capabilities} reorder={reorder} />
+    </MembersAllowed>
 }
 
 /**
  * The management of a group's members for a group type whose members' titles and admins are not set by
  * hand, as a study programme's, whose memberships follow Feide: it adds, removes and deletes memberships.
  */
-export function ManageGroupMemberships({ capabilities, ...props }: ManageGroupMembersProps & {
+export function ManageGroupMemberships({ capabilities, frame, ...props }: ManageGroupMembersProps & {
     capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, MembershipKey>,
 }) {
-    return <GroupMembers {...props} capabilities={capabilities} />
+    return <MembersAllowed capabilities={capabilities} frame={frame}>
+        <GroupMembers {...props} capabilities={capabilities} />
+    </MembersAllowed>
 }
 
 type ManageGroupMembersMember = {
@@ -107,6 +114,8 @@ export type ManageGroupMembersOrder = {
 }
 
 type ManageGroupMembersProps = {
+    /** What the page shows the members in. Left out, they stand alone. */
+    frame?: GroupFrameProps,
     groupId: number,
     /**
      * The order the group itself stands in. It is what the UI opens on, and the only order whose
@@ -138,6 +147,19 @@ type MembershipKey = 'addMembers' | 'removeMembers' | 'destroyMembership'
 /** The entries of the titles and the admins, which a type whose titles and admins are not set by hand lacks. */
 type TitleKey = 'setMemberAdmin' | 'setMemberTitle'
 
+function MembersAllowed({ capabilities, frame, children }: {
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, 'addMembers' | 'removeMembers'>,
+    frame: GroupFrameProps | undefined,
+    children: ReactNode,
+}) {
+    return <Form.Allowed anyOf={[
+        Submitter.setCapability(AddGroupMembersSubmitter, ClientCapabilities.under(capabilities, 'addMembers')),
+        Submitter.setCapability(RemoveGroupMembersSubmitter, ClientCapabilities.under(capabilities, 'removeMembers')),
+    ]}>
+        {frame ? <GroupFrame {...frame}>{children}</GroupFrame> : children}
+    </Form.Allowed>
+}
+
 /**
  * Removing deactivates the membership rather than deleting it, so the group's history of the order stays
  * intact - which is why a removed member goes inactive here rather than disappearing.
@@ -152,7 +174,7 @@ function GroupMembers({
     capabilities,
     titleCapabilities,
     reorder,
-}: ManageGroupMembersProps & {
+}: Omit<ManageGroupMembersProps, 'frame'> & {
     capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, MembershipKey>,
     titleCapabilities?: ClientCapabilities.Of<typeof groupMemberManagementContract, TitleKey>,
     reorder?: ClientCapabilities.Of<typeof groupMembersOrderContract.reorderMembers>,

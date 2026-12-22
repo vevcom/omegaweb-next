@@ -88,7 +88,8 @@ describe('the member management\'s columns', () => {
 
 /**
  * The header's cells and each row's, and what is in them, as rendered for the session with each entry bound to
- * the group given. The first member is active and the second inactive, so only the first can be removed.
+ * the group given, and that of adding to the allowed one, which shows the members at all. The first member is
+ * active and the second inactive, so only the first can be removed.
  */
 function membersRendered(groups: Record<
     'setMemberTitle' | 'setMemberAdmin' | 'removeMembers' | 'destroyMembership' | 'reorderMembers',
@@ -98,7 +99,7 @@ function membersRendered(groups: Record<
         <ManageGroupMembers
             capabilities={ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'members'), {
                 authorizerData: {
-                    addMembers: refused,
+                    addMembers: allowed,
                     removeMembers: groups.removeMembers,
                     setMemberAdmin: groups.setMemberAdmin,
                     setMemberTitle: groups.setMemberTitle,

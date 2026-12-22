@@ -1,9 +1,11 @@
 'use client'
+import GroupFrame from './GroupFrame'
 import { MigrateGroupSubmitter } from './GroupMigrationSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { useState } from 'react'
+import type { GroupFrameProps } from './GroupFrame'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { groupMigrationContract } from '@/services/groups/subservice/contract'
 
@@ -18,8 +20,7 @@ type MigrateGroupCandidate = {
     admin: boolean,
 }
 
-type PropTypes = {
-    capability: ClientCapabilities.Of<typeof groupMigrationContract.migrateGroup>,
+type MigrationProps = {
     groupId: number,
     /**
      * The order the group itself is in. When it is behind the current omega order the group needs
@@ -39,17 +40,30 @@ type PropTypes = {
  *
  * Everyone's membership of the old order is deactivated either way; the ticked members additionally
  * get a fresh active membership of the new order. Its capability is the group type's of
- * `groupMigrationContract.migrateGroup`, which decides who may do this.
+ * `groupMigrationContract.migrateGroup`, which decides who may do this and so who is shown it, in its frame.
  */
-export default function MigrateGroup({
-    capability,
+export default function MigrateGroup({ capability, frame, ...migration }: MigrationProps & {
+    capability: ClientCapabilities.Of<typeof groupMigrationContract.migrateGroup>,
+    frame: GroupFrameProps,
+}) {
+    const submitter = Submitter.setCapability(MigrateGroupSubmitter, capability)
+
+    return (
+        <Form.Allowed submitter={submitter}>
+            <GroupFrame {...frame}>
+                <Migration submitter={submitter} {...migration} />
+            </GroupFrame>
+        </Form.Allowed>
+    )
+}
+
+function Migration({
+    submitter,
     groupId,
     groupOrder,
     currentOmegaOrder,
     candidates,
-}: PropTypes) {
-    const submitter = Submitter.setCapability(MigrateGroupSubmitter, capability)
-
+}: MigrationProps & { submitter: Submitter.WithCapability<typeof MigrateGroupSubmitter> }) {
     // Keyed by user: present means kept, and the value is whether they administer the new order.
     const [keep, setKeep] = useState<Map<number, boolean>>(new Map())
 
