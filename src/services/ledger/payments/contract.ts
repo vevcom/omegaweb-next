@@ -14,7 +14,7 @@ export const paymentContract = defineContract('ledgerPayments', {
         authorizer: Require.permission('LEDGER_USE'),
     },
 
-    // The one place the "MANUAL requires LEDGER_ADMIN" rule lives: MANUAL payments mark
+    // The one place the "MANUAL requires LEDGER_ADMIN" authorizer rule lives: MANUAL payments mark
     // themselves SUCCEEDED immediately with a caller-supplied fee and no real payment ever
     // collected, so every caller of a manual payment - deposits, payouts, event/cabin payments,
     // and any future one - gets this for free instead of having to re-implement it themselves.

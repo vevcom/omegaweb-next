@@ -9,7 +9,7 @@ const ownsEveryAccount = ledgerAccountAccess('LEDGER_ADMIN')
 export const ledgerMovementContract = defineContract('ledgerMovements', {
     // A deposit only credits the account, but it starts a real payment collection charged to the
     // caller, so it takes a logged-in user depositing to an account they own. LEDGER_ADMIN may
-    // deposit to any account. The MANUAL-requires-LEDGER_ADMIN rule lives once, in the payments'
+    // deposit to any account. The MANUAL-requires-LEDGER_ADMIN authorizer rule lives once, in the payments'
     // createManual - createDeposit's own (not bypassed) call to it enforces it there.
     createDeposit: {
         params: depositParams,

@@ -22,7 +22,7 @@ const heldOneAtATime: Partial<Record<GroupType, { perOrder: boolean, warning: st
 /**
  * Who passes a visibility, in words: "Alle", "Ingen", or the groups, as in "Arrkom (aktive) eller
  * Styret (108. orden) som også er i 3. klasse (aktive)". Every place that says who a visibility lets
- * in says it with this. `everyone` is for a rule that asks more than the visibility of those who
+ * in says it with this. `everyone` is for an authorizer that asks more than the visibility of those who
  * pass one without requirements, such as "Alle som er logget inn" where it takes a user.
  */
 export function describeVisibility(

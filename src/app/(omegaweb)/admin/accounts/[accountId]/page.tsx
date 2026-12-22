@@ -43,7 +43,7 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
         payManually: { capability: paymentCapabilities.createManual },
-        // Unfreezing takes more than freezing, so the rule follows the state the button changes.
+        // Unfreezing takes more than freezing, so the authorizer follows the state the button changes.
         freeze: ledgerAccount.frozen
             ? {
                 capability: ledgerAccountCapabilities.updateAsAdmin,

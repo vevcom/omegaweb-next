@@ -21,7 +21,7 @@ async function refusingTakenEmail<Result>(write: () => Promise<Result>): Promise
     }
 }
 
-/** What the rules on a company user need of them: the user and the company they belong to. */
+/** What the authorizers of a company user's operations need of them: the user and the company they belong to. */
 async function ownershipOf(prisma: PrismaPossibleTransaction<false>, companyUserId: number) {
     const { companyId } = await prisma.companyUser.findUniqueOrThrow({
         where: { id: companyUserId },

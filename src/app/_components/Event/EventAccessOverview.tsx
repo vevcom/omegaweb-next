@@ -76,7 +76,7 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
 
 /**
  * What the event's setup gives a visitor who is not logged in and the one editing it, asked of the
- * rules that decide it on the site. So someone about to set administrators they are not among sees
+ * authorizers that decide it on the site. So someone about to set administrators they are not among sees
  * it before saving.
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {

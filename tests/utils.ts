@@ -10,8 +10,8 @@ import type { VisibilityCondition } from '@/services/visibility/types'
 
 /**
  * A session for a test, from parts that need not hang together the way a real session's do. A real
- * session only has memberships when it has a user, and the type of a session says so. A test of a
- * rule on memberships seldom needs the user they belong to, so here it may be left out.
+ * session only has memberships when it has a user, and the type of a session says so. A test of an
+ * authorizer on memberships seldom needs the user they belong to, so here it may be left out.
  */
 export function testSession(parts: {
     user?: UserFiltered | null,
