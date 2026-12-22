@@ -4,6 +4,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -41,15 +42,7 @@ const { page, generateMetadata } = serverPage({
         })
         const memberManagement = ClientCapabilities.bind(
             ClientCapabilities.under(manualGroupClientCapabilities, 'members'),
-            {
-                authorizerData: {
-                    addMembers: group,
-                    removeMembers: group,
-                    setMemberAdmin: group,
-                    setMemberTitle: group,
-                    destroyMembership: group,
-                },
-            },
+            { authorizerData: groupMembersAuthorizerData(group) },
         )
 
         // Only the active members of the group's own order can be carried into the next one.

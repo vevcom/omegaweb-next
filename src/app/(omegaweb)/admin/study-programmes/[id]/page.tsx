@@ -3,6 +3,7 @@ import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/oper
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
@@ -38,15 +39,7 @@ const { page, generateMetadata } = serverPage({
         const { studyProgramme, expanded, members } = data
         const memberManagement = ClientCapabilities.bind(
             ClientCapabilities.under(studyProgrammeClientCapabilities, 'members'),
-            {
-                authorizerData: {
-                    addMembers: { groupId: studyProgramme.groupId },
-                    removeMembers: { groupId: studyProgramme.groupId },
-                    setMemberAdmin: { groupId: studyProgramme.groupId },
-                    setMemberTitle: { groupId: studyProgramme.groupId },
-                    destroyMembership: { groupId: studyProgramme.groupId },
-                },
-            },
+            { authorizerData: groupMembersAuthorizerData({ groupId: studyProgramme.groupId }) },
         )
 
         return (
