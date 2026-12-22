@@ -2,6 +2,9 @@ import { dateMatchCron } from '@/lib/dates/cron'
 import { z } from 'zod'
 
 export namespace Zpn {
+    /** One left out, what is no date and a date that is no instant, which an emptied date field writes, are told alike. */
+    export const date = ({ label }: { label: string }) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
+
     export const simpleCronExpression = () => z.string().superRefine((inp, ctx) => {
         try {
             dateMatchCron(new Date(), inp)
