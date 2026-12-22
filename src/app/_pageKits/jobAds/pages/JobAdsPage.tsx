@@ -6,7 +6,8 @@ import CurrentJobAds from '@/components/JobAds/CurrentJobAds'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -24,7 +25,8 @@ export function jobAdsPage(config: JobAdPagesConfig) {
                     <div className="flex items-center gap-[1em]">
                         <Form.Allowed submitter={CreateJobAdSubmitter}>
                             <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
-                                <CompanyPagingProvider
+                                <Paging.Provider
+                                    paging={CompanyPaging}
                                     serverRenderedData={[]}
                                     startPage={{
                                         page: 0,
@@ -35,7 +37,7 @@ export function jobAdsPage(config: JobAdPagesConfig) {
                                     <CompanySelectionProvider company={null}>
                                         <CreateJobAdForm />
                                     </CompanySelectionProvider>
-                                </CompanyPagingProvider>
+                                </Paging.Provider>
                             </AddHeaderItemPopUp>
                         </Form.Allowed>
                         <ArchiveLink href={links.archive()} />

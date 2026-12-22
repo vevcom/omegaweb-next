@@ -1,7 +1,8 @@
 import BulshitList from './BulshitList'
 import Bulshit from './Bulshit'
 import BulshitForm from './CreateBulshitForm'
-import { BulshitPagingProvider } from '@/contexts/paging/BulshitPaging'
+import { BulshitPaging } from '@/contexts/paging/BulshitPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { bulshitOperations } from '@/services/bulshit/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -30,7 +31,8 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: bulshits, session }) => (
         <PageWrapper headerItem={session.user && <BulshitForm bulshitPosterId={session.user.id} />}>
             {bulshits && (
-                <BulshitPagingProvider
+                <Paging.Provider
+                    paging={BulshitPaging}
                     // router.refresh() after a submit hands down a new first page, but the provider
                     // seeds its paging state from serverRenderedData only on mount. Keying on the
                     // first page remounts it, so a new quote cannot push one out of sight.
@@ -47,7 +49,7 @@ const { page, generateMetadata } = serverPage({
                             serverRendered={bulshits.map(bulshit => <Bulshit key={bulshit.id} quote={bulshit} />)}
                         />
                     </main>
-                </BulshitPagingProvider>
+                </Paging.Provider>
             )}
         </PageWrapper>
     ),

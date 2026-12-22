@@ -10,10 +10,8 @@ import ButtonLink from '@/components/UI/ButtonLink'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
-import {
-    DynamicImageCollectionPagingProvider,
-    DynamicImageCollectionPagingContext
-} from '@/contexts/paging/DynamicImageCollectionPaging'
+import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { useSpecialCollections, useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import useAction from '@/hooks/capabilities/useAction'
 import { appHref } from '@/lib/sites/href'
@@ -213,20 +211,22 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
                     [&>*:last-child:not([data-collection])]:round
                 ">
                     {renderSpecialCollections()}
-                    <DynamicImageCollectionPagingProvider
+                    <Paging.Provider
+                        paging={Paging.bind(DynamicImageCollectionPaging, {
+                            authorizerData: { onlyAdministrated: true },
+                        })}
                         startPage={{
                             pageSize: 12,
                             page: 0,
                         }}
                         details={collectionPagingDetails}
-                        authorizerData={{ onlyAdministrated: true }}
                         serverRenderedData={[]}
                     >
                         <EndlessScroll
-                            pagingContext={DynamicImageCollectionPagingContext}
+                            pagingContext={DynamicImageCollectionPaging.Context}
                             renderer={renderCollection}
                         />
-                    </DynamicImageCollectionPagingProvider>
+                    </Paging.Provider>
                 </div>
             </div>
             <ButtonLink

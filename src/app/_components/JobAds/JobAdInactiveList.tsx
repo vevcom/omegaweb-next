@@ -1,7 +1,7 @@
 'use client'
 import JobAd from './JobAd'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
-import { JobAdInactivePagingContext } from '@/contexts/paging/JobAdInactivePaging'
+import { JobAdInactivePaging } from '@/contexts/paging/JobAdInactivePaging'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 type PropTypes = {
@@ -13,7 +13,7 @@ export default function JobAdInactiveList({ config }: PropTypes) {
         <main className="row-list">
             <EndlessScroll
                 loadingInfoClassName="text-base-content/80"
-                pagingContext={JobAdInactivePagingContext}
+                pagingContext={JobAdInactivePaging.Context}
                 renderer={jobAd => (
                     <JobAd jobAd={jobAd} config={config} />
                 )} />

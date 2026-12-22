@@ -10,12 +10,10 @@ import {
     SetManuallyPaidSubmitter,
 } from './RegistrationListSubmitters'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
-import { EventRegistrationPagingProvider, EventRegistrationPagingContext } from '@/contexts/paging/EventRegistrationPaging'
+import { EventRegistrationPaging } from '@/contexts/paging/EventRegistrationPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import UserCard from '@/components/User/UserCard'
-import {
-    EventRegistrationDetailedPagingProvider,
-    EventRegistrationDetailedPagingContext,
-} from '@/contexts/paging/EventRegistrationDetailedPaging'
+import { EventRegistrationDetailedPaging } from '@/contexts/paging/EventRegistrationDetailedPaging'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import Slider from '@/components/UI/Slider'
@@ -61,9 +59,9 @@ function DetailedTable({
     const setAttendance = Submitter.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
     const giveDot = Submitter.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
 
-    return <EventRegistrationDetailedPagingProvider
+    return <Paging.Provider
+        paging={Paging.bind(EventRegistrationDetailedPaging, { authorizerData: access })}
         key={search}
-        authorizerData={access}
         serverRenderedData={[]}
         startPage={{
             page: 0,
@@ -98,7 +96,7 @@ function DetailedTable({
                 </thead>
                 <tbody>
                     <EndlessScroll
-                        pagingContext={EventRegistrationDetailedPagingContext}
+                        pagingContext={EventRegistrationDetailedPaging.Context}
                         loadingInfoWrapper={loadingInfo => <tr><td colSpan={columns}>{loadingInfo}</td></tr>}
                         renderer={row => {
                             const name = row.user ? <SiteLink href={omegaLinks.user(row.user)}>
@@ -183,12 +181,12 @@ function DetailedTable({
                 </tbody>
             </table>
         </div>
-    </EventRegistrationDetailedPagingProvider>
+    </Paging.Provider>
 }
 
 /** Says when a search found no one. It sits inside the paging provider to know. */
 function NoMatches({ search }: { search: string }) {
-    const paging = useContext(EventRegistrationPagingContext)
+    const paging = useContext(EventRegistrationPaging.Context)
     if (!search || !paging?.state.allLoaded || paging.state.data.length > 0) return null
     return <p className="m-0 text-base-content/80">Ingen treff.</p>
 }
@@ -200,9 +198,9 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
     variantId?: number,
     search: string,
 }) {
-    return <EventRegistrationPagingProvider
+    return <Paging.Provider
+        paging={Paging.bind(EventRegistrationPaging, { authorizerData: access })}
         key={search}
-        authorizerData={access}
         serverRenderedData={[]}
         startPage={{
             page: 0,
@@ -216,7 +214,7 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
             [&>:last-child]:col-span-full
         ">
             <EndlessScroll
-                pagingContext={EventRegistrationPagingContext}
+                pagingContext={EventRegistrationPaging.Context}
                 renderer={row => {
                     if (row.user) {
                         return <UserCard key={row.id} user={{
@@ -228,7 +226,7 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
                 }}
             />
         </div>
-    </EventRegistrationPagingProvider>
+    </Paging.Provider>
 }
 
 /** With several variants, each gets its own list, so friends can see where someone is. */

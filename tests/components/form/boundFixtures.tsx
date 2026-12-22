@@ -5,7 +5,7 @@ import { makeAction } from '@/services/serverAction'
 import useAction from '@/hooks/capabilities/useAction'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { generatePaging } from '@/contexts/paging/PagingGenerator'
+import { Paging } from '@/contexts/paging/Paging'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { useContext, useEffect, useState } from 'react'
@@ -87,7 +87,7 @@ export const ownerNoteCapabilities = capabilities.notes
 
 const clientCapabilities = ClientCapabilities.from(capabilities)
 
-const [RowPagingContext, RowPagingProvider] = generatePaging({
+export const RowPaging = Paging.fromCapability({
     capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
@@ -95,21 +95,21 @@ const [RowPagingContext, RowPagingProvider] = generatePaging({
 const noRows: { id: number }[] = []
 const startPage = { page: 0, pageSize: 1 }
 
-/** A list whose provider is given its authorizer's data anew at each render, and binds it. */
+/** A list whose paging is bound anew at each render. */
 export function PagedRows({ allowed }: { allowed: boolean }) {
-    return <RowPagingProvider
+    return <Paging.Provider
+        paging={Paging.bind(RowPaging, { authorizerData: { allowed } })}
         serverRenderedData={noRows}
         startPage={startPage}
         details={undefined}
-        authorizerData={{ allowed }}
     >
         <Rows />
-    </RowPagingProvider>
+    </Paging.Provider>
 }
 
 /** The rows, or the refusal, of the first page, asked for each time what reads it is another function. */
 function Rows() {
-    const paging = useContext(RowPagingContext)
+    const paging = useContext(RowPaging.Context)
     const refetch = paging?.refetch
     useEffect(() => {
         probes.runs.add(refetch)

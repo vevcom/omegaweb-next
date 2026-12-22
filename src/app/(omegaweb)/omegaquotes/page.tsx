@@ -1,7 +1,8 @@
 import OmegaquoteList from './OmegaquotesQuoteList'
 import OmegaquoteQuote from './OmegaquotesQuote'
 import CreateOmegaquoteForm from './CreateOmegaquoteForm'
-import { OmegaquotePagingProvider } from '@/contexts/paging/OmegaquotesPaging'
+import { OmegaquotePaging } from '@/contexts/paging/OmegaquotesPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -24,7 +25,8 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Omegaquotes' }),
     render: ({ data: quotes, session }) => (
         <PageWrapper headerItem={session.user && <CreateOmegaquoteForm userId={session.user.id} />}>
-            <OmegaquotePagingProvider
+            <Paging.Provider
+                paging={OmegaquotePaging}
                 startPage={{
                     pageSize,
                     page: 1,
@@ -37,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                         serverRendered={quotes.map(quote => <OmegaquoteQuote key={quote.id} quote={quote}/>)}
                     />
                 </main>
-            </OmegaquotePagingProvider>
+            </Paging.Provider>
         </PageWrapper>
     ),
 })

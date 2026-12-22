@@ -1,6 +1,6 @@
 'use client'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
-import { OldNewsPagingContext } from '@/contexts/paging/OldNewsPaging'
+import { OldNewsPaging } from '@/contexts/paging/OldNewsPaging'
 import NewsCard from '@/app/(omegaweb)/news/NewsCard'
 import type { ReactNode } from 'react'
 
@@ -13,7 +13,7 @@ export default function OldNewsList({ serverRendered }: PropTypes) {
         <div className="image-card-list">
             { serverRendered }
             <EndlessScroll
-                pagingContext={OldNewsPagingContext}
+                pagingContext={OldNewsPaging.Context}
                 renderer={news => (
                     <NewsCard news={news} />
                 )}

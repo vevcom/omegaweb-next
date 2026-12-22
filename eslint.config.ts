@@ -130,7 +130,8 @@ const noBareAuthorizerHooks = {
 const noBoundCapability = {
     group: ['@/lib/capabilities/bound', '**/lib/capabilities/bound'],
     message: 'A bound value is made by ClientCapabilities and Submitter, and opened by Form.Form, its gates, '
-        + 'useAction and useAllowed alone. Only they, Form and the capability hooks import lib/capabilities/bound.',
+        + 'useAction and useAllowed alone. Only they, Form, the capability hooks and the paging, for its types, '
+        + 'import lib/capabilities/bound.',
 }
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
@@ -980,8 +981,8 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The capability hooks open a bound value.
-        files: ['src/hooks/capabilities/**/*.{ts,tsx}'],
+        // The capability hooks open a bound value, and a paging says in its types what is still to bind.
+        files: ['src/hooks/capabilities/**/*.{ts,tsx}', 'src/contexts/paging/{DeclaredPaging,MountedPaging}.tsx'],
         rules: {
             'no-restricted-imports': [
                 'error',

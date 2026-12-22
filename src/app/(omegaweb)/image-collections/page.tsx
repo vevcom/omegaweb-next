@@ -1,7 +1,8 @@
 import MakeNewCollection from './MakeNewCollection'
 import ImageCollectionList from './ImageCollectionList'
 import ToggleShowAdminCollections from './ToggleShowAdminCollections'
-import { DynamicImageCollectionPagingProvider } from '@/contexts/paging/DynamicImageCollectionPaging'
+import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
@@ -35,13 +36,15 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Fotogalleri' }),
     render: ({ data }) => (
         <PageWrapper headerItem={<MakeNewCollection />}>
-            <DynamicImageCollectionPagingProvider
+            <Paging.Provider
+                paging={Paging.bind(DynamicImageCollectionPaging, {
+                    authorizerData: { onlyAdministrated: data.showOnlyCollectionsSessionAdministrates },
+                })}
                 startPage={{
                     pageSize,
                     page: 1,
                 }}
                 details={data.details}
-                authorizerData={{ onlyAdministrated: data.showOnlyCollectionsSessionAdministrates }}
                 serverRenderedData={data.collections}
             >
                 <ImageCollectionList
@@ -54,7 +57,7 @@ const { page, generateMetadata } = serverPage({
                         <CollectionCardLink key={collection.id} collection={collection} />
                     ))}
                 />
-            </DynamicImageCollectionPagingProvider>
+            </Paging.Provider>
         </PageWrapper>
     ),
 })

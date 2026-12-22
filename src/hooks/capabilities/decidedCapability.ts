@@ -95,7 +95,7 @@ type BoundAction<Data, Result> =
 
 /**
  * Whether the capability's operation runs an act once for each key it is sent with. Read off the capability and not
- * typed on it, since a part more on `CallableCapability` loses the rows' type of every paging context made from one.
+ * typed on it, since a part more on `CallableCapability` loses the rows' type of every paging made from one.
  */
 type Guard = { readonly retryGuard?: true }
 

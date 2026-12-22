@@ -1,19 +1,21 @@
 'use client'
 
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
-import { LedgerAccountPagingProvider, LedgerAccountPagingContext } from '@/contexts/paging/LedgerAccountPaging'
+import { LedgerAccountPaging } from '@/contexts/paging/LedgerAccountPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 
 export default function LedgerAccountList() {
-    return <LedgerAccountPagingProvider
+    return <Paging.Provider
+        paging={LedgerAccountPaging}
         startPage={{ page: 0, pageSize: 10 }}
         details={{ accountType: 'GROUP' }}
         serverRenderedData={[]}
     >
         <EndlessScroll
-            pagingContext={LedgerAccountPagingContext}
+            pagingContext={LedgerAccountPaging.Context}
             renderer={account =>
                 <tr key={account.id}>
                     <td><SiteLink href={appHref(`/admin/accounts/${account.id}`)}>{account.name}</SiteLink></td>
@@ -37,5 +39,5 @@ export default function LedgerAccountList() {
                 </table>
             }
         />
-    </LedgerAccountPagingProvider>
+    </Paging.Provider>
 }
