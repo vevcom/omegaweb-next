@@ -113,6 +113,7 @@ function Rows() {
     const refetch = paging?.refetch
     useEffect(() => {
         probes.runs.add(refetch)
+        if (probes.runs.size > 20) throw new Error('The list starts over without end: what reads it is not kept.')
         void refetch?.()
     }, [refetch])
     return paging?.state.errorCode ?? paging?.state.data.map(row => `rad ${row.id}`).join(',')
@@ -127,6 +128,7 @@ export function NotesRead({ capability }: { capability: ClientCapabilities.Of<ty
     }, [run])
     useEffect(() => {
         if (!authorized) return
+        if (probes.runs.size > 20) throw new Error('The read runs without end: its run is not kept.')
         void run({ params: { from: 1 } }).then(result => setRead(result.success ? result.data : ['refused']))
     }, [authorized, run])
     return authorized ? read.join(',') : 'nei'
