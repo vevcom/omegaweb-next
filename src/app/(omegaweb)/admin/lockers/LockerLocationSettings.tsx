@@ -1,5 +1,6 @@
 import { DestroyLockerLocationSubmitter, UpdateLockerLocationSubmitter } from './LockerLocationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 type PropTypes = {
@@ -13,7 +14,7 @@ type PropTypes = {
 
 /**
  * The settings pop-up of one locker location: renaming it, and deleting it once it holds no lockers.
- * Whoever may delete a location may rename it, so the update's rule gates the pop-up.
+ * Whoever may delete a location may rename it, so the update's authorizer gates the pop-up.
  */
 export default function LockerLocationSettings({ location }: PropTypes) {
     const popUpKey = `locker_location_${location.id}`
@@ -24,7 +25,7 @@ export default function LockerLocationSettings({ location }: PropTypes) {
             <SettingsHeaderItemPopUp popUpKey={popUpKey}>
                 <div className="flex flex-col gap-4 min-w-[min(360px,80vw)]">
                     <Form.Form
-                        submitter={Form.bind(UpdateLockerLocationSubmitter, { params: { id: location.id } })}
+                        submitter={Submitter.bind(UpdateLockerLocationSubmitter, { params: { id: location.id } })}
                         defaultValues={{ building: location.building, floor: location.floor }}
                         title={`Endre ${name}`}
                         submitText="Lagre"
@@ -38,7 +39,7 @@ export default function LockerLocationSettings({ location }: PropTypes) {
                             </p>
                         ) : (
                             <Form.Form
-                                submitter={Form.bind(DestroyLockerLocationSubmitter, { params: { id: location.id } })}
+                                submitter={Submitter.bind(DestroyLockerLocationSubmitter, { params: { id: location.id } })}
                                 submitText="Slett lokasjonen"
                                 submitColor="error"
                                 refreshOnSuccess

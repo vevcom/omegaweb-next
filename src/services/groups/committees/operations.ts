@@ -11,9 +11,6 @@ import {
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
     implementMemberManagement,
-    ruleDataOfGroup,
-    ruleDataOfPensionableGroup,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
@@ -103,7 +100,7 @@ const readArticle = defineOperation(committeeContract.readArticle, {
 })
 
 const article = implementArticleOperations(committeeContract.article, {
-    ruleData: ({ implementationParams, prisma }) => readGroupOfCommittee(
+    authorizerData: ({ implementationParams, prisma }) => readGroupOfCommittee(
         prisma,
         { shortName: implementationParams.shortName },
     ),
@@ -312,38 +309,13 @@ const reorder = defineOperation(committeeContract.reorder, {
     },
 })
 
-const commonGroupOperations = implementGroupType(committeeContract.groupType, {
-    type: GroupType.COMMITTEE,
-    ruleData: {
-        readExpanded: {},
-        readMembers: ruleDataOfGroup,
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(committeeContract.groupType, GroupType.COMMITTEE)
 
-const memberManagement = implementMemberManagement(committeeContract.members, {
-    type: GroupType.COMMITTEE,
-    ruleData: {
-        addMembers: ruleDataOfPensionableGroup,
-        removeMembers: ruleDataOfPensionableGroup,
-        setMemberAdmin: ruleDataOfPensionableGroup,
-        setMemberTitle: ruleDataOfPensionableGroup,
-        destroyMembership: ruleDataOfPensionableGroup,
-    },
-})
+const memberManagement = implementMemberManagement(committeeContract.members, GroupType.COMMITTEE)
 
-const memberOrdering = implementReorderMembersOperation(committeeContract.reorderMembers, {
-    type: GroupType.COMMITTEE,
-    ruleData: ruleDataOfPensionableGroup,
-})
+const memberOrdering = implementReorderMembersOperation(committeeContract.reorderMembers, GroupType.COMMITTEE)
 
-const migration = implementManualMigrationPerGroup(committeeContract.migration, {
-    type: GroupType.COMMITTEE,
-    ruleData: {
-        migrateGroup: ruleDataOfPensionableGroup,
-        pension: {},
-    },
-})
+const migration = implementManualMigrationPerGroup(committeeContract.migration, GroupType.COMMITTEE)
 
 export const committeeOperations = {
     create,
@@ -378,7 +350,7 @@ async function readDefaultCommitteeLogo() {
     })
 }
 
-/** The group behind a committee, for its rules, without the rest of it. */
+/** The group behind a committee, for its authorizers, without the rest of it. */
 async function readGroupOfCommittee(
     prisma: PrismaPossibleTransaction<false>,
     where: Prisma.CommitteeWhereUniqueInput,
@@ -390,7 +362,9 @@ async function readGroupOfCommittee(
     return { groupId: group.id, pensioned: group.pensioned }
 }
 
-/** For a rule that needs no group: one that does not exist is not pensioned, so its operation says it is not found. */
+/**
+ * For an authorizer that needs no group: one that does not exist is not pensioned, so its operation says it is not found.
+ */
 async function isCommitteePensioned(prisma: PrismaPossibleTransaction<false>, where: Prisma.CommitteeWhereUniqueInput) {
     const committee = await prisma.committee.findUnique({ where, select: { group: { select: { pensioned: true } } } })
     return committee?.group.pensioned ?? false

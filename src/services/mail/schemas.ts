@@ -16,7 +16,7 @@ export const mailOwnerRequirements = visibilityRequirementsSchema
  * which the other mail services' schemas pick from here.
  */
 export const mailParamsFieldSchemas = z.object({
-    markOwnedByUserId: z.coerce.number().min(1).optional(),
+    markOwnedByUserId: z.number().min(1).optional(),
     mailingListId: z.number().min(1),
 })
 

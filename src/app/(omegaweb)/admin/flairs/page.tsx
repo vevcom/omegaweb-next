@@ -1,9 +1,9 @@
 import FlairTable from './FlairTable'
 import { CreateFlairSubmitter, UpdateFlairImageSubmitter } from './AdminFlairSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { flairOperations } from '@/services/flairs/operations'
-import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -17,11 +17,11 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('flairs', session)
-        const [flairs, licenses] = await Promise.all([flairOperations.readAll({}), licenseOperations.readAll({})])
-        return { flairs, licenses }
+        const flairs = await flairOperations.readAll({})
+        return { flairs }
     },
     metadata: () => ({ title: 'Administrer flairs' }),
-    render: ({ data: { flairs, licenses } }) => {
+    render: ({ data: { flairs } }) => {
         const rows: FlairRow[] = [...flairs].sort((one, two) => one.rank - two.rank).map(flair => ({
             id: flair.id,
             image: <>
@@ -37,13 +37,12 @@ const { page, generateMetadata } = serverPage({
                         })}
                     >
                         <Form.Form
-                            submitter={Form.bind(UpdateFlairImageSubmitter, { params: { flairId: flair.id } })}
+                            submitter={Submitter.bind(UpdateFlairImageSubmitter, { params: { flairId: flair.id } })}
                             title={`Endre bilde for ${flair.name}`}
                             submitText="Last opp"
                             refreshOnSuccess
                             closePopUpOnSuccess={`EditFlairImage${flair.id}`}
                             defaultValues={{ imageLicenseId: null }}
-                            props={{ licenses }}
                         />
                     </PopUp>
                 </Form.Allowed>
@@ -64,7 +63,6 @@ const { page, generateMetadata } = serverPage({
                             closePopUpOnSuccess="CreateFlair"
                             refreshOnSuccess
                             defaultValues={{ imageLicenseId: null }}
-                            props={{ licenses }}
                         />
                     </AddHeaderItemPopUp>
                 </Form.Allowed>

@@ -23,7 +23,7 @@ const ownUser = ({ implementationParams }: { implementationParams: { userId: num
     userId: implementationParams.userId,
 })
 
-// Each entry is given the data its rule needs, and none to a rule that needs none.
+// Each entry is given the data its authorizer needs, and none to an authorizer that needs none.
 implementMailAddressOperations(owner.mailAddress, {
     readMailAddress,
     read: { authorizerData: ownUser },
@@ -34,14 +34,14 @@ implementMailAddressOperations(owner.mailAddress, {
 implementMailAddressOperations(owner.mailAddress, {
     readMailAddress,
     read: { authorizerData: ownUser },
-    // @ts-expect-error Data for a rule that needs none.
+    // @ts-expect-error Data for an authorizer that needs none.
     update: { authorizerData: ownUser },
     updateForwarding: { authorizerData: ownUser },
 })
 
 implementMailAddressOperations(owner.mailAddress, {
     readMailAddress,
-    // @ts-expect-error No data for the read, whose rule needs the user.
+    // @ts-expect-error No data for the read, whose authorizer needs the user.
     read: {},
     update: {},
     updateForwarding: { authorizerData: ownUser },
@@ -51,7 +51,7 @@ implementMailAddressOperations(owner.mailAddress, {
     readMailAddress,
     read: { authorizerData: ownUser },
     update: {},
-    // @ts-expect-error Data of another shape than the rule needs.
+    // @ts-expect-error Data of another shape than the authorizer needs.
     updateForwarding: { authorizerData: () => ({ groupId: 1 }) },
 })
 

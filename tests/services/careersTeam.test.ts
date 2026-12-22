@@ -109,7 +109,7 @@ describe('careers team', () => {
     })
 })
 
-describe('the rules of the careers team, from its contract', () => {
+describe('the authorizers of the careers team, from its contract', () => {
     const committeeAdmin = Session.fromJsObject({ user: null, permissions: ['COMMITTEE_ADMIN'], memberships: [] })
     let signedIn: AnySession
     let department: { id: number, paragraphId: number }

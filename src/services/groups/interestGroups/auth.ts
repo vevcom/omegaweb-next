@@ -5,7 +5,7 @@ const groupAdminOrInterestGroupAdmin = Require.permission('INTEREST_GROUP_ADMIN'
 
 export const groupAdminOrInterestGroupAdminUnlessPensioned = Require.allOf(groupAdminOrInterestGroupAdmin, groupNotPensioned)
 
-/** Kept here, since the groups' shared code reads these rules. */
+/** Kept here, since the groups' shared code reads these authorizers. */
 export const interestGroupAuth = {
     readExpanded: Require.permission('INTEREST_GROUP_USE'),
 } as const

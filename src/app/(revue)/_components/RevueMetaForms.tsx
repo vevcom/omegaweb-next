@@ -1,6 +1,7 @@
 'use client'
 import { DestroyRevueSubmitter, UpdateRevueSubmitter } from './RevueSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { RevueSettingsOn } from './RevueSubmitters'
 import type { AppHref } from '@/lib/sites/href'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
@@ -14,13 +15,13 @@ type PropTypes = {
     hrefAfterDestroy: AppHref,
 }
 
-/** A revue's year, name and colours to change, and the revue to delete, each to those its rule lets in. */
+/** A revue's year, name and colours to change, and the revue to delete, each to those its authorizer lets in. */
 export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAfterDestroy }: PropTypes) {
     const params = { revueId: revue.id }
 
     return <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
         <Form.Form
-            submitter={Form.bind(UpdateRevueSubmitter, { params })}
+            submitter={Submitter.bind(UpdateRevueSubmitter, { params })}
             defaultValues={{
                 year: revue.year,
                 name: revue.name,
@@ -38,7 +39,7 @@ export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAft
             props={{ palette: revue }}
         />
         <Form.Form
-            submitter={Form.bind(DestroyRevueSubmitter, { params })}
+            submitter={Submitter.bind(DestroyRevueSubmitter, { params })}
             submitText="Slett revy"
             submitColor="error"
             closePopUpOnSuccess={closePopUpOnSuccess}

@@ -1,6 +1,6 @@
 'use client'
 import { visibilityKinds } from './VisibilityKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import type { VisibilityWording } from './VisibilityKinds'
 
@@ -8,16 +8,16 @@ import type { VisibilityWording } from './VisibilityKinds'
  * The forms of both levels of an owner's double level visibility, which `Forms` and `Allowed` of
  * `implementDoubleLevelVisibilityUI` implement with the owner's capabilities.
  */
-export const UpdateRegularLevelSubSubmitter = Form.SubSubmitter(
-    { subContract: doubleLevelVisibilityContract.updateRegularLevel, kinds: visibilityKinds },
+export const UpdateRegularLevelSubmitter = Submitter.fromContract(
+    { entry: doubleLevelVisibilityContract.updateRegularLevel, kinds: visibilityKinds },
     ({ Field }) => ({ wording: { heading, ...wording } }: LevelFormProps) => <>
         <h3 className="m-0">{heading}</h3>
         <Field kind="visibility" name="requirements" label={heading} {...wording} />
     </>,
 )
 
-export const UpdateAdminLevelSubSubmitter = Form.SubSubmitter(
-    { subContract: doubleLevelVisibilityContract.updateAdminLevel, kinds: visibilityKinds },
+export const UpdateAdminLevelSubmitter = Submitter.fromContract(
+    { entry: doubleLevelVisibilityContract.updateAdminLevel, kinds: visibilityKinds },
     ({ Field }) => ({ wording: { heading, ...wording } }: LevelFormProps) => <>
         <h3 className="m-0">{heading}</h3>
         <Field kind="visibility" name="requirements" label={heading} {...wording} />

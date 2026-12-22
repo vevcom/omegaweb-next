@@ -3,7 +3,8 @@ import {
     CreateCommitteeRevueGroupSubmitter,
     CreateRevueSubGroupSubmitter,
 } from '@/app/(revue)/_components/RevueGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { RevueGroupShownIn } from '@/app/(revue)/_components/RevueGroupSubmitters'
 
 type PropTypes = {
@@ -24,12 +25,12 @@ export default function CreateRevueGroupForms({ committees, closePopUpOnSuccess 
 
     return <div className="flex flex-col gap-8">
         <Form.Form
-            submitter={Form.bind(CreateRevueSubGroupSubmitter, { params: {} })}
+            submitter={Submitter.bind(CreateRevueSubGroupSubmitter, { params: {} })}
             title="Ny revyundergruppe"
             {...formProps}
         />
         {committees && committees.length > 0 && <Form.Form
-            submitter={Form.bind(CreateCommitteeRevueGroupSubmitter, { params: {} })}
+            submitter={Submitter.bind(CreateCommitteeRevueGroupSubmitter, { params: {} })}
             title="Komité som revygruppe"
             {...formProps}
             props={{ committees }}

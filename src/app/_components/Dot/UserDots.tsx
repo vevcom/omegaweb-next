@@ -2,7 +2,7 @@ import CreateDotForm from './CreateDotForm'
 import DotExpieries from './DotExpieries'
 import DotSettings from './DotSettings'
 import { UpdateDotSubmitter } from './DotSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import DateDisplay from '@/components/Date/Date'
 import type { DotExpanded } from '@/services/dots/types'
 import type { ReactNode } from 'react'
@@ -16,7 +16,7 @@ type PropTypes = {
 /**
  * Displays the dots of a single user with the expiry infered for each of their dot values.
  *
- * The forms are offered to those their rules let in, and with `editMode` only in edit mode.
+ * The forms are offered to those their authorizers let in, and with `editMode` only in edit mode.
  *
  * @param userId - The user the dots belong to. New dots are given to this user.
  * @param dots - The dots of the user, in ascending order of expiry.

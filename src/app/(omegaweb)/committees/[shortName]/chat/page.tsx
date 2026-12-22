@@ -1,10 +1,13 @@
 import ChatSpacePeople from './ChatSpacePeople'
-import { committeeChatSpaceClientCapabilities } from './committeeChatSpaceClientCapabilities'
 import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
+import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
+import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -25,7 +28,7 @@ const { page, generateMetadata } = serverPage({
                         de aktive medlemmene er med av seg selv.
                     </p>
                     <Form.Form
-                        submitter={Form.bind(CreateCommitteeChatSpaceSubmitter, {
+                        submitter={Submitter.bind(CreateCommitteeChatSpaceSubmitter, {
                             params: { groupId: committee.groupId },
                             authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
                         })}
@@ -38,22 +41,9 @@ const { page, generateMetadata } = serverPage({
 
         const { space, rooms, members, people } = chatSpace
         const { groupId } = committee
-        const bound = Form.bind(committeeChatSpaceClientCapabilities, {
+        const bound = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {
             implementationParams: { groupId },
-            authorizerData: {
-                read: { groupId },
-                readMembers: { groupId },
-                readRooms: { groupId },
-                destroy: { groupId },
-                readAddableUsers: { groupId },
-                addMembers: { groupId },
-                removeMembers: { groupId },
-                createRoom: { groupId },
-                updateRoom: { groupId },
-                destroyRoom: { groupId },
-                addRoomMembers: { groupId },
-                removeRoomMembers: { groupId },
-            },
+            authorizerData: { ...chatSpaceAuthorizerData({ groupId }), destroy: { groupId } },
         })
 
         return (
@@ -76,7 +66,7 @@ const { page, generateMetadata } = serverPage({
                     membersSection={<ChatSpacePeople capabilities={bound} spaceId={space.id} people={people} />}
                 />
                 <Form.Form
-                    submitter={Form.bind(DestroyCommitteeChatSpaceSubmitter, {
+                    submitter={Submitter.bind(DestroyCommitteeChatSpaceSubmitter, {
                         params: { spaceId: space.id },
                         implementationParams: { groupId },
                         authorizerData: { groupId },

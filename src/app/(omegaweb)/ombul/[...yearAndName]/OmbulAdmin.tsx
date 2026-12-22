@@ -5,26 +5,21 @@ import {
     UpdateOmbulFileSubmitter,
     UpdateOmbulSubmitter,
 } from '@/app/(omegaweb)/ombul/OmbulSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Image from '@/components/Image/Image'
-import { appHref } from '@/lib/sites/href'
-import type { License } from '@/prisma-generated-pn-types'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
 type PropTypes = {
     ombul: ExpandedOmbul
-    licenses: License[]
 }
 
 /**
  * The admin panel for the ombul to change cover image and update year, number, description and file.
- * It is shown in edit mode to the ombul's admins, whose rule every form of it has.
+ * It is shown in edit mode to the ombul's admins, whose authorizer every form of it has.
  * @param ombul - The obul (expanded) to be edited
- * @param licenses - What the cover's license is picked from
  */
-export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
-    const ombulsHref = appHref('/ombul')
-
+export default function OmbulAdmin({ ombul }: PropTypes) {
     return <Form.Editable submitter={UpdateOmbulSubmitter}>
         <div className="
             mt-8 p-6 border border-base-300 rounded-round flex flex-row flex-wrap items-start gap-8
@@ -38,25 +33,22 @@ export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
                 [&>*:not(:last-child)]:mb-6
             ">
                 <Form.Form
-                    submitter={Form.bind(UpdateOmbulSubmitter, { params: { id: ombul.id } })}
+                    submitter={Submitter.bind(UpdateOmbulSubmitter, { params: { id: ombul.id } })}
                     defaultValues={{
                         year: ombul.year,
                         issueNumber: ombul.issueNumber,
                         description: ombul.description ?? '',
                     }}
                     refreshOnSuccess
-                    navigateWith={ombulsHref}
                     submitText="Oppdater"
                 />
                 <Form.Form
-                    submitter={Form.bind(UpdateOmbulFileSubmitter, { params: { id: ombul.id } })}
+                    submitter={Submitter.bind(UpdateOmbulFileSubmitter, { params: { id: ombul.id } })}
                     refreshOnSuccess
-                    navigateWith={ombulsHref}
                     submitText="Oppdater fil"
                 />
                 <Form.Form
-                    submitter={Form.bind(DestroyOmbulSubmitter, { params: { id: ombul.id } })}
-                    navigateWith={ombulsHref}
+                    submitter={Submitter.bind(DestroyOmbulSubmitter, { params: { id: ombul.id } })}
                     submitText="Slett"
                     submitColor="error"
                     confirmation={{
@@ -72,12 +64,11 @@ export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
                 ">
                     <Image image={ombul.coverImage} width={200} />
                     <Form.Form
-                        submitter={Form.bind(UpdateOmbulCoverImageSubmitter, { params: { ombulId: ombul.id } })}
+                        submitter={Submitter.bind(UpdateOmbulCoverImageSubmitter, { params: { ombulId: ombul.id } })}
                         defaultValues={{ imageLicenseId: null }}
                         title="Endre forsidebilde"
                         submitText="Last opp"
                         refreshOnSuccess
-                        props={{ licenses }}
                     />
                 </div>
             </div>

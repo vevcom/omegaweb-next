@@ -1,9 +1,9 @@
 import { Session } from '@/auth/session/Session'
-import { createFormStore } from '@/components/Form/Declared/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { createActionError } from '@/services/actionError'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { FormValues } from '@/components/Form/Declared/formStore'
+import type { FormValues } from '@/components/Form/formStore'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ActionReturn } from '@/services/actionTypes'
 
@@ -19,8 +19,8 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loading = Promise.all([
     import('./resultFixtures'),
-    import('@/components/Form/Declared/Submitter'),
-    import('@/components/Form/Declared/Form'),
+    import('@/components/Form/MakeForm'),
+    import('@/components/Form/Form'),
 ])
 let fixtures: Awaited<typeof loading>[0]
 let saveThroughSteps: Awaited<typeof loading>[1]['saveThroughSteps']
@@ -104,7 +104,7 @@ describe('a save through the steps of a form', () => {
         }), () => given({ key: 'lagret' }))
 
         expect(saved).toBeUndefined()
-        expect(store.generalErrors()).toEqual([{ message: 'Noe gikk galt. Prøv igjen.' }])
+        expect(store.generalErrors()).toEqual([{ message: 'En ukjent feil har oppstått' }])
     })
 
     test('is under way until the step after the save is done, and a second submit meanwhile sends nothing', async () => {
@@ -232,6 +232,26 @@ describe('a save through the steps of a form', () => {
         await saveThroughSteps(typedStore(), stepsOf({ afterSave: after }), refusedByServer)
 
         expect(after).not.toHaveBeenCalled()
+    })
+
+    test('a refusal by the server is said in its own words, each at the field it names', async () => {
+        const store = typedStore()
+        const issues = [{ message: 'Navnet er tatt', path: ['name'] }, { message: 'Listen er full' }]
+
+        await saveThroughSteps(store, stepsOf(), () => Promise.resolve(createActionError('BAD DATA', issues)))
+
+        expect(store.errors('name')).toEqual([issues[0]])
+        expect(store.generalErrors()).toEqual([issues[1]])
+    })
+
+    test('a refusal by the server without a message is said as its error code is', async () => {
+        for (const refused of [createActionError('BAD PARAMETERS'), createActionError('BAD PARAMETERS', [])]) {
+            const store = typedStore()
+
+            await saveThroughSteps(store, stepsOf(), () => Promise.resolve(refused))
+
+            expect(store.generalErrors()).toEqual([{ message: 'Feil i parametrene' }])
+        }
     })
 })
 

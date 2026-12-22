@@ -1,20 +1,11 @@
 import { notificationChannelDataFieldSchemas, notificationChannelParamsFieldSchemas } from './schemas'
 import { defineSubContract } from '@/services/serviceContract'
 
-const channelId = notificationChannelParamsFieldSchemas.pick({ id: true })
 const ofPurpose = notificationChannelParamsFieldSchemas.pick({ purpose: true })
-const inChannel = notificationChannelParamsFieldSchemas.pick({ channelId: true })
 const newChannel = notificationChannelDataFieldSchemas.pick({
     name: true,
     description: true,
     parentId: true,
-    availableMethods: true,
-})
-const channelFields = notificationChannelDataFieldSchemas.pick({
-    name: true,
-    description: true,
-    parentId: true,
-    mailAliasId: true,
     availableMethods: true,
 })
 const notification = notificationChannelDataFieldSchemas.pick({
@@ -36,14 +27,20 @@ export const notificationChannelContract = defineSubContract('notificationChanne
     readMany: {},
     readSpecial: {},
     update: {
-        params: channelId,
-        data: channelFields,
+        params: notificationChannelParamsFieldSchemas.pick({ id: true }),
+        data: notificationChannelDataFieldSchemas.pick({
+            name: true,
+            description: true,
+            parentId: true,
+            mailAliasId: true,
+            availableMethods: true,
+        }),
     },
     destroy: {
-        params: channelId,
+        params: notificationChannelParamsFieldSchemas.pick({ id: true }),
     },
     createNotification: {
-        params: inChannel,
+        params: notificationChannelParamsFieldSchemas.pick({ channelId: true }),
         data: notification,
     },
 })
@@ -51,9 +48,6 @@ export const notificationChannelContract = defineSubContract('notificationChanne
 export const notificationChannelInternalContract = defineSubContract('notificationChannelInternal', {
     create: { params: ofPurpose, data: newChannel },
     readMany: { params: ofPurpose },
-    update: { params: channelId, data: channelFields },
-    destroy: { params: channelId },
-    createNotification: { params: inChannel, data: notification },
 })
 
 /** What the factories make for each owner, closing over its purpose or its special channel. */

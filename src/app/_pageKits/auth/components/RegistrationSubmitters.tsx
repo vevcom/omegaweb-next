@@ -1,6 +1,7 @@
 'use client'
 import { registrationKinds } from './RegistrationKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { sexConfig } from '@/services/users/constants'
 import { authLinks } from '@/pageKits/auth/links'
@@ -14,7 +15,7 @@ const sexOptions = Object.values(Sex).map(sex => ({
     label: sexConfig[sex].label
 }))
 
-export const RegisterSubmitter = Form.Submitter(
+export const RegisterSubmitter = Submitter.fromCapability(
     { capability: userCapabilities.register, kinds: registrationKinds },
     ({ Field, Step }) => ({ config, username, callbackUrl }: RegisterProps) => <>
         <Field kind="string" name="allergies" label="Allergier / diett" />

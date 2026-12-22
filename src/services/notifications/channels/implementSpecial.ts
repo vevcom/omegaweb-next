@@ -131,11 +131,11 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
     } as const
 }
 
-/** An owner's entry for reading its special channel, whose rule needs no data. */
+/** An owner's entry for reading its special channel, whose authorizer needs no data. */
 type ReadSpecialEntry<Mark> =
-    ImplementedEntry<typeof notificationChannelContract.readSpecial, Mark, RuleNeedingNoData, undefined>
+    ImplementedEntry<typeof notificationChannelContract.readSpecial, Mark, AuthorizerNeedingNoData, undefined>
 
-type RuleNeedingNoData = RequireBuilder<
+type AuthorizerNeedingNoData = RequireBuilder<
     Record<never, never>,
     never,
     UserGuaranteeOption,

@@ -6,38 +6,20 @@ import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-type OfSpace = { prisma: PrismaPossibleTransaction<false>, spaceId: number }
-
-const adminsOf = async (ofSpace: OfSpace) => ({ adminUserIds: await readManualChatSpaceAdminUserIds(ofSpace) })
-
-const ofAdmins = {
-    authorizerData: ({ prisma, params }: { prisma: PrismaPossibleTransaction<false>, params: { spaceId: number } }) =>
-        adminsOf({ prisma, spaceId: params.spaceId }),
-}
+const adminsOf = async ({ prisma, params }: { prisma: PrismaPossibleTransaction<false>, params: { spaceId: number } }) => ({
+    adminUserIds: await readManualChatSpaceAdminUserIds({ prisma, spaceId: params.spaceId }),
+})
 
 const implemented = implementChatSpaces(manualChatSpaceContract.chatSpace, {
     purpose: 'MANUAL',
     // Every space of this purpose is this service's.
     ownershipCheck: () => true,
-    ruleData: {
-        read: ofAdmins,
-        readMembers: ofAdmins,
-        readRooms: ofAdmins,
-        destroy: ofAdmins,
-        readAddableUsers: ofAdmins,
-        addMembers: ofAdmins,
-        removeMembers: ofAdmins,
-        createRoom: ofAdmins,
-        updateRoom: ofAdmins,
-        destroyRoom: ofAdmins,
-        addRoomMembers: ofAdmins,
-        removeRoomMembers: ofAdmins,
-    },
+    authorizerData: adminsOf,
 })
 
 const named = implementChatSpaceName(manualChatSpaceContract.chatSpaceName, {
     ownsSpace: implemented.ownsSpace,
-    ruleData: {},
+    authorizerDataConfig: {},
 })
 
 async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>, spaceId: number) {
@@ -73,7 +55,7 @@ const readAll = defineOperation(manualChatSpaceContract.readAll, {
 })
 
 const read = defineOperation(manualChatSpaceContract.read, {
-    authorizerData: ofAdmins.authorizerData,
+    authorizerData: adminsOf,
     operation: async ({ prisma, params }) => {
         const space = await assertIsLiveManualSpace(prisma, params.spaceId)
         const [rooms, members, admins] = await Promise.all([

@@ -1,12 +1,9 @@
+import { Zpn } from '@/lib/fields/zpn'
 import { OmegaMembershipLevel } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const omegaMembershipGroupDataFieldSchemas = z.object({
-    order: z.number()
-        .int()
-        .min(1)
-        .nullable()
-        .refine((order): order is number => order !== null, 'Required'),
+    order: Zpn.requiredNumber(z.number().int().min(1), 'Required'),
 })
 
 export const omegaMembershipGroupParamsFieldSchemas = z.object({

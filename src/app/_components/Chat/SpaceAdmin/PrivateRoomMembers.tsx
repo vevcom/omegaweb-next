@@ -1,11 +1,13 @@
 'use client'
-import { AddRoomMembersSubSubmitter, RemoveRoomMembersSubSubmitter } from './SpaceSubSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { AddRoomMembersSubmitter, RemoveRoomMembersSubmitter } from './SpaceSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 
 type PropTypes = {
-    capabilities: Form.BoundCapabilities<typeof chatSpaceContract, 'addRoomMembers' | 'removeRoomMembers'>,
+    capabilities: ClientCapabilities.Of<typeof chatSpaceContract, 'addRoomMembers' | 'removeRoomMembers'>,
     spaceId: number,
     room: ChatSpaceRoomOverview,
     spaceMembers: ChatSpaceMemberOverview[],
@@ -14,8 +16,14 @@ type PropTypes = {
 const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
 export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceMembers }: PropTypes) {
-    const addRoomMembers = Form.implement(AddRoomMembersSubSubmitter, Form.under(capabilities, 'addRoomMembers'))
-    const removeRoomMembers = Form.implement(RemoveRoomMembersSubSubmitter, Form.under(capabilities, 'removeRoomMembers'))
+    const addRoomMembers = Submitter.setCapability(
+        AddRoomMembersSubmitter,
+        ClientCapabilities.under(capabilities, 'addRoomMembers'),
+    )
+    const removeRoomMembers = Submitter.setCapability(
+        RemoveRoomMembersSubmitter,
+        ClientCapabilities.under(capabilities, 'removeRoomMembers'),
+    )
     const ofRoom = { spaceId, roomId: room.id }
     const spaceMembersNotPicked = spaceMembers.filter(
         spaceMember => !room.pickedMembers.some(pickedMember => pickedMember.id === spaceMember.id)
@@ -33,7 +41,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
                 <div key={pickedMember.id} className="flex flex-row items-center gap-4">
                     <span className="grow truncate">{nameOf(pickedMember)}</span>
                     <Form.Form
-                        submitter={Form.bind(removeRoomMembers, { params: ofRoom })}
+                        submitter={Submitter.bind(removeRoomMembers, { params: ofRoom })}
                         defaultValues={{ userIds: [pickedMember.id] }}
                         className="w-auto!"
                         submitText="Fjern"
@@ -44,7 +52,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
             ))}
             {spaceMembersNotPicked.length > 0 && (
                 <Form.Form
-                    submitter={Form.bind(addRoomMembers, { params: ofRoom })}
+                    submitter={Submitter.bind(addRoomMembers, { params: ofRoom })}
                     // What is picked is taken from the first of those not picked, which change once one is added.
                     key={spaceMembersNotPicked.length}
                     defaultValues={{ userIds: [spaceMembersNotPicked[0].id] }}

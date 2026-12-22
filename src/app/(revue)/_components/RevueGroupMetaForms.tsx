@@ -1,5 +1,6 @@
 import { DestroyRevueGroupSubmitter, UpdateRevueGroupSubmitter } from './RevueGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { RevueGroupShownIn } from './RevueGroupSubmitters'
 import type { AppHref } from '@/lib/sites/href'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'
@@ -27,7 +28,7 @@ export default function RevueGroupMetaForms({
     return (
         <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
             <Form.Form
-                submitter={Form.bind(UpdateRevueGroupSubmitter, { params, authorizerData: { pensioned } })}
+                submitter={Submitter.bind(UpdateRevueGroupSubmitter, { params, authorizerData: { pensioned } })}
                 defaultValues={{ name: group.name }}
                 title="Innstillinger"
                 submitText="Lagre"
@@ -35,7 +36,7 @@ export default function RevueGroupMetaForms({
                 navigateWith={shownIn}
             />
             <Form.Form
-                submitter={Form.bind(DestroyRevueGroupSubmitter, { params, authorizerData: { pensioned } })}
+                submitter={Submitter.bind(DestroyRevueGroupSubmitter, { params, authorizerData: { pensioned } })}
                 submitText="Slett gruppen"
                 submitColor="error"
                 closePopUpOnSuccess={closePopUpOnSuccess}

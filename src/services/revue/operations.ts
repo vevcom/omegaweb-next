@@ -7,7 +7,7 @@ import { implementArticleOperations } from '@/cms/articles/implement'
 import { defineOperation } from '@/services/serviceOperation'
 
 const article = implementArticleOperations(revueContract.article, {
-    ruleData: () => ({}),
+    authorizerData: () => ({}),
     ownedArticles: async ({ prisma, implementationParams }) => [
         (await prisma.revue.findUniqueOrThrow({
             where: { id: implementationParams.revueId },

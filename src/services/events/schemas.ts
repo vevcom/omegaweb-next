@@ -1,27 +1,25 @@
 import { eventVariantSetupFormSchema } from './variants/schemas'
 import { locationMapSchema } from '@/lib/maps/locationMap'
 import { convertAmount } from '@/lib/currency/convert'
+import { Zpn } from '@/lib/fields/zpn'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { searchMaxLength } from '@/services/search/constants'
 import { EventCanView } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
-
-// Missing, not a date and a date that is no instant, which an emptied required date field writes, are told alike.
-const setupDate = (label: string) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
 
 export const eventDataFieldSchemas = z.object({
     name: z.string().min(5, 'Navnet må være minst 5 tegn').max(70, 'Navnet må være maks 70 tegn'),
     location: z.string().min(2, 'Stedet må være minst 2 tegn').max(100, 'Stedet må være maks 100 tegn')
         .or(z.literal('').transform(() => null)),
     locationMap: locationMapSchema.nullable().optional(),
-    eventStart: setupDate('Starttid'),
-    eventEnd: setupDate('Sluttid'),
+    eventStart: Zpn.date({ label: 'Starttid' }),
+    eventEnd: Zpn.date({ label: 'Sluttid' }),
     canBeViewedBy: z.nativeEnum(EventCanView),
     // The committee hosting the event, shown on its page.
     hostedByCommitteeId: z.number().int().nullable().optional(),
     // The account a paid event is paid into. Linked apart from the rest of the event (see
     // connectToLedgerAccount), since linking an account takes access to that account.
-    ledgerAccountId: z.coerce.number().int(),
+    ledgerAccountId: z.number().int(),
 
     // The first variant and quota of a new event, when it takes registration. Later ones, and
     // changes to these, go through the variant and quota services.
@@ -30,16 +28,16 @@ export const eventDataFieldSchemas = z.object({
         .int('Antall plasser må være et helt tall')
         .min(0, 'Antall plasser kan ikke være negativt')
         .optional(),
-    registrationStart: setupDate('Påmeldingsstart').optional(),
-    registrationEnd: setupDate('Påmeldingsslutt').optional(),
+    registrationStart: Zpn.date({ label: 'Påmeldingsstart' }).optional(),
+    registrationEnd: Zpn.date({ label: 'Påmeldingsslutt' }).optional(),
     takesPayment: z.boolean().default(false),
     // In kroner, stored in øre.
     price: z.number({ invalid_type_error: 'Prisen må være et tall' })
         .min(0, 'Prisen kan ikke være negativ')
         .transform(val => convertAmount(val))
         .optional(),
-    paymentStart: setupDate('Betalingsstart').optional(),
-    paymentEnd: setupDate('Betalingsslutt').optional(),
+    paymentStart: Zpn.date({ label: 'Betalingsstart' }).optional(),
+    paymentEnd: Zpn.date({ label: 'Betalingsslutt' }).optional(),
     requeueUnpaidRegistrations: z.boolean().default(false),
     quotaVisibilityRequirements: visibilityRequirementsSchema.default([]),
 
@@ -64,7 +62,7 @@ export const eventDataFieldSchemas = z.object({
     ledgerAccountSelection: z.number().int().nullable().transform(id => id ?? undefined),
     // The `updatedAt` of the event as the form was filled in from it. A save based on an event that
     // has since been saved by someone else is refused, so that it cannot undo what they saved.
-    basedOnUpdatedAt: setupDate('Sist lagret'),
+    basedOnUpdatedAt: Zpn.date({ label: 'Sist lagret' }),
 })
 
 /**
@@ -78,7 +76,7 @@ export const eventInternalDataFieldSchemas = eventDataFieldSchemas.extend({
 export const eventParamsFieldSchemas = z.object({
     id: z.number(),
     eventId: z.number(),
-    name: z.string().trim().max(searchMaxLength).optional(),
+    name: z.string().trim().max(searchMaxLength, `Maks lengde er ${searchMaxLength} tegn`).optional(),
     tags: z.array(z.string()).nullable(),
     // The user creating the event, who administrates a draft with no host.
     createdById: z.number().int().optional(),

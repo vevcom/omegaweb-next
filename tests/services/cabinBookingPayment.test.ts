@@ -69,7 +69,7 @@ function refusal(message: string) {
     return { errorCode: 'BAD PARAMETERS', errors: [{ message: expect.stringContaining(message) }] }
 }
 
-/** The refusal of a caller who names another as the one paying, which the rule of the caller gives. */
+/** The refusal of a caller who names another as the one paying, which the authorizer of the caller gives. */
 function callerRefusal(errorCode: 'UNAUTHENTICATED' | 'UNAUTHORIZED') {
     return { errorCode, errors: [{ message: expect.stringContaining('Du har ikke tilgang til denne ressursen') }] }
 }
@@ -218,7 +218,7 @@ describe('cabin booking payment and release', () => {
         const admin = await createUser('cabinadminpays')
         const session = Session.fromJsObject({ user: admin, permissions: ['LEDGER_USE', 'CABIN_ADMIN'], memberships: [] })
 
-        // Refused for want of a way to pay, which is checked only once the rule has let the caller through.
+        // Refused for want of a way to pay, which is checked only once the authorizer has let the caller through.
         await expect(payWithoutMethod(session, booking.id, 'not-the-secret', admin.id))
             .rejects.toMatchObject(refusal('Betalingsmetode må oppgis'))
         await expect(releaseAs(session, booking.id, 'not-the-secret')).rejects.toMatchObject(holderRefusal('UNAUTHORIZED'))
@@ -239,7 +239,7 @@ describe('cabin booking payment and release', () => {
     })
 })
 
-/** A payment that names no way to pay, so the rule is all it can pass: the body then refuses before it writes. */
+/** A payment that names no way to pay, so the authorizer is all it can pass: the body then refuses before it writes. */
 function payWithoutMethod(session: SessionMaybeUser, bookingId: number, secret: string, paidById?: number) {
     return cabinBookingOperations.createPayment({ params: { bookingId, secret, paidById }, data: {}, session })
 }

@@ -1,9 +1,8 @@
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
-import {
-    committeeParticipationParagraphClientCapability,
-    committeeParticipationVideoLinkClientCapability,
-} from './committeeParticipationCmsClientCapabilities'
 import PrioritizedCommittees from './PrioritizedCommittees'
+import {
+    committeeParticipationClientCapabilities,
+} from '@/capabilities/applications/committeeParticipation/clientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { default as DateComponent } from '@/components/Date/Date'
@@ -12,7 +11,9 @@ import CountDown from '@/components/CountDown/CountDown'
 import BackdropImage from '@/components/BackdropImage/BackdropImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PopUp from '@/components/PopUp/PopUp'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import CreateUpdateApplicationPeriodForm from '@/app/(omegaweb)/applications/CreateUpdateApplicationPeriodForm'
@@ -106,10 +107,13 @@ const { page, generateMetadata } = serverPage({
                         [mask-image:linear-gradient(to_bottom,black_calc(100%-2*var(--gap)),transparent)]
                     "
                     cmsParagraph={part.paragraph}
-                    capability={Form.bind(committeeParticipationParagraphClientCapability, {
-                        implementationParams: { participationId: part.id },
-                        authorizerData: { groupId: part.committee.groupId },
-                    })}
+                    capability={ClientCapabilities.bind(
+                        ClientCapabilities.under(committeeParticipationClientCapabilities, 'updateParagraphContent'),
+                        {
+                            implementationParams: { participationId: part.id },
+                            authorizerData: { groupId: part.committee.groupId },
+                        },
+                    )}
                 />
                 <div className="shrink-0 flex gap-[0.5em] items-center flex-wrap">
                     {
@@ -127,7 +131,7 @@ const { page, generateMetadata } = serverPage({
                                 {
                                     part.priority === null
                                         ? <Form.Form
-                                            submitter={Form.bind(CreateApplicationSubmitter, {
+                                            submitter={Submitter.bind(CreateApplicationSubmitter, {
                                                 params: { userId, committeeParticipationId: part.id },
                                                 authorizerData: { userId },
                                             })}
@@ -136,7 +140,7 @@ const { page, generateMetadata } = serverPage({
                                             submitText="Send søknad"
                                         />
                                         : <Form.Form
-                                            submitter={Form.bind(UpdateApplicationSubmitter, {
+                                            submitter={Submitter.bind(UpdateApplicationSubmitter, {
                                                 params: { userId, committeeParticipationId: part.id },
                                                 authorizerData: { userId },
                                             })}
@@ -149,7 +153,7 @@ const { page, generateMetadata } = serverPage({
                                 {
                                     part.priority !== null && (
                                         <Form.Form
-                                            submitter={Form.bind(DestroyApplicationSubmitter, {
+                                            submitter={Submitter.bind(DestroyApplicationSubmitter, {
                                                 params: { userId, committeeParticipationId: part.id },
                                                 authorizerData: { userId },
                                             })}
@@ -184,10 +188,13 @@ const { page, generateMetadata } = serverPage({
                         "
                         cmsLink={part.videoLink}
                         disabled={!videoLinkIsSet(part.videoLink)}
-                        capability={Form.bind(committeeParticipationVideoLinkClientCapability, {
-                            implementationParams: { participationId: part.id },
-                            authorizerData: { groupId: part.committee.groupId },
-                        })}
+                        capability={ClientCapabilities.bind(
+                            ClientCapabilities.under(committeeParticipationClientCapabilities, 'updateVideoLink'),
+                            {
+                                implementationParams: { participationId: part.id },
+                                authorizerData: { groupId: part.committee.groupId },
+                            },
+                        )}
                     />
                 </div>
             </div>
@@ -195,7 +202,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper headerItem={
-                // Whoever may change the period may also empty or delete it: the three are one rule.
+                // Whoever may change the period may also empty or delete it: the three have one authorizer.
                 <Form.Allowed submitter={UpdateApplicationPeriodSubmitter}>
                     <SettingsHeaderItemPopUp popUpKey={`period-${period.name}-settings`} scale={35}>
                         <CreateUpdateApplicationPeriodForm
@@ -211,7 +218,7 @@ const { page, generateMetadata } = serverPage({
                                 byttes ut med teksten «SLETTET TEKST».
                             </p>
                             <Form.Form
-                                submitter={Form.bind(RemoveAllApplicationTextsSubmitter, {
+                                submitter={Submitter.bind(RemoveAllApplicationTextsSubmitter, {
                                     params: { name: period.name },
                                 })}
                                 confirmation={{
@@ -234,7 +241,7 @@ const { page, generateMetadata } = serverPage({
                                 søknadsperioden.
                             </p>
                             <Form.Form
-                                submitter={Form.bind(DestroyApplicationPeriodSubmitter, {
+                                submitter={Submitter.bind(DestroyApplicationPeriodSubmitter, {
                                     params: { name: period.name },
                                 })}
                                 confirmation={{
@@ -248,7 +255,6 @@ const { page, generateMetadata } = serverPage({
                                 submitText="Slett søknadsperiode"
                                 closePopUpOnSuccess={`period-${period.name}-settings`}
                                 refreshOnSuccess
-                                navigateWith={appHref('/applications')}
                             />
                         </Form.Allowed>
                     </SettingsHeaderItemPopUp>

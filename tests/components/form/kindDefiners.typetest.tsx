@@ -1,4 +1,5 @@
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -66,7 +67,7 @@ const capabilities = defineCapabilities(contract, {
 
 declare const eitherNote: 'note' | 'labelledNote'
 
-export const SaveSubmitter = Form.Submitter(
+export const SaveSubmitter = Submitter.fromCapability(
     {
         capability: capabilities.save,
         kinds: { ...Form.kinds, count: showsItsValue, note: startsFromItsValue, labelledNote: carriesItsLabel },

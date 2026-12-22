@@ -1,5 +1,6 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { appHref } from '@/lib/sites/href'
 import { makeAction } from '@/services/serverAction'
@@ -10,7 +11,7 @@ import { useEffect } from 'react'
 import { z } from 'zod'
 import type { Awaitable } from '@/lib/awaitable'
 
-// Declared forms: plain ones, and a sub-service of notes with an owner whose rules pass when their data says so.
+// Declared forms: plain ones, and a sub-service of notes with an owner whose authorizers pass when their data says so.
 
 /** What each action was given, in the order it was given. */
 export const received: { rename: unknown[], create: unknown[], group: unknown[], note: unknown[] } = {
@@ -23,7 +24,7 @@ export const received: { rename: unknown[], create: unknown[], group: unknown[],
 /** How often a probe in a form's body has mounted and unmounted, which says whether the form was made anew. */
 export const probes = { mounted: 0, unmounted: 0 }
 
-// `by` changes nothing of the verdict, so a test may change the rule's data and keep it.
+// `by` changes nothing of the verdict, so a test may change the authorizer's data and keep it.
 const allowedByData = Require.custom<{ allowed: boolean, by?: string }>(
     ({ allowed }) => (allowed ? { success: true } : { success: false })
 )
@@ -88,20 +89,22 @@ const capabilities = defineCapabilities(contract, {
     },
 })
 
-export const RenameSubmitter = Form.Submitter({ capability: capabilities.rename }, ({ Field }) => (
+export const RenameSubmitter = Submitter.fromCapability({ capability: capabilities.rename }, ({ Field }) => (
     <Field kind="string" name="name" label="Navn" />
 ))
 
 /** A form whose body is only a probe, with a label of the form's own. */
-export const ProbedSubmitter = Form.Submitter({ capability: capabilities.rename }, () => (props: { label: string }) => (
+export const ProbedSubmitter = Submitter.fromCapability({
+    capability: capabilities.rename,
+}, () => (props: { label: string }) => (
     <Probe label={props.label} />
 ))
 
 /** A form with no field, which is a button. */
-export const ButtonSubmitter = Form.Submitter({ capability: capabilities.group, member: { type: 'COMMITTEE' } })
+export const ButtonSubmitter = Submitter.fromCapability({ capability: capabilities.group, member: { type: 'COMMITTEE' } })
 
 /** A form whose steps and placed button its page gives, as values of its own, and which shows what its action gave. */
-export const CreateSubmitter = Form.Submitter(
+export const CreateSubmitter = Submitter.fromCapability(
     { capability: capabilities.create, navigateOnSuccess: ({ name }, under: string) => appHref(`${under}/${String(name)}`) },
     ({ Field, Step, Result }) => (props: { beforeSave?: (values: { name: string }) => Awaitable<string | void> }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -112,7 +115,7 @@ export const CreateSubmitter = Form.Submitter(
 )
 
 /** A form that saves itself, whose body is a field and nothing that needs a button. */
-export const PlaceSubmitter = Form.Submitter(
+export const PlaceSubmitter = Submitter.fromCapability(
     {
         capability: capabilities.create,
         softCheck: capabilities.publish,
@@ -126,14 +129,14 @@ export const PlaceSubmitter = Form.Submitter(
     </>,
 )
 
-export const StepInAutosaveSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Step }) => <Step />)
+export const StepInAutosaveSubmitter = Submitter.fromCapability({ capability: capabilities.create }, ({ Step }) => <Step />)
 
-export const UpdateNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.update }, ({ Field }) => (
+export const UpdateNoteSubmitter = Submitter.fromContract({ entry: noteContract.update }, ({ Field }) => (
     <Field kind="string" name="text" label="Tekst" />
 ))
-export const DestroyNoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.destroy })
+export const DestroyNoteSubmitter = Submitter.fromContract({ entry: noteContract.destroy })
 
-/** The owner's capabilities of its notes, as an owner's client file re-exports them. */
+/** The owner's capabilities of its notes, which the tests make its client capabilities from. */
 export const ownerNoteCapabilities = capabilities.notes
 
 function Probe({ label }: { label: string }) {

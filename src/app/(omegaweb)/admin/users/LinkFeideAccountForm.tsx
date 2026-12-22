@@ -1,6 +1,6 @@
 'use client'
 import { LinkFeideAccountSubmitter } from './LinkFeideAccountSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 
 /**
  * Admin safety net for the Feide account linking of migrated users: moves the Feide

@@ -1,6 +1,6 @@
 'use client'
+import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import Button from '@/components/UI/Button'
-import { getDefaultErrorMessage } from '@/services/error'
 import React, {
     useContext,
     useEffect,
@@ -9,7 +9,7 @@ import React, {
     useState,
 } from 'react'
 import { useInView } from 'react-intersection-observer'
-import type { PagingContext } from '@/contexts/paging/PagingGenerator'
+import type { PagingContext } from '@/contexts/paging/MakePaging'
 
 type PropTypes<Data, Cursor, PageSize extends number, FetcherDetails> = {
     pagingContext: PagingContext<Data, Cursor, PageSize, FetcherDetails>,
@@ -90,10 +90,10 @@ export default function EndlessScroll<Data, Cursor, const PageSize extends numbe
             ${loadingInfoClassName ?? ''}
         `}>
             {/* The status is always rendered, since a screen reader only announces a change to one already there. */}
-            <i className="text-error" role="status">
-                {state.errorCode && getDefaultErrorMessage(state.errorCode)}
+            <i role="status">
+                {state.failed && <ActionErrorMessage failed={state.failed} />}
             </i>
-            {!state.errorCode && loadingStatus}
+            {!state.failed && loadingStatus}
         </span>
     )
 

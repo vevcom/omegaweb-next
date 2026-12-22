@@ -1,7 +1,7 @@
 import { articleCategoryDataFieldSchemas, articleCategoryParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { articleByIdContract, articleContract } from '@/services/cms/articles/contract'
-import { cmsImageAuth } from '@/services/cms/images/auth'
+import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { defineContract } from '@/services/serviceContract'
 
@@ -14,8 +14,6 @@ import { defineContract } from '@/services/serviceContract'
  */
 const regularLevel = Require.permission('ARTICLE_CATEGORY_ADMIN').or().levelOfDoubleVisibility({ level: 'REGULAR' })
 const adminLevel = Require.permission('ARTICLE_CATEGORY_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
-const updateArticleImage = cmsImageAuth.updateRule(adminLevel)
-
 const categoryId = articleCategoryParamsFieldSchemas.pick({ id: true })
 const articleCategoryId = articleCategoryParamsFieldSchemas.pick({ articleCategoryId: true })
 
@@ -67,19 +65,6 @@ export const articleCategoryContract = defineContract('articleCategories', {
     }),
     article: articleContract.implement({
         implementationParams: articleCategoryId,
-        authorizers: {
-            update: adminLevel,
-            addSection: adminLevel,
-            reorderSections: adminLevel,
-            coverImage: updateArticleImage,
-            sections: {
-                update: adminLevel,
-                addPart: adminLevel,
-                removePart: adminLevel,
-                cmsParagraph: adminLevel,
-                cmsImage: updateArticleImage,
-                cmsLink: adminLevel,
-            },
-        },
+        authorizers: articleAuthorizers(adminLevel),
     }),
 })

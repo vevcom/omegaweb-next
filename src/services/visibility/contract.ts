@@ -12,7 +12,7 @@ const adminRequirements = visibilityAdminLevelDataFieldSchemas.pick({ requiremen
 
 /**
  * The two visibilities an owner holds as its regular and admin levels. An owner implements it whole
- * in its own contract, with its rule for each entry and the implementation params that name its row.
+ * in its own contract, with its authorizer for each entry and the implementation params that name its row.
  */
 export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisibility', {
     readDoubleLevelMatrix: {},
@@ -28,7 +28,7 @@ export const doubleLevelVisibilityContract = defineSubContract('doubleLevelVisib
 
 /**
  * One visibility an owner holds, such as who owns a mailing list. An owner implements it whole in its
- * own contract, with its rule for each entry and the implementation params that name its row.
+ * own contract, with its authorizer for each entry and the implementation params that name its row.
  */
 export const visibilityContract = defineSubContract('visibility', {
     readMatrix: {},
@@ -42,7 +42,6 @@ export const visibilityInternalContract = defineSubContract('visibilityInternal'
     create: {},
     createWithRequirements: { data: requirements },
     destroy: { params: visibilityId },
-    update: { params: visibilityId, data: requirements },
 })
 
 /**

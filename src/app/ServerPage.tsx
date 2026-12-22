@@ -134,7 +134,7 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * a failure should not take the whole page down.
  * @param capabilities - Optional: what the user may do on the page, under keys named for what each
  * allows, such as `update`, built from the loaded data and the session. Each is a capability with the
- * data its rule needs, `{ capability, authorizerData }`. They are decided for the session and arrive
+ * data its authorizer needs, `{ capability, authorizerData }`. They are decided for the session and arrive
  * in `render` as `allowed`, the result of each under the same key. They do not guard the page - a
  * refused one only tells `render` to leave out what the user may not do (an edit button, a form).
  * Access to the page itself is decided in `operation`.

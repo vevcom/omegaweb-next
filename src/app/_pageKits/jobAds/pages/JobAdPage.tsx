@@ -1,9 +1,11 @@
 import EditJobAd from '@/components/JobAds/EditJobAd'
-import { jobAdArticleClientCapabilities } from '@/components/JobAds/jobAdArticleClientCapabilities'
+import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import Company from '@/components/Company/Company'
 import Date from '@/components/Date/Date'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
@@ -32,12 +34,9 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
             <main className="flex-[1_0_auto]">
                 <Article
                     article={jobAd.article}
-                    capabilities={Form.bind(jobAdArticleClientCapabilities, {
+                    capabilities={ClientCapabilities.bind(ClientCapabilities.under(jobAdClientCapabilities, 'article'), {
                         implementationParams: { jobAdId: jobAd.id },
-                        authorizerData: {
-                            coverImage: { linkedImageCollection: null },
-                            sections: { cmsImage: { linkedImageCollection: null } },
-                        },
+                        authorizerData: noImagePickedInArticle,
                     })}
                     coverImageClass="rounded-round overflow-hidden mb-2"
                     sideBarClassName="
@@ -111,7 +110,8 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                         </>
                     } />
             </main>
-            <CompanyPagingProvider
+            <Paging.Provider
+                paging={CompanyPaging}
                 serverRenderedData={[]}
                 startPage={{
                     page: 0,
@@ -122,7 +122,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                 <CompanySelectionProvider company={jobAd.company}>
                     <EditJobAd jobAd={jobAd} config={config} />
                 </CompanySelectionProvider>
-            </CompanyPagingProvider>
+            </Paging.Provider>
         </div>
 
     ),

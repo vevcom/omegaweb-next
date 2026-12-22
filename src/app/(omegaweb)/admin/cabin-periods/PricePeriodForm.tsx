@@ -1,5 +1,6 @@
 import { CreatePricePeriodSubmitter, UpdatePricePeriodSubmitter } from './CabinPeriodSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { PricePeriod } from '@/prisma-generated-pn-types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -19,7 +20,7 @@ export default function PricePeriodForm({ period, closePopUpOnSuccess }: PropTyp
         />
     }
     return <Form.Form
-        submitter={Form.bind(UpdatePricePeriodSubmitter, { params: { id: period.id } })}
+        submitter={Submitter.bind(UpdatePricePeriodSubmitter, { params: { id: period.id } })}
         defaultValues={{ validFrom: period.validFrom }}
         submitText="Oppdater prisperiode"
         refreshOnSuccess

@@ -71,46 +71,6 @@ const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDo
 })
 
 /**
- * The variant a registration goes to: the one named, which must be the event's, or the event's only
- * one. With its quotas in fill order and what the event allows.
- */
-const resolveVariant = defineSubOperation(eventRegistrationInternalContract.resolveVariant, {
-    operation: async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
-        await prisma.eventVariant.findMany({
-            where: variantsNamed(eventId, variantId),
-            orderBy: eventVariantOrder,
-            select: {
-                id: true,
-                eventId: true,
-                registrationStart: true,
-                registrationEnd: true,
-                takesPayment: true,
-                price: true,
-                paymentStart: true,
-                paymentEnd: true,
-                event: { select: { waitingList: true, allowRegistrationInMultipleVariants: true } },
-                quotas: {
-                    orderBy: eventQuotaOrder,
-                    select: { id: true, places: true, _count: { select: { registrations: true } } },
-                },
-            },
-        }),
-        variantId,
-    ),
-})
-
-/** The visibilities of the quotas of the variant `resolveVariant` chooses. */
-const readVariantQuotaVisibilities = defineSubOperation(eventRegistrationInternalContract.readVariantQuotaVisibilities, {
-    operation: async ({ prisma, params: { eventId, variantId } }) => chooseVariant(
-        await prisma.eventVariant.findMany({
-            where: variantsNamed(eventId, variantId),
-            select: { quotas: { select: { visibility: { include: visibilityIncluder } } } },
-        }),
-        variantId,
-    ).quotas.map(quota => toMatrix(quota.visibility)),
-})
-
-/**
  * Registers a user to a variant of an event. A user registers themselves within the registration
  * period and held back by their dots; an administrator registers anyone, at any time, into the
  * quota they name. Either way the registration joins the waiting list and `fixVariantPlaces`
@@ -121,15 +81,11 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
     operation: async ({ prisma, params: { asAdmin, ...params } }) => {
         const { registration, promoted } = await prisma.$transaction(async tx => {
             await lockEvent(tx, params.eventId)
-            const variant = await resolveVariant.internalCall({
-                prisma: tx,
-                params: { eventId: params.eventId, variantId: params.variantId },
-            })
+            const variant = await resolveVariant(tx, params.eventId, params.variantId)
             await assertMayJoin(tx, variant, params.userId)
-            const pickedQuotaId = 'quotaId' in params && typeof params.quotaId === 'number' ? params.quotaId : null
             if (!asAdmin) assertOpenForUser(variant, await delayOf(tx, params.userId))
             const placed = asAdmin
-                ? await placeAsAdmin(tx, variant, { userId: params.userId }, pickedQuotaId)
+                ? await placeAsAdmin(tx, variant, { userId: params.userId }, params.quotaId ?? null)
                 : await joinVariant(tx, variant, { userId: params.userId })
             await eventNotificationOperations.internal.subscribeToInfoChannel.internalCall({
                 prisma: tx,
@@ -236,10 +192,7 @@ export const eventRegistrationOperations = {
         authorizerData: async ({ params, prisma }) => ({
             userId: params.userId,
             ...await readEventAccess(prisma, params.eventId),
-            variantQuotaVisibilities: await readVariantQuotaVisibilities.internalCall({
-                prisma,
-                params: { eventId: params.eventId, variantId: params.variantId },
-            }),
+            variantQuotaVisibilities: await readVariantQuotaVisibilities(prisma, params.eventId, params.variantId),
         }),
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => await register.internalCall({
@@ -263,10 +216,7 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params, data }) => {
             const { registration, promoted } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.eventId)
-                const variant = await resolveVariant.internalCall({
-                    prisma: tx,
-                    params: { eventId: params.eventId, variantId: data.variantId },
-                })
+                const variant = await resolveVariant(tx, params.eventId, data.variantId)
                 const contact = await tx.contactDetails.create({ data: { name: data.name } })
                 return await placeAsAdmin(tx, variant, { contactId: contact.id, note: data.note }, data.quotaId ?? null)
             })
@@ -285,10 +235,7 @@ export const eventRegistrationOperations = {
             ...await readEventAccess(prisma, params.eventId),
         }),
         operation: async ({ prisma, params }): Promise<EventRegistrationOfUser | null> => {
-            const variant = await resolveVariant.internalCall({
-                prisma,
-                params: { eventId: params.eventId, variantId: params.variantId },
-            })
+            const variant = await resolveVariant(prisma, params.eventId, params.variantId)
             const registration = await prisma.eventRegistration.findFirst({
                 where: { userId: params.userId, ...registrationsOfVariant(variant.id) },
                 include: {
@@ -689,10 +636,7 @@ export const eventRegistrationOperations = {
         }),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }): Promise<{ payment: ExpandedPayment | null }> => {
-            const variant = await resolveVariant.internalCall({
-                prisma,
-                params: { eventId: params.eventId, variantId: params.variantId },
-            })
+            const variant = await resolveVariant(prisma, params.eventId, params.variantId)
             const registrationOfPayer = { userId: params.userId, ...registrationsOfVariant(variant.id) }
             const found = await prisma.eventRegistration.findFirst({ where: registrationOfPayer, select: { id: true } })
             if (!found) {
@@ -829,7 +773,51 @@ export const eventRegistrationOperations = {
     internal: { register, unregister },
 } as const
 
-type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant.internalCall>>
+/**
+ * The variant a registration goes to: the one named, which must be the event's, or the event's only
+ * one. With its quotas in fill order and what the event allows.
+ */
+async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number, variantId: number | undefined) {
+    return chooseVariant(
+        await prisma.eventVariant.findMany({
+            where: variantsNamed(eventId, variantId),
+            orderBy: eventVariantOrder,
+            select: {
+                id: true,
+                eventId: true,
+                registrationStart: true,
+                registrationEnd: true,
+                takesPayment: true,
+                price: true,
+                paymentStart: true,
+                paymentEnd: true,
+                event: { select: { waitingList: true, allowRegistrationInMultipleVariants: true } },
+                quotas: {
+                    orderBy: eventQuotaOrder,
+                    select: { id: true, places: true, _count: { select: { registrations: true } } },
+                },
+            },
+        }),
+        variantId,
+    )
+}
+
+type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant>>
+
+/** The visibilities of the quotas of the variant `resolveVariant` chooses. */
+async function readVariantQuotaVisibilities(
+    prisma: Prisma.TransactionClient,
+    eventId: number,
+    variantId: number | undefined,
+) {
+    return chooseVariant(
+        await prisma.eventVariant.findMany({
+            where: variantsNamed(eventId, variantId),
+            select: { quotas: { select: { visibility: { include: visibilityIncluder } } } },
+        }),
+        variantId,
+    ).quotas.map(quota => toMatrix(quota.visibility))
+}
 
 /** A registrant, as a user or as a guest. */
 type Registrant = { userId: number } | { contactId: number, note: string }

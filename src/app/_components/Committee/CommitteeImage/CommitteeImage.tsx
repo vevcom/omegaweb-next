@@ -1,7 +1,8 @@
-import { committeeCoverImageClientCapability } from './committeeCoverImageClientCapability'
+import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import CommitteeLogo from '@/components/Committee/CommitteeLogo/CommitteeLogo'
 import CmsImage from '@/cms/CmsImage/CmsImage'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { ReactNode } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { ExpandedCmsImage } from '@/cms/images/types'
@@ -56,10 +57,16 @@ export default function CommitteeImage({
                     cmsImage={coverImage}
                     width={600}
                     sizes="100vw"
-                    capability={Form.bind(committeeCoverImageClientCapability, {
-                        implementationParams: { shortName },
-                        authorizerData: { groupId, pensioned, linkedImageCollection: null },
-                    })}
+                    capability={ClientCapabilities.bind(
+                        ClientCapabilities.under(
+                            ClientCapabilities.under(committeeClientCapabilities, 'article'),
+                            'coverImage',
+                        ),
+                        {
+                            implementationParams: { shortName },
+                            authorizerData: { groupId, pensioned, ...noImagePicked },
+                        },
+                    )}
                 />
             </div>
             <div className="relative">

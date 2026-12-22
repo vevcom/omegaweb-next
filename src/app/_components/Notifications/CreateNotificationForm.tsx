@@ -1,5 +1,6 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { SelectString } from '@/components/UI/Select'
 import { implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
@@ -7,6 +8,7 @@ import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { AppHref } from '@/lib/sites/href'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
@@ -25,9 +27,9 @@ const audienceRequirements = implementVisibilityUI({
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })
 
-export const CreateNotificationSubSubmitter = Form.SubSubmitter(
+export const CreateNotificationSubmitter = Submitter.fromContract(
     {
-        subContract: notificationChannelContract.createNotification,
+        entry: notificationChannelContract.createNotification,
         kinds: {
             ...Form.kinds,
             /** The audience picked from the options given. */
@@ -118,15 +120,15 @@ export default function CreateNotificationForm({
     defaultAudience,
     defaultUrl,
 }: {
-    capability: Form.BoundCapability<typeof notificationChannelContract.createNotification>,
+    capability: ClientCapabilities.Of<typeof notificationChannelContract.createNotification>,
     channelId: number,
     audience: CreateNotificationProps['audience'],
     defaultAudience?: Audience,
     defaultUrl?: AppHref,
 }) {
-    const submitter = Form.implement(CreateNotificationSubSubmitter, capability)
+    const submitter = Submitter.setCapability(CreateNotificationSubmitter, capability)
     return <Form.Form
-        submitter={Form.bind(submitter, { params: { channelId } })}
+        submitter={Submitter.bind(submitter, { params: { channelId } })}
         defaultValues={{ audience: defaultAudience, url: defaultUrl }}
         submitButton={false}
         className="w-full"

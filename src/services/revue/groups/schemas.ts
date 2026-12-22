@@ -1,9 +1,9 @@
+import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 const emptiedOrder = 'Omega har ingen orden 0'
 
-const order = z.number({ required_error: emptiedOrder }).int().nullable()
-    .refine((value): value is number => value !== null, emptiedOrder)
+const order = Zpn.requiredNumber(z.number({ required_error: emptiedOrder }).int(), emptiedOrder)
 
 export const revueGroupDataFieldSchemas = z.object({
     name: z.string().trim().min(2, 'Navnet må ha minst 2 tegn').max(30, 'Navnet kan ha maks 30 tegn'),

@@ -35,25 +35,12 @@ const spacesOfMine = implementChatSpaces(mineContract.chatSpace, {
     purpose: 'MANUAL',
     ownershipCheck: async ({ prisma: client, params }) =>
         (await client.chatSpace.findUniqueOrThrow({ where: { id: params.spaceId } })).name.startsWith('Mine'),
-    ruleData: {
-        read: {},
-        readMembers: {},
-        readRooms: {},
-        destroy: {},
-        readAddableUsers: {},
-        addMembers: {},
-        removeMembers: {},
-        createRoom: {},
-        updateRoom: {},
-        destroyRoom: {},
-        addRoomMembers: {},
-        removeRoomMembers: {},
-    },
+    authorizerData: () => ({}),
 })
 
 const mySpaces = {
     ...spacesOfMine,
-    ...implementChatSpaceName(mineContract.chatSpaceName, { ownsSpace: spacesOfMine.ownsSpace, ruleData: {} }),
+    ...implementChatSpaceName(mineContract.chatSpaceName, { ownsSpace: spacesOfMine.ownsSpace, authorizerDataConfig: {} }),
 }
 
 async function createUser(username: string, { chatAccount = true } = {}) {

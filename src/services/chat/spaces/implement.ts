@@ -4,27 +4,27 @@ import { chatSpaceOwnerInternalContract } from './subservice/contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { chatSpaceContract, chatSpaceNameContract } from './subservice/contract'
 import type { ArgsAuthGetterAndOwnershipCheck, AuthorizerDataConfig } from '@/services/serviceOperation'
-import type { ImplementedEntry, Rule } from '@/services/serviceContract'
+import type { ImplementedEntry, AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 import type { ChatSpacePurpose } from '@/prisma-generated-pn-types'
 import type { Awaitable } from '@/lib/awaitable'
 import type { z } from 'zod'
 
 /**
  * The chat space operations of one owner, from its implementation of `chatSpaceContract`. It owns
- * a space that has its purpose and passes its `ownershipCheck`. `ruleData` gives each rule the data
- * it needs, as `authorizerData` does for a plain operation. Who administers a space is the owner's
- * entry in `chatSpaceAdmins`, not asked here.
+ * a space that has its purpose and passes its `ownershipCheck`. `authorizerData` is the data of the
+ * entries' authorizers, which are of one type. Who administers a space is the owner's entry in
+ * `chatSpaceAdmins`, not asked here.
  */
 export function implementChatSpaces<
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     Marks extends Record<ChatSpaceKey, unknown>,
 >(
-    spaces: ImplementedChatSpaces<EntryRule, ImplementationParamsSchema, Marks>,
-    { purpose, ownershipCheck, ruleData }: {
+    spaces: ImplementedChatSpaces<EntryAuthorizer, ImplementationParamsSchema, Marks>,
+    { purpose, ownershipCheck, authorizerData }: {
         purpose: ChatSpacePurpose,
         ownershipCheck: (args: OfSpaceArgs<NoInfer<ImplementationParamsSchema>>) => Awaitable<boolean>,
-        ruleData: ChatSpaceRuleData<NoInfer<EntryRule>, NoInfer<ImplementationParamsSchema>>,
+        authorizerData: SpaceAuthorizerData<NoInfer<EntryAuthorizer>, NoInfer<ImplementationParamsSchema>>,
     },
 ) {
     const ownsSpace = async (args: OfSpaceArgs<ImplementationParamsSchema>): Promise<boolean> => {
@@ -34,29 +34,27 @@ export function implementChatSpaces<
         })
         return space?.purpose === purpose && await ownershipCheck(args)
     }
-    const owned = <Key extends ChatSpaceKey>(key: Key) => ({ ...ruleData[key], ownershipCheck: ownsSpace })
+    const owned: {
+        authorizerData: SpaceAuthorizerData<EntryAuthorizer, ImplementationParamsSchema>,
+        ownershipCheck: typeof ownsSpace,
+    } = { authorizerData, ownershipCheck: ownsSpace }
+    const entries: ImplementedChatSpaces<AnyEntryAuthorizer, ImplementationParamsSchema, Marks> = spaces
 
     return {
         ownsSpace,
 
-        read: chatSpaceOperations.read.implement(spaces.read, owned('read')),
-        readMembers: chatSpaceOperations.readMembers.implement(spaces.readMembers, owned('readMembers')),
-        destroy: chatSpaceOperations.destroy.implement(spaces.destroy, owned('destroy')),
-        readAddableUsers: chatSpaceOperations.readAddableUsers.implement(
-            spaces.readAddableUsers,
-            owned('readAddableUsers'),
-        ),
-        addMembers: chatSpaceOperations.addMembers.implement(spaces.addMembers, owned('addMembers')),
-        removeMembers: chatSpaceOperations.removeMembers.implement(spaces.removeMembers, owned('removeMembers')),
-        readRooms: chatSpaceOperations.readRooms.implement(spaces.readRooms, owned('readRooms')),
-        createRoom: chatSpaceOperations.createRoom.implement(spaces.createRoom, owned('createRoom')),
-        updateRoom: chatSpaceOperations.updateRoom.implement(spaces.updateRoom, owned('updateRoom')),
-        destroyRoom: chatSpaceOperations.destroyRoom.implement(spaces.destroyRoom, owned('destroyRoom')),
-        addRoomMembers: chatSpaceOperations.addRoomMembers.implement(spaces.addRoomMembers, owned('addRoomMembers')),
-        removeRoomMembers: chatSpaceOperations.removeRoomMembers.implement(
-            spaces.removeRoomMembers,
-            owned('removeRoomMembers'),
-        ),
+        read: chatSpaceOperations.read.implement(entries.read, owned),
+        readMembers: chatSpaceOperations.readMembers.implement(entries.readMembers, owned),
+        destroy: chatSpaceOperations.destroy.implement(entries.destroy, owned),
+        readAddableUsers: chatSpaceOperations.readAddableUsers.implement(entries.readAddableUsers, owned),
+        addMembers: chatSpaceOperations.addMembers.implement(entries.addMembers, owned),
+        removeMembers: chatSpaceOperations.removeMembers.implement(entries.removeMembers, owned),
+        readRooms: chatSpaceOperations.readRooms.implement(entries.readRooms, owned),
+        createRoom: chatSpaceOperations.createRoom.implement(entries.createRoom, owned),
+        updateRoom: chatSpaceOperations.updateRoom.implement(entries.updateRoom, owned),
+        destroyRoom: chatSpaceOperations.destroyRoom.implement(entries.destroyRoom, owned),
+        addRoomMembers: chatSpaceOperations.addRoomMembers.implement(entries.addRoomMembers, owned),
+        removeRoomMembers: chatSpaceOperations.removeRoomMembers.implement(entries.removeRoomMembers, owned),
 
         internal: {
             /** For the owner to call in the transaction that writes its own row. */
@@ -77,37 +75,41 @@ export function implementChatSpaces<
  * whose spaces are not named after something else. `ownsSpace` is what `implementChatSpaces` gave it.
  */
 export function implementChatSpaceName<
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     UpdateMark,
 >(
     name: {
         readonly update: ImplementedEntry<
-            typeof chatSpaceNameContract.update,
+            NameUpdate,
             UpdateMark,
-            EntryRule,
+            EntryAuthorizer,
             ImplementationParamsSchema
         >,
     },
-    { ownsSpace, ruleData }: {
+    { ownsSpace, authorizerDataConfig }: {
         ownsSpace: (args: OfSpaceArgs<NoInfer<ImplementationParamsSchema>>) => Promise<boolean>,
-        ruleData: RuleDataOf<typeof chatSpaceNameContract.update, NoInfer<EntryRule>, NoInfer<ImplementationParamsSchema>>,
+        authorizerDataConfig: AuthorizerDataConfig<
+            NameUpdate['params'], NameUpdate['data'], NoInfer<EntryAuthorizer>, false, NoInfer<ImplementationParamsSchema>
+        >,
     },
 ) {
     return {
-        update: chatSpaceOperations.update.implement(name.update, { ...ruleData, ownershipCheck: ownsSpace }),
+        update: chatSpaceOperations.update.implement(name.update, { ...authorizerDataConfig, ownershipCheck: ownsSpace }),
     } as const
 }
+
+type NameUpdate = typeof chatSpaceNameContract.update
 
 type ChatSpaceKey = Exclude<keyof typeof chatSpaceContract, 'implement'>
 
 /**
- * An owner's implementation of `chatSpaceContract`, on a key of its contract, with one rule type for
- * every entry. Each entry keeps its own mark, and the rule and the implementation params are read
+ * An owner's implementation of `chatSpaceContract`, on a key of its contract, with one authorizer type for
+ * every entry. Each entry keeps its own mark, and the authorizer and the implementation params are read
  * from `read`, since they are not inferred through the marks.
  */
 type ImplementedChatSpaces<
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     Marks extends Record<ChatSpaceKey, unknown>,
 > =
@@ -115,25 +117,17 @@ type ImplementedChatSpaces<
         readonly [Key in keyof Marks]: ImplementedEntry<
             (typeof chatSpaceContract)[Key & ChatSpaceKey],
             Marks[Key],
-            EntryRule,
+            EntryAuthorizer,
             ImplementationParamsSchema
         >
     }
-    & { readonly read: { readonly authorizer: EntryRule, readonly implementationParams: ImplementationParamsSchema } }
+    & { readonly read: { readonly authorizer: EntryAuthorizer, readonly implementationParams: ImplementationParamsSchema } }
 
 type OfSpaceArgs<ImplementationParamsSchema extends z.ZodTypeAny | undefined> =
     ArgsAuthGetterAndOwnershipCheck<false, typeof chatSpaceContract.read.params, undefined, ImplementationParamsSchema>
 
-/**
- * The data each entry's rule needs, one for each entry since what an entry's `authorizerData` is
- * given depends on its schemas. It is refused for a rule that needs none.
- */
-type ChatSpaceRuleData<EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined> = {
-    readonly [Key in ChatSpaceKey]: RuleDataOf<(typeof chatSpaceContract)[Key], EntryRule, ImplementationParamsSchema>
-}
-
-type RuleDataOf<
-    SubEntry extends { params: z.ZodTypeAny | undefined, data: z.ZodTypeAny | undefined },
-    EntryRule extends Rule,
+type SpaceAuthorizerData<
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
-> = AuthorizerDataConfig<SubEntry['params'], SubEntry['data'], EntryRule, false, ImplementationParamsSchema>
+> =
+    (args: OfSpaceArgs<ImplementationParamsSchema>) => Awaitable<EntryAuthorizerData<EntryAuthorizer> & { session?: never }>

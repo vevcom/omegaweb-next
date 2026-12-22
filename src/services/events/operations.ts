@@ -24,6 +24,7 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { displayDate } from '@/lib/dates/displayDate'
 import { reserveId } from '@/lib/reserveId'
 import { cmsImageOperations } from '@/cms/images/operations'
+import { linkedImageAuthorizerData } from '@/cms/images/implement'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { availableNotificationMethodIncluder } from '@/services/notifications/channels/subservice/constants'
@@ -426,7 +427,7 @@ export const eventOperations = {
     /**
      * The events matching a free text query, the most recent ones first. Both past and coming
      * events are searched, and only the events the session may see at all - the very same
-     * visibility rule as the lists of current and archived events above. For a site's event pages,
+     * authorizer as the lists of current and archived events above. For a site's event pages,
      * under a locked tag only the events carrying it, linking to those pages.
      */
     search: implementSearchOperation(eventContract.search, {
@@ -527,12 +528,9 @@ export const eventOperations = {
     connectToLedgerAccount,
 
     updateCmsCoverImage: cmsImageOperations.update.implement(eventContract.updateCmsCoverImage, {
-        authorizerData: async ({ implementationParams, prisma, data }) => ({
-            ...await readEventAccess(prisma, implementationParams.eventId),
-            linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
-                prisma,
-                params: { imageId: data.imageId },
-            }),
+        authorizerData: async args => ({
+            ...await readEventAccess(args.prisma, args.implementationParams.eventId),
+            ...await linkedImageAuthorizerData(args),
         }),
         ownershipCheck: async ({ implementationParams, params }) =>
             (await read({

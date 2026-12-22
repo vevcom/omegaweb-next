@@ -1,8 +1,9 @@
 'use client'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 
-export const LinkOwUserSubmitter = Form.Submitter(
+export const LinkOwUserSubmitter = Submitter.fromCapability(
     { capability: authCapabilities.sendLinkFeideAccountEmail },
     ({ Field, Result }) => <>
         <Form.Text><p>

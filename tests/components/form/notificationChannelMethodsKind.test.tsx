@@ -2,12 +2,12 @@ import {
     allowedMethods,
     writeOffWhatIsNotEditable,
 } from '@/app/(omegaweb)/admin/notification-channels/NotificationChannelKinds'
-import { createFormStore } from '@/components/Form/Declared/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationMethodSchema } from '@/services/notifications/channels/subservice/schemas'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { describe, expect, test } from '@jest/globals'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type { NotificationMethodGeneral } from '@/services/notifications/types'
 
 const noWeekly = { email: true, emailWeekly: false, push: true }

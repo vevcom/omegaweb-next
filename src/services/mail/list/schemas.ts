@@ -8,6 +8,6 @@ export const mailingListDataFieldSchemas = z.object({
 })
 
 export const mailingListParamsFieldSchemas = z.object({
-    id: z.coerce.number().min(1),
+    id: z.number().min(1),
     markOwnedByUserId: mailParamsFieldSchemas.shape.markOwnedByUserId,
 })

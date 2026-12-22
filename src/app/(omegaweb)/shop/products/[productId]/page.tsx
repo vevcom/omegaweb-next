@@ -3,11 +3,12 @@ import CmsImage from '@/cms/CmsImage/CmsImage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
-import { productImageClientCapability } from '@/app/(omegaweb)/shop/products/productImageClientCapability'
-import { Form } from '@/components/Form/Declared/Form'
+import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** One product of the catalogue: what it is, and the shops that sell it. */
@@ -23,10 +24,13 @@ const { page, generateMetadata } = serverPage({
                         cmsImage={product.image}
                         width={400}
                         alt={product.name}
-                        capability={Form.bind(productImageClientCapability, {
-                            implementationParams: { productId: product.id },
-                            authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
-                        })}
+                        capability={ClientCapabilities.bind(
+                            ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
+                            {
+                                implementationParams: { productId: product.id },
+                                authorizerData: { ...catalogueAuthorizerData(product), ...noImagePicked },
+                            },
+                        )}
                         className="
                             block! size-full
                             [&_div]:size-full
@@ -64,6 +68,6 @@ export default page
 export { generateMetadata }
 
 /** The catalogue's page is about no one shop, so every shop selling the product sells it elsewhere. */
-function catalogueRuleData(product: { ShopProduct: unknown[] }) {
+function catalogueAuthorizerData(product: { ShopProduct: unknown[] }) {
     return { visibility: null, soldElsewhere: product.ShopProduct.length > 0 }
 }

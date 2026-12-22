@@ -1,16 +1,16 @@
 'use client'
 import { imageCollectionVisibility } from './imageCollectionVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { AppHref } from '@/lib/sites/href'
 
-const CreateImageCollectionSubmitter = Form.Submitter({
+const CreateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.createCollection,
     kinds: imageCollectionVisibility.kinds,
-    navigateOnSuccess: (saved, collectionsHref: AppHref, collection) => (
-        appHref(`${collectionsHref}/dynamic/${encodeURIComponent(collection.name)}`)
+    navigateOnSuccess: (saved, navigateWith, collection) => (
+        appHref(`/image-collections/dynamic/${encodeURIComponent(collection.name)}`)
     ),
 }, ({ Field }) => <>
     <Field kind="string" name="collectionName" label="Navn" />
@@ -34,7 +34,6 @@ export default function MakeNewCollection() {
                         submitter={CreateImageCollectionSubmitter}
                         closePopUpOnSuccess={popUpKey}
                         refreshOnSuccess
-                        navigateWith={appHref('/image-collections')}
                         title="Lag et album"
                         submitText="Lag album"
                     />

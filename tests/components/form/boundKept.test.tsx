@@ -1,10 +1,11 @@
 import { Session } from '@/auth/session/Session'
 import { EditModeContext } from '@/contexts/EditMode'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type { ReactNode } from 'react'
 
 const mockSignedOut = { loading: false, session: Session.empty() }
@@ -22,9 +23,11 @@ jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, defa
 jest.mock('../../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
 }))
+// The end of a list is always in view.
+jest.mock('react-intersection-observer', () => ({ useInView: () => [() => undefined, true] }))
 // Each form's store is taken as it is made, for the test to type in it as a field would.
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -34,14 +37,20 @@ jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
         },
     }
 })
-const loading = Promise.all([import('./boundFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([
+    import('./boundFixtures'),
+    import('@/components/Form/Form'),
+    import('@/components/Submitter/Submitter'),
+])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
+let Submitter: Awaited<typeof loading>[2]['Submitter']
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedForm] = await loading
+    const [loadedFixtures, loadedForm, loadedSubmitter] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
+    Submitter = loadedSubmitter.Submitter
 })
 
 beforeEach(() => {
@@ -49,15 +58,18 @@ beforeEach(() => {
     fixtures.probes.mounted = 0
     fixtures.probes.unmounted = 0
     fixtures.probes.runs.clear()
+    fixtures.probes.pagesRead = 0
+    fixtures.probes.refusedPage = null
 })
 
-// Form.bind and Form.implement are called at every render here, as a component calls them, and make no component.
+// Submitter.bind and Submitter.setCapability are called at every render here, as a component calls them, and make no
+// component.
 describe('a bound form rendered again', () => {
-    test('a plain one keeps what was typed as its rule\'s data and props change, and is made anew by params', async () => {
+    test('a plain one keeps what was typed as authorizer data and props change, and is made anew by params', async () => {
         const { ProbedSubmitter, probes } = fixtures
         const page = mounted()
         const form = (id: number, by: string, label: string) => <Form.Form
-            submitter={Form.bind(ProbedSubmitter, { params: { id }, authorizerData: { allowed: true, by } })}
+            submitter={Submitter.bind(ProbedSubmitter, { params: { id }, authorizerData: { allowed: true, by } })}
             props={{ label }}
             submitButton={false}
         />
@@ -73,15 +85,15 @@ describe('a bound form rendered again', () => {
     })
 
     test('an implemented one is made anew by its params and implementation params, and keeps the rest', async () => {
-        const { ProbedNoteSubSubmitter, ownerNoteCapabilities, probes } = fixtures
+        const { ProbedNoteSubmitter, ownerNoteCapabilities, probes } = fixtures
         const page = mounted()
         const form = (noteId: number, ownerId: number, by: string, label: string) => {
-            const capabilities = Form.bind(ownerNoteCapabilities, {
+            const capabilities = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
                 implementationParams: { ownerId },
                 authorizerData: { update: { allowed: true, by }, readFrom: { allowed: true } },
             })
-            const submitter = Form.implement(ProbedNoteSubSubmitter, Form.under(capabilities, 'update'))
-            return <Form.Form submitter={Form.bind(submitter, { params: { noteId } })} props={{ label }} />
+            const submitter = Submitter.setCapability(ProbedNoteSubmitter, ClientCapabilities.under(capabilities, 'update'))
+            return <Form.Form submitter={Submitter.bind(submitter, { params: { noteId } })} props={{ label }} />
         }
 
         await page.render(form(1, 1, 'a', 'Først'))
@@ -98,15 +110,20 @@ describe('a bound form rendered again', () => {
         expect([probes.mounted, probes.unmounted, mockStores.length]).toEqual([3, 2, 3])
     })
 
-    test('the rule\'s data bound below the page is found where the walk looks for it', async () => {
-        const { ProbedNoteSubSubmitter, ownerNoteCapabilities } = fixtures
+    test('the authorizer\'s data bound below the page is found where the walk looks for it', async () => {
+        const { ProbedNoteSubmitter, ownerNoteCapabilities } = fixtures
         const page = mounted()
         const form = (allowed: boolean) => {
-            const capability = Form.bind(
-                Form.under(Form.bind(ownerNoteCapabilities, { implementationParams: { ownerId: 1 } }), 'update'),
+            const capability = ClientCapabilities.bind(
+                ClientCapabilities.under(
+                    ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
+                        implementationParams: { ownerId: 1 },
+                    }),
+                    'update',
+                ),
                 { authorizerData: { allowed } },
             )
-            return <Form.Allowed submitter={Form.implement(ProbedNoteSubSubmitter, capability)} fallback="nei">
+            return <Form.Allowed submitter={Submitter.setCapability(ProbedNoteSubmitter, capability)} fallback="nei">
                 ja
             </Form.Allowed>
         }
@@ -119,15 +136,15 @@ describe('a bound form rendered again', () => {
 })
 
 describe('a read that is no form', () => {
-    test('is given its owner\'s bound capability, with the rule\'s data and implementation params bound', async () => {
+    test('is given its owner\'s bound capability, with the authorizer\'s data and implementation params bound', async () => {
         const { NotesRead, ownerNoteCapabilities } = fixtures
         const page = mounted()
         const read = (allowed: boolean) => {
-            const capabilities = Form.bind(ownerNoteCapabilities, {
+            const capabilities = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
                 implementationParams: { ownerId: 1 },
                 authorizerData: { update: { allowed: true }, readFrom: { allowed } },
             })
-            return <NotesRead capability={Form.under(capabilities, 'readFrom')} />
+            return <NotesRead capability={ClientCapabilities.under(capabilities, 'readFrom')} />
         }
 
         await page.render(read(false))
@@ -141,16 +158,67 @@ describe('a read that is no form', () => {
         const { NotesRead, ownerNoteCapabilities, probes } = fixtures
         const page = mounted()
         const read = () => {
-            const capabilities = Form.bind(ownerNoteCapabilities, {
+            const capabilities = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
                 implementationParams: { ownerId: 1 },
                 authorizerData: { update: { allowed: true }, readFrom: { allowed: true } },
             })
-            return <NotesRead capability={Form.under(capabilities, 'readFrom')} />
+            return <NotesRead capability={ClientCapabilities.under(capabilities, 'readFrom')} />
         }
 
         await page.render(read())
         await page.render(read())
         expect(probes.runs.size).toBe(1)
+    })
+})
+
+describe('a paging of a plain entry, bound where it is mounted', () => {
+    test('keeps its list and what reads it as it is bound and mounted again with equal data', async () => {
+        const { PagedRows, probes } = fixtures
+        const page = mounted()
+
+        await page.render(<PagedRows allowed />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead, probes.runs.size]).toEqual(['rad 0', 1, 1])
+
+        await page.render(<PagedRows allowed />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead, probes.runs.size]).toEqual(['rad 0', 1, 1])
+    })
+
+    test('asks for no page its authorizer refuses, and asks once the data lets it', async () => {
+        const { PagedRows, probes } = fixtures
+        const page = mounted()
+
+        await page.render(<PagedRows allowed={false} />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead]).toEqual(['UNAUTHENTICATED', 0])
+
+        await page.render(<PagedRows allowed />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead]).toEqual(['rad 0', 1])
+    })
+
+    test('says what the server said of a page it refused, asks for no more, and starts over without it', async () => {
+        const { ScrolledRows, probes } = fixtures
+        const page = mounted()
+        let refetch: () => Promise<unknown> = () => Promise.resolve()
+        const list = () => <ScrolledRows onRefetch={given => {
+            refetch = given
+        }} />
+        probes.refusedPage = 1
+
+        await page.render(list())
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead]).toEqual(['rad 0Listen er stengt', 2])
+        await page.render(list())
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect(probes.pagesRead).toBe(2)
+
+        probes.refusedPage = null
+        await act(() => refetch())
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect(page.text()).toContain('rad 0rad 1rad 2')
+        expect(page.text()).not.toContain('Listen er stengt')
     })
 })
 

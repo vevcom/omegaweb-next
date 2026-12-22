@@ -10,7 +10,7 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
-const loadingSubmitter = import('@/components/Form/Declared/Submitter')
+const loadingSubmitter = import('@/components/Form/MakeForm')
 let submitter: Awaited<typeof loadingSubmitter>
 
 beforeAll(async () => {

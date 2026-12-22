@@ -1,5 +1,6 @@
 import { UpdateUserSubmitter } from './UserSettingsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { UserBasic } from '@/services/users/types'
 
 type PropTypes = {
@@ -13,11 +14,10 @@ type PropTypes = {
 export default function AdminUserSettingsForm({ user }: PropTypes) {
     return (
         <Form.Form
-            submitter={Form.bind(UpdateUserSubmitter, { params: { id: user.id } })}
+            submitter={Submitter.bind(UpdateUserSubmitter, { params: { id: user.id } })}
             title="Brukerinnstillinger (admin)"
             submitText="Lagre"
             refreshOnSuccess
-            navigateWith="settings"
             defaultValues={{ firstname: user.firstname, lastname: user.lastname, username: user.username }}
         />
     )

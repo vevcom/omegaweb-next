@@ -81,8 +81,8 @@ export const cmsImageOperations = {
     }),
 
     /**
-     * The collection of the image an update links in, or null when it links none, the data of the rule
-     * `cmsImageAuth.updateRule(itsRule)` that every implementer's entry holds.
+     * The collection of the image an update links in, or null when it links none, the data of the authorizer
+     * `cmsImageAuth.updateAuthorizer(itsAuthorizer)` that every implementer's entry holds.
      */
     readCollectionOfLinkedImage: defineSubOperation(cmsImageInternalContract.readCollectionOfLinkedImage, {
         operation: async ({ prisma, params }) => {

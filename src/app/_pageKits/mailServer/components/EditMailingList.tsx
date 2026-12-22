@@ -1,5 +1,5 @@
 'use client'
-import { mailOwners } from './mailOwnersVisibility'
+import { mailingListOwners } from './mailOwnersVisibility'
 import MailingListUsers from './MailingListUsers'
 import { DestroyMailingListSubmitter, UpdateMailingListSubmitter } from './MailingListSubmitters'
 import {
@@ -8,8 +8,8 @@ import {
     CreateMailingListGroupRelationOfMailingListSubmitter,
 } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
-import { Form } from '@/components/Form/Declared/Form'
-import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
@@ -36,7 +36,7 @@ export default function EditMailingList({
     groups: ExpandedGroup[],
     owners: VisibilityMatrix,
     viewerId: number | undefined,
-    /** The groups the viewer leads, of which one is given to the rule of adding a group before one is picked. */
+    /** The groups the viewer leads, of which one is given to the authorizer of adding a group before one is picked. */
     ledGroupIds: number[],
 }) {
     const focusedMailingList = data.mailingList.find(list => list.id === id)
@@ -53,7 +53,7 @@ export default function EditMailingList({
 
     return <>
         <Form.Form
-            submitter={Form.bind(UpdateMailingListSubmitter, {
+            submitter={Submitter.bind(UpdateMailingListSubmitter, {
                 params: { id: focusedMailingList.id },
                 authorizerData: { visibility: owners },
             })}
@@ -62,19 +62,16 @@ export default function EditMailingList({
             submitText="Oppdater"
         />
 
-        <mailOwners.Form
-            capabilities={Form.bind(mailingListCapabilities.visibility, {
-                implementationParams: { id: focusedMailingList.id },
-                authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
-            })}
+        <mailingListOwners.Form
+            implementationParams={{ id: focusedMailingList.id }}
             visibility={owners}
             visibilityId={focusedMailingList.ownerVisibilityId}
         >
             <h3 className="m-0">Eiere</h3>
-        </mailOwners.Form>
+        </mailingListOwners.Form>
 
         {availableAliases.length > 0 && <Form.Form
-            submitter={Form.bind(CreateAliasMailingListRelationOfMailingListSubmitter, {
+            submitter={Submitter.bind(CreateAliasMailingListRelationOfMailingListSubmitter, {
                 authorizerData: { aliasVisibility: ownersNotKnownHere, listVisibility: owners },
             })}
             defaultValues={{ mailingListId: focusedMailingList.id }}
@@ -85,7 +82,7 @@ export default function EditMailingList({
         />}
 
         {availableGroups.length > 0 && <Form.Form
-            submitter={Form.bind(CreateMailingListGroupRelationOfMailingListSubmitter, {
+            submitter={Submitter.bind(CreateMailingListGroupRelationOfMailingListSubmitter, {
                 authorizerData: {
                     listVisibility: owners,
                     groupId: ledGroupIds.find(groupId => availableGroups.some(group => group.id === groupId))
@@ -100,7 +97,7 @@ export default function EditMailingList({
         />}
 
         {availableExternal.length > 0 && <Form.Form
-            submitter={Form.bind(CreateMailingListExternalRelationOfMailingListSubmitter, {
+            submitter={Submitter.bind(CreateMailingListExternalRelationOfMailingListSubmitter, {
                 authorizerData: { listVisibility: owners },
             })}
             defaultValues={{ mailingListId: focusedMailingList.id }}
@@ -111,7 +108,7 @@ export default function EditMailingList({
         />}
 
         <Form.Form
-            submitter={Form.bind(DestroyMailingListSubmitter, {
+            submitter={Submitter.bind(DestroyMailingListSubmitter, {
                 params: { id: focusedMailingList.id },
                 authorizerData: { visibility: owners },
             })}

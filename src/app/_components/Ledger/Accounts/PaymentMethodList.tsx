@@ -1,12 +1,13 @@
 'use client'
 
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { FilteredPaymentMethod } from '@/services/stripeCustomers/types'
 
-const DeletePaymentMethodSubmitter = Form.Submitter(
+const DeletePaymentMethodSubmitter = Submitter.fromCapability(
     { capability: stripeCustomerCapabilities.deleteSavedPaymentMethod },
     () => <>
         <Form.SubmitError className="m-0 text-s" />
@@ -48,7 +49,7 @@ export default function PaymentMethodList({ userId, paymentMethods }: Params) {
                 ">
                     {displayPaymentMethod(method)}
                     <Form.Form
-                        submitter={Form.bind(DeletePaymentMethodSubmitter, {
+                        submitter={Submitter.bind(DeletePaymentMethodSubmitter, {
                             params: { userId, paymentMethodId: method.id },
                             authorizerData: { userId },
                         })}

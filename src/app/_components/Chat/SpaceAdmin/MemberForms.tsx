@@ -1,18 +1,20 @@
 'use client'
-import { AddMembersSubSubmitter, RemoveMembersSubSubmitter } from './SpaceSubSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { AddMembersSubmitter, RemoveMembersSubmitter } from './SpaceSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 
 /** Takes one member out of the space, and so out of its rooms. */
 export function RemoveMember({ capability, spaceId, userId, name }: {
-    capability: Form.BoundCapability<typeof chatSpaceContract.removeMembers>,
+    capability: ClientCapabilities.Of<typeof chatSpaceContract.removeMembers>,
     spaceId: number,
     userId: number,
     name: string,
 }) {
-    const submitter = Form.implement(RemoveMembersSubSubmitter, capability)
+    const submitter = Submitter.setCapability(RemoveMembersSubmitter, capability)
     return <Form.Form
-        submitter={Form.bind(submitter, { params: { spaceId } })}
+        submitter={Submitter.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
         submitText="Fjern"
@@ -24,13 +26,13 @@ export function RemoveMember({ capability, spaceId, userId, name }: {
 
 /** Adds one user to the space. */
 export function AddMember({ capability, spaceId, userId }: {
-    capability: Form.BoundCapability<typeof chatSpaceContract.addMembers>,
+    capability: ClientCapabilities.Of<typeof chatSpaceContract.addMembers>,
     spaceId: number,
     userId: number,
 }) {
-    const submitter = Form.implement(AddMembersSubSubmitter, capability)
+    const submitter = Submitter.setCapability(AddMembersSubmitter, capability)
     return <Form.Form
-        submitter={Form.bind(submitter, { params: { spaceId } })}
+        submitter={Submitter.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
         submitText="Legg til"

@@ -1,14 +1,16 @@
 'use client'
-import { mailOwners } from './mailOwnersVisibility'
+import { mailAliasOwners } from './mailOwnersVisibility'
 import { DestroyMailAliasSubmitter, UpdateMailAliasDescriptionSubmitter } from './MailAliasSubmitters'
 import { CreateAliasMailingListRelationOfAliasSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
-import { Form } from '@/components/Form/Declared/Form'
-import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import { Form } from '@/components/Form/Form'
+import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import useAllowed from '@/hooks/capabilities/useAllowed'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddress, MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
@@ -38,12 +40,7 @@ export default function EditMailAlias({
 }) {
     const focusedAlias = data.alias.find(alias => alias.id === id)
     if (!focusedAlias) throw new Error('Fant ikke e-postaliaset')
-    const canUpdateForwarding = useAuthorizer({
-        capability: mailAliasCapabilities.mailAddress.updateForwarding,
-        authorizerData: { visibility: owners },
-    }).authorized
-
-    const address = Form.bind(mailAliasCapabilities.mailAddress, {
+    const address = ClientCapabilities.bind(ClientCapabilities.under(mailAliasClientCapabilities, 'mailAddress'), {
         implementationParams: { id: focusedAlias.id },
         authorizerData: {
             read: { visibility: owners },
@@ -51,20 +48,21 @@ export default function EditMailAlias({
             updateForwarding: { visibility: owners },
         },
     })
+    const allowed = useAllowed({ updateForwarding: ClientCapabilities.under(address, 'updateForwarding') })
 
     const connectedListIds = new Set(data.mailingList.map(list => list.id))
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
 
     return <>
         <MailAddressForm
-            capability={Form.under(address, 'update')}
+            capability={ClientCapabilities.under(address, 'update')}
             mailAddressId={mailAddress.id}
             address={focusedAlias.address}
             domains={domains}
         />
 
         <Form.Form
-            submitter={Form.bind(UpdateMailAliasDescriptionSubmitter, {
+            submitter={Submitter.bind(UpdateMailAliasDescriptionSubmitter, {
                 params: { id: focusedAlias.id },
                 authorizerData: { visibility: owners },
             })}
@@ -80,7 +78,7 @@ export default function EditMailAlias({
                 er koblet til, leser den også i en felles postkasse i webmailen, og kan svare og sende e-post
                 som aliaset derfra. Informasjon som bare skal ut til mange, sendes som et varsel.
             </p>
-            {!canUpdateForwarding && <p className="m-0 text-base-content/80">
+            {!allowed.updateForwarding.authorized && <p className="m-0 text-base-content/80">
                 {mailAddress.forwardsToPrivateEmail
                     ? 'E-posten videresendes også til den private e-posten til hver mottaker.'
                     : 'E-posten videresendes ikke, og leses bare i postkassen.'}
@@ -88,7 +86,7 @@ export default function EditMailAlias({
         </div>}
 
         {mailboxes && <MailForwardingForm
-            capability={Form.under(address, 'updateForwarding')}
+            capability={ClientCapabilities.under(address, 'updateForwarding')}
             mailAddressId={mailAddress.id}
             forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}
         >
@@ -98,19 +96,16 @@ export default function EditMailAlias({
             </p>
         </MailForwardingForm>}
 
-        <mailOwners.Form
-            capabilities={Form.bind(mailAliasCapabilities.visibility, {
-                implementationParams: { id: focusedAlias.id },
-                authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
-            })}
+        <mailAliasOwners.Form
+            implementationParams={{ id: focusedAlias.id }}
             visibility={owners}
             visibilityId={focusedAlias.ownerVisibilityId}
         >
             <h3 className="m-0">Eiere</h3>
-        </mailOwners.Form>
+        </mailAliasOwners.Form>
 
         {availableLists.length > 0 && <Form.Form
-            submitter={Form.bind(CreateAliasMailingListRelationOfAliasSubmitter, {
+            submitter={Submitter.bind(CreateAliasMailingListRelationOfAliasSubmitter, {
                 authorizerData: { aliasVisibility: owners, listVisibility: ownersNotKnownHere },
             })}
             defaultValues={{ mailAliasId: focusedAlias.id }}
@@ -121,7 +116,7 @@ export default function EditMailAlias({
         />}
 
         <Form.Form
-            submitter={Form.bind(DestroyMailAliasSubmitter, {
+            submitter={Submitter.bind(DestroyMailAliasSubmitter, {
                 params: { id: focusedAlias.id },
                 authorizerData: { visibility: owners },
             })}

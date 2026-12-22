@@ -42,14 +42,14 @@ const navDef = defineNavDef([
 describe('a nav item', () => {
     const visitor = Session.empty()
 
-    test('of the app with no rule is nobody\'s, and one outside it is everyone\'s', async () => {
+    test('of the app with no authorizer is nobody\'s, and one outside it is everyone\'s', async () => {
         const shown = await navDef.visible(visitor)
         expect(shown.map(link => link.key)).not.toContain('page')
         expect(shown.map(link => link.key)).toContain('external')
         await expect(navDef.authorize('page', visitor)).rejects.toThrow()
     })
 
-    test('with an "all of" is shown only when every rule in it passes', async () => {
+    test('with an "all of" is shown only when every authorizer in it passes', async () => {
         const shown = await navDef.visible(visitor)
         expect(shown.map(link => link.key)).not.toContain('both')
         expect(shown.map(link => link.key)).toContain('open')
@@ -62,7 +62,7 @@ describe('a nav item', () => {
         { holding: 'the first alone', permissions: ['COMMITTEE_USE'], shown: false },
         { holding: 'the second alone', permissions: ['USERS_USE'], shown: false },
         { holding: 'both', permissions: ['COMMITTEE_USE', 'USERS_USE'], shown: true },
-    ] as const)('with an "all of" of two rules, to a session holding $holding, is shown: $shown', async ({
+    ] as const)('with an "all of" of two authorizers, to a session holding $holding, is shown: $shown', async ({
         permissions,
         shown,
     }) => {

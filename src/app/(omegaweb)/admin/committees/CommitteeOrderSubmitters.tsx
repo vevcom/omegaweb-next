@@ -1,8 +1,8 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 
-export const ReorderCommitteesSubmitter = Form.Submitter(
+export const ReorderCommitteesSubmitter = Submitter.fromCapability(
     { capability: committeeCapabilities.reorder, revertToDefaultsOnError: true },
     ({ Field }) => ({ committees }: { committees: { id: number, name: string }[] }) => {
         const names = new Map(committees.map(committee => [committee.id, committee.name]))

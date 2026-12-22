@@ -6,7 +6,7 @@ export type UserRequiredOutOpt = 'USER_NOT_REQUIRED_FOR_AUTHORIZED' | 'USER_REQU
 /**
  * The contract every authorizer satisfies, regardless of how it's built — currently only the
  * `Require` builder (see `Require.ts`) — so `defineOperation`'s `authorizer:` getter, and the
- * client-side `useAuthorizer` hook, only need to know about this one shared shape.
+ * client-side `useAllowed` hook, only need to know about this one shared shape.
  */
 export type Authorizer<
     UserRequiredOut extends UserRequiredOutOpt = 'USER_NOT_REQUIRED_FOR_AUTHORIZED' | 'USER_REQUIRED_FOR_AUTHORIZED',

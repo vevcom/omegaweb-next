@@ -1,14 +1,14 @@
 import { Session } from '@/auth/session/Session'
-import { defineKind } from '@/components/Form/Declared/Kinds/kind'
+import { defineKind } from '@/components/Form/Kinds/kind'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { createContext, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { z } from 'zod'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore } from '@/components/Form/Declared/formStore'
-import type { SpecsOf } from '@/components/Form/Declared/Kinds/kind'
-import type { kinds as everyKind } from '@/components/Form/Declared/Kinds/kinds'
-import type { DecidedCapability } from '@/hooks/useCapability'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore } from '@/components/Form/formStore'
+import type { SpecsOf } from '@/components/Form/Kinds/kind'
+import type { kinds as everyKind } from '@/components/Form/Kinds/kinds'
+import type { DecidedCapability } from '@/hooks/capabilities/decidedCapability'
 import type { ReactElement, ReactNode } from 'react'
 
 type ReorderableListProps = { items: number[] }
@@ -27,8 +27,8 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
 }))
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 // A render on the server keeps no state, so each render of a test's form is given the one store, as a page's is.
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -46,10 +46,10 @@ jest.mock('../../../src/app/_components/UI/ReorderableList', () => ({
     },
 }))
 const loadingForm = Promise.all([
-    import('@/components/Form/Declared/Submitter'),
-    import('@/components/Form/Declared/Field'),
-    import('@/components/Form/Declared/Kinds/kinds'),
-    import('@/components/Form/Declared/formStore'),
+    import('@/components/Form/MakeForm'),
+    import('@/components/Form/Field'),
+    import('@/components/Form/Kinds/kinds'),
+    import('@/components/Form/formStore'),
 ])
 let form: Awaited<typeof loadingForm>
 

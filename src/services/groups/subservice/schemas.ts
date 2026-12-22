@@ -35,5 +35,4 @@ export const groupParamsFieldSchemas = z.object({
      */
     active: z.boolean().optional(),
     groupTypes: z.array(z.nativeEnum(GroupType)),
-    type: z.nativeEnum(GroupType),
 })

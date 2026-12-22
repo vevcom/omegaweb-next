@@ -1,9 +1,38 @@
 'use client'
-import { RegisterGuestSubmitter, RegisterMemberSubmitter } from './ManualRegistrationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import HorizontalSelector from '@/components/UI/HorizontalSelector'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { useState } from 'react'
 import type { EventAccess } from '@/services/events/types'
+
+const registerGuestConfig = { capability: eventRegistrationCapabilities.createGuest }
+
+const RegisterMemberSubmitter = Submitter.fromCapability(
+    { capability: eventRegistrationCapabilities.createAsAdmin },
+    ({ Field, Values }) => ({ variants }: PlacementProps) => <>
+        <Values of={['variantId']}>
+            {([variantId]) => <PlacementFields Field={Field} variants={variants} variantId={variantId} />}
+        </Values>
+        <Field kind="user" name="userId" label="Bruker" />
+        <Values of={['userId']}>
+            {([userId]) => userId !== undefined && <div className="sticky -bottom-1 z-2 pt-3 pb-1 bg-base-100">
+                <Form.SubmitButton className="w-full!">Meld på</Form.SubmitButton>
+            </div>}
+        </Values>
+    </>,
+)
+
+const RegisterGuestSubmitter = Submitter.fromCapability(
+    registerGuestConfig,
+    ({ Field, Values }) => ({ variants }: PlacementProps) => <>
+        <Values of={['variantId']}>
+            {([variantId]) => <PlacementFields Field={Field} variants={variants} variantId={variantId} />}
+        </Values>
+        <Field kind="string" name="name" label="Navn" />
+        <Field kind="string" name="note" label="Notat" />
+    </>,
+)
 
 type Variant = { id: number, name: string, quotas: { id: number, name: string }[] }
 type PropTypes = {
@@ -20,8 +49,8 @@ export default function ManualRegistrationForm(props: PropTypes) {
 /** The one chosen where both may be registered, and otherwise the one that may. */
 function RegisterOthers({ eventId, variants, access }: PropTypes) {
     const [choice, setChoice] = useState<'member' | 'guest'>('member')
-    const members = Form.bind(RegisterMemberSubmitter, { params: { eventId }, authorizerData: access })
-    const guests = Form.bind(RegisterGuestSubmitter, { params: { eventId }, authorizerData: access })
+    const members = Submitter.bind(RegisterMemberSubmitter, { params: { eventId }, authorizerData: access })
+    const guests = Submitter.bind(RegisterGuestSubmitter, { params: { eventId }, authorizerData: access })
     const guestForm = <Form.Form
         submitter={guests}
         props={{ variants }}
@@ -53,3 +82,38 @@ function RegisterOthers({ eventId, variants, access }: PropTypes) {
         />}
     </div>
 }
+
+/**
+ * Which variant, and which of its quotas, the administrator puts the registration in. A quota of
+ * another variant is not offered, so the select shows the first option when the variant changes.
+ */
+function PlacementFields({ Field, variants, variantId }: Pick<PlacementBody['members'], 'Field'> & PlacementProps & {
+    variantId: number | undefined,
+}) {
+    const variant = variants.find(candidate => candidate.id === variantId) ?? variants[0]
+    return <div className="
+        grid grid-cols-2 gap-x-4
+        max-mobile:grid-cols-1
+    ">
+        {variants.length > 1 && <Field
+            kind="select"
+            name="variantId"
+            label="Variant"
+            options={variants.map(candidate => ({ value: candidate.id, label: candidate.name }))}
+        />}
+        {variant.quotas.length > 1 && <Field
+            kind="select"
+            name="quotaId"
+            label="Kvote"
+            options={[
+                { value: null, label: 'Første kvote med ledig plass' },
+                ...variant.quotas.map(quota => ({ value: quota.id, label: quota.name })),
+            ]}
+        />}
+    </div>
+}
+
+type PlacementProps = Pick<PropTypes, 'variants'>
+
+/** What the placement is given, whose field the member's form's fits too. */
+type PlacementBody = Submitter.BodyOf<typeof registerGuestConfig, PlacementProps>

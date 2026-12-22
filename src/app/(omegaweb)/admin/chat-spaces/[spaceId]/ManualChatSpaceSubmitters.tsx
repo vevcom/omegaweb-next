@@ -1,9 +1,10 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
-import type { AppHref } from '@/lib/sites/href'
+import { appHref } from '@/lib/sites/href'
 
-export const AddManualChatSpaceAdminsSubmitter = Form.Submitter(
+export const AddManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.addAdmins },
     ({ Field, Values }) => <>
         <Values of={['userIds']}>
@@ -15,12 +16,12 @@ export const AddManualChatSpaceAdminsSubmitter = Form.Submitter(
     </>,
 )
 
-export const RemoveManualChatSpaceAdminsSubmitter = Form.Submitter(
+export const RemoveManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.removeAdmins },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Styrer" />,
 )
 
-export const DestroyManualChatSpaceSubmitter = Form.Submitter({
+export const DestroyManualChatSpaceSubmitter = Submitter.fromCapability({
     capability: manualChatSpaceCapabilities.chatSpace.destroy,
-    navigateOnSuccess: (saved, spacesHref: AppHref) => spacesHref,
+    navigateOnSuccess: () => appHref('/admin/chat-spaces'),
 })

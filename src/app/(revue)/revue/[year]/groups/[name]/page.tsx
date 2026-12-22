@@ -1,6 +1,6 @@
 import RevueGroupSettings from './RevueGroupSettings'
 import ManageMembersInEditMode from './ManageMembersInEditMode'
-import { revueGroupSectionClientCapabilities } from './revueGroupSectionClientCapabilities'
+import { revueGroupClientCapabilities } from '@/capabilities/revue/groups/clientCapabilities'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -8,7 +8,8 @@ import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/Form'
+import { articleSectionAuthorizerData } from '@/components/Cms/ArticleSection/articleSectionAuthorizerData'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -39,8 +40,6 @@ const { page, generateMetadata } = serverPage({
     metadata: ({ group }) => ({ title: `${group.name} - ${group.revue.name}` }),
     render: ({ data: { group, members, memberships } }) => {
         const subGroupPensioned = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
-        const entry = { groupId: group.group.id }
-        const image = { ...entry, linkedImageCollection: null }
 
         return (
             <div className="flex flex-col gap-8">
@@ -85,17 +84,13 @@ const { page, generateMetadata } = serverPage({
                 </div>
                 <ArticleSection
                     articleSection={group.articleSection}
-                    capabilities={Form.bind(revueGroupSectionClientCapabilities, {
-                        implementationParams: { revueGroupId: group.id },
-                        authorizerData: {
-                            update: entry,
-                            addPart: entry,
-                            removePart: entry,
-                            cmsParagraph: entry,
-                            cmsImage: image,
-                            cmsLink: entry,
+                    capabilities={ClientCapabilities.bind(
+                        ClientCapabilities.under(revueGroupClientCapabilities, 'articleSection'),
+                        {
+                            implementationParams: { revueGroupId: group.id },
+                            authorizerData: articleSectionAuthorizerData({ groupId: group.group.id }),
                         },
-                    })}
+                    )}
                 />
                 <section className="flex flex-col gap-6">
                     <h2 className="font-secondary text-xl">Medlemmer</h2>

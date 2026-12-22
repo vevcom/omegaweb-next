@@ -1,7 +1,8 @@
 'use client'
 import LinkOwUserForm from './LinkOwUserForm'
 import { EmailRegistrationSubmitter } from './EmailRegistrationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { UserFiltered } from '@/services/users/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -34,7 +35,7 @@ export default function EmailRegistrationForm({ config, user, feideLoginMatch, c
     </>
 
     const emailForm = <Form.Form
-        submitter={Form.bind(EmailRegistrationSubmitter, {
+        submitter={Submitter.bind(EmailRegistrationSubmitter, {
             params: { id: user.id, site: config.site },
             authorizerData: { userId: user.id },
         })}

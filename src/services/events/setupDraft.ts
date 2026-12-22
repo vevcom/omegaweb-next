@@ -69,7 +69,7 @@ export function eventSetupCheckedOf(event: SavedSetup, adminVisibility: Visibili
 }
 
 /** The event as it is saved, with as much of it as the soft check of publishing reads. */
-export type SavedSetup = {
+type SavedSetup = {
     location: string | null,
     eventStart: Date,
     eventEnd: Date,

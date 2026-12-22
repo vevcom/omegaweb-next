@@ -2,7 +2,7 @@
 import TextInput from '@/UI/TextInput'
 import { useDebounce } from '@/hooks/useDebounce'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { CompanyPagingContext } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { appHref } from '@/lib/sites/href'
@@ -17,7 +17,7 @@ type PropTypes = {
 export default function CompanyListFilter({ currentName }: PropTypes) {
     const { replace } = useSiteRouter()
     const pathname = useDomainContext().path
-    const { setDetails } = useContext(CompanyPagingContext) ?? {
+    const { setDetails } = useContext(CompanyPaging.Context) ?? {
         setDetails: () => {}
     }
     const setNameFilter = useDebounce((name: string) => {

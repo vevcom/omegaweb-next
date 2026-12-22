@@ -3,11 +3,14 @@
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import UserList from '@/components/User/UserList/UserList'
 import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
-import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { userCapabilities } from '@/capabilities/users/capabilities'
-import useAction from '@/hooks/useAction'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { admissionClientCapabilities } from '@/capabilities/admission/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
+import useAction from '@/hooks/capabilities/useAction'
+import useAllowed from '@/hooks/capabilities/useAllowed'
+import { actionErrorText } from '@/services/actionError'
 import type { Admission } from '@/prisma-generated-pn-types'
 
 
@@ -21,8 +24,11 @@ export default function RegisterAdmissiontrial({
     registrarId: number | undefined,
     omegaIdPublicKey: string,
 }) {
-    const canSearchUsers = useAuthorizer({ capability: userCapabilities.readPage }).authorized
-    const createTrial = useAction(admissionCapabilities.createTrial, { authorizerData: { callerId: registrarId } })
+    const allowed = useAllowed({ searchUsers: ClientCapabilities.under(userClientCapabilities, 'readPage') })
+    const createTrial = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(admissionClientCapabilities, 'createTrial'),
+        { authorizerData: { callerId: registrarId } },
+    ))
     return <div>
         <h4>Registrer med QR-kode</h4>
         {createTrial.authorized && registrarId !== undefined && (
@@ -34,26 +40,16 @@ export default function RegisterAdmissiontrial({
                         data: { userId },
                     })
 
-                    let msg = results.success ?
-                        `${results.data.user.firstname} ${results.data.user.lastname} er registrert` :
-                        'Kunne ikke registrere bruker grunnet en ukjent feil.'
+                    if (!results.success) return { success: false, text: actionErrorText(results) }
 
-                    if (!results.success && results.error) {
-                        msg = results.error
-                            .map(e => e.message)
-                            .reduce((acc, val) => `${acc}\n${val}`, '')
-                    }
-
-                    return {
-                        success: results.success,
-                        text: msg,
-                    }
+                    const { firstname, lastname } = results.data.user
+                    return { success: true, text: `${firstname} ${lastname} er registrert` }
                 }}
             />
         )}
 
         <h4>Søk opp soellen</h4>
-        {canSearchUsers ? <>
+        {allowed.searchUsers.authorized ? <>
             <p className="text-base-content/80">
                 Kun en soelle kan ta opptaksprøver. Filtrer på medlemskap for å finne dem.
             </p>
@@ -63,7 +59,7 @@ export default function RegisterAdmissiontrial({
                 onRowClick={null}
                 displayForUser={user => registrarId !== undefined && (
                     <Form.Form
-                        submitter={Form.bind(CreateAdmissionTrialSubmitter, {
+                        submitter={Submitter.bind(CreateAdmissionTrialSubmitter, {
                             params: { admission, registeredById: registrarId },
                             authorizerData: { callerId: registrarId },
                         })}

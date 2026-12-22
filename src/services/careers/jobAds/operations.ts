@@ -33,7 +33,7 @@ const read = defineOperation(jobAdContract.read, {
 })
 
 const article = implementArticleOperations(jobAdContract.article, {
-    ruleData: () => ({}),
+    authorizerData: () => ({}),
     ownedArticles: async ({ implementationParams }) => {
         const jobAd = await read({ params: { id: implementationParams.jobAdId }, bypassAuth: true })
         return [jobAd.article]

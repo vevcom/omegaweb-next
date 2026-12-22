@@ -1,7 +1,8 @@
 import { eventLinks } from '@/pageKits/events/links'
 import CreateEventForm from '@/components/Event/CreateEventForm'
 import { CreateEventSubmitter } from '@/components/Event/EventSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventCard from '@/components/Event/EventCard'
 import EventTag from '@/components/Event/EventTag'
@@ -93,7 +94,7 @@ export function eventsPage(config: EventPagesConfig) {
                                 />
                             )}
                             <Form.Allowed
-                                submitter={Form.bind(CreateEventSubmitter, {
+                                submitter={Submitter.bind(CreateEventSubmitter, {
                                     authorizerData: { callerId: session.user?.id },
                                 })}
                             >

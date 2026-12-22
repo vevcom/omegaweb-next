@@ -11,8 +11,8 @@ export const mailAliasDataFieldSchemas = z.object({
 })
 
 export const mailAliasParamsFieldSchemas = z.object({
-    id: z.coerce.number().min(1),
+    id: z.number().min(1),
     markOwnedByUserId: mailParamsFieldSchemas.shape.markOwnedByUserId,
     /** The user whose aliases are read. */
-    userId: z.coerce.number().min(1),
+    userId: z.number().min(1),
 })

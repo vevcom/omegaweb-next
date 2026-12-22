@@ -1,6 +1,6 @@
 'use client'
 import { companyListRenderer } from './CompanyListRenderer'
-import { CompanyPagingContext } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import type { ReactNode } from 'react'
 
@@ -16,7 +16,7 @@ export default function CompanyList({ serverRenderedData, disableEditing }: Prop
         ">
             {serverRenderedData}
             <EndlessScroll
-                pagingContext={CompanyPagingContext}
+                pagingContext={CompanyPaging.Context}
                 loadingInfoClassName="col-span-full"
                 renderer={companyListRenderer({ disableEditing })}
             />

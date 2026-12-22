@@ -1,10 +1,10 @@
 import { DestroyApiKeySubmitter, UpdateApiKeySubmitter } from '@/app/(omegaweb)/admin/api-keys/ApiKeySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/app/_components/Date/Date'
 import { serverPage } from '@/app/ServerPage'
-import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -25,7 +25,7 @@ const { page, generateMetadata } = serverPage({
                 <div className="mt-[1em] pt-[1em] border-t-[.3em] border-base-300">
                     <h2>Endre nøkkelen</h2>
                     <Form.Form
-                        submitter={Form.bind(UpdateApiKeySubmitter, { params: { id: apiKey.id } })}
+                        submitter={Submitter.bind(UpdateApiKeySubmitter, { params: { id: apiKey.id } })}
                         defaultValues={{
                             name: apiKey.name,
                             active: apiKey.active,
@@ -34,10 +34,9 @@ const { page, generateMetadata } = serverPage({
                         }}
                         submitText="Oppdater"
                         refreshOnSuccess
-                        navigateWith={appHref('/admin/api-keys')}
                     />
                     <Form.Form
-                        submitter={Form.bind(DestroyApiKeySubmitter, { params: { id: apiKey.id } })}
+                        submitter={Submitter.bind(DestroyApiKeySubmitter, { params: { id: apiKey.id } })}
                         submitText="Slett nøkkel"
                         confirmation={{
                             text: 'Er du sikker på at du vil slette denne nøkkelen? ' +
@@ -45,7 +44,6 @@ const { page, generateMetadata } = serverPage({
                             confirm: true,
                         }}
                         submitColor="error"
-                        navigateWith={appHref('/admin/api-keys')}
                     />
                 </div>
             </div>

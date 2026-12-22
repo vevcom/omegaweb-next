@@ -7,7 +7,7 @@ import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchCategories } from '@/services/search/constants'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { isAppPath } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -19,7 +19,7 @@ import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { SearchCategory } from '@/services/search/constants'
 import type { SearchSection as ResultSection } from '@/services/search/types'
 import type { searchContract } from '@/services/search/contract'
-import type { Form } from '@/components/Form/Declared/Form'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { AppHref, ExternalHref } from '@/lib/sites/href'
 
 type Category = 'all' | 'navigation' | SearchCategory
@@ -59,7 +59,7 @@ export type GlobalSearchProps = {
 
 type GlobalSearchConfig = {
     /** The site's capability of `searchAll`, whose implementation decides which categories the search spans. */
-    capability: Form.BoundCapability<typeof searchContract.searchAll>,
+    capability: ClientCapabilities.Of<typeof searchContract.searchAll>,
     /** What the search box says before anything is typed, naming what the site's search finds. */
     placeholder: string,
 }
@@ -317,6 +317,7 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
                 " ref={ref}>
                     <div className="flex items-center gap-2 shrink-0">
                         <FontAwesomeIcon icon={faMagnifyingGlass} className="shrink-0 text-base-content/80" />
+                        {/* eslint-disable-next-line no-restricted-syntax -- TextInput has a frame and a label. */}
                         <input
                             ref={inputRef}
                             type="text"

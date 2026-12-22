@@ -10,22 +10,23 @@ import {
     SetManuallyPaidSubmitter,
 } from './RegistrationListSubmitters'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
-import { EventRegistrationPagingProvider, EventRegistrationPagingContext } from '@/contexts/paging/EventRegistrationPaging'
+import { EventRegistrationPaging } from '@/contexts/paging/EventRegistrationPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import UserCard from '@/components/User/UserCard'
-import {
-    EventRegistrationDetailedPagingProvider,
-    EventRegistrationDetailedPagingContext,
-} from '@/contexts/paging/EventRegistrationDetailedPaging'
+import { EventRegistrationDetailedPaging } from '@/contexts/paging/EventRegistrationDetailedPaging'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import Slider from '@/components/UI/Slider'
 import TextInput from '@/components/UI/TextInput'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchMaxLength } from '@/services/search/constants'
-import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
+import { Form as DeclaredForm } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import ContactCard from '@/components/User/ContactCard'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useState } from 'react'
 import type { EventAccess, EventFiltered } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
@@ -48,19 +49,19 @@ function DetailedTable({
     const onWaitingList = type === REGISTRATION_READER_TYPE.WAITING_LIST
     const severalVariants = event.variants.length > 1
     const severalQuotas = event.variants.some(variant => variant.quotas.length > 1)
-    // "Møtt" and "Prikk" are counted also where their rule refuses, since a span past the last column draws nothing more.
+    // "Møtt" and "Prikk" are counted also where their authorizer refuses, since a span past the last column draws no more.
     const columns = 9 + (severalVariants ? 1 : 0) + (severalQuotas ? 1 : 0) + (event.takesPayment ? 1 : 0)
     const quotasOfVariant = (variantId: number | undefined) =>
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []
-    const move = DeclaredForm.bind(MoveRegistrationSubmitter, { authorizerData: access })
-    const setManuallyPaid = DeclaredForm.bind(SetManuallyPaidSubmitter, { authorizerData: access })
-    const destroy = DeclaredForm.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
-    const setAttendance = DeclaredForm.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
-    const giveDot = DeclaredForm.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
+    const move = Submitter.bind(MoveRegistrationSubmitter, { authorizerData: access })
+    const setManuallyPaid = Submitter.bind(SetManuallyPaidSubmitter, { authorizerData: access })
+    const destroy = Submitter.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
+    const setAttendance = Submitter.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
+    const giveDot = Submitter.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
 
-    return <EventRegistrationDetailedPagingProvider
+    return <Paging.Provider
+        paging={Paging.bind(EventRegistrationDetailedPaging, { authorizerData: access })}
         key={search}
-        authorizerData={access}
         serverRenderedData={[]}
         startPage={{
             page: 0,
@@ -95,7 +96,7 @@ function DetailedTable({
                 </thead>
                 <tbody>
                     <EndlessScroll
-                        pagingContext={EventRegistrationDetailedPagingContext}
+                        pagingContext={EventRegistrationDetailedPaging.Context}
                         loadingInfoWrapper={loadingInfo => <tr><td colSpan={columns}>{loadingInfo}</td></tr>}
                         renderer={row => {
                             const name = row.user ? <SiteLink href={omegaLinks.user(row.user)}>
@@ -107,12 +108,14 @@ function DetailedTable({
                                         {/* The waiting list is a queue; a place is only given by a freed one or by hand. */}
                                         {onWaitingList && (['UP', 'DOWN'] as const).map(direction => <DeclaredForm.Form
                                             key={direction}
-                                            submitter={DeclaredForm.bind(move, {
+                                            submitter={Submitter.bind(move, {
                                                 params: { registrationId: row.id, direction },
                                             })}
-                                            submitButton={false}
+                                            submitText={<FontAwesomeIcon
+                                                icon={direction === 'UP' ? faArrowUp : faArrowDown}
+                                            />}
+                                            buttonClassName="w-auto!"
                                             refreshOnSuccess
-                                            props={{ direction }}
                                         />)}
                                         {(onWaitingList || severalQuotas) && <MoveToQuotaForm
                                             registrationId={row.id}
@@ -131,18 +134,19 @@ function DetailedTable({
                                 <td>{row.note}</td>
                                 {event.takesPayment && <td>
                                     {row.ledgerTransactions.length > 0 ? 'Ja' : <DeclaredForm.Form
-                                        submitter={DeclaredForm.bind(setManuallyPaid, {
+                                        submitter={Submitter.bind(setManuallyPaid, {
                                             params: { registrationId: row.id },
                                         })}
                                         defaultValues={{ manuallyPaid: !row.manuallyPaid }}
-                                        submitButton={false}
+                                        submitText={row.manuallyPaid ? 'Fjern betalt' : 'Marker betalt'}
+                                        submitColor={row.manuallyPaid ? 'error' : 'success'}
+                                        buttonClassName="w-auto!"
                                         refreshOnSuccess
-                                        props={{ paid: row.manuallyPaid }}
                                     />}
                                 </td>}
                                 <DeclaredForm.Allowed submitter={setAttendance}><td>
                                     <DeclaredForm.Form
-                                        submitter={DeclaredForm.bind(setAttendance, {
+                                        submitter={Submitter.bind(setAttendance, {
                                             params: { registrationId: row.id, registeredById: userId },
                                         })}
                                         defaultValues={{ attended: !row.attendedAt }}
@@ -162,7 +166,7 @@ function DetailedTable({
                                 </td></DeclaredForm.Allowed>
                                 <td>
                                     <DeclaredForm.Form
-                                        submitter={DeclaredForm.bind(destroy, { params: { registrationId: row.id } })}
+                                        submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
                                         submitText="Slett"
                                         submitColor="error"
                                         confirmation={{
@@ -177,12 +181,12 @@ function DetailedTable({
                 </tbody>
             </table>
         </div>
-    </EventRegistrationDetailedPagingProvider>
+    </Paging.Provider>
 }
 
 /** Says when a search found no one. It sits inside the paging provider to know. */
 function NoMatches({ search }: { search: string }) {
-    const paging = useContext(EventRegistrationPagingContext)
+    const paging = useContext(EventRegistrationPaging.Context)
     if (!search || !paging?.state.allLoaded || paging.state.data.length > 0) return null
     return <p className="m-0 text-base-content/80">Ingen treff.</p>
 }
@@ -194,9 +198,9 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
     variantId?: number,
     search: string,
 }) {
-    return <EventRegistrationPagingProvider
+    return <Paging.Provider
+        paging={Paging.bind(EventRegistrationPaging, { authorizerData: access })}
         key={search}
-        authorizerData={access}
         serverRenderedData={[]}
         startPage={{
             page: 0,
@@ -210,7 +214,7 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
             [&>:last-child]:col-span-full
         ">
             <EndlessScroll
-                pagingContext={EventRegistrationPagingContext}
+                pagingContext={EventRegistrationPaging.Context}
                 renderer={row => {
                     if (row.user) {
                         return <UserCard key={row.id} user={{
@@ -222,7 +226,7 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
                 }}
             />
         </div>
-    </EventRegistrationPagingProvider>
+    </Paging.Provider>
 }
 
 /** With several variants, each gets its own list, so friends can see where someone is. */

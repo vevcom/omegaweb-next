@@ -541,7 +541,7 @@ export const userOperations = {
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
 
-            // bypassAuth: the rule of readUserWithBalance already applies the ledger's rule (the
+            // bypassAuth: the authorizer of readUserWithBalance already asks what the ledger's does (the
             // user themselves or LEDGER_ADMIN); ledgerAccountAuth.read/calculateBalance's own check would
             // otherwise reject an API-key caller (no session user) looking up someone else's
             // balance.
@@ -660,7 +660,7 @@ export const userOperations = {
     imageCollection: profileImageCollection,
     internal: {
         /**
-         * A page of the user list as readPage, for a service whose own rule decides who may be picked
+         * A page of the user list as readPage, for a service whose own authorizer decides who may be picked
          * from it: every user, or with `withChatAccount` those with a chat account, whom a chat space
          * takes as members. Archived users are never among them.
          */

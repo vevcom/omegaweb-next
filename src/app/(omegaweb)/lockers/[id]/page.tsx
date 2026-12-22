@@ -8,7 +8,8 @@ import {
     UpdateLockerReservationSubmitter,
 } from './LockerReservationSubmitters'
 import { DestroyLockerSubmitter, UpdateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
 import { lockerOperations } from '@/services/lockers/operations'
@@ -19,7 +20,7 @@ import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
 import { displayDate } from '@/lib/dates/displayDate'
 import { Require } from '@/auth/authorizer/Require'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -59,12 +60,10 @@ const { page, generateMetadata } = serverPage({
         ])
 
         // Groups the user has left are not offered: reserving on behalf of a group takes an active membership.
-        const groupOptions = groups.filter(group => runCapabilities(session, {
-            reserve: {
-                capability: lockerReservationCapabilities.create,
-                authorizerData: { userId: user.id, groupId: group.id },
-            },
-        }).reserve.authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
+        const groupOptions = groups.filter(group => runCapability(session, {
+            capability: lockerReservationCapabilities.create,
+            authorizerData: { userId: user.id, groupId: group.id },
+        }).authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
 
         return { lockerId, locker, groupOptions, user, locations } as const
     },
@@ -111,7 +110,7 @@ const { page, generateMetadata } = serverPage({
                         )}
                         {reservation && (
                             <Form.Form
-                                submitter={Form.bind(DeactivateLockerReservationSubmitter, {
+                                submitter={Submitter.bind(DeactivateLockerReservationSubmitter, {
                                     params: { id: reservation.id },
                                     authorizerData: { userId: reservation.user.id },
                                 })}
@@ -130,7 +129,7 @@ const { page, generateMetadata } = serverPage({
 
                     {reservation ? (
                         <Form.Allowed
-                            submitter={Form.bind(UpdateLockerReservationSubmitter, {
+                            submitter={Submitter.bind(UpdateLockerReservationSubmitter, {
                                 authorizerData: { userId: reservation.user.id, groupId: null },
                             })}
                         >
@@ -148,7 +147,7 @@ const { page, generateMetadata } = serverPage({
                         </Form.Allowed>
                     ) : (
                         <Form.Allowed
-                            submitter={Form.bind(CreateLockerReservationSubmitter, {
+                            submitter={Submitter.bind(CreateLockerReservationSubmitter, {
                                 authorizerData: { userId: user.id, groupId: null },
                             })}
                         >
@@ -176,11 +175,10 @@ const { page, generateMetadata } = serverPage({
                                     </p>
                                 ) : (
                                     <Form.Form
-                                        submitter={Form.bind(DestroyLockerSubmitter, { params: { id: lockerId } })}
+                                        submitter={Submitter.bind(DestroyLockerSubmitter, { params: { id: lockerId } })}
                                         className="mt-4"
                                         submitText="Slett skapet"
                                         submitColor="error"
-                                        navigateWith={appHref('/lockers')}
                                         confirmation={{
                                             confirm: true,
                                             text: `Er du sikker på at du vil slette skap ${lockerId}? ` +

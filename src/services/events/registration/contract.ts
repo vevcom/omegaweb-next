@@ -5,6 +5,7 @@ import {
     eventRegistrationParamsFieldSchemas,
 } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
+import { asOneCheck } from '@/services/cms/images/auth'
 import { dotDataFieldSchemas, dotParamsFieldSchemas } from '@/services/dots/schemas'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
@@ -21,7 +22,6 @@ const placement = {
     quotaId: eventRegistrationDataFieldSchemas.shape.quotaId.nullable().optional(),
 }
 
-const eventAndVariant = eventId.extend({ variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional() })
 const asAdmin = eventRegistrationParamsFieldSchemas.pick({ asAdmin: true })
 const dotsAtEvent = eventId.extend({ accuserId: dotParamsFieldSchemas.shape.accuserId })
 
@@ -53,17 +53,16 @@ const registrationOfUser = Require.anyOf(ownOrEventAdmin, eventAdminLevel)
 export const eventRegistrationContract = defineContract('eventRegistrations', {
     /**
      * Registering yourself takes a quota of the variant, whose visibilities are `variantQuotaVisibilities`.
-     * The event's rule is one check before it, so one who passes that and no quota of the variant is
+     * The event's authorizer is one check before it, so one who passes that and no quota of the variant is
      * told only of the quotas. Registering as an administrator - anyone, into any quota, outside the
      * registration period, past their dots - takes its admin level.
      */
     create: {
         params: userAndEvent,
         authorizer: Require.allOf(
-            Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => {
-                const result = registerSelf.data(data).auth(session)
-                return result.authorized ? { success: true } : { success: false, errorMessage: result.getErrorMessage }
-            }),
+            Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => (
+                asOneCheck(registerSelf.data(data))({ session })
+            )),
             Require.anyVisibility({
                 key: 'variantQuotaVisibilities',
                 errorMessage: 'Ingen av kvotene på arrangementet er åpne for deg.',
@@ -165,7 +164,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
     // themselves, or a genuine event admin. Deliberately not eventRegistrationContract.create
     // (its canRegister branch is gated on event visibility, not userId - fine for
     // "register yourself or someone else", wrong for "spend someone else's ledger balance").
-    // Provider/account-ownership rules are not this operation's business - paymentOperations.create,
+    // Provider/account-ownership authorizer rules are not this operation's business - paymentOperations.create,
     // createManual and ledgerTransactionOperations.create already own those.
     // The one paying, as `callerId`, is the session's user, or none without one.
     createPayment: {
@@ -185,8 +184,6 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
  * unregisters `asAdmin`, past the period and the dots a user is held to.
  */
 export const eventRegistrationInternalContract = defineSubContract('eventRegistrationsInternal', {
-    resolveVariant: { params: eventAndVariant },
-    readVariantQuotaVisibilities: { params: eventAndVariant },
     register: {
         params: userAndEvent.extend({ quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish() }).merge(asAdmin),
     },

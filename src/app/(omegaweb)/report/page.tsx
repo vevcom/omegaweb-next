@@ -1,9 +1,10 @@
-import { reportArticleClientCapabilities } from './reportArticleClientCapabilities'
+import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
 import { reportOperations } from '@/services/report/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 // The article's own hero heading. The doubled class (&&) out-ranks PageWrapper's [&_h1] rules on the
 // same element instead of tying with them and leaving the winner to stylesheet order.
@@ -20,11 +21,8 @@ const { page, generateMetadata } = serverPage({
             <Article
                 islands
                 article={article}
-                capabilities={Form.bind(reportArticleClientCapabilities, {
-                    authorizerData: {
-                        coverImage: { linkedImageCollection: null },
-                        sections: { cmsImage: { linkedImageCollection: null } },
-                    },
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(reportClientCapabilities, 'article'), {
+                    authorizerData: noImagePickedInArticle,
                 })}
             />
         </PageWrapper>

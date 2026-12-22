@@ -1,9 +1,10 @@
 import { testSession } from 'tests/utils'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AnySession } from '@/auth/session/Session'
 
-// The session is an admin of group 1 alone, so a rule bound with group 1 passes and one bound with group 2
+// The session is an admin of group 1 alone, so an authorizer bound with group 1 passes and one bound with group 2
 // refuses. The router and the page the browser is on are read from providers a page has, so they are given by
 // mocks, and the pop-ups that add members, which this does not hold, render nothing. What renders the members is
 // imported after the mocks, since an import at the top is run before them.
@@ -21,25 +22,22 @@ jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default
 jest.mock('../../src/app/_components/PopUp/PopUp', () => ({ __esModule: true, default: () => null }))
 const loading = Promise.all([
     import('@/components/Group/ManageGroupMembers'),
-    import('@/components/Form/Declared/Form'),
-    import('@/capabilities/groups/committees/capabilities'),
+    import('@/capabilities/groups/committees/clientCapabilities'),
 ])
 let ManageGroupMembers: Awaited<typeof loading>[0]['ManageGroupMembers']
-let Form: Awaited<typeof loading>[1]['Form']
-let committeeCapabilities: Awaited<typeof loading>[2]['committeeCapabilities']
+let committeeClientCapabilities: Awaited<typeof loading>[1]['committeeClientCapabilities']
 
 const allowed = { groupId: 1, pensioned: false }
 const refused = { groupId: 2, pensioned: false }
 
 beforeAll(async () => {
-    const [members, form, capabilities] = await loading
+    const [members, capabilities] = await loading
     ManageGroupMembers = members.ManageGroupMembers
-    Form = form.Form
-    committeeCapabilities = capabilities.committeeCapabilities
+    committeeClientCapabilities = capabilities.committeeClientCapabilities
 })
 
 describe('the member management\'s columns', () => {
-    test('stand, in the header and in each row, for the rules that pass and for no other', () => {
+    test('stand, in the header and in each row, for the authorizers that pass and for no other', () => {
         const { header, rows } = membersRendered({
             setMemberTitle: allowed,
             setMemberAdmin: refused,
@@ -55,7 +53,7 @@ describe('the member management\'s columns', () => {
         ])
     })
 
-    test('the rules refused the other way stand the other columns, and none that takes a member out', () => {
+    test('the authorizers refused the other way stand the other columns, and none that takes a member out', () => {
         const { header, rows } = membersRendered({
             setMemberTitle: refused,
             setMemberAdmin: allowed,
@@ -71,7 +69,7 @@ describe('the member management\'s columns', () => {
         ])
     })
 
-    test('are listed as plain rows, with no handle, to one the order\'s rule refuses', () => {
+    test('are listed as plain rows, with no handle, to one the order\'s authorizer refuses', () => {
         const { header, rows } = membersRendered({
             setMemberTitle: allowed,
             setMemberAdmin: allowed,
@@ -90,7 +88,8 @@ describe('the member management\'s columns', () => {
 
 /**
  * The header's cells and each row's, and what is in them, as rendered for the session with each entry bound to
- * the group given. The first member is active and the second inactive, so only the first can be removed.
+ * the group given, and that of adding to the allowed one, which shows the members at all. The first member is
+ * active and the second inactive, so only the first can be removed.
  */
 function membersRendered(groups: Record<
     'setMemberTitle' | 'setMemberAdmin' | 'removeMembers' | 'destroyMembership' | 'reorderMembers',
@@ -98,16 +97,18 @@ function membersRendered(groups: Record<
 >) {
     const markup = renderToStaticMarkup(
         <ManageGroupMembers
-            capabilities={Form.bind(committeeCapabilities.members, {
+            capabilities={ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'members'), {
                 authorizerData: {
-                    addMembers: refused,
+                    addMembers: allowed,
                     removeMembers: groups.removeMembers,
                     setMemberAdmin: groups.setMemberAdmin,
                     setMemberTitle: groups.setMemberTitle,
                     destroyMembership: groups.destroyMembership,
                 },
             })}
-            reorder={Form.bind(committeeCapabilities.reorderMembers, { authorizerData: groups.reorderMembers })}
+            reorder={ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'), {
+                authorizerData: groups.reorderMembers,
+            })}
             groupId={1}
             groupOrder={105}
             orders={[{

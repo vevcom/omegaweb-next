@@ -44,7 +44,7 @@ export const userParamsFieldSchemas = z.object({
     username: z.string(),
     email: z.string().trim().toLowerCase(),
     studentCard: z.string(),
-    partOfName: z.string().max(100),
+    partOfName: z.string().max(100, 'Maks lengde er 100 tegn'),
     groups: z.array(groupFilter),
     selectedGroup: groupFilter.nullable().optional(),
     sort: z.object({
@@ -68,15 +68,10 @@ export const userLookupParamsSchema = userParamsFieldSchemas.pick({
     studentCard: true,
 }).partial()
 
-// The reads take the id out of a query string too, so it is coerced there.
-const coercedId = z.coerce.number().optional()
-
-export const userReadParamsSchema = userLookupParamsSchema.extend({ id: coercedId })
-
 export const userReadBasicParamsSchema = userParamsFieldSchemas.pick({
     username: true,
     id: true,
-}).partial().extend({ id: coercedId })
+}).partial()
 
 export const userReadPageParamsSchema = readPageInputSchemaObject(
     id,

@@ -1,14 +1,13 @@
 import ChangeName from './ChangeName'
 import OmbulAdmin from './OmbulAdmin'
-import { ombulParagraphClientCapability } from '@/app/(omegaweb)/ombul/ombulParagraphClientCapability'
+import { ombulClientCapabilities } from '@/capabilities/ombul/clientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { ombulOperations } from '@/services/ombul/operations'
-import { licenseOperations } from '@/services/licenses/operations'
 import PdfDocument from '@/components/PdfDocument/PdfDocument'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import Image from '@/components/Image/Image'
 import PopUp from '@/components/PopUp/PopUp'
 import { serverPage } from '@/app/ServerPage'
@@ -22,18 +21,15 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ yearAndName: string[] }>) => {
         if (params.yearAndName.length !== 2) notFound()
 
-        const [ombul, licenses] = await Promise.all([
-            ombulOperations.read({
-                params: {
-                    id: decodeVevenUriHandleError(params.yearAndName[1]),
-                },
-            }),
-            licenseOperations.readAll({}),
-        ])
-        return { ombul, licenses }
+        const ombul = await ombulOperations.read({
+            params: {
+                id: decodeVevenUriHandleError(params.yearAndName[1]),
+            },
+        })
+        return { ombul }
     },
     metadata: ({ ombul }) => ({ title: ombul.name }),
-    render: ({ data: { ombul, licenses } }) => {
+    render: ({ data: { ombul } }) => {
         const path = appHref(storeFilePath('OMBUL', ombul.fsLocation))
 
         return (
@@ -76,13 +72,16 @@ const { page, generateMetadata } = serverPage({
                     <CmsParagraph
                         className="max-w-[75ch]"
                         cmsParagraph={ombul.paragraph}
-                        capability={Form.bind(ombulParagraphClientCapability, {
-                            implementationParams: { ombulId: ombul.id },
-                        })}
+                        capability={ClientCapabilities.bind(
+                            ClientCapabilities.under(ombulClientCapabilities, 'updateParagraphContent'),
+                            {
+                                implementationParams: { ombulId: ombul.id },
+                            },
+                        )}
                     />
                 </div>
 
-                <OmbulAdmin ombul={ombul} licenses={licenses} />
+                <OmbulAdmin ombul={ombul} />
             </PageWrapper>
         )
     },

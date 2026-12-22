@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { appHref } from '@/lib/sites/href'
 import { Smorekopp } from '@/services/error'
@@ -33,7 +33,7 @@ const capabilities = defineCapabilities(contract, {
 })
 
 /** Sends the names two at a time, and goes to the page of the count of calls the last one gave. */
-export const UploadSubmitter = Form.Submitter({
+export const UploadSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     inParts: { name: 'names', partsOf: pairs },
     navigateOnSuccess: (_, under: string, calls) => appHref(`${under}/${calls}`),

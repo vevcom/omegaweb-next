@@ -1,16 +1,15 @@
 'use client'
 import { eventQuotaVisibility } from './eventVisibility'
 import { describeVisibility } from '@/components/Visibility/describeVisibility'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Session } from '@/auth/session/Session'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import useAllowed, { allowedFor } from '@/hooks/capabilities/useAllowed'
 import useFlatGroups from '@/hooks/useFlatGroups'
 import { creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
-import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
+import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { useSession } from '@/auth/session/useSession'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
-import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { VariantSetup } from '@/services/events/setupDraft'
 import type { EventAccess } from '@/services/events/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -66,8 +65,6 @@ export function EventQuotaVisibilities({ variants }: { variants: VariantSetup[] 
     </>
 }
 
-type AllowedAccess = AllowedCapabilities<'see' | 'register' | 'administer'>
-
 /** `whenLoggedIn` is for what a visitor who is not logged in is sent to the login for. */
 function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAny, whenLoggedIn?: boolean }) {
     const no = whenLoggedIn && capability.status === 'UNAUTHENTICATED' ? 'Må logge inn' : 'Nei'
@@ -79,35 +76,25 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
 
 /**
  * What the event's setup gives a visitor who is not logged in and the one editing it, asked of the
- * rules that decide it on the site. So someone about to set administrators they are not among sees
+ * authorizers that decide it on the site. So someone about to set administrators they are not among sees
  * it before saving.
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {
     const session = useSession()
-    const declared = {
-        see: { capability: eventCapabilities.read, authorizerData: access },
-        administer: { capability: eventCapabilities.saveSetup, authorizerData: access },
-    }
-    // Registering yourself, into any quota of the event.
-    const registerAs = (userId: number | undefined) => ({
-        capability: eventRegistrationCapabilities.create,
-        authorizerData: userId === undefined
-            ? null
-            : { ...access, userId, variantQuotaVisibilities: access.quotaVisibilities },
+    const capabilities = (userId: number | undefined) => ({
+        see: ClientCapabilities.bind(ClientCapabilities.under(eventClientCapabilities, 'read'), { authorizerData: access }),
+        administer: ClientCapabilities.bind(ClientCapabilities.under(eventClientCapabilities, 'saveSetup'), {
+            authorizerData: access,
+        }),
+        // Registering yourself, into any quota of the event.
+        register: userId === undefined ? null : ClientCapabilities.bind(
+            ClientCapabilities.under(eventRegistrationClientCapabilities, 'create'),
+            { authorizerData: { ...access, userId, variantQuotaVisibilities: access.quotaVisibilities } },
+        ),
     })
-    const rows: { who: string, allowed: AllowedAccess }[] = [
-        {
-            who: 'Ikke innlogget',
-            allowed: runCapabilities(Session.empty(), { ...declared, register: registerAs(undefined) }),
-        },
-        {
-            who: 'Deg',
-            allowed: {
-                see: useAuthorizer(declared.see),
-                register: useAuthorizer(registerAs(session.loading ? undefined : session.session.user?.id)),
-                administer: useAuthorizer(declared.administer),
-            },
-        },
+    const rows = [
+        { who: 'Ikke innlogget', allowed: allowedFor(Session.empty(), capabilities(undefined)) },
+        { who: 'Deg', allowed: useAllowed(capabilities(session.loading ? undefined : session.session.user?.id)) },
     ]
     const takesRegistration = access.quotaVisibilities.length > 0
 

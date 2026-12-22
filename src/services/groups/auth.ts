@@ -4,7 +4,7 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 /**
  * Refuses a pensioned group, which is history: the only thing that may still happen to it is being
- * brought back. It goes after the operation's own rule, as `Require.allOf(rule, groupNotPensioned)`,
+ * brought back. It goes after the operation's own authorizer, as `Require.allOf(authorizer, groupNotPensioned)`,
  * so one who may not act on the group at all is told that first. Needs `{ pensioned }`, read from the
  * group on the server with `isGroupPensioned` and given by a page from the group it shows.
  */
@@ -24,7 +24,7 @@ export const groupNotPensioned = Require.custom<{ pensioned: boolean }>(
  * visitor who is not logged in at all.
  *
  * `USERS_USE` is a membership permission, so for the group types whose own read permission is a
- * membership permission too this adds nothing - which is the point. The rule holds for every type
+ * membership permission too this adds nothing - which is the point. The authorizer rule holds for every type
  * rather than being a patch on the two that need it, so a group type that is made readable by
  * default later cannot start handing out member data by doing so.
  */

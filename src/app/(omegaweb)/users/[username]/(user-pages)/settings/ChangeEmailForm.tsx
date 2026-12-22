@@ -1,6 +1,8 @@
 'use client'
 import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import UserProfileSettingsCard from './UserProfileSettingsCard'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { UserFiltered } from '@/services/users/types'
 
 type PropTypes = {
@@ -13,17 +15,22 @@ type PropTypes = {
  * already verified. A registered user has a password, and has to give it.
  */
 export default function ChangeEmailForm({ user }: PropTypes) {
+    const changeEmail = Submitter.bind(ChangeEmailSubmitter, { authorizerData: { userId: user.id } })
+
     return (
-        <Form.Form
-            submitter={Form.bind(ChangeEmailSubmitter, {
-                params: { id: user.id, site: 'OMEGAWEB' },
-                authorizerData: { userId: user.id },
-            })}
-            props={{ user: { email: user.email, emailVerified: user.emailVerified, acceptedTerms: user.acceptedTerms } }}
-            defaultValues={{ email: user.email }}
-            title="E-post"
-            submitButton={false}
-            refreshOnSuccess
-        />
+        <Form.Allowed submitter={changeEmail}>
+            <UserProfileSettingsCard>
+                <Form.Form
+                    submitter={Submitter.bind(changeEmail, { params: { id: user.id, site: 'OMEGAWEB' } })}
+                    props={{
+                        user: { email: user.email, emailVerified: user.emailVerified, acceptedTerms: user.acceptedTerms },
+                    }}
+                    defaultValues={{ email: user.email }}
+                    title="E-post"
+                    submitButton={false}
+                    refreshOnSuccess
+                />
+            </UserProfileSettingsCard>
+        </Form.Allowed>
     )
 }

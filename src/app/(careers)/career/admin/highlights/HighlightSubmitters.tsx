@@ -1,6 +1,6 @@
 'use client'
 import HighlightFields from './HighlightFields'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { careerFrontpageHighlightCapabilities } from '@/capabilities/careers/frontpage/highlights/capabilities'
 import type {
     CareerFrontpageHighlightTargets,
@@ -15,18 +15,18 @@ type HighlightProps = {
 const createHighlightConfig = { capability: careerFrontpageHighlightCapabilities.create }
 
 /** What the fields of a highlight are given, which the update form's members fit too. */
-export type HighlightBody = Form.BodyOf<typeof createHighlightConfig, HighlightProps>
+export type HighlightBody = Submitter.BodyOf<typeof createHighlightConfig, HighlightProps>
 
-export const CreateHighlightSubmitter = Form.Submitter(
+export const CreateHighlightSubmitter = Submitter.fromCapability(
     createHighlightConfig,
     members => (props: HighlightProps) => <HighlightFields members={members} props={props} />,
 )
 
-export const UpdateHighlightSubmitter = Form.Submitter(
+export const UpdateHighlightSubmitter = Submitter.fromCapability(
     { capability: careerFrontpageHighlightCapabilities.update },
     members => (props: HighlightProps) => <HighlightFields members={members} props={props} />,
 )
 
-export const DestroyHighlightSubmitter = Form.Submitter({
+export const DestroyHighlightSubmitter = Submitter.fromCapability({
     capability: careerFrontpageHighlightCapabilities.destroy,
 })

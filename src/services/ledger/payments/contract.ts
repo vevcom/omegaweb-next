@@ -1,21 +1,33 @@
 import { paymentParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { paymentCreationContract } from '@/services/ledger/payments/creation/contract'
 import { defineContract } from '@/services/serviceContract'
 
 export const paymentContract = defineContract('ledgerPayments', {
     // A payment collected through Stripe, which initiate starts.
-    create: paymentCreationContract.create.implement({
+    create: {
+        params: paymentParamsFieldSchemas.pick({
+            funds: true,
+            descriptionLong: true,
+            descriptionShort: true,
+            manualFees: true,
+        }),
         authorizer: Require.permission('LEDGER_USE'),
-    }),
+    },
 
-    // The one place the "MANUAL requires LEDGER_ADMIN" rule lives: MANUAL payments mark
+    // The one place the "MANUAL requires LEDGER_ADMIN" authorizer rule lives: MANUAL payments mark
     // themselves SUCCEEDED immediately with a caller-supplied fee and no real payment ever
     // collected, so every caller of a manual payment - deposits, payouts, event/cabin payments,
     // and any future one - gets this for free instead of having to re-implement it themselves.
-    createManual: paymentCreationContract.create.implement({
+    createManual: {
+        params: paymentParamsFieldSchemas.pick({
+            funds: true,
+            descriptionLong: true,
+            descriptionShort: true,
+            manualFees: true,
+            bankAccountNumber: true,
+        }),
         authorizer: Require.permission('LEDGER_USE').permission('LEDGER_ADMIN'),
-    }),
+    },
 
     // Starts real payment collection. Operates on a paymentId before any ledger entries exist,
     // so there is no account to check ownership against. Like cancel, it takes any paymentId, which

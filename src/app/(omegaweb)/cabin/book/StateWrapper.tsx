@@ -9,12 +9,14 @@ import RadioLarge from '@/components/UI/RadioLarge'
 import TextInput from '@/components/UI/TextInput'
 import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import CountDown from '@/components/CountDown/CountDown'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
 import { useSession } from '@/auth/session/useSession'
-import useAction from '@/hooks/useAction'
-import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
+import useAction from '@/hooks/capabilities/useAction'
+import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { createActionError } from '@/services/actionError'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CabinBookingReservation } from './BookAndPay'
@@ -79,8 +81,14 @@ export default function StateWrapper(props: BookingProps) {
 }
 
 function UserBooking({ userId, ...props }: BookingProps & { userId: number }) {
-    const cabin = useAction(cabinBookingCapabilities.createCabinBookingUserAttached, { authorizerData: { userId } })
-    const bed = useAction(cabinBookingCapabilities.createBedBookingUserAttached, { authorizerData: { userId } })
+    const cabin = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(cabinBookingClientCapabilities, 'createCabinBookingUserAttached'),
+        { authorizerData: { userId } },
+    ))
+    const bed = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(cabinBookingClientCapabilities, 'createBedBookingUserAttached'),
+        { authorizerData: { userId } },
+    ))
     return <Booking {...props} canBook={{ CABIN: cabin.authorized, BED: bed.authorized }}
         reserve={(bookingType, bookingProducts, { members, base }) => (bookingType === 'CABIN' ? cabin : bed).run({
             params: { userId, bookingProducts },
@@ -89,8 +97,8 @@ function UserBooking({ userId, ...props }: BookingProps & { userId: number }) {
 }
 
 function GuestBooking(props: BookingProps) {
-    const cabin = useAction(cabinBookingCapabilities.createCabinBookingNoUser, {})
-    const bed = useAction(cabinBookingCapabilities.createBedBookingNoUser, {})
+    const cabin = useAction(ClientCapabilities.under(cabinBookingClientCapabilities, 'createCabinBookingNoUser'))
+    const bed = useAction(ClientCapabilities.under(cabinBookingClientCapabilities, 'createBedBookingNoUser'))
     return <Booking {...props} canBook={{ CABIN: cabin.authorized, BED: bed.authorized }}
         reserve={(bookingType, bookingProducts, { contact, base }) => (bookingType === 'CABIN' ? cabin : bed).run({
             params: { bookingProducts },
@@ -306,7 +314,7 @@ function Booking({
                 customerSessionClientSecret={user ? customerSessionClientSecret : undefined}
             />
             <Form.Form
-                submitter={Form.bind(ReleaseReservationSubmitter, {
+                submitter={Submitter.bind(ReleaseReservationSubmitter, {
                     params: { bookingId: reservation.bookingId, secret: reservation.secret },
                     authorizerData: {
                         booking: { userId: user?.id ?? null, secret: reservation.secret },

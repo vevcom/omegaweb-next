@@ -1,4 +1,4 @@
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -58,30 +58,30 @@ const capabilities = defineCapabilities(contract, {
     savePlace: makeAction(defineOperation(contract.savePlace, { operation: ({ data }) => data.name })),
 })
 
-export const PlaceSubmitter = Form.Submitter({
+export const PlaceSubmitter = Submitter.fromCapability({
     capability: capabilities.savePlace,
     softCheck: capabilities.publishPlace,
 })
 
-export const NotCheckedSubmitter = Form.Submitter({
+export const NotCheckedSubmitter = Submitter.fromCapability({
     capability: capabilities.savePlace,
     // @ts-expect-error The capability of an entry with no soft check.
     softCheck: capabilities.savePlace,
 })
 
-export const AnotherNameSubmitter = Form.Submitter({
+export const AnotherNameSubmitter = Submitter.fromCapability({
     capability: capabilities.savePlace,
     // @ts-expect-error A soft check that reads a name the form does not have.
     softCheck: capabilities.publishWithAnotherName,
 })
 
-export const LessSubmitter = Form.Submitter({
+export const LessSubmitter = Submitter.fromCapability({
     capability: capabilities.savePlace,
     // @ts-expect-error A soft check that takes less than the form holds under a name.
     softCheck: capabilities.publishWithLess,
 })
 
-export const PlainSchemaSubmitter = Form.Submitter({
+export const PlainSchemaSubmitter = Submitter.fromCapability({
     capability: capabilities.savePlace,
     // @ts-expect-error A schema not made by defineSoftCheck, given to a form beside its capability.
     softCheck: { softCheck: z.object({ location: z.string().optional() }) },

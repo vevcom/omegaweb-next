@@ -2,9 +2,11 @@
 import Dropdown from '@/components/UI/Dropdown'
 import TextInput from '@/components/UI/TextInput'
 import Checkbox from '@/components/UI/Checkbox'
-import useAction from '@/hooks/useAction'
-import { userCapabilities } from '@/capabilities/users/capabilities'
-import { UserPagingContext, UserPagingProvider } from '@/contexts/paging/UserPaging'
+import useAction from '@/hooks/capabilities/useAction'
+import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { UserPaging } from '@/contexts/paging/UserPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
 import { useGroups } from '@/contexts/ClientData'
@@ -20,9 +22,8 @@ import { useSearchParams } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons'
 import type { UserCursor, UserDetails, UserPagingReturn, UserPartition } from '@/services/users/types'
-import type { PagingCapability } from '@/contexts/paging/PagingGenerator'
-import type { AuthorizerDataInput } from '@/hooks/useCapability'
-import type { Rule } from '@/services/serviceContract'
+import type { ActionState } from '@/hooks/capabilities/useAction'
+import type { ReadPageInput } from '@/lib/paging/types'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ChangeEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { GroupType } from '@/prisma-generated-pn-types'
@@ -31,16 +32,11 @@ import type { AppHref } from '@/lib/sites/href'
 
 type GroupSelectionType = Exclude<GroupType, 'INTEREST_GROUP' | 'MANUAL_GROUP' | 'REVUE_SUB_GROUP'>
 
-type DisableGroupFilters = Partial<Record<GroupSelectionType, boolean>>
-
 type SortField = 'name' | 'username'
 
 type PropTypes = {
-    className?: string
+    /** What stands to the left of each user's name. */
     displayForUser?: (user: UserPagingReturn) => ReactNode
-    disableFilters?: DisableGroupFilters & {
-        name?: boolean,
-    },
     /**
      * What a click on a row does. Left out, the row leads to `userHref`, and its name is a link there.
      * `null`, the row does nothing.
@@ -122,12 +118,13 @@ export default function UserList(props: PropTypes) {
     const details = useMemo((): UserDetails => ({ groups: [], partOfName: startName }), [startName])
     const [partition, setPartition] = useState<UserPartition>(props.partition ?? 'activeOmegaStudents')
     const ownReaders = {
-        activeOmegaStudents: useOwnReader(userCapabilities.readPage, {}),
-        unarchived: useOwnReader(userCapabilities.readUnarchivedPage, {}),
-        archived: useOwnReader(userCapabilities.readArchivedPage, {}),
+        activeOmegaStudents: useOwnReader(useAction(ClientCapabilities.under(userClientCapabilities, 'readPage'))),
+        unarchived: useOwnReader(useAction(ClientCapabilities.under(userClientCapabilities, 'readUnarchivedPage'))),
+        archived: useOwnReader(useAction(ClientCapabilities.under(userClientCapabilities, 'readArchivedPage'))),
     }
 
-    return <UserPagingProvider
+    return <Paging.Provider
+        paging={UserPaging}
         serverRenderedData={NO_USERS}
         startPage={START_PAGE}
         details={details}
@@ -141,28 +138,12 @@ export default function UserList(props: PropTypes) {
             canWiden={ownReaders.unarchived.authorized && !readPage && partition !== 'archived'}
             onWiden={widened => setPartition(widened ? 'unarchived' : 'activeOmegaStudents')}
         />
-    </UserPagingProvider>
+    </Paging.Provider>
 }
 
-/**
- * Display users in UserPagingContext with filters for groups and a search bar.
- * @param className - The class name of the component
- * @param displayForUser - A function that returns a ReactNode for each user. It is displayed
- * to the left of the user's name, username, study, and class.
- * @param disableFilters - An object that specifies which filters to disable. The keys are the
- * names of the filters and the values are booleans. If a key is not present, the filter is enabled.
- * @returns - A component that displays a list of users with filters for groups and a search bar.
- */
+/** The users in UserPaging.Context, with filters for groups and a search bar. */
 function PagedUserList({
-    className,
     displayForUser,
-    disableFilters = {
-        name: false,
-        COMMITTEE: false,
-        CLASS: false,
-        STUDY_PROGRAMME: false,
-        OMEGA_MEMBERSHIP_GROUP: false
-    },
     onRowClick,
     userHref = user => omegaLinks.user(user),
     nameFromSearchParam = false,
@@ -176,7 +157,7 @@ function PagedUserList({
     canWiden: boolean,
     onWiden: (widened: boolean) => void,
 }) {
-    const userPaging = useContext(UserPagingContext)
+    const userPaging = useContext(UserPaging.Context)
     const router = useSiteRouter()
     const clickRow = onRowClick === undefined ? (user: UserPagingReturn) => router.push(userHref(user)) : onRowClick
     // A row that leads to the user is reached by the link of its name, and one that does what its check button does by
@@ -240,7 +221,7 @@ function PagedUserList({
         setActiveFilterCount?.(activeFilterCount)
     }, [setActiveFilterCount, activeFilterCount])
 
-    if (!userPaging) throw new Error('Fant ikke UserPagingContext')
+    if (!userPaging) throw new Error('Fant ikke UserPaging.Context')
 
     const currentSort = userPaging.details.sort
 
@@ -304,13 +285,10 @@ function PagedUserList({
     }
 
     return (
-        <div className={`
-            ${'h-full flex flex-col'}
-            ${className}
-        `}>
+        <div className="h-full flex flex-col">
             <div className="w-full flex flex-row flex-wrap items-end mb-2 gap-4" onKeyDown={keepFilterFromSubmitting}>
                 {
-                    !disableFilters.name && !nameFromSearchParam && (
+                    !nameFromSearchParam && (
                         <TextInput
                             name="partOfName"
                             label="Navn"
@@ -330,79 +308,63 @@ function PagedUserList({
                     contents
                     ${filtersOpen ? '' : 'max-mobile:hidden'}
                 `}>
-                    {
-                        !disableFilters.COMMITTEE && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    searchable
-                                    label="Komité"
-                                    onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
-                                    options={getGroupOptions(groups, 'COMMITTEE')}
-                                />
-                                {
-                                    groupSelection.COMMITTEE.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
-                                        options={getOrdereOptions(groupSelection.COMMITTEE.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
-                    {
-                        !disableFilters.CLASS && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    label="Klasse"
-                                    onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
-                                    options={getGroupOptions(groups, 'CLASS')}
-                                />
-                                {
-                                    groupSelection.CLASS.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'CLASS')}
-                                        options={getOrdereOptions(groupSelection.CLASS.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
-                    {
-                        !disableFilters.STUDY_PROGRAMME && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    label="Studieprogram"
-                                    onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
-                                    options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
-                                />
-                                {
-                                    groupSelection.STUDY_PROGRAMME.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
-                                        options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
-                    {
-                        !disableFilters.OMEGA_MEMBERSHIP_GROUP && (
-                            <div className="flex flex-col gap-2 min-w-[150px]">
-                                <Dropdown
-                                    label="Medlemskap"
-                                    onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
-                                    options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
-                                />
-                                {
-                                    groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
-                                        label="Orden"
-                                        onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
-                                        options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
-                                    />
-                                }
-                            </div>
-                        )
-                    }
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            searchable
+                            label="Komité"
+                            onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
+                            options={getGroupOptions(groups, 'COMMITTEE')}
+                        />
+                        {
+                            groupSelection.COMMITTEE.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
+                                options={getOrdereOptions(groupSelection.COMMITTEE.group)}
+                            />
+                        }
+                    </div>
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            label="Klasse"
+                            onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
+                            options={getGroupOptions(groups, 'CLASS')}
+                        />
+                        {
+                            groupSelection.CLASS.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'CLASS')}
+                                options={getOrdereOptions(groupSelection.CLASS.group)}
+                            />
+                        }
+                    </div>
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            label="Studieprogram"
+                            onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
+                            options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
+                        />
+                        {
+                            groupSelection.STUDY_PROGRAMME.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
+                                options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
+                            />
+                        }
+                    </div>
+                    <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            label="Medlemskap"
+                            onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
+                            options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
+                        />
+                        {
+                            groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
+                                label="Orden"
+                                onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
+                                options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
+                            />
+                        }
+                    </div>
                     {
                         canWiden && (
                             <Checkbox
@@ -454,7 +416,7 @@ function PagedUserList({
                         </tr>
                     </thead>
                     <tbody>
-                        <EndlessScroll pagingContext={UserPagingContext} loadingInfoWrapper={loadingInfo => (
+                        <EndlessScroll pagingContext={UserPaging.Context} loadingInfoWrapper={loadingInfo => (
                             <tr><td colSpan={columnCount}>{loadingInfo}</td></tr>
                         )} renderer={user => (
                             <tr
@@ -504,11 +466,11 @@ function PagedUserList({
 }
 
 /** The reader of one of the user service's own page reads, and whether the user may read it. */
-function useOwnReader<EntryRule extends Rule>(
-    capability: PagingCapability<UserPagingReturn, UserCursor, UserDetails, EntryRule>,
-    input: AuthorizerDataInput<EntryRule>,
-) {
-    const { authorized, sessionLoading, run } = useAction(capability, input)
+function useOwnReader({ authorized, sessionLoading, run }: ActionState<
+    { paging: ReadPageInput<number, UserCursor, UserDetails> },
+    never,
+    UserPagingReturn[]
+>) {
     const read = useCallback<UserPageReader['read']>(paging => run({ params: { paging } }), [run])
     return { authorized, reader: { sessionLoading, read } }
 }

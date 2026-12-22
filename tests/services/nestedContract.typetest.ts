@@ -1,11 +1,12 @@
 import { Require } from '@/auth/authorizer/Require'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { defineSoftCheck } from '@/services/softCheck'
 import { z } from 'zod'
-import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
+import type { ImplementedEntry, AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -70,7 +71,7 @@ const articleOperations = {
     update: defineSubOperation(articleContract.update, { operation: ({ params }) => params.partId }),
 }
 
-// The owner implements the article once, its rules grouped as the sub-contracts are.
+// The owner implements the article once, its authorizers grouped as the sub-contracts are.
 
 const owner = defineContract('nestedOwner', {
     article: articleContract.implement({
@@ -93,7 +94,7 @@ articleContract.implement({
     authorizers: {
         update: permitted,
         cover: permitted,
-        // @ts-expect-error Two levels down: the sections' update has no rule.
+        // @ts-expect-error Two levels down: the sections' update has no authorizer.
         sections: {
             part: { update: permitted, destroy: permitted },
             otherPart: { update: permitted, destroy: permitted },
@@ -108,7 +109,7 @@ articleContract.implement({
         cover: permitted,
         sections: {
             update: permitted,
-            // @ts-expect-error Three levels down: the part's destroy has no rule.
+            // @ts-expect-error Three levels down: the part's destroy has no authorizer.
             part: { update: permitted },
             otherPart: { update: permitted, destroy: permitted },
         },
@@ -117,11 +118,11 @@ articleContract.implement({
 
 articleContract.implement({
     implementationParams: ownerId,
-    // @ts-expect-error A rule where the sub-contract holds a sub-contract.
+    // @ts-expect-error An authorizer where the sub-contract holds a sub-contract.
     authorizers: { update: permitted, cover: permitted, sections: permitted },
 })
 
-// Marks and rules are inferred through every level, with no generics written.
+// Marks and authorizers are inferred through every level, with no generics written.
 
 partOperations.update.implement(owner.article.cover, userOfOwner)
 sectionOperations.update.implement(owner.article.sections.update, noCheck)
@@ -129,10 +130,12 @@ partOperations.update.implement(owner.article.sections.part.update, userOfOwner)
 partOperations.destroy.implement(owner.article.sections.part.destroy, noCheck)
 articleOperations.update.implement(owner.article.update, userOfOwner)
 
-expectTrue<Equal<RuleData<typeof owner.article.sections.part.update.authorizer>, RuleData<typeof ownedByUser>>>()
+expectTrue<Equal<
+    EntryAuthorizerData<typeof owner.article.sections.part.update.authorizer>, EntryAuthorizerData<typeof ownedByUser>
+>>()
 expectTrue<Equal<typeof owner.article.sections.part.update.implementationParams, typeof ownerId>>()
 
-// @ts-expect-error Three levels down the rule still needs its data.
+// @ts-expect-error Three levels down the authorizer still needs its data.
 partOperations.update.implement(owner.article.sections.part.update, noCheck)
 
 // Entries of the same schemas at different paths are told apart.
@@ -156,10 +159,10 @@ partOperations.update.implement(owner.article.sections.otherPart.update, userOfO
 
 type PartKey = Exclude<keyof typeof partContract, 'implement'>
 
-function implementPart<EntryRule extends Rule, Marks extends Record<PartKey, unknown>>(
+function implementPart<EntryAuthorizer extends AnyEntryAuthorizer, Marks extends Record<PartKey, unknown>>(
     part: {
         readonly [Key in keyof Marks]: ImplementedEntry<
-            (typeof partContract)[Key & PartKey], Marks[Key], EntryRule, typeof ownerId
+            (typeof partContract)[Key & PartKey], Marks[Key], EntryAuthorizer, typeof ownerId
         >
     },
 ) {
@@ -176,7 +179,7 @@ implementPart(owner.article.sections.otherPart)
 // @ts-expect-error The sections' implementation, which holds the part.
 implementPart(owner.article.sections)
 
-// A contract nests plain groups to any depth. A misspelt key is refused at each depth, and a rule
+// A contract nests plain groups to any depth. A misspelt key is refused at each depth, and an authorizer
 // written in an entry with a check of its own keeps its data type.
 
 const plain = defineContract('nestedPlain', {
@@ -191,8 +194,8 @@ const plain = defineContract('nestedPlain', {
     update: { params: partId, data: text, authorizer: permitted },
 })
 
-expectTrue<Equal<RuleData<typeof plain.outer.filtered.authorizer>, RuleData<typeof Require>>>()
-expectTrue<Equal<RuleData<typeof plain.outer.inner.filtered.authorizer>, RuleData<typeof Require>>>()
+expectTrue<Equal<EntryAuthorizerData<typeof plain.outer.filtered.authorizer>, EntryAuthorizerData<typeof Require>>>()
+expectTrue<Equal<EntryAuthorizerData<typeof plain.outer.inner.filtered.authorizer>, EntryAuthorizerData<typeof Require>>>()
 
 defineOperation(plain.outer.inner.filtered, {
     operation: ({ prisma }, prismaWhereFilter) => {
@@ -204,7 +207,7 @@ defineOperation(plain.outer.inner.filtered, {
 const inline = defineContract('nestedInline', {
     deep: { deeper: { destroy: partContract.destroy.implement({ authorizer: Require.filter(() => ({ id: 1 })) }) } },
 })
-expectTrue<Equal<RuleData<typeof inline.deep.deeper.destroy.authorizer>, RuleData<typeof Require>>>()
+expectTrue<Equal<EntryAuthorizerData<typeof inline.deep.deeper.destroy.authorizer>, EntryAuthorizerData<typeof Require>>>()
 partOperations.destroy.implement(inline.deep.deeper.destroy, noCheck)
 
 defineContract('nestedMisspeltTwo', {
@@ -224,12 +227,12 @@ const partsInGroup = defineContract('nestedPartsInGroup', {
         },
     },
 })
-expectTrue<Equal<RuleData<typeof partsInGroup.outer.update.authorizer>, RuleData<typeof Require>>>()
+expectTrue<Equal<EntryAuthorizerData<typeof partsInGroup.outer.update.authorizer>, EntryAuthorizerData<typeof Require>>>()
 void partsInGroup
 
 defineContract('nestedGroupsKeyedAsParts', {
     outer: {
-        // @ts-expect-error A group keyed `data`, in which a rule written in place would lose its data type.
+        // @ts-expect-error A group keyed `data`, in which an authorizer written in place would lose its data type.
         data: { read: { authorizer: Require.filter(() => ({ id: 1 })) } },
         // @ts-expect-error A group keyed `params`.
         params: { read: { authorizer: Require.filter(() => ({ id: 1 })) } },
@@ -272,7 +275,7 @@ defineContract('nestedHeldKeyedAuthorizer', {
 defineContract('nestedMisspeltThree', {
     outer: {
         inner: {
-            // @ts-expect-error Three levels down, where an entry without its rule is no entry and no group.
+            // @ts-expect-error Three levels down, where an entry without its authorizer is no entry and no group.
             update: { params: partId, authorizr: permitted },
         },
     },
@@ -345,6 +348,7 @@ const ownerCapabilities = defineCapabilities(owner, {
         },
     },
 })
+const ownerClientCapabilities = ClientCapabilities.from(ownerCapabilities)
 
 defineCapabilities(owner, {
     // @ts-expect-error The section's update under the part's.
@@ -353,11 +357,11 @@ defineCapabilities(owner, {
 
 // The UI of a sub-service takes the capability where its entry is, at any depth.
 
-const PartSubSubmitter = Form.SubSubmitter({ subContract: partContract.update })
-const SectionSubSubmitter = Form.SubSubmitter({ subContract: sectionContract.update })
+const PartSubmitter = Submitter.fromContract({ entry: partContract.update })
+const SectionSubmitter = Submitter.fromContract({ entry: sectionContract.update })
 
 const ofOwner = { userId: 1 }
-const article = Form.bind(ownerCapabilities.article, {
+const article = ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'article'), {
     implementationParams: { ownerId: 1 },
     authorizerData: {
         update: ofOwner,
@@ -365,21 +369,30 @@ const article = Form.bind(ownerCapabilities.article, {
         sections: { part: { update: ofOwner }, otherPart: { update: ofOwner } },
     },
 })
-const sections = Form.under(article, 'sections')
+const sections = ClientCapabilities.under(article, 'sections')
 
 export const implementedNested = {
-    part: Form.implement(PartSubSubmitter, Form.under(Form.under(sections, 'part'), 'update')),
-    cover: Form.implement(PartSubSubmitter, Form.under(article, 'cover')),
-    section: Form.implement(SectionSubSubmitter, Form.under(sections, 'update')),
-    // @ts-expect-error The part's capability is not the section's.
-    partAsSection: Form.implement(SectionSubSubmitter, Form.under(Form.under(sections, 'part'), 'update')),
-    // @ts-expect-error The lookalike's capability, three levels down.
-    lookalikePart: Form.implement(PartSubSubmitter, Form.under(Form.under(sections, 'otherPart'), 'update')),
+    part: Submitter.setCapability(
+        PartSubmitter,
+        ClientCapabilities.under(ClientCapabilities.under(sections, 'part'), 'update'),
+    ),
+    cover: Submitter.setCapability(PartSubmitter, ClientCapabilities.under(article, 'cover')),
+    section: Submitter.setCapability(SectionSubmitter, ClientCapabilities.under(sections, 'update')),
+    partAsSection: Submitter.setCapability(
+        SectionSubmitter,
+        // @ts-expect-error The part's capability is not the section's.
+        ClientCapabilities.under(ClientCapabilities.under(sections, 'part'), 'update'),
+    ),
+    lookalikePart: Submitter.setCapability(
+        PartSubmitter,
+        // @ts-expect-error The lookalike's capability, three levels down.
+        ClientCapabilities.under(ClientCapabilities.under(sections, 'otherPart'), 'update'),
+    ),
 }
 
 // The capabilities of a whole implementation, held to the sub-contract through its groups.
 
-const singleRule = defineContract('nestedSingleRule', {
+const singleAuthorizer = defineContract('nestedSingleAuthorizer', {
     article: articleContract.implement({
         implementationParams: ownerId,
         authorizers: {
@@ -393,20 +406,24 @@ const singleRule = defineContract('nestedSingleRule', {
         },
     }),
 })
-const singleRuleCapabilities = defineCapabilities(singleRule, {})
+const singleAuthorizerCapabilities = defineCapabilities(singleAuthorizer, {})
+const singleAuthorizerClientCapabilities = ClientCapabilities.from(singleAuthorizerCapabilities)
 
-function takeArticleCapabilities(capabilities: Form.BoundCapabilities<typeof articleContract, never>) {
+function takeArticleCapabilities(capabilities: ClientCapabilities.Of<typeof articleContract, never>) {
     return capabilities
 }
-function takeSectionCapabilities(capabilities: Form.BoundCapabilities<typeof sectionContract, never>) {
+function takeSectionCapabilities(capabilities: ClientCapabilities.Of<typeof sectionContract, never>) {
     return capabilities
 }
 
-const singleRuleArticle = Form.bind(singleRuleCapabilities.article, { implementationParams: { ownerId: 1 } })
+const singleAuthorizerArticle = ClientCapabilities.bind(
+    ClientCapabilities.under(singleAuthorizerClientCapabilities, 'article'),
+    { implementationParams: { ownerId: 1 } },
+)
 
-takeArticleCapabilities(singleRuleArticle)
-takeSectionCapabilities(Form.under(singleRuleArticle, 'sections'))
+takeArticleCapabilities(singleAuthorizerArticle)
+takeSectionCapabilities(ClientCapabilities.under(singleAuthorizerArticle, 'sections'))
 // @ts-expect-error The sections' capabilities are not the article's.
-takeArticleCapabilities(Form.under(singleRuleArticle, 'sections'))
+takeArticleCapabilities(ClientCapabilities.under(singleAuthorizerArticle, 'sections'))
 // @ts-expect-error The article's capabilities are not the sections'.
-takeSectionCapabilities(singleRuleArticle)
+takeSectionCapabilities(singleAuthorizerArticle)

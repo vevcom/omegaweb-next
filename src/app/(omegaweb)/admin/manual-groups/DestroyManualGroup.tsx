@@ -1,5 +1,6 @@
 import { DestroyManualGroupSubmitter } from './ManualGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 
 type PropTypes = {
     id: number,
@@ -10,7 +11,7 @@ type PropTypes = {
 export default function DestroyManualGroup({ id, name, pensioned }: PropTypes) {
     return (
         <Form.Form
-            submitter={Form.bind(DestroyManualGroupSubmitter, { params: { id }, authorizerData: { pensioned } })}
+            submitter={Submitter.bind(DestroyManualGroupSubmitter, { params: { id }, authorizerData: { pensioned } })}
             refreshOnSuccess
             submitText="Slett"
             submitColor="error"

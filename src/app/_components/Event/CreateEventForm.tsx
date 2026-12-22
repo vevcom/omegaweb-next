@@ -1,6 +1,7 @@
 'use client'
 import { CreateEventSubmitter } from './EventSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { Committee, EventTag } from '@/prisma-generated-pn-types'
 
@@ -23,7 +24,7 @@ export default function CreateEventForm({ config, creatorId, eventTags, committe
     const lockedTag = eventTags.find(tag => config.lockedTag !== null && tag.special === config.lockedTag)
 
     return <Form.Form
-        submitter={Form.bind(CreateEventSubmitter, {
+        submitter={Submitter.bind(CreateEventSubmitter, {
             params: { createdById: creatorId ?? undefined },
             authorizerData: { callerId: creatorId ?? undefined },
         })}

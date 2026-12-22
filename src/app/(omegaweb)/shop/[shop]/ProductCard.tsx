@@ -5,9 +5,12 @@ import Button from '@/components/UI/Button'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
-import { productCapabilities } from '@/capabilities/shop/product/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -26,10 +29,10 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
 export default function ProductCard({ shop, product, quantity, onAdd, onRemove }: PropTypes) {
-    const imageRuleData = {
+    const imageAuthorizerData = {
         visibility: shop.visibility,
         soldElsewhere: product.soldElsewhere,
-        linkedImageCollection: null,
+        ...noImagePicked,
     }
 
     return (
@@ -42,10 +45,13 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                     cmsImage={product.image}
                     width={400}
                     alt={product.name}
-                    capability={Form.bind(productCapabilities.updateCmsImage, {
-                        implementationParams: { productId: product.id },
-                        authorizerData: imageRuleData,
-                    })}
+                    capability={ClientCapabilities.bind(
+                        ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
+                        {
+                            implementationParams: { productId: product.id },
+                            authorizerData: imageAuthorizerData,
+                        },
+                    )}
                     className="
                         block! size-full
                         [&_div]:size-full
@@ -72,7 +78,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                 <div className="flex items-start justify-between gap-2">
                     <h3 className="m-0 text-m font-bold leading-tight wrap-anywhere">{product.name}</h3>
                     <Form.Allowed
-                        submitter={Form.bind(UpdateShopProductSubmitter, {
+                        submitter={Submitter.bind(UpdateShopProductSubmitter, {
                             authorizerData: { visibility: shop.visibility },
                         })}
                     >

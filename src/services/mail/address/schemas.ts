@@ -22,5 +22,5 @@ export const mailAddressDataFieldSchemas = z.object({
 })
 
 export const mailAddressParamsFieldSchemas = z.object({
-    mailAddressId: z.coerce.number().min(1),
+    mailAddressId: z.number().min(1),
 })

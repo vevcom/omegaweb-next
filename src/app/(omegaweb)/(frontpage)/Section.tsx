@@ -1,12 +1,9 @@
-import {
-    frontpageImageClientCapability,
-    frontpageLinkClientCapability,
-    frontpageParagraphClientCapability,
-} from './frontpageCmsClientCapabilities'
+import { frontpageClientCapabilities } from '@/capabilities/frontpage/clientCapabilities'
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
-import { Form } from '@/components/Form/Declared/Form'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import type {
@@ -57,9 +54,12 @@ async function Section({
                 special={specialCmsImage}
                 width={imgWidth}
                 readSpecialCmsImage={frontpageOperations.cmsImages.read}
-                capability={Form.bind(frontpageImageClientCapability, {
-                    authorizerData: { linkedImageCollection: null },
-                })}
+                capability={ClientCapabilities.bind(
+                    ClientCapabilities.under(ClientCapabilities.under(frontpageClientCapabilities, 'cmsImages'), 'update'),
+                    {
+                        authorizerData: noImagePicked,
+                    },
+                )}
             />
         </div>
     )
@@ -83,13 +83,19 @@ async function Section({
                     className={position === 'right' ? '[&_:is(h1,h2,h3,h4,h5,h6,p,i)]:text-base-content' : ''}
                     special={specialCmsParagraph}
                     readSpecialCmsParagraph={frontpageOperations.cmsParagraphs.read}
-                    capability={frontpageParagraphClientCapability}
+                    capability={ClientCapabilities.under(
+                        ClientCapabilities.under(frontpageClientCapabilities, 'cmsParagraphs'),
+                        'updateContent',
+                    )}
                 />
                 {cmsLink && (
                     <CmsLink
                         className="w-30 h-14!"
                         cmsLink={cmsLink}
-                        capability={frontpageLinkClientCapability}
+                        capability={ClientCapabilities.under(
+                            ClientCapabilities.under(frontpageClientCapabilities, 'cmsLinks'),
+                            'update',
+                        )}
                     />
                 )}
                 {children}

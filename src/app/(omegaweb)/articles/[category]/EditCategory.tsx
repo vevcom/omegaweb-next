@@ -5,8 +5,8 @@ import {
     DestroyArticleCategorySubmitter,
     UpdateArticleCategorySubmitter,
 } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
-import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { appHref } from '@/lib/sites/href'
@@ -21,20 +21,22 @@ type PropTypes = {
 export default function EditCategory({ category }: PropTypes) {
     const { push, refresh } = useSiteRouter()
     const authorizerData = { visibility: category.visibility }
+    const addArticle = Submitter.bind(AddArticleToCategorySubmitter, { authorizerData })
+    const update = Submitter.bind(UpdateArticleCategorySubmitter, { authorizerData })
 
     return (
         <>
-            <Form.Allowed submitter={Form.bind(AddArticleToCategorySubmitter, { authorizerData })}>
+            <Form.Allowed submitter={addArticle}>
                 <li>
                     <Form.Form
-                        submitter={Form.bind(AddArticleToCategorySubmitter, { params: { id: category.id }, authorizerData })}
+                        submitter={Submitter.bind(addArticle, { params: { id: category.id } })}
                         submitText="Lag ny artikkel"
                         refreshOnSuccess
                     />
                 </li>
             </Form.Allowed>
-            {/* The category and both levels of its visibility are changed by one rule, the update's. */}
-            <Form.Allowed submitter={Form.bind(UpdateArticleCategorySubmitter, { authorizerData })}>
+            {/* The category and both levels of its visibility are changed under one authorizer, the update's. */}
+            <Form.Allowed submitter={update}>
                 <PopUp
                     popUpKey="editCategory"
                     showButtonClass="
@@ -48,10 +50,7 @@ export default function EditCategory({ category }: PropTypes) {
                     }
                 >
                     <Form.Form
-                        submitter={Form.bind(UpdateArticleCategorySubmitter, {
-                            params: { id: category.id },
-                            authorizerData,
-                        })}
+                        submitter={Submitter.bind(update, { params: { id: category.id } })}
                         className="w-[50vw]"
                         defaultValues={{ name: category.name, description: category.description || '' }}
                         submitText="Oppdater"
@@ -64,14 +63,7 @@ export default function EditCategory({ category }: PropTypes) {
                     />
                     <div className="flex flex-col gap-4 mt-[1em]">
                         <articleCategoryVisibility.Forms
-                            capabilities={Form.bind(articleCategoryCapabilities.visibility, {
-                                implementationParams: { id: category.id },
-                                authorizerData: {
-                                    readDoubleLevelMatrix: authorizerData,
-                                    updateRegularLevel: authorizerData,
-                                    updateAdminLevel: authorizerData,
-                                },
-                            })}
+                            implementationParams={{ id: category.id }}
                             doubleLevelVisibility={category.visibility}
                             visibilityIds={{ regular: category.visibilityRegularId, admin: category.visibilityAdminId }}
                         />
@@ -81,8 +73,7 @@ export default function EditCategory({ category }: PropTypes) {
             <Form.Allowed submitter={DestroyArticleCategorySubmitter}>
                 <li>
                     <Form.Form
-                        submitter={Form.bind(DestroyArticleCategorySubmitter, { params: { id: category.id } })}
-                        navigateWith={appHref('/articles')}
+                        submitter={Submitter.bind(DestroyArticleCategorySubmitter, { params: { id: category.id } })}
                         submitText="Slett kategori"
                         submitColor="error"
                         confirmation={{

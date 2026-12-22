@@ -33,7 +33,7 @@ const { page, generateMetadata } = serverPage({
             capability: ledgerAccountCapabilities.updateAsAdmin,
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
-        // Only MANUAL deposits are offered here, and those take the manual payment's rule on top.
+        // Only MANUAL deposits are offered here, and those take the manual payment's authorizer on top.
         deposit: {
             capability: ledgerMovementCapabilities.createDeposit,
             authorizerData: { accounts: [ledgerAccount.ownership], callerId: session.user?.id },
@@ -43,7 +43,7 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { accounts: [ledgerAccount.ownership] },
         },
         payManually: { capability: paymentCapabilities.createManual },
-        // Unfreezing takes more than freezing, so the rule follows the state the button changes.
+        // Unfreezing takes more than freezing, so the authorizer follows the state the button changes.
         freeze: ledgerAccount.frozen
             ? {
                 capability: ledgerAccountCapabilities.updateAsAdmin,

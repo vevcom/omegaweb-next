@@ -1,8 +1,8 @@
 import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
-import { teamParagraphClientCapability } from './teamParagraphClientCapability'
 import TeamPerson from './TeamPerson'
+import { careersTeamClientCapabilities } from '@/capabilities/careers/team/clientCapabilities'
 import {
     badgeClassName,
     bandClassName,
@@ -11,10 +11,11 @@ import {
 } from '@/app/(careers)/_lib/careersClassNames'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { careersFrontpageImageClientCapability } from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
@@ -43,9 +44,15 @@ const { page, generateMetadata } = serverPage({
                         width={1600}
                         hideCredit
                         readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                        capability={Form.bind(careersFrontpageImageClientCapability, {
-                            authorizerData: { linkedImageCollection: null },
-                        })}
+                        capability={ClientCapabilities.bind(
+                            ClientCapabilities.under(
+                                ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsImages'),
+                                'update',
+                            ),
+                            {
+                                authorizerData: noImagePicked,
+                            },
+                        )}
                     />
                 </div>
                 <div className="
@@ -113,7 +120,10 @@ const { page, generateMetadata } = serverPage({
                             </div>
                             <CmsParagraph
                                 cmsParagraph={department.paragraph}
-                                capability={teamParagraphClientCapability}
+                                capability={ClientCapabilities.under(
+                                    careersTeamClientCapabilities,
+                                    'updateDepartmentParagraph',
+                                )}
                                 className="
                                     mb-0!
                                     [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]

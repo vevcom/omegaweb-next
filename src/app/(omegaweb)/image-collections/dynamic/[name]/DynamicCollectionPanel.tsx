@@ -4,22 +4,20 @@ import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/im
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
-import useAction from '@/hooks/useAction'
-import { Form } from '@/components/Form/Declared/Form'
+import useAction from '@/hooks/capabilities/useAction'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { useCallback, useState } from 'react'
 import type { ImagePanelCursor } from '@/components/Image/ImagePanel/ImagePanel'
 import type { Page } from '@/lib/paging/types'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
-import type { License } from '@/prisma-generated-pn-types'
 
 const pageSize = 30
 
 type PropTypes = {
     collection: ExpandedImageCollection,
     doubleLevelVisibility: DoubleLevelVisibilityMatrix,
-    licenses: Pick<License, 'id' | 'name'>[],
 }
 
 /**
@@ -32,11 +30,14 @@ type PropTypes = {
  * wrapper's header slot while the panel they refresh lives in its body - the two slots have to sit
  * inside the same client component to share the refresh callback.
  */
-export default function DynamicCollectionPanel({ collection, doubleLevelVisibility, licenses }: PropTypes) {
+export default function DynamicCollectionPanel({ collection, doubleLevelVisibility }: PropTypes) {
     const [panelGeneration, setPanelGeneration] = useState(0)
 
-    const { sessionLoading, run } = useAction(Form.bind(
-        dynamicImageCapabilities.imageCollection.readPageOfImagesInCollection,
+    const { sessionLoading, run } = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(
+            ClientCapabilities.under(dynamicImageClientCapabilities, 'imageCollection'),
+            'readPageOfImagesInCollection',
+        ),
         { authorizerData: { visibility: doubleLevelVisibility } },
     ))
     const readPageOfImagesInCollectionAction = useCallback(
@@ -55,7 +56,6 @@ export default function DynamicCollectionPanel({ collection, doubleLevelVisibili
                 <CollectionAdmin
                     collection={collection}
                     doubleLevelVisibility={doubleLevelVisibility}
-                    licenses={licenses}
                     refreshImages={() => setPanelGeneration(generation => generation + 1)}
                 />
             }

@@ -1,10 +1,10 @@
-import { createFormStore } from '@/components/Form/Declared/formStore'
-import { checkValues } from '@/components/Form/Declared/checkValues'
+import { createFormStore } from '@/components/Form/formStore'
+import { checkValues } from '@/components/Form/checkValues'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { createContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { z } from 'zod'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type { UserName, UserPickerProps } from '@/components/User/UserList/UserPicker'
 import type React from 'react'
 
@@ -35,7 +35,7 @@ jest.mock('../../../src/app/_components/User/UserList/UserPicker', () => ({
         return null
     },
 }))
-const loading = Promise.all([import('@/components/Form/Declared/Field'), import('@/components/Form/Declared/Kinds/kinds')])
+const loading = Promise.all([import('@/components/Form/Field'), import('@/components/Form/Kinds/kinds')])
 const OwnStoreContext = createContext<FormStore | null>(null)
 let Field: ReturnType<typeof makeFieldOf>
 

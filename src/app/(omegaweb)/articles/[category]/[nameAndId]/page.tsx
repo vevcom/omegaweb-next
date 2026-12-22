@@ -1,9 +1,10 @@
-import { articleCategoryArticleClientCapabilities } from './articleCategoryArticleClientCapabilities'
+import { articleCategoryClientCapabilities } from '@/capabilities/articleCategories/clientCapabilities'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
+import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -22,35 +23,21 @@ const { page, generateMetadata } = serverPage({
         return { articleCategory, article }
     },
     metadata: (data) => ({ title: data.article.name }),
-    render: ({ data }) => {
-        const entry = { visibility: data.articleCategory.visibility }
-        const image = { ...entry, linkedImageCollection: null }
-        return (
-            <div>
-                <Article
-                    coverImageClass="mobile:rounded-t-round! mobile:p-0!"
-                    article={data.article}
-                    capabilities={Form.bind(articleCategoryArticleClientCapabilities, {
+    render: ({ data }) => (
+        <div>
+            <Article
+                coverImageClass="mobile:rounded-t-round! mobile:p-0!"
+                article={data.article}
+                capabilities={ClientCapabilities.bind(
+                    ClientCapabilities.under(articleCategoryClientCapabilities, 'article'),
+                    {
                         implementationParams: { articleCategoryId: data.articleCategory.id },
-                        authorizerData: {
-                            update: entry,
-                            addSection: entry,
-                            reorderSections: entry,
-                            coverImage: image,
-                            sections: {
-                                update: entry,
-                                addPart: entry,
-                                removePart: entry,
-                                cmsParagraph: entry,
-                                cmsImage: image,
-                                cmsLink: entry,
-                            },
-                        },
-                    })}
-                />
-            </div>
-        )
-    },
+                        authorizerData: articleAuthorizerData({ visibility: data.articleCategory.visibility }),
+                    },
+                )}
+            />
+        </div>
+    ),
 })
 
 export default page

@@ -1,6 +1,7 @@
 'use client'
 import { DestroyInterestGroupSubmitter, UpdateInterestGroupSubmitter } from './InterestGroupSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 
 type PropTypes = {
@@ -12,7 +13,7 @@ type PropTypes = {
 
 /**
  * Same gate as the CMS editors: only surfaces once edit mode is on, instead of an always-visible
- * settings icon. Whoever may destroy the group may update it, so the update's rule gates the pop-up.
+ * settings icon. Whoever may destroy the group may update it, so the update's authorizer gates the pop-up.
  */
 export default function InterestGroupSettings({
     interestGroupId,
@@ -21,23 +22,21 @@ export default function InterestGroupSettings({
     pensioned,
 }: PropTypes) {
     const popUpKey = `Update interest group ${interestGroupName}`
+    const update = Submitter.bind(UpdateInterestGroupSubmitter, { authorizerData: { groupId, pensioned } })
 
     return (
-        <Form.Editable submitter={Form.bind(UpdateInterestGroupSubmitter, { authorizerData: { groupId, pensioned } })}>
+        <Form.Editable submitter={update}>
             <SettingsHeaderItemPopUp scale={40} popUpKey={popUpKey}>
                 <h2>Oppdater interessegruppe</h2>
                 <Form.Form
-                    submitter={Form.bind(UpdateInterestGroupSubmitter, {
-                        params: { id: interestGroupId },
-                        authorizerData: { groupId, pensioned },
-                    })}
+                    submitter={Submitter.bind(update, { params: { id: interestGroupId } })}
                     defaultValues={{ name: interestGroupName }}
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
                     submitText="Endre"
                 />
                 <Form.Form
-                    submitter={Form.bind(DestroyInterestGroupSubmitter, {
+                    submitter={Submitter.bind(DestroyInterestGroupSubmitter, {
                         params: { id: interestGroupId },
                         authorizerData: { pensioned },
                     })}

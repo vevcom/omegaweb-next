@@ -1,22 +1,41 @@
 'use client'
+import GroupFrame from './GroupFrame'
 import {
-    AddGroupMembersSubSubmitter,
-    DestroyGroupMembershipSubSubmitter,
-    RemoveGroupMembersSubSubmitter,
-    SetGroupMemberAdminSubSubmitter,
-    SetGroupMemberTitleSubSubmitter,
+    AddGroupMembersSubmitter,
+    DestroyGroupMembershipSubmitter,
+    RemoveGroupMembersSubmitter,
+    SetGroupMemberAdminSubmitter,
+    SetGroupMemberTitleSubmitter,
 } from './GroupMemberManagementSubmitters'
-import { ReorderGroupMembersSubSubmitter } from './ReorderGroupMembersSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { SelectNumber } from '@/components/UI/Select'
+import { groupMembersOrderContract } from '@/services/groups/subservice/contract'
 import { useMemo, useState } from 'react'
-import type { groupMemberManagementContract, groupMembersOrderContract } from '@/services/groups/subservice/contract'
+import type { GroupFrameProps } from './GroupFrame'
+import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { PopUpKeyType } from '@/contexts/PopUp'
+import type { ReactNode } from 'react'
+
+const ReorderGroupMembersSubmitter = Submitter.fromContract(
+    { entry: groupMembersOrderContract.reorderMembers, revertToDefaultsOnError: true },
+    ({ Field }) => ({ shown, itemClassName, renderItem }: ReorderGroupMembersProps) => <Field
+        kind="order"
+        name="userIds"
+        label="Rekkefølge"
+        errorRoom={false}
+        shown={shown}
+        className="flex flex-col gap-1"
+        itemClassName={itemClassName}
+        renderItem={renderItem}
+    />,
+)
 
 /**
  * Every row is a grid of its own, so the columns line up across rows only if all are laid out against the same
@@ -55,25 +74,30 @@ const memberHeaderStackingClassName = `
 `
 
 /**
- * The management of a group's members, given a group type's capabilities of `groupMemberManagementContract`. Each
- * of its forms, and the column it stands in, shows to those its rule lets in. Given `reorder`, the type's
- * capability of its members' order, those its rule lets in drag the members into the order they are listed in.
+ * The management of a group's members, given a group type's capabilities of `groupMemberManagementContract`, shown
+ * to those who may add or remove members, in the frame when it is given one. Each of its forms, and the column it
+ * stands in, shows to those its authorizer lets in. Given `reorder`, the type's capability of its members' order,
+ * those its authorizer lets in drag the members into the order they are listed in.
  */
-export function ManageGroupMembers({ capabilities, reorder, ...props }: ManageGroupMembersProps & {
-    capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract>,
-    reorder?: Form.BoundCapability<typeof groupMembersOrderContract.reorderMembers>,
+export function ManageGroupMembers({ capabilities, reorder, frame, ...props }: ManageGroupMembersProps & {
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract>,
+    reorder?: ClientCapabilities.Of<typeof groupMembersOrderContract.reorderMembers>,
 }) {
-    return <GroupMembers {...props} capabilities={capabilities} titleCapabilities={capabilities} reorder={reorder} />
+    return <MembersAllowed capabilities={capabilities} frame={frame}>
+        <GroupMembers {...props} capabilities={capabilities} titleCapabilities={capabilities} reorder={reorder} />
+    </MembersAllowed>
 }
 
 /**
  * The management of a group's members for a group type whose members' titles and admins are not set by
  * hand, as a study programme's, whose memberships follow Feide: it adds, removes and deletes memberships.
  */
-export function ManageGroupMemberships({ capabilities, ...props }: ManageGroupMembersProps & {
-    capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract, MembershipKey>,
+export function ManageGroupMemberships({ capabilities, frame, ...props }: ManageGroupMembersProps & {
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, MembershipKey>,
 }) {
-    return <GroupMembers {...props} capabilities={capabilities} />
+    return <MembersAllowed capabilities={capabilities} frame={frame}>
+        <GroupMembers {...props} capabilities={capabilities} />
+    </MembersAllowed>
 }
 
 type ManageGroupMembersMember = {
@@ -90,6 +114,8 @@ export type ManageGroupMembersOrder = {
 }
 
 type ManageGroupMembersProps = {
+    /** What the page shows the members in. Left out, they stand alone. */
+    frame?: GroupFrameProps,
     groupId: number,
     /**
      * The order the group itself stands in. It is what the UI opens on, and the only order whose
@@ -109,10 +135,30 @@ type ManageGroupMembersProps = {
     readAddableUsers?: UserPageReader,
 }
 
+/** The members shown of the order, which the others keep their places among, and how each row is drawn. */
+type ReorderGroupMembersProps = {
+    shown: readonly number[],
+    itemClassName: string,
+    renderItem: (userId: number, extras: { handle: ReactNode }) => ReactNode,
+}
+
 type MembershipKey = 'addMembers' | 'removeMembers' | 'destroyMembership'
 
 /** The entries of the titles and the admins, which a type whose titles and admins are not set by hand lacks. */
 type TitleKey = 'setMemberAdmin' | 'setMemberTitle'
+
+function MembersAllowed({ capabilities, frame, children }: {
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, 'addMembers' | 'removeMembers'>,
+    frame: GroupFrameProps | undefined,
+    children: ReactNode,
+}) {
+    return <Form.Allowed anyOf={[
+        Submitter.setCapability(AddGroupMembersSubmitter, ClientCapabilities.under(capabilities, 'addMembers')),
+        Submitter.setCapability(RemoveGroupMembersSubmitter, ClientCapabilities.under(capabilities, 'removeMembers')),
+    ]}>
+        {frame ? <GroupFrame {...frame}>{children}</GroupFrame> : children}
+    </Form.Allowed>
+}
 
 /**
  * Removing deactivates the membership rather than deleting it, so the group's history of the order stays
@@ -128,22 +174,34 @@ function GroupMembers({
     capabilities,
     titleCapabilities,
     reorder,
-}: ManageGroupMembersProps & {
-    capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract, MembershipKey>,
-    titleCapabilities?: Form.BoundCapabilities<typeof groupMemberManagementContract, TitleKey>,
-    reorder?: Form.BoundCapability<typeof groupMembersOrderContract.reorderMembers>,
+}: Omit<ManageGroupMembersProps, 'frame'> & {
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, MembershipKey>,
+    titleCapabilities?: ClientCapabilities.Of<typeof groupMemberManagementContract, TitleKey>,
+    reorder?: ClientCapabilities.Of<typeof groupMembersOrderContract.reorderMembers>,
 }) {
-    const addMembers = Form.implement(AddGroupMembersSubSubmitter, Form.under(capabilities, 'addMembers'))
-    const removeMembers = Form.implement(RemoveGroupMembersSubSubmitter, Form.under(capabilities, 'removeMembers'))
-    const destroyMembership = Form.implement(
-        DestroyGroupMembershipSubSubmitter,
-        Form.under(capabilities, 'destroyMembership'),
+    const addMembers = Submitter.setCapability(
+        AddGroupMembersSubmitter,
+        ClientCapabilities.under(capabilities, 'addMembers'),
+    )
+    const removeMembers = Submitter.setCapability(
+        RemoveGroupMembersSubmitter,
+        ClientCapabilities.under(capabilities, 'removeMembers'),
+    )
+    const destroyMembership = Submitter.setCapability(
+        DestroyGroupMembershipSubmitter,
+        ClientCapabilities.under(capabilities, 'destroyMembership'),
     )
     const setMemberTitle = titleCapabilities
-        && Form.implement(SetGroupMemberTitleSubSubmitter, Form.under(titleCapabilities, 'setMemberTitle'))
+        && Submitter.setCapability(
+            SetGroupMemberTitleSubmitter,
+            ClientCapabilities.under(titleCapabilities, 'setMemberTitle'),
+        )
     const setMemberAdmin = titleCapabilities
-        && Form.implement(SetGroupMemberAdminSubSubmitter, Form.under(titleCapabilities, 'setMemberAdmin'))
-    const reorderMembers = reorder && Form.implement(ReorderGroupMembersSubSubmitter, reorder)
+        && Submitter.setCapability(
+            SetGroupMemberAdminSubmitter,
+            ClientCapabilities.under(titleCapabilities, 'setMemberAdmin'),
+        )
+    const reorderMembers = reorder && Submitter.setCapability(ReorderGroupMembersSubmitter, reorder)
 
     const [pickedOrder, setSelectedOrder] = useState(groupOrder)
     // An order whose last membership was deleted is no longer one of the group's.
@@ -177,7 +235,7 @@ function GroupMembers({
             <span className="min-w-0 text-base-content truncate">{member.name}</span>
             {setMemberTitle ? (
                 <Form.Form
-                    submitter={Form.bind(setMemberTitle, { params })}
+                    submitter={Submitter.bind(setMemberTitle, { params })}
                     defaultValues={{ userId: member.userId, title: member.title }}
                     className="
                         flex flex-row items-center gap-2 w-auto!
@@ -206,7 +264,7 @@ function GroupMembers({
                     [&>*:last-child]:mt-0
                 ">
                     <Form.Form
-                        submitter={Form.bind(setMemberAdmin, { params })}
+                        submitter={Submitter.bind(setMemberAdmin, { params })}
                         defaultValues={{ userId: member.userId, admin: !member.admin }}
                         submitText={member.admin ? 'Fjern admin' : 'Gjør til admin'}
                         submitColor="neutral"
@@ -223,7 +281,7 @@ function GroupMembers({
                 ">
                     {member.active && (
                         <Form.Form
-                            submitter={Form.bind(removeMembers, { params })}
+                            submitter={Submitter.bind(removeMembers, { params })}
                             defaultValues={{ userIds: [member.userId] }}
                             submitText="Fjern"
                             submitColor="error"
@@ -236,7 +294,7 @@ function GroupMembers({
                         />
                     )}
                     <Form.Form
-                        submitter={Form.bind(destroyMembership, { params })}
+                        submitter={Submitter.bind(destroyMembership, { params })}
                         defaultValues={{ userId: member.userId }}
                         submitText="Slett"
                         submitColor="neutral"
@@ -346,7 +404,7 @@ function GroupMembers({
                     </div>
                     {reorderMembers ? (
                         <Form.Form
-                            submitter={Form.bind(reorderMembers, { params })}
+                            submitter={Submitter.bind(reorderMembers, { params })}
                             autosave
                             errorRoom={false}
                             refreshOnSuccess
@@ -382,7 +440,7 @@ function AddMembers({
     readPage,
     onAdded,
 }: {
-    submitter: Form.Implemented<typeof AddGroupMembersSubSubmitter>,
+    submitter: Submitter.WithCapability<typeof AddGroupMembersSubmitter>,
     groupId: number,
     order: number,
     popUpKey: PopUpKeyType,
@@ -390,7 +448,7 @@ function AddMembers({
     onAdded?: () => void,
 }) {
     return <Form.Form
-        submitter={Form.bind(submitter, { params: { groupId, order } })}
+        submitter={Submitter.bind(submitter, { params: { groupId, order } })}
         defaultValues={{ userIds: [] }}
         submitButton={false}
         refreshOnSuccess
@@ -412,7 +470,7 @@ function AddMembersAtTypedOrder({
     keepsEarlierOrdersActive,
     onAdded,
 }: {
-    submitter: Form.Implemented<typeof AddGroupMembersSubSubmitter>,
+    submitter: Submitter.WithCapability<typeof AddGroupMembersSubmitter>,
     groupId: number,
     groupOrder: number,
     popUpKey: PopUpKeyType,

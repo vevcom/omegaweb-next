@@ -1,8 +1,9 @@
 'use client'
-import { generatePaging } from './PagingGenerator'
-import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { Paging } from './Paging'
+import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const [EventRegistrationDetailedPagingContext, EventRegistrationDetailedPagingProvider] = generatePaging({
-    capability: eventRegistrationCapabilities.readPageDetailed,
+export const EventRegistrationDetailedPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(eventRegistrationClientCapabilities, 'readPageDetailed'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

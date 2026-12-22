@@ -174,7 +174,7 @@ export const stripeCustomerOperations = {
     readSavedPaymentMethods: defineOperation(stripeCustomerContract.readSavedPaymentMethods, {
         authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId } }) => {
-            // readOrCreate is strictly self-service, but this operation's own rule
+            // readOrCreate is strictly self-service, but this operation's own authorizer
             // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
             const customerId: string = (await stripeCustomerOperations.readOrCreate({
                 bypassAuth: true,
@@ -208,7 +208,7 @@ export const stripeCustomerOperations = {
     deleteSavedPaymentMethod: defineOperation(stripeCustomerContract.deleteSavedPaymentMethod, {
         authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId, paymentMethodId } }) => {
-            // readOrCreate is strictly self-service, but this operation's own rule
+            // readOrCreate is strictly self-service, but this operation's own authorizer
             // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
             const customerId: string = (await stripeCustomerOperations.readOrCreate({
                 bypassAuth: true,
@@ -216,7 +216,7 @@ export const stripeCustomerOperations = {
             })).customerId
 
             // Confirm the payment method actually belongs to this user's Stripe customer before
-            // detaching it. The rule only checks the caller's access to `userId`,
+            // detaching it. The authorizer only checks the caller's access to `userId`,
             // not that the caller-supplied `paymentMethodId` is actually theirs - without this,
             // any user could detach any other user's payment method by ID.
             await stripe.customers.retrievePaymentMethod(customerId, paymentMethodId)

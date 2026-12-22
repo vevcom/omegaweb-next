@@ -3,17 +3,17 @@
  *
  * Oslo is an hour ahead of UTC in winter, so the first half hour of a day there is the day before in UTC.
  */
-import { makeField } from '@/components/Form/Declared/Field'
-import { defineKind } from '@/components/Form/Declared/Kinds/kind'
-import { createFormStore } from '@/components/Form/Declared/formStore'
-import { checkValues } from '@/components/Form/Declared/checkValues'
+import { makeField } from '@/components/Form/Field'
+import { defineKind } from '@/components/Form/Kinds/kind'
+import { createFormStore } from '@/components/Form/formStore'
+import { checkValues } from '@/components/Form/checkValues'
 import { imageFileSchema } from '@/services/images/subservice/schemas'
 import { dateOfInputValue } from '@/lib/dates/dateInputValue'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { Component, createContext, isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { z } from 'zod'
-import type { FormStore, FormValues } from '@/components/Form/Declared/formStore'
+import type { FormStore, FormValues } from '@/components/Form/formStore'
 import type { ErrorMessage } from '@/services/error'
 import type { PropTypes as SelectPropTypes } from '@/components/UI/Select'
 import type Checkbox from '@/components/UI/Checkbox'
@@ -168,7 +168,7 @@ jest.mock('../../../src/app/_components/UI/ReorderableList', () => ({
         return null
     },
 }))
-const loadingKinds = import('@/components/Form/Declared/Kinds/kinds')
+const loadingKinds = import('@/components/Form/Kinds/kinds')
 let kinds: Awaited<typeof loadingKinds>['kinds']
 
 beforeAll(async () => {

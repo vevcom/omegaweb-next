@@ -2,7 +2,7 @@ import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import RevueMetaForms from '@/app/(revue)/_components/RevueMetaForms'
 import { UpdateRevueSubmitter } from '@/app/(revue)/_components/RevueSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -13,7 +13,7 @@ type PropTypes = {
     revue: { id: number, year: number, name: string } & RevuePalette,
 }
 
-/** The revue's settings in edit mode. Its update and its destroy have the one rule, which decides the gear. */
+/** The revue's settings in edit mode. Its update and its destroy have the one authorizer, which decides the gear. */
 export default function RevueSettings({ revue }: PropTypes) {
     const popUpKey = `RevueSettings${revue.id}`
 

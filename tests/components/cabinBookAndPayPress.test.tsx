@@ -41,9 +41,9 @@ jest.mock('../../src/app/_components/PopUp/PopUp', () => ({
     __esModule: true,
     default: ({ children }: { children: ReactNode }) => children,
 }))
-jest.mock('../../src/hooks/useAuthorizer', () => ({
+jest.mock('../../src/hooks/capabilities/useAllowed', () => ({
     __esModule: true,
-    default: () => ({ authorized: false }),
+    default: () => ({ payManually: { authorized: false } }),
 }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
@@ -120,7 +120,7 @@ describe('the cabin\'s "Betal og book"', () => {
 
         await press()
 
-        expect(markup()).toContain('Noe gikk galt. Prøv igjen.')
+        expect(markup()).toContain('En ukjent feil har oppstått')
     })
 })
 

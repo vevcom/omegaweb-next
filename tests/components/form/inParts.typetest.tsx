@@ -1,4 +1,5 @@
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -19,7 +20,7 @@ const capabilities = defineCapabilities(contract, {
     upload: makeAction(defineOperation(contract.upload, { operation: ({ data }) => data.files.length })),
 })
 
-export const UploadSubmitter = Form.Submitter({
+export const UploadSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     inParts: { name: 'files', partsOf: pairsOfFiles },
 }, ({ Field, Progress }) => <>
@@ -33,31 +34,31 @@ export const UploadSubmitter = Form.Submitter({
     <Progress>{({ sent, of }) => `${sent} av ${of}`}</Progress>
 </>)
 
-export const IdsInPartsSubmitter = Form.Submitter({
+export const IdsInPartsSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     inParts: { name: 'ids', partsOf: pairs },
 })
 
-export const NotAListSubmitter = Form.Submitter({
+export const NotAListSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     // @ts-expect-error A key whose value is no list.
     inParts: { name: 'credit', partsOf: pairs },
 })
 
-export const OtherListsPartsSubmitter = Form.Submitter({
+export const OtherListsPartsSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     // @ts-expect-error Parts of another list than the one named.
     inParts: { name: 'ids', partsOf: pairsOfFiles },
 })
 
-export const RevertingSubmitter = Form.Submitter({
+export const RevertingSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     inParts: { name: 'files', partsOf: pairsOfFiles },
     // @ts-expect-error Parts saved before a refused one cannot be put back.
     revertToDefaultsOnError: true,
 })
 
-export const WholeSubmitter = Form.Submitter({
+export const WholeSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     revertToDefaultsOnError: true,
 }, members => <>

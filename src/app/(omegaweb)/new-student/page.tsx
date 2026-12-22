@@ -1,9 +1,10 @@
-import { newStudentArticleClientCapabilities } from './newStudentArticleClientCapabilities'
+import { newStudentClientCapabilities } from '@/capabilities/newStudent/clientCapabilities'
 import { newStudentOperations } from '@/services/newStudent/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => newStudentOperations.read({}),
@@ -12,11 +13,8 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper>
             <Article
                 article={article}
-                capabilities={Form.bind(newStudentArticleClientCapabilities, {
-                    authorizerData: {
-                        coverImage: { linkedImageCollection: null },
-                        sections: { cmsImage: { linkedImageCollection: null } },
-                    },
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(newStudentClientCapabilities, 'article'), {
+                    authorizerData: noImagePickedInArticle,
                 })}
             />
         </PageWrapper>

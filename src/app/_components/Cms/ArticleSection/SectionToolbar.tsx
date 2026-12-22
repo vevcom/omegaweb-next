@@ -1,8 +1,10 @@
 'use client'
 import { sectionBackgrounds } from './sectionBackgrounds'
 import { SectionHandleContext } from './sectionHandleContext'
-import { AddPartSubSubmitter, UpdateSectionSubSubmitter } from './ArticleSectionSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { AddPartSubmitter, UpdateSectionSubmitter } from './ArticleSectionSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { imageSizeIncrement, maxImageSize, minImageSize } from '@/cms/articleSections/constants'
 import { SectionBackground } from '@/prisma-generated-pn-types'
@@ -39,7 +41,7 @@ const parts: { part: ArticleSectionPart, label: string, icon: IconDefinition }[]
 const dividerClassName = 'w-px self-stretch bg-base-content/20'
 
 type PropTypes = {
-    capabilities: Form.BoundCapabilities<typeof articleSectionContract, 'update' | 'addPart'>
+    capabilities: ClientCapabilities.Of<typeof articleSectionContract, 'update' | 'addPart'>
     articleSection: ArticleSection
     /** The parts the section holds, since one it has cannot be added again. */
     has: Record<ArticleSectionPart, boolean>
@@ -60,8 +62,8 @@ const iconClassName = buttonClassName({ variant: 'icon', color: 'neutral' })
 export default function SectionToolbar({ capabilities, articleSection, has }: PropTypes) {
     const handle = useContext(SectionHandleContext)
 
-    const update = Form.implement(UpdateSectionSubSubmitter, Form.under(capabilities, 'update'))
-    const addPart = Form.implement(AddPartSubSubmitter, Form.under(capabilities, 'addPart'))
+    const update = Submitter.setCapability(UpdateSectionSubmitter, ClientCapabilities.under(capabilities, 'update'))
+    const addPart = Submitter.setCapability(AddPartSubmitter, ClientCapabilities.under(capabilities, 'addPart'))
     const params = { articleSectionName: articleSection.name }
     /**
      * A button of the toolbar that sets one thing of how the section is shown. It is a form of its
@@ -71,7 +73,7 @@ export default function SectionToolbar({ capabilities, articleSection, has }: Pr
         const { disabled, ...button } = looks
         return <Form.Form
             key={JSON.stringify(look)}
-            submitter={Form.bind(update, { params })}
+            submitter={Submitter.bind(update, { params })}
             props={{ look, button }}
             defaultValues={look}
             disabled={disabled}
@@ -83,7 +85,7 @@ export default function SectionToolbar({ capabilities, articleSection, has }: Pr
     const addPartButton = (part: ArticleSectionPart, button: Omit<ToolbarButtonLooks, 'disabled'>) => (
         <Form.Form
             key={part}
-            submitter={Form.bind(addPart, { params })}
+            submitter={Submitter.bind(addPart, { params })}
             props={{ button }}
             defaultValues={{ part }}
             submitButton={false}

@@ -10,7 +10,7 @@ import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
- * The rules of `readExpandedOfAllTypes`, apart from the groups' `auth.ts`, which every group type's
+ * The authorizers of `readExpandedOfAllTypes`, apart from the groups' `auth.ts`, which every group type's
  * own auth imports: this file imports them.
  */
 export const readExpanded: Record<GroupType, Authorizer> = {

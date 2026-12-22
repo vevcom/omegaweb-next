@@ -1,7 +1,8 @@
 import InterestGroupSettings from './InterestGroupSettings'
-import { interestGroupSectionClientCapabilities } from './interestGroupSectionClientCapabilities'
+import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/Form'
+import { articleSectionAuthorizerData } from '@/components/Cms/ArticleSection/articleSectionAuthorizerData'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -33,8 +34,6 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
         || allowed.setMemberTitle.authorized
         || allowed.migrate.authorized
         || allowed.pension.authorized
-    const entry = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
-    const image = { ...entry, linkedImageCollection: null }
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -69,17 +68,16 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                 key={interestGroup.id}
                 articleSection={interestGroup.articleSection}
                 imageFit="contain"
-                capabilities={Form.bind(interestGroupSectionClientCapabilities, {
-                    implementationParams: { interestGroupId: interestGroup.id },
-                    authorizerData: {
-                        update: entry,
-                        addPart: entry,
-                        removePart: entry,
-                        cmsParagraph: entry,
-                        cmsImage: image,
-                        cmsLink: entry,
+                capabilities={ClientCapabilities.bind(
+                    ClientCapabilities.under(interestGroupClientCapabilities, 'articleSection'),
+                    {
+                        implementationParams: { interestGroupId: interestGroup.id },
+                        authorizerData: articleSectionAuthorizerData({
+                            groupId: interestGroup.groupId,
+                            pensioned: interestGroup.group.pensioned,
+                        }),
                     },
-                })}
+                )}
             />
         </div>
     )

@@ -43,7 +43,7 @@ describe('special cms parts of an owner', () => {
         })).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
     })
 
-    test('the owner\'s paragraph is updated by who the update rule lets', async () => {
+    test('the owner\'s paragraph is updated by who the update authorizer lets', async () => {
         const paragraph = await frontpageOperations.cmsParagraphs.internal.read.internalCall({
             params: { special: 'FRONTPAGE_2' },
         })
@@ -295,7 +295,7 @@ describe('special cms parts of an owner', () => {
 describe('the special article of an owner', () => {
     const user = Session.fromJsObject({ user: null, permissions: ['REPORT_ADMIN'], memberships: [] })
 
-    test('the article is read by who the read rule lets, and internally by the owner', async () => {
+    test('the article is read by who the read authorizer lets, and internally by the owner', async () => {
         await expect(newStudentOperations.read({ session: visitor })).resolves.toMatchObject({
             special: newStudentOperations.article.special,
         })

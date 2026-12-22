@@ -9,7 +9,7 @@ import type { GroupType } from '@/prisma-generated-pn-types'
 export const groupContract = defineContract('groups', {
     readExpandedOfAllTypes: {
         params: groupParamsFieldSchemas.pick({ groupTypes: true }),
-        /** Each group type named, as `groupTypes`, takes the rule of its own expanded read. */
+        /** Each group type named, as `groupTypes`, takes the authorizer of its own expanded read. */
         authorizer: Require.custom<{ groupTypes: GroupType[] }>(({ session, groupTypes }) => (
             groupTypes.every(groupType => readExpanded[groupType].auth(session).authorized)
         )),

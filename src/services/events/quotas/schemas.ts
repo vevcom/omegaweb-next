@@ -17,14 +17,11 @@ export const eventQuotaParamsFieldSchemas = z.object({
 })
 
 // A quota as a save of the whole variant gives it, as the values of a declared form. One without an id is new.
-const quotaSetup = eventQuotaDataFieldSchemas.pick({ name: true }).extend({
+const quotaSetup = eventQuotaDataFieldSchemas.pick({ name: true, visibilityRequirements: true }).extend({
     id: z.number().int().optional(),
-    places: z.number({ invalid_type_error: 'Antall plasser må være et tall' })
-        .int('Antall plasser må være et helt tall')
-        .min(0, 'Antall plasser kan ikke være negativt')
+    places: eventQuotaDataFieldSchemas.shape.places
         .nullish()
         .refine((places): places is number => typeof places === 'number', 'Antall plasser må fylles ut'),
-    visibilityRequirements: visibilityRequirementsSchema.default([]),
 })
 
 /** The fields and the quotas of a variant as a save of the whole variant gives them, which `saveSetup` takes. */

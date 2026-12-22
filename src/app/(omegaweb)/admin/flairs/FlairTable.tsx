@@ -1,5 +1,6 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -41,7 +42,7 @@ type PropTypes = {
     rows: FlairRow[],
 }
 
-const ReorderFlairsSubmitter = Form.Submitter(
+const ReorderFlairsSubmitter = Submitter.fromCapability(
     { capability: flairCapabilities.reorder, revertToDefaultsOnError: true },
     ({ Field }) => ({ rows }: PropTypes) => {
         const rowsById = new Map(rows.map(row => [row.id, row]))

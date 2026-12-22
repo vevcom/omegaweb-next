@@ -1,10 +1,11 @@
 'use client'
 import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
 import type { ClassLevel } from '@/prisma-generated-pn-types'
 
-export const ChangeClassSubmitter = Form.Submitter(
+export const ChangeClassSubmitter = Submitter.fromCapability(
     { capability: classCapabilities.changeClassOfUser },
     ({ Field, Values }) => ({ currentLevel }: { currentLevel: ClassLevel | null }) => <>
         <Field

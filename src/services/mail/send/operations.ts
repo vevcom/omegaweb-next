@@ -7,7 +7,7 @@ import { render } from '@react-email/render'
 
 /**
  * How the site sends mail: everything that leaves it by mail goes through these. They are
- * sub-operations with no access rule of their own, called with `internalCall` by the server code
+ * sub-operations with no authorizer of their own, called with `internalCall` by the server code
  * that has a mail to send, which is the notification dispatchers and the system mails. Nobody
  * writes a mail here by hand: correspondence is written in the webmail as an alias, and what goes
  * out to many is a notification.

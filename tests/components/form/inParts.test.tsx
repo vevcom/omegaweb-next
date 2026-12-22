@@ -1,13 +1,13 @@
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
-import { GENERAL_ERROR, createFormStore } from '@/components/Form/Declared/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { PopUpContext } from '@/contexts/PopUp'
 import { createActionError } from '@/services/actionError'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { z } from 'zod'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore, FormValues, PartsSent } from '@/components/Form/Declared/formStore'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore, FormValues, PartsSent } from '@/components/Form/formStore'
 import type { ActionReturn } from '@/services/actionTypes'
 import type * as JsxRuntime from 'react/jsx-runtime'
 import type * as JsxDevRuntime from 'react/jsx-dev-runtime'
@@ -38,8 +38,8 @@ jest.mock('../../../src/auth/session/ServerSession', () => ({
 }))
 // A render on the server runs no effect and keeps no element, so each form's store is taken as it is made, and
 // each <form>'s props as it is rendered, for the test to do what a field and a press of the button would.
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -63,8 +63,8 @@ jest.mock('react/jsx-dev-runtime', () => {
 })
 const loading = Promise.all([
     import('./inPartsFixtures'),
-    import('@/components/Form/Declared/Submitter'),
-    import('@/components/Form/Declared/Form'),
+    import('@/components/Form/MakeForm'),
+    import('@/components/Form/Form'),
 ])
 let fixtures: Awaited<typeof loading>[0]
 let submitter: Awaited<typeof loading>[1]
@@ -243,7 +243,7 @@ describe('a form that sends a list in parts', () => {
         const store = await uploaded(remove, ['a', 'b', 'c', 'd', 'e'])
 
         expect(fixtures.server.calls.map(call => call.names)).toEqual([['a', 'b']])
-        expect(store.generalErrors()).toEqual([{ message: GENERAL_ERROR }])
+        expect(store.generalErrors()).toEqual([{ message: 'En ukjent feil har oppstått' }])
         expect(store.value('names')).toEqual(['c', 'd', 'e'])
         expect(store.submitState()).toBe('idle')
         await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)

@@ -2,11 +2,13 @@
 
 import ProductCard from './ProductCard'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
 import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
 import { retryKeys } from '@/lib/retryKey/retryKeys'
+import { actionErrorText } from '@/services/actionError'
 import { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
@@ -36,7 +38,7 @@ export default function ShopUI({ shop, userId, allowed }: {
 }) {
     const products = shop.products.filter(product => product.active).sort(byName)
     const offSale = shop.products.filter(product => !product.active).sort(byName)
-    const updateProduct = Form.bind(UpdateShopProductSubmitter, { authorizerData: { visibility: shop.visibility } })
+    const updateProduct = Submitter.bind(UpdateShopProductSubmitter, { authorizerData: { visibility: shop.visibility } })
     const [quantities, setQuantities] = useState<Record<number, number>>({})
     const [receipt, setReceipt] = useState<Receipt | null>(null)
     const [purchasing, setPurchasing] = useState(false)
@@ -71,7 +73,7 @@ export default function ShopUI({ shop, userId, allowed }: {
             }
             const purchaseResult = await createPurchaseAction({ params }, { data, retryKey: retry.keyFor({ params, data }) })
             if (!purchaseResult.success) {
-                setPurchaseError(purchaseResult.error?.map(({ message }) => message).join(' ') || 'Kjøpet feilet.')
+                setPurchaseError(actionErrorText(purchaseResult))
                 return
             }
 

@@ -1,8 +1,7 @@
 'use client'
 import { CreateNotificationChannelSubmitter } from './ManualNotificationChannelSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
-import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 
 type PropTypes = {
@@ -18,7 +17,6 @@ export default function AddNotificationChannel({ channels }: PropTypes) {
             parentId: channels.find(channel => channel.special === 'ROOT')?.id,
             availableMethods: allNotificationMethodsOn,
         }}
-        navigateWith={appHref('/admin/notification-channels')}
         props={{ channels }}
     />
 }

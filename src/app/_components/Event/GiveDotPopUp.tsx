@@ -2,7 +2,8 @@
 import { GiveEventDotSubmitter } from './EventDotSubmitters'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventAccess } from '@/services/events/types'
 
 type PropTypes = {
@@ -20,7 +21,7 @@ type PropTypes = {
  * event is appended to the reason by the operation.
  */
 export default function GiveDotPopUp({ eventId, access, accuserId, userId, popUpKey }: PropTypes) {
-    const giveDot = Form.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId: accuserId } })
+    const giveDot = Submitter.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId: accuserId } })
 
     return (
         <Form.Allowed submitter={giveDot}>
@@ -30,7 +31,7 @@ export default function GiveDotPopUp({ eventId, access, accuserId, userId, popUp
                 showButtonClass={buttonClassName({ className: 'whitespace-nowrap' })}
             >
                 <Form.Form
-                    submitter={Form.bind(giveDot, { params: { eventId, accuserId, userId } })}
+                    submitter={Submitter.bind(giveDot, { params: { eventId, accuserId, userId } })}
                     defaultValues={{ value: 1 }}
                     title="Gi prikk"
                     submitText="Gi prikk"

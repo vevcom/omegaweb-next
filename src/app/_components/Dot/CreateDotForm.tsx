@@ -1,6 +1,7 @@
 'use client'
 import { CreateDotSubmitter } from './DotSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { useSession } from '@/auth/session/useSession'
 
@@ -24,7 +25,7 @@ export default function CreateDotForm({ userId, editMode }: PropTypes) {
     const popUp = (
         <AddHeaderItemPopUp popUpKey={createPopUpKey} scale={18}>
             <Form.Form
-                submitter={Form.bind(CreateDotSubmitter, {
+                submitter={Submitter.bind(CreateDotSubmitter, {
                     params: { accuserId },
                     authorizerData: { userId: accuserId },
                 })}
@@ -38,10 +39,10 @@ export default function CreateDotForm({ userId, editMode }: PropTypes) {
     )
 
     return editMode
-        ? <Form.Editable submitter={Form.bind(CreateDotSubmitter, { authorizerData: { userId: accuserId } })}>
+        ? <Form.Editable submitter={Submitter.bind(CreateDotSubmitter, { authorizerData: { userId: accuserId } })}>
             {popUp}
         </Form.Editable>
-        : <Form.Allowed submitter={Form.bind(CreateDotSubmitter, { authorizerData: { userId: accuserId } })}>
+        : <Form.Allowed submitter={Submitter.bind(CreateDotSubmitter, { authorizerData: { userId: accuserId } })}>
             {popUp}
         </Form.Allowed>
 }

@@ -4,9 +4,9 @@ import {
     DestroyNotificationChannelSubmitter,
     UpdateNotificationChannelSubmitter,
 } from '@/app/(omegaweb)/admin/notification-channels/ManualNotificationChannelSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
-import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { MailAlias } from '@/prisma-generated-pn-types'
 
@@ -28,7 +28,7 @@ export default function ChannelSettings({
             [&>p]:[font-weight:lighter] [&>p]:mb-[1rem]
         ">
             <Form.Form
-                submitter={Form.bind(UpdateNotificationChannelSubmitter, { params: { id: currentChannel.id } })}
+                submitter={Submitter.bind(UpdateNotificationChannelSubmitter, { params: { id: currentChannel.id } })}
                 defaultValues={{
                     name: currentChannel.name,
                     description: currentChannel.description ?? '',
@@ -40,11 +40,10 @@ export default function ChannelSettings({
                 props={{ channels, validParents, mailAliases }}
             />
             <Form.Form
-                submitter={Form.bind(DestroyNotificationChannelSubmitter, { params: { id: currentChannel.id } })}
+                submitter={Submitter.bind(DestroyNotificationChannelSubmitter, { params: { id: currentChannel.id } })}
                 title="Slett kanal"
                 submitText="Slett kanal"
                 submitColor="error"
-                navigateWith={appHref('/admin/notification-channels')}
                 confirmation={{
                     confirm: true,
                     text: `

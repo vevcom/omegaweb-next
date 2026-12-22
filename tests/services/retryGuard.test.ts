@@ -158,7 +158,7 @@ describe('an operation guarded against retries', () => {
         expect(await timesSaid('fails first')).toBe(1)
     })
 
-    test('a kept result is given only to one who still passes the rule', async () => {
+    test('a kept result is given only to one who still passes the authorizer', async () => {
         await create('rule', keyOf('rule'))
 
         await expect(create('rule', keyOf('rule'), sessionOf(userA, []))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
@@ -287,7 +287,7 @@ describe('the callers that pass a key', () => {
         expect(await timesSaid('action')).toBe(1)
     })
 
-    test('an action of a guarded operation leaves a visitor with no key to the rule', async () => {
+    test('an action of a guarded operation leaves a visitor with no key to the authorizer', async () => {
         mockActionSession.current = Session.empty()
         const action = (await loadingActions).makeAction(operations.create)
 

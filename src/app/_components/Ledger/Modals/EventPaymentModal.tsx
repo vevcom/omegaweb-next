@@ -1,13 +1,46 @@
 'use client'
-
-import { PayForRegistrationSubmitter } from './EventPaymentSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { ledgerMovementKinds } from './LedgerMovementKinds'
+import CardPayment from './CardPayment'
+import { PaymentFields, PaymentTotals } from './PaymentFields'
+import usePaymentMethods from './usePaymentMethods'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
+import { displayAmount } from '@/lib/currency/convert'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import type { PaymentMethods } from './usePaymentMethods'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
+
+type EventPaymentProps = {
+    price: number,
+    amountFromBalance: number,
+    /** The balance pays the whole price, so nothing is paid by any other way. */
+    coveredByBalance: boolean,
+    methods: PaymentMethods,
+    customerSessionClientSecret: string | undefined,
+}
+
+const PayForRegistrationSubmitter = Submitter.fromCapability({
+    capability: eventRegistrationCapabilities.createPayment,
+    kinds: ledgerMovementKinds,
+}, ({ Field, Show, Step }) => ({
+    price,
+    amountFromBalance,
+    coveredByBalance,
+    methods,
+    customerSessionClientSecret,
+}: EventPaymentProps) => <>
+    <Form.Text><p>Dette arrangementet koster {displayAmount(price)}.</p></Form.Text>
+    <PaymentFields members={{ Field, Show }} methods={methods} covered={coveredByBalance} card={<CardPayment
+        Step={Step}
+        paymentOf={result => result.payment}
+        amount={price - amountFromBalance}
+        customerSessionClientSecret={customerSessionClientSecret}
+    />} />
+    <PaymentTotals price={price} amountFromBalance={amountFromBalance} />
+</>)
 
 type Props = {
     eventId: number,
@@ -30,18 +63,13 @@ export default function EventPaymentModal({
     availablePaymentMethods = ['STRIPE', 'MANUAL'],
     customerSessionClientSecret,
 }: Props) {
-    const canPayManually = useAuthorizer({ capability: paymentCapabilities.createManual }).authorized
-    // A manual payment offered beside another way to pay bypasses it, so only one who may pay manually is offered it.
-    const paymentMethods = availablePaymentMethods.length > 1
-        ? availablePaymentMethods.filter(method => method !== 'MANUAL' || canPayManually)
-        : availablePaymentMethods
-    const chooses = paymentMethods.length > 1
+    const methods = usePaymentMethods(availablePaymentMethods)
 
     const amountFromBalance = availableBalance ? Math.min(availableBalance, price) : 0
     // Only a balance that pays something covers the price, so a price of 0 is still asked a way to pay.
     const coveredByBalance = amountFromBalance > 0 && price - amountFromBalance <= 0
 
-    const pay = Form.bind(PayForRegistrationSubmitter, { authorizerData: { userId, callerId: userId } })
+    const pay = Submitter.bind(PayForRegistrationSubmitter, { authorizerData: { userId, callerId: userId } })
 
     return <Form.Allowed submitter={pay}>
         <PopUp
@@ -51,22 +79,20 @@ export default function EventPaymentModal({
             <div className="w-[min(500px,calc(100svw-3rem))]">
                 <h2>Betal for påmelding</h2>
                 <Form.Form
-                    submitter={Form.bind(pay, {
+                    submitter={Submitter.bind(pay, {
                         params: { userId, paidById: userId, eventId, variantId, amountFromBalance },
                     })}
                     props={{
                         price,
                         amountFromBalance,
                         coveredByBalance,
-                        paymentMethods,
-                        chooses,
-                        canPayManually,
+                        methods,
                         customerSessionClientSecret,
                     }}
                     submitText="Betal"
                     refreshOnSuccess
                     closePopUpOnSuccess="eventPaymentModal"
-                    defaultValues={{ provider: coveredByBalance ? undefined : paymentMethods[0], manualFees: 0 }}
+                    defaultValues={{ provider: coveredByBalance ? undefined : methods.paymentMethods[0], manualFees: 0 }}
                 />
             </div>
         </PopUp>

@@ -5,10 +5,9 @@ import {
     SetNewsPublishedSubmitter,
     UpdateNewsSubmitter,
 } from '@/app/(omegaweb)/news/NewsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
-import { newsCapabilities } from '@/capabilities/news/capabilities'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
-import { appHref } from '@/lib/sites/href'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 import type { ExpandedNewsArticle } from '@/services/news/types'
 import type { ReactNode } from 'react'
@@ -21,27 +20,26 @@ type PropTypes = {
 
 /**
  * The news admin tools in edit mode, to those who administrate the news, and the children otherwise.
- * Every tool has the rule of the news' admin level.
+ * Every tool has the authorizer of the news' admin level.
  */
 export default function EditNews({ news, doubleLevelVisibility, children }: PropTypes) {
     const authorizerData = { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY }
+    const update = Submitter.bind(UpdateNewsSubmitter, { authorizerData })
 
-    return <Form.Editable submitter={Form.bind(UpdateNewsSubmitter, { authorizerData })} fallback={children}>
+    return <Form.Editable submitter={update} fallback={children}>
         <div className="p-4 rounded-round bg-base-100 text-base-content flex flex-wrap gap-[1em]">
             <div className="max-w-[200px]">
                 <Form.Form
-                    submitter={Form.bind(UpdateNewsSubmitter, { params: { id: news.id }, authorizerData })}
+                    submitter={Submitter.bind(update, { params: { id: news.id } })}
                     defaultValues={{
                         name: news.articleName,
                         endDateTime: news.endDateTime,
                         description: news.description || '',
                     }}
-                    navigateWith={appHref('/news')}
                     submitText="Oppdater"
                 />
                 <Form.Form
-                    submitter={Form.bind(DestroyNewsSubmitter, { params: { id: news.id }, authorizerData })}
-                    navigateWith={appHref('/news')}
+                    submitter={Submitter.bind(DestroyNewsSubmitter, { params: { id: news.id }, authorizerData })}
                     submitText="Slett nyhet"
                     confirmation={{
                         confirm: true,
@@ -60,14 +58,7 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                         [&_button[type=submit]]:w-[200px]
                     ">
                         <newsVisibility.Forms
-                            capabilities={Form.bind(newsCapabilities.visibility, {
-                                implementationParams: { id: news.id },
-                                authorizerData: {
-                                    readDoubleLevelMatrix: { visibility: doubleLevelVisibility },
-                                    updateRegularLevel: { visibility: doubleLevelVisibility },
-                                    updateAdminLevel: { visibility: doubleLevelVisibility },
-                                },
-                            })}
+                            implementationParams={{ id: news.id }}
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{ regular: news.visibilityRegularId, admin: news.visibilityAdminId }}
                         />
@@ -81,7 +72,7 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
             ">
                 <p>{news.published ? 'Publisert' : 'Ikke publisert'}</p>
                 <Form.Form
-                    submitter={Form.bind(SetNewsPublishedSubmitter, { params: { id: news.id }, authorizerData })}
+                    submitter={Submitter.bind(SetNewsPublishedSubmitter, { params: { id: news.id }, authorizerData })}
                     defaultValues={{ published: !news.published }}
                     refreshOnSuccess
                     submitText={news.published ? 'Avpubliser' : 'Publiser'}

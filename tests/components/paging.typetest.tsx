@@ -1,12 +1,13 @@
-import { generatePaging } from '@/contexts/paging/PagingGenerator'
-import useAction from '@/hooks/useAction'
+import { Paging } from '@/contexts/paging/Paging'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import useAction from '@/hooks/capabilities/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
-import type { PagingReader } from '@/contexts/paging/PagingGenerator'
+import type { PagingReader } from '@/contexts/paging/MakePaging'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -45,48 +46,59 @@ const capabilities = defineCapabilities(contract, {
     readPageWithData: makeAction(defineOperation(contract.readPageWithData, { operation: () => rows })),
 })
 
+const clientCapabilities = ClientCapabilities.from(capabilities)
+
 // The rows are what the action gives, so the cursor is read from one.
-const [, PagingProvider] = generatePaging({
-    capability: capabilities.readPage,
+const PagePaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
 
-const [, GroupPagingProvider] = generatePaging({
-    capability: capabilities.readGroupPage,
+const GroupPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(clientCapabilities, 'readGroupPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
 
-// A paging whose provider is handed its reader, as where it is mounted picks one.
-const [, GivenPagingProvider] = generatePaging<Row, { id: number }, { name: string }>({
+// A paging whose mount is given its reader, as where it is mounted picks one.
+const GivenPaging = Paging.fromReader<Row, { id: number }, { name: string }>({
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
 
 export function Taken() {
-    const readGroupPage = useAction(capabilities.readGroupPage, { authorizerData: { groupId: 1 } })
+    const readGroupPage = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(clientCapabilities, 'readGroupPage'),
+        { authorizerData: { groupId: 1 } },
+    ))
     const reader: PagingReader<Row, { id: number }, { name: string }> = {
         sessionLoading: readGroupPage.sessionLoading,
         read: paging => readGroupPage.run({ params: { paging } }),
     }
     return <>
-        <PagingProvider serverRenderedData={rows} startPage={{ page: 1, pageSize: 20 }} details={undefined}>
+        <Paging.Provider
+            paging={PagePaging}
+            serverRenderedData={rows}
+            startPage={{ page: 1, pageSize: 20 }}
+            details={undefined}
+        >
             {null}
-        </PagingProvider>
-        <GroupPagingProvider
+        </Paging.Provider>
+        <Paging.Provider
+            paging={Paging.bind(GroupPaging, { authorizerData: { groupId: 1 } })}
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
             details={{ name: 'Vår' }}
-            authorizerData={{ groupId: 1 }}
         >
             {null}
-        </GroupPagingProvider>
-        <GivenPagingProvider
+        </Paging.Provider>
+        <Paging.Provider
+            paging={GivenPaging}
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
             details={{ name: 'Vår' }}
             reader={reader}
         >
             {null}
-        </GivenPagingProvider>
+        </Paging.Provider>
     </>
 }
 
@@ -103,53 +115,93 @@ const readerOfOtherDetails: PagingReader<Row, { id: number }, { name: number }> 
 }
 
 export function Refused() {
-    generatePaging({
+    Paging.fromCapability({
         // @ts-expect-error A capability that reads no page.
-        capability: capabilities.readOne,
+        capability: ClientCapabilities.under(clientCapabilities, 'readOne'),
         getCursor: () => ({ id: 1 }),
     })
-    generatePaging({
+    Paging.fromCapability({
         // @ts-expect-error A capability that takes data besides the paging.
-        capability: capabilities.readPageWithData,
+        capability: ClientCapabilities.under(clientCapabilities, 'readPageWithData'),
         getCursor: () => ({ id: 1 }),
     })
-    // @ts-expect-error A cursor the params do not take.
-    generatePaging({
+    Paging.fromCapability({
+        // @ts-expect-error A plain capability, which ClientCapabilities did not make.
         capability: capabilities.readPage,
+        getCursor: () => ({ id: 1 }),
+    })
+    Paging.fromCapability({
+        capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
+        // @ts-expect-error A cursor the params do not take.
         getCursor: ({ lastElement }) => ({ name: lastElement.name }),
     })
+    // @ts-expect-error Authorizer data of another shape.
+    Paging.bind(GroupPaging, { authorizerData: { groupId: '1' } })
+    // @ts-expect-error A paging whose authorizer needs no data.
+    Paging.bind(PagePaging, { authorizerData: { groupId: 1 } })
+    // @ts-expect-error A paging whose authorizer data is bound already.
+    Paging.bind(Paging.bind(GroupPaging, { authorizerData: { groupId: 1 } }), { authorizerData: { groupId: 1 } })
+    // @ts-expect-error A paging given its reader where it is mounted has nothing to bind.
+    Paging.bind(GivenPaging, { authorizerData: { groupId: 1 } })
     return <>
-        {/* @ts-expect-error The data the rule needs, left out. */}
-        <GroupPagingProvider serverRenderedData={rows} startPage={{ page: 1, pageSize: 20 }} details={{ name: 'Vår' }}>
-            {null}
-        </GroupPagingProvider>
-        <PagingProvider
+        <Paging.Provider
+            // @ts-expect-error Still to bind with Paging.bind: authorizerData.
+            paging={GroupPaging}
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
-            details={undefined}
-            // @ts-expect-error Data for a rule that needs none.
+            details={{ name: 'Vår' }}
+        >
+            {null}
+        </Paging.Provider>
+        <Paging.Provider
+            paging={Paging.bind(GroupPaging, { authorizerData: { groupId: 1 } })}
+            serverRenderedData={rows}
+            startPage={{ page: 1, pageSize: 20 }}
+            details={{ name: 'Vår' }}
+            // @ts-expect-error The authorizer data is bound to the paging, and is no prop of its mount.
             authorizerData={{ groupId: 1 }}
         >
             {null}
-        </PagingProvider>
-        <GroupPagingProvider
+        </Paging.Provider>
+        <Paging.Provider
+            paging={PagePaging}
+            serverRenderedData={rows}
+            startPage={{ page: 1, pageSize: 20 }}
+            details={undefined}
+            // @ts-expect-error Data for an authorizer that needs none.
+            authorizerData={{ groupId: 1 }}
+        >
+            {null}
+        </Paging.Provider>
+        <Paging.Provider
+            paging={Paging.bind(GroupPaging, { authorizerData: { groupId: 1 } })}
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
             // @ts-expect-error Details the params do not take.
             details={{ name: 1 }}
-            authorizerData={{ groupId: 1 }}
         >
             {null}
-        </GroupPagingProvider>
-        {/* @ts-expect-error Rows of another shape than the action gives. */}
-        <PagingProvider serverRenderedData={[{ id: '1' }]} startPage={{ page: 1, pageSize: 20 }} details={undefined}>
+        </Paging.Provider>
+        <Paging.Provider
+            paging={PagePaging}
+            // @ts-expect-error Rows of another shape than the action gives.
+            serverRenderedData={[{ id: '1' }]}
+            startPage={{ page: 1, pageSize: 20 }}
+            details={undefined}
+        >
             {null}
-        </PagingProvider>
-        {/* @ts-expect-error A provider of a paging with no capability, handed no reader. */}
-        <GivenPagingProvider serverRenderedData={rows} startPage={{ page: 1, pageSize: 20 }} details={{ name: 'Vår' }}>
+        </Paging.Provider>
+        {/* @ts-expect-error A paging declared with no capability, mounted with no reader. */}
+        <Paging.Provider
+            paging={GivenPaging}
+            serverRenderedData={rows}
+            startPage={{ page: 1, pageSize: 20 }}
+            details={{ name: 'Vår' }}
+        >
             {null}
-        </GivenPagingProvider>
-        <GivenPagingProvider
+        </Paging.Provider>
+        <Paging.Provider
+            paging={GivenPaging}
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
             details={{ name: 'Vår' }}
@@ -157,8 +209,9 @@ export function Refused() {
             reader={readerOfOtherRows}
         >
             {null}
-        </GivenPagingProvider>
-        <GivenPagingProvider
+        </Paging.Provider>
+        <Paging.Provider
+            paging={GivenPaging}
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
             details={{ name: 'Vår' }}
@@ -166,15 +219,22 @@ export function Refused() {
             reader={readerOfOtherDetails}
         >
             {null}
-        </GivenPagingProvider>
-        <PagingProvider
+        </Paging.Provider>
+        <Paging.Provider
+            paging={PagePaging}
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
             details={undefined}
-            // @ts-expect-error A reader handed to the provider of a capability.
+            // @ts-expect-error A reader given to the mount of a paging of a capability.
             reader={readerOfOtherRows}
         >
             {null}
-        </PagingProvider>
+        </Paging.Provider>
     </>
 }
+
+// @ts-expect-error The pages of one paging, read through the context of another.
+export const ReadThroughAnother: typeof PagePaging.Context = GroupPaging.Context
+
+// @ts-expect-error A paging has no provider of its own, since Paging.Provider mounts it.
+export type MountedByItself = (typeof PagePaging)['Provider']

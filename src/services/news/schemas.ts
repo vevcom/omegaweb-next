@@ -1,10 +1,11 @@
+import { Zpn } from '@/lib/fields/zpn'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
 
 export const newsDataFieldSchemas = z.object({
     name: z.string().max(25, 'Maks lengde er 25 tegn').min(2, 'Minimum lengde er 2 tegn'),
     description: z.string().max(200, 'Maks lengde er 200 tegn').min(2, 'Minimum lengde er 2 tegn').or(z.literal('')),
-    endDateTime: z.date({ errorMap: () => ({ message: 'Avslutning er ugyldig' }) }).optional(),
+    endDateTime: Zpn.date({ label: 'Avslutning' }).optional(),
     published: z.boolean(),
 
     /**

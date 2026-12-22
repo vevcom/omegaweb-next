@@ -6,7 +6,6 @@ import {
     userPasswordSchema,
     userReadBasicParamsSchema,
     userReadPageParamsSchema,
-    userReadParamsSchema,
     userRegisterDataSchema,
 } from './schemas'
 import { mailAddressContract } from '@/services/mail/address/contract'
@@ -35,7 +34,7 @@ export const userContract = defineContract('users', {
         authorizer: Require.permission('USERS_ADMIN'),
     },
     read: {
-        params: userReadParamsSchema,
+        params: userLookupParamsSchema,
         authorizer: userFieldOrUsersAdmin,
     },
     readBasic: {
@@ -43,7 +42,7 @@ export const userContract = defineContract('users', {
         authorizer: userFieldOrUsersUse,
     },
     readOrNull: {
-        params: userReadParamsSchema,
+        params: userLookupParamsSchema,
         authorizer: userFieldOrUsersAdmin,
     },
     readProfile: {

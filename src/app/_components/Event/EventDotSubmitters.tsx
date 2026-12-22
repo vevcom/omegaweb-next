@@ -1,5 +1,6 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
@@ -7,7 +8,7 @@ import type { EventRegistrationNotAttended } from '@/services/events/registratio
 
 const NONE: number[] = []
 
-export const GiveEventDotSubmitter = Form.Submitter(
+export const GiveEventDotSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.createDot },
     ({ Field }) => <>
         <Field kind="number" name="value" label="Antall prikker" min={1} />
@@ -15,7 +16,7 @@ export const GiveEventDotSubmitter = Form.Submitter(
     </>,
 )
 
-export const GiveDotsToAbsenteesSubmitter = Form.Submitter({
+export const GiveDotsToAbsenteesSubmitter = Submitter.fromCapability({
     capability: eventRegistrationCapabilities.createDotsForNonattendingUsers,
     kinds: {
         ...Form.kinds,

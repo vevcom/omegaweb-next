@@ -3,7 +3,7 @@ import { PopUpDialog } from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import { errorRoomClassName } from '@/components/Form/constants'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
-import React, { useContext, useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import { createPortal, useFormStatus } from 'react-dom'
@@ -36,8 +36,8 @@ export default function SubmitButton({
     confirmation,
     className,
     pending,
-    onClick,
     disabled,
+    onSubmitClick,
 }: {
     children: ReactNode,
     generalErrors?: ErrorMessage[],
@@ -46,8 +46,9 @@ export default function SubmitButton({
     confirmation?: Confirmation,
     className?: string,
     pending?: boolean,
-    onClick?: React.MouseEventHandler<HTMLButtonElement>,
     disabled?: boolean,
+    /** Run by the click that submits, before the form does, and not by the one that opens the confirmation. */
+    onSubmitClick?: () => void,
 }) {
     const formStatus = useFormStatus()
     pending ??= formStatus.pending
@@ -81,8 +82,8 @@ export default function SubmitButton({
                 aria-disabled={pending || success}
                 color={success ? 'success' : idleColor}
                 type="submit"
-                onClick={onClick}
                 disabled={disabled}
+                onClick={onSubmitClick}
             >
                 {renderButtonContent(label)}
             </Button>
@@ -172,8 +173,8 @@ export default function SubmitButton({
                 <button
                     ref={realSubmitRef}
                     type="submit"
-                    onClick={onClick}
                     disabled={disabled}
+                    onClick={onSubmitClick}
                     aria-hidden="true"
                     tabIndex={-1}
                     className="w-[0.1px] max-w-[0.1px] h-[0.1px] opacity-0 overflow-hidden absolute -z-1"
@@ -201,7 +202,7 @@ export default function SubmitButton({
 }
 
 /** What the button shows while its form submits, in place of its text. */
-export function SubmitPending() {
+function SubmitPending() {
     return (
         <div className={`
             flex justify-between px-[20px] py-px
@@ -215,6 +216,6 @@ export function SubmitPending() {
 }
 
 /** What the button shows a moment after its form has submitted, in place of its text. */
-export function SubmitSucceeded() {
+function SubmitSucceeded() {
     return <FontAwesomeIcon icon={faCircleCheck} />
 }

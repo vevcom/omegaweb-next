@@ -1,16 +1,16 @@
 'use client'
 import { shopVisibility } from './shopVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { AppHref } from '@/lib/sites/href'
 import type { LedgerAccount, Product } from '@/prisma-generated-pn-types'
 
-export const CreateShopSubmitter = Form.Submitter(
+export const CreateShopSubmitter = Submitter.fromCapability(
     {
         capability: shopCapabilities.create,
         kinds: shopVisibility.kinds,
-        navigateOnSuccess: (saved, shopsHref: AppHref, shop) => appHref(`${shopsHref}/${shop.id}`),
+        navigateOnSuccess: (saved, navigateWith, shop) => appHref(`/shop/${shop.id}`),
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Butikk" />
@@ -28,12 +28,12 @@ export const CreateShopSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateShopSubmitter = Form.Submitter({ capability: shopCapabilities.update }, ({ Field }) => <>
+export const UpdateShopSubmitter = Submitter.fromCapability({ capability: shopCapabilities.update }, ({ Field }) => <>
     <Field kind="string" name="name" label="Butikk" />
     <Field kind="string" name="description" label="Beskrivelse" />
 </>)
 
-export const ConnectShopToLedgerSubmitter = Form.Submitter(
+export const ConnectShopToLedgerSubmitter = Submitter.fromCapability(
     { capability: shopCapabilities.connectToLedgerAccount },
     ({ Field }) => ({ ledgerAccounts }: { ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[] }) => <Field
         kind="select"
@@ -46,7 +46,9 @@ export const ConnectShopToLedgerSubmitter = Form.Submitter(
     />,
 )
 
-export const CreateShopProductSubmitter = Form.Submitter({ capability: shopCapabilities.createProduct }, ({ Field }) => <>
+export const CreateShopProductSubmitter = Submitter.fromCapability({
+    capability: shopCapabilities.createProduct,
+}, ({ Field }) => <>
     <h3>Nytt produkt</h3>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="description" label="Beskrivelse" />
@@ -57,7 +59,7 @@ export const CreateShopProductSubmitter = Form.Submitter({ capability: shopCapab
     </Form.Text>
 </>)
 
-export const ConnectShopProductSubmitter = Form.Submitter(
+export const ConnectShopProductSubmitter = Submitter.fromCapability(
     { capability: shopCapabilities.connectProduct },
     ({ Field }) => ({ products }: { products: Pick<Product, 'id' | 'name'>[] }) => <>
         <h3>Eksisterende produkt</h3>
@@ -75,7 +77,7 @@ export const ConnectShopProductSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateShopProductSubmitter = Form.Submitter(
+export const UpdateShopProductSubmitter = Submitter.fromCapability(
     { capability: shopCapabilities.updateProduct },
     ({ Field }) => ({ productName }: { productName: string }) => <>
         <h3>{productName} i butikken</h3>

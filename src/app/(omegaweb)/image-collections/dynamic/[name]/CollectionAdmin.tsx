@@ -1,6 +1,7 @@
 'use client'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import {
     SettingsHeaderItemPopUp,
     UploadHeaderItemPopUp,
@@ -8,53 +9,45 @@ import {
 } from '@/components/HeaderItems/HeaderItemPopUp'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import Button from '@/components/UI/Button'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import ProgressBar from '@/components/ProgressBar/ProgressBar'
 import { imageBatches } from '@/services/images/subservice/imageBatches'
 import { appHref } from '@/lib/sites/href'
 import { useState } from 'react'
-import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
-import type { License } from '@/prisma-generated-pn-types'
 
-type Licenses = Pick<License, 'id' | 'name'>[]
-
-const UpdateImageCollectionSubmitter = Form.Submitter({
+const UpdateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.updateCollection,
     // The page is addressed by the collection's name, so a renamed collection is found under its new one.
-    navigateOnSuccess: (saved, { collectionsHref, name }: { collectionsHref: AppHref, name: string }, collection) => (
-        collection.name === name ? null : appHref(`${collectionsHref}/dynamic/${encodeURIComponent(collection.name)}`)
+    navigateOnSuccess: (saved, { name }: { name: string }, collection) => (
+        collection.name === name ? null : appHref(`/image-collections/dynamic/${encodeURIComponent(collection.name)}`)
     ),
 }, ({ Field }) => <>
     <Field kind="string" name="collectionName" label="Navn" />
     <Field kind="string" name="collectionDescription" label="Beskrivelse" />
 </>)
 
-const DestroyImageCollectionSubmitter = Form.Submitter({
+const DestroyImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.destroyCollection,
-    navigateOnSuccess: (saved, collectionsHref: AppHref) => collectionsHref,
+    navigateOnSuccess: () => appHref('/image-collections'),
 })
 
-const UploadImageSubmitter = Form.Submitter({
+const UploadImageSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadImage,
-}, ({ Field, Step }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
+}, ({ Field, Step }) => ({ afterSave }: { afterSave: () => void }) => <>
     <Step afterSave={afterSave} />
-    <Field kind="string" name="imageName" label="Navn" />
-    <Field kind="string" name="imageAlt" label="Alternativ tekst" />
-    <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
-    <Field kind="file" name="imageFile" label="Fil" />
+    <ImageUploadFields members={{ Field }} />
 </>)
 
-const UploadManyImagesSubmitter = Form.Submitter({
+const UploadManyImagesSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
     inParts: { name: 'imageFiles', partsOf: imageBatches },
-}, ({ Field, Step, Progress }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
+}, ({ Field, Step, Progress }) => ({ afterSave }: { afterSave: () => void }) => <>
     <Step afterSave={afterSave} />
     <Field kind="files" name="imageFiles" label="Last opp" />
     <Field kind="string" name="imageCredit" label="Kreditering" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
+    <Field kind="license" name="imageLicenseId" label="Lisens" />
     <Field kind="boolean" slider name="useFileName" label="Bruk filnavn som navn" />
     <Progress>{({ sent, of }) => <ProgressBar progress={sent / of} />}</Progress>
 </>)
@@ -62,23 +55,22 @@ const UploadManyImagesSubmitter = Form.Submitter({
 type PropTypes = {
     collection: ExpandedImageCollection,
     doubleLevelVisibility: DoubleLevelVisibilityMatrix,
-    licenses: Licenses,
     refreshImages: () => void,
 }
 
 const itemsClass = 'flex flex-row items-center gap-2'
 
-export default function CollectionAdmin({ collection, doubleLevelVisibility, licenses, refreshImages }: PropTypes) {
+export default function CollectionAdmin({ collection, doubleLevelVisibility, refreshImages }: PropTypes) {
     const { id: collectionId } = collection
     const authorizerData = { visibility: doubleLevelVisibility }
-    const upload = Form.bind(UploadImageSubmitter, { authorizerData })
-    const uploadMany = Form.bind(UploadManyImagesSubmitter, { authorizerData })
-    const update = Form.bind(UpdateImageCollectionSubmitter, { authorizerData })
-    const destroy = Form.bind(DestroyImageCollectionSubmitter, { authorizerData })
+    const upload = Submitter.bind(UploadImageSubmitter, { authorizerData })
+    const uploadMany = Submitter.bind(UploadManyImagesSubmitter, { authorizerData })
+    const update = Submitter.bind(UpdateImageCollectionSubmitter, { authorizerData })
+    const destroy = Submitter.bind(DestroyImageCollectionSubmitter, { authorizerData })
     const [uploadOption, setUploadOption] = useState<'MANY' | 'ONE'>('MANY')
 
     const uploadAndEdit = <>
-        {/* One image and many are uploaded by one rule, the admin level, so the single upload's gate shows both. */}
+        {/* One image and many are uploaded under one authorizer, the admin level, so the single's gate shows both. */}
         <Form.Allowed submitter={upload}>
             <UploadHeaderItemPopUp popUpKey="UploadImages">
                 <div className="
@@ -88,7 +80,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                     {
                         uploadOption === 'MANY' ? (
                             <Form.Form
-                                submitter={Form.bind(uploadMany, { params: { collectionId } })}
+                                submitter={Submitter.bind(uploadMany, { params: { collectionId } })}
                                 className="
                                     w-full
                                     [&_button[type=submit]]:w-[calc(19*var(--gap))] [&_button[type=submit]]:ml-0
@@ -98,16 +90,16 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                                 submitText="Last opp"
                                 closePopUpOnSuccess="UploadImages"
                                 defaultValues={{ imageLicenseId: null }}
-                                props={{ licenses, afterSave: refreshImages }}
+                                props={{ afterSave: refreshImages }}
                             />
                         ) : (
                             <Form.Form
-                                submitter={Form.bind(upload, { params: { collectionId } })}
+                                submitter={Submitter.bind(upload, { params: { collectionId } })}
                                 title="Last opp bilde"
                                 submitText="Last opp"
                                 closePopUpOnSuccess="UploadImages"
                                 defaultValues={{ imageLicenseId: null }}
-                                props={{ licenses, afterSave: refreshImages }}
+                                props={{ afterSave: refreshImages }}
                             />
                         )
                     }
@@ -126,8 +118,8 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
               * matched to them explicitly. */}
             <SettingsHeaderItemPopUp scale={40} popUpKey="Edit">
                 <Form.Form
-                    submitter={Form.bind(update, { params: { collectionId } })}
-                    navigateWith={{ collectionsHref: appHref('/image-collections'), name: collection.name }}
+                    submitter={Submitter.bind(update, { params: { collectionId } })}
+                    navigateWith={{ name: collection.name }}
                     defaultValues={{
                         collectionName: collection.name,
                         collectionDescription: collection.description || '',
@@ -138,8 +130,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                     closePopUpOnSuccess="Edit"
                 />
                 <Form.Form
-                    submitter={Form.bind(destroy, { params: { collectionId } })}
-                    navigateWith={appHref('/image-collections')}
+                    submitter={Submitter.bind(destroy, { params: { collectionId } })}
                     submitText="Slett samling"
                     submitColor="error"
                     confirmation={{
@@ -159,23 +150,18 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
         </Form.Allowed>
     )
 
-    const visibility = Form.bind(dynamicImageCapabilities.visibility, {
-        implementationParams: { collectionId },
-        authorizerData: {
-            readDoubleLevelMatrix: authorizerData,
-            updateRegularLevel: authorizerData,
-            updateAdminLevel: authorizerData,
-        },
-    })
-
     return (
-        <imageCollectionVisibility.Allowed capabilities={visibility} fallback={uploadAndEditAlone}>
+        <imageCollectionVisibility.Allowed
+            implementationParams={{ collectionId }}
+            doubleLevelVisibility={doubleLevelVisibility}
+            fallback={uploadAndEditAlone}
+        >
             <div className={itemsClass}>
                 {uploadAndEdit}
                 <VisibilityHeaderItemPopUp popUpKey="Visibility">
                     <div className="flex flex-col gap-4">
                         <imageCollectionVisibility.Forms
-                            capabilities={visibility}
+                            implementationParams={{ collectionId }}
                             doubleLevelVisibility={doubleLevelVisibility}
                             visibilityIds={{
                                 regular: collection.visibilityRegularId,

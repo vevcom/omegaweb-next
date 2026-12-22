@@ -3,7 +3,6 @@ import { classContract } from './contract'
 import {
     implementGroupType,
     implementStraightAwayMigration,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -22,21 +21,9 @@ function nextClassLevel(level: ClassLevel): ClassLevel | null {
     return CLASS_LEVEL_ORDERING[nextIndex] ?? null
 }
 
-const commonGroupOperations = implementGroupType(classContract.groupType, {
-    type: GroupType.CLASS,
-    ruleData: {
-        readExpanded: {},
-        readMembers: {},
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(classContract.groupType, GroupType.CLASS)
 
-const migration = implementStraightAwayMigration(classContract.migration, {
-    type: GroupType.CLASS,
-    ruleData: {
-        migrateGroups: {},
-    },
-})
+const migration = implementStraightAwayMigration(classContract.migration, GroupType.CLASS)
 
 const readMany = defineOperation(classContract.readMany, {
     operation: async ({ prisma }) => prisma.class.findMany()

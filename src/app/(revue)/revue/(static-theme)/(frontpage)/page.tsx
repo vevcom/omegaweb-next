@@ -1,15 +1,16 @@
 import CreateRevue from './CreateRevue'
-import { mainRevueInfoArticleClientCapabilities } from './mainRevueInfoArticleClientCapabilities'
+import { revueFrontpageClientCapabilities } from '@/capabilities/revue/frontpage/clientCapabilities'
 import { revueLinks } from '@/app/(revue)/links'
 import { revueFrontpageOperations } from '@/services/revue/frontpage/operations'
 import { revueOperations } from '@/services/revue/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 
@@ -69,12 +70,15 @@ const { page, generateMetadata } = serverPage({
             <Article
                 article={article}
                 coverImageClass="[&_h1]:normal-case"
-                capabilities={Form.bind(mainRevueInfoArticleClientCapabilities, {
-                    authorizerData: {
-                        coverImage: { linkedImageCollection: null },
-                        sections: { cmsImage: { linkedImageCollection: null } },
+                capabilities={ClientCapabilities.bind(
+                    ClientCapabilities.under(
+                        ClientCapabilities.under(revueFrontpageClientCapabilities, 'mainRevueInfo'),
+                        'article',
+                    ),
+                    {
+                        authorizerData: noImagePickedInArticle,
                     },
-                })}
+                )}
             />
             {earlierRevues.length > 0 && (
                 <section className="flex flex-col gap-6">

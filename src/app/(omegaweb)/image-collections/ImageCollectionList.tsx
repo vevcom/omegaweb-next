@@ -2,7 +2,7 @@
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import ModeSwitch from '@/UI/ModeSwitch'
-import { DynamicImageCollectionPagingContext } from '@/contexts/paging/DynamicImageCollectionPaging'
+import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
 import { useSpecialCollections } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import { useState, type ReactNode } from 'react'
 
@@ -56,7 +56,7 @@ export default function ImageCollectionList({ serverRendered, toggle }: PropType
                 <div className={gridClassName}>
                     {serverRendered} {/* Rendered on server (page.tsx) hopefully in the right way*/}
                     <EndlessScroll
-                        pagingContext={DynamicImageCollectionPagingContext}
+                        pagingContext={DynamicImageCollectionPaging.Context}
                         loadingInfoClassName="loading-control"
                         renderer={
                             (collection, i) => (

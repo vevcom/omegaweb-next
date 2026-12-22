@@ -4,7 +4,7 @@ import ArticleName from './ArticleName'
 import EmptyArticle from './EmptyArticle'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import ArticleSection from '@/cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { ReactNode } from 'react'
 import type { articleContract } from '@/cms/articles/contract'
 import type { ExpandedArticle } from '@/cms/articles/types'
@@ -12,7 +12,7 @@ import type { ExpandedArticle } from '@/cms/articles/types'
 export type PropTypes = {
     article: ExpandedArticle,
     /** The owner's capabilities of its article, which save its forms and decide who may. */
-    capabilities: Form.BoundCapabilities<typeof articleContract>,
+    capabilities: ClientCapabilities.Of<typeof articleContract>,
     coverImageClass?: string,
     hideCoverImage?: boolean
     noMargin?: boolean
@@ -63,10 +63,10 @@ export default function Article({
                         width={500}
                         sizes="100vw"
                         cmsImage={article.coverImage}
-                        capability={Form.under(capabilities, 'coverImage')}
+                        capability={ClientCapabilities.under(capabilities, 'coverImage')}
                     />
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
-                    <ArticleName article={article} capability={Form.under(capabilities, 'update')} />
+                    <ArticleName article={article} capability={ClientCapabilities.under(capabilities, 'update')} />
                 </span>
             )}
             <article
@@ -88,7 +88,7 @@ export default function Article({
                     article.articleSections.length === 0 &&
                         <EmptyArticle
                             onlyInEditMode={emptyTextOnlyInEditMode}
-                            capability={Form.under(capabilities, 'update')}
+                            capability={ClientCapabilities.under(capabilities, 'update')}
                         />
                 }
                 <ReorderableSections
@@ -98,7 +98,7 @@ export default function Article({
                         id: section.id,
                         node: <ArticleSection
                             articleSection={section}
-                            capabilities={Form.under(capabilities, 'sections')}
+                            capabilities={ClientCapabilities.under(capabilities, 'sections')}
                         />,
                     }))}
                 />

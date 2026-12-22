@@ -14,12 +14,9 @@ import {
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
-import {
-    careersFrontpageImageClientCapability,
-    careersFrontpageLinkClientCapability,
-    careersFrontpageParagraphClientCapability,
-} from '@/app/(careers)/_components/careersFrontpageCmsClientCapabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -70,11 +67,17 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: highlights }) => {
         const paragraphActions = {
             readSpecialCmsParagraph: careersFrontpageOperations.cmsParagraphs.read,
-            capability: careersFrontpageParagraphClientCapability,
+            capability: ClientCapabilities.under(
+                ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsParagraphs'),
+                'updateContent',
+            ),
         }
         const linkActions = {
             readSpecialCmsLink: careersFrontpageOperations.cmsLinks.read,
-            capability: careersFrontpageLinkClientCapability,
+            capability: ClientCapabilities.under(
+                ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsLinks'),
+                'update',
+            ),
         }
         return (
             <div className="flex flex-col">
@@ -218,9 +221,15 @@ const { page, generateMetadata } = serverPage({
                                 special="CAREER_ABOUT"
                                 width={900}
                                 readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                                capability={Form.bind(careersFrontpageImageClientCapability, {
-                                    authorizerData: { linkedImageCollection: null },
-                                })}
+                                capability={ClientCapabilities.bind(
+                                    ClientCapabilities.under(
+                                        ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsImages'),
+                                        'update',
+                                    ),
+                                    {
+                                        authorizerData: noImagePicked,
+                                    },
+                                )}
                             />
                         </div>
                     </div>

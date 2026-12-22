@@ -1,4 +1,4 @@
-import { ResetPasswordForm } from '@/pageKits/auth/components/UserAccountFlowComponents'
+import { ResetPasswordForm } from '@/pageKits/auth/components/userAccountFlowComponents'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { authOperations } from '@/services/auth/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'

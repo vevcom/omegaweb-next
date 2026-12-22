@@ -1,8 +1,9 @@
 'use client'
-import { generatePaging } from '@/contexts/paging/PagingGenerator'
-import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
+import { Paging } from './Paging'
+import { lockerClientCapabilities } from '@/capabilities/lockers/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const [LockerPagingContext, LockerPagingProvider] = generatePaging({
-    capability: lockerCapabilities.readPage,
+export const LockerPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(lockerClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

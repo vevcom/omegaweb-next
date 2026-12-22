@@ -1,8 +1,9 @@
 'use client'
-import { generatePaging } from './PagingGenerator'
-import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
+import { Paging } from './Paging'
+import { companyClientCapabilities } from '@/capabilities/careers/companies/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const [CompanyPagingContext, CompanyPagingProvider] = generatePaging({
-    capability: companyCapabilities.readPage,
+export const CompanyPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(companyClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

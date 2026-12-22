@@ -2,10 +2,9 @@ import CreateCommitteeForm from './CreateCommitteeForm'
 import CommitteeOrder from './CommitteeOrder'
 import { CreateCommitteeSubmitter } from './CreateCommitteeSubmitters'
 import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -17,13 +16,12 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('committees', session)
-        const [committees, expandedGroups, currentOrder, licenses] = await Promise.all([
+        const [committees, expandedGroups, currentOrder] = await Promise.all([
             committeeOperations.readAll({}),
             committeeOperations.readExpanded({}),
             omegaOrderOperations.readCurrent({}),
-            licenseOperations.readAll({}),
         ])
-        return { committees, expandedGroups, currentOrder, licenses }
+        return { committees, expandedGroups, currentOrder }
     },
     metadata: () => ({ title: 'Komitéer' }),
     render: ({ data }) => {
@@ -44,7 +42,7 @@ const { page, generateMetadata } = serverPage({
                 headerItem={
                     <Form.Allowed submitter={CreateCommitteeSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create committee">
-                            <CreateCommitteeForm licenses={data.licenses} />
+                            <CreateCommitteeForm />
                         </AddHeaderItemPopUp>
                     </Form.Allowed>
                 }

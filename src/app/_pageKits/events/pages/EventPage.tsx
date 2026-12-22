@@ -17,14 +17,12 @@ import EventTag from '@/components/Event/EventTag'
 import DateDisplay from '@/components/Date/Date'
 import CmsImage from '@/components/Cms/CmsImage/CmsImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
-import {
-    eventCoverImageClientCapability,
-    eventParagraphClientCapability,
-} from '@/components/Event/eventCmsClientCapabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -39,7 +37,7 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
-import { allowedToJsObject, runCapabilities } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { notFound } from 'next/navigation'
@@ -73,9 +71,10 @@ export function eventPage(config: EventPagesConfig) {
 
             const { access, adminVisibilityKnown } = await readEventPageAccess(event)
 
-            const administers = runCapabilities(session, {
-                administers: { capability: eventCapabilities.saveSetup, authorizerData: access },
-            }).administers.authorized
+            const administers = runCapability(session, {
+                capability: eventCapabilities.saveSetup,
+                authorizerData: access,
+            }).authorized
             const ledgerAccounts = administers
                 ? await withFallback(ledgerAccountOperations.readAccessible({
                     params: { includeGroupAccounts: true, includeUserAccounts: false },
@@ -221,10 +220,13 @@ export function eventPage(config: EventPagesConfig) {
                             cmsImage={event.coverImage}
                             width={900}
                             sizes="100vw"
-                            capability={Form.bind(eventCoverImageClientCapability, {
-                                implementationParams: { eventId: event.id },
-                                authorizerData: { ...access, linkedImageCollection: null },
-                            })}
+                            capability={ClientCapabilities.bind(
+                                ClientCapabilities.under(eventClientCapabilities, 'updateCmsCoverImage'),
+                                {
+                                    implementationParams: { eventId: event.id },
+                                    authorizerData: { ...access, ...noImagePicked },
+                                },
+                            )}
                         />
                         <div className={`
                             ${styles.overlay}
@@ -398,10 +400,13 @@ export function eventPage(config: EventPagesConfig) {
                         <main className="min-w-0 p-4 bg-base-100 rounded-round">
                             <CmsParagraph
                                 cmsParagraph={event.paragraph}
-                                capability={Form.bind(eventParagraphClientCapability, {
-                                    implementationParams: { eventId: event.id },
-                                    authorizerData: access,
-                                })}
+                                capability={ClientCapabilities.bind(
+                                    ClientCapabilities.under(eventClientCapabilities, 'updateParagraphContent'),
+                                    {
+                                        implementationParams: { eventId: event.id },
+                                        authorizerData: access,
+                                    },
+                                )}
                             />
                             {event.locationMap && <section aria-label="Kart til arrangementet">
                                 <h2>Her finner du oss</h2>

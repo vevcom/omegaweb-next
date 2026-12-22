@@ -1,6 +1,7 @@
 import EventTag from './EventTag'
 import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { eventLinks } from '@/pageKits/events/links'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -74,12 +75,12 @@ export default function EventTagsAdmin({
                             >
                                 <EventTag eventTag={tag} />
                             </SiteLink>
-                            {/* Whoever may delete a tag may change it, so the update's rule gates the pop-up. */}
+                            {/* Whoever may delete a tag may change it, so the update's authorizer gates the pop-up. */}
                             <Form.Allowed submitter={UpdateEventTagSubmitter}>
                                 <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
                                     <span className="border-b-3 border-base-300">
                                         <Form.Form
-                                            submitter={Form.bind(UpdateEventTagSubmitter, { params: { id: tag.id } })}
+                                            submitter={Submitter.bind(UpdateEventTagSubmitter, { params: { id: tag.id } })}
                                             defaultValues={{
                                                 name: tag.name,
                                                 description: tag.description,
@@ -92,7 +93,7 @@ export default function EventTagsAdmin({
                                     <Form.Allowed submitter={DestroyEventTagSubmitter}>
                                         <span>
                                             <Form.Form
-                                                submitter={Form.bind(DestroyEventTagSubmitter, {
+                                                submitter={Submitter.bind(DestroyEventTagSubmitter, {
                                                     params: { id: tag.id },
                                                 })}
                                                 closePopUpOnSuccess={`EventTagPopUp${tag.id}`}

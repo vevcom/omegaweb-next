@@ -43,7 +43,7 @@ async function readDoubleLevelMatrixByName(prisma: PrismaPossibleTransaction<fal
 }
 
 const article = implementArticleOperations(articleCategoryContract.article, {
-    ruleData: async ({ implementationParams, prisma }) => ({
+    authorizerData: async ({ implementationParams, prisma }) => ({
         visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
             params: { id: implementationParams.articleCategoryId },
             prisma

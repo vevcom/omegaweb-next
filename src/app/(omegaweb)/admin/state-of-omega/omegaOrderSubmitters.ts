@@ -1,7 +1,7 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { omegaOrderCapabilities } from '@/capabilities/omegaOrder/capabilities'
 
-export const CreateOmegaOrderSubmitter = Form.Submitter({
+export const CreateOmegaOrderSubmitter = Submitter.fromCapability({
     capability: omegaOrderCapabilities.create,
 })

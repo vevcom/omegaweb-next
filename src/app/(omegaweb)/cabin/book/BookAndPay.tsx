@@ -2,6 +2,8 @@
 import { FormInputSlot, inputName } from '@/components/Form/FormContext'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { confirmPayment, waitForSettledTransaction } from '@/components/Ledger/Modals/cardPaymentSettling'
+import { PaymentTotals } from '@/components/Ledger/Modals/PaymentFields'
+import usePaymentMethods from '@/components/Ledger/Modals/usePaymentMethods'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import Checkbox from '@/components/UI/Checkbox'
@@ -10,11 +12,10 @@ import NumberInput from '@/components/UI/NumberInput'
 import SubmitButton from '@/components/UI/SubmitButton'
 import TextInput from '@/components/UI/TextInput'
 import { PopUpContext } from '@/contexts/PopUp'
-import useAuthorizer from '@/hooks/useAuthorizer'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { createCabinBookingPaymentAction } from '@/capabilities/cabin/booking/actions'
 import { convertAmount, displayAmount } from '@/lib/currency/convert'
+import { actionErrorMessages, createActionError } from '@/services/actionError'
 import { Children, lazy, useContext, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'
@@ -29,8 +30,6 @@ const StripeProvider = lazy(() => import('@/components/Stripe/StripeProvider'))
 
 const popUpKey = 'cabinBookingPaymentModal'
 
-const cutOff: ErrorMessage[] = [{ message: 'Noe gikk galt. Prøv igjen.' }]
-
 const paymentMethodNames: Record<PaymentProvider, string> = {
     STRIPE: 'Stripe',
     MANUAL: 'Manuell betaling',
@@ -38,7 +37,7 @@ const paymentMethodNames: Record<PaymentProvider, string> = {
 
 /**
  * "Betal og book": the booking is reserved and paid for in one press. The reservation is made by
- * `getReservation`, and the payment by its action alone, since its rule's data, the booking's
+ * `getReservation`, and the payment by its action alone, since its authorizer's data, the booking's
  * secret, is made in the same press. By card, Stripe's element is submitted before anything is
  * sent, and the payment is confirmed and waited for until it has settled.
  */
@@ -65,18 +64,14 @@ function BookAndPayForm({
     onReservationCreated,
     paidById,
 }: Props) {
-    const canPayManually = useAuthorizer({ capability: paymentCapabilities.createManual }).authorized
-    // A manual payment offered beside another way to pay bypasses it, so only one who may pay manually is offered it.
-    const paymentMethods = availablePaymentMethods.length > 1
-        ? availablePaymentMethods.filter(method => method !== 'MANUAL' || canPayManually)
-        : availablePaymentMethods
+    const { paymentMethods, chooses, allowed } = usePaymentMethods(availablePaymentMethods)
 
     const amountFromBalance = availableBalance ? Math.min(availableBalance, funds) : 0
     const shortfall = funds - amountFromBalance
     // The balance covers the price only once it gives something, so a price of 0 still asks how to pay.
     const coveredByBalance = amountFromBalance > 0 && shortfall <= 0
 
-    const showChooser = !coveredByBalance && paymentMethods.length > 1
+    const showChooser = !coveredByBalance && chooses
 
     const [selectedMethod, setSelectedMethod] = useState<PaymentProvider | undefined>(paymentMethods[0])
     const [manualFees, setManualFees] = useState('0')
@@ -138,7 +133,7 @@ function BookAndPayForm({
 
         {paymentMethod === 'MANUAL' && slot(
             <div className="flex flex-col gap-2">
-                {paymentMethods.length > 1 && (
+                {chooses && (
                     <Checkbox name="iUseThisWithCare" required>Jeg bruker dette med omhu.</Checkbox>
                 )}
                 <NumberInput
@@ -150,7 +145,7 @@ function BookAndPayForm({
                     onChange={e => setManualFees(e.target.value)}
                     required
                 />
-                {canPayManually && (
+                {allowed.payManually.authorized && (
                     <TextInput
                         label="Kommentar"
                         name="description"
@@ -161,18 +156,7 @@ function BookAndPayForm({
             </div>
         )}
 
-        {slot(
-            <div className="flex justify-between font-bold">
-                <span>Totalt</span>
-                <span>{displayAmount(funds, false)}</span>
-            </div>
-        )}
-        {amountFromBalance > 0 && slot(
-            <div className="flex justify-between text-base-content/80">
-                <span>Fra kontosaldo</span>
-                <span>-{displayAmount(amountFromBalance, false)}</span>
-            </div>
-        )}
+        <PaymentTotals price={funds} amountFromBalance={amountFromBalance} />
         <SubmitButton color="primary" success={success} generalErrors={generalIssues} pending={pending} className="m-0">
             Betal og book
         </SubmitButton>
@@ -187,7 +171,7 @@ function BookAndPayForm({
         setPending(true)
         setIssues([])
 
-        const refusal = await bookAndPay().catch(() => cutOff)
+        const refusal = await bookAndPay().catch(() => actionErrorMessages(createActionError('UNKNOWN ERROR')))
         setPending(false)
         if (refusal) {
             pressUnderWay.current = false
@@ -210,7 +194,7 @@ function BookAndPayForm({
         }
 
         const reserved = await getReservation()
-        if (!reserved.success) return issuesOf(reserved)
+        if (!reserved.success) return actionErrorMessages(reserved)
         const reservation = reserved.data
         onReservationCreated(reservation)
 
@@ -225,10 +209,12 @@ function BookAndPayForm({
             data: {
                 provider: paymentMethod,
                 manualFees: paymentMethod === 'MANUAL' ? convertAmount(manualFees) : 0,
-                description: paymentMethod === 'MANUAL' && canPayManually ? (description || undefined) : undefined,
+                description: paymentMethod === 'MANUAL' && allowed.payManually.authorized
+                    ? (description || undefined)
+                    : undefined,
             },
         })
-        if (!paid.success) return issuesOf(paid)
+        if (!paid.success) return actionErrorMessages(paid)
 
         const payment = paid.data.payment
         if (payment?.state !== 'PROCESSING') return undefined
@@ -261,9 +247,4 @@ type Props = {
     onReservationCreated: (reservation: CabinBookingReservation) => void,
     /** The user paying, or undefined for a visitor. */
     paidById: number | undefined,
-}
-
-/** What a refusal says, or that something went wrong when it says nothing. */
-function issuesOf(refused: { error?: ErrorMessage[] }) {
-    return refused.error ?? cutOff
 }

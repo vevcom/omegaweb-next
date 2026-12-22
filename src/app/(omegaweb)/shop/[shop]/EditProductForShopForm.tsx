@@ -1,7 +1,8 @@
 'use client'
 import { CreateShopProductSubmitter, UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { UpdateProductInShopSubmitter } from '@/app/(omegaweb)/shop/products/ProductSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -19,11 +20,11 @@ export function EditProductForShopForm({
     product?: ShopPageProduct,
     closePopUpOnSuccess?: PopUpKeyType,
 }) {
-    const productRuleData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
+    const productAuthorizerData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
 
     if (!product) {
         return <Form.Form
-            submitter={Form.bind(CreateShopProductSubmitter, {
+            submitter={Submitter.bind(CreateShopProductSubmitter, {
                 params: { shopId: shop.id },
                 authorizerData: { visibility: shop.visibility },
             })}
@@ -35,7 +36,7 @@ export function EditProductForShopForm({
 
     return <>
         <Form.Form
-            submitter={Form.bind(UpdateShopProductSubmitter, {
+            submitter={Submitter.bind(UpdateShopProductSubmitter, {
                 params: { shopId: shop.id, productId: product.id },
                 authorizerData: { visibility: shop.visibility },
             })}
@@ -46,9 +47,9 @@ export function EditProductForShopForm({
             closePopUpOnSuccess={closePopUpOnSuccess}
         />
         <Form.Form
-            submitter={Form.bind(UpdateProductInShopSubmitter, {
+            submitter={Submitter.bind(UpdateProductInShopSubmitter, {
                 params: { productId: product.id },
-                authorizerData: productRuleData,
+                authorizerData: productAuthorizerData,
             })}
             fallback={<p>
                 Produktet selges også i andre butikker, så navn, beskrivelse og strekkode endres fra produktkatalogen.

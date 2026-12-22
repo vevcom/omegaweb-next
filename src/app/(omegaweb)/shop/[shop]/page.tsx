@@ -6,7 +6,8 @@ import FindProductForm from './FindProductForm'
 import { EditProductForShopForm } from './EditProductForShopForm'
 import { administersShop } from './administersShop'
 import { CreateShopProductSubmitter, UpdateShopSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -51,9 +52,9 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-[0.5rem]">
-                    {/* Connecting a product and making one are one rule, the shop's admin level. */}
+                    {/* Connecting a product and making one have one authorizer, the shop's admin level. */}
                     <Form.Allowed
-                        submitter={Form.bind(CreateShopProductSubmitter, {
+                        submitter={Submitter.bind(CreateShopProductSubmitter, {
                             authorizerData: { visibility: shop.visibility },
                         })}
                     >
@@ -64,7 +65,7 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
                     {/* Every setting is the shop's admin level, and the ledger account asks for more. */}
                     <Form.Allowed
-                        submitter={Form.bind(UpdateShopSubmitter, { authorizerData: { visibility: shop.visibility } })}
+                        submitter={Submitter.bind(UpdateShopSubmitter, { authorizerData: { visibility: shop.visibility } })}
                     >
                         <SettingsHeaderItemPopUp scale={30} popUpKey="shopSettings">
                             <UpdateShopForm shop={shop} />

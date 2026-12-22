@@ -1,5 +1,0 @@
-'use client'
-import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
-
-export const committeeParticipationParagraphClientCapability = committeeParticipationCapabilities.updateParagraphContent
-export const committeeParticipationVideoLinkClientCapability = committeeParticipationCapabilities.updateVideoLink

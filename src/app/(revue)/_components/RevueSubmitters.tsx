@@ -1,11 +1,12 @@
 'use client'
 import { revueGroupsAtOrdersKind, tickedRevueGroupOrderKind } from './RevueGroupOrderKinds'
 import { revueKinds } from './RevueKinds'
-import { paletteFields, RevueThemePreview } from './RevuePaletteFields'
+import { RevuePaletteFields } from './RevuePaletteFields'
 import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { revueCapabilities } from '@/capabilities/revue/capabilities'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
@@ -18,7 +19,7 @@ export type RevueSettingsOn = { year: number, on: 'revue' | 'admin' }
 export type RevueCreatedOn = 'frontpage' | 'admin'
 
 /** A revue's year, name and colours, whose preview shows the colours saved until others are picked. */
-export const UpdateRevueSubmitter = Form.Submitter(
+export const UpdateRevueSubmitter = Submitter.fromCapability(
     {
         capability: revueCapabilities.update,
         kinds: revueKinds,
@@ -31,19 +32,7 @@ export const UpdateRevueSubmitter = Form.Submitter(
     ({ Field, Values }) => ({ palette }: { palette: RevuePalette }) => <>
         <Field kind="number" name="year" label="År" />
         <Field kind="string" name="name" label="Navn" />
-        <Form.Section legend="Farger" columns={2}>
-            {paletteFields.map(({ name, label }) => <Field key={name} kind="hexColour" name={name} label={label} />)}
-        </Form.Section>
-        <Form.Text>
-            <Values of={['themeBackground', 'themePrimary', 'themeSecondary', 'themeAccent']}>
-                {([themeBackground, themePrimary, themeSecondary, themeAccent]) => <RevueThemePreview palette={{
-                    themeBackground: themeBackground ?? palette.themeBackground,
-                    themePrimary: themePrimary ?? palette.themePrimary,
-                    themeSecondary: themeSecondary ?? palette.themeSecondary,
-                    themeAccent: themeAccent ?? palette.themeAccent,
-                }} />}
-            </Values>
-        </Form.Text>
+        <RevuePaletteFields members={{ Field, Values }} palette={palette} />
     </>,
 )
 
@@ -51,7 +40,7 @@ export const UpdateRevueSubmitter = Form.Submitter(
  * A new revue, and the revue groups it starts with, none to begin with, each at an order chosen for it. Given groups
  * to choose from, the revue and its groups are each a tab.
  */
-export const CreateRevueSubmitter = Form.Submitter(
+export const CreateRevueSubmitter = Submitter.fromCapability(
     {
         capability: revueCapabilities.create,
         kinds: {
@@ -65,19 +54,7 @@ export const CreateRevueSubmitter = Form.Submitter(
         const revueFields = <>
             <Field kind="number" name="year" label="År" />
             <Field kind="string" name="name" label="Navn" />
-            <Form.Section legend="Farger" columns={2}>
-                {paletteFields.map(({ name, label }) => <Field key={name} kind="hexColour" name={name} label={label} />)}
-            </Form.Section>
-            <Form.Text>
-                <Values of={['themeBackground', 'themePrimary', 'themeSecondary', 'themeAccent']}>
-                    {([themeBackground, themePrimary, themeSecondary, themeAccent]) => <RevueThemePreview palette={{
-                        themeBackground: themeBackground ?? defaultRevuePalette.themeBackground,
-                        themePrimary: themePrimary ?? defaultRevuePalette.themePrimary,
-                        themeSecondary: themeSecondary ?? defaultRevuePalette.themeSecondary,
-                        themeAccent: themeAccent ?? defaultRevuePalette.themeAccent,
-                    }} />}
-                </Values>
-            </Form.Text>
+            <RevuePaletteFields members={{ Field, Values }} palette={defaultRevuePalette} />
         </>
         if (!groups?.groups.length) return revueFields
 
@@ -113,7 +90,7 @@ export const CreateRevueSubmitter = Form.Submitter(
     },
 )
 
-export const DestroyRevueSubmitter = Form.Submitter({
+export const DestroyRevueSubmitter = Submitter.fromCapability({
     capability: revueCapabilities.destroy,
     navigateOnSuccess: (saved, afterDestroy: AppHref) => afterDestroy,
 })

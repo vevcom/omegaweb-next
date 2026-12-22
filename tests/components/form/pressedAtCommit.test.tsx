@@ -2,8 +2,8 @@ import { Session } from '@/auth/session/Session'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act, StrictMode, Suspense, use, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type { Company } from '@/prisma-generated-pn-types'
 import type * as JsxRuntime from 'react/jsx-runtime'
 import type * as JsxDevRuntime from 'react/jsx-dev-runtime'
@@ -27,8 +27,8 @@ jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, defa
 jest.mock('../../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
 }))
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -60,12 +60,14 @@ jest.mock('../../../src/app/_components/NotificationMethodSelector/NotificationM
 }))
 const loading = Promise.all([
     import('./pressedAtCommitFixtures'),
-    import('@/components/Form/Declared/Form'),
+    import('@/components/Form/Form'),
     import('@/contexts/CompanySelection'),
+    import('@/components/Submitter/Submitter'),
 ])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
 let CompanySelectionProvider: Awaited<typeof loading>[2]['default']
+let Submitter: Awaited<typeof loading>[3]['Submitter']
 
 /** The submits pressed in a commit, which the test awaits once the render is done. */
 const presses: Promise<void>[] = []
@@ -83,10 +85,11 @@ const company: Company = {
 }
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedForm, loadedCompanySelection] = await loading
+    const [loadedFixtures, loadedForm, loadedCompanySelection, loadedSubmitter] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
     CompanySelectionProvider = loadedCompanySelection.default
+    Submitter = loadedSubmitter.Submitter
 })
 
 beforeEach(() => {
@@ -199,17 +202,13 @@ describe('a form pressed in the commit that shows it, before its passive effects
         expect(beforeSave).toHaveBeenCalledTimes(1)
     })
 
-    test('sends the first option a one-group select and a one-user select show', async () => {
+    test('sends the first option a select that writes a list of its pick shows', async () => {
         const page = mounted()
         await page.render(<PressedAtCommit>
-            <Form.Form submitter={fixtures.OneGroupSubmitter} submitButton={false} />
-        </PressedAtCommit>)
-        await page.render(null)
-        await page.render(<PressedAtCommit>
-            <Form.Form submitter={fixtures.OneUserSubmitter} submitButton={false} />
+            <Form.Form submitter={fixtures.OnePickedSubmitter} submitButton={false} />
         </PressedAtCommit>)
 
-        expect(await sentAndRefused()).toEqual([[{ addGroupIds: [3] }, { userIds: [3] }], []])
+        expect(await sentAndRefused()).toEqual([[{ addGroupIds: [3] }], []])
     })
 
     test('sends no notification method its parent does not offer, and the company picked beside the form', async () => {
@@ -330,7 +329,7 @@ describe('a select of a kind beside the form, shown by a change', () => {
 
 function renameForm(id: number) {
     return <Form.Form
-        submitter={Form.bind(fixtures.RenameSubmitter, { params: { id } })}
+        submitter={Submitter.bind(fixtures.RenameSubmitter, { params: { id } })}
         defaultValues={{ name: 'a', note: 'n' }}
         autosave
     />
@@ -349,7 +348,7 @@ function wait(ms: number) {
 
 function paidForm(registrationId: number, manuallyPaid: boolean) {
     return <Form.Form
-        submitter={Form.bind(fixtures.SetPaidSubmitter, { params: { registrationId } })}
+        submitter={Submitter.bind(fixtures.SetPaidSubmitter, { params: { registrationId } })}
         defaultValues={{ manuallyPaid }}
         submitButton={false}
     />

@@ -12,7 +12,7 @@ declare const returnsMark: unique symbol
 
 /**
  * What each operation of a service takes and who may run it: an entry per operation, with its
- * params schema, its data schema, its rule and, where it has one, its soft check, which a form
+ * params schema, its data schema, its authorizer and, where it has one, its soft check, which a form
  * runs as it is filled in (see `defineSoftCheck`). A key may also hold a group of entries, such as
  * the one an owner gets from implementing a sub-contract, and a group may hold groups, to any depth.
  * This file imports nothing of the server, so a contract can be imported by the browser too. The
@@ -30,9 +30,9 @@ export function defineContract(name: string, entries: object): object {
 
 /**
  * What each sub-operation of a sub-service takes: an entry per sub-operation, with its params
- * schema and its data schema and no rule. An owner implements an entry in its own contract, with
- * its rule and the implementation params only the owner knows, or implements it whole, with a
- * rule for each entry. A key may also hold an entry of another sub-contract, such as the cms image
+ * schema and its data schema and no authorizer. An owner implements an entry in its own contract, with
+ * its authorizer and the implementation params only the owner knows, or implements it whole, with an
+ * authorizer for each entry. A key may also hold an entry of another sub-contract, such as the cms image
  * an article holds as its cover, or another sub-contract whole, such as the sections an article
  * holds, each of whose entries keeps its own sub-contract's mark, so what an owner implements there
  * is taken where that sub-contract's entry is. The name is in the types alone, and tells two
@@ -50,7 +50,7 @@ export function defineSubContract(name: string, entries: SubEntriesConfig): obje
     ]))
     const implement = ({ implementationParams, authorizers }: {
         implementationParams?: z.ZodTypeAny,
-        authorizers: Rules,
+        authorizers: AnyEntryAuthorizers,
     }) => namedEntries(name, implementedEntries(subEntries, authorizers, implementationParams))
     return { ...subEntries, implement }
 }
@@ -118,32 +118,32 @@ export type ImplementedSubEntryOf<Implementation> =
 export type ImplementedEntry<
     SubEntry extends AnySubContractEntry,
     Mark,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends Schema,
 > =
-    & ContractEntry<Mark, SubEntry['params'], SubEntry['data'], EntryRule, ImplementationParamsSchema>
+    & ContractEntry<Mark, SubEntry['params'], SubEntry['data'], EntryAuthorizer, ImplementationParamsSchema>
     & ImplementationOf<SubEntry>
 
-/** A rule as an entry holds it: a `Require` chain, with or without the data it still needs. */
-export type Rule = RequireBuilder<
+/** An authorizer as an entry holds it: a `Require` chain, with or without the data it still needs. */
+export type AnyEntryAuthorizer = RequireBuilder<
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The data is contravariant, so any alone takes it.
     any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The filter is each rule's own, so any stands for it.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The filter is the authorizer's, so any stands for it.
     any,
     UserGuaranteeOption,
     UserGuaranteeOption
 >
 
-/** The data a rule still needs before it can be run. */
-export type RuleData<EntryRule extends Rule> =
+/** The data an authorizer still needs before it can be run. */
+export type EntryAuthorizerData<EntryAuthorizer extends AnyEntryAuthorizer> =
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Only the data is read, and any matches the rest.
-    EntryRule extends RequireBuilder<infer RequiredData, any, any, any> ? RequiredData : never
+    EntryAuthorizer extends RequireBuilder<infer RequiredData, any, any, any> ? RequiredData : never
 
 export type ContractEntry<
     Mark,
     ParamsSchema extends Schema,
     DataSchema extends Schema,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends Schema = undefined,
 > = {
     /** The contract's name and the entry's key, through the key of the group it stands in, which a message names it by. */
@@ -151,7 +151,7 @@ export type ContractEntry<
     readonly params: ParamsSchema,
     readonly data: DataSchema,
     readonly implementationParams: ImplementationParamsSchema,
-    readonly authorizer: EntryRule,
+    readonly authorizer: EntryAuthorizer,
 } & Marked<Mark>
 
 export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema extends Schema, Result = unknown> = {
@@ -160,23 +160,23 @@ export type SubContractEntry<SubMark, ParamsSchema extends Schema, DataSchema ex
     readonly params: ParamsSchema,
     readonly data: DataSchema,
     /**
-     * The owner's entry for this sub-operation: the sub-entry's schemas with the owner's rule and implementation
+     * The owner's entry for this sub-operation: the sub-entry's schemas with the owner's authorizer and implementation
      * params, and the retry guard when the owner asks for it.
      */
     readonly implement: <
-        EntryRule extends Rule,
+        EntryAuthorizer extends AnyEntryAuthorizer,
         ImplementationParamsSchema extends Schema = undefined,
         ResultSchema extends GuardedResultSchema | undefined = undefined,
     >(owner: {
         implementationParams?: ImplementationParamsSchema,
-        authorizer: EntryRule,
+        authorizer: EntryAuthorizer,
         result?: ResultSchema,
     } & GuardAsked<ResultSchema>) =>
-        & ImplementedEntryConfig<SubMark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
+        & ImplementedEntryConfig<SubMark, ParamsSchema, DataSchema, EntryAuthorizer, ImplementationParamsSchema>
         & GuardedEntry<ResultSchema>,
 } & SubMarked<SubMark> & Returns<Result>
 
-type AnyContractEntry = ContractEntry<unknown, Schema, Schema, Rule, Schema>
+type AnyContractEntry = ContractEntry<unknown, Schema, Schema, AnyEntryAuthorizer, Schema>
 
 export type AnySubContractEntry =
     & { readonly name: string, readonly params: Schema, readonly data: Schema }
@@ -202,7 +202,7 @@ type Schema = z.ZodTypeAny | undefined
 type PlainEntryConfig = {
     params?: z.ZodTypeAny,
     data?: z.ZodTypeAny,
-    authorizer: Rule,
+    authorizer: AnyEntryAuthorizer,
     softCheck?: AnySoftCheck,
     retryGuard?: true,
     result?: GuardedResultSchema,
@@ -263,16 +263,16 @@ type ImplementedEntryConfig<
     SubMark,
     ParamsSchema extends Schema,
     DataSchema extends Schema,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends Schema,
 > = {
     readonly params: ParamsSchema,
     readonly data: DataSchema,
     readonly implementationParams: ImplementationParamsSchema,
-    readonly authorizer: EntryRule,
+    readonly authorizer: EntryAuthorizer,
 } & Implementing<SubMark>
 
-type AnyImplementedEntryConfig = ImplementedEntryConfig<unknown, Schema, Schema, Rule, Schema>
+type AnyImplementedEntryConfig = ImplementedEntryConfig<unknown, Schema, Schema, AnyEntryAuthorizer, Schema>
 
 type EntryConfig = PlainEntryConfig | AnyImplementedEntryConfig
 
@@ -290,7 +290,7 @@ type Returns<Result> = { readonly [returnsMark]?: Result }
  * dropped without a word. An implemented entry takes what `implement` gives it and no more, since
  * its owner gives the `ownershipCheck` to the sub-operation's `implement` and not to the entry. It is a
  * mapped type and not a conditional one, since a conditional type at its top loses the data type
- * of a rule written in the entry with a check of its own, such as `Require.filter(...)`. A group
+ * of an authorizer written in the entry with a check of its own, such as `Require.filter(...)`. A group
  * is checked the same way, to any depth, and an entry already made, such as one of the group an
  * implemented sub-contract gives, is taken as it is.
  */
@@ -300,9 +300,9 @@ type KnownKeysOnly<Entries> = {
 
 /**
  * A group's entries are checked as the contract's are, and no branch gives one on as it is, since
- * an entry in a group would then lose the data type of its rule as above. Below the contract's top
+ * an entry in a group would then lose the data type of its authorizer as above. Below the contract's top
  * a key named as a part of an entry or of a capability takes that part alone, never a group. At run
- * time `authorizer` is what marks an entry, a rule written in a group keyed as another part would
+ * time `authorizer` is what marks an entry, an authorizer written in a group keyed as another part would
  * lose its data type, and the lint rule against reaching into a capability takes such a key for a part.
  */
 type KnownPartsOnly<EntryOrGroup> = {
@@ -351,7 +351,7 @@ type SoftCheckOf<Config> = Config extends { softCheck: infer SoftCheck extends A
 
 /**
  * Each entry is marked with its key and its contract. The key tells two entries of one contract
- * apart when their schemas and rule are the same, and the contract's name tells two contracts of
+ * apart when their schemas and authorizer are the same, and the contract's name tells two contracts of
  * the very same entries apart. Both are invariant in the mark, since an action that takes less than
  * the entry would otherwise pass as one of it, and a contract named by a union or a pattern would
  * take the actions of every contract its name covers. The entries of a group are marked with the
@@ -406,27 +406,29 @@ type SubContract<Name extends string, Entries> = {
 type HeldSubContract<Value, Held, Other> =
     Value extends AnySubContractEntry ? Other : Value extends AnySubContract ? Held : Other
 
-/** A rule for every entry of a sub-contract, and for a sub-contract it holds the rules of its entries the same way. */
+/** An authorizer for every entry of a sub-contract, and for a sub-contract it holds those of its entries the same way. */
 type AuthorizersOf<SubContractType> = {
     readonly [Key in SubKeyOf<SubContractType>]: SubContractType[Key] extends AnySubContractEntry
-        ? Rule
+        ? AnyEntryAuthorizer
         : AuthorizersOf<SubContractType[Key]>
 }
 
-/** The owner's entry for each entry of a sub-contract, with its rule, and a group for each sub-contract it holds. */
+/** The owner's entry for each entry of a sub-contract, with its authorizer, and a group for each sub-contract it holds. */
 type ImplementedGroup<SubContractType, Authorizers, ImplementationParamsSchema extends Schema> = {
     [Key in SubKeyOf<SubContractType>]: SubContractType[Key] extends
         & SubMarked<infer SubMark>
         & { readonly params: infer ParamsSchema extends Schema, readonly data: infer DataSchema extends Schema }
-        ? ImplementedEntryConfig<SubMark, ParamsSchema, DataSchema, RuleAt<Authorizers, Key>, ImplementationParamsSchema>
+        ? ImplementedEntryConfig<
+            SubMark, ParamsSchema, DataSchema, AuthorizerAt<Authorizers, Key>, ImplementationParamsSchema
+        >
         : ImplementedGroup<SubContractType[Key], AuthorizersAt<Authorizers, Key>, ImplementationParamsSchema>
 }
 
 /** The keys of a sub-contract's entries and of the sub-contracts it holds, and not its `implement`. */
 type SubKeyOf<SubContractType> = Exclude<keyof SubContractType & string, 'implement'>
 
-type RuleAt<Authorizers, Key> =
-    Key extends keyof Authorizers ? Authorizers[Key] extends Rule ? Authorizers[Key] : never : never
+type AuthorizerAt<Authorizers, Key> =
+    Key extends keyof Authorizers ? Authorizers[Key] extends AnyEntryAuthorizer ? Authorizers[Key] : never : never
 
 type AuthorizersAt<Authorizers, Key> = Key extends keyof Authorizers ? Authorizers[Key] : never
 
@@ -487,7 +489,7 @@ function namedEntries(name: string, entries: object): object {
     }))
 }
 
-/** An entry of the sub-contract itself, whose `implement` gives the owner's entry with the owner's rule. */
+/** An entry of the sub-contract itself, whose `implement` gives the owner's entry with the owner's authorizer. */
 function ownSubEntry(name: string, { params, data }: SubEntryConfig) {
     return {
         name,
@@ -495,7 +497,7 @@ function ownSubEntry(name: string, { params, data }: SubEntryConfig) {
         data,
         implement: ({ implementationParams, authorizer, retryGuard, result }: {
             implementationParams?: z.ZodTypeAny,
-            authorizer: Rule,
+            authorizer: AnyEntryAuthorizer,
             retryGuard?: true,
             result?: GuardedResultSchema,
         }) => ({
@@ -508,25 +510,29 @@ function ownSubEntry(name: string, { params, data }: SubEntryConfig) {
     }
 }
 
-/** Each entry of a sub-contract implemented with its rule, and a sub-contract it holds with the rules given for it. */
-function implementedEntries(subEntries: object, rules: Rules, implementationParams?: z.ZodTypeAny): object {
+/** Each entry of a sub-contract implemented with its authorizer, and a sub-contract it holds with those given for it. */
+function implementedEntries(
+    subEntries: object,
+    authorizers: AnyEntryAuthorizers,
+    implementationParams?: z.ZodTypeAny,
+): object {
     return Object.fromEntries(Object.entries(subEntries).flatMap(([key, subEntryOrHeld]: [string, unknown]) => {
         const part = objectOrEmpty(subEntryOrHeld)
         if (!isSubEntry(part) && !isSubContract(part)) return []
-        const rule = rules[key]
-        if (rule && isSubEntry(part) && isRule(rule)) {
-            return [[key, part.implement({ implementationParams, authorizer: rule })]]
+        const authorizer = authorizers[key]
+        if (authorizer && isSubEntry(part) && isAuthorizer(authorizer)) {
+            return [[key, part.implement({ implementationParams, authorizer })]]
         }
-        if (rule && isSubContract(part) && !isRule(rule)) {
-            return [[key, implementedEntries(part, rule, implementationParams)]]
+        if (authorizer && isSubContract(part) && !isAuthorizer(authorizer)) {
+            return [[key, implementedEntries(part, authorizer, implementationParams)]]
         }
-        throw new Error(`The implementation of a sub-contract gives no rule for ${key}.`)
+        throw new Error(`The implementation of a sub-contract gives no authorizer for ${key}.`)
     }))
 }
 
-type Rules = { readonly [key: string]: Rule | Rules | undefined }
+type AnyEntryAuthorizers = { readonly [key: string]: AnyEntryAuthorizer | AnyEntryAuthorizers | undefined }
 
-function isRule(value: Rule | Rules): value is Rule {
+function isAuthorizer(value: AnyEntryAuthorizer | AnyEntryAuthorizers): value is AnyEntryAuthorizer {
     return 'auth' in value && typeof value.auth === 'function'
 }
 

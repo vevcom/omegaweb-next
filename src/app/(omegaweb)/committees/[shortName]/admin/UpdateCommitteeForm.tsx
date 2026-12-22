@@ -1,6 +1,6 @@
 import { UpdateCommitteeSubmitter } from './CommitteeSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
-import { appHref } from '@/lib/sites/href'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 
 type PropTypes = {
     id: number,
@@ -12,11 +12,10 @@ type PropTypes = {
 export default function UpdateCommitteeForm({ id, name, shortName, pensioned }: PropTypes) {
     return (
         <Form.Form
-            submitter={Form.bind(UpdateCommitteeSubmitter, { params: { id }, authorizerData: { pensioned } })}
+            submitter={Submitter.bind(UpdateCommitteeSubmitter, { params: { id }, authorizerData: { pensioned } })}
             defaultValues={{ name, shortName }}
             submitText="Lagre"
             refreshOnSuccess
-            navigateWith={appHref('/committees')}
         />
     )
 }

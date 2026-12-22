@@ -1,4 +1,5 @@
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -30,7 +31,7 @@ const capabilities = defineCapabilities(contract, {
 
 const setupConfig = { capability: capabilities.saveSetup }
 
-export const DeclaredSubmitter = Form.Submitter(setupConfig, ({ Field, Show, List }) => <>
+export const DeclaredSubmitter = Submitter.fromCapability(setupConfig, ({ Field, Show, List }) => <>
     <Field kind="string" name="name" label="Navn" />
     <List
         name="variants"
@@ -49,7 +50,7 @@ export const DeclaredSubmitter = Form.Submitter(setupConfig, ({ Field, Show, Lis
 </>)
 
 /** A row's own value is read by its path with no index, and typed as the row's schema takes it. */
-export const ReadSubmitter = Form.Submitter(setupConfig, ({ List, Values }) => <>
+export const ReadSubmitter = Submitter.fromCapability(setupConfig, ({ List, Values }) => <>
     <List name="variants">
         <List name="variants.quotas">
             <Values of={['variants.quotas.places', 'variants.name']}>
@@ -67,7 +68,7 @@ export const ReadSubmitter = Form.Submitter(setupConfig, ({ List, Values }) => <
     <Values of={['variants']}>{([variants = []]) => variants.map(variant => variant.name).join()}</Values>
 </>)
 
-export const RefusedSubmitter = Form.Submitter(setupConfig, ({ Field, List }) => <>
+export const RefusedSubmitter = Submitter.fromCapability(setupConfig, ({ Field, List }) => <>
     {/* @ts-expect-error A row's field whose name is not in the row's schema. */}
     <Field kind="string" name="variants.nmae" label="Navn" />
     {/* @ts-expect-error A list on a key that is a list of numbers, not of objects. */}

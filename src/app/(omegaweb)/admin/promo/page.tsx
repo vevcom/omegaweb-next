@@ -1,7 +1,6 @@
 import { CreatePromoSubmitter } from './PromoSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { promoOperations } from '@/services/promo/operations'
-import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -15,11 +14,11 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('promo', session)
-        const [promos, licenses] = await Promise.all([promoOperations.readAll({}), licenseOperations.readAll({})])
-        return { promos, licenses }
+        const promos = await promoOperations.readAll({})
+        return { promos }
     },
     metadata: () => ({ title: 'Administrer promo' }),
-    render: ({ data: { promos, licenses } }) => {
+    render: ({ data: { promos } }) => {
         const now = new Date()
 
         return (
@@ -33,7 +32,6 @@ const { page, generateMetadata } = serverPage({
                             closePopUpOnSuccess="CreatePromo"
                             refreshOnSuccess
                             defaultValues={{ imageLicenseId: null }}
-                            props={{ licenses }}
                         />
                     </AddHeaderItemPopUp>
                 </Form.Allowed>

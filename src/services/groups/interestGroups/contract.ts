@@ -14,10 +14,8 @@ import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { articleSectionContract } from '@/services/cms/articleSections/contract'
-import { cmsImageAuth } from '@/services/cms/images/auth'
+import { articleSectionAuthorizers } from '@/services/cms/articleSections/auth'
 import { defineContract } from '@/services/serviceContract'
-
-const updateArticleSectionImage = cmsImageAuth.updateRule(groupAdminOrInterestGroupAdminUnlessPensioned)
 
 const interestGroupId = interestGroupParamsFieldSchemas.pick({ id: true })
 
@@ -73,13 +71,6 @@ export const interestGroupContract = defineContract('interestGroups', {
     search: categorySearchContract.search.implement({ authorizer: Require.permission('INTEREST_GROUP_USE') }),
     articleSection: articleSectionContract.implement({
         implementationParams: interestGroupParamsFieldSchemas.pick({ interestGroupId: true }),
-        authorizers: {
-            update: groupAdminOrInterestGroupAdminUnlessPensioned,
-            addPart: groupAdminOrInterestGroupAdminUnlessPensioned,
-            removePart: groupAdminOrInterestGroupAdminUnlessPensioned,
-            cmsParagraph: groupAdminOrInterestGroupAdminUnlessPensioned,
-            cmsImage: updateArticleSectionImage,
-            cmsLink: groupAdminOrInterestGroupAdminUnlessPensioned,
-        },
+        authorizers: articleSectionAuthorizers(groupAdminOrInterestGroupAdminUnlessPensioned),
     }),
 })

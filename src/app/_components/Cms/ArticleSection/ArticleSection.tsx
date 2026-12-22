@@ -4,14 +4,14 @@ import { sectionBackgrounds } from './sectionBackgrounds'
 import CmsLink from '@/cms/CmsLink/CmsLink'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import CmsParagraph from '@/cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { articleSectionContract } from '@/cms/articleSections/contract'
 import type { ExpandedArticleSection } from '@/cms/articleSections/types'
 
 type PropTypes = {
     articleSection: ExpandedArticleSection
     /** The owner's capabilities of its sections, which save the section's forms and decide who may. */
-    capabilities: Form.BoundCapabilities<typeof articleSectionContract>
+    capabilities: ClientCapabilities.Of<typeof articleSectionContract>
     imageFit?: 'cover' | 'contain'
 }
 
@@ -56,12 +56,12 @@ export default function ArticleSection({
                     <CmsImage
                         width={articleSection.imageSize}
                         cmsImage={cmsImage}
-                        capability={Form.under(capabilities, 'cmsImage')}
+                        capability={ClientCapabilities.under(capabilities, 'cmsImage')}
                     />
                 </span>
                 <div className={removerClassName}>
                     <RemovePart
-                        capability={Form.under(capabilities, 'removePart')}
+                        capability={ClientCapabilities.under(capabilities, 'removePart')}
                         part="cmsImage"
                         articleSectionName={articleSection.name}
                     />
@@ -107,14 +107,14 @@ export default function ArticleSection({
                         ">
                             <div className={removerClassName}>
                                 <RemovePart
-                                    capability={Form.under(capabilities, 'removePart')}
+                                    capability={ClientCapabilities.under(capabilities, 'removePart')}
                                     part="cmsParagraph"
                                     articleSectionName={articleSection.name}
                                 />
                             </div>
                             <CmsParagraph
                                 cmsParagraph={cmsParagraph}
-                                capability={Form.under(capabilities, 'cmsParagraph')}
+                                capability={ClientCapabilities.under(capabilities, 'cmsParagraph')}
                                 className="z-1"
                             />
                         </span>
@@ -124,7 +124,7 @@ export default function ArticleSection({
                         <div className="relative isolate mt-2 max-w-[200px]">
                             <div className={removerClassName}>
                                 <RemovePart
-                                    capability={Form.under(capabilities, 'removePart')}
+                                    capability={ClientCapabilities.under(capabilities, 'removePart')}
                                     part="cmsLink"
                                     articleSectionName={articleSection.name}
                                 />
@@ -132,7 +132,7 @@ export default function ArticleSection({
                             <CmsLink
                                 className="z-1"
                                 cmsLink={cmsLink}
-                                capability={Form.under(capabilities, 'cmsLink')}
+                                capability={ClientCapabilities.under(capabilities, 'cmsLink')}
                             />
                         </div>
                     }

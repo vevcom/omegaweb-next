@@ -1,7 +1,8 @@
 import styles from './FinalCountdown.module.scss'
 import useInterval from '@/hooks/useInterval'
-import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
-import useAction from '@/hooks/useAction'
+import { applicationPeriodClientCapabilities } from '@/capabilities/applications/periods/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import useAction from '@/hooks/capabilities/useAction'
 import { useEffect, useRef, useState } from 'react'
 
 type PropTypes = {
@@ -14,7 +15,7 @@ export default function FinalCountdown({ periodName }: PropTypes) {
 
     const [applicants, setApplicants] = useState(0)
     const { authorized, run: readNumberOfApplications } = useAction(
-        applicationPeriodCapabilities.readNumberOfApplications, {}
+        ClientCapabilities.under(applicationPeriodClientCapabilities, 'readNumberOfApplications')
     )
 
     // Once the session has loaded, since the count is read as the user who may read it.

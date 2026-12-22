@@ -1,7 +1,7 @@
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
 import CompanyBrowser, { readCompanyBrowser } from '@/app/(careers)/career/companies/CompanyBrowser'
 import { CreateCompanySubmitter } from '@/components/Company/CompanySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'

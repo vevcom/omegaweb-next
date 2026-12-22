@@ -1,15 +1,12 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
+import { Submitter } from '@/components/Submitter/Submitter'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
-import type { AppHref } from '@/lib/sites/href'
-import type { License } from '@/prisma-generated-pn-types'
+import { appHref } from '@/lib/sites/href'
 
-type Licenses = { licenses: Pick<License, 'id' | 'name'>[] }
-
-export const CreatePromoSubmitter = Form.Submitter({
+export const CreatePromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.create,
-}, ({ Field }) => ({ licenses }: Licenses) => <>
+}, ({ Field }) => <>
     <Field kind="string" name="title" label="Tittel" />
     <Field kind="text" name="text" label="Tekst" />
     <Field kind="string" name="link" label="Lenke" />
@@ -18,10 +15,10 @@ export const CreatePromoSubmitter = Form.Submitter({
     <Field kind="file" name="imageFile" label="Bakgrunnsbilde" />
     <Field kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
     <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
+    <Field kind="license" name="imageLicenseId" label="Lisens" />
 </>)
 
-export const UpdatePromoSubmitter = Form.Submitter({
+export const UpdatePromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="string" name="title" label="Tittel" />
@@ -31,17 +28,11 @@ export const UpdatePromoSubmitter = Form.Submitter({
     <Field kind="date" name="endDate" label="Til" includeTime />
 </>)
 
-export const UpdatePromoImageSubmitter = Form.Submitter({
+export const UpdatePromoImageSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.updateImage,
-}, ({ Field }) => ({ licenses }: Licenses) => <>
-    <Field kind="string" name="imageName" label="Navn" />
-    <Field kind="string" name="imageAlt" label="Alternativ tekst" />
-    <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
-    <Field kind="file" name="imageFile" label="Fil" />
-</>)
+}, members => <ImageUploadFields members={members} />)
 
-export const DestroyPromoSubmitter = Form.Submitter({
+export const DestroyPromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.destroy,
-    navigateOnSuccess: (saved, promosHref: AppHref) => promosHref,
+    navigateOnSuccess: () => appHref('/admin/promo'),
 })

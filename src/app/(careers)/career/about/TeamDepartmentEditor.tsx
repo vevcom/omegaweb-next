@@ -5,7 +5,8 @@ import {
     MoveTeamDepartmentSubmitter,
     UpdateTeamDepartmentSubmitter,
 } from './TeamDepartmentSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp, faPencil } from '@fortawesome/free-solid-svg-icons'
@@ -45,7 +46,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
                     <Form.Form
-                        submitter={Form.bind(UpdateTeamDepartmentSubmitter, { params })}
+                        submitter={Submitter.bind(UpdateTeamDepartmentSubmitter, { params })}
                         title="Rediger avdeling"
                         submitText="Lagre"
                         refreshOnSuccess
@@ -53,7 +54,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                         defaultValues={{ name: department.name }}
                     />
                     <Form.Form
-                        submitter={Form.bind(DestroyTeamDepartmentSubmitter, { params })}
+                        submitter={Submitter.bind(DestroyTeamDepartmentSubmitter, { params })}
                         submitText="Slett avdeling"
                         submitColor="error"
                         refreshOnSuccess
@@ -84,7 +85,7 @@ function MoveButton({ departmentId, direction, disabled, label, icon }: {
 }) {
     return (
         <Form.Form
-            submitter={Form.bind(MoveTeamDepartmentSubmitter, { params: { departmentId } })}
+            submitter={Submitter.bind(MoveTeamDepartmentSubmitter, { params: { departmentId } })}
             props={{ label, icon }}
             defaultValues={{ direction }}
             disabled={disabled}

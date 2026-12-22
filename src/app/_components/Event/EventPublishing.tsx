@@ -2,7 +2,8 @@
 import AdminSection from './AdminSection'
 import { SetEventPublishedSubmitter } from './EventSetupSubmitters'
 import { DestroyEventSubmitter } from './EventSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventSetupCheckedOf } from '@/services/events/setupDraft'
 import { missingOf } from '@/services/softCheck'
@@ -13,7 +14,7 @@ type PropTypes = {
     event: Pick<EventDetailed,
         'id' | 'published' | 'location' | 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'ledgerAccount' | 'variants'
     >,
-    /** What the rule of publishing reads, with who administrates the event, which it takes to publish it. */
+    /** What the authorizer of publishing reads, with who administrates the event, which it takes to publish it. */
     access: EventAccess,
     config: EventPagesConfig,
 }
@@ -25,7 +26,7 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
     return <div className="flex flex-col gap-4 min-w-0">
         <h2 className="m-0">Publisering</h2>
 
-        <Form.Allowed submitter={Form.bind(SetEventPublishedSubmitter, { authorizerData: access })}>
+        <Form.Allowed submitter={Submitter.bind(SetEventPublishedSubmitter, { authorizerData: access })}>
             <AdminSection>
                 <p>
                     {event.published
@@ -39,7 +40,7 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
                     </ul>
                 </>}
                 <Form.Form
-                    submitter={Form.bind(SetEventPublishedSubmitter, {
+                    submitter={Submitter.bind(SetEventPublishedSubmitter, {
                         params: { id: event.id },
                         authorizerData: access,
                     })}
@@ -53,14 +54,14 @@ export default function EventPublishing({ event, access, config }: PropTypes) {
             </AdminSection>
         </Form.Allowed>
 
-        <Form.Allowed submitter={Form.bind(DestroyEventSubmitter, { authorizerData: access })}>
+        <Form.Allowed submitter={Submitter.bind(DestroyEventSubmitter, { authorizerData: access })}>
             <AdminSection title="Slett arrangementet">
                 <p>
                     Arrangementet slettes med alle påmeldingene sine. Har noen betalt, må de meldes av først, så de
                     får pengene tilbake.
                 </p>
                 <Form.Form
-                    submitter={Form.bind(DestroyEventSubmitter, { params: { id: event.id }, authorizerData: access })}
+                    submitter={Submitter.bind(DestroyEventSubmitter, { params: { id: event.id }, authorizerData: access })}
                     navigateWith={config}
                     refreshOnSuccess
                     submitText="Slett arrangementet"

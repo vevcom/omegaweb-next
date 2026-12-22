@@ -33,7 +33,7 @@ export const purchaseContract = defineContract('shopPurchases', {
 
     // The permission alone: the card is resolved to its owner only after this has passed, so the
     // endpoint answers the same for known and unknown cards to anyone else. Whether the owner may
-    // shop there is then `createOnBehalf`'s rule.
+    // shop there is then for the authorizer of `createOnBehalf`.
     createByStudentCard: {
         data: purchaseDataFieldSchemas.pick({
             shopId: true,

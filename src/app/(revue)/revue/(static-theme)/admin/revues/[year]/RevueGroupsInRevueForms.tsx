@@ -1,6 +1,7 @@
 'use client'
 import { AddRevueGroupToRevueSubmitter, RemoveRevueGroupFromRevueSubmitter } from './RevueGroupsInRevueSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { groupTypesConfig } from '@/services/groups/constants'
 import type { RevueGroupOfRevue } from './RevueGroupsInRevueSubmitters'
 
@@ -31,19 +32,23 @@ export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groups
                                 </span>
                             </span>
                             <Form.Form
-                                submitter={Form.bind(RemoveRevueGroupFromRevueSubmitter, {
+                                submitter={Submitter.bind(RemoveRevueGroupFromRevueSubmitter, {
                                     params: { revueId, revueGroupId: group.id },
                                 })}
+                                submitText="Ta ut"
                                 submitColor="error"
-                                submitButton={false}
+                                buttonClassName="w-24!"
+                                confirmation={{
+                                    confirm: true,
+                                    text: `Ta ${group.name} ut av revyen? Gruppen og medlemmene dens blir som de er.`,
+                                }}
                                 refreshOnSuccess
-                                props={{ groupName: group.name }}
                             />
                         </li>
                     ))}
                 </ul>}
             {first && <Form.Form
-                submitter={Form.bind(AddRevueGroupToRevueSubmitter, { params: { revueId } })}
+                submitter={Submitter.bind(AddRevueGroupToRevueSubmitter, { params: { revueId } })}
                 title="Legg til gruppe"
                 submitText="Legg til"
                 defaultValues={{ revueGroupId: first.id, order: first.order }}

@@ -1,9 +1,10 @@
-import { cabinArticleClientCapabilities } from './cabinArticleClientCapabilities'
+import { cabinArticleClientCapabilities } from '@/capabilities/cabin/article/clientCapabilities'
 import { cabinArticleOperations } from '@/services/cabin/article/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => cabinArticleOperations.read({}),
@@ -13,11 +14,8 @@ const { page, generateMetadata } = serverPage({
             <Article
                 islands
                 article={article}
-                capabilities={Form.bind(cabinArticleClientCapabilities, {
-                    authorizerData: {
-                        coverImage: { linkedImageCollection: null },
-                        sections: { cmsImage: { linkedImageCollection: null } },
-                    },
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(cabinArticleClientCapabilities, 'article'), {
+                    authorizerData: noImagePickedInArticle,
                 })}
             />
         </PageWrapper>

@@ -13,7 +13,7 @@ beforeAll(async () => {
     poster = await createTestUser('contract-poster')
 })
 
-describe('an operation made from a contract entry runs the rule of its entry', () => {
+describe('an operation made from a contract entry runs the authorizer of its entry', () => {
     const quote = { quote: 'Det ordner seg', author: 'Kongen' }
 
     test('with the data authorizerData gives it', async () => {

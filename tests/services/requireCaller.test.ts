@@ -46,9 +46,9 @@ describe('the id an operation is told it is called by', () => {
     })
 
     test('callerId alone in a branch lets no visitor through', () => {
-        const rule = Require.permission('EVENT_ADMIN').or().callerId()
+        const authorizer = Require.permission('EVENT_ADMIN').or().callerId()
 
-        expect(rule.data({ callerId: undefined }).auth(visitor).authorized).toBe(false)
+        expect(authorizer.data({ callerId: undefined }).auth(visitor).authorized).toBe(false)
     })
 
     test('callerIdOrNone passes a user giving their own id, and a session without one giving none', () => {

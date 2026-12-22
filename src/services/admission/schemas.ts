@@ -6,7 +6,7 @@ export const admissionDataFieldSchemas = z.object({
 })
 
 export const admissionParamsFieldSchemas = z.object({
-    userId: z.coerce.number(),
-    registeredById: z.coerce.number(),
+    userId: z.number(),
+    registeredById: z.number(),
     admission: z.nativeEnum(Admission),
 })

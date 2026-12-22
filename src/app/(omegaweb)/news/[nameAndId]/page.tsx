@@ -1,14 +1,15 @@
 import EditNews from './EditNews'
-import { newsArticleClientCapabilities } from './newsArticleClientCapabilities'
+import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
 import CurrentNews from '@/app/(omegaweb)/news/CurrentNews'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { newsOperations } from '@/services/news/operations'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -30,8 +31,6 @@ const { page, generateMetadata } = serverPage({
     render: ({ data }) => {
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
-        const entry = { visibility }
-        const image = { visibility, linkedImageCollection: null }
 
         return (
             <div className="flex flex-col gap-2">
@@ -41,22 +40,9 @@ const { page, generateMetadata } = serverPage({
                 <Article
                     articleClassName="bg-base-100 grow"
                     article={news.article}
-                    capabilities={Form.bind(newsArticleClientCapabilities, {
+                    capabilities={ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'article'), {
                         implementationParams: { newsId: news.id },
-                        authorizerData: {
-                            update: entry,
-                            addSection: entry,
-                            reorderSections: entry,
-                            coverImage: image,
-                            sections: {
-                                update: entry,
-                                addPart: entry,
-                                removePart: entry,
-                                cmsParagraph: entry,
-                                cmsImage: image,
-                                cmsLink: entry,
-                            },
-                        },
+                        authorizerData: articleAuthorizerData({ visibility }),
                     })}
                 />
                 <div className="bg-base-100 rounded-b-round border-t border-t-base-300">

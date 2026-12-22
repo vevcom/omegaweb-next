@@ -1,16 +1,15 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { AppHref } from '@/lib/sites/href'
-import type { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 
-export const UpdateCommitteeSubmitter = Form.Submitter(
+export const UpdateCommitteeSubmitter = Submitter.fromCapability(
     {
         capability: committeeCapabilities.update,
         // The page lives under the short name, so a new one moves it.
-        navigateOnSuccess: (saved, committeesHref: AppHref, committee) => appHref(
-            `${committeesHref}/${encodeURIComponent(committee.shortName)}/admin`
+        navigateOnSuccess: (saved, navigateWith, committee) => appHref(
+            `/committees/${encodeURIComponent(committee.shortName)}/admin`
         ),
     },
     ({ Field }) => <>
@@ -19,13 +18,7 @@ export const UpdateCommitteeSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateCommitteeLogoSubmitter = Form.Submitter(
+export const UpdateCommitteeLogoSubmitter = Submitter.fromCapability(
     { capability: committeeCapabilities.updateLogo },
-    ({ Field }) => ({ licenses }: { licenses: ReturnType<typeof licenseOptions> }) => <>
-        <Field kind="string" name="imageName" label="Navn" />
-        <Field kind="string" name="imageAlt" label="Alternativ tekst" />
-        <Field kind="string" name="imageCredit" label="Kreditert" />
-        <Field kind="select" name="imageLicenseId" label="Lisens" options={licenses} />
-        <Field kind="file" name="imageFile" label="Fil" />
-    </>,
+    members => <ImageUploadFields members={members} />,
 )

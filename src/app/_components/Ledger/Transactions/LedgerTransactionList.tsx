@@ -3,7 +3,8 @@
 import LedgerTransactionRow from './LedgerTransactionRow'
 import LedgerTransactionTable, { emptyTransactionsText } from './LedgerTransactionTable'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
-import { LedgerTransactionPagingProvider, LedgerTransactionPagingContext } from '@/contexts/paging/LedgerTransactionPaging'
+import { LedgerTransactionPaging } from '@/contexts/paging/LedgerTransactionPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { useContext } from 'react'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
@@ -13,7 +14,7 @@ type Props = {
 }
 
 function EmptyState() {
-    const context = useContext(LedgerTransactionPagingContext)
+    const context = useContext(LedgerTransactionPaging.Context)
     if (!context) throw new Error('Ingen kontekst')
 
     if (!context.state.allLoaded || context.state.data.length > 0) return null
@@ -22,14 +23,14 @@ function EmptyState() {
 }
 
 export default function TransactionList({ accountId, ownership }: Props) {
-    return <LedgerTransactionPagingProvider
+    return <Paging.Provider
+        paging={Paging.bind(LedgerTransactionPaging, { authorizerData: { accounts: [ownership] } })}
         startPage={{ page: 0, pageSize: 10 }}
         details={{ accountId }} serverRenderedData={[]}
-        authorizerData={{ accounts: [ownership] }}
     >
         <EmptyState />
         <EndlessScroll
-            pagingContext={LedgerTransactionPagingContext}
+            pagingContext={LedgerTransactionPaging.Context}
             renderer={
                 transaction => <LedgerTransactionRow
                     key={transaction.id}
@@ -39,5 +40,5 @@ export default function TransactionList({ accountId, ownership }: Props) {
             }
             wrapper={children => <LedgerTransactionTable>{children}</LedgerTransactionTable>}
         />
-    </LedgerTransactionPagingProvider>
+    </Paging.Provider>
 }

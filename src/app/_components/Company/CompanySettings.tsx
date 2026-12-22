@@ -6,7 +6,8 @@ import {
     UpdateCompanySponsorTierSubmitter,
     UpdateCompanySubmitter,
 } from './CompanySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { AppHref } from '@/lib/sites/href'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { Company } from '@/prisma-generated-pn-types'
@@ -21,7 +22,7 @@ type PropTypes = {
 
 /**
  * The forms for managing a company: its name, details, logo, sponsor tier and removal. Each form is
- * only shown to a user its rule lets through, so nothing is rendered for one who may do none of it.
+ * only shown to a user its authorizer lets through, so nothing is rendered for one who may do none of it.
  */
 export default function CompanySettings({ company, closePopUpOnSuccess, navigateOnDestroy }: PropTypes) {
     const params = { id: company.id }
@@ -30,7 +31,7 @@ export default function CompanySettings({ company, closePopUpOnSuccess, navigate
     return (
         <>
             <Form.Form
-                submitter={Form.bind(UpdateCompanyNameSubmitter, { params })}
+                submitter={Submitter.bind(UpdateCompanyNameSubmitter, { params })}
                 title="Navn"
                 submitText="Lagre"
                 defaultValues={{ name: company.name }}
@@ -38,7 +39,7 @@ export default function CompanySettings({ company, closePopUpOnSuccess, navigate
                 closePopUpOnSuccess={closePopUpOnSuccess}
             />
             <Form.Form
-                submitter={Form.bind(UpdateCompanySubmitter, { params, authorizerData })}
+                submitter={Submitter.bind(UpdateCompanySubmitter, { params, authorizerData })}
                 title="Rediger bedrift"
                 submitText="Lagre"
                 defaultValues={{ description: company.description, website: company.website ?? '' }}
@@ -46,14 +47,14 @@ export default function CompanySettings({ company, closePopUpOnSuccess, navigate
                 closePopUpOnSuccess={closePopUpOnSuccess}
             />
             <Form.Form
-                submitter={Form.bind(UpdateCompanyLogoSubmitter, { params, authorizerData })}
+                submitter={Submitter.bind(UpdateCompanyLogoSubmitter, { params, authorizerData })}
                 title="Logo"
                 submitText="Last opp logo"
                 refreshOnSuccess
                 closePopUpOnSuccess={closePopUpOnSuccess}
             />
             <Form.Form
-                submitter={Form.bind(UpdateCompanySponsorTierSubmitter, { params })}
+                submitter={Submitter.bind(UpdateCompanySponsorTierSubmitter, { params })}
                 title="Plassering i listene"
                 submitText="Lagre plassering"
                 defaultValues={{ sponsorTier: company.sponsorTier }}
@@ -61,7 +62,7 @@ export default function CompanySettings({ company, closePopUpOnSuccess, navigate
                 closePopUpOnSuccess={closePopUpOnSuccess}
             />
             <Form.Form
-                submitter={Form.bind(DestroyCompanySubmitter, { params })}
+                submitter={Submitter.bind(DestroyCompanySubmitter, { params })}
                 navigateWith={navigateOnDestroy ?? null}
                 submitText="Slett"
                 submitColor="error"

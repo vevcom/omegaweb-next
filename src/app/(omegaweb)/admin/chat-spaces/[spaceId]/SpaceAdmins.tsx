@@ -1,7 +1,8 @@
 'use client'
 import { AddManualChatSpaceAdminsSubmitter, RemoveManualChatSpaceAdminsSubmitter } from './ManualChatSpaceSubmitters'
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Admin = { id: number, firstname: string, lastname: string }
@@ -30,7 +31,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                 >
                     <span className="grow truncate">{admin.firstname} {admin.lastname}</span>
                     <Form.Form
-                        submitter={Form.bind(RemoveManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
+                        submitter={Submitter.bind(RemoveManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
                         defaultValues={{ userIds: [admin.id] }}
                         className="w-auto!"
                         submitText="Fjern"
@@ -45,7 +46,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
 
 function AddAdmins({ spaceId }: { spaceId: number }) {
     return <Form.Form
-        submitter={Form.bind(AddManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
+        submitter={Submitter.bind(AddManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
         defaultValues={{ userIds: [] }}
         submitButton={false}
         refreshOnSuccess

@@ -19,7 +19,7 @@ export async function isGroupOfType(
 }
 
 /**
- * Whether the group has been pensioned - retired rather than migrated - for the rule
+ * Whether the group has been pensioned - retired rather than migrated - for the authorizer
  * `groupNotPensioned`. Only the group types that are migrated by hand can be pensioned; for the rest,
  * and for a group that does not exist, this is false, so the operation answers as it did without it.
  */

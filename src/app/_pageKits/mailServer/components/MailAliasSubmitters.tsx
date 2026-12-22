@@ -3,10 +3,11 @@ import { newMailOwners } from './mailOwnersVisibility'
 import OwnersField from './OwnersField'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const CreateMailAliasSubmitter = Form.Submitter(
+export const CreateMailAliasSubmitter = Submitter.fromCapability(
     {
         capability: mailAliasCapabilities.create,
         kinds: { ...Form.kinds, owners: newMailOwners.kind },
@@ -29,12 +30,12 @@ export const CreateMailAliasSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateMailAliasDescriptionSubmitter = Form.Submitter(
+export const UpdateMailAliasDescriptionSubmitter = Submitter.fromCapability(
     { capability: mailAliasCapabilities.updateDescription },
     ({ Field }) => <Field kind="string" name="description" label="Beskrivelse" />,
 )
 
-export const DestroyMailAliasSubmitter = Form.Submitter({
+export const DestroyMailAliasSubmitter = Submitter.fromCapability({
     capability: mailAliasCapabilities.destroy,
     navigateOnSuccess: (saved, config: MailServerPagesConfig) => mailServerLinks(config).part('alias'),
 })

@@ -1,19 +1,19 @@
 'use client'
 import ChangeImage from './ChangeImage'
 import ChangeImageForm from './ChangeImageForm'
-import { UpdateImageSubSubmitter } from './CmsImageSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { UpdateImageSubmitter } from './CmsImageSubmitter'
+import { Form } from '@/components/Form/Form'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
-import {
-    DynamicImageCollectionPagingProvider,
-    DynamicImageCollectionPagingContext
-} from '@/contexts/paging/DynamicImageCollectionPaging'
+import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { useSpecialCollections, useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
-import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { appHref } from '@/lib/sites/href'
 import { useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -29,7 +29,7 @@ const collectionPagingDetails = { showOnlyCollectionsSessionAdministrates: true 
 const imagePageSize = 30
 
 /**
- * The visibility of a picked collection, which the editor does not know, given to the rule as one
+ * The visibility of a picked collection, which the editor does not know, given to the authorizer as one
  * every viewer passes. The server decides with the visibility it reads, and the collections listed
  * are those the session administrates.
  */
@@ -42,7 +42,7 @@ type PropTypes = {
     cmsImage: CmsImage & {
         image: ExpandedImage | null
     },
-    capability: Form.BoundCapability<typeof cmsImageContract.update>,
+    capability: ClientCapabilities.Of<typeof cmsImageContract.update>,
 }
 
 /**
@@ -53,7 +53,7 @@ type PropTypes = {
  * @returns
  */
 export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
-    const submitter = Form.implement(UpdateImageSubSubmitter, capability)
+    const submitter = Submitter.setCapability(UpdateImageSubmitter, capability)
     const [currentCollectionId, setCurrentCollectionId] = useState<number | null>(
         cmsImage.image?.collectionId ?? null
     )
@@ -72,8 +72,11 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
         : []
     const special = specialCollections.find(collection => collection.id === currentCollectionId)?.special
     const readPageOfSpecialCollection = special ? panels[special].readPageOfImagesInCollection : null
-    const { run: readPageOfDynamicCollection } = useAction(Form.bind(
-        dynamicImageCapabilities.imageCollection.readPageOfImagesInCollection,
+    const { run: readPageOfDynamicCollection } = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(
+            ClientCapabilities.under(dynamicImageClientCapabilities, 'imageCollection'),
+            'readPageOfImagesInCollection',
+        ),
         { authorizerData: { visibility: collectionNotKnownHere } },
     ))
     const readPageOfImagesInCollectionAction = useMemo(
@@ -208,20 +211,22 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
                     [&>*:last-child:not([data-collection])]:round
                 ">
                     {renderSpecialCollections()}
-                    <DynamicImageCollectionPagingProvider
+                    <Paging.Provider
+                        paging={Paging.bind(DynamicImageCollectionPaging, {
+                            authorizerData: { onlyAdministrated: true },
+                        })}
                         startPage={{
                             pageSize: 12,
                             page: 0,
                         }}
                         details={collectionPagingDetails}
-                        authorizerData={{ onlyAdministrated: true }}
                         serverRenderedData={[]}
                     >
                         <EndlessScroll
-                            pagingContext={DynamicImageCollectionPagingContext}
+                            pagingContext={DynamicImageCollectionPaging.Context}
                             renderer={renderCollection}
                         />
-                    </DynamicImageCollectionPagingProvider>
+                    </Paging.Provider>
                 </div>
             </div>
             <ButtonLink

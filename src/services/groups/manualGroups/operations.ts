@@ -5,42 +5,17 @@ import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementMemberManagement,
-    ruleDataOfGroup,
-    ruleDataOfPensionableGroup,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { GroupType } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-const commonGroupOperations = implementGroupType(manualGroupContract.groupType, {
-    type: GroupType.MANUAL_GROUP,
-    ruleData: {
-        readExpanded: {},
-        readMembers: ruleDataOfGroup,
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(manualGroupContract.groupType, GroupType.MANUAL_GROUP)
 
-const memberManagement = implementMemberManagement(manualGroupContract.members, {
-    type: GroupType.MANUAL_GROUP,
-    ruleData: {
-        addMembers: ruleDataOfPensionableGroup,
-        removeMembers: ruleDataOfPensionableGroup,
-        setMemberAdmin: ruleDataOfPensionableGroup,
-        setMemberTitle: ruleDataOfPensionableGroup,
-        destroyMembership: ruleDataOfPensionableGroup,
-    },
-})
+const memberManagement = implementMemberManagement(manualGroupContract.members, GroupType.MANUAL_GROUP)
 
-const migration = implementManualMigrationPerGroup(manualGroupContract.migration, {
-    type: GroupType.MANUAL_GROUP,
-    ruleData: {
-        migrateGroup: ruleDataOfPensionableGroup,
-        pension: {},
-    },
-})
+const migration = implementManualMigrationPerGroup(manualGroupContract.migration, GroupType.MANUAL_GROUP)
 
 const create = defineOperation(manualGroupContract.create, {
     operation: async ({ prisma, data }) => {

@@ -1,5 +1,6 @@
 import { DisconnectStudentCardSubmitter } from '@/components/User/disconnectStudentCardSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 
 const disconnectWarning = 'Er du sikker på at du vil koble fra NTNU-kortet? ' +
     'Du kan ikke handle i Kiogeskabet før et kort er registrert på nytt.'
@@ -7,7 +8,7 @@ const disconnectWarning = 'Er du sikker på at du vil koble fra NTNU-kortet? ' +
 export default function DisconnectStudentCardButton({ userId }: { userId: number }) {
     return (
         <Form.Form
-            submitter={Form.bind(DisconnectStudentCardSubmitter, {
+            submitter={Submitter.bind(DisconnectStudentCardSubmitter, {
                 params: { id: userId },
                 authorizerData: { userId },
             })}

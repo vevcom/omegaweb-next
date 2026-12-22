@@ -1,4 +1,4 @@
-import { createFormStore } from '@/components/Form/Declared/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type React from 'react'
@@ -33,10 +33,6 @@ jest.mock('framer-motion', () => ({
         },
     },
     useDragControls: () => ({ start: () => undefined }),
-}))
-jest.mock('../../../src/hooks/useSiteRouter', () => ({
-    __esModule: true,
-    default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
 const loadingList = import('@/components/UI/ReorderableList')
 let ReorderableList: Awaited<typeof loadingList>['default']

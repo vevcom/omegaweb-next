@@ -1,10 +1,10 @@
 'use client'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
-import { appHref } from '@/lib/sites/href'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { sexConfig, relationshipStatusConfig } from '@/services/users/constants'
 import { RelationshipStatus, Sex } from '@/prisma-generated-pn-types'
-import type { UserNavPath } from '@/app/(omegaweb)/users/[username]/userNavDef'
 
 const sexOptions = Object.values(Sex).map(sex => ({
     value: sex,
@@ -16,17 +16,17 @@ const relationshipOptions = Object.values(RelationshipStatus).map(relationshipSt
     label: relationshipStatusConfig[relationshipStatus].label
 }))
 
-export const UpdateUserSubmitter = Form.Submitter({
+export const UpdateUserSubmitter = Submitter.fromCapability({
     capability: userCapabilities.update,
     // The user's pages live under the username, so a new one moves them.
-    navigateOnSuccess: (saved, path: UserNavPath, user) => appHref(`/users/${user.username}/${path}`),
+    navigateOnSuccess: (saved, navigateWith, user) => omegaLinks.userSettings(user),
 }, ({ Field }) => <>
     <Field kind="string" label="Fornavn" name="firstname" />
     <Field kind="string" label="Etternavn" name="lastname" />
     <Field kind="string" label="Brukernavn" name="username" />
 </>)
 
-export const UpdateUserProfileSubmitter = Form.Submitter(
+export const UpdateUserProfileSubmitter = Submitter.fromCapability(
     { capability: userCapabilities.updateProfile },
     ({ Field }) => ({ emailDomain }: { emailDomain: string | undefined }) => <>
         <Form.Text>

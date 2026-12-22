@@ -1,10 +1,10 @@
 'use client'
 import { mailServerLinks } from '@/pageKits/mailServer/links'
 import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddressExternal/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 
-export const CreateMailAddressExternalSubmitter = Form.Submitter(
+export const CreateMailAddressExternalSubmitter = Submitter.fromCapability(
     {
         capability: mailAddressExternalCapabilities.create,
         navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
@@ -17,7 +17,7 @@ export const CreateMailAddressExternalSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateMailAddressExternalSubmitter = Form.Submitter(
+export const UpdateMailAddressExternalSubmitter = Submitter.fromCapability(
     { capability: mailAddressExternalCapabilities.update },
     ({ Field }) => <>
         <Field kind="string" name="address" label="Adresse" />
@@ -25,7 +25,7 @@ export const UpdateMailAddressExternalSubmitter = Form.Submitter(
     </>,
 )
 
-export const DestroyMailAddressExternalSubmitter = Form.Submitter({
+export const DestroyMailAddressExternalSubmitter = Submitter.fromCapability({
     capability: mailAddressExternalCapabilities.destroy,
     navigateOnSuccess: (saved, config: MailServerPagesConfig) => mailServerLinks(config).part('mailaddressExternal'),
 })

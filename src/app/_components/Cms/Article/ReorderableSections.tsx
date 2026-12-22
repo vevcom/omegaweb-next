@@ -1,13 +1,15 @@
 'use client'
-import { AddSectionSubSubmitter, ReorderSectionsSubSubmitter } from './ArticleSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { AddSectionSubmitter, ReorderSectionsSubmitter } from './ArticleSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { SectionHandleContext } from '@/cms/ArticleSection/sectionHandleContext'
 import { maxSections } from '@/cms/articles/constants'
 import type { articleContract } from '@/cms/articles/contract'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
-    capabilities: Form.BoundCapabilities<typeof articleContract, 'addSection' | 'reorderSections'>
+    capabilities: ClientCapabilities.Of<typeof articleContract, 'addSection' | 'reorderSections'>
     articleId: number
     /** The sections in the order they are shown, each already rendered. */
     sections: { id: number, node: ReactNode }[]
@@ -24,8 +26,11 @@ const inserterLineClassName = `
  * between them, before the first and after the last is a place to put a new one in.
  */
 export default function ReorderableSections({ capabilities, articleId, sections }: PropTypes) {
-    const addSection = Form.implement(AddSectionSubSubmitter, Form.under(capabilities, 'addSection'))
-    const reorderSections = Form.implement(ReorderSectionsSubSubmitter, Form.under(capabilities, 'reorderSections'))
+    const addSection = Submitter.setCapability(AddSectionSubmitter, ClientCapabilities.under(capabilities, 'addSection'))
+    const reorderSections = Submitter.setCapability(
+        ReorderSectionsSubmitter,
+        ClientCapabilities.under(capabilities, 'reorderSections'),
+    )
     const read = sections.map(section => (
         <span key={section.id} className="relative block">{section.node}</span>
     ))
@@ -35,7 +40,7 @@ export default function ReorderableSections({ capabilities, articleId, sections 
         <div className="group/inserter relative h-6 flex items-center justify-center">
             <span className={inserterLineClassName} />
             <Form.Form
-                submitter={Form.bind(addSection, { params: { articleId } })}
+                submitter={Submitter.bind(addSection, { params: { articleId } })}
                 defaultValues={{ includeParts: { cmsParagraph: true }, afterSectionId }}
                 submitButton={false}
                 refreshOnSuccess
@@ -56,7 +61,7 @@ export default function ReorderableSections({ capabilities, articleId, sections 
     return <Form.Editable submitter={reorderSections} fallback={read}>
         {inserter(null)}
         <Form.Form
-            submitter={Form.bind(reorderSections, { params: { articleId } })}
+            submitter={Submitter.bind(reorderSections, { params: { articleId } })}
             props={{ renderItem: (id, { handle }) => sectionWithInserter(byId.get(id), handle) }}
             autosave
             errorRoom={false}

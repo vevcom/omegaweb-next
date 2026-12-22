@@ -1,5 +1,5 @@
 import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
-// eslint-disable-next-line no-restricted-imports -- A test of the rule itself, which nothing else hands out.
+// eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { eventRegistrationContract } from '@/services/events/registration/contract'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
@@ -48,7 +48,7 @@ describe('visibilitiesShowingEvent', () => {
         event({}),
         event({ canBeViewedBy: 'CAN_REGISTER', quotaVisibilities: [inGroup(MEMBERS)] }),
         event({ published: false }),
-    ])('says the same as the rule for seeing the event', access => {
+    ])('says the same as the authorizer for seeing the event', access => {
         const passesOne = (session: ReturnType<typeof memberOf>) => visibilitiesShowingEvent(access).some(
             visibility => checkVisibility(session.memberships, visibility)
         )
