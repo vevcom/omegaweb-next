@@ -53,4 +53,4 @@ function administratesCollection(collection: CollectionOfImage): Authorizer<User
 }
 
 /** An owner's rule, which may still need data of its own. */
-type OwnerRule<OwnerData extends object> = RequireBuilder<OwnerData, never, UserGuaranteeOption, UserGuaranteeOption>
+export type OwnerRule<OwnerData extends object> = RequireBuilder<OwnerData, never, UserGuaranteeOption, UserGuaranteeOption>

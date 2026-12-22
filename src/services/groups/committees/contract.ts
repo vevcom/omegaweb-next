@@ -10,14 +10,12 @@ import {
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { categorySearchContract } from '@/services/search/contract'
 import { articleContract } from '@/services/cms/articles/contract'
-import { cmsImageAuth } from '@/services/cms/images/auth'
+import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 import { z } from 'zod'
-
-const updateArticleImage = cmsImageAuth.updateRule(adminOrGroupAdminUnlessPensioned)
 
 const committee = committeeDataFieldSchemas.pick({
     name: true,
@@ -84,20 +82,7 @@ export const committeeContract = defineContract('committees', {
     }),
     article: articleContract.implement({
         implementationParams: committeeShortName,
-        authorizers: {
-            update: adminOrGroupAdminUnlessPensioned,
-            addSection: adminOrGroupAdminUnlessPensioned,
-            reorderSections: adminOrGroupAdminUnlessPensioned,
-            coverImage: updateArticleImage,
-            sections: {
-                update: adminOrGroupAdminUnlessPensioned,
-                addPart: adminOrGroupAdminUnlessPensioned,
-                removePart: adminOrGroupAdminUnlessPensioned,
-                cmsParagraph: adminOrGroupAdminUnlessPensioned,
-                cmsImage: updateArticleImage,
-                cmsLink: adminOrGroupAdminUnlessPensioned,
-            },
-        },
+        authorizers: articleAuthorizers(adminOrGroupAdminUnlessPensioned),
     }),
     imageCollection: specialCollectionContract.implement({ authorizers: committeeAuth.imageCollection }),
     groupType: groupTypeContract.implement({
