@@ -4,7 +4,7 @@ import { useRow } from './rowContext'
 import SaveStatus from './SaveStatus'
 import Section from './Section'
 import SubmitButton from './SubmitButton'
-import { ShowLoading, ShowSucceeded, SubmitError, UnstyledSubmitButton } from './SubmitParts'
+import { SubmitError, UnstyledSubmitButton } from './SubmitParts'
 import { MountedAllowed, MountedEditable, MountedForm } from './Mounted'
 import Tab from './Tab'
 import Text from './Text'
@@ -18,8 +18,8 @@ import Text from './Text'
  * own binds as `kinds: { ...Form.kinds, map }`, each made with `Form.defineKind.controlled` or
  * `Form.defineKind.uncontrolled`. `Form.useRow` is for a client component inside a row of a list.
  * `Form.SubmitButton` is the button of a form given `submitButton={false}`, placed in its body.
- * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.ShowLoading`,
- * `Form.ShowSucceeded` and `Form.SubmitError` place what the shared button shows of a submit.
+ * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.SubmitError` places the
+ * error the shared button shows.
  * `Form.Text` is text among the fields, with the room below it that a field keeps for its error.
  */
 export const Form = {
@@ -29,8 +29,6 @@ export const Form = {
     SaveStatus,
     SubmitButton,
     UnstyledSubmitButton,
-    ShowLoading,
-    ShowSucceeded,
     SubmitError,
     Section,
     Tab,

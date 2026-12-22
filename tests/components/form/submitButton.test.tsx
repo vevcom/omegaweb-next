@@ -1,6 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { createFormStore } from '@/components/Form/formStore'
-import { ShowLoading, ShowSucceeded, SubmitError, UnstyledSubmitButton } from '@/components/Form/SubmitParts'
+import { SubmitError, UnstyledSubmitButton } from '@/components/Form/SubmitParts'
 import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -123,7 +123,7 @@ describe('a disabled submitter', () => {
     })
 })
 
-describe('the unstyled submit button and the parts the shared button shows', () => {
+describe('the unstyled submit button and the error the shared button shows', () => {
     test('the button submits the form with no look of its own, and is disabled with the form', () => {
         const store = createFormStore(() => [])
         const button = <UnstyledSubmitButton className="arrow" aria-label="Flytt opp">↑</UnstyledSubmitButton>
@@ -135,33 +135,15 @@ describe('the unstyled submit button and the parts the shared button shows', () 
         expect(renderedUnder(store, button)).toContain('aria-disabled="true"')
     })
 
-    test('each part shows nothing until the submit has something to show', () => {
+    test('the error shows nothing until the submit is refused, and nothing while the next is under way', () => {
         const store = createFormStore(() => [])
-        const parts = <>
-            <ShowLoading>venter</ShowLoading>
-            <ShowSucceeded>lagret</ShowSucceeded>
-            <SubmitError />
-        </>
 
-        expect(renderedUnder(store, parts)).toBe('')
+        expect(renderedUnder(store, <SubmitError />)).toBe('')
         store.startSubmit()
-        expect(renderedUnder(store, parts)).toBe('venter')
-        store.succeed()
-        expect(renderedUnder(store, parts)).toBe('lagret')
-        store.clearSuccess()
         store.refuse([{ message: 'Noe gikk galt' }])
-        expect(renderedUnder(store, parts)).toBe('<p role="alert" class="text-error">Noe gikk galt</p>')
-    })
-
-    test('without children the wait and the success are as the shared button shows them, and an error may keep room', () => {
-        const store = createFormStore(() => [])
-
-        expect(renderedUnder(store, <SubmitError keepRoom />)).toContain('min-h-[1.15em]')
+        expect(renderedUnder(store, <SubmitError />)).toBe('<p role="alert" class="text-error">Noe gikk galt</p>')
         store.startSubmit()
-        expect(renderedUnder(store, <ShowLoading />))
-            .toMatch(/^<div class="[^"]*loader[^"]*"><div><\/div><div><\/div><div><\/div><\/div>$/)
-        store.succeed()
-        expect(renderedUnder(store, <ShowSucceeded />)).toContain('fa-circle-check')
+        expect(renderedUnder(store, <SubmitError />)).toBe('')
     })
 })
 

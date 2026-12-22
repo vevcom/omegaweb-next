@@ -197,7 +197,7 @@ export default function SubmitButton({
 }
 
 /** What the button shows while its form submits, in place of its text. */
-export function SubmitPending() {
+function SubmitPending() {
     return (
         <div className={`
             flex justify-between px-[20px] py-px
@@ -211,6 +211,6 @@ export function SubmitPending() {
 }
 
 /** What the button shows a moment after its form has submitted, in place of its text. */
-export function SubmitSucceeded() {
+function SubmitSucceeded() {
     return <FontAwesomeIcon icon={faCircleCheck} />
 }
