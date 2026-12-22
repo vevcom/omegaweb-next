@@ -1,16 +1,12 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { License } from '@/prisma-generated-pn-types'
-
-type Licenses = { licenses: Pick<License, 'id' | 'name'>[] }
 
 export const CreatePromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.create,
-}, ({ Field }) => ({ licenses }: Licenses) => <>
+}, ({ Field }) => <>
     <Field kind="string" name="title" label="Tittel" />
     <Field kind="text" name="text" label="Tekst" />
     <Field kind="string" name="link" label="Lenke" />
@@ -19,7 +15,7 @@ export const CreatePromoSubmitter = Submitter.fromCapability({
     <Field kind="file" name="imageFile" label="Bakgrunnsbilde" />
     <Field kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
     <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
+    <Field kind="license" name="imageLicenseId" label="Lisens" />
 </>)
 
 export const UpdatePromoSubmitter = Submitter.fromCapability({
@@ -34,7 +30,7 @@ export const UpdatePromoSubmitter = Submitter.fromCapability({
 
 export const UpdatePromoImageSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.updateImage,
-}, members => ({ licenses }: Licenses) => <ImageUploadFields members={members} licenses={licenses} />)
+}, members => <ImageUploadFields members={members} />)
 
 export const DestroyPromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.destroy,

@@ -1,6 +1,5 @@
 import DynamicCollectionPanel from './DynamicCollectionPanel'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
-import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -10,14 +9,11 @@ const { page, generateMetadata } = serverPage({
 
         const collection = await dynamicImageOperations.readCollection({ params: { collectionName } })
 
-        const [doubleLevelVisibility, licenses] = await Promise.all([
-            dynamicImageOperations.visibility.readDoubleLevelMatrix({
-                implementationParams: { collectionId: collection.id }
-            }),
-            licenseOperations.readAll({}),
-        ])
+        const doubleLevelVisibility = await dynamicImageOperations.visibility.readDoubleLevelMatrix({
+            implementationParams: { collectionId: collection.id }
+        })
 
-        return { collection, doubleLevelVisibility, licenses }
+        return { collection, doubleLevelVisibility }
     },
     metadata: (data) => ({ title: data.collection.name }),
     // The page chrome lives in DynamicCollectionPanel: the admin controls go in the wrapper's
@@ -27,7 +23,6 @@ const { page, generateMetadata } = serverPage({
         <DynamicCollectionPanel
             collection={data.collection}
             doubleLevelVisibility={data.doubleLevelVisibility}
-            licenses={data.licenses}
         />
     ),
 })

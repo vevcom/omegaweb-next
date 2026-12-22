@@ -10,16 +10,12 @@ import {
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import Button from '@/components/UI/Button'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import ProgressBar from '@/components/ProgressBar/ProgressBar'
 import { imageBatches } from '@/services/images/subservice/imageBatches'
 import { appHref } from '@/lib/sites/href'
 import { useState } from 'react'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
-import type { License } from '@/prisma-generated-pn-types'
-
-type Licenses = Pick<License, 'id' | 'name'>[]
 
 const UpdateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.updateCollection,
@@ -39,19 +35,19 @@ const DestroyImageCollectionSubmitter = Submitter.fromCapability({
 
 const UploadImageSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadImage,
-}, ({ Field, Step }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
+}, ({ Field, Step }) => ({ afterSave }: { afterSave: () => void }) => <>
     <Step afterSave={afterSave} />
-    <ImageUploadFields members={{ Field }} licenses={licenses} />
+    <ImageUploadFields members={{ Field }} />
 </>)
 
 const UploadManyImagesSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
     inParts: { name: 'imageFiles', partsOf: imageBatches },
-}, ({ Field, Step, Progress }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
+}, ({ Field, Step, Progress }) => ({ afterSave }: { afterSave: () => void }) => <>
     <Step afterSave={afterSave} />
     <Field kind="files" name="imageFiles" label="Last opp" />
     <Field kind="string" name="imageCredit" label="Kreditering" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
+    <Field kind="license" name="imageLicenseId" label="Lisens" />
     <Field kind="boolean" slider name="useFileName" label="Bruk filnavn som navn" />
     <Progress>{({ sent, of }) => <ProgressBar progress={sent / of} />}</Progress>
 </>)
@@ -59,13 +55,12 @@ const UploadManyImagesSubmitter = Submitter.fromCapability({
 type PropTypes = {
     collection: ExpandedImageCollection,
     doubleLevelVisibility: DoubleLevelVisibilityMatrix,
-    licenses: Licenses,
     refreshImages: () => void,
 }
 
 const itemsClass = 'flex flex-row items-center gap-2'
 
-export default function CollectionAdmin({ collection, doubleLevelVisibility, licenses, refreshImages }: PropTypes) {
+export default function CollectionAdmin({ collection, doubleLevelVisibility, refreshImages }: PropTypes) {
     const { id: collectionId } = collection
     const authorizerData = { visibility: doubleLevelVisibility }
     const upload = Submitter.bind(UploadImageSubmitter, { authorizerData })
@@ -95,7 +90,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                                 submitText="Last opp"
                                 closePopUpOnSuccess="UploadImages"
                                 defaultValues={{ imageLicenseId: null }}
-                                props={{ licenses, afterSave: refreshImages }}
+                                props={{ afterSave: refreshImages }}
                             />
                         ) : (
                             <Form.Form
@@ -104,7 +99,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                                 submitText="Last opp"
                                 closePopUpOnSuccess="UploadImages"
                                 defaultValues={{ imageLicenseId: null }}
-                                props={{ licenses, afterSave: refreshImages }}
+                                props={{ afterSave: refreshImages }}
                             />
                         )
                     }

@@ -110,6 +110,7 @@ export const EventSubmitter = Submitter.fromCapability({
     {/* A key that takes one number, also one that may be none, takes the user picked. */}
     <Field kind="user" name="hostId" label="Vert" />
     <Field kind="user" name="seats" label="Plasser" />
+    <Field kind="license" name="hostId" label="Lisens" />
     {/* @ts-expect-error A date field on a key that takes a string. */}
     <Field kind="date" name="name" label="Navn" />
     {/* @ts-expect-error A string field on a key that takes a date. */}
@@ -158,6 +159,12 @@ export const EventSubmitter = Submitter.fromCapability({
     <Field kind="user" name="hostIds" label="Verter" />
     {/* @ts-expect-error A user on a key that takes words. */}
     <Field kind="user" name="name" label="Navn" />
+    {/* @ts-expect-error A license on a key that takes a number and not none. */}
+    <Field kind="license" name="seats" label="Lisens" />
+    {/* @ts-expect-error A license on a key that takes words. */}
+    <Field kind="license" name="name" label="Lisens" />
+    {/* @ts-expect-error A prop of another kind: the license field reads its options itself. */}
+    <Field kind="license" name="hostId" label="Lisens" options={[]} />
     <Show field="published" is={true}><Field kind="date" name="end" label="Slutt" /></Show>
     <Show field="type" is="OPEN">Åpen</Show>
     <Show field="hostId" is={null}>Ingen vert</Show>

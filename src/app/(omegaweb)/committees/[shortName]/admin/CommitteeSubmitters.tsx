@@ -3,7 +3,6 @@ import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { License } from '@/prisma-generated-pn-types'
 
 export const UpdateCommitteeSubmitter = Submitter.fromCapability(
     {
@@ -21,7 +20,5 @@ export const UpdateCommitteeSubmitter = Submitter.fromCapability(
 
 export const UpdateCommitteeLogoSubmitter = Submitter.fromCapability(
     { capability: committeeCapabilities.updateLogo },
-    members => ({ licenses }: { licenses: Pick<License, 'id' | 'name'>[] }) => (
-        <ImageUploadFields members={members} licenses={licenses} />
-    ),
+    members => <ImageUploadFields members={members} />,
 )
