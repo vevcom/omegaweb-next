@@ -19,7 +19,7 @@ export const eventDataFieldSchemas = z.object({
     hostedByCommitteeId: z.number().int().nullable().optional(),
     // The account a paid event is paid into. Linked apart from the rest of the event (see
     // connectToLedgerAccount), since linking an account takes access to that account.
-    ledgerAccountId: z.coerce.number().int(),
+    ledgerAccountId: z.number().int(),
 
     // The first variant and quota of a new event, when it takes registration. Later ones, and
     // changes to these, go through the variant and quota services.

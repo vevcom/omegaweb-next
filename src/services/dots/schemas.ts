@@ -18,18 +18,13 @@ export const dotDataFieldSchemas = z.object({
 export const dotParamsFieldSchemas = z.object({
     id: z.number(),
     accuserId: z.number(),
-    userId: z.coerce.number(),
+    userId: z.number(),
     onlyActive: z.boolean().default(false),
 })
 
 export const dotInternalDataFieldSchemas = dotDataFieldSchemas.extend({
-    value: z.coerce.number().int().min(1, valueNotPositive).max(100, 'Verdi kan ikke være større enn 100'),
-    userId: z.coerce.number().int(),
+    value: z.number().int().min(1, valueNotPositive).max(100, 'Verdi kan ikke være større enn 100'),
     userIds: z.number().array().refine(userIds => userIds.length > 0, 'Velg minst én bruker'),
     // What a dot is given in the name of, appended to its reason, such as the event someone did not show up to.
     reasonContext: z.string().nullable(),
-})
-
-export const dotInternalParamsFieldSchemas = dotParamsFieldSchemas.extend({
-    accuserId: z.coerce.number(),
 })

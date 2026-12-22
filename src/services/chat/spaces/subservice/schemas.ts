@@ -8,7 +8,7 @@ export const chatSpaceDataFieldSchemas = z.object({
 })
 
 export const chatSpaceParamsFieldSchemas = z.object({
-    spaceId: z.coerce.number().min(1),
-    roomId: z.coerce.number().min(1),
+    spaceId: z.number().min(1),
+    roomId: z.number().min(1),
     purpose: z.nativeEnum(ChatSpacePurpose),
 })

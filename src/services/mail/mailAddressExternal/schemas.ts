@@ -11,5 +11,5 @@ export const mailAddressExternalDataFieldSchemas = z.object({
 })
 
 export const mailAddressExternalParamsFieldSchemas = z.object({
-    id: z.coerce.number().min(1),
+    id: z.number().min(1),
 })
