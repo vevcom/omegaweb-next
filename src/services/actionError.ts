@@ -21,9 +21,15 @@ export function actionErrorText(failed: ActionError): string {
     return actionErrorMessages(failed).map(({ message }) => message).join('\n')
 }
 
-/** The messages of a failed action: its own, or the one of its error code where it gave none. */
+/**
+ * The messages of a failed action: its own, or the one of its error code where it gave none. One who is not signed
+ * in is told that alone, whatever was refused, as when the browser refuses before it asks.
+ */
 export function actionErrorMessages(failed: ActionError): ErrorMessage[] {
-    return failed.error?.length ? failed.error : [{ message: getDefaultErrorMessage(failed) }]
+    if (failed.errorCode === 'UNAUTHENTICATED' || !failed.error?.length) {
+        return [{ message: getDefaultErrorMessage(failed) }]
+    }
+    return failed.error
 }
 
 /** The text of a failed action's error code. */
