@@ -2,6 +2,7 @@ import { frontpageClientCapabilities } from '@/capabilities/frontpage/clientCapa
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
@@ -56,7 +57,7 @@ async function Section({
                 capability={ClientCapabilities.bind(
                     ClientCapabilities.under(ClientCapabilities.under(frontpageClientCapabilities, 'cmsImages'), 'update'),
                     {
-                        authorizerData: { linkedImageCollection: null },
+                        authorizerData: noImagePicked,
                     },
                 )}
             />

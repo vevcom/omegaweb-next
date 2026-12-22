@@ -10,6 +10,7 @@ import { productClientCapabilities } from '@/capabilities/shop/product/clientCap
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -31,7 +32,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
     const imageRuleData = {
         visibility: shop.visibility,
         soldElsewhere: product.soldElsewhere,
-        linkedImageCollection: null,
+        ...noImagePicked,
     }
 
     return (

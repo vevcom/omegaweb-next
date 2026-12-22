@@ -10,6 +10,7 @@ import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/components/Cms/Article/Article'
 import ArticleName from '@/components/Cms/Article/ArticleName'
 import CmsImageEditor from '@/components/Cms/CmsImage/CmsImageEditor'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 import { Form } from '@/components/Form/Form'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -64,10 +65,7 @@ const { page, generateMetadata } = serverPage({
 
         const boundArticle = ClientCapabilities.bind(ClientCapabilities.under(revueClientCapabilities, 'article'), {
             implementationParams: { revueId: revue.id },
-            authorizerData: {
-                coverImage: { linkedImageCollection: null },
-                sections: { cmsImage: { linkedImageCollection: null } },
-            },
+            authorizerData: noImagePickedInArticle,
         })
 
         return <div className="flex flex-col gap-8">

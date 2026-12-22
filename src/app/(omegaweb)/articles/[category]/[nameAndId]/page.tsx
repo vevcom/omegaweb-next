@@ -4,6 +4,7 @@ import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -24,7 +25,7 @@ const { page, generateMetadata } = serverPage({
     metadata: (data) => ({ title: data.article.name }),
     render: ({ data }) => {
         const entry = { visibility: data.articleCategory.visibility }
-        const image = { ...entry, linkedImageCollection: null }
+        const image = { ...entry, ...noImagePicked }
         return (
             <div>
                 <Article

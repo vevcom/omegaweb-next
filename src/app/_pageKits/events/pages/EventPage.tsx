@@ -17,6 +17,7 @@ import EventTag from '@/components/Event/EventTag'
 import DateDisplay from '@/components/Date/Date'
 import CmsImage from '@/components/Cms/CmsImage/CmsImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
@@ -222,7 +223,7 @@ export function eventPage(config: EventPagesConfig) {
                                 ClientCapabilities.under(eventClientCapabilities, 'updateCmsCoverImage'),
                                 {
                                     implementationParams: { eventId: event.id },
-                                    authorizerData: { ...access, linkedImageCollection: null },
+                                    authorizerData: { ...access, ...noImagePicked },
                                 },
                             )}
                         />

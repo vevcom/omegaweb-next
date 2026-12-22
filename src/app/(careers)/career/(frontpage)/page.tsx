@@ -14,6 +14,7 @@ import {
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
@@ -226,7 +227,7 @@ const { page, generateMetadata } = serverPage({
                                         'update',
                                     ),
                                     {
-                                        authorizerData: { linkedImageCollection: null },
+                                        authorizerData: noImagePicked,
                                     },
                                 )}
                             />

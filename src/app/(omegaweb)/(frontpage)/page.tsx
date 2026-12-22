@@ -5,6 +5,7 @@ import { QueryParams } from '@/lib/queryParams/queryParams'
 import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page } = serverPage({
@@ -15,7 +16,7 @@ const { page } = serverPage({
         editFrontpageParagraphs: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
         editFrontpageImages: {
             capability: frontpageCapabilities.cmsImages.update,
-            authorizerData: { linkedImageCollection: null },
+            authorizerData: noImagePicked,
         },
     }),
     render: ({ data: { frontpageVersion }, allowed, session }) => {

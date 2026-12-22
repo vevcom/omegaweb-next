@@ -10,6 +10,7 @@ import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 
@@ -75,10 +76,7 @@ const { page, generateMetadata } = serverPage({
                         'article',
                     ),
                     {
-                        authorizerData: {
-                            coverImage: { linkedImageCollection: null },
-                            sections: { cmsImage: { linkedImageCollection: null } },
-                        },
+                        authorizerData: noImagePickedInArticle,
                     },
                 )}
             />

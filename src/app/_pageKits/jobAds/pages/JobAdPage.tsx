@@ -1,6 +1,7 @@
 import EditJobAd from '@/components/JobAds/EditJobAd'
 import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
 import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
@@ -34,10 +35,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                     article={jobAd.article}
                     capabilities={ClientCapabilities.bind(ClientCapabilities.under(jobAdClientCapabilities, 'article'), {
                         implementationParams: { jobAdId: jobAd.id },
-                        authorizerData: {
-                            coverImage: { linkedImageCollection: null },
-                            sections: { cmsImage: { linkedImageCollection: null } },
-                        },
+                        authorizerData: noImagePickedInArticle,
                     })}
                     coverImageClass="rounded-round overflow-hidden mb-2"
                     sideBarClassName="

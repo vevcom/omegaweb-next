@@ -11,6 +11,7 @@ import {
 } from '@/app/(careers)/_lib/careersClassNames'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
@@ -49,7 +50,7 @@ const { page, generateMetadata } = serverPage({
                                 'update',
                             ),
                             {
-                                authorizerData: { linkedImageCollection: null },
+                                authorizerData: noImagePicked,
                             },
                         )}
                     />

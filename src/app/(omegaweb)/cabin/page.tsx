@@ -4,6 +4,7 @@ import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => cabinArticleOperations.read({}),
@@ -14,10 +15,7 @@ const { page, generateMetadata } = serverPage({
                 islands
                 article={article}
                 capabilities={ClientCapabilities.bind(ClientCapabilities.under(cabinArticleClientCapabilities, 'article'), {
-                    authorizerData: {
-                        coverImage: { linkedImageCollection: null },
-                        sections: { cmsImage: { linkedImageCollection: null } },
-                    },
+                    authorizerData: noImagePickedInArticle,
                 })}
             />
         </PageWrapper>

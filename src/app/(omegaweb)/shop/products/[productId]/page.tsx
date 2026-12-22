@@ -8,6 +8,7 @@ import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** One product of the catalogue: what it is, and the shops that sell it. */
@@ -27,7 +28,7 @@ const { page, generateMetadata } = serverPage({
                             ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
                             {
                                 implementationParams: { productId: product.id },
-                                authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
+                                authorizerData: { ...catalogueRuleData(product), ...noImagePicked },
                             },
                         )}
                         className="

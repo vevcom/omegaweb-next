@@ -9,6 +9,7 @@ import DraftBanner from '@/components/UI/DraftBanner'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -31,7 +32,7 @@ const { page, generateMetadata } = serverPage({
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
         const entry = { visibility }
-        const image = { visibility, linkedImageCollection: null }
+        const image = { visibility, ...noImagePicked }
 
         return (
             <div className="flex flex-col gap-2">
