@@ -1,14 +1,16 @@
+import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 const valueNotPositive = 'Verdi må være et positivt heltall'
 
 export const dotDataFieldSchemas = z.object({
-    value: z.number({ required_error: valueNotPositive })
-        .int()
-        .min(1, valueNotPositive)
-        .max(100, 'Verdi kan ikke være større enn 100')
-        .nullable()
-        .refine((value): value is number => value !== null, valueNotPositive),
+    value: Zpn.requiredNumber(
+        z.number({ required_error: valueNotPositive })
+            .int()
+            .min(1, valueNotPositive)
+            .max(100, 'Verdi kan ikke være større enn 100'),
+        valueNotPositive,
+    ),
     reason: z.string().max(200, 'Begrunnelse kan ha maks 200 tegn').trim(),
     userId: z.number().int(),
 })
