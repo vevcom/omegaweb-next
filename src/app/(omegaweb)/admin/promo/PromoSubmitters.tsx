@@ -1,5 +1,6 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { appHref } from '@/lib/sites/href'
@@ -33,13 +34,7 @@ export const UpdatePromoSubmitter = Submitter.fromCapability({
 
 export const UpdatePromoImageSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.updateImage,
-}, ({ Field }) => ({ licenses }: Licenses) => <>
-    <Field kind="string" name="imageName" label="Navn" />
-    <Field kind="string" name="imageAlt" label="Alternativ tekst" />
-    <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
-    <Field kind="file" name="imageFile" label="Fil" />
-</>)
+}, members => ({ licenses }: Licenses) => <ImageUploadFields members={members} licenses={licenses} />)
 
 export const DestroyPromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.destroy,

@@ -1,5 +1,6 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { appHref } from '@/lib/sites/href'
@@ -27,13 +28,7 @@ export const UpdateFlairSubmitter = Submitter.fromCapability({
 
 export const UpdateFlairImageSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.updateImage,
-}, ({ Field }) => ({ licenses }: Licenses) => <>
-    <Field kind="string" name="imageName" label="Navn" />
-    <Field kind="string" name="imageAlt" label="Alternativ tekst" />
-    <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
-    <Field kind="file" name="imageFile" label="Fil" />
-</>)
+}, members => ({ licenses }: Licenses) => <ImageUploadFields members={members} licenses={licenses} />)
 
 export const DestroyFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.destroy,
