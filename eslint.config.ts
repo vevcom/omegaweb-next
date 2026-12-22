@@ -115,8 +115,8 @@ const restrictedImportsEverywhere = [noRelativeImports, noServiceContext, noInte
 const noAuthorizerOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
     importNames: ['authorizerOfRequest'],
-    message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities or a nav '
-        + 'item\'s needsCapabilities, or its client capability to useAllowed. '
+    message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapability, '
+        + 'runCapabilities or a nav item\'s needsCapabilities, or its client capability to useAllowed. '
         + 'Only hooks/capabilities/decidedCapability and the nav decide one with authorizerOfRequest.',
 }
 // They decide any { authorizer } they are given, so only what opens a capability uses them.
@@ -206,9 +206,9 @@ const submittersInClientFiles = [
     },
 ]
 // A capability is opened by the few things made for it: Submitter.fromCapability, serverPage and serverLayout,
-// runCapabilities and the nav, which decide its authorizer, and useAction and useAllowed, which take its client capability.
-// Everything else hands it to them whole. Only src is held to it, since the tests of those open it themselves.
-// A capability stands on its key or in the groups of its contract, which are followed six deep.
+// runCapability, runCapabilities and the nav, which decide its authorizer, and useAction and useAllowed, which take its
+// client capability. Everything else hands it to them whole. Only src is held to it, since the tests of those open it
+// themselves. A capability stands on its key or in the groups of its contract, which are followed six deep.
 const capabilitiesAtAnyDepth = Array.from(
     { length: 6 },
     (_, depth) => `[${'object.'.repeat(depth + 2)}name=/Capabilities$/]`,
@@ -217,7 +217,7 @@ const noReachingIntoCapability = {
     selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
         + `:matches(${capabilitiesAtAnyDepth.join(', ')})`,
     message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
-        + 'runCapabilities or a nav item\'s needsCapabilities, to Submitter.fromCapability, '
+        + 'runCapability, runCapabilities or a nav item\'s needsCapabilities, to Submitter.fromCapability, '
         + 'or to useAction or useAllowed as ClientCapabilities.under(fooClientCapabilities, key).',
 }
 

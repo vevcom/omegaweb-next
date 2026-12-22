@@ -19,7 +19,7 @@ import { userCapabilities } from '@/capabilities/users/capabilities'
 import { userOperations } from '@/services/users/operations'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
@@ -36,14 +36,13 @@ const { page, generateMetadata } = serverPage({
         // Study programme membership normally comes from Feide. Putting someone on one by hand is
         // an administrator's job, so the form only shows for one - the actions check per programme
         // anyway.
-        const studyProgrammes = runCapabilities(session, {
-            manage: { capability: studyProgrammeCapabilities.update },
-        }).manage.authorized
+        const studyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.update }).authorized
             ? await studyProgrammeOperations.readMany({})
             : []
-        const privateUser = runCapabilities(session, {
-            read: { capability: userCapabilities.read, authorizerData: { userField: { id: profile.user.id } } },
-        }).read.authorized
+        const privateUser = runCapability(session, {
+            capability: userCapabilities.read,
+            authorizerData: { userField: { id: profile.user.id } },
+        }).authorized
             ? await userOperations.read({ params: { id: profile.user.id } })
             : null
 

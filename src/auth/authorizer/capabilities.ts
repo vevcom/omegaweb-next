@@ -92,14 +92,35 @@ export function runCapabilities(
     authorizers: Record<string, AnyCapabilityRequest>,
 ): AllowedCapabilities<string> {
     return Object.fromEntries(
-        Object.entries(authorizers).map(([key, declared]) => [key, authorizerOfRequest(declared).auth(session)])
+        Object.entries(authorizers).map(([key, declared]) => [key, verdictOf(session, declared)])
     )
 }
 
 /**
+ * Decides one capability against the session, as `runCapabilities` decides each of several, for what a page reads or
+ * leaves out by one capability alone.
+ *
+ * @example
+ * const studyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.update }).authorized
+ *     ? await studyProgrammeOperations.readMany({})
+ *     : []
+ */
+export function runCapability<EntryAuthorizer extends AnyEntryAuthorizer>(
+    session: SessionMaybeUser,
+    request: CapabilityRequest<EntryAuthorizer>,
+): AuthResultAny
+export function runCapability(session: SessionMaybeUser, request: AnyCapabilityRequest): AuthResultAny {
+    return verdictOf(session, request)
+}
+
+function verdictOf(session: SessionMaybeUser, request: AnyCapabilityRequest) {
+    return authorizerOfRequest(request).auth(session)
+}
+
+/**
  * The authorizer of a capability given the data it needs, for a request whose types the caller has
- * already checked. It is what reads a capability's authorizer, for `runCapabilities`, the hooks of the
- * form and the nav, and ESLint refuses importing it anywhere else, since it checks nothing.
+ * already checked. It is what reads a capability's authorizer, for `runCapability`, `runCapabilities`, the
+ * hooks of the form and the nav, and ESLint refuses importing it anywhere else, since it checks nothing.
  */
 export function authorizerOfRequest(request: AnyCapabilityRequest): Authorizer {
     if (request.authorizerData === null) return refused

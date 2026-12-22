@@ -1,5 +1,5 @@
 import { serverPage, serverLayout } from '@/app/ServerPage'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
+import { runCapabilities, runCapability } from '@/auth/authorizer/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import useAllowed, { allowedFor } from '@/hooks/capabilities/useAllowed'
@@ -31,6 +31,16 @@ const contract = defineContract('capabilityRequest', {
 const capabilities = defineCapabilities(contract, {
     update: makeAction(defineOperation(contract.update, {
         authorizerData: ({ params }) => ({ userId: params.id }),
+        operation: () => undefined,
+    })),
+})
+
+const otherContract = defineContract('otherCapabilityRequest', {
+    update: { params: z.object({ slug: z.string() }), authorizer: Require.userId() },
+})
+const otherCapabilities = defineCapabilities(otherContract, {
+    update: makeAction(defineOperation(otherContract.update, {
+        authorizerData: () => ({ userId: 1 }),
         operation: () => undefined,
     })),
 })
@@ -111,6 +121,32 @@ export const ranInAList = runCapabilities(Session.empty(), {
     // @ts-expect-error The data the authorizer needs, left out, also where a component decides a list.
     updateAgain: { capability: capabilities.update },
 })
+
+export const ranAlone = [
+    runCapability(Session.empty(), { capability: capabilities.readAll }).authorized,
+    runCapability(Session.empty(), { capability: capabilities.update, authorizerData: { userId: 1 } }).authorized,
+    runCapability(Session.empty(), { capability: capabilities.update, authorizerData: null }).authorized,
+    // @ts-expect-error The data the authorizer needs, left out.
+    runCapability(Session.empty(), { capability: capabilities.update }),
+    // @ts-expect-error Data of another shape than the authorizer needs.
+    runCapability(Session.empty(), { capability: capabilities.update, authorizerData: { groupId: 1 } }),
+    // @ts-expect-error Data for an authorizer that needs none.
+    runCapability(Session.empty(), { capability: capabilities.readAll, authorizerData: { userId: 1 } }),
+    // @ts-expect-error The data said not to be there, for an authorizer that needs none.
+    runCapability(Session.empty(), { capability: capabilities.readAll, authorizerData: null }),
+    // @ts-expect-error Params, which deciding the authorizer does not take.
+    runCapability(Session.empty(), { capability: capabilities.update, params: { id: 1 }, authorizerData: { userId: 1 } }),
+    // @ts-expect-error A bare authorizer, which is no capability.
+    runCapability(Session.empty(), { capability: Require.user() }),
+    // @ts-expect-error Several under keys, which runCapabilities decides.
+    runCapability(Session.empty(), { readAll: { capability: capabilities.readAll } }),
+]
+
+export const ranOfAUnion = [capabilities.update, otherCapabilities.update].map(capability => [
+    runCapability(Session.empty(), { capability, authorizerData: { userId: 1 } }).authorized,
+    // @ts-expect-error The data every authorizer of the union needs, left out.
+    runCapability(Session.empty(), { capability }),
+])
 
 const item = { name: 'Side', href: appHref('/side'), icon: faStar }
 

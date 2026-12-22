@@ -17,7 +17,7 @@ import { interestGroupOperations } from '@/services/groups/interestGroups/operat
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { serverPage } from '@/app/ServerPage'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 // Each group type guards the memberships in it on its own, so the page shows the types the
@@ -66,9 +66,7 @@ const { page, generateMetadata } = serverPage({
         const userId = profile.user.id
 
         return Promise.all(groupTypes
-            .filter(({ capability }) => runCapabilities(session, {
-                read: { capability, authorizerData: { userId } },
-            }).read.authorized)
+            .filter(({ capability }) => runCapability(session, { capability, authorizerData: { userId } }).authorized)
             .map(async ({ type, readMemberships }) => ({
                 type,
                 memberships: await readMemberships({ params: { userId } }),
