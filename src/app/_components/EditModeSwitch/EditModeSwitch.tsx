@@ -33,6 +33,7 @@ export default function EditModeSwitch() {
     return (
         <div className="size-full">
             <label className="group/switch cursor-pointer flex items-center justify-center size-full p-2 box-border">
+                {/* eslint-disable-next-line no-restricted-syntax -- Checkbox shows a box. Here the pencil is shown. */}
                 <input
                     ref={ref}
                     checked={editingContext.editMode}
