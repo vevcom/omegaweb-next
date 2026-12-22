@@ -6,7 +6,7 @@ import { ownersNotKnownHere } from './relationEnds'
 
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'

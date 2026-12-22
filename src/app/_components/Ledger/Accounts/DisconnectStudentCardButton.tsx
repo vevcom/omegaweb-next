@@ -1,5 +1,5 @@
 import { DisconnectStudentCardSubmitter } from '@/components/User/disconnectStudentCardSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 
 const disconnectWarning = 'Er du sikker på at du vil koble fra NTNU-kortet? ' +

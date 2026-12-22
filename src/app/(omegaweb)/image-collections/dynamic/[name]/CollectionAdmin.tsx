@@ -1,6 +1,6 @@
 'use client'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'

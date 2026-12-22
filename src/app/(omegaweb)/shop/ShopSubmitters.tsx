@@ -1,6 +1,6 @@
 'use client'
 import { shopVisibility } from './shopVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { appHref } from '@/lib/sites/href'

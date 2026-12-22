@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { companySponsorTierDetails, companySponsorTierOptions } from '@/services/careers/companies/constants'

@@ -2,7 +2,7 @@
 import AdminSection from './AdminSection'
 import { SetEventPublishedSubmitter } from './EventSetupSubmitters'
 import { DestroyEventSubmitter } from './EventSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventSetupCheckedOf } from '@/services/events/setupDraft'

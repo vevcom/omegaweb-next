@@ -2,7 +2,7 @@
 import ChangeImage from './ChangeImage'
 import ChangeImageForm from './ChangeImageForm'
 import { UpdateImageSubmitter } from './CmsImageSubmitter'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'

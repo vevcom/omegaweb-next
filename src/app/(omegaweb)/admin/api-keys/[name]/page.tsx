@@ -1,5 +1,5 @@
 import { DestroyApiKeySubmitter, UpdateApiKeySubmitter } from '@/app/(omegaweb)/admin/api-keys/ApiKeySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'

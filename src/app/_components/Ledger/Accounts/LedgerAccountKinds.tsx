@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { useLayoutEffect } from 'react'

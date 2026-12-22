@@ -3,7 +3,7 @@ import { UpdateCommitteeLogoSubmitter, UpdateCommitteeSubmitter } from './Commit
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { MigrateGroupSubmitter, PensionGroupSubmitter } from '@/components/Group/GroupMigrationSubmitters'

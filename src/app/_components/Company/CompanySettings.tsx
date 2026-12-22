@@ -6,7 +6,7 @@ import {
     UpdateCompanySponsorTierSubmitter,
     UpdateCompanySubmitter,
 } from './CompanySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { AppHref } from '@/lib/sites/href'
 import type { PopUpKeyType } from '@/contexts/PopUp'

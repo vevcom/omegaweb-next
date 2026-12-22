@@ -1,5 +1,5 @@
 import { CreateLicenseSubmitter, DestroyLicenseSubmitter, UpdateLicenseSubmitter } from './LicenseSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { licenseOperations } from '@/services/licenses/operations'

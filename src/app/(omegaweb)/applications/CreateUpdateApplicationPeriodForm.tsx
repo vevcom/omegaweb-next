@@ -1,5 +1,5 @@
 import { CreateApplicationPeriodSubmitter, UpdateApplicationPeriodSubmitter } from './ApplicationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'

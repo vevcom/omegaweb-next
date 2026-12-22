@@ -1,6 +1,6 @@
 'use client'
 import { CreateProductSubmitter, UpdateProductSubmitter } from './ProductSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { Product } from '@/prisma-generated-pn-types'
 

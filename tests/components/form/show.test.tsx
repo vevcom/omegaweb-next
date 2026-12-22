@@ -1,10 +1,10 @@
-import { createFormStore } from '@/components/Form/Declared/formStore'
-import { makeShow, makeValues, valuesReading } from '@/components/Form/Declared/Show'
-import { RowContext } from '@/components/Form/Declared/rowContext'
+import { createFormStore } from '@/components/Form/formStore'
+import { makeShow, makeValues, valuesReading } from '@/components/Form/Show'
+import { RowContext } from '@/components/Form/rowContext'
 import { describe, expect, test } from '@jest/globals'
 import { createContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 
 const nothingRefused = () => []
 

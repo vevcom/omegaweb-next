@@ -1,8 +1,8 @@
 import { Session } from '@/auth/session/Session'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type * as JsxRuntime from 'react/jsx-runtime'
 import type * as JsxDevRuntime from 'react/jsx-dev-runtime'
 import type { FormEvent, ReactNode } from 'react'
@@ -27,8 +27,8 @@ jest.mock('../../../src/auth/session/ServerSession', () => ({
 jest.mock('../../../src/app/_components/UI/ReorderableList', () => ({ __esModule: true, default: () => null }))
 // A render on the server runs no effect and keeps no element, so each form's store is taken as it is made, and
 // each <form>'s props as it is rendered, for the test to do what a field and a press of the button would.
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -50,7 +50,7 @@ jest.mock('react/jsx-dev-runtime', () => {
     const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
     return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
 })
-const loading = Promise.all([import('./nestedFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([import('./nestedFixtures'), import('@/components/Form/Form')])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
 

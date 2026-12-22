@@ -1,7 +1,7 @@
 'use client'
 import { ledgerMovementKinds } from './LedgerMovementKinds'
 import CardPayment from './CardPayment'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { displayAmount } from '@/lib/currency/convert'

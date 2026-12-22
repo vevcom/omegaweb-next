@@ -14,7 +14,7 @@ import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-p
 import Image from '@/components/Image/Image'
 import { ParagraphEditor, UpdateParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'

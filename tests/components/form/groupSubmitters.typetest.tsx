@@ -1,5 +1,5 @@
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { studyProgrammeClientCapabilities } from '@/capabilities/groups/studyProgrammes/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'

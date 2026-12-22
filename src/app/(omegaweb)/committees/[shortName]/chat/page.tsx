@@ -4,7 +4,7 @@ import { committeeClientCapabilities } from '@/capabilities/groups/committees/cl
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { serverPage } from '@/app/ServerPage'

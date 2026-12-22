@@ -29,7 +29,7 @@ import {
     useSyncExternalStore,
     useTransition,
 } from 'react'
-import type { CapabilityNeeds, CapabilitySubmitter, ContractSubmitter } from './bound'
+import type { CapabilityNeeds, CapabilitySubmitter, ContractSubmitter } from '@/components/Submitter/bound'
 import type { AllowedProps, EditableProps, PresentedProps } from './EditMode'
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues, PartsSent } from './formStore'

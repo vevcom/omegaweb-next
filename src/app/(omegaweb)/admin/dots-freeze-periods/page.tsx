@@ -3,7 +3,7 @@ import {
     DestroyFreezePeriodSubmitter,
     UpdateFreezePeriodSubmitter,
 } from './FreezePeriodSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'

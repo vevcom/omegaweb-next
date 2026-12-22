@@ -1,6 +1,6 @@
 'use client'
 import { AddRevueGroupToRevueSubmitter, RemoveRevueGroupFromRevueSubmitter } from './RevueGroupsInRevueSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { groupTypesConfig } from '@/services/groups/constants'
 import type { RevueGroupOfRevue } from './RevueGroupsInRevueSubmitters'

@@ -24,7 +24,7 @@ jest.mock('../../../src/app/_components/UI/Dropdown', () => ({
         return null
     },
 }))
-const loading = import('@/components/Form/Declared/Kinds/DropdownKind')
+const loading = import('@/components/Form/Kinds/DropdownKind')
 let DropdownField: Awaited<typeof loading>['dropdownKind']['Component']
 
 beforeAll(async () => {

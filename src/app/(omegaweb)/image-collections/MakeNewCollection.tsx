@@ -1,6 +1,6 @@
 'use client'
 import { imageCollectionVisibility } from './imageCollectionVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'

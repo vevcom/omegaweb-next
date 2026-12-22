@@ -7,7 +7,7 @@ import {
     UpdateRegistrationNotesSubmitter,
 } from './RegistrationSubmitters'
 import CountDown from '@/components/CountDown/CountDown'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { authLinks } from '@/pageKits/auth/links'

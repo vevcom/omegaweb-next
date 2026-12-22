@@ -1,4 +1,4 @@
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
 import { cabinArticleClientCapabilities } from '@/capabilities/cabin/article/clientCapabilities'
 import { manualChatSpaceClientCapabilities } from '@/capabilities/manualChat/clientCapabilities'

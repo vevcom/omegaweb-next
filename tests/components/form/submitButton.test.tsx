@@ -1,10 +1,10 @@
 import { Session } from '@/auth/session/Session'
-import { createFormStore } from '@/components/Form/Declared/formStore'
-import { ShowLoading, ShowSucceeded, SubmitError, UnstyledSubmitButton } from '@/components/Form/Declared/SubmitParts'
-import { SubmitterContext, submitterStateOf } from '@/components/Form/Declared/submitterContext'
+import { createFormStore } from '@/components/Form/formStore'
+import { ShowLoading, ShowSucceeded, SubmitError, UnstyledSubmitButton } from '@/components/Form/SubmitParts'
+import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type { ReactNode } from 'react'
 
 const mockSignedOut = { loading: false, session: Session.empty() }
@@ -17,7 +17,7 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
-const loading = Promise.all([import('./resultFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([import('./resultFixtures'), import('@/components/Form/Form')])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
 

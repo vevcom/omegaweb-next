@@ -1,5 +1,5 @@
 import { CreateApiKeySubmitter } from './ApiKeySubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type PropTypes = {

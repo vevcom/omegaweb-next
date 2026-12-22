@@ -1,6 +1,6 @@
 'use client'
 import { PensionGroupSubmitter } from './GroupMigrationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { groupMigrationContract } from '@/services/groups/subservice/contract'

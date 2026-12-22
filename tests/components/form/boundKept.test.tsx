@@ -4,8 +4,8 @@ import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type { ReactNode } from 'react'
 
 const mockSignedOut = { loading: false, session: Session.empty() }
@@ -24,8 +24,8 @@ jest.mock('../../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
 }))
 // Each form's store is taken as it is made, for the test to type in it as a field would.
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -37,7 +37,7 @@ jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
 })
 const loading = Promise.all([
     import('./boundFixtures'),
-    import('@/components/Form/Declared/Form'),
+    import('@/components/Form/Form'),
     import('@/components/Submitter/Submitter'),
 ])
 let fixtures: Awaited<typeof loading>[0]

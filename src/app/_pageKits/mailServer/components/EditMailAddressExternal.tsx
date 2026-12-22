@@ -2,7 +2,7 @@
 import { DestroyMailAddressExternalSubmitter, UpdateMailAddressExternalSubmitter } from './MailAddressExternalSubmitters'
 import { CreateMailingListExternalRelationOfExternalSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailingList } from '@/prisma-generated-pn-types'

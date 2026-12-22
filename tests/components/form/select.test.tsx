@@ -1,9 +1,9 @@
-import { createFormStore } from '@/components/Form/Declared/formStore'
-import { RowContext } from '@/components/Form/Declared/rowContext'
+import { createFormStore } from '@/components/Form/formStore'
+import { RowContext } from '@/components/Form/rowContext'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { createContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { Autosave, FormStore } from '@/components/Form/Declared/formStore'
+import type { Autosave, FormStore } from '@/components/Form/formStore'
 import type React from 'react'
 
 type Option = { value: string | number | null, label: string }
@@ -21,7 +21,7 @@ jest.mock('react', () => ({
         effect()
     },
 }))
-const loading = Promise.all([import('@/components/Form/Declared/Field'), import('@/components/Form/Declared/Kinds/kinds')])
+const loading = Promise.all([import('@/components/Form/Field'), import('@/components/Form/Kinds/kinds')])
 const OwnStoreContext = createContext<FormStore | null>(null)
 let Field: ReturnType<typeof makeFieldOf>
 

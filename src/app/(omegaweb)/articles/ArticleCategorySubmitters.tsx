@@ -1,6 +1,6 @@
 'use client'
 import { articleCategoryVisibility } from './articleCategoryVisibility'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'

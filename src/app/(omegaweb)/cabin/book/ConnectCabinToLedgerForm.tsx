@@ -1,5 +1,5 @@
 import { ConnectCabinToLedgerSubmitter } from './CabinBookingSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'

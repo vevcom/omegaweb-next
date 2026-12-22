@@ -1,8 +1,8 @@
-import { createFormStore } from '@/components/Form/Declared/formStore'
-import { submitterStateOf } from '@/components/Form/Declared/submitterContext'
+import { createFormStore } from '@/components/Form/formStore'
+import { submitterStateOf } from '@/components/Form/submitterContext'
 import { defineSoftCheck, softIssuesOf } from '@/services/softCheck'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
-import type { FormValues } from '@/components/Form/Declared/formStore'
+import type { FormValues } from '@/components/Form/formStore'
 import type { ErrorMessage } from '@/services/error'
 
 const nothingRefused = () => []

@@ -1,9 +1,9 @@
 import { Session } from '@/auth/session/Session'
-import { createFormStore } from '@/components/Form/Declared/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { createActionError } from '@/services/actionError'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { FormValues } from '@/components/Form/Declared/formStore'
+import type { FormValues } from '@/components/Form/formStore'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ActionReturn } from '@/services/actionTypes'
 
@@ -19,8 +19,8 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loading = Promise.all([
     import('./resultFixtures'),
-    import('@/components/Form/Declared/Submitter'),
-    import('@/components/Form/Declared/Form'),
+    import('@/components/Form/SubmitterForm'),
+    import('@/components/Form/Form'),
 ])
 let fixtures: Awaited<typeof loading>[0]
 let saveThroughSteps: Awaited<typeof loading>[1]['saveThroughSteps']
