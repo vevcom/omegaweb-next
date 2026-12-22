@@ -6,10 +6,6 @@ const group = groupParamsFieldSchemas.pick({ groupId: true })
 /** One group at one order: the group's own current order when the order is left out. */
 const groupAtOrder = groupParamsFieldSchemas.pick({ groupId: true, order: true })
 
-const user = groupParamsFieldSchemas.pick({ userId: true })
-
-const ofType = groupParamsFieldSchemas.pick({ type: true })
-
 /**
  * What every group type offers of its groups. A type implements it whole in its own contract,
  * with its rule for each entry.
@@ -17,7 +13,7 @@ const ofType = groupParamsFieldSchemas.pick({ type: true })
 export const groupTypeContract = defineSubContract('groupType', {
     readExpanded: {},
     readMembers: { params: groupParamsFieldSchemas.pick({ groupId: true, active: true }) },
-    readMembershipsOfUser: { params: user },
+    readMembershipsOfUser: { params: groupParamsFieldSchemas.pick({ userId: true }) },
 })
 
 /**
@@ -50,10 +46,4 @@ export const groupMembersOrderContract = defineSubContract('groupMembersOrder', 
 /** The migration of a group type whose groups all follow Omega's order at once. */
 export const groupStraightAwayMigrationContract = defineSubContract('groupStraightAwayMigration', {
     migrateGroups: {},
-})
-
-export const groupTypeInternalContract = defineSubContract('groupTypeInternal', {
-    readExpandedOfType: { params: ofType },
-    readMembershipsOfUserOfType: { params: user.merge(ofType) },
-    migrateStraightAwayOfType: { params: ofType },
 })
