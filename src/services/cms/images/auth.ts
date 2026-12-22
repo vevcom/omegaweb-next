@@ -34,10 +34,10 @@ function linksAdministratedImage({ session, linkedImageCollection }: { session: 
     return !linkedImageCollection || administratesCollection(linkedImageCollection).auth(session).authorized
 }
 
-/** The implementer's rule as one check, so its message is its own whichever of its branches fails. */
-function asOneCheck(implementerRule: Authorizer) {
+/** An authorizer as one check, so its message is its own whichever of its branches fails. */
+export function asOneCheck(authorizer: Authorizer) {
     return ({ session }: { session: SessionMaybeUser }): { success: true } | { success: false, errorMessage?: string } => {
-        const result = implementerRule.auth(session)
+        const result = authorizer.auth(session)
         return result.authorized ? { success: true } : { success: false, errorMessage: result.getErrorMessage }
     }
 }

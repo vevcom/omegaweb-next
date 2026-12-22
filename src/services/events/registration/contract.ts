@@ -5,6 +5,7 @@ import {
     eventRegistrationParamsFieldSchemas,
 } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
+import { asOneCheck } from '@/services/cms/images/auth'
 import { dotDataFieldSchemas, dotParamsFieldSchemas } from '@/services/dots/schemas'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
@@ -59,10 +60,9 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
     create: {
         params: userAndEvent,
         authorizer: Require.allOf(
-            Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => {
-                const result = registerSelf.data(data).auth(session)
-                return result.authorized ? { success: true } : { success: false, errorMessage: result.getErrorMessage }
-            }),
+            Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => (
+                asOneCheck(registerSelf.data(data))({ session })
+            )),
             Require.anyVisibility({
                 key: 'variantQuotaVisibilities',
                 errorMessage: 'Ingen av kvotene på arrangementet er åpne for deg.',
