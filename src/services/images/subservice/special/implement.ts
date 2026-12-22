@@ -8,11 +8,8 @@ import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import { visibilityOperations } from '@/services/visibility/operations'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
-import type { ExpandedImage, ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
+import type { ExpandedImageCollection, SpecialCollectionRule } from '@/services/images/subservice/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
-import type { ServiceOperation } from '@/services/serviceOperation'
-import type { imagePageParamsSchema } from '@/services/images/subservice/schemas'
-import type { z } from 'zod'
 
 /**
  * The operations of one special collection, from its owner's implementation of
@@ -21,61 +18,8 @@ import type { z } from 'zod'
  */
 export function implementSpecialCollection<ReadMark, PageMark>(
     collection: ImplementedSpecialCollection<ReadMark, PageMark>,
-    setup: SpecialCollectionSetup,
-): ReturnType<typeof implementedOfEntries<ReadMark, PageMark>> {
-    return implementedOfEntries(collection, setup)
-}
-
-/** What every special collection gives, for what reads them all: the seeder and the image panels. */
-export type SpecialCollectionImplementation = ReturnType<typeof specialCollectionParts>['shared'] & {
-    readonly readCollection: ServiceOperation<false, ExpandedImageCollection>,
-    readonly readPageOfImagesInCollection: ServiceOperation<
-        false, ExpandedImage[], typeof imagePageParamsSchema
-    >,
-}
-
-/** An owner's implementation of `specialCollectionContract`, on a key of its contract. */
-type ImplementedSpecialCollection<ReadMark, PageMark> = {
-    readonly readCollection: ImplementedEntry<
-        typeof specialCollectionContract.readCollection, ReadMark, SpecialCollectionRule, undefined
-    >,
-    readonly readPageOfImagesInCollection: ImplementedEntry<
-        typeof specialCollectionContract.readPageOfImagesInCollection, PageMark, SpecialCollectionRule, undefined
-    >,
-}
-
-type SpecialCollectionSetup = {
-    special: SpecialCollection,
-    /**
-     * Which of the image system's extensions this collection accepts on upload.
-     * Some special collection may only for example expect svg files, while others may only expect
-     * raster images.
-     */
-    allowedExtensions: readonly ImageExtension[],
-    config: {
-        name: string,
-        description: string,
-    },
-}
-
-function implementedOfEntries<ReadMark, PageMark>(
-    collection: ImplementedSpecialCollection<ReadMark, PageMark>,
-    setup: SpecialCollectionSetup,
+    { special, allowedExtensions, config }: SpecialCollectionSetup,
 ) {
-    const { shared, readCollectionInternal, readPageOfImages } = specialCollectionParts(setup)
-    return {
-        ...shared,
-        readCollection: defineSubOperation(specialCollectionContract.readCollection, {
-            operation: ({ prisma }) => readCollectionInternal({ prisma }),
-        }).implement(collection.readCollection, { ownershipCheck: () => true }),
-        readPageOfImagesInCollection: defineSubOperation(specialCollectionContract.readPageOfImagesInCollection, {
-            operation: ({ prisma, params }) => readPageOfImages({ prisma, paging: params.paging }),
-        }).implement(collection.readPageOfImagesInCollection, { ownershipCheck: () => true }),
-    } as const
-}
-
-/** What a special collection is: its internal operations, and the reads its panel's operations run. */
-function specialCollectionParts({ special, allowedExtensions, config }: SpecialCollectionSetup) {
     /**
      * Special collections are not editable through the site, so an existing one is brought in line
      * with the config (name and description), while a missing one is created. The special
@@ -139,7 +83,7 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
     const readCollectionInternal = async (
         { prisma }: { prisma: PrismaPossibleTransaction<false> }
     ): Promise<ExpandedImageCollection> => {
-        const collection = await prisma.imageCollection.findUnique({
+        const stored = await prisma.imageCollection.findUnique({
             where: {
                 special,
             },
@@ -149,7 +93,7 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
         // on the standard images service might cause an infinite loop,
         // as the standard collection is read to validate that the standard
         // image is in a correct state.
-        if (collection) return expandImageCollection(collection, null)
+        if (stored) return expandImageCollection(stored, null)
 
         logger.error(`
             Special collection with special ${special} not found
@@ -159,30 +103,17 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
         return generateFromConfig.internalCall({ prisma })
     }
 
-    const readPageOfImages = async ({ prisma, paging }: {
-        prisma: PrismaPossibleTransaction<false>,
-        paging: SpecialCollectionPaging,
-    }) => {
-        const collection = await readCollectionInternal({ prisma })
-        return imageOperations.readPageOfImagesInCollection.internalCall({
-            params: {
-                paging,
-                collectionId: collection.id,
-            },
-        })
-    }
-
     /**
      * Refuses an image of another collection. The internal operations are only reached from the
      * owning service's own code, but checking costs one query and catches a bug that would otherwise
      * delete another collection's image.
      */
     const assertImageInCollection = async (prisma: PrismaPossibleTransaction<false>, imageId: number) => {
-        const collection = await readCollectionInternal({ prisma })
+        const { id: collectionId } = await readCollectionInternal({ prisma })
         const image = await prisma.image.findFirst({
             where: {
                 id: imageId,
-                collectionId: collection.id,
+                collectionId,
             },
             select: { id: true }
         })
@@ -214,21 +145,54 @@ function specialCollectionParts({ special, allowedExtensions, config }: SpecialC
     })
 
     return {
-        shared: {
-            special,
+        special,
 
-            internal: {
-                read: defineSubOperation(specialCollectionInternalContract.read, {
-                    operation: ({ prisma }) => readCollectionInternal({ prisma }),
-                }),
-                generateFromConfig,
-                uploadImage,
-                destroyImage,
-            },
+        internal: {
+            read: defineSubOperation(specialCollectionInternalContract.read, {
+                operation: ({ prisma }) => readCollectionInternal({ prisma }),
+            }),
+            generateFromConfig,
+            uploadImage,
+            destroyImage,
         },
-        readCollectionInternal,
-        readPageOfImages,
+
+        readCollection: defineSubOperation(specialCollectionContract.readCollection, {
+            operation: ({ prisma }) => readCollectionInternal({ prisma }),
+        }).implement(collection.readCollection, { ownershipCheck: () => true }),
+        readPageOfImagesInCollection: defineSubOperation(specialCollectionContract.readPageOfImagesInCollection, {
+            operation: async ({ prisma, params }) => imageOperations.readPageOfImagesInCollection.internalCall({
+                params: {
+                    paging: params.paging,
+                    collectionId: (await readCollectionInternal({ prisma })).id,
+                },
+            }),
+        }).implement(collection.readPageOfImagesInCollection, { ownershipCheck: () => true }),
     } as const
 }
 
-type SpecialCollectionPaging = z.infer<typeof imagePageParamsSchema>['paging']
+/** What every special collection gives, for what reads them all: the seeder and the image panels. */
+export type SpecialCollectionImplementation = ReturnType<typeof implementSpecialCollection>
+
+/** An owner's implementation of `specialCollectionContract`, on a key of its contract. */
+type ImplementedSpecialCollection<ReadMark, PageMark> = {
+    readonly readCollection: ImplementedEntry<
+        typeof specialCollectionContract.readCollection, ReadMark, SpecialCollectionRule, undefined
+    >,
+    readonly readPageOfImagesInCollection: ImplementedEntry<
+        typeof specialCollectionContract.readPageOfImagesInCollection, PageMark, SpecialCollectionRule, undefined
+    >,
+}
+
+type SpecialCollectionSetup = {
+    special: SpecialCollection,
+    /**
+     * Which of the image system's extensions this collection accepts on upload.
+     * Some special collection may only for example expect svg files, while others may only expect
+     * raster images.
+     */
+    allowedExtensions: readonly ImageExtension[],
+    config: {
+        name: string,
+        description: string,
+    },
+}
