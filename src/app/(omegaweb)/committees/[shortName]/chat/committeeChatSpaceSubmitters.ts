@@ -1,7 +1,11 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 
-export const CreateCommitteeChatSpaceSubmitter = Form.Submitter({ capability: committeeCapabilities.createChatSpace })
+export const CreateCommitteeChatSpaceSubmitter = Submitter.fromCapability({
+    capability: committeeCapabilities.createChatSpace,
+})
 
-export const DestroyCommitteeChatSpaceSubmitter = Form.Submitter({ capability: committeeCapabilities.chatSpace.destroy })
+export const DestroyCommitteeChatSpaceSubmitter = Submitter.fromCapability({
+    capability: committeeCapabilities.chatSpace.destroy,
+})

@@ -5,11 +5,12 @@ import {
     UpdateCompanyUserSubmitter,
 } from '@/app/(careers)/career/companies/[nameAndId]/users/CompanyUserSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 import type { CompanyUserFiltered } from '@/services/careers/companies/users/types'
 
-const SendPasswordLinkSubmitter = Form.Submitter({
+const SendPasswordLinkSubmitter = Submitter.fromCapability({
     capability: companyUserAuthCapabilities.sendPasswordLink,
 }, ({ Result }) => <>
     <Form.Text>
@@ -21,7 +22,7 @@ const SendPasswordLinkSubmitter = Form.Submitter({
     <Result>{sentTo => sentTo && <Form.Text><p>Lenken er sendt til {sentTo}.</p></Form.Text>}</Result>
 </>)
 
-const ChangeEmailSubmitter = Form.Submitter({
+const ChangeEmailSubmitter = Submitter.fromCapability({
     capability: companyUserAuthCapabilities.registerNewEmail,
 }, ({ Field, Result }) => ({ isSelf }: { isSelf: boolean }) => <>
     <Field kind="string" name="email" label="Ny e-post" />
@@ -49,7 +50,7 @@ export default function CompanyUserSettings({ companyUser, usersHref, viewerId }
     return (
         <>
             <Form.Form
-                submitter={Form.bind(UpdateCompanyUserSubmitter, {
+                submitter={Submitter.bind(UpdateCompanyUserSubmitter, {
                     params: { id: companyUser.id },
                     authorizerData: ownership,
                 })}
@@ -60,7 +61,7 @@ export default function CompanyUserSettings({ companyUser, usersHref, viewerId }
             />
             {companyUser.active && (
                 <Form.Form
-                    submitter={Form.bind(SendPasswordLinkSubmitter, {
+                    submitter={Submitter.bind(SendPasswordLinkSubmitter, {
                         params: { id: companyUser.id },
                         authorizerData: ownership,
                     })}
@@ -69,7 +70,7 @@ export default function CompanyUserSettings({ companyUser, usersHref, viewerId }
                 />
             )}
             <Form.Form
-                submitter={Form.bind(ChangeEmailSubmitter, {
+                submitter={Submitter.bind(ChangeEmailSubmitter, {
                     params: { id: companyUser.id, changedByCompanyUserId: viewerId },
                     authorizerData: { ...ownership, callerCompanyUserId: viewerId },
                 })}
@@ -79,7 +80,7 @@ export default function CompanyUserSettings({ companyUser, usersHref, viewerId }
                 submitText="Bytt e-post"
             />
             <Form.Form
-                submitter={Form.bind(UpdateCompanyUserRoleSubmitter, {
+                submitter={Submitter.bind(UpdateCompanyUserRoleSubmitter, {
                     params: { id: companyUser.id },
                     authorizerData: ownership,
                 })}
@@ -89,7 +90,7 @@ export default function CompanyUserSettings({ companyUser, usersHref, viewerId }
                 submitText="Lagre rolle"
             />
             <Form.Form
-                submitter={Form.bind(DestroyCompanyUserSubmitter, {
+                submitter={Submitter.bind(DestroyCompanyUserSubmitter, {
                     params: { id: companyUser.id },
                     authorizerData: ownership,
                 })}

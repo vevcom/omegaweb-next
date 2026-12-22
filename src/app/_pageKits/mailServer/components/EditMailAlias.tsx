@@ -7,6 +7,9 @@ import { ownersNotKnownHere } from './relationEnds'
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
 import { Form } from '@/components/Form/Declared/Form'
+import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import useAuthorizer from '@/hooks/useAuthorizer'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
@@ -43,7 +46,7 @@ export default function EditMailAlias({
         authorizerData: { visibility: owners },
     }).authorized
 
-    const address = Form.bind(mailAliasCapabilities.mailAddress, {
+    const address = ClientCapabilities.bind(ClientCapabilities.under(mailAliasClientCapabilities, 'mailAddress'), {
         implementationParams: { id: focusedAlias.id },
         authorizerData: {
             read: { visibility: owners },
@@ -57,14 +60,14 @@ export default function EditMailAlias({
 
     return <>
         <MailAddressForm
-            capability={Form.under(address, 'update')}
+            capability={ClientCapabilities.under(address, 'update')}
             mailAddressId={mailAddress.id}
             address={focusedAlias.address}
             domains={domains}
         />
 
         <Form.Form
-            submitter={Form.bind(UpdateMailAliasDescriptionSubmitter, {
+            submitter={Submitter.bind(UpdateMailAliasDescriptionSubmitter, {
                 params: { id: focusedAlias.id },
                 authorizerData: { visibility: owners },
             })}
@@ -88,7 +91,7 @@ export default function EditMailAlias({
         </div>}
 
         {mailboxes && <MailForwardingForm
-            capability={Form.under(address, 'updateForwarding')}
+            capability={ClientCapabilities.under(address, 'updateForwarding')}
             mailAddressId={mailAddress.id}
             forwardsToPrivateEmail={mailAddress.forwardsToPrivateEmail}
         >
@@ -99,7 +102,7 @@ export default function EditMailAlias({
         </MailForwardingForm>}
 
         <mailOwners.Form
-            capabilities={Form.bind(mailAliasCapabilities.visibility, {
+            capabilities={ClientCapabilities.bind(ClientCapabilities.under(mailAliasClientCapabilities, 'visibility'), {
                 implementationParams: { id: focusedAlias.id },
                 authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
             })}
@@ -110,7 +113,7 @@ export default function EditMailAlias({
         </mailOwners.Form>
 
         {availableLists.length > 0 && <Form.Form
-            submitter={Form.bind(CreateAliasMailingListRelationOfAliasSubmitter, {
+            submitter={Submitter.bind(CreateAliasMailingListRelationOfAliasSubmitter, {
                 authorizerData: { aliasVisibility: owners, listVisibility: ownersNotKnownHere },
             })}
             defaultValues={{ mailAliasId: focusedAlias.id }}
@@ -121,7 +124,7 @@ export default function EditMailAlias({
         />}
 
         <Form.Form
-            submitter={Form.bind(DestroyMailAliasSubmitter, {
+            submitter={Submitter.bind(DestroyMailAliasSubmitter, {
                 params: { id: focusedAlias.id },
                 authorizerData: { visibility: owners },
             })}

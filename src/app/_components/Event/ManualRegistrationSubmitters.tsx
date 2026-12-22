@@ -1,10 +1,11 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 
 const registerGuestConfig = { capability: eventRegistrationCapabilities.createGuest }
 
-export const RegisterMemberSubmitter = Form.Submitter(
+export const RegisterMemberSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.createAsAdmin },
     ({ Field, Values }) => ({ variants }: PlacementProps) => <>
         <Values of={['variantId']}>
@@ -19,7 +20,7 @@ export const RegisterMemberSubmitter = Form.Submitter(
     </>,
 )
 
-export const RegisterGuestSubmitter = Form.Submitter(
+export const RegisterGuestSubmitter = Submitter.fromCapability(
     registerGuestConfig,
     ({ Field, Values }) => ({ variants }: PlacementProps) => <>
         <Values of={['variantId']}>
@@ -63,4 +64,4 @@ function PlacementFields({ Field, variants, variantId }: Pick<PlacementBody['mem
 type PlacementProps = { variants: { id: number, name: string, quotas: { id: number, name: string }[] }[] }
 
 /** What the placement is given, whose field the member's form's fits too. */
-type PlacementBody = Form.BodyOf<typeof registerGuestConfig, PlacementProps>
+type PlacementBody = Submitter.BodyOf<typeof registerGuestConfig, PlacementProps>

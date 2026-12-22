@@ -1,8 +1,11 @@
 'use client'
 import ChangeImage from './ChangeImage'
 import ChangeImageForm from './ChangeImageForm'
-import { UpdateImageSubSubmitter } from './CmsImageSubmitter'
+import { UpdateImageSubmitter } from './CmsImageSubmitter'
 import { Form } from '@/components/Form/Declared/Form'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'
@@ -12,7 +15,6 @@ import {
     DynamicImageCollectionPagingContext
 } from '@/contexts/paging/DynamicImageCollectionPaging'
 import { useSpecialCollections, useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
-import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import useAction from '@/hooks/useAction'
 import { appHref } from '@/lib/sites/href'
 import { useMemo, useState } from 'react'
@@ -42,7 +44,7 @@ type PropTypes = {
     cmsImage: CmsImage & {
         image: ExpandedImage | null
     },
-    capability: Form.BoundCapability<typeof cmsImageContract.update>,
+    capability: ClientCapabilities.Of<typeof cmsImageContract.update>,
 }
 
 /**
@@ -53,7 +55,7 @@ type PropTypes = {
  * @returns
  */
 export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
-    const submitter = Form.implement(UpdateImageSubSubmitter, capability)
+    const submitter = Submitter.setCapability(UpdateImageSubmitter, capability)
     const [currentCollectionId, setCurrentCollectionId] = useState<number | null>(
         cmsImage.image?.collectionId ?? null
     )
@@ -72,8 +74,11 @@ export default function CmsImageEditor({ cmsImage, capability }: PropTypes) {
         : []
     const special = specialCollections.find(collection => collection.id === currentCollectionId)?.special
     const readPageOfSpecialCollection = special ? panels[special].readPageOfImagesInCollection : null
-    const { run: readPageOfDynamicCollection } = useAction(Form.bind(
-        dynamicImageCapabilities.imageCollection.readPageOfImagesInCollection,
+    const { run: readPageOfDynamicCollection } = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(
+            ClientCapabilities.under(dynamicImageClientCapabilities, 'imageCollection'),
+            'readPageOfImagesInCollection',
+        ),
         { authorizerData: { visibility: collectionNotKnownHere } },
     ))
     const readPageOfImagesInCollectionAction = useMemo(

@@ -1,32 +1,33 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { companySponsorTierDetails, companySponsorTierOptions } from '@/services/careers/companies/constants'
 import type { AppHref } from '@/lib/sites/href'
 
-export const CreateCompanySubmitter = Form.Submitter({
+export const CreateCompanySubmitter = Submitter.fromCapability({
     capability: companyCapabilities.create,
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="description" label="Beskrivelse" />
 </>)
 
-export const UpdateCompanyNameSubmitter = Form.Submitter({
+export const UpdateCompanyNameSubmitter = Submitter.fromCapability({
     capability: companyCapabilities.updateName,
 }, ({ Field }) => <Field kind="string" name="name" label="Navn" />)
 
-export const UpdateCompanySubmitter = Form.Submitter({
+export const UpdateCompanySubmitter = Submitter.fromCapability({
     capability: companyCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="string" name="description" label="Beskrivelse" />
     <Field kind="string" name="website" label="Nettside" />
 </>)
 
-export const UpdateCompanyLogoSubmitter = Form.Submitter({
+export const UpdateCompanyLogoSubmitter = Submitter.fromCapability({
     capability: companyCapabilities.updateLogo,
 }, ({ Field }) => <Field kind="file" name="imageFile" label="Logo" />)
 
-export const UpdateCompanySponsorTierSubmitter = Form.Submitter({
+export const UpdateCompanySponsorTierSubmitter = Submitter.fromCapability({
     capability: companyCapabilities.updateSponsorTier,
 }, ({ Field }) => <>
     <Field kind="select" name="sponsorTier" label="Samarbeidsgrad" options={companySponsorTierOptions} />
@@ -39,7 +40,7 @@ export const UpdateCompanySponsorTierSubmitter = Form.Submitter({
     </Form.Text>
 </>)
 
-export const DestroyCompanySubmitter = Form.Submitter({
+export const DestroyCompanySubmitter = Submitter.fromCapability({
     capability: companyCapabilities.destroy,
     navigateOnSuccess: (saved, to: AppHref | null) => to,
 })

@@ -10,6 +10,7 @@ import TextInput from '@/components/UI/TextInput'
 import NumberInput from '@/components/UI/NumberInput'
 import Checkbox from '@/components/UI/Checkbox'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import CountDown from '@/components/CountDown/CountDown'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
 import { useSession } from '@/auth/session/useSession'
@@ -306,7 +307,7 @@ function Booking({
                 customerSessionClientSecret={user ? customerSessionClientSecret : undefined}
             />
             <Form.Form
-                submitter={Form.bind(ReleaseReservationSubmitter, {
+                submitter={Submitter.bind(ReleaseReservationSubmitter, {
                     params: { bookingId: reservation.bookingId, secret: reservation.secret },
                     authorizerData: {
                         booking: { userId: user?.id ?? null, secret: reservation.secret },

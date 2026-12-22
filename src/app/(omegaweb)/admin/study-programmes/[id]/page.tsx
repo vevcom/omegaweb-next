@@ -1,12 +1,14 @@
-import { studyProgrammeMemberClientCapabilities } from './studyProgrammeMemberClientCapabilities'
+import { studyProgrammeClientCapabilities } from '@/capabilities/groups/studyProgrammes/clientCapabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import {
-    AddGroupMembersSubSubmitter,
-    RemoveGroupMembersSubSubmitter,
+    AddGroupMembersSubmitter,
+    RemoveGroupMembersSubmitter,
 } from '@/components/Group/GroupMemberManagementSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
@@ -40,15 +42,18 @@ const { page, generateMetadata } = serverPage({
     metadata: (data) => ({ title: data.studyProgramme.name }),
     render: ({ data }) => {
         const { studyProgramme, expanded, members } = data
-        const memberManagement = Form.bind(studyProgrammeMemberClientCapabilities, {
-            authorizerData: {
-                addMembers: { groupId: studyProgramme.groupId },
-                removeMembers: { groupId: studyProgramme.groupId },
-                setMemberAdmin: { groupId: studyProgramme.groupId },
-                setMemberTitle: { groupId: studyProgramme.groupId },
-                destroyMembership: { groupId: studyProgramme.groupId },
+        const memberManagement = ClientCapabilities.bind(
+            ClientCapabilities.under(studyProgrammeClientCapabilities, 'members'),
+            {
+                authorizerData: {
+                    addMembers: { groupId: studyProgramme.groupId },
+                    removeMembers: { groupId: studyProgramme.groupId },
+                    setMemberAdmin: { groupId: studyProgramme.groupId },
+                    setMemberTitle: { groupId: studyProgramme.groupId },
+                    destroyMembership: { groupId: studyProgramme.groupId },
+                },
             },
-        })
+        )
 
         return (
             <PageWrapper>
@@ -71,8 +76,14 @@ const { page, generateMetadata } = serverPage({
                     </p>
 
                     <Form.Allowed anyOf={[
-                        Form.implement(AddGroupMembersSubSubmitter, Form.under(memberManagement, 'addMembers')),
-                        Form.implement(RemoveGroupMembersSubSubmitter, Form.under(memberManagement, 'removeMembers')),
+                        Submitter.setCapability(
+                            AddGroupMembersSubmitter,
+                            ClientCapabilities.under(memberManagement, 'addMembers'),
+                        ),
+                        Submitter.setCapability(
+                            RemoveGroupMembersSubmitter,
+                            ClientCapabilities.under(memberManagement, 'removeMembers'),
+                        ),
                     ]}>
                         <ManageGroupMemberships
                             capabilities={memberManagement}

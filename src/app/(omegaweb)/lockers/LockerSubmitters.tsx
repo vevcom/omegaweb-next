@@ -1,6 +1,6 @@
 'use client'
 import LockerLocationFields from './LockerLocationFields'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 import type { ReactNode } from 'react'
@@ -18,25 +18,25 @@ const updateLockerConfig = { capability: lockerCapabilities.update }
  */
 export type LockerLocationBody = {
     members: {
-        Field: Form.BodyOf<typeof updateLockerConfig>['members']['Field'],
+        Field: Submitter.BodyOf<typeof updateLockerConfig>['members']['Field'],
         Show: (props: { field: 'building', is: string, children: ReactNode }) => ReactNode,
     },
     props: LockerLocationProps,
 }
 
-export const CreateLockerSubmitter = Form.Submitter({
+export const CreateLockerSubmitter = Submitter.fromCapability({
     capability: lockerCapabilities.create,
 }, members => (props: LockerLocationProps) => <>
     <LockerLocationFields members={members} props={props} />
     <members.Field kind="number" name="id" label="Skapnummer" min={0} />
 </>)
 
-export const UpdateLockerSubmitter = Form.Submitter(
+export const UpdateLockerSubmitter = Submitter.fromCapability(
     updateLockerConfig,
     members => (props: LockerLocationProps) => <LockerLocationFields members={members} props={props} />,
 )
 
-export const DestroyLockerSubmitter = Form.Submitter({
+export const DestroyLockerSubmitter = Submitter.fromCapability({
     capability: lockerCapabilities.destroy,
     navigateOnSuccess: (saved, lockersHref: AppHref) => lockersHref,
 })

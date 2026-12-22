@@ -1,13 +1,13 @@
 'use client'
 import Tag from './Tag'
 import { RemoveMember } from './MemberForms'
-import type { Form } from '@/components/Form/Declared/Form'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview } from '@/services/chat/spaces/types'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
-    capability: Form.BoundCapability<typeof chatSpaceContract.removeMembers>,
+    capability: ClientCapabilities.Of<typeof chatSpaceContract.removeMembers>,
     spaceId: number,
     members: ChatSpaceMemberOverview[],
     /** The pop-up that adds members. */

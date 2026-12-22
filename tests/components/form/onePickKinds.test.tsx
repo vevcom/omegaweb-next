@@ -31,7 +31,7 @@ jest.mock('../../../src/app/_components/UI/Select', () => ({
 }))
 const loading = Promise.all([
     import('@/components/Ledger/Accounts/LedgerAccountKinds'),
-    import('@/components/Chat/SpaceAdmin/SpaceSubSubmitters'),
+    import('@/components/Chat/SpaceAdmin/SpaceSubmitters'),
 ])
 let onePickKinds: OnePick[] = []
 

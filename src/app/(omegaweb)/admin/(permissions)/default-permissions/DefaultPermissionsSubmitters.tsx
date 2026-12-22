@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
 import Checkbox from '@/components/UI/Checkbox'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
@@ -8,7 +8,7 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 const allowedAsDefault = permissionsAllowedAsDefault()
 
-export const UpdateDefaultPermissionsSubmitter = Form.Submitter(
+export const UpdateDefaultPermissionsSubmitter = Submitter.fromCapability(
     { capability: permissionCapabilities.updateDefaultPermissions },
     ({ Field }) => ({ defaultPermissions }: { defaultPermissions: Permission[] }) => (
         <DisplayAllPermissions renderBesidePermission={permission => (allowedAsDefault.includes(permission)

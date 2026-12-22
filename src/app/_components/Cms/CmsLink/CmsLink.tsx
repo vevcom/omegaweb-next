@@ -4,12 +4,12 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
-import type { Form } from '@/components/Form/Declared/Form'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
 export type PropTypes = {
     cmsLink: CmsLinkT
     /** The owner's capability of the link, which saves it and decides who may. */
-    capability: Form.BoundCapability<typeof cmsLinkContract.update>
+    capability: ClientCapabilities.Of<typeof cmsLinkContract.update>
     className?: string
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */

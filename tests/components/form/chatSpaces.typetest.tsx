@@ -1,10 +1,12 @@
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
-import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { AddMembersPopUp, SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
 import SpaceRooms from '@/components/Chat/SpaceAdmin/SpaceRooms'
-import { Form } from '@/components/Form/Declared/Form'
+import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
+import { manualChatSpaceClientCapabilities } from '@/capabilities/manualChat/clientCapabilities'
+import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
@@ -132,29 +134,38 @@ const ofAdmins = {
     addRoomMembers: admins,
     removeRoomMembers: admins,
 }
-const committeeSpace = Form.bind(committeeCapabilities.chatSpace, {
+const committeeSpace = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {
     implementationParams: committee,
     authorizerData: ofCommittee,
 })
-const manualSpace = Form.bind(manualChatSpaceCapabilities.chatSpace, { authorizerData: ofAdmins })
+const manualSpace = ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
+    authorizerData: ofAdmins,
+})
 const added = { spaceId: 1, buttonText: 'Legg til', whoCanBeAdded: '' }
 
 export const bindings = [
-    Form.bind(committeeCapabilities.chatSpace, {
+    ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {
         implementationParams: committee,
         // @ts-expect-error A rule's data is left out.
         authorizerData: { ...ofCommittee, createRoom: undefined },
     }),
-    Form.bind(manualChatSpaceCapabilities.chatSpace, {
+    ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
         // @ts-expect-error The entries no form calls are given their rules' data too.
         authorizerData: { ...ofAdmins, read: undefined, readMembers: undefined, readRooms: undefined },
     }),
-    // @ts-expect-error The manual spaces' rules are given the admins, not a group.
-    Form.bind(manualChatSpaceCapabilities.chatSpace, { authorizerData: ofCommittee }),
-    // @ts-expect-error The name's rule needs no data.
-    Form.bind(manualChatSpaceCapabilities.chatSpaceName, { authorizerData: { update: admins } }),
-    Form.bind(
-        { ...committeeCapabilities.chatSpace, createRoom: manualChatSpaceCapabilities.chatSpace.createRoom },
+    ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
+        // @ts-expect-error The manual spaces' authorizers are given the admins, not a group.
+        authorizerData: ofCommittee,
+    }),
+    ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpaceName'), {
+        // @ts-expect-error The name's authorizer needs no data.
+        authorizerData: { update: admins },
+    }),
+    ClientCapabilities.bind(
+        ClientCapabilities.from({
+            ...committeeCapabilities.chatSpace,
+            createRoom: manualChatSpaceCapabilities.chatSpace.createRoom,
+        }),
         // @ts-expect-error A capability of the manual spaces among the committee's, its rule given the committee's data.
         { implementationParams: committee, authorizerData: ofCommittee },
     ),
@@ -171,15 +182,15 @@ const withoutReader = defineCapabilities(ownerContract, {
         removeRoomMembers: makeAction(taken.removeRoomMembers),
     },
 })
-const withoutReaderBound = Form.bind(withoutReader.chatSpace, {
+const withoutReaderBound = ClientCapabilities.bind(ClientCapabilities.from(withoutReader.chatSpace), {
     implementationParams: committee,
     authorizerData: ofCommittee,
 })
-const swapped = Form.bind({
+const swapped = ClientCapabilities.bind(ClientCapabilities.from({
     ...committeeCapabilities.chatSpace,
     addMembers: committeeCapabilities.chatSpace.removeMembers,
     removeMembers: committeeCapabilities.chatSpace.addMembers,
-}, { implementationParams: committee, authorizerData: ofCommittee })
+}), { implementationParams: committee, authorizerData: ofCommittee })
 
 const levels = { visibility: EMPTY_VISIBILITY }
 
@@ -198,22 +209,29 @@ const lookalikeNameCapabilities = defineCapabilities(lookalikeNameOwner, {
     },
 })
 
+const manualSpaceName = ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpaceName')
+const lookalikeSpaceName = ClientCapabilities.under(ClientCapabilities.from(lookalikeNameCapabilities), 'chatSpaceName')
+
 export const placed = <>
     <SpaceAdmin capabilities={committeeSpace} {...shown} />
     {/* The manual spaces give their reads no action, and no component calls them. */}
     <SpaceAdmin capabilities={manualSpace} {...shown} />
     <AddMembersPopUp capabilities={committeeSpace} {...added} />
-    <SpaceName capabilities={manualChatSpaceCapabilities.chatSpaceName} space={space} />
+    <SpaceName capabilities={manualSpaceName} space={space} />
     {/* A component deeper down names fewer entries, so it takes an owner with no action for the others. */}
     <SpaceRooms capabilities={withoutReaderBound} spaceId={1} rooms={[]} spaceMembers={[]} />
 </>
 
 export const refusedProps = <>
     {/* @ts-expect-error The committee's capabilities unbound. */}
-    <SpaceAdmin capabilities={committeeCapabilities.chatSpace} {...shown} />
+    <SpaceAdmin capabilities={ClientCapabilities.under(committeeClientCapabilities, 'chatSpace')} {...shown} />
+    {/* @ts-expect-error The capabilities as the service gives them, which ClientCapabilities.from did not make. */}
+    <SpaceName capabilities={manualChatSpaceCapabilities.chatSpaceName} space={space} />
     <SpaceAdmin
         // @ts-expect-error The committee's implementation params are left out.
-        capabilities={Form.bind(committeeCapabilities.chatSpace, { authorizerData: ofCommittee })}
+        capabilities={ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {
+            authorizerData: ofCommittee,
+        })}
         {...shown}
     />
     {/* @ts-expect-error An owner given no action for the read of those who can be added, which the space's admin calls. */}
@@ -224,16 +242,16 @@ export const refusedProps = <>
     <SpaceAdmin capabilities={swapped} {...shown} />
     <SpaceAdmin
         // @ts-expect-error The capabilities of another sub-contract's implementation, whose entries are others.
-        capabilities={Form.bind(newsCapabilities.visibility, {
+        capabilities={ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'visibility'), {
             implementationParams: { id: 1 },
             authorizerData: { readDoubleLevelMatrix: levels, updateRegularLevel: levels, updateAdminLevel: levels },
         })}
         {...shown}
     />
     {/* @ts-expect-error The name's capabilities are not the space's. */}
-    <SpaceAdmin capabilities={manualChatSpaceCapabilities.chatSpaceName} {...shown} />
+    <SpaceAdmin capabilities={manualSpaceName} {...shown} />
     {/* @ts-expect-error The space's capabilities are not the name's. */}
     <SpaceName capabilities={manualSpace} space={space} />
     {/* @ts-expect-error The capabilities of another sub-contract's implementation, though its entry is the same. */}
-    <SpaceName capabilities={lookalikeNameCapabilities.chatSpaceName} space={space} />
+    <SpaceName capabilities={lookalikeSpaceName} space={space} />
 </>

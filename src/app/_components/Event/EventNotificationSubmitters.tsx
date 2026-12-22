@@ -1,8 +1,9 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 
-export const EventPaymentReminderSubmitter = Form.Submitter(
+export const EventPaymentReminderSubmitter = Submitter.fromCapability(
     { capability: eventNotificationCapabilities.createPaymentReminder },
     ({ Result }) => <>
         <Form.SubmitButton confirmation={{ confirm: true, text: 'Vil du minne alle som ikke har betalt på å betale?' }}>

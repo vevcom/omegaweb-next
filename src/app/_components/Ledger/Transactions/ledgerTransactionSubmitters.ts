@@ -1,7 +1,7 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { ledgerTransactionCapabilities } from '@/capabilities/ledger/transactions/capabilities'
 
-export const CancelLedgerTransactionSubmitter = Form.Submitter({
+export const CancelLedgerTransactionSubmitter = Submitter.fromCapability({
     capability: ledgerTransactionCapabilities.cancelOwn,
 })

@@ -4,7 +4,7 @@ import StandardImageClient from '@/components/Image/StandardImageClient'
 import type { cmsImageContract } from '@/cms/images/contract'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
-import type { Form } from '@/components/Form/Declared/Form'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type React from 'react'
 
 export type PropTypes =
@@ -12,7 +12,7 @@ export type PropTypes =
     & {
         cmsImage: ExpandedCmsImage,
         /** The owner's capability of the image, which saves it and decides who may. */
-        capability: Form.BoundCapability<typeof cmsImageContract.update>,
+        capability: ClientCapabilities.Of<typeof cmsImageContract.update>,
         children?: React.ReactNode
         className?: string
         classNameImage?: string

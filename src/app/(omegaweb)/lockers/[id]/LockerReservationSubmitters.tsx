@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
 
 type GroupOptions = {
@@ -9,7 +9,7 @@ type GroupOptions = {
     }[],
 }
 
-export const CreateLockerReservationSubmitter = Form.Submitter(
+export const CreateLockerReservationSubmitter = Submitter.fromCapability(
     { capability: lockerReservationCapabilities.create },
     ({ Field, Show }) => ({ groupOptions }: GroupOptions) => <>
         <Field
@@ -25,7 +25,7 @@ export const CreateLockerReservationSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateLockerReservationSubmitter = Form.Submitter(
+export const UpdateLockerReservationSubmitter = Submitter.fromCapability(
     { capability: lockerReservationCapabilities.update },
     ({ Field, Show }) => ({ groupOptions }: GroupOptions) => <>
         <Field
@@ -41,6 +41,6 @@ export const UpdateLockerReservationSubmitter = Form.Submitter(
     </>,
 )
 
-export const DeactivateLockerReservationSubmitter = Form.Submitter({
+export const DeactivateLockerReservationSubmitter = Submitter.fromCapability({
     capability: lockerReservationCapabilities.deactivate,
 })

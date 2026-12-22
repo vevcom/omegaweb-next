@@ -1,4 +1,5 @@
 import { testSession } from 'tests/utils'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AnySession } from '@/auth/session/Session'
@@ -21,21 +22,18 @@ jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default
 jest.mock('../../src/app/_components/PopUp/PopUp', () => ({ __esModule: true, default: () => null }))
 const loading = Promise.all([
     import('@/components/Group/ManageGroupMembers'),
-    import('@/components/Form/Declared/Form'),
-    import('@/capabilities/groups/committees/capabilities'),
+    import('@/capabilities/groups/committees/clientCapabilities'),
 ])
 let ManageGroupMembers: Awaited<typeof loading>[0]['ManageGroupMembers']
-let Form: Awaited<typeof loading>[1]['Form']
-let committeeCapabilities: Awaited<typeof loading>[2]['committeeCapabilities']
+let committeeClientCapabilities: Awaited<typeof loading>[1]['committeeClientCapabilities']
 
 const allowed = { groupId: 1, pensioned: false }
 const refused = { groupId: 2, pensioned: false }
 
 beforeAll(async () => {
-    const [members, form, capabilities] = await loading
+    const [members, capabilities] = await loading
     ManageGroupMembers = members.ManageGroupMembers
-    Form = form.Form
-    committeeCapabilities = capabilities.committeeCapabilities
+    committeeClientCapabilities = capabilities.committeeClientCapabilities
 })
 
 describe('the member management\'s columns', () => {
@@ -98,7 +96,7 @@ function membersRendered(groups: Record<
 >) {
     const markup = renderToStaticMarkup(
         <ManageGroupMembers
-            capabilities={Form.bind(committeeCapabilities.members, {
+            capabilities={ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'members'), {
                 authorizerData: {
                     addMembers: refused,
                     removeMembers: groups.removeMembers,
@@ -107,7 +105,9 @@ function membersRendered(groups: Record<
                     destroyMembership: groups.destroyMembership,
                 },
             })}
-            reorder={Form.bind(committeeCapabilities.reorderMembers, { authorizerData: groups.reorderMembers })}
+            reorder={ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'), {
+                authorizerData: groups.reorderMembers,
+            })}
             groupId={1}
             groupOrder={105}
             orders={[{

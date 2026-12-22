@@ -1,12 +1,14 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { cmsParagraphContract } from '@/cms/paragraphs/contract'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 
 /** The paragraph's form, which saves itself, and shows where its save is. */
-export const UpdateParagraphSubSubmitter = Form.SubSubmitter(
-    { subContract: cmsParagraphContract.updateContent },
+export const UpdateParagraphSubmitter = Submitter.fromContract(
+    { entry: cmsParagraphContract.updateContent },
     ({ Field }) => ({ defaultHtml }: { defaultHtml: string }) => <>
         <Field kind="richText" name="markdown" label="Innhold" defaultHtml={defaultHtml} errorRoom={false} />
         <Form.SaveStatus />
@@ -25,17 +27,17 @@ export function ParagraphEditor({
     standing,
     children,
 }: {
-    capability: Form.BoundCapability<typeof cmsParagraphContract.updateContent>,
+    capability: ClientCapabilities.Of<typeof cmsParagraphContract.updateContent>,
     cmsParagraph: Pick<CmsParagraph, 'id' | 'contentMd' | 'contentHtml'>,
 } & (
     | { standing?: false, children: ReactNode }
     | { standing: true, children?: undefined }
 )) {
-    const submitter = Form.implement(UpdateParagraphSubSubmitter, capability)
+    const submitter = Submitter.setCapability(UpdateParagraphSubmitter, capability)
 
     return (
         <Form.Form
-            submitter={Form.bind(submitter, { params: { paragraphId: cmsParagraph.id } })}
+            submitter={Submitter.bind(submitter, { params: { paragraphId: cmsParagraph.id } })}
             props={{ defaultHtml: cmsParagraph.contentHtml }}
             editMode={standing ? undefined : true}
             fallback={children}

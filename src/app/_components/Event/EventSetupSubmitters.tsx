@@ -1,7 +1,7 @@
 'use client'
 import EventSetupFields from './EventSetupFields'
 import { eventSetupKinds } from './EventSetupKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventLinks } from '@/pageKits/events/links'
 import type { PropTypes as EventSetupProps } from './EventSetupForm'
@@ -18,13 +18,13 @@ const eventSetupConfig = {
 }
 
 /** What the body of the setup form and each part it is split into is given. */
-export type EventSetupBody = Form.BodyOf<typeof eventSetupConfig, EventSetupProps>
+export type EventSetupBody = Submitter.BodyOf<typeof eventSetupConfig, EventSetupProps>
 
-export const EventSetupSubmitter = Form.Submitter(eventSetupConfig, members => (props: EventSetupProps) => (
+export const EventSetupSubmitter = Submitter.fromCapability(eventSetupConfig, members => (props: EventSetupProps) => (
     <EventSetupFields members={members} props={props} />
 ))
 
-export const SetEventPublishedSubmitter = Form.Submitter(
+export const SetEventPublishedSubmitter = Submitter.fromCapability(
     { capability: eventCapabilities.setPublished },
     ({ Field }) => <Field kind="hidden" name="published" label="Publisert" />,
 )

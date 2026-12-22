@@ -1,6 +1,7 @@
 'use client'
 import { committeeCardBodyClassName, committeeCardClassName } from './committeeCardClassNames'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import type { ReactNode } from 'react'
 
@@ -16,7 +17,7 @@ type PropTypes = {
     periodId: number,
 }
 
-const PrioritizeApplicationsSubmitter = Form.Submitter(
+const PrioritizeApplicationsSubmitter = Submitter.fromCapability(
     { capability: applicationCapabilities.prioritize, revertToDefaultsOnError: true },
     ({ Field }) => ({ items }: Pick<PropTypes, 'items'>) => {
         const cards = new Map(items.map(item => [item.committeeParticipationId, item.card]))
@@ -46,7 +47,7 @@ export default function PrioritizedCommittees({ items, userId, periodId }: PropT
 
     return (
         <Form.Form
-            submitter={Form.bind(PrioritizeApplicationsSubmitter, {
+            submitter={Submitter.bind(PrioritizeApplicationsSubmitter, {
                 params: { userId, periodId },
                 authorizerData: { userId },
             })}

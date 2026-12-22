@@ -1,6 +1,7 @@
 'use client'
 import { revueGroupOrderKind } from '@/app/(revue)/_components/RevueGroupOrderKinds'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'
@@ -8,7 +9,7 @@ import type { RevueGroupType } from '@/prisma-generated-pn-types'
 /** A group of the revue's, or one to put in it, each with its own order, which the order to put it in at starts at. */
 export type RevueGroupOfRevue = { id: number, name: string, type: RevueGroupType, order: number }
 
-export const AddRevueGroupToRevueSubmitter = Form.Submitter(
+export const AddRevueGroupToRevueSubmitter = Submitter.fromCapability(
     { capability: revueGroupCapabilities.addToRevue, kinds: { ...Form.kinds, revueGroupOrder: revueGroupOrderKind } },
     ({ Field, Values }) => ({ groupsNotInRevue, first }: AddRevueGroupToRevueProps) => <>
         <Field
@@ -36,7 +37,7 @@ export const AddRevueGroupToRevueSubmitter = Form.Submitter(
     </>,
 )
 
-export const RemoveRevueGroupFromRevueSubmitter = Form.Submitter(
+export const RemoveRevueGroupFromRevueSubmitter = Submitter.fromCapability(
     { capability: revueGroupCapabilities.removeFromRevue },
     () => ({ groupName }: { groupName: string }) => <Form.SubmitButton
         className="w-24!"

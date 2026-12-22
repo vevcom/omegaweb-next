@@ -1,5 +1,5 @@
 import RevueGroupAdminForms from './RevueGroupAdminForms'
-import { revueSubGroupMigrationClientCapabilities } from './revueSubGroupMigrationClientCapabilities'
+import { revueSubGroupClientCapabilities } from '@/capabilities/groups/revueSubGroups/clientCapabilities'
 import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
 import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
@@ -7,7 +7,9 @@ import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revue
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { Form } from '@/components/Form/Declared/Form'
-import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { MigrateGroupSubmitter, PensionGroupSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -79,14 +81,14 @@ const { page, generateMetadata } = serverPage({
             )}
 
             {subGroup && (
-                <Form.Allowed submitter={Form.implement(
-                    MigrateGroupSubSubmitter,
-                    Form.under(boundMigration(subGroup), 'migrateGroup'),
+                <Form.Allowed submitter={Submitter.setCapability(
+                    MigrateGroupSubmitter,
+                    ClientCapabilities.under(boundMigration(subGroup), 'migrateGroup'),
                 )}>
                     <section className={sectionClassName}>
                         <h2>Migrering</h2>
                         <MigrateGroup
-                            capability={Form.under(boundMigration(subGroup), 'migrateGroup')}
+                            capability={ClientCapabilities.under(boundMigration(subGroup), 'migrateGroup')}
                             groupId={subGroup.id}
                             groupOrder={subGroup.order}
                             currentOmegaOrder={currentOrder}
@@ -104,14 +106,14 @@ const { page, generateMetadata } = serverPage({
             )}
 
             {subGroup && (
-                <Form.Allowed submitter={Form.implement(
-                    PensionGroupSubSubmitter,
-                    Form.under(boundMigration(subGroup), 'pension'),
+                <Form.Allowed submitter={Submitter.setCapability(
+                    PensionGroupSubmitter,
+                    ClientCapabilities.under(boundMigration(subGroup), 'pension'),
                 )}>
                     <section className={sectionClassName}>
                         <h2>Pensjonering</h2>
                         <PensionGroup
-                            capability={Form.under(boundMigration(subGroup), 'pension')}
+                            capability={ClientCapabilities.under(boundMigration(subGroup), 'pension')}
                             groupId={subGroup.id}
                             groupName={revueGroup.name}
                             pensioned={subGroup.pensioned}
@@ -121,7 +123,7 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
             )}
 
-            <Form.Allowed submitter={Form.bind(UpdateRevueGroupSubmitter, {
+            <Form.Allowed submitter={Submitter.bind(UpdateRevueGroupSubmitter, {
                 authorizerData: { pensioned: subGroup?.pensioned ?? false },
             })}>
                 <section className={sectionClassName}>
@@ -135,7 +137,9 @@ const { page, generateMetadata } = serverPage({
 export default page
 export { generateMetadata }
 
-/** The sub group's capabilities of its migration, bound with what the migration's rule needs of it. */
+/** The sub group's client capabilities of its migration, bound with the authorizer data the migration needs of it. */
 function boundMigration({ pensioned }: { pensioned: boolean }) {
-    return Form.bind(revueSubGroupMigrationClientCapabilities, { authorizerData: { migrateGroup: { pensioned } } })
+    return ClientCapabilities.bind(ClientCapabilities.under(revueSubGroupClientCapabilities, 'migration'), {
+        authorizerData: { migrateGroup: { pensioned } },
+    })
 }

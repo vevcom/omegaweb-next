@@ -1,14 +1,14 @@
 'use client'
 import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import type { AppHref } from '@/lib/sites/href'
 
 /** Where a revue group is shown after it is made or renamed: in the revue of the year, or on its admin page. */
 export type RevueGroupShownIn = { year: number } | 'admin'
 
-export const CreateRevueSubGroupSubmitter = Form.Submitter(
+export const CreateRevueSubGroupSubmitter = Submitter.fromCapability(
     {
         capability: revueGroupCapabilities.create,
         member: { type: 'REVUE_SUB_GROUP' },
@@ -17,7 +17,7 @@ export const CreateRevueSubGroupSubmitter = Form.Submitter(
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-export const CreateCommitteeRevueGroupSubmitter = Form.Submitter(
+export const CreateCommitteeRevueGroupSubmitter = Submitter.fromCapability(
     {
         capability: revueGroupCapabilities.create,
         member: { type: 'COMMITTEE' },
@@ -34,7 +34,7 @@ export const CreateCommitteeRevueGroupSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateRevueGroupSubmitter = Form.Submitter(
+export const UpdateRevueGroupSubmitter = Submitter.fromCapability(
     {
         capability: revueGroupCapabilities.update,
         navigateOnSuccess: (saved, shownIn: RevueGroupShownIn, group) => revueGroupHref(shownIn, group),
@@ -42,7 +42,7 @@ export const UpdateRevueGroupSubmitter = Form.Submitter(
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-export const DestroyRevueGroupSubmitter = Form.Submitter({
+export const DestroyRevueGroupSubmitter = Submitter.fromCapability({
     capability: revueGroupCapabilities.destroy,
     navigateOnSuccess: (saved, afterDestroy: AppHref) => afterDestroy,
 })

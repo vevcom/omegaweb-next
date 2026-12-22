@@ -1,13 +1,15 @@
 'use client'
 import {
-    AddGroupMembersSubSubmitter,
-    DestroyGroupMembershipSubSubmitter,
-    RemoveGroupMembersSubSubmitter,
-    SetGroupMemberAdminSubSubmitter,
-    SetGroupMemberTitleSubSubmitter,
+    AddGroupMembersSubmitter,
+    DestroyGroupMembershipSubmitter,
+    RemoveGroupMembersSubmitter,
+    SetGroupMemberAdminSubmitter,
+    SetGroupMemberTitleSubmitter,
 } from './GroupMemberManagementSubmitters'
-import { ReorderGroupMembersSubSubmitter } from './ReorderGroupMembersSubmitter'
+import { ReorderGroupMembersSubmitter } from './ReorderGroupMembersSubmitter'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import NumberInput from '@/components/UI/NumberInput'
@@ -60,8 +62,8 @@ const memberHeaderStackingClassName = `
  * capability of its members' order, those its rule lets in drag the members into the order they are listed in.
  */
 export function ManageGroupMembers({ capabilities, reorder, ...props }: ManageGroupMembersProps & {
-    capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract>,
-    reorder?: Form.BoundCapability<typeof groupMembersOrderContract.reorderMembers>,
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract>,
+    reorder?: ClientCapabilities.Of<typeof groupMembersOrderContract.reorderMembers>,
 }) {
     return <GroupMembers {...props} capabilities={capabilities} titleCapabilities={capabilities} reorder={reorder} />
 }
@@ -71,7 +73,7 @@ export function ManageGroupMembers({ capabilities, reorder, ...props }: ManageGr
  * hand, as a study programme's, whose memberships follow Feide: it adds, removes and deletes memberships.
  */
 export function ManageGroupMemberships({ capabilities, ...props }: ManageGroupMembersProps & {
-    capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract, MembershipKey>,
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, MembershipKey>,
 }) {
     return <GroupMembers {...props} capabilities={capabilities} />
 }
@@ -129,21 +131,33 @@ function GroupMembers({
     titleCapabilities,
     reorder,
 }: ManageGroupMembersProps & {
-    capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract, MembershipKey>,
-    titleCapabilities?: Form.BoundCapabilities<typeof groupMemberManagementContract, TitleKey>,
-    reorder?: Form.BoundCapability<typeof groupMembersOrderContract.reorderMembers>,
+    capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract, MembershipKey>,
+    titleCapabilities?: ClientCapabilities.Of<typeof groupMemberManagementContract, TitleKey>,
+    reorder?: ClientCapabilities.Of<typeof groupMembersOrderContract.reorderMembers>,
 }) {
-    const addMembers = Form.implement(AddGroupMembersSubSubmitter, Form.under(capabilities, 'addMembers'))
-    const removeMembers = Form.implement(RemoveGroupMembersSubSubmitter, Form.under(capabilities, 'removeMembers'))
-    const destroyMembership = Form.implement(
-        DestroyGroupMembershipSubSubmitter,
-        Form.under(capabilities, 'destroyMembership'),
+    const addMembers = Submitter.setCapability(
+        AddGroupMembersSubmitter,
+        ClientCapabilities.under(capabilities, 'addMembers'),
+    )
+    const removeMembers = Submitter.setCapability(
+        RemoveGroupMembersSubmitter,
+        ClientCapabilities.under(capabilities, 'removeMembers'),
+    )
+    const destroyMembership = Submitter.setCapability(
+        DestroyGroupMembershipSubmitter,
+        ClientCapabilities.under(capabilities, 'destroyMembership'),
     )
     const setMemberTitle = titleCapabilities
-        && Form.implement(SetGroupMemberTitleSubSubmitter, Form.under(titleCapabilities, 'setMemberTitle'))
+        && Submitter.setCapability(
+            SetGroupMemberTitleSubmitter,
+            ClientCapabilities.under(titleCapabilities, 'setMemberTitle'),
+        )
     const setMemberAdmin = titleCapabilities
-        && Form.implement(SetGroupMemberAdminSubSubmitter, Form.under(titleCapabilities, 'setMemberAdmin'))
-    const reorderMembers = reorder && Form.implement(ReorderGroupMembersSubSubmitter, reorder)
+        && Submitter.setCapability(
+            SetGroupMemberAdminSubmitter,
+            ClientCapabilities.under(titleCapabilities, 'setMemberAdmin'),
+        )
+    const reorderMembers = reorder && Submitter.setCapability(ReorderGroupMembersSubmitter, reorder)
 
     const [pickedOrder, setSelectedOrder] = useState(groupOrder)
     // An order whose last membership was deleted is no longer one of the group's.
@@ -177,7 +191,7 @@ function GroupMembers({
             <span className="min-w-0 text-base-content truncate">{member.name}</span>
             {setMemberTitle ? (
                 <Form.Form
-                    submitter={Form.bind(setMemberTitle, { params })}
+                    submitter={Submitter.bind(setMemberTitle, { params })}
                     defaultValues={{ userId: member.userId, title: member.title }}
                     className="
                         flex flex-row items-center gap-2 w-auto!
@@ -206,7 +220,7 @@ function GroupMembers({
                     [&>*:last-child]:mt-0
                 ">
                     <Form.Form
-                        submitter={Form.bind(setMemberAdmin, { params })}
+                        submitter={Submitter.bind(setMemberAdmin, { params })}
                         defaultValues={{ userId: member.userId, admin: !member.admin }}
                         submitText={member.admin ? 'Fjern admin' : 'Gjør til admin'}
                         submitColor="neutral"
@@ -223,7 +237,7 @@ function GroupMembers({
                 ">
                     {member.active && (
                         <Form.Form
-                            submitter={Form.bind(removeMembers, { params })}
+                            submitter={Submitter.bind(removeMembers, { params })}
                             defaultValues={{ userIds: [member.userId] }}
                             submitText="Fjern"
                             submitColor="error"
@@ -236,7 +250,7 @@ function GroupMembers({
                         />
                     )}
                     <Form.Form
-                        submitter={Form.bind(destroyMembership, { params })}
+                        submitter={Submitter.bind(destroyMembership, { params })}
                         defaultValues={{ userId: member.userId }}
                         submitText="Slett"
                         submitColor="neutral"
@@ -346,7 +360,7 @@ function GroupMembers({
                     </div>
                     {reorderMembers ? (
                         <Form.Form
-                            submitter={Form.bind(reorderMembers, { params })}
+                            submitter={Submitter.bind(reorderMembers, { params })}
                             autosave
                             errorRoom={false}
                             refreshOnSuccess
@@ -382,7 +396,7 @@ function AddMembers({
     readPage,
     onAdded,
 }: {
-    submitter: Form.Implemented<typeof AddGroupMembersSubSubmitter>,
+    submitter: Submitter.WithCapability<typeof AddGroupMembersSubmitter>,
     groupId: number,
     order: number,
     popUpKey: PopUpKeyType,
@@ -390,7 +404,7 @@ function AddMembers({
     onAdded?: () => void,
 }) {
     return <Form.Form
-        submitter={Form.bind(submitter, { params: { groupId, order } })}
+        submitter={Submitter.bind(submitter, { params: { groupId, order } })}
         defaultValues={{ userIds: [] }}
         submitButton={false}
         refreshOnSuccess
@@ -412,7 +426,7 @@ function AddMembersAtTypedOrder({
     keepsEarlierOrdersActive,
     onAdded,
 }: {
-    submitter: Form.Implemented<typeof AddGroupMembersSubSubmitter>,
+    submitter: Submitter.WithCapability<typeof AddGroupMembersSubmitter>,
     groupId: number,
     groupOrder: number,
     popUpKey: PopUpKeyType,

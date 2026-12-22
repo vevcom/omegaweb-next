@@ -1,10 +1,10 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { groupMembersOrderContract } from '@/services/groups/subservice/contract'
 import type { ReactNode } from 'react'
 
-export const ReorderGroupMembersSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMembersOrderContract.reorderMembers, revertToDefaultsOnError: true },
+export const ReorderGroupMembersSubmitter = Submitter.fromContract(
+    { entry: groupMembersOrderContract.reorderMembers, revertToDefaultsOnError: true },
     ({ Field }) => ({ shown, itemClassName, renderItem }: ReorderGroupMembersProps) => <Field
         kind="order"
         name="userIds"

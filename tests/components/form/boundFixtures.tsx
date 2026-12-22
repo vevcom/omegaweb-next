@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import useAction from '@/hooks/useAction'
@@ -7,6 +7,7 @@ import { defineCapabilities, defineContract, defineSubContract, returns } from '
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
 // Forms of the binding: a plain one, and a sub-service's of notes with an owner whose rules pass when their data says so.
 
@@ -56,20 +57,22 @@ export const capabilities = defineCapabilities(contract, {
 })
 
 /** A form whose body is a probe, with a label of the form's own. */
-export const ProbedSubmitter = Form.Submitter({ capability: capabilities.rename }, () => (props: { label: string }) => (
+export const ProbedSubmitter = Submitter.fromCapability({
+    capability: capabilities.rename,
+}, () => (props: { label: string }) => (
     <Probe label={props.label} />
 ))
 
-export const ProbedNoteSubSubmitter = Form.SubSubmitter(
-    { subContract: noteContract.update },
+export const ProbedNoteSubmitter = Submitter.fromContract(
+    { entry: noteContract.update },
     () => (props: { label: string }) => <Probe label={props.label} />,
 )
 
-/** The owner's capabilities of its notes, as an owner's client file re-exports them. */
+/** The owner's capabilities of its notes, which the tests make its client capabilities from. */
 export const ownerNoteCapabilities = capabilities.notes
 
 /** A read that is no form, given its owner's bound capability, which shows what it read. */
-export function NotesRead({ capability }: { capability: Form.BoundCapability<typeof noteContract.readFrom> }) {
+export function NotesRead({ capability }: { capability: ClientCapabilities.Of<typeof noteContract.readFrom> }) {
     const { authorized, run } = useAction(capability)
     const [read, setRead] = useState<string[]>([])
     useEffect(() => {

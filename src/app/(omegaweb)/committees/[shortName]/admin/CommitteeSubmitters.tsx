@@ -1,11 +1,11 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 import type { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 
-export const UpdateCommitteeSubmitter = Form.Submitter(
+export const UpdateCommitteeSubmitter = Submitter.fromCapability(
     {
         capability: committeeCapabilities.update,
         // The page lives under the short name, so a new one moves it.
@@ -19,7 +19,7 @@ export const UpdateCommitteeSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateCommitteeLogoSubmitter = Form.Submitter(
+export const UpdateCommitteeLogoSubmitter = Submitter.fromCapability(
     { capability: committeeCapabilities.updateLogo },
     ({ Field }) => ({ licenses }: { licenses: ReturnType<typeof licenseOptions> }) => <>
         <Field kind="string" name="imageName" label="Navn" />

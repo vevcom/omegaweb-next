@@ -1,6 +1,7 @@
 'use client'
 import { RegisterGuestSubmitter, RegisterMemberSubmitter } from './ManualRegistrationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import HorizontalSelector from '@/components/UI/HorizontalSelector'
 import { useState } from 'react'
 import type { EventAccess } from '@/services/events/types'
@@ -20,8 +21,8 @@ export default function ManualRegistrationForm(props: PropTypes) {
 /** The one chosen where both may be registered, and otherwise the one that may. */
 function RegisterOthers({ eventId, variants, access }: PropTypes) {
     const [choice, setChoice] = useState<'member' | 'guest'>('member')
-    const members = Form.bind(RegisterMemberSubmitter, { params: { eventId }, authorizerData: access })
-    const guests = Form.bind(RegisterGuestSubmitter, { params: { eventId }, authorizerData: access })
+    const members = Submitter.bind(RegisterMemberSubmitter, { params: { eventId }, authorizerData: access })
+    const guests = Submitter.bind(RegisterGuestSubmitter, { params: { eventId }, authorizerData: access })
     const guestForm = <Form.Form
         submitter={guests}
         props={{ variants }}

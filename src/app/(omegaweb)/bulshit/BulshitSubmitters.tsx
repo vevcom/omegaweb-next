@@ -1,8 +1,8 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 
-export const CreateBulshitSubmitter = Form.Submitter({
+export const CreateBulshitSubmitter = Submitter.fromCapability({
     capability: bulshitCapabilities.create,
 }, ({ Field }) => (
     <Field

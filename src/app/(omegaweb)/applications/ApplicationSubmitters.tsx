@@ -1,5 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { appHref } from '@/lib/sites/href'
@@ -18,40 +19,40 @@ const updateApplicationPeriodConfig = {
 }
 
 // Creating takes every field that updating may leave out, so the fields both forms show are typed by the update's.
-type ApplicationPeriodBody = Form.BodyOf<typeof updateApplicationPeriodConfig, ApplicationPeriodProps>
+type ApplicationPeriodBody = Submitter.BodyOf<typeof updateApplicationPeriodConfig, ApplicationPeriodProps>
 type ApplicationPeriodFieldsProps = {
     members: Pick<ApplicationPeriodBody['members'], 'Field'>,
     props: ApplicationPeriodProps,
 }
 
-export const CreateApplicationPeriodSubmitter = Form.Submitter({
+export const CreateApplicationPeriodSubmitter = Submitter.fromCapability({
     capability: applicationPeriodCapabilities.create,
     navigateOnSuccess: periodBySavedName,
 }, members => (props: ApplicationPeriodProps) => <ApplicationPeriodFields members={members} props={props} />)
 
-export const UpdateApplicationPeriodSubmitter = Form.Submitter(
+export const UpdateApplicationPeriodSubmitter = Submitter.fromCapability(
     updateApplicationPeriodConfig,
     members => (props: ApplicationPeriodProps) => <ApplicationPeriodFields members={members} props={props} />,
 )
 
-export const RemoveAllApplicationTextsSubmitter = Form.Submitter({
+export const RemoveAllApplicationTextsSubmitter = Submitter.fromCapability({
     capability: applicationPeriodCapabilities.removeAllApplicationTexts,
 })
 
-export const DestroyApplicationPeriodSubmitter = Form.Submitter({
+export const DestroyApplicationPeriodSubmitter = Submitter.fromCapability({
     capability: applicationPeriodCapabilities.destroy,
     navigateOnSuccess: (saved, applicationsHref: AppHref) => applicationsHref,
 })
 
-export const CreateApplicationSubmitter = Form.Submitter({
+export const CreateApplicationSubmitter = Submitter.fromCapability({
     capability: applicationCapabilities.create,
 }, ({ Field }) => <Field kind="text" name="text" label="Søknadstekst" className="min-w-[50vw] h-[20vh]" />)
 
-export const UpdateApplicationSubmitter = Form.Submitter({
+export const UpdateApplicationSubmitter = Submitter.fromCapability({
     capability: applicationCapabilities.update,
 }, ({ Field }) => <Field kind="text" name="text" label="Søknadstekst" className="min-w-[50vw] h-[20vh]" />)
 
-export const DestroyApplicationSubmitter = Form.Submitter({
+export const DestroyApplicationSubmitter = Submitter.fromCapability({
     capability: applicationCapabilities.destroy,
 })
 

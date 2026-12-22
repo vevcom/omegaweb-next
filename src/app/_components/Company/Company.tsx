@@ -12,6 +12,7 @@ import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopU
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { careerLinks } from '@/app/(careers)/links'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
@@ -90,8 +91,8 @@ export default function Company({
             {disableEdit ? details : (
                 <Form.Allowed
                     anyOf={[
-                        Form.bind(UpdateCompanySubmitter, { authorizerData }),
-                        Form.bind(UpdateCompanyLogoSubmitter, { authorizerData }),
+                        Submitter.bind(UpdateCompanySubmitter, { authorizerData }),
+                        Submitter.bind(UpdateCompanyLogoSubmitter, { authorizerData }),
                         UpdateCompanySponsorTierSubmitter,
                         DestroyCompanySubmitter,
                     ]}

@@ -3,6 +3,7 @@ import { GiveDotsToAbsenteesSubmitter } from './EventDotSubmitters'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventAccess } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
 
@@ -22,7 +23,7 @@ type PropTypes = {
  * single click never gives a dot to a dozen people.
  */
 export default function GiveDotsToAbsentees({ eventId, access, accuserId, notAttended }: PropTypes) {
-    const giveDots = Form.bind(GiveDotsToAbsenteesSubmitter, { authorizerData: { ...access, userId: accuserId } })
+    const giveDots = Submitter.bind(GiveDotsToAbsenteesSubmitter, { authorizerData: { ...access, userId: accuserId } })
 
     return (
         <Form.Allowed submitter={giveDots}>
@@ -33,7 +34,7 @@ export default function GiveDotsToAbsentees({ eventId, access, accuserId, notAtt
             >
                 <div className="min-w-[min(28rem,85vw)]">
                     <Form.Form
-                        submitter={Form.bind(giveDots, { params: { eventId, accuserId } })}
+                        submitter={Submitter.bind(giveDots, { params: { eventId, accuserId } })}
                         props={{ absentees: notAttended }}
                         defaultValues={{
                             value: 1,

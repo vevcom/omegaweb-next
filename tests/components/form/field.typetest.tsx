@@ -1,4 +1,5 @@
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -54,7 +55,7 @@ const capabilities = defineCapabilities(contract, {
     saveEvent: makeAction(defineOperation(contract.saveEvent, { operation: ({ data }) => data.name })),
 })
 
-export const NoteSubmitter = Form.Submitter({ capability: capabilities.saveNote }, ({ Field }) => <>
+export const NoteSubmitter = Submitter.fromCapability({ capability: capabilities.saveNote }, ({ Field }) => <>
     <Field kind="string" name="title" label="Tittel" className="w-full" />
     <Field kind="text" name="title" label="Tittel" placeholder="Tittel" />
     {/* A key that may be left out and a key that may be null take a string, so a string field fits them. */}
@@ -75,7 +76,7 @@ export const NoteSubmitter = Form.Submitter({ capability: capabilities.saveNote 
     <Field kind="color" name="title" label="Tittel" />
 </>)
 
-export const CountSubmitter = Form.Submitter({ capability: capabilities.saveCount }, ({ Field }) => <>
+export const CountSubmitter = Submitter.fromCapability({ capability: capabilities.saveCount }, ({ Field }) => <>
     <Field kind="string" name="unit" label="Enhet" />
     {/* @ts-expect-error A number that may not be none: an emptied number field writes none, which the schema must take. */}
     <Field kind="number" name="count" label="Antall" />
@@ -84,9 +85,11 @@ export const CountSubmitter = Form.Submitter({ capability: capabilities.saveCoun
 </>)
 
 // A form with no fields.
-export const DestroyNoteSubmitter = Form.Submitter({ capability: capabilities.destroyNote })
+export const DestroyNoteSubmitter = Submitter.fromCapability({ capability: capabilities.destroyNote })
 
-export const EventSubmitter = Form.Submitter({ capability: capabilities.saveEvent }, ({ Field, Show, Values }) => <>
+export const EventSubmitter = Submitter.fromCapability({
+    capability: capabilities.saveEvent,
+}, ({ Field, Show, Values }) => <>
     <Field kind="date" name="start" label="Start" includeTime />
     {/* A date that may be none takes a date. */}
     <Field kind="date" name="end" label="Slutt" />
@@ -205,12 +208,16 @@ export const mounted = <>
         defaultValues={{ title: 'Tittel', nickname: null, count: 2 }}
     />
     <Form.Form submitter={EventSubmitter} defaultValues={{ start: new Date(), hostId: null }} />
-    <Form.Form submitter={Form.bind(DestroyNoteSubmitter, { params: { id: 1 } })} submitText="Slett" submitColor="error" />
+    <Form.Form
+        submitter={Submitter.bind(DestroyNoteSubmitter, { params: { id: 1 } })}
+        submitText="Slett"
+        submitColor="error"
+    />
 </>
 
 // A form that cannot be submitted now, and one that saves itself, which has no button to disable.
 export const disabled = <>
-    <Form.Form submitter={Form.bind(DestroyNoteSubmitter, { params: { id: 1 } })} disabled />
+    <Form.Form submitter={Submitter.bind(DestroyNoteSubmitter, { params: { id: 1 } })} disabled />
     <Form.Form submitter={NoteSubmitter} autosave disabled={undefined} />
     {/* @ts-expect-error Disabled beside autosave. */}
     <Form.Form submitter={NoteSubmitter} autosave disabled />
@@ -224,7 +231,7 @@ export const refusedAtTheMount = <>
     {/* @ts-expect-error A default value under a name the schema lacks. */}
     <Form.Form submitter={NoteSubmitter} defaultValues={{ titel: 'Tittel' }} />
     {/* @ts-expect-error A default value for a form whose capability takes no data. */}
-    <Form.Form submitter={Form.bind(DestroyNoteSubmitter, { params: { id: 1 } })} defaultValues={{}} />
+    <Form.Form submitter={Submitter.bind(DestroyNoteSubmitter, { params: { id: 1 } })} defaultValues={{}} />
     {/* @ts-expect-error A color the submit button lacks. */}
     <Form.Form submitter={NoteSubmitter} submitColor="red" />
     {/* @ts-expect-error A default value of the wrong type: the schema takes a date there. */}

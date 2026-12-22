@@ -1,5 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { articleSectionContract } from '@/cms/articleSections/contract'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { useState } from 'react'
@@ -21,8 +22,8 @@ const askingClassName = 'px-2 bg-error text-error-content'
  * How a section is shown: each button of its toolbar is one of these, sending the one value it sets, which is
  * `look`, and drawn as `button` says.
  */
-export const UpdateSectionSubSubmitter = Form.SubSubmitter(
-    { subContract: articleSectionContract.update },
+export const UpdateSectionSubmitter = Submitter.fromContract(
+    { entry: articleSectionContract.update },
     ({ Field }) => ({ look, button }: SectionUpdateProps) => <>
         {look.background !== undefined && <Field kind="hidden" name="background" label="Bakgrunn" />}
         {look.imageSize !== undefined && <Field kind="hidden" name="imageSize" label="Bildestørrelse" />}
@@ -32,8 +33,8 @@ export const UpdateSectionSubSubmitter = Form.SubSubmitter(
 )
 
 /** A part added to a section by a button of its toolbar, drawn as `button` says. */
-export const AddPartSubSubmitter = Form.SubSubmitter(
-    { subContract: articleSectionContract.addPart },
+export const AddPartSubmitter = Submitter.fromContract(
+    { entry: articleSectionContract.addPart },
     ({ Field }) => ({ button }: AddPartProps) => <>
         <Field kind="hidden" name="part" label="Del" />
         <ToolbarSubmitButton {...button} />
@@ -41,7 +42,7 @@ export const AddPartSubSubmitter = Form.SubSubmitter(
 )
 
 /** A part removed from a section. The first click asks, on the button itself, and the second removes. */
-export const RemovePartSubSubmitter = Form.SubSubmitter({ subContract: articleSectionContract.removePart }, ({ Field }) => <>
+export const RemovePartSubmitter = Submitter.fromContract({ entry: articleSectionContract.removePart }, ({ Field }) => <>
     <Field kind="hidden" name="part" label="Del" />
     <AskThenRemove />
 </>)

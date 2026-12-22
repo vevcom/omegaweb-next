@@ -1,6 +1,7 @@
 'use client'
 import { PayForReservationSubmitter } from './CabinBookingSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import useAuthorizer from '@/hooks/useAuthorizer'
@@ -31,7 +32,7 @@ export default function PayForReservation({ reservation, userId, availableBalanc
     // The balance covers the price only once it gives something, so a price of 0 still asks how to pay.
     const covered = amountFromBalance > 0 && totalPrice - amountFromBalance <= 0
 
-    const pay = Form.bind(PayForReservationSubmitter, {
+    const pay = Submitter.bind(PayForReservationSubmitter, {
         params: { bookingId, secret, paidById: userId, amountFromBalance },
         authorizerData: { booking: { userId: userId ?? null, secret }, providedSecret: secret, callerId: userId },
     })

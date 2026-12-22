@@ -1,9 +1,10 @@
 import CreateInterestGroupForm from './CreateInterestGroupForm'
 import InterestGroup from './InterestGroup'
-import { interestGroupParagraphClientCapability } from './interestGroupParagraphClientCapability'
 import { CreateInterestGroupSubmitter } from './InterestGroupSubmitters'
+import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
 import SpecialCmsParagraph from '@/cms/CmsParagraph/SpecialCmsParagraph'
 import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
@@ -45,7 +46,10 @@ const { page, generateMetadata } = serverPage({
                     <SpecialCmsParagraph
                         special="INTEREST_GROUP_GENERAL_INFO"
                         readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
-                        capability={interestGroupParagraphClientCapability}
+                        capability={ClientCapabilities.under(
+                            ClientCapabilities.under(interestGroupClientCapabilities, 'cmsParagraphs'),
+                            'updateContent',
+                        )}
                     />
                 </div>
                 <main className="flex flex-col gap-2 mt-2">

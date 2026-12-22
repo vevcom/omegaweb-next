@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -20,12 +20,16 @@ const capabilities = defineCapabilities(contract, {
     note: makeAction(defineOperation(contract.note, { operation: ({ data }) => void received.note.push(data) })),
 })
 
-export const OrderSubmitter = Form.Submitter({ capability: capabilities.order }, ({ Field }) => ({ inside }: Inside) => <>
+export const OrderSubmitter = Submitter.fromCapability({
+    capability: capabilities.order,
+}, ({ Field }) => ({ inside }: Inside) => <>
     <Field kind="order" name="ids" label="Rekkefølge" renderItem={id => <span>{id}</span>} />
     {inside}
 </>)
 
-export const NoteSubmitter = Form.Submitter({ capability: capabilities.note }, ({ Field }) => ({ inside }: Inside) => <>
+export const NoteSubmitter = Submitter.fromCapability({
+    capability: capabilities.note,
+}, ({ Field }) => ({ inside }: Inside) => <>
     <Field kind="string" name="text" label="Tekst" />
     {inside}
 </>)

@@ -18,7 +18,6 @@ import type {
     ImplementedData,
     ImplementedParams,
     ImplementedResult,
-    NothingToBind,
     ParamsNeeded,
 } from './boundCapability'
 import type { ActionReturn } from '@/services/actionTypes'
@@ -27,23 +26,24 @@ import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
 
 /**
  * Calls the action of a capability from what is no submit: something dragged, something scanned,
- * a read on a timer. A submit goes through a submitter, also one with no fields. The rule of the
+ * a read on a timer. A submit goes through a submitter, also one with no fields. The authorizer of the
  * capability is decided for the user signed in, as a submitter decides it, and `run` sends nothing
  * while they may not, which they may not while the session loads, and answers as the server would
  * refuse: `UNAUTHENTICATED` for no one signed in and `UNAUTHORIZED` otherwise. `sessionLoading`
  * tells the refusal of a session still loading from one that stands. `run` is given the params and
  * the data of one call, checks the data with the capability's schema as a form does, and gives
  * what the action gave. It is the same function until whether they may changes. A plain capability
- * is given its rule's data beside it. An owner's capability of an entry of a sub-contract is given
- * bound, by `Form.bind` and `Form.under`, with the owner's values and its rule's data, and nothing
- * beside it: `run` then takes the params and data of the entry it implements. It is refused for an
- * entry that has no action, or that the prop it came through does not name as called.
+ * is given its authorizer data beside it. An owner's client capability of an entry of a sub-contract
+ * is given bound, by `ClientCapabilities.under` and `ClientCapabilities.bind`, with the owner's
+ * values and its authorizer data, and nothing beside it: `run` then takes the params and data of the
+ * entry it implements. It is refused for an entry that has no action, or that the prop it came
+ * through does not name as called.
  */
 export default function useAction<Implementation extends Implementing<unknown>, Actions = unknown>(
     capability:
-        & (Bound<Implementation, ParamsNeeded<ImplementedParams<Implementation>>, Actions> | NothingToBind<Implementation>)
+        & Bound<Implementation, ParamsNeeded<ImplementedParams<Implementation>>, Actions>
         & CallableEntry<Implementation, Actions>
-        & UnguardedEntry<Implementation, Actions>,
+        & UnguardedEntry<Actions>,
 ): ActionState<ImplementedParams<Implementation>, ImplementedData<Implementation>, ImplementedResult<Implementation>>
 export default function useAction<
     Params = never,
@@ -100,9 +100,7 @@ type Opened<Params, Data, EntryRule extends Rule, Result, ImplementationParams> 
 /** A guarded act is a submit, which sends the key of its act, and `run` sends none. */
 type Unguarded = { readonly retryGuard?: undefined }
 
-type UnguardedEntry<Implementation, Actions> = [Implementation] extends [RetryGuarded] ? GuardedIsNoUseAction
-    : [Actions] extends [RetryGuarded] ? GuardedIsNoUseAction
-    : unknown
+type UnguardedEntry<Actions> = [Actions] extends [RetryGuarded] ? GuardedIsNoUseAction : unknown
 
 type GuardedIsNoUseAction =
     'Guarded against retries: a submit, a declared form or a call by hand with retryKeys(), and no useAction'

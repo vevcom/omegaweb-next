@@ -1,13 +1,14 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { UserFiltered } from '@/services/users/types'
 
 type ChangeEmailProps = {
     user: Pick<UserFiltered, 'email' | 'emailVerified' | 'acceptedTerms'>,
 }
 
-export const ChangeEmailSubmitter = Form.Submitter(
+export const ChangeEmailSubmitter = Submitter.fromCapability(
     { capability: userCapabilities.registerNewEmail },
     ({ Field, Result }) => ({ user }: ChangeEmailProps) => <>
         <Form.Text>

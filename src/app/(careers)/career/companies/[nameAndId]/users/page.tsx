@@ -2,6 +2,7 @@ import { CreateCompanyUserSubmitter } from './CompanyUserSubmitters'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
 import { careerLinks } from '@/app/(careers)/links'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
@@ -56,7 +57,7 @@ const { page, generateMetadata } = serverPage({
             {allowed.create.authorized && (
                 <section className={sectionClassName}>
                     <Form.Form
-                        submitter={Form.bind(CreateCompanyUserSubmitter, {
+                        submitter={Submitter.bind(CreateCompanyUserSubmitter, {
                             params: { companyId: company.id },
                             authorizerData: { companyId: company.id },
                         })}

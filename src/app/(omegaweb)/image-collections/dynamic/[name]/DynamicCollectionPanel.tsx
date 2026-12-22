@@ -4,9 +4,9 @@ import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/im
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import useAction from '@/hooks/useAction'
-import { Form } from '@/components/Form/Declared/Form'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { useCallback, useState } from 'react'
 import type { ImagePanelCursor } from '@/components/Image/ImagePanel/ImagePanel'
 import type { Page } from '@/lib/paging/types'
@@ -35,8 +35,11 @@ type PropTypes = {
 export default function DynamicCollectionPanel({ collection, doubleLevelVisibility, licenses }: PropTypes) {
     const [panelGeneration, setPanelGeneration] = useState(0)
 
-    const { sessionLoading, run } = useAction(Form.bind(
-        dynamicImageCapabilities.imageCollection.readPageOfImagesInCollection,
+    const { sessionLoading, run } = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(
+            ClientCapabilities.under(dynamicImageClientCapabilities, 'imageCollection'),
+            'readPageOfImagesInCollection',
+        ),
         { authorizerData: { visibility: doubleLevelVisibility } },
     ))
     const readPageOfImagesInCollectionAction = useCallback(

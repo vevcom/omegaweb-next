@@ -1,6 +1,6 @@
 import StateWrapper from './StateWrapper'
 import ConnectCabinToLedgerForm from './ConnectCabinToLedgerForm'
-import { cabinBookingParagraphClientCapability } from './cabinBookingParagraphClientCapability'
+import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/clientCapabilities'
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { default as DateComponent } from '@/components/Date/Date'
@@ -14,6 +14,7 @@ import { displayDate } from '@/lib/dates/displayDate'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
 
@@ -123,7 +124,10 @@ const { page, generateMetadata } = serverPage({
             <SpecialCmsParagraph
                 special="CABIN_CONTRACT"
                 readSpecialCmsParagraph={cabinBookingOperations.contract.read}
-                capability={cabinBookingParagraphClientCapability}
+                capability={ClientCapabilities.under(
+                    ClientCapabilities.under(cabinBookingClientCapabilities, 'cmsParagraphs'),
+                    'updateContent',
+                )}
             />
         </PageWrapper>
     },

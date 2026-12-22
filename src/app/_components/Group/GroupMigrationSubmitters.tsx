@@ -1,13 +1,13 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { groupMigrationContract } from '@/services/groups/subservice/contract'
 
-export const MigrateGroupSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMigrationContract.migrateGroup },
+export const MigrateGroupSubmitter = Submitter.fromContract(
+    { entry: groupMigrationContract.migrateGroup },
     ({ Field }) => <Field kind="hidden" name="keep" label="Medlemmer som blir med videre" />,
 )
 
-export const PensionGroupSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMigrationContract.pension },
+export const PensionGroupSubmitter = Submitter.fromContract(
+    { entry: groupMigrationContract.pension },
     ({ Field }) => <Field kind="hidden" name="pensioned" label="Pensjonert" />,
 )

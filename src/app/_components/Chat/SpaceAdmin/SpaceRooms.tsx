@@ -1,13 +1,15 @@
 'use client'
 import Tag from './Tag'
 import PrivateRoomMembers from './PrivateRoomMembers'
-import { CreateRoomSubSubmitter, DestroyRoomSubSubmitter, UpdateRoomSubSubmitter } from './SpaceSubSubmitters'
+import { CreateRoomSubmitter, DestroyRoomSubmitter, UpdateRoomSubmitter } from './SpaceSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 
 type PropTypes = {
-    capabilities: Form.BoundCapabilities<
+    capabilities: ClientCapabilities.Of<
         typeof chatSpaceContract,
         'createRoom' | 'updateRoom' | 'destroyRoom' | 'addRoomMembers' | 'removeRoomMembers'
     >,
@@ -17,9 +19,9 @@ type PropTypes = {
 }
 
 export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers }: PropTypes) {
-    const createRoom = Form.implement(CreateRoomSubSubmitter, Form.under(capabilities, 'createRoom'))
-    const updateRoom = Form.implement(UpdateRoomSubSubmitter, Form.under(capabilities, 'updateRoom'))
-    const destroyRoom = Form.implement(DestroyRoomSubSubmitter, Form.under(capabilities, 'destroyRoom'))
+    const createRoom = Submitter.setCapability(CreateRoomSubmitter, ClientCapabilities.under(capabilities, 'createRoom'))
+    const updateRoom = Submitter.setCapability(UpdateRoomSubmitter, ClientCapabilities.under(capabilities, 'updateRoom'))
+    const destroyRoom = Submitter.setCapability(DestroyRoomSubmitter, ClientCapabilities.under(capabilities, 'destroyRoom'))
     return (
         <section className="flex flex-col gap-2">
             <h2>Rom</h2>
@@ -36,7 +38,7 @@ export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers 
                             "
                         >
                             <Form.Form
-                                submitter={Form.bind(updateRoom, { params: ofRoom })}
+                                submitter={Submitter.bind(updateRoom, { params: ofRoom })}
                                 defaultValues={{ name: room.name }}
                                 className="flex flex-row items-center gap-2 w-auto! grow"
                                 submitText="Lagre"
@@ -46,7 +48,7 @@ export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers 
                             {room.isPrivate && <Tag>Privat</Tag>}
                             {!room.onHomeserver && <Tag>Opprettes</Tag>}
                             <Form.Form
-                                submitter={Form.bind(destroyRoom, { params: ofRoom })}
+                                submitter={Submitter.bind(destroyRoom, { params: ofRoom })}
                                 className="w-auto!"
                                 submitText="Slett"
                                 submitColor="error"
@@ -70,7 +72,7 @@ export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers 
                 )
             })}
             <Form.Form
-                submitter={Form.bind(createRoom, { params: { spaceId } })}
+                submitter={Submitter.bind(createRoom, { params: { spaceId } })}
                 title="Nytt rom"
                 submitText="Opprett"
                 refreshOnSuccess

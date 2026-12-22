@@ -2,6 +2,7 @@
 import CompanyChooser from './CompanyChooser'
 import { DestroyJobAdSubmitter, UpdateJobAdSubmitter } from './JobAdSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { CompanyPagingContext } from '@/contexts/paging/CompanyPaging'
 import { useContext, type ReactNode } from 'react'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
@@ -52,7 +53,7 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                     [&_form]:m-0!
                 ">
                     <Form.Form
-                        submitter={Form.bind(UpdateJobAdSubmitter, { params: { id: jobAd.id } })}
+                        submitter={Submitter.bind(UpdateJobAdSubmitter, { params: { id: jobAd.id } })}
                         defaultValues={{
                             description: jobAd.description || '',
                             location: jobAd.location || '',
@@ -67,7 +68,7 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                     />
                     <div className="mt-4 pt-4 border-t border-base-300">
                         <Form.Form
-                            submitter={Form.bind(DestroyJobAdSubmitter, { params: { id: jobAd.id } })}
+                            submitter={Submitter.bind(DestroyJobAdSubmitter, { params: { id: jobAd.id } })}
                             navigateWith={config}
                             submitText="Slett annonse"
                             confirmation={{

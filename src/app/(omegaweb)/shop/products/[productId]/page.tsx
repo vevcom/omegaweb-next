@@ -3,8 +3,8 @@ import CmsImage from '@/cms/CmsImage/CmsImage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
 import { productOperations } from '@/services/shop/product/operations'
-import { productImageClientCapability } from '@/app/(omegaweb)/shop/products/productImageClientCapability'
-import { Form } from '@/components/Form/Declared/Form'
+import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -23,10 +23,13 @@ const { page, generateMetadata } = serverPage({
                         cmsImage={product.image}
                         width={400}
                         alt={product.name}
-                        capability={Form.bind(productImageClientCapability, {
-                            implementationParams: { productId: product.id },
-                            authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
-                        })}
+                        capability={ClientCapabilities.bind(
+                            ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
+                            {
+                                implementationParams: { productId: product.id },
+                                authorizerData: { ...catalogueRuleData(product), linkedImageCollection: null },
+                            },
+                        )}
                         className="
                             block! size-full
                             [&_div]:size-full

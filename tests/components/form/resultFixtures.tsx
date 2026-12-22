@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -19,18 +19,18 @@ const capabilities = defineCapabilities(contract, {
 
 const createConfig = { capability: capabilities.create }
 
-type CreateMembers = Form.BodyOf<typeof createConfig>['members']
+type CreateMembers = Submitter.BodyOf<typeof createConfig>['members']
 
 /** The create form's members, handed out of its body, so a test can render them where no body places them. */
 export const handedOut: { members?: CreateMembers } = {}
 
-export const CreateSubmitter = Form.Submitter(createConfig, members => {
+export const CreateSubmitter = Submitter.fromCapability(createConfig, members => {
     handedOut.members = members
     return <ResultReader Result={members.Result} />
 })
 
 /** A form whose body is what it is given, such as a member of another form. */
-export const RenameSubmitter = Form.Submitter(
+export const RenameSubmitter = Submitter.fromCapability(
     { capability: capabilities.rename },
     () => ({ inside }: { inside: ReactNode }) => inside,
 )

@@ -1,12 +1,13 @@
 'use client'
 import { imageCollectionVisibility } from './imageCollectionVisibility'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 
-const CreateImageCollectionSubmitter = Form.Submitter({
+const CreateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.createCollection,
     kinds: imageCollectionVisibility.kinds,
     navigateOnSuccess: (saved, collectionsHref: AppHref, collection) => (

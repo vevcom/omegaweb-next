@@ -1,5 +1,6 @@
 import { DestroyFlairSubmitter, UpdateFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { flairOperations } from '@/services/flairs/operations'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
@@ -15,7 +16,7 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper>
             <Flair flair={flair} width={200} />
             <Form.Form
-                submitter={Form.bind(UpdateFlairSubmitter, { params: { flairId: flair.id } })}
+                submitter={Submitter.bind(UpdateFlairSubmitter, { params: { flairId: flair.id } })}
                 title="Oppdater flair"
                 submitText="Oppdater flair"
                 refreshOnSuccess
@@ -25,7 +26,7 @@ const { page, generateMetadata } = serverPage({
                 }}
             />
             <Form.Form
-                submitter={Form.bind(DestroyFlairSubmitter, { params: { flairId: flair.id } })}
+                submitter={Submitter.bind(DestroyFlairSubmitter, { params: { flairId: flair.id } })}
                 title="Slett flair"
                 submitText="Slett flair"
                 submitColor="error"

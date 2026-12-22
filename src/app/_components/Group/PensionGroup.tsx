@@ -1,10 +1,12 @@
 'use client'
-import { PensionGroupSubSubmitter } from './GroupMigrationSubmitters'
+import { PensionGroupSubmitter } from './GroupMigrationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { groupMigrationContract } from '@/services/groups/subservice/contract'
 
 type PropTypes = {
-    capability: Form.BoundCapability<typeof groupMigrationContract.pension>,
+    capability: ClientCapabilities.Of<typeof groupMigrationContract.pension>,
     groupId: number,
     groupName: string,
     /**
@@ -30,7 +32,7 @@ export default function PensionGroup({
     pensioned,
     currentOmegaOrder,
 }: PropTypes) {
-    const submitter = Form.implement(PensionGroupSubSubmitter, capability)
+    const submitter = Submitter.setCapability(PensionGroupSubmitter, capability)
 
     return (
         <div className="flex flex-col gap-2">
@@ -44,7 +46,7 @@ export default function PensionGroup({
             </p>
 
             <Form.Form
-                submitter={Form.bind(submitter, { params: { groupId } })}
+                submitter={Submitter.bind(submitter, { params: { groupId } })}
                 defaultValues={{ pensioned: !pensioned }}
                 refreshOnSuccess
                 submitText={pensioned ? 'Gjenopprett gruppen' : 'Pensjoner gruppen'}

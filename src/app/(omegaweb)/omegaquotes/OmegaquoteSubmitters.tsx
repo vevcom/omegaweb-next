@@ -1,8 +1,8 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 
-export const CreateQuoteSubmitter = Form.Submitter({
+export const CreateQuoteSubmitter = Submitter.fromCapability({
     capability: omegaquoteCapabilities.create,
 }, ({ Field }) => <>
     <Field

@@ -23,6 +23,7 @@ import TextInput from '@/components/UI/TextInput'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchMaxLength } from '@/services/search/constants'
 import { Form as DeclaredForm } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import ContactCard from '@/components/User/ContactCard'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -52,11 +53,11 @@ function DetailedTable({
     const columns = 9 + (severalVariants ? 1 : 0) + (severalQuotas ? 1 : 0) + (event.takesPayment ? 1 : 0)
     const quotasOfVariant = (variantId: number | undefined) =>
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []
-    const move = DeclaredForm.bind(MoveRegistrationSubmitter, { authorizerData: access })
-    const setManuallyPaid = DeclaredForm.bind(SetManuallyPaidSubmitter, { authorizerData: access })
-    const destroy = DeclaredForm.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
-    const setAttendance = DeclaredForm.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
-    const giveDot = DeclaredForm.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
+    const move = Submitter.bind(MoveRegistrationSubmitter, { authorizerData: access })
+    const setManuallyPaid = Submitter.bind(SetManuallyPaidSubmitter, { authorizerData: access })
+    const destroy = Submitter.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
+    const setAttendance = Submitter.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
+    const giveDot = Submitter.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
 
     return <EventRegistrationDetailedPagingProvider
         key={search}
@@ -107,7 +108,7 @@ function DetailedTable({
                                         {/* The waiting list is a queue; a place is only given by a freed one or by hand. */}
                                         {onWaitingList && (['UP', 'DOWN'] as const).map(direction => <DeclaredForm.Form
                                             key={direction}
-                                            submitter={DeclaredForm.bind(move, {
+                                            submitter={Submitter.bind(move, {
                                                 params: { registrationId: row.id, direction },
                                             })}
                                             submitButton={false}
@@ -131,7 +132,7 @@ function DetailedTable({
                                 <td>{row.note}</td>
                                 {event.takesPayment && <td>
                                     {row.ledgerTransactions.length > 0 ? 'Ja' : <DeclaredForm.Form
-                                        submitter={DeclaredForm.bind(setManuallyPaid, {
+                                        submitter={Submitter.bind(setManuallyPaid, {
                                             params: { registrationId: row.id },
                                         })}
                                         defaultValues={{ manuallyPaid: !row.manuallyPaid }}
@@ -142,7 +143,7 @@ function DetailedTable({
                                 </td>}
                                 <DeclaredForm.Allowed submitter={setAttendance}><td>
                                     <DeclaredForm.Form
-                                        submitter={DeclaredForm.bind(setAttendance, {
+                                        submitter={Submitter.bind(setAttendance, {
                                             params: { registrationId: row.id, registeredById: userId },
                                         })}
                                         defaultValues={{ attended: !row.attendedAt }}
@@ -162,7 +163,7 @@ function DetailedTable({
                                 </td></DeclaredForm.Allowed>
                                 <td>
                                     <DeclaredForm.Form
-                                        submitter={DeclaredForm.bind(destroy, { params: { registrationId: row.id } })}
+                                        submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
                                         submitText="Slett"
                                         submitColor="error"
                                         confirmation={{

@@ -1,5 +1,6 @@
 import { Require } from '@/auth/authorizer/Require'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
@@ -345,6 +346,7 @@ const ownerCapabilities = defineCapabilities(owner, {
         },
     },
 })
+const ownerClientCapabilities = ClientCapabilities.from(ownerCapabilities)
 
 defineCapabilities(owner, {
     // @ts-expect-error The section's update under the part's.
@@ -353,11 +355,11 @@ defineCapabilities(owner, {
 
 // The UI of a sub-service takes the capability where its entry is, at any depth.
 
-const PartSubSubmitter = Form.SubSubmitter({ subContract: partContract.update })
-const SectionSubSubmitter = Form.SubSubmitter({ subContract: sectionContract.update })
+const PartSubmitter = Submitter.fromContract({ entry: partContract.update })
+const SectionSubmitter = Submitter.fromContract({ entry: sectionContract.update })
 
 const ofOwner = { userId: 1 }
-const article = Form.bind(ownerCapabilities.article, {
+const article = ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'article'), {
     implementationParams: { ownerId: 1 },
     authorizerData: {
         update: ofOwner,
@@ -365,16 +367,25 @@ const article = Form.bind(ownerCapabilities.article, {
         sections: { part: { update: ofOwner }, otherPart: { update: ofOwner } },
     },
 })
-const sections = Form.under(article, 'sections')
+const sections = ClientCapabilities.under(article, 'sections')
 
 export const implementedNested = {
-    part: Form.implement(PartSubSubmitter, Form.under(Form.under(sections, 'part'), 'update')),
-    cover: Form.implement(PartSubSubmitter, Form.under(article, 'cover')),
-    section: Form.implement(SectionSubSubmitter, Form.under(sections, 'update')),
-    // @ts-expect-error The part's capability is not the section's.
-    partAsSection: Form.implement(SectionSubSubmitter, Form.under(Form.under(sections, 'part'), 'update')),
-    // @ts-expect-error The lookalike's capability, three levels down.
-    lookalikePart: Form.implement(PartSubSubmitter, Form.under(Form.under(sections, 'otherPart'), 'update')),
+    part: Submitter.setCapability(
+        PartSubmitter,
+        ClientCapabilities.under(ClientCapabilities.under(sections, 'part'), 'update'),
+    ),
+    cover: Submitter.setCapability(PartSubmitter, ClientCapabilities.under(article, 'cover')),
+    section: Submitter.setCapability(SectionSubmitter, ClientCapabilities.under(sections, 'update')),
+    partAsSection: Submitter.setCapability(
+        SectionSubmitter,
+        // @ts-expect-error The part's capability is not the section's.
+        ClientCapabilities.under(ClientCapabilities.under(sections, 'part'), 'update'),
+    ),
+    lookalikePart: Submitter.setCapability(
+        PartSubmitter,
+        // @ts-expect-error The lookalike's capability, three levels down.
+        ClientCapabilities.under(ClientCapabilities.under(sections, 'otherPart'), 'update'),
+    ),
 }
 
 // The capabilities of a whole implementation, held to the sub-contract through its groups.
@@ -394,19 +405,22 @@ const singleRule = defineContract('nestedSingleRule', {
     }),
 })
 const singleRuleCapabilities = defineCapabilities(singleRule, {})
+const singleRuleClientCapabilities = ClientCapabilities.from(singleRuleCapabilities)
 
-function takeArticleCapabilities(capabilities: Form.BoundCapabilities<typeof articleContract, never>) {
+function takeArticleCapabilities(capabilities: ClientCapabilities.Of<typeof articleContract, never>) {
     return capabilities
 }
-function takeSectionCapabilities(capabilities: Form.BoundCapabilities<typeof sectionContract, never>) {
+function takeSectionCapabilities(capabilities: ClientCapabilities.Of<typeof sectionContract, never>) {
     return capabilities
 }
 
-const singleRuleArticle = Form.bind(singleRuleCapabilities.article, { implementationParams: { ownerId: 1 } })
+const singleRuleArticle = ClientCapabilities.bind(ClientCapabilities.under(singleRuleClientCapabilities, 'article'), {
+    implementationParams: { ownerId: 1 },
+})
 
 takeArticleCapabilities(singleRuleArticle)
-takeSectionCapabilities(Form.under(singleRuleArticle, 'sections'))
+takeSectionCapabilities(ClientCapabilities.under(singleRuleArticle, 'sections'))
 // @ts-expect-error The sections' capabilities are not the article's.
-takeArticleCapabilities(Form.under(singleRuleArticle, 'sections'))
+takeArticleCapabilities(ClientCapabilities.under(singleRuleArticle, 'sections'))
 // @ts-expect-error The article's capabilities are not the sections'.
 takeSectionCapabilities(singleRuleArticle)

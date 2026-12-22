@@ -1,12 +1,12 @@
 'use client'
 import { jobAdKinds } from './JobAdKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { jobAdOptions } from '@/services/careers/jobAds/constants'
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
-export const CreateJobAdSubmitter = Form.Submitter({
+export const CreateJobAdSubmitter = Submitter.fromCapability({
     capability: jobAdCapabilities.create,
     kinds: jobAdKinds,
 }, ({ Field }) => <>
@@ -19,7 +19,7 @@ export const CreateJobAdSubmitter = Form.Submitter({
     <Field kind="boolean" name="rollingDueDate" label="Løpende" slider />
 </>)
 
-export const UpdateJobAdSubmitter = Form.Submitter({
+export const UpdateJobAdSubmitter = Submitter.fromCapability({
     capability: jobAdCapabilities.update,
     kinds: jobAdKinds,
     navigateOnSuccess: (saved, config: JobAdPagesConfig, jobAd) => jobAdLinks(config).jobAd(jobAd),
@@ -33,7 +33,7 @@ export const UpdateJobAdSubmitter = Form.Submitter({
     <Field kind="boolean" name="rollingDueDate" label="Løpende" slider />
 </>)
 
-export const DestroyJobAdSubmitter = Form.Submitter({
+export const DestroyJobAdSubmitter = Submitter.fromCapability({
     capability: jobAdCapabilities.destroy,
     navigateOnSuccess: (saved, config: JobAdPagesConfig) => jobAdLinks(config).list(),
 })

@@ -1,5 +1,6 @@
 import { CreateLicenseSubmitter, DestroyLicenseSubmitter, UpdateLicenseSubmitter } from './LicenseSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -40,14 +41,14 @@ const { page, generateMetadata } = serverPage({
                             <td>
                                 <SettingsHeaderItemPopUp popUpKey={`LicenseSettings ${license.id}`}>
                                     <Form.Form
-                                        submitter={Form.bind(UpdateLicenseSubmitter, { params: { id: license.id } })}
+                                        submitter={Submitter.bind(UpdateLicenseSubmitter, { params: { id: license.id } })}
                                         defaultValues={{ name: license.name, link: license.link }}
                                         title="Endre lisens"
                                         submitText="Endre"
                                     />
 
                                     <Form.Form
-                                        submitter={Form.bind(DestroyLicenseSubmitter, { params: { id: license.id } })}
+                                        submitter={Submitter.bind(DestroyLicenseSubmitter, { params: { id: license.id } })}
                                         submitText="Slett"
                                         submitColor="error"
                                         refreshOnSuccess

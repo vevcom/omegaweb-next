@@ -1,10 +1,11 @@
 import SpaceAdmins from './SpaceAdmins'
-import { manualChatSpaceClientCapabilities } from './manualChatSpaceClientCapabilities'
-import { manualChatSpaceNameClientCapabilities } from './manualChatSpaceNameClientCapabilities'
 import { DestroyManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
+import { manualChatSpaceClientCapabilities } from '@/capabilities/manualChat/clientCapabilities'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -22,11 +23,14 @@ const { page, generateMetadata } = serverPage({
                     Rom og medlemmer bestemmes her. Endringer er på plass i chatten innen et halvt minutt.
                     {!space.onHomeserver && ' Chatområdet opprettes nå.'}
                 </p>
-                <SpaceName capabilities={manualChatSpaceNameClientCapabilities} space={space} />
+                <SpaceName
+                    capabilities={ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpaceName')}
+                    space={space}
+                />
                 <SpaceAdmin capabilities={boundSpace(admins)} space={space} rooms={rooms} members={members} />
                 <SpaceAdmins spaceId={space.id} admins={admins} />
                 <Form.Form
-                    submitter={Form.bind(DestroyManualChatSpaceSubmitter, { params: { spaceId: space.id } })}
+                    submitter={Submitter.bind(DestroyManualChatSpaceSubmitter, { params: { spaceId: space.id } })}
                     navigateWith={appHref('/admin/chat-spaces')}
                     submitText="Slett chatområdet"
                     submitColor="error"
@@ -47,7 +51,7 @@ export { generateMetadata }
 /** The space's capabilities, each of whose rules lets the space's admins in. */
 function boundSpace(admins: { id: number }[]) {
     const ofAdmins = { adminUserIds: admins.map(admin => admin.id) }
-    return Form.bind(manualChatSpaceClientCapabilities, {
+    return ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
         authorizerData: {
             read: ofAdmins,
             readMembers: ofAdmins,

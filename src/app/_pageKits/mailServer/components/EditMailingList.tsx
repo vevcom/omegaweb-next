@@ -9,7 +9,9 @@ import {
 } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 import { Form } from '@/components/Form/Declared/Form'
-import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
+import { mailingListClientCapabilities } from '@/capabilities/mail/list/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
@@ -53,7 +55,7 @@ export default function EditMailingList({
 
     return <>
         <Form.Form
-            submitter={Form.bind(UpdateMailingListSubmitter, {
+            submitter={Submitter.bind(UpdateMailingListSubmitter, {
                 params: { id: focusedMailingList.id },
                 authorizerData: { visibility: owners },
             })}
@@ -63,7 +65,7 @@ export default function EditMailingList({
         />
 
         <mailOwners.Form
-            capabilities={Form.bind(mailingListCapabilities.visibility, {
+            capabilities={ClientCapabilities.bind(ClientCapabilities.under(mailingListClientCapabilities, 'visibility'), {
                 implementationParams: { id: focusedMailingList.id },
                 authorizerData: { readMatrix: { visibility: owners }, update: { visibility: owners } },
             })}
@@ -74,7 +76,7 @@ export default function EditMailingList({
         </mailOwners.Form>
 
         {availableAliases.length > 0 && <Form.Form
-            submitter={Form.bind(CreateAliasMailingListRelationOfMailingListSubmitter, {
+            submitter={Submitter.bind(CreateAliasMailingListRelationOfMailingListSubmitter, {
                 authorizerData: { aliasVisibility: ownersNotKnownHere, listVisibility: owners },
             })}
             defaultValues={{ mailingListId: focusedMailingList.id }}
@@ -85,7 +87,7 @@ export default function EditMailingList({
         />}
 
         {availableGroups.length > 0 && <Form.Form
-            submitter={Form.bind(CreateMailingListGroupRelationOfMailingListSubmitter, {
+            submitter={Submitter.bind(CreateMailingListGroupRelationOfMailingListSubmitter, {
                 authorizerData: {
                     listVisibility: owners,
                     groupId: ledGroupIds.find(groupId => availableGroups.some(group => group.id === groupId))
@@ -100,7 +102,7 @@ export default function EditMailingList({
         />}
 
         {availableExternal.length > 0 && <Form.Form
-            submitter={Form.bind(CreateMailingListExternalRelationOfMailingListSubmitter, {
+            submitter={Submitter.bind(CreateMailingListExternalRelationOfMailingListSubmitter, {
                 authorizerData: { listVisibility: owners },
             })}
             defaultValues={{ mailingListId: focusedMailingList.id }}
@@ -111,7 +113,7 @@ export default function EditMailingList({
         />}
 
         <Form.Form
-            submitter={Form.bind(DestroyMailingListSubmitter, {
+            submitter={Submitter.bind(DestroyMailingListSubmitter, {
                 params: { id: focusedMailingList.id },
                 authorizerData: { visibility: owners },
             })}

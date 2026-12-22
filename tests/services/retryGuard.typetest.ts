@@ -1,5 +1,5 @@
 import { Require } from '@/auth/authorizer/Require'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import useAction from '@/hooks/useAction'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
@@ -170,16 +170,17 @@ const ownerCapabilities = defineCapabilities(owner, {
     createOfOwner: makeAction(runsIn.implement(owner.createOfOwner, asUserOne)),
     createOfOwnerUnguarded: makeAction(runsOnAnyClient.implement(owner.createOfOwnerUnguarded, asUserOne)),
 })
+const ownerClientCapabilities = ClientCapabilities.from(ownerCapabilities)
 
 export function NoUseAction() {
     // @ts-expect-error A guarded act is a submit, which sends the key of its act, and useAction sends none.
     useAction(capabilities.create, {})
     // @ts-expect-error The same of an owner's capability of a guarded entry.
-    useAction(ownerCapabilities.create)
-    useAction(ownerCapabilities.createUnguarded)
+    useAction(ClientCapabilities.under(ownerClientCapabilities, 'create'))
+    useAction(ClientCapabilities.under(ownerClientCapabilities, 'createUnguarded'))
     const bound = { implementationParams: { ownerId: 1 }, authorizerData: { userId: 1 } }
     // @ts-expect-error The same of one that is bound, which carries the guard of its entry.
-    useAction(Form.bind(ownerCapabilities.createOfOwner, bound))
-    useAction(Form.bind(ownerCapabilities.createOfOwnerUnguarded, bound))
+    useAction(ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'createOfOwner'), bound))
+    useAction(ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'createOfOwnerUnguarded'), bound))
     return useAction(capabilities.plain, {}).authorized
 }

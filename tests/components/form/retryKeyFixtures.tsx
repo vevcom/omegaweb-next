@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -43,16 +43,16 @@ export const capabilities = defineCapabilities(contract, {
     })),
 })
 
-export const CreateSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Field }) => (
+export const CreateSubmitter = Submitter.fromCapability({ capability: capabilities.create }, ({ Field }) => (
     <Field kind="string" name="name" label="Navn" />
 ))
 
-export const PlainSubmitter = Form.Submitter({ capability: capabilities.plain }, ({ Field }) => (
+export const PlainSubmitter = Submitter.fromCapability({ capability: capabilities.plain }, ({ Field }) => (
     <Field kind="string" name="name" label="Navn" />
 ))
 
 /** Sends the names two at a time. */
-export const UploadSubmitter = Form.Submitter({
+export const UploadSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     inParts: { name: 'names', partsOf: pairs },
 })

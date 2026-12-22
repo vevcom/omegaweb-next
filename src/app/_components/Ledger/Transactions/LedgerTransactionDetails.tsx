@@ -1,6 +1,7 @@
 'use client'
 import { CancelLedgerTransactionSubmitter } from './ledgerTransactionSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
@@ -141,7 +142,7 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
 
         {transaction.state === 'PENDING' && (
             <Form.Form
-                submitter={Form.bind(CancelLedgerTransactionSubmitter, { params: { id: transaction.id } })}
+                submitter={Submitter.bind(CancelLedgerTransactionSubmitter, { params: { id: transaction.id } })}
                 submitText="Avbryt betaling"
                 submitColor="error"
                 confirmation={{

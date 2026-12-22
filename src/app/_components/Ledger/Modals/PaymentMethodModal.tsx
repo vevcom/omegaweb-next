@@ -1,6 +1,7 @@
 'use client'
 
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import StripePayment from '@/components/Stripe/StripePayment'
@@ -11,7 +12,7 @@ import type { ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'
 import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
 
-const AddPaymentMethodSubmitter = Form.Submitter(
+const AddPaymentMethodSubmitter = Submitter.fromCapability(
     { capability: stripeCustomerCapabilities.createSetupIntent },
     ({ Step }) => <CardSetup Step={Step} />,
 )
@@ -21,7 +22,7 @@ type PropTypes = {
 }
 
 export default function PaymentMethodModal({ userId }: PropTypes) {
-    const addOfUser = Form.bind(AddPaymentMethodSubmitter, { authorizerData: { userId } })
+    const addOfUser = Submitter.bind(AddPaymentMethodSubmitter, { authorizerData: { userId } })
 
     return (
         <Form.Allowed submitter={addOfUser}>
@@ -31,7 +32,10 @@ export default function PaymentMethodModal({ userId }: PropTypes) {
             >
                 <h3>Legg til bankkort</h3>
                 <div className="w-[min(500px,calc(100svw-3rem))]">
-                    <Form.Form submitter={Form.bind(addOfUser, { params: { userId } })} submitText="Legg til bankkort" />
+                    <Form.Form
+                        submitter={Submitter.bind(addOfUser, { params: { userId } })}
+                        submitText="Legg til bankkort"
+                    />
                 </div>
             </PopUp>
         </Form.Allowed>

@@ -3,7 +3,8 @@ import { signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/compa
 import CompanyUserEmailVerified from '@/app/(careers)/career/(company-auth)/CompanyUserEmailVerified'
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
 import { careerLinks } from '@/app/(careers)/links'
-import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
+import { companyUserAuthClientCapabilities } from '@/capabilities/careers/companies/users/auth/clientCapabilities'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
 const companyUserAccountFlowComponents = implementAccountFlowComponents({
     site: () => 'CAREERS',
@@ -20,14 +21,14 @@ const companyUserAccountFlowComponents = implementAccountFlowComponents({
 
 export function SendResetPasswordEmailForm() {
     return <companyUserAccountFlowComponents.SendResetPasswordEmailForm
-        capabilities={companyUserAuthCapabilities.accountFlows}
+        capabilities={ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows')}
         mount={{}}
     />
 }
 
 export function ResetPasswordForm({ token, email }: { token: string, email: string | null }) {
     return <companyUserAccountFlowComponents.ResetPasswordForm
-        capabilities={companyUserAuthCapabilities.accountFlows}
+        capabilities={ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows')}
         mount={{}}
         token={token}
         email={email}
@@ -36,7 +37,7 @@ export function ResetPasswordForm({ token, email }: { token: string, email: stri
 
 export function VerifyEmail({ token }: { token: string }) {
     return <companyUserAccountFlowComponents.VerifyEmail
-        capabilities={companyUserAuthCapabilities.accountFlows}
+        capabilities={ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows')}
         mount={{}}
         token={token}
     />

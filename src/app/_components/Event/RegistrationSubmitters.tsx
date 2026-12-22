@@ -1,23 +1,24 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import type { Confirmation } from '@/components/UI/SubmitButton'
 
-export const RegisterSubmitter = Form.Submitter(
+export const RegisterSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.create },
     () => ({ label, confirmation }: RegistrationButton) => (
         <Form.SubmitButton className="w-full! m-0!" confirmation={confirmation}>{label}</Form.SubmitButton>
     ),
 )
 
-export const UnregisterSubmitter = Form.Submitter(
+export const UnregisterSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.destroy },
     () => ({ label, confirmation }: RegistrationButton) => (
         <Form.SubmitButton className="w-full! m-0!" color="error" confirmation={confirmation}>{label}</Form.SubmitButton>
     ),
 )
 
-export const RegisterAsAdminSubmitter = Form.Submitter(
+export const RegisterAsAdminSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.createAsAdmin },
     ({ Field }) => <>
         <Field kind="hidden" name="userId" label="Bruker" />
@@ -26,7 +27,7 @@ export const RegisterAsAdminSubmitter = Form.Submitter(
     </>,
 )
 
-export const UnregisterAsAdminSubmitter = Form.Submitter(
+export const UnregisterAsAdminSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.destroyAsAdmin },
     () => <Form.SubmitButton
         className="w-full! m-0!"
@@ -37,7 +38,7 @@ export const UnregisterAsAdminSubmitter = Form.Submitter(
     </Form.SubmitButton>,
 )
 
-export const UpdateRegistrationNotesSubmitter = Form.Submitter(
+export const UpdateRegistrationNotesSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.updateNotes },
     ({ Field }) => <Field kind="string" name="note" label="Notat" />,
 )

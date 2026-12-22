@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { appHref } from '@/lib/sites/href'
 import { makeAction } from '@/services/serverAction'
@@ -15,10 +15,10 @@ const capabilities = defineCapabilities(contract, {
     rename: makeAction(defineOperation(contract.rename, { operation: () => undefined })),
 })
 
-export const RenameSubmitter = Form.Submitter({ capability: capabilities.rename })
+export const RenameSubmitter = Submitter.fromCapability({ capability: capabilities.rename })
 
 /** Goes to the page of the name saved, under the path it is given. */
-export const RenameAndGoSubmitter = Form.Submitter({
+export const RenameAndGoSubmitter = Submitter.fromCapability({
     capability: capabilities.rename,
     navigateOnSuccess: ({ name }, under: string) => appHref(`${under}/${String(name)}`),
 })

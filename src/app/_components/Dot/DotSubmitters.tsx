@@ -1,8 +1,8 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { dotCapabilities } from '@/capabilities/dots/capabilities'
 
-export const CreateDotSubmitter = Form.Submitter({
+export const CreateDotSubmitter = Submitter.fromCapability({
     capability: dotCapabilities.create,
 }, ({ Field }) => <>
     <Field kind="number" name="value" label="Antall prikker" />
@@ -10,13 +10,13 @@ export const CreateDotSubmitter = Form.Submitter({
     <Field kind="hidden" name="userId" label="Bruker" />
 </>)
 
-export const UpdateDotSubmitter = Form.Submitter({
+export const UpdateDotSubmitter = Submitter.fromCapability({
     capability: dotCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="number" name="value" label="Antall prikker" />
     <Field kind="string" name="reason" label="Grunn" />
 </>)
 
-export const DestroyDotSubmitter = Form.Submitter({
+export const DestroyDotSubmitter = Submitter.fromCapability({
     capability: dotCapabilities.destroy,
 })

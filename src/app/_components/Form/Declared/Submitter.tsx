@@ -29,7 +29,7 @@ import {
     useSyncExternalStore,
     useTransition,
 } from 'react'
-import type { CapabilityNeeds, Submitter, SubSubmitter, SubmitterWhat } from './bound'
+import type { CapabilityNeeds, CapabilitySubmitter, ContractSubmitter } from './bound'
 import type { AllowedProps, EditableProps, PresentedProps } from './EditMode'
 import type { FieldOf } from './Field'
 import type { FormStore, FormValues, PartsSent } from './formStore'
@@ -39,6 +39,7 @@ import type { ShowOf, ValuesOf } from './Show'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { CallableCapability, DecidedCapability, InputPart, ParamsInput } from '@/hooks/useCapability'
+import type { SubmitterWhat } from '@/hooks/boundCapability'
 import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { RetryKeys } from '@/lib/retryKey/retryKeys'
 import type { ErrorMessage } from '@/services/error'
@@ -60,8 +61,8 @@ const POP_UP_CLOSE_TIME = 2000
 const AUTOSAVE_DELAY = 1000
 
 /**
- * A plain form declared with its body and its capability, which is its submitter: `Form.bind` gives it its params,
- * implementation params and rule's data, and `Form.Form` mounts it once nothing is left to bind.
+ * A form declared with its body and its capability, which is its submitter: `Submitter.bind` gives it its params,
+ * implementation params and authorizer data, and `Form.Form` mounts it once nothing is left to bind.
  */
 export function makeSubmitter<
     Params = never,
@@ -80,7 +81,7 @@ export function makeSubmitter<
         Params, Data, EntryRule, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member, PartedName
     >,
     body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props, PartedName> & BodyOfNoProps<Props>,
-): Submitter<
+): CapabilitySubmitter<
     SubmitterWhat<FormSide<FormDataOf<Data, Member>, NavigateWith, Props, PartedName>, ImplementingNothing>,
     CapabilityNeeds<Params, EntryRule, ImplementationParams>
 > {
@@ -100,27 +101,27 @@ export function makeSubmitter<
 /**
  * A form of an entry of a sub-contract declared with its body, in the UI of a sub-service, which knows no owner.
  * What it gives holds the form's parts, made once, here, and given the capability where they are mounted, so
- * `Form.implement` makes no component.
+ * `Submitter.setCapability` makes no component.
  */
-export function makeSubSubmitter<
+export function makeContractSubmitter<
     SubEntry extends AnySubContractEntry,
     Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
     NavigateWith = never,
     Props = never,
 >(
-    { subContract, kinds, navigateOnSuccess, revertToDefaultsOnError }: {
-        subContract: SubEntry,
+    { entry, kinds, navigateOnSuccess, revertToDefaultsOnError }: {
+        entry: SubEntry,
         kinds?: Kinds<Specs>,
         navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
         revertToDefaultsOnError?: boolean,
     },
     body?: FormBody<SubEntryDataOf<SubEntry>, Specs, ResultOf<SubEntry>, Props> & BodyOfNoProps<Props>,
-): SubSubmitter<
+): ContractSubmitter<
     ImplementationOf<SubEntry>,
     SubmitterWhat<FormSide<SubEntryDataOf<SubEntry>, NavigateWith, Props>, ImplementationOf<SubEntry>>
 > {
     const { DecidedForm, ...members } = makeForm<SubEntryDataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
-        dataSchema: subContract.data,
+        dataSchema: entry.data,
         kinds,
         navigateOnSuccess,
         revertToDefaultsOnError,
@@ -169,7 +170,7 @@ type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) => ReactN
 type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props, PartedName = never> =
     (members: FormMembers<Data, Specs, Result> & PartsMembers<PartedName>) => ReactNode | ((props: Props) => ReactNode)
 
-/** What `Form.Submitter` is given beside its body: the capability and what is given beside it. */
+/** What `Submitter.fromCapability` is given beside its body: the capability and what is given beside it. */
 type SubmitterConfig<
     Params,
     Data extends FormValues,
@@ -213,12 +214,12 @@ type AnyInParts = { name: string, partsOf(list: unknown[]): unknown[][] }
 
 /**
  * What the body of the form of a config is given, its members and its own values, as one object, for the
- * helpers a body is split into: `<Helper members={members} props={props} />`. The config is a plain form's or a
- * sub-service's form's, declared apart from the call so both can name it.
+ * helpers a body is split into: `<Helper members={members} props={props} />`. The config is that of either
+ * constructor, declared apart from the call so both can name it.
  */
 export type BodyOf<Config, Props = never> = { members: MembersOf<Config>, props: Props }
 
-type MembersOf<Config> = Config extends { subContract: infer SubEntry extends AnySubContractEntry }
+type MembersOf<Config> = Config extends { entry: infer SubEntry extends AnySubContractEntry }
     ? FormMembers<SubEntryDataOf<SubEntry>, SpecsOfConfig<Config>, ResultOf<SubEntry>>
     : Config extends { capability: infer Capability }
         ? FormMembers<
@@ -244,7 +245,7 @@ type SubEntryDataOf<SubEntry extends AnySubContractEntry> =
     SubEntry['data'] extends z.ZodTypeAny ? z.input<SubEntry['data']> : never
 
 /**
- * What `Form.Submitter` and `Form.SubSubmitter` build on: the form taking its capability decided,
+ * What `Submitter.fromCapability` and `Submitter.fromContract` build on: the form taking its capability decided,
  * `DecidedForm`, and its members. `dataSchema` is the schema the capability's
  * data is checked with, and `softCheck` the one its values are checked with softly. `Sent` is what
  * the capability takes, of which the form's `Data` is the `member`, when it is given one.
@@ -696,7 +697,7 @@ type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
 
 type Kept<Result> = { result?: Result }
 
-/** What a submitter and a sub-submitter take of the form itself, and how it presents itself, beside its body. */
+/** What a submitter takes of the form itself, and how it presents itself, beside its body. */
 type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
     title?: string,
     submitText?: string,
@@ -860,7 +861,7 @@ function pathnameOf(href: string) {
     return new URL(href, 'http://page').pathname.replace(/%[0-9a-f]{2}/gi, escape => escape.toUpperCase())
 }
 
-/** The owner's values as a form reads them: its rule and implementation params are the owner's, and not its own. */
+/** The owner's values as a form reads them: its authorizer and implementation params are the owner's, and not its own. */
 type FormOwner<Params> = { params?: Params, implementationParams?: unknown, authorizerData?: unknown }
 
 type FormCapability<Params, Sent, Result> = CallableCapability<Params, Sent, Rule, unknown, Result>
