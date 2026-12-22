@@ -5,6 +5,6 @@ export const manualChatSpaceDataFieldSchemas = z.object({
 })
 
 export const manualChatSpaceParamsFieldSchemas = z.object({
-    spaceId: z.coerce.number().min(1),
-    userId: z.coerce.number().min(1),
+    spaceId: z.number().min(1),
+    userId: z.number().min(1),
 })

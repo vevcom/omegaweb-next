@@ -30,7 +30,7 @@ export const cabinBookingParamsFieldSchemas = z.object({
         cabinProductId: z.number(),
         quantity: z.number().int().min(1),
     })),
-    amountFromBalance: z.coerce.number().nonnegative().default(0),
+    amountFromBalance: z.number().nonnegative().default(0),
     paidById: z.number().optional(),
 })
 

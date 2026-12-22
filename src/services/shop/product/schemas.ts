@@ -42,7 +42,7 @@ export const productDataFieldSchemas = z.object({
 })
 
 export const productParamsFieldSchemas = z.object({
-    shopId: z.coerce.number(),
+    shopId: z.number(),
     productId: z.number(),
     barcode: z.string().min(1),
 })
