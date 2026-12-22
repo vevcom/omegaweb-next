@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { articleSectionOperations } from './operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
+import { linkedImageAuthorizerData } from '@/cms/images/implement'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import type { articleSectionContract } from './contract'
@@ -8,7 +9,7 @@ import type { articleSectionAddressSchema } from './schemas'
 import type { ArticleSectionPart } from './types'
 import type { LinkedImageRuleData } from '@/cms/images/auth'
 import type { z } from 'zod'
-import type { ArgsAuthGetterAndOwnershipCheck, PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { ArgsAuthGetterAndOwnershipCheck } from '@/services/serviceOperation'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
 
@@ -61,7 +62,7 @@ export function implementSections<
     const image = {
         authorizerData: async (args: Args & { data: { imageId?: number } }) => ({
             ...await ruleData(args),
-            ...await linkedImageRuleData(args),
+            ...await linkedImageAuthorizerData(args),
         }),
     }
 
@@ -82,19 +83,6 @@ export function implementSections<
             ownershipCheck: args => ownsPart('cmsLink', args.params.linkId, args),
         }),
     } as const
-}
-
-/** The collection of the image an update links in, for the rule `cmsImageAuth.updateRule` made. */
-export async function linkedImageRuleData({ prisma, data }: {
-    prisma: PrismaPossibleTransaction<false>,
-    data: { imageId?: number },
-}): Promise<LinkedImageRuleData> {
-    return {
-        linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
-            prisma,
-            params: { imageId: data.imageId },
-        }),
-    }
 }
 
 function isOwnedSection(sections: { id: number, name: string }[], address: ArticleSectionAddress) {
