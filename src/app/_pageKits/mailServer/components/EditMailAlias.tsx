@@ -10,8 +10,7 @@ import { Form } from '@/components/Form/Form'
 import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
-import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
+import useAllowed from '@/hooks/capabilities/useAllowed'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddress, MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
@@ -41,11 +40,6 @@ export default function EditMailAlias({
 }) {
     const focusedAlias = data.alias.find(alias => alias.id === id)
     if (!focusedAlias) throw new Error('Fant ikke e-postaliaset')
-    const canUpdateForwarding = useAuthorizer({
-        capability: mailAliasCapabilities.mailAddress.updateForwarding,
-        authorizerData: { visibility: owners },
-    }).authorized
-
     const address = ClientCapabilities.bind(ClientCapabilities.under(mailAliasClientCapabilities, 'mailAddress'), {
         implementationParams: { id: focusedAlias.id },
         authorizerData: {
@@ -54,6 +48,7 @@ export default function EditMailAlias({
             updateForwarding: { visibility: owners },
         },
     })
+    const allowed = useAllowed({ updateForwarding: ClientCapabilities.under(address, 'updateForwarding') })
 
     const connectedListIds = new Set(data.mailingList.map(list => list.id))
     const availableLists = mailingLists.filter(list => !connectedListIds.has(list.id))
@@ -83,7 +78,7 @@ export default function EditMailAlias({
                 er koblet til, leser den også i en felles postkasse i webmailen, og kan svare og sende e-post
                 som aliaset derfra. Informasjon som bare skal ut til mange, sendes som et varsel.
             </p>
-            {!canUpdateForwarding && <p className="m-0 text-base-content/80">
+            {!allowed.updateForwarding.authorized && <p className="m-0 text-base-content/80">
                 {mailAddress.forwardsToPrivateEmail
                     ? 'E-posten videresendes også til den private e-posten til hver mottaker.'
                     : 'E-posten videresendes ikke, og leses bare i postkassen.'}

@@ -2,7 +2,8 @@ import { serverPage, serverLayout } from '@/app/ServerPage'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
-import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
+import useAllowed, { allowedFor } from '@/hooks/capabilities/useAllowed'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
@@ -11,6 +12,7 @@ import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
 import { faStar } from '@fortawesome/free-solid-svg-icons'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -226,12 +228,30 @@ export const groupedNavRefusedWithoutData = defineGroupedNavDef([
     },
 ])
 
-export function InTheBrowser() {
-    const mayUpdate = useAuthorizer({ capability: capabilities.update, authorizerData: { userId: 1 } }).authorized
-    const mayReadAll = useAuthorizer({ capability: capabilities.readAll }).authorized
-    // @ts-expect-error The data the authorizer needs, left out.
-    useAuthorizer({ capability: capabilities.update })
-    // @ts-expect-error Data for an authorizer that needs none.
-    useAuthorizer({ capability: capabilities.readAll, authorizerData: { userId: 1 } })
-    return mayUpdate && mayReadAll
+const clientCapabilities = ClientCapabilities.from(capabilities)
+const updateCapability = ClientCapabilities.under(clientCapabilities, 'update')
+const updateAsOne = ClientCapabilities.bind(updateCapability, { authorizerData: { userId: 1 } })
+
+export function InTheBrowser({ userId }: { userId: number | undefined }) {
+    const allowed = useAllowed({
+        update: updateAsOne,
+        readAll: ClientCapabilities.under(clientCapabilities, 'readAll'),
+        // Data that may not be there.
+        updateOwn: userId === undefined ? null : ClientCapabilities.bind(updateCapability, { authorizerData: { userId } }),
+    })
+    // What it gives is what a page gives as `allowed`.
+    const ofAPage: AllowedCapabilities<'update' | 'readAll' | 'updateOwn'> = allowed
+    // @ts-expect-error A key that was not asked for.
+    void allowed.destroy
+    // @ts-expect-error The data the authorizer needs, still to bind.
+    useAllowed({ update: updateCapability })
+    // @ts-expect-error A plain capability, which ClientCapabilities did not make.
+    useAllowed({ readAll: capabilities.readAll })
+    // @ts-expect-error A plain capability with its data beside it, as a page declares it.
+    useAllowed({ update: { capability: capabilities.update, authorizerData: { userId: 1 } } })
+    // @ts-expect-error A group, which is no entry.
+    useAllowed({ all: clientCapabilities })
+    // @ts-expect-error The same is asked for a session that is given.
+    allowedFor(Session.empty(), { update: updateCapability })
+    return ofAPage.update.authorized && allowed.readAll.authorized
 }

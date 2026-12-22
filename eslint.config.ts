@@ -115,22 +115,22 @@ const restrictedImportsEverywhere = [noRelativeImports, noServiceContext, noInte
 const noAuthorizerOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
     importNames: ['authorizerOfRequest'],
-    message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities, '
-        + 'useAuthorizer or a nav item\'s needsCapabilities. '
+    message: 'Hand a capability whole, as { capability, authorizerData }, to serverPage, runCapabilities or a nav '
+        + 'item\'s needsCapabilities, or its client capability to useAllowed. '
         + 'Only hooks/capabilities/decidedCapability and the nav decide one with authorizerOfRequest.',
 }
 // They decide any { authorizer } they are given, so only what opens a capability uses them.
 const noBareAuthorizerHooks = {
     group: ['@/hooks/capabilities/decidedCapability', '**/hooks/capabilities/decidedCapability'],
-    importNames: ['useAuthorizerDecided', 'useVerdict'],
-    message: 'Hand a capability whole to useAuthorizer or a submitter, and its client capability to useAction. '
-        + 'Only the hooks and Form import useAuthorizerDecided and useVerdict.',
+    importNames: ['authorizerDecided', 'useAuthorizerDecided', 'useVerdict'],
+    message: 'Hand a capability whole to a submitter, and its client capability to useAllowed or useAction. '
+        + 'Only the hooks and Form import authorizerDecided, useAuthorizerDecided and useVerdict.',
 }
 // The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it.
 const noBoundCapability = {
     group: ['@/lib/capabilities/bound', '**/lib/capabilities/bound'],
-    message: 'A bound value is made by ClientCapabilities and Submitter, and opened by Form.Form, its gates and '
-        + 'useAction alone. Only they, Form and the capability hooks import lib/capabilities/bound.',
+    message: 'A bound value is made by ClientCapabilities and Submitter, and opened by Form.Form, its gates, '
+        + 'useAction and useAllowed alone. Only they, Form and the capability hooks import lib/capabilities/bound.',
 }
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
@@ -204,8 +204,8 @@ const submittersInClientFiles = [
         message: 'A file that calls Submitter.fromCapability or Submitter.fromContract starts with \'use client\'.',
     },
 ]
-// A capability is opened by the few things made for it: Submitter.fromCapability, useAction, which takes its client
-// capability, serverPage and serverLayout, and useAuthorizer, runCapabilities and the nav, which decide its authorizer.
+// A capability is opened by the few things made for it: Submitter.fromCapability, serverPage and serverLayout,
+// runCapabilities and the nav, which decide its authorizer, and useAction and useAllowed, which take its client capability.
 // Everything else hands it to them whole. Only src is held to it, since the tests of those open it themselves.
 // A capability stands on its key or in the groups of its contract, which are followed six deep.
 const capabilitiesAtAnyDepth = Array.from(
@@ -216,8 +216,8 @@ const noReachingIntoCapability = {
     selector: 'MemberExpression[property.name=/^(authorizer|action|data|params|implementationParams)$/]'
         + `:matches(${capabilitiesAtAnyDepth.join(', ')})`,
     message: 'Hand a capability whole to what opens it, as { capability, authorizerData } to serverPage, '
-        + 'runCapabilities, useAuthorizer or a nav item\'s needsCapabilities, '
-        + 'to Submitter.fromCapability, or to useAction as ClientCapabilities.under(fooClientCapabilities, key).',
+        + 'runCapabilities or a nav item\'s needsCapabilities, to Submitter.fromCapability, '
+        + 'or to useAction or useAllowed as ClientCapabilities.under(fooClientCapabilities, key).',
 }
 
 // A service's capabilities reach a server page as fooClientCapabilities, the export of its own 'use client' file

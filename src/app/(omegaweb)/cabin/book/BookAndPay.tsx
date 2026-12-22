@@ -65,7 +65,7 @@ function BookAndPayForm({
     onReservationCreated,
     paidById,
 }: Props) {
-    const { paymentMethods, chooses, canPayManually } = usePaymentMethods(availablePaymentMethods)
+    const { paymentMethods, chooses, allowed } = usePaymentMethods(availablePaymentMethods)
 
     const amountFromBalance = availableBalance ? Math.min(availableBalance, funds) : 0
     const shortfall = funds - amountFromBalance
@@ -146,7 +146,7 @@ function BookAndPayForm({
                     onChange={e => setManualFees(e.target.value)}
                     required
                 />
-                {canPayManually && (
+                {allowed.payManually.authorized && (
                     <TextInput
                         label="Kommentar"
                         name="description"
@@ -210,7 +210,9 @@ function BookAndPayForm({
             data: {
                 provider: paymentMethod,
                 manualFees: paymentMethod === 'MANUAL' ? convertAmount(manualFees) : 0,
-                description: paymentMethod === 'MANUAL' && canPayManually ? (description || undefined) : undefined,
+                description: paymentMethod === 'MANUAL' && allowed.payManually.authorized
+                    ? (description || undefined)
+                    : undefined,
             },
         })
         if (!paid.success) return issuesOf(paid)
