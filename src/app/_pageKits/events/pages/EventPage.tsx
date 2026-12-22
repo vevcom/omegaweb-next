@@ -37,7 +37,7 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
-import { allowedToJsObject, runCapabilities } from '@/auth/authorizer/capabilities'
+import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { notFound } from 'next/navigation'
@@ -71,9 +71,10 @@ export function eventPage(config: EventPagesConfig) {
 
             const { access, adminVisibilityKnown } = await readEventPageAccess(event)
 
-            const administers = runCapabilities(session, {
-                administers: { capability: eventCapabilities.saveSetup, authorizerData: access },
-            }).administers.authorized
+            const administers = runCapability(session, {
+                capability: eventCapabilities.saveSetup,
+                authorizerData: access,
+            }).authorized
             const ledgerAccounts = administers
                 ? await withFallback(ledgerAccountOperations.readAccessible({
                     params: { includeGroupAccounts: true, includeUserAccounts: false },

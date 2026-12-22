@@ -20,7 +20,7 @@ import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
 import { displayDate } from '@/lib/dates/displayDate'
 import { Require } from '@/auth/authorizer/Require'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -60,12 +60,10 @@ const { page, generateMetadata } = serverPage({
         ])
 
         // Groups the user has left are not offered: reserving on behalf of a group takes an active membership.
-        const groupOptions = groups.filter(group => runCapabilities(session, {
-            reserve: {
-                capability: lockerReservationCapabilities.create,
-                authorizerData: { userId: user.id, groupId: group.id },
-            },
-        }).reserve.authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
+        const groupOptions = groups.filter(group => runCapability(session, {
+            capability: lockerReservationCapabilities.create,
+            authorizerData: { userId: user.id, groupId: group.id },
+        }).authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
 
         return { lockerId, locker, groupOptions, user, locations } as const
     },

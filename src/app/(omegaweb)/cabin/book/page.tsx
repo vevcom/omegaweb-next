@@ -12,7 +12,7 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { displayDate } from '@/lib/dates/displayDate'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
-import { runCapabilities } from '@/auth/authorizer/capabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -66,9 +66,9 @@ const { page, generateMetadata } = serverPage({
         // The account the bookings are paid into, and the accounts it may be changed to, feed the
         // settings of a cabin admin, so they are loaded for no one else. Each falls back rather
         // than taking the booking page down.
-        const administers = runCapabilities(session, {
-            readLedgerAccount: { capability: cabinBookingCapabilities.readLedgerAccount },
-        }).readLedgerAccount.authorized
+        const administers = runCapability(session, {
+            capability: cabinBookingCapabilities.readLedgerAccount,
+        }).authorized
         const [cabinLedgerAccount, ledgerAccounts] = administers
             ? await Promise.all([
                 withFallback(cabinBookingOperations.readLedgerAccount({}), null),
