@@ -8,7 +8,6 @@ import {
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
-import { appHref } from '@/lib/sites/href'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 import type { ExpandedNewsArticle } from '@/services/news/types'
 import type { ReactNode } from 'react'
@@ -36,12 +35,10 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                         endDateTime: news.endDateTime,
                         description: news.description || '',
                     }}
-                    navigateWith={appHref('/news')}
                     submitText="Oppdater"
                 />
                 <Form.Form
                     submitter={Submitter.bind(DestroyNewsSubmitter, { params: { id: news.id }, authorizerData })}
-                    navigateWith={appHref('/news')}
                     submitText="Slett nyhet"
                     confirmation={{
                         confirm: true,

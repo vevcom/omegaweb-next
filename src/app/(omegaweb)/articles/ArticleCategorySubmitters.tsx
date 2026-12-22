@@ -3,9 +3,9 @@ import { articleCategoryVisibility } from './articleCategoryVisibility'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
+import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faX } from '@fortawesome/free-solid-svg-icons'
-import type { AppHref } from '@/lib/sites/href'
 
 export const CreateArticleCategorySubmitter = Submitter.fromCapability(
     { capability: articleCategoryCapabilities.create, kinds: articleCategoryVisibility.kinds },
@@ -33,7 +33,7 @@ export const UpdateArticleCategorySubmitter = Submitter.fromCapability(
 
 export const DestroyArticleCategorySubmitter = Submitter.fromCapability({
     capability: articleCategoryCapabilities.destroy,
-    navigateOnSuccess: (saved, articlesHref: AppHref) => articlesHref,
+    navigateOnSuccess: () => appHref('/articles'),
 })
 
 export const AddArticleToCategorySubmitter = Submitter.fromCapability({

@@ -14,7 +14,6 @@ import ProgressBar from '@/components/ProgressBar/ProgressBar'
 import { imageBatches } from '@/services/images/subservice/imageBatches'
 import { appHref } from '@/lib/sites/href'
 import { useState } from 'react'
-import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 import type { License } from '@/prisma-generated-pn-types'
@@ -24,8 +23,8 @@ type Licenses = Pick<License, 'id' | 'name'>[]
 const UpdateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.updateCollection,
     // The page is addressed by the collection's name, so a renamed collection is found under its new one.
-    navigateOnSuccess: (saved, { collectionsHref, name }: { collectionsHref: AppHref, name: string }, collection) => (
-        collection.name === name ? null : appHref(`${collectionsHref}/dynamic/${encodeURIComponent(collection.name)}`)
+    navigateOnSuccess: (saved, { name }: { name: string }, collection) => (
+        collection.name === name ? null : appHref(`/image-collections/dynamic/${encodeURIComponent(collection.name)}`)
     ),
 }, ({ Field }) => <>
     <Field kind="string" name="collectionName" label="Navn" />
@@ -34,7 +33,7 @@ const UpdateImageCollectionSubmitter = Submitter.fromCapability({
 
 const DestroyImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.destroyCollection,
-    navigateOnSuccess: (saved, collectionsHref: AppHref) => collectionsHref,
+    navigateOnSuccess: () => appHref('/image-collections'),
 })
 
 const UploadImageSubmitter = Submitter.fromCapability({
@@ -128,7 +127,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
             <SettingsHeaderItemPopUp scale={40} popUpKey="Edit">
                 <Form.Form
                     submitter={Submitter.bind(update, { params: { collectionId } })}
-                    navigateWith={{ collectionsHref: appHref('/image-collections'), name: collection.name }}
+                    navigateWith={{ name: collection.name }}
                     defaultValues={{
                         collectionName: collection.name,
                         collectionDescription: collection.description || '',
@@ -140,7 +139,6 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                 />
                 <Form.Form
                     submitter={Submitter.bind(destroy, { params: { collectionId } })}
-                    navigateWith={appHref('/image-collections')}
                     submitText="Slett samling"
                     submitColor="error"
                     confirmation={{

@@ -4,14 +4,13 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { AppHref } from '@/lib/sites/href'
 import type { LedgerAccount, Product } from '@/prisma-generated-pn-types'
 
 export const CreateShopSubmitter = Submitter.fromCapability(
     {
         capability: shopCapabilities.create,
         kinds: shopVisibility.kinds,
-        navigateOnSuccess: (saved, shopsHref: AppHref, shop) => appHref(`${shopsHref}/${shop.id}`),
+        navigateOnSuccess: (saved, navigateWith, shop) => appHref(`/shop/${shop.id}`),
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Butikk" />

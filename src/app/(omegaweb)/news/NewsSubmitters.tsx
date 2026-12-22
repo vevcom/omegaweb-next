@@ -1,16 +1,15 @@
 'use client'
 import { newsVisibility } from './newsVisibility'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
-import { formatVevenUri } from '@/lib/urlEncoding'
 import { appHref } from '@/lib/sites/href'
-import type { AppHref } from '@/lib/sites/href'
 
 export const CreateNewsSubmitter = Submitter.fromCapability(
     {
         capability: newsCapabilities.create,
         kinds: newsVisibility.kinds,
-        navigateOnSuccess: (saved, newsHref: AppHref, news) => newsPage(newsHref, news),
+        navigateOnSuccess: (saved, navigateWith, news) => omegaLinks.news(news),
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -31,7 +30,7 @@ export const CreateNewsSubmitter = Submitter.fromCapability(
 export const UpdateNewsSubmitter = Submitter.fromCapability(
     {
         capability: newsCapabilities.update,
-        navigateOnSuccess: (saved, newsHref: AppHref, news) => newsPage(newsHref, news),
+        navigateOnSuccess: (saved, navigateWith, news) => omegaLinks.news(news),
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -42,14 +41,10 @@ export const UpdateNewsSubmitter = Submitter.fromCapability(
 
 export const DestroyNewsSubmitter = Submitter.fromCapability({
     capability: newsCapabilities.destroy,
-    navigateOnSuccess: (saved, newsHref: AppHref) => newsHref,
+    navigateOnSuccess: () => appHref('/news'),
 })
 
 export const SetNewsPublishedSubmitter = Submitter.fromCapability(
     { capability: newsCapabilities.setPublished },
     ({ Field }) => <Field kind="hidden" name="published" label="Publisert" />,
 )
-
-function newsPage(newsHref: AppHref, news: { articleName: string, id: number }) {
-    return appHref(`${newsHref}/${formatVevenUri(news.articleName, news.id)}`)
-}

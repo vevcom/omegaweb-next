@@ -181,7 +181,6 @@ const { page, generateMetadata } = serverPage({
                                         className="mt-4"
                                         submitText="Slett skapet"
                                         submitColor="error"
-                                        navigateWith={appHref('/lockers')}
                                         confirmation={{
                                             confirm: true,
                                             text: `Er du sikker på at du vil slette skap ${lockerId}? ` +

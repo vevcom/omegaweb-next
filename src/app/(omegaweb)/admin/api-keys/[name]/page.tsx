@@ -5,7 +5,6 @@ import { apiKeyOperations } from '@/services/apiKeys/operations'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/app/_components/Date/Date'
 import { serverPage } from '@/app/ServerPage'
-import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -35,7 +34,6 @@ const { page, generateMetadata } = serverPage({
                         }}
                         submitText="Oppdater"
                         refreshOnSuccess
-                        navigateWith={appHref('/admin/api-keys')}
                     />
                     <Form.Form
                         submitter={Submitter.bind(DestroyApiKeySubmitter, { params: { id: apiKey.id } })}
@@ -46,7 +44,6 @@ const { page, generateMetadata } = serverPage({
                             confirm: true,
                         }}
                         submitColor="error"
-                        navigateWith={appHref('/admin/api-keys')}
                     />
                 </div>
             </div>

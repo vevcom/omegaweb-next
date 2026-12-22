@@ -4,7 +4,7 @@ import { apiKeyHref } from './apiKeyHref'
 import ShownApiKey from './ShownApiKey'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
-import type { AppHref } from '@/lib/sites/href'
+import { appHref } from '@/lib/sites/href'
 
 const createApiKeyConfig = { capability: apiKeyCapabilities.create }
 
@@ -19,9 +19,7 @@ export const UpdateApiKeySubmitter = Submitter.fromCapability({
     capability: apiKeyCapabilities.update,
     kinds: apiKeyKinds,
     // An update goes to the page of the key by the name saved.
-    navigateOnSuccess: (saved, apiKeysHref: AppHref) => (
-        typeof saved.name === 'string' ? apiKeyHref(apiKeysHref, saved.name) : null
-    ),
+    navigateOnSuccess: saved => (typeof saved.name === 'string' ? apiKeyHref(saved.name) : null),
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="boolean" slider name="active" label="Aktiv" />
@@ -31,5 +29,5 @@ export const UpdateApiKeySubmitter = Submitter.fromCapability({
 
 export const DestroyApiKeySubmitter = Submitter.fromCapability({
     capability: apiKeyCapabilities.destroy,
-    navigateOnSuccess: (saved, apiKeysHref: AppHref) => apiKeysHref,
+    navigateOnSuccess: () => appHref('/admin/api-keys'),
 })

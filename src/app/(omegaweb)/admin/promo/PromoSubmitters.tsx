@@ -2,7 +2,7 @@
 import { Submitter } from '@/components/Submitter/Submitter'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
-import type { AppHref } from '@/lib/sites/href'
+import { appHref } from '@/lib/sites/href'
 import type { License } from '@/prisma-generated-pn-types'
 
 type Licenses = { licenses: Pick<License, 'id' | 'name'>[] }
@@ -43,5 +43,5 @@ export const UpdatePromoImageSubmitter = Submitter.fromCapability({
 
 export const DestroyPromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.destroy,
-    navigateOnSuccess: (saved, promosHref: AppHref) => promosHref,
+    navigateOnSuccess: () => appHref('/admin/promo'),
 })

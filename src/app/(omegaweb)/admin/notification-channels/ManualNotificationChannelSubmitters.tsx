@@ -5,14 +5,13 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { appHref } from '@/lib/sites/href'
-import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { MailAlias } from '@/prisma-generated-pn-types'
 
 export const CreateNotificationChannelSubmitter = Submitter.fromCapability({
     capability: manualNotificationChannelCapabilities.create,
     kinds: notificationChannelKinds,
-    navigateOnSuccess: (saved, channelsHref: AppHref, channel) => appHref(`${channelsHref}/${channel.id}`),
+    navigateOnSuccess: (saved, navigateWith, channel) => appHref(`/admin/notification-channels/${channel.id}`),
 }, ({ Field, Values }) => ({ channels }: { channels: ExpandedNotificationChannel[] }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="description" label="Beskrivelse" />
@@ -89,5 +88,5 @@ export const UpdateNotificationChannelSubmitter = Submitter.fromCapability({
 
 export const DestroyNotificationChannelSubmitter = Submitter.fromCapability({
     capability: manualNotificationChannelCapabilities.destroy,
-    navigateOnSuccess: (saved, channelsHref: AppHref) => channelsHref,
+    navigateOnSuccess: () => appHref('/admin/notification-channels'),
 })
