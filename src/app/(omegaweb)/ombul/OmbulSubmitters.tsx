@@ -3,7 +3,7 @@ import OmbulCover from './OmbulCover'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { License } from '@/prisma-generated-pn-types'
@@ -73,13 +73,9 @@ export const UpdateOmbulFileSubmitter = Submitter.fromCapability({
 
 export const UpdateOmbulCoverImageSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.updateCoverImage,
-}, ({ Field }) => ({ licenses }: { licenses: Pick<License, 'id' | 'name'>[] }) => <>
-    <Field kind="string" name="imageName" label="Navn" />
-    <Field kind="string" name="imageAlt" label="Alternativ tekst" />
-    <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
-    <Field kind="file" name="imageFile" label="Fil" />
-</>)
+}, members => ({ licenses }: { licenses: Pick<License, 'id' | 'name'>[] }) => (
+    <ImageUploadFields members={members} licenses={licenses} />
+))
 
 export const DestroyOmbulSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.destroy,

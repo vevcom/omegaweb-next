@@ -9,6 +9,7 @@ import {
 } from '@/components/HeaderItems/HeaderItemPopUp'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import Button from '@/components/UI/Button'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import ProgressBar from '@/components/ProgressBar/ProgressBar'
 import { imageBatches } from '@/services/images/subservice/imageBatches'
@@ -40,11 +41,7 @@ const UploadImageSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadImage,
 }, ({ Field, Step }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
     <Step afterSave={afterSave} />
-    <Field kind="string" name="imageName" label="Navn" />
-    <Field kind="string" name="imageAlt" label="Alternativ tekst" />
-    <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
-    <Field kind="file" name="imageFile" label="Fil" />
+    <ImageUploadFields members={{ Field }} licenses={licenses} />
 </>)
 
 const UploadManyImagesSubmitter = Submitter.fromCapability({

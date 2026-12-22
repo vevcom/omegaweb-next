@@ -15,7 +15,6 @@ import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
-import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { licenseOperations } from '@/services/licenses/operations'
@@ -110,7 +109,7 @@ const { page, generateMetadata } = serverPage({
                             title="Endre komitélogo"
                             submitText="Last opp"
                             refreshOnSuccess
-                            props={{ licenses: licenseOptions(licenses) }}
+                            props={{ licenses }}
                         />
                     </div>
                 </section>}
