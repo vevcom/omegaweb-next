@@ -59,9 +59,9 @@ export const DestroyApplicationSubmitter = Submitter.fromCapability({
 function ApplicationPeriodFields({ members: { Field }, props: { committees, period } }: ApplicationPeriodFieldsProps) {
     return <>
         <Field kind="string" name="name" label="Navn" />
-        <Field kind="date" name="startDate" label="Starttid" includeTime />
-        <Field kind="date" name="endDate" label="Sluttid" includeTime />
-        <Field kind="date" name="endPriorityDate" label="Frist for prioritering" includeTime />
+        <Field kind="date" name="startDate" label="Starttid" includeTime required />
+        <Field kind="date" name="endDate" label="Sluttid" includeTime required />
+        <Field kind="date" name="endPriorityDate" label="Frist for prioritering" includeTime required />
         <h3>Komitéer som deltar i søknadsperioden</h3>
         {period && <Form.Text className="text-error">
             <p>Fjerner du en komité, slettes alle søknadene til komitéen!</p>
