@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import NumberInput from '@/components/UI/NumberInput'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { useDebounce } from '@/hooks/useDebounce'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { groupTypesConfig } from '@/services/groups/constants'

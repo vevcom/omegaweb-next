@@ -2,9 +2,9 @@
 
 import { pagingStateAfterFetch } from '@/lib/paging/pagingStateAfterFetch'
 import { createActionError } from '@/services/actionError'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import React, { createContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
-import type { AuthorizerDataInput, CallableCapability } from '@/hooks/useCapability'
+import type { AuthorizerDataInput, CallableCapability } from '@/hooks/capabilities/useCapability'
 import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { ReadPageInput, Page, PagingState } from '@/lib/paging/types'

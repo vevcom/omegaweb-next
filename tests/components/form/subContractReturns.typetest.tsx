@@ -5,7 +5,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
 import { defineSubOperation } from '@/services/serviceOperation'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { z } from 'zod'
 import type { ActionReturn } from '@/services/actionTypes'
 

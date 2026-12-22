@@ -11,7 +11,7 @@ import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCap
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddress, MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'

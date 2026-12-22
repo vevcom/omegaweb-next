@@ -4,7 +4,7 @@ import { cabinArticleClientCapabilities } from '@/capabilities/cabin/article/cli
 import { manualChatSpaceClientCapabilities } from '@/capabilities/manualChat/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { Require } from '@/auth/authorizer/Require'

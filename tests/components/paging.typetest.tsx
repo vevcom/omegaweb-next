@@ -1,5 +1,5 @@
 import { generatePaging } from '@/contexts/paging/PagingGenerator'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { makeAction } from '@/services/serverAction'

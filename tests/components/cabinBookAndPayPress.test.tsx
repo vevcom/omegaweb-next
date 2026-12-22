@@ -41,7 +41,7 @@ jest.mock('../../src/app/_components/PopUp/PopUp', () => ({
     __esModule: true,
     default: ({ children }: { children: ReactNode }) => children,
 }))
-jest.mock('../../src/hooks/useAuthorizer', () => ({
+jest.mock('../../src/hooks/capabilities/useAuthorizer', () => ({
     __esModule: true,
     default: () => ({ authorized: false }),
 }))

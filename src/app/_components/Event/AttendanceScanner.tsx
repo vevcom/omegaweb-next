@@ -2,7 +2,7 @@
 import { useAttendanceCounts } from './AttendanceCounts'
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import type { EventAccess } from '@/services/events/types'
 
 export default function AttendanceScanner({

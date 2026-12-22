@@ -121,7 +121,7 @@ const noAuthorizerOfRequest = {
 }
 // They decide any { authorizer } they are given, so only what opens a capability uses them.
 const noBareAuthorizerHooks = {
-    group: ['@/hooks/useCapability', '**/hooks/useCapability'],
+    group: ['@/hooks/capabilities/useCapability', '**/hooks/capabilities/useCapability'],
     importNames: ['useAuthorizerDecided', 'useVerdict'],
     message: 'Hand a capability whole to useAuthorizer, useCapability, useAction or a submitter. '
         + 'Only the hooks and Form import useAuthorizerDecided and useVerdict.',
@@ -1108,7 +1108,7 @@ const eslintConfig = defineConfig([
     },
     {
         // What decides a capability's authorizer with authorizerOfRequest: the hooks of the form and the nav.
-        files: ['src/hooks/useCapability.ts', 'src/lib/navDef/navDef.ts'],
+        files: ['src/hooks/capabilities/useCapability.ts', 'src/lib/navDef/navDef.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',

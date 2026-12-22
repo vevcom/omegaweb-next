@@ -1,5 +1,5 @@
 'use client'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
 

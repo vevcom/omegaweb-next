@@ -1,7 +1,7 @@
 import styles from './FinalCountdown.module.scss'
 import useInterval from '@/hooks/useInterval'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { useEffect, useRef, useState } from 'react'
 
 type PropTypes = {
