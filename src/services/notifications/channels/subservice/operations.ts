@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { notificationChannelInternalContract } from './contract'
+import { notificationChannelContract, notificationChannelInternalContract } from './contract'
 import { availableNotificationMethodIncluder } from './constants'
 import { methodsAreEqual, validateNewParent } from './helpers'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -53,7 +53,7 @@ export const notificationChannelOperations = {
             }),
     }),
 
-    update: defineSubOperation(notificationChannelInternalContract.update, {
+    update: defineSubOperation(notificationChannelContract.update, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }): Promise<ExpandedNotificationChannel> => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
@@ -105,7 +105,7 @@ export const notificationChannelOperations = {
      * must be moved or deleted first. The method rows the channel and its subscriptions point to do
      * not cascade, so they go after it: run it in a transaction where that must hold.
      */
-    destroy: defineSubOperation(notificationChannelInternalContract.destroy, {
+    destroy: defineSubOperation(notificationChannelContract.destroy, {
         operation: async ({ prisma, params }) => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
                 where: {
@@ -152,7 +152,7 @@ export const notificationChannelOperations = {
      * is one that exists or, given requirements, one made for the notification alone.
      * @returns The created notification.
      */
-    createNotification: defineSubOperation(notificationChannelInternalContract.createNotification, {
+    createNotification: defineSubOperation(notificationChannelContract.createNotification, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }): Promise<NotificationResult> => {
             // What the seeder makes is no news to anyone, so nothing is created for the notification
