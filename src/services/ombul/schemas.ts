@@ -1,4 +1,5 @@
 import { maxOmbulFileSize, ombulFileExtensions, ombulFileSizeMb } from './constants'
+import { Zpn } from '@/lib/fields/zpn'
 import { imageDataFieldSchemas, imageFileSchema } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
@@ -10,10 +11,11 @@ export const ombulDataFieldSchemas = z.object({
         file => file.size < maxOmbulFileSize, `Filen må være mindre enn ${ombulFileSizeMb} MB`
     ),
     ombulCoverImage: imageFileSchema,
-    year: z.number({ required_error: yearMessage }).int()
-        .refine(val => val >= 1919 && val <= (new Date()).getUTCFullYear(), yearMessage)
-        .nullable()
-        .refine((val): val is number => val !== null, yearMessage),
+    year: Zpn.requiredNumber(
+        z.number({ required_error: yearMessage }).int()
+            .refine(val => val >= 1919 && val <= (new Date()).getUTCFullYear(), yearMessage),
+        yearMessage,
+    ),
     // A new ombul given none gets the next number of its year.
     issueNumber: z.number().nullish().refine(val =>
         typeof val !== 'number' || val <= 30, 'Maks 30'

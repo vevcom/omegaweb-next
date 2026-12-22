@@ -1,3 +1,4 @@
+import { Zpn } from '@/lib/fields/zpn'
 import { convertAmount } from '@/lib/currency/convert'
 import { z } from 'zod'
 
@@ -15,11 +16,12 @@ function convertBarcode(barcode?: string | number) {
 const priceMessage = 'Prisen må være minst 1 kr'
 
 /** Written in kroner, possibly with øre, and stored in øre. */
-const price = z.number({ required_error: priceMessage })
-    .finite()
-    .min(1, priceMessage)
-    .nullable()
-    .refine((amount): amount is number => amount !== null, priceMessage)
+const price = Zpn.requiredNumber(
+    z.number({ required_error: priceMessage })
+        .finite()
+        .min(1, priceMessage),
+    priceMessage,
+)
     .transform(amount => convertAmount(amount))
 
 /**
