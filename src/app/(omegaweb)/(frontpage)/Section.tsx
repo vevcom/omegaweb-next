@@ -3,7 +3,7 @@ import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagra
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import type {

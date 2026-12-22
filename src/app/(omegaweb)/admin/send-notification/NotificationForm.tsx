@@ -1,6 +1,6 @@
 'use client'
 import { manualNotificationChannelClientCapabilities } from '@/capabilities/notifications/channels/manual/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { SelectNumber } from '@/components/UI/Select'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import { useState } from 'react'

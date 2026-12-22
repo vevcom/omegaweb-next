@@ -7,7 +7,7 @@ import { defineCapabilities, defineContract, defineSubContract, returns } from '
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 // Forms of the binding: a plain one, and a sub-service's of notes with an owner whose authorizers pass when their data says
 // so.

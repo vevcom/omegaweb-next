@@ -19,7 +19,7 @@ import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { SearchCategory } from '@/services/search/constants'
 import type { SearchSection as ResultSection } from '@/services/search/types'
 import type { searchContract } from '@/services/search/contract'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { AppHref, ExternalHref } from '@/lib/sites/href'
 
 type Category = 'all' | 'navigation' | SearchCategory

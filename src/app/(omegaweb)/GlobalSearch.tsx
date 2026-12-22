@@ -1,7 +1,7 @@
 'use client'
 import { defineGlobalSearch } from '@/components/GlobalSearch/GlobalSearch'
 import { omegawebSearchClientCapabilities } from '@/capabilities/omegawebSearch/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 /** The global search of Omega's site, on its own `searchAll`, which spans every category. */
 const omegaGlobalSearch = defineGlobalSearch({

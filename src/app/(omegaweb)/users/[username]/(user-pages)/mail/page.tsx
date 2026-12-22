@@ -8,7 +8,7 @@ import { mailServerIsManaged, mailServerWebmail, mailboxesAreAvailable } from '@
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { externalHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'

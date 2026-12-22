@@ -2,7 +2,7 @@
 import UserEmailVerified from './UserEmailVerified'
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
 import { authClientCapabilities } from '@/capabilities/auth/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { authLinks } from '@/pageKits/auth/links'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 

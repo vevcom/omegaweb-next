@@ -1,5 +1,5 @@
 import { bindParams, useAuthorizerDecided } from './useCapability'
-import { isBound, walked } from './boundCapability'
+import { isBound, walked } from '@/lib/capabilities/bound'
 import { useSession } from '@/auth/session/useSession'
 import { createActionError } from '@/services/actionError'
 import { parseData } from '@/services/parseData'
@@ -19,7 +19,7 @@ import type {
     ImplementedParams,
     ImplementedResult,
     ParamsNeeded,
-} from './boundCapability'
+} from '@/lib/capabilities/bound'
 import type { ActionReturn } from '@/services/actionTypes'
 import type {
     AnyEntryAuthorizer,

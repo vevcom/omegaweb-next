@@ -1,7 +1,7 @@
 'use client'
 import Tag from './Tag'
 import { RemoveMember } from './MemberForms'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview } from '@/services/chat/spaces/types'
 import type { ReactNode } from 'react'

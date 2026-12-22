@@ -1,7 +1,7 @@
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import CommitteeLogo from '@/components/Committee/CommitteeLogo/CommitteeLogo'
 import CmsImage from '@/cms/CmsImage/CmsImage'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { ReactNode } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'

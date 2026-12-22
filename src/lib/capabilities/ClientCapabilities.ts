@@ -1,4 +1,4 @@
-import { atTheTop, bindValues, stepUnder } from '@/hooks/boundCapability'
+import { atTheTop, bindValues, stepUnder } from '@/lib/capabilities/bound'
 import type {
     Acting,
     ActionsOf,
@@ -13,7 +13,7 @@ import type {
     UnboundOfBound,
     ValuesToBind,
     WhatOfBound,
-} from '@/hooks/boundCapability'
+} from '@/lib/capabilities/bound'
 import type {
     AnySubContractEntry,
     ImplementationOf,

@@ -7,7 +7,7 @@ import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
 import { eventNotificationClientCapabilities } from '@/capabilities/events/notifications/clientCapabilities'
 import { manualNotificationChannelClientCapabilities } from '@/capabilities/notifications/channels/manual/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,

@@ -1,5 +1,5 @@
 import type { CapabilitySubmitter, SubmitterData } from '@/components/Submitter/bound'
-import type { Bound, BoundData, Carrying, StillToBind, SubmitterWhat } from '@/hooks/boundCapability'
+import type { Bound, BoundData, Carrying, StillToBind, SubmitterWhat } from '@/lib/capabilities/bound'
 
 /**
  * A submitter that `Form.Form` mounts: bound, or one made from a capability with nothing bound, of which `Side` is what

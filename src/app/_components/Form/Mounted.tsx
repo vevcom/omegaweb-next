@@ -1,9 +1,9 @@
 'use client'
-import { walked } from '@/hooks/boundCapability'
+import { walked } from '@/lib/capabilities/bound'
 import type { Gated, Mountable, NothingLeftToBind, AuthorizerDataBound } from './mountable'
 import type { FormParts } from './SubmitterForm'
 import type { AllowedProps, EditableProps } from './EditMode'
-import type { OwnerValues } from '@/hooks/boundCapability'
+import type { OwnerValues } from '@/lib/capabilities/bound'
 import type { ReactNode } from 'react'
 
 /**

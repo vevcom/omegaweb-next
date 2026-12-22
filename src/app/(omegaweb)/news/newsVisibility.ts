@@ -5,7 +5,7 @@ import {
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
 import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const newsVisibility = implementDoubleLevelVisibilityUI({
     capabilities: (implementationParams: { id: number }, visibility) => (

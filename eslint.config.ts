@@ -128,9 +128,9 @@ const noBareAuthorizerHooks = {
 }
 // The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it.
 const noBoundCapability = {
-    group: ['@/hooks/boundCapability', '**/hooks/boundCapability'],
+    group: ['@/lib/capabilities/bound', '**/lib/capabilities/bound'],
     message: 'A bound value is made by ClientCapabilities and Submitter, and opened by Form.Form, its gates and '
-        + 'useAction alone. Only they, Form and the hooks import hooks/boundCapability.',
+        + 'useAction alone. Only they, Form and the hooks import lib/capabilities/bound.',
 }
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
@@ -961,7 +961,7 @@ const eslintConfig = defineConfig([
     },
     {
         // ClientCapabilities and Submitter make a bound value, and Submitter is made of the form's own parts.
-        files: ['src/app/_capabilities/clientCapabilities.ts', 'src/app/_components/Submitter/**/*.{ts,tsx}'],
+        files: ['src/lib/capabilities/ClientCapabilities.ts', 'src/app/_components/Submitter/**/*.{ts,tsx}'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -971,6 +971,26 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
+                        noAuthorizerOfRequest,
+                        noBareAuthorizerHooks,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        files: ['src/hooks/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noFormInternals,
                         noAuthorizerOfRequest,
                         noBareAuthorizerHooks,
                     ],
@@ -1199,7 +1219,7 @@ const eslintConfig = defineConfig([
                     'src/services/**/!(ConfigVars|Validation).ts': 'CAMEL_CASE',
                     'src/hooks/**/*.ts': 'CAMEL_CASE',
                     'src/contexts/**/*.tsx': 'PASCAL_CASE',
-                    'src/lib/**/!(ConfigVars|ow-server-only).{ts,tsx}': 'CAMEL_CASE',
+                    'src/lib/**/!(ClientCapabilities|ConfigVars|ow-server-only).{ts,tsx}': 'CAMEL_CASE',
                     'tests/**/*.test.ts': 'CAMEL_CASE',
                     'src/prisma/schema/**/*.prisma': 'CAMEL_CASE',
                 },
@@ -1265,8 +1285,8 @@ const eslintConfig = defineConfig([
         },
     },
     {
-        // The hooks hold the bound value's type and its walk.
-        files: ['src/hooks/**/*.{ts,tsx}'],
+        // It holds the bound value's type and its walk.
+        files: ['src/lib/capabilities/bound.ts'],
         rules: {
             'no-restricted-syntax': [
                 'error',

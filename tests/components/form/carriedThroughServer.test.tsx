@@ -1,8 +1,8 @@
 import { capabilities, ProbedNoteSubmitter, ProbedSubmitter } from './boundFixtures'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 // eslint-disable-next-line no-restricted-imports -- A test of the walk itself, which opens what the two gave.
-import { isBound, walked } from '@/hooks/boundCapability'
+import { isBound, walked } from '@/lib/capabilities/bound'
 import { describe, expect, test } from '@jest/globals'
 
 type HandOn = <Exported extends object>(exported: Exported) => Exported
