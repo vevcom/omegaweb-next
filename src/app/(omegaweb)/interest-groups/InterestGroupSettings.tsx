@@ -13,7 +13,7 @@ type PropTypes = {
 
 /**
  * Same gate as the CMS editors: only surfaces once edit mode is on, instead of an always-visible
- * settings icon. Whoever may destroy the group may update it, so the update's rule gates the pop-up.
+ * settings icon. Whoever may destroy the group may update it, so the update's authorizer gates the pop-up.
  */
 export default function InterestGroupSettings({
     interestGroupId,

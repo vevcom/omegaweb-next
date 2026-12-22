@@ -18,8 +18,8 @@ import type {
     AnySubContractEntry,
     ImplementationOf,
     Implementing,
-    Rule,
-    RuleData,
+    AnyEntryAuthorizer,
+    EntryAuthorizerData,
 } from '@/services/serviceContract'
 import type { z } from 'zod'
 
@@ -146,7 +146,7 @@ type WhatOfSubContract<SubContract> = {
 type GroupKeyOfSubContract<SubContract> = Exclude<keyof SubContract & string, 'implement'>
 
 /** The entries an owner's capabilities implement, by the mark each capability carries, grouped as they are. */
-type WhatOfCapabilities<Capabilities> = Capabilities extends { readonly authorizer: Rule }
+type WhatOfCapabilities<Capabilities> = Capabilities extends { readonly authorizer: AnyEntryAuthorizer }
     ? ImplementationOfCapability<Capabilities>
     : { readonly [Key in keyof Capabilities]: WhatOfCapabilities<Capabilities[Key]> }
 
@@ -161,7 +161,7 @@ type ActionsUnder<Actions, Key> = Actions extends unknown ? Key extends keyof Ac
 type UnboundOfCapabilities<Capabilities> = Flat<
     & ImplementationParamsNeeded<ImplementationParamsIn<Capabilities>>
     & (NeedsData<Capabilities> extends true ? { authorizerData: AuthorizerDataIn<Capabilities> } : NothingUnbound)
-    & (Capabilities extends { readonly authorizer: Rule }
+    & (Capabilities extends { readonly authorizer: AnyEntryAuthorizer }
         ? ParamsNeeded<ImplementedParams<ImplementationOfCapability<Capabilities>>>
         : NothingUnbound)
 >
@@ -171,7 +171,7 @@ type ImplementationParamsNeeded<ImplementationParams> = [ImplementationParams] e
     : { implementationParams: SameForAll<ImplementationParams> }
 
 type ImplementationParamsIn<Capabilities> = Capabilities extends {
-    readonly authorizer: Rule,
+    readonly authorizer: AnyEntryAuthorizer,
     readonly implementationParams: infer Schema,
 } ? SchemaInput<Schema> : { [Key in keyof Capabilities]: ImplementationParamsIn<Capabilities[Key]> }[keyof Capabilities]
 
@@ -184,16 +184,17 @@ type SameForAll<ImplementationParams> = [Differs<ImplementationParams>] extends 
 type Differs<Params, All = Params> = Params extends unknown ? [All] extends [Params] ? false : true : never
 
 /** Whether an authorizer needs data is read from what it is missing, since the data of one that needs none is any. */
-type NeedsData<Capabilities> = Capabilities extends { readonly authorizer: infer EntryRule extends Rule }
-    ? [EntryRule['missingData']] extends [never] ? false : true
+type NeedsData<Capabilities> = Capabilities extends { readonly authorizer: infer EntryAuthorizer extends AnyEntryAuthorizer }
+    ? [EntryAuthorizer['missingData']] extends [never] ? false : true
     : true extends { [Key in keyof Capabilities]: NeedsData<Capabilities[Key]> }[keyof Capabilities] ? true : false
 
-type AuthorizerDataIn<Capabilities> = Capabilities extends { readonly authorizer: infer EntryRule extends Rule }
-    ? RuleData<EntryRule>
-    : {
-        [Key in keyof Capabilities as NeedsData<Capabilities[Key]> extends true ? Key : never]:
-            AuthorizerDataIn<Capabilities[Key]>
-    }
+type AuthorizerDataIn<Capabilities> =
+    Capabilities extends { readonly authorizer: infer EntryAuthorizer extends AnyEntryAuthorizer }
+        ? EntryAuthorizerData<EntryAuthorizer>
+        : {
+            [Key in keyof Capabilities as NeedsData<Capabilities[Key]> extends true ? Key : never]:
+                AuthorizerDataIn<Capabilities[Key]>
+        }
 
 /**
  * What is still to bind of the part under a key: the implementation params, its part of the authorizer data, and its

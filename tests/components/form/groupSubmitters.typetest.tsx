@@ -30,7 +30,7 @@ const committeeMembers = ClientCapabilities.bind(ClientCapabilities.under(commit
 const committeeOrder = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'), {
     authorizerData: group,
 })
-// A study programme's titles and admins have no form, and their rules are given the same facts as the others'.
+// A study programme's titles and admins have no form, and their authorizers are given the same facts as the others'.
 const programmeMembers = ClientCapabilities.bind(ClientCapabilities.under(studyProgrammeClientCapabilities, 'members'), {
     authorizerData: {
         addMembers: programme,
@@ -44,7 +44,7 @@ const migration = ClientCapabilities.bind(ClientCapabilities.under(committeeClie
     authorizerData: { migrateGroup: group },
 })
 
-// The owner binds the data of every entry's rule, grouped as its capabilities are, and each held to its rule.
+// The owner binds the data of every entry's authorizer, grouped as its capabilities are, and each held to its authorizer.
 
 ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'members'), {
     // @ts-expect-error -- the authorizer data of one entry alone
@@ -55,7 +55,7 @@ ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'm
     authorizerData: { ...everyEntry, setMemberTitle: { groupId: 1 } },
 })
 ClientCapabilities.bind(ClientCapabilities.under(studyProgrammeClientCapabilities, 'members'), {
-    // @ts-expect-error -- the entries no form calls are given their rule's data too
+    // @ts-expect-error -- the entries no form calls are given their authorizer's data too
     authorizerData: { addMembers: programme, removeMembers: programme, destroyMembership: programme },
 })
 
@@ -112,7 +112,7 @@ export const refused = <>
         reorder={ClientCapabilities.under(committeeMembers, 'removeMembers')}
         {...members}
     />
-    {/* @ts-expect-error -- the owner's capabilities with their rules' data still to bind */}
+    {/* @ts-expect-error -- the owner's capabilities with their authorizers' data still to bind */}
     <ManageGroupMembers capabilities={ClientCapabilities.under(committeeClientCapabilities, 'members')} {...members} />
     {/* @ts-expect-error -- the capabilities as the service gives them, which ClientCapabilities.from did not make */}
     <ManageGroupMembers capabilities={committeeCapabilities.members} {...members} />
@@ -128,7 +128,7 @@ export const refused = <>
         candidates={[]}
     />
     <MigrateGroup
-        // @ts-expect-error -- the migration's rule needs the group's facts
+        // @ts-expect-error -- the migration's authorizer needs the group's facts
         capability={ClientCapabilities.under(
             ClientCapabilities.under(committeeClientCapabilities, 'migration'),
             'migrateGroup',
@@ -139,7 +139,7 @@ export const refused = <>
         candidates={[]}
     />
     <MigrateGroup
-        // @ts-expect-error -- stepped down in before the migration's rule was given its data
+        // @ts-expect-error -- stepped down in before the migration's authorizer was given its data
         capability={ClientCapabilities.under(
             ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'migration'), {}),
             'migrateGroup',

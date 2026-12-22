@@ -108,7 +108,7 @@ export const dynamicImageOperations = {
     imageCollection: implementImageCollectionOperations(dynamicImageContract.imageCollection, {
         allowedExtensions,
         ownsCollection: ownershipCheck,
-        ruleData: async ({ collectionId, prisma }) => ({
+        authorizerData: async ({ collectionId, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params: { collectionId }, prisma }),
         }),
     }),

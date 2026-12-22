@@ -17,8 +17,8 @@ import type {
     ImplementingNothing,
     Marked,
     RetryGuarded,
-    Rule,
-    RuleData,
+    AnyEntryAuthorizer,
+    EntryAuthorizerData,
     SubContractEntry,
 } from './serviceContract'
 import type { RetryGuard } from './retryGuard'
@@ -409,7 +409,7 @@ type SubEntryImplementation<
      */
     implementationParams?: OwnerParamsSchema,
     /**
-     * The filter is the one an owner's rule hands it, which `implement(ownerEntry, …)` holds each
+     * The filter is the one an owner's authorizer hands it, which `implement(ownerEntry, …)` holds each
      * owner to.
      */
     operation: ServiceOperationOperation<
@@ -426,20 +426,20 @@ type ReadingNoOwnerParams<OwnerParamsSchema extends z.ZodTypeAny | undefined> =
     [OwnerParamsSchema] extends [undefined] ? unknown : never
 
 /**
- * What an owner gives to implement a sub-operation from its entry. The schemas and the rule are
+ * What an owner gives to implement a sub-operation from its entry. The schemas and the authorizer are
  * the entry's, and `authorizerData` is as for a plain operation, with the implementation params.
- * `beforeRun` runs after the rule and the ownership check.
+ * `beforeRun` runs after the authorizer and the ownership check.
  */
 type OwnerImplementation<
     OpensTransaction extends boolean,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
 > = {
     ownershipCheck: OwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
     beforeRun?: BeforeRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
-} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryRule, OpensTransaction, ImplementationParamsSchema>
+} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryAuthorizer, OpensTransaction, ImplementationParamsSchema>
 
 type SubOperationOfEntry<
     SubMark,
@@ -487,35 +487,39 @@ function subOperationOfEntry<
     })
 
     /**
-     * From the owner's entry, which implements this sub-entry. The operation runs the entry's rule. An owner's entry
+     * From the owner's entry, which implements this sub-entry. The operation runs the entry's authorizer. An owner's entry
      * that asks for the retry guard holds the sub-operation as `defineOperation` holds its body.
      */
     function implement<
         Mark,
-        EntryRule extends Rule,
+        EntryAuthorizer extends AnyEntryAuthorizer,
         ImplementationParamsSchema extends OwnerParamsBound<OwnerParamsSchema>,
         ResultSchema extends GuardedResultSchema | undefined = undefined,
     >(
         entry:
-            & ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
+            & ContractEntry<Mark, ParamsSchema, DataSchema, EntryAuthorizer, ImplementationParamsSchema>
             & Implementing<SubMark>
-            & HandingFilter<EntryRule, PrismaWhereFilter>
+            & HandingFilter<EntryAuthorizer, PrismaWhereFilter>
             & { readonly result?: ResultSchema }
             & GuardableBy<ResultSchema, Flag, Return, DataSchema>,
         implementation: OwnerImplementation<
-            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule
+            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryAuthorizer
         >,
     ): ServiceOperation<
         OpensTransactionOf<Flag>, GivenBy<ResultSchema, Return>, ParamsSchema, DataSchema, ImplementationParamsSchema
     >
         & Marked<Mark>
         & GuardOf<ResultSchema>
-    function implement<EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined, Given>(
+    function implement<
+        EntryAuthorizer extends AnyEntryAuthorizer,
+        ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+        Given,
+    >(
         ownerEntry:
-            & ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule, ImplementationParamsSchema>
+            & ContractEntry<unknown, ParamsSchema, DataSchema, EntryAuthorizer, ImplementationParamsSchema>
             & GuardedBy<Given>,
         implementation: OwnerImplementation<
-            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryRule
+            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryAuthorizer
         >,
     ) {
         const { authorizerData, ownershipCheck, beforeRun } = implementation
@@ -536,13 +540,13 @@ function subOperationOfEntry<
 }
 
 /**
- * Refuses an owner's entry whose rule hands another filter than the one the operation reads, or
+ * Refuses an owner's entry whose authorizer hands another filter than the one the operation reads, or
  * none where it reads one. An operation that reads none is not checked, so a factory generic in
- * its owner's rule needs no proof of it.
+ * its owner's authorizer needs no proof of it.
  */
-export type HandingFilter<EntryRule extends Rule, PrismaWhereFilter extends object | undefined> =
+export type HandingFilter<EntryAuthorizer extends AnyEntryAuthorizer, PrismaWhereFilter extends object | undefined> =
     [PrismaWhereFilter] extends [undefined] ? unknown
-        : [RuleFilter<EntryRule>] extends [PrismaWhereFilter] ? unknown
+        : [AuthorizerFilter<EntryAuthorizer>] extends [PrismaWhereFilter] ? unknown
             : { readonly authorizer: never }
 
 /**
@@ -585,7 +589,7 @@ type GuardedData<DataSchema extends z.ZodTypeAny | undefined> =
 
 type GuardedBy<Given> = { readonly result?: z.ZodType<Given, z.ZodTypeDef, unknown> }
 
-/** What every operation is made by: `implement` gives it the rule it runs, and `internalCall` runs it with none. */
+/** What every operation is made by: `implement` gives it the authorizer it runs, and `internalCall` runs it with none. */
 function subOperationParts<
     Return,
     Flag extends TransactionFlag,
@@ -792,24 +796,24 @@ function subOperationParts<
 }
 
 /**
- * The operation of a contract entry. Its schemas and its rule are the entry's, so it cannot run
- * another rule than its own. `authorizerData` gives the data the rule still needs.
+ * The operation of a contract entry. Its schemas and its authorizer are the entry's, so it cannot run
+ * another authorizer than its own. `authorizerData` gives the data the authorizer still needs.
  */
 export function defineOperation<
     Mark,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ResultSchema extends GuardedResultSchema | undefined = undefined,
     Return extends ResultBound<ResultSchema> = ResultBound<ResultSchema>,
     Flag extends TransactionFlag = 'NONE',
 >(
     entry:
-        & ContractEntry<Mark, ParamsSchema, DataSchema, EntryRule>
+        & ContractEntry<Mark, ParamsSchema, DataSchema, EntryAuthorizer>
         & ImplementingNothing
         & { readonly result?: ResultSchema }
         & DataFor<ResultSchema, DataSchema>,
-    implementation: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule> & FlagFor<ResultSchema>,
+    implementation: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryAuthorizer> & FlagFor<ResultSchema>,
 ): ServiceOperation<OpensTransactionOf<Flag>, GivenBy<ResultSchema, Return>, ParamsSchema, DataSchema, undefined>
     & Marked<Mark>
     & GuardOf<ResultSchema>
@@ -818,15 +822,15 @@ export function defineOperation<
     Flag extends TransactionFlag,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     Return,
     Given,
 >(
-    entry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryRule> & GuardedBy<Given>,
-    { transaction, authorizerData, operation }: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryRule>,
+    entry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryAuthorizer> & GuardedBy<Given>,
+    { transaction, authorizerData, operation }: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryAuthorizer>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
-    return subOperationParts<Return, Flag, ParamsSchema, DataSchema, RuleFilter<EntryRule>>({
+    return subOperationParts<Return, Flag, ParamsSchema, DataSchema, AuthorizerFilter<EntryAuthorizer>>({
         transaction,
         operation,
         paramsSchema,
@@ -843,36 +847,36 @@ type EntryImplementation<
     Return,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
 > = {
     transaction?: Flag,
     operation: ServiceOperationOperation<
-        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, RuleFilter<EntryRule>
+        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, AuthorizerFilter<EntryAuthorizer>
     >,
-} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryRule, OpensTransactionOf<Flag>, undefined>
+} & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryAuthorizer, OpensTransactionOf<Flag>, undefined>
 
 /**
- * Required when the rule needs data, and refused when it needs none. It may give more than the
- * rule needs, as a read of everything a service's rules ask about does, but never a session.
+ * Required when the authorizer needs data, and refused when it needs none. It may give more than the
+ * authorizer needs, as a read of everything a service's authorizers ask about does, but never a session.
  */
 export type AuthorizerDataConfig<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     OpensTransaction extends boolean,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
-> = [keyof RuleData<EntryRule>] extends [never]
+> = [keyof EntryAuthorizerData<EntryAuthorizer>] extends [never]
     ? { authorizerData?: undefined }
     : {
         authorizerData: (
             args: ArgsAuthGetterAndOwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>
-        ) => Awaitable<RuleData<EntryRule> & { session?: never }>
+        ) => Awaitable<EntryAuthorizerData<EntryAuthorizer> & { session?: never }>
     }
 
-/** The filter a rule hands its operation, as the second argument of `operation`. */
-type RuleFilter<EntryRule extends Rule> =
+/** The filter an authorizer hands its operation, as the second argument of `operation`. */
+type AuthorizerFilter<EntryAuthorizer extends AnyEntryAuthorizer> =
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Only the filter is read, and any matches the rest.
-    EntryRule extends RequireBuilder<any, infer Filter extends object | undefined, any, any>
+    EntryAuthorizer extends RequireBuilder<any, infer Filter extends object | undefined, any, any>
         ? ([Filter] extends [never] ? undefined : Filter)
         : undefined
 

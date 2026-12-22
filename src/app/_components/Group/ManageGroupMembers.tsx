@@ -73,8 +73,8 @@ const memberHeaderStackingClassName = `
 
 /**
  * The management of a group's members, given a group type's capabilities of `groupMemberManagementContract`. Each
- * of its forms, and the column it stands in, shows to those its rule lets in. Given `reorder`, the type's
- * capability of its members' order, those its rule lets in drag the members into the order they are listed in.
+ * of its forms, and the column it stands in, shows to those its authorizer lets in. Given `reorder`, the type's
+ * capability of its members' order, those its authorizer lets in drag the members into the order they are listed in.
  */
 export function ManageGroupMembers({ capabilities, reorder, ...props }: ManageGroupMembersProps & {
     capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract>,

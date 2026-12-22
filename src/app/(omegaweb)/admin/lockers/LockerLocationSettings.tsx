@@ -14,7 +14,7 @@ type PropTypes = {
 
 /**
  * The settings pop-up of one locker location: renaming it, and deleting it once it holds no lockers.
- * Whoever may delete a location may rename it, so the update's rule gates the pop-up.
+ * Whoever may delete a location may rename it, so the update's authorizer gates the pop-up.
  */
 export default function LockerLocationSettings({ location }: PropTypes) {
     const popUpKey = `locker_location_${location.id}`

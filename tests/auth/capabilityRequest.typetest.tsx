@@ -52,7 +52,7 @@ export const taken = serverPage({
 
 export const refusedWithoutData = serverPage({
     operation: () => null,
-    // @ts-expect-error A capability whose rule needs data, given without it.
+    // @ts-expect-error A capability whose authorizer needs data, given without it.
     capabilities: () => ({
         update: { capability: capabilities.update },
     }),
@@ -61,7 +61,7 @@ export const refusedWithoutData = serverPage({
 
 export const refusedWrongData = serverPage({
     operation: () => null,
-    // @ts-expect-error Data of another shape than the rule needs.
+    // @ts-expect-error Data of another shape than the authorizer needs.
     capabilities: () => ({
         update: { capability: capabilities.update, authorizerData: { groupId: 1 } },
     }),
@@ -70,7 +70,7 @@ export const refusedWrongData = serverPage({
 
 export const refusedDataForNone = serverLayout({
     operation: () => null,
-    // @ts-expect-error Data for a rule that needs none.
+    // @ts-expect-error Data for an authorizer that needs none.
     capabilities: () => ({
         readAll: { capability: capabilities.readAll, authorizerData: { userId: 1 } },
     }),
@@ -79,7 +79,7 @@ export const refusedDataForNone = serverLayout({
 
 export const refusedParams = serverPage({
     operation: () => null,
-    // @ts-expect-error Params, which deciding the rule does not take.
+    // @ts-expect-error Params, which deciding the authorizer does not take.
     capabilities: () => ({
         update: { capability: capabilities.update, params: { id: 1 }, authorizerData: { userId: 1 } },
     }),
@@ -88,7 +88,7 @@ export const refusedParams = serverPage({
 
 export const refusedNullForNone = serverPage({
     operation: () => null,
-    // @ts-expect-error The data said not to be there, for a rule that needs none.
+    // @ts-expect-error The data said not to be there, for an authorizer that needs none.
     capabilities: () => ({
         readAll: { capability: capabilities.readAll, authorizerData: null },
     }),
@@ -97,7 +97,7 @@ export const refusedNullForNone = serverPage({
 
 export const refusedImplementationParams = serverPage({
     operation: () => null,
-    // @ts-expect-error Implementation params, which deciding the rule does not take.
+    // @ts-expect-error Implementation params, which deciding the authorizer does not take.
     capabilities: () => ({
         update: { capability: capabilities.update, implementationParams: { id: 1 }, authorizerData: { userId: 1 } },
     }),
@@ -106,7 +106,7 @@ export const refusedImplementationParams = serverPage({
 
 export const ranInAList = runCapabilities(Session.empty(), {
     update: { capability: capabilities.update, authorizerData: { userId: 1 } },
-    // @ts-expect-error The data the rule needs, left out, also where a component decides a list.
+    // @ts-expect-error The data the authorizer needs, left out, also where a component decides a list.
     updateAgain: { capability: capabilities.update },
 })
 
@@ -128,7 +128,7 @@ export const navRefusedDataOfAnother = defineNavDef([
     {
         ...item,
         key: 'several',
-        // @ts-expect-error Data of another shape than the rule needs, in a list of several capabilities.
+        // @ts-expect-error Data of another shape than the authorizer needs, in a list of several capabilities.
         needsCapabilities: () => [
             { capability: capabilities.readAll },
             { capability: capabilities.update, authorizerData: { groupId: 1 } },
@@ -140,7 +140,7 @@ export const navRefusedWithoutData = defineNavDef([
     {
         ...item,
         key: 'several',
-        // @ts-expect-error A capability whose rule needs data, given without it, in a list of several capabilities.
+        // @ts-expect-error A capability whose authorizer needs data, given without it, in a list of several capabilities.
         needsCapabilities: () => [
             { capability: capabilities.readAll },
             { capability: capabilities.update },
@@ -148,11 +148,11 @@ export const navRefusedWithoutData = defineNavDef([
     },
 ])
 
-export const navRefusedRule = defineNavDef([
+export const navRefusedAuthorizer = defineNavDef([
     {
         ...item,
-        key: 'rule',
-        // @ts-expect-error A bare rule, which no nav item takes.
+        key: 'authorizer',
+        // @ts-expect-error A bare authorizer, which no nav item takes.
         needsCapabilities: () => [Require.user()],
     },
 ])
@@ -175,7 +175,7 @@ export const navRefusedDataOfAnotherInAllOf = defineNavDef([
     {
         ...item,
         key: 'both',
-        // @ts-expect-error Data of another shape than the rule needs, inside an "all of".
+        // @ts-expect-error Data of another shape than the authorizer needs, inside an "all of".
         needsCapabilities: () => [{ allOf: [
             { capability: capabilities.readAll },
             { capability: capabilities.update, authorizerData: { groupId: 1 } },
@@ -187,7 +187,7 @@ export const navRefusedWithoutDataInAllOf = defineNavDef([
     {
         ...item,
         key: 'both',
-        // @ts-expect-error A capability whose rule needs data, given without it, inside an "all of".
+        // @ts-expect-error A capability whose authorizer needs data, given without it, inside an "all of".
         needsCapabilities: () => [{ allOf: [
             { capability: capabilities.readAll },
             { capability: capabilities.update },
@@ -220,7 +220,7 @@ export const groupedNavRefusedWithoutData = defineGroupedNavDef([
             name: 'Side',
             href: appHref('/side'),
             key: 'update',
-            // @ts-expect-error A capability whose rule needs data, given without it, in a group.
+            // @ts-expect-error A capability whose authorizer needs data, given without it, in a group.
             needsCapabilities: () => [{ capability: capabilities.update }],
         }],
     },
@@ -229,9 +229,9 @@ export const groupedNavRefusedWithoutData = defineGroupedNavDef([
 export function InTheBrowser() {
     const mayUpdate = useAuthorizer({ capability: capabilities.update, authorizerData: { userId: 1 } }).authorized
     const mayReadAll = useAuthorizer({ capability: capabilities.readAll }).authorized
-    // @ts-expect-error The data the rule needs, left out.
+    // @ts-expect-error The data the authorizer needs, left out.
     useAuthorizer({ capability: capabilities.update })
-    // @ts-expect-error Data for a rule that needs none.
+    // @ts-expect-error Data for an authorizer that needs none.
     useAuthorizer({ capability: capabilities.readAll, authorizerData: { userId: 1 } })
     return mayUpdate && mayReadAll
 }

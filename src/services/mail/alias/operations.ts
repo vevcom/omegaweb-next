@@ -20,7 +20,7 @@ const visibility = implementVisibilityOperations(mailAliasContract.visibility, {
     emptyMeans: 'REFUSED',
 })
 
-/** The data of the rules of an alias: its owners' matrix. */
+/** The data of the authorizers of an alias: its owners' matrix. */
 const aliasOwnerMatrix = {
     authorizerData: async ({ implementationParams, prisma }: {
         implementationParams: { id: number },

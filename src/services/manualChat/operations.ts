@@ -14,12 +14,12 @@ const implemented = implementChatSpaces(manualChatSpaceContract.chatSpace, {
     purpose: 'MANUAL',
     // Every space of this purpose is this service's.
     ownershipCheck: () => true,
-    ruleData: adminsOf,
+    authorizerData: adminsOf,
 })
 
 const named = implementChatSpaceName(manualChatSpaceContract.chatSpaceName, {
     ownsSpace: implemented.ownsSpace,
-    ruleData: {},
+    authorizerDataConfig: {},
 })
 
 async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>, spaceId: number) {

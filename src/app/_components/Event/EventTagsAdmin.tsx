@@ -75,7 +75,7 @@ export default function EventTagsAdmin({
                             >
                                 <EventTag eventTag={tag} />
                             </SiteLink>
-                            {/* Whoever may delete a tag may change it, so the update's rule gates the pop-up. */}
+                            {/* Whoever may delete a tag may change it, so the update's authorizer gates the pop-up. */}
                             <Form.Allowed submitter={UpdateEventTagSubmitter}>
                                 <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
                                     <span className="border-b-3 border-base-300">

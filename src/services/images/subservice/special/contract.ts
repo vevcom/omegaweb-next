@@ -8,7 +8,7 @@ import type { ExpandedImage, ExpandedImageCollection } from '@/services/images/s
 
 /**
  * What the owner of a special image collection implements: the reads of its image panel, the
- * collection and a page of its images. The owner's rule for them is who may look through the
+ * collection and a page of its images. The owner's authorizer for them is who may look through the
  * collection, and so administrates it when an image of it is linked into a cms image.
  */
 export const specialCollectionContract = defineSubContract('specialCollection', {

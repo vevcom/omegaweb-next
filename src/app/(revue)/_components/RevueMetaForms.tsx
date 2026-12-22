@@ -15,7 +15,7 @@ type PropTypes = {
     hrefAfterDestroy: AppHref,
 }
 
-/** A revue's year, name and colours to change, and the revue to delete, each to those its rule lets in. */
+/** A revue's year, name and colours to change, and the revue to delete, each to those its authorizer lets in. */
 export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAfterDestroy }: PropTypes) {
     const params = { revueId: revue.id }
 

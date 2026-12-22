@@ -248,7 +248,7 @@ async function createSpecialCmsArticle(
         params: { special }
     })
 
-    // A special article is its owner's, and the seeder needs no owner's rule, so it writes through the cms itself.
+    // A special article is its owner's, and the seeder needs no owner's authorizer, so it writes through the cms itself.
     await buildArticleFromConfig({
         updateName: data => articleOperations.update.internalCall({ params: { articleId: createdArticle.id }, data }),
         updateCoverImage: data => cmsImageOperations.update.internalCall({

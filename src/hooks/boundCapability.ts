@@ -1,5 +1,5 @@
 import type { ActionReturn } from '@/services/actionTypes'
-import type { ImplementedSubEntryOf, RetryGuarded, Rule, ResultOf } from '@/services/serviceContract'
+import type { ImplementedSubEntryOf, RetryGuarded, AnyEntryAuthorizer, ResultOf } from '@/services/serviceContract'
 import type { z } from 'zod'
 
 declare const boundWhat: unique symbol
@@ -106,7 +106,7 @@ export type Giving<Result> = { readonly action: (...args: never[]) => Promise<Ac
  */
 export type ActionsOf<X> = X extends BoundData & Carrying<unknown, unknown, infer Actions>
     ? Actions
-    : X extends { readonly authorizer: Rule }
+    : X extends { readonly authorizer: AnyEntryAuthorizer }
         ? X extends Acting & Giving<ResultSaid<X>> ? ActingOf<X> : NotActing
         : { readonly [Key in keyof X]: ActionsOf<X[Key]> }
 

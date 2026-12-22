@@ -51,7 +51,7 @@ function DetailedTable({
     const onWaitingList = type === REGISTRATION_READER_TYPE.WAITING_LIST
     const severalVariants = event.variants.length > 1
     const severalQuotas = event.variants.some(variant => variant.quotas.length > 1)
-    // "Møtt" and "Prikk" are counted also where their rule refuses, since a span past the last column draws nothing more.
+    // "Møtt" and "Prikk" are counted also where their authorizer refuses, since a span past the last column draws no more.
     const columns = 9 + (severalVariants ? 1 : 0) + (severalQuotas ? 1 : 0) + (event.takesPayment ? 1 : 0)
     const quotasOfVariant = (variantId: number | undefined) =>
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []

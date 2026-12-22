@@ -57,7 +57,7 @@ const contract = defineContract('bindingTest', {
         implementationParams: z.object({ ownerId: z.number() }),
         authorizers: { update: Require.nothing(), twin: Require.nothing(), destroy: Require.nothing() },
     }),
-    // An owner with nothing to bind: no implementation params, and no rule that needs data.
+    // An owner with nothing to bind: no implementation params, and no authorizer that needs data.
     freeNotes: noteContract.implement({
         authorizers: { update: Require.nothing(), twin: Require.nothing(), destroy: Require.nothing() },
     }),
@@ -126,34 +126,34 @@ const RenameSubmitter = Submitter.fromCapability({ capability: capabilities.rena
 const DestroyAllSubmitter = Submitter.fromCapability({ capability: capabilities.destroyAll })
 
 const renameBound = Submitter.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })
-const renameRuleBound = Submitter.bind(RenameSubmitter, { authorizerData: { allowed: true } })
+const renameAuthorizerBound = Submitter.bind(RenameSubmitter, { authorizerData: { allowed: true } })
 
 export const plain = <>
     {/* A submitter that needs nothing is taken as it is. */}
     <Form.Form submitter={DestroyAllSubmitter} />
     <Form.Form submitter={CreateSubmitter} props={{ heading: 'Navn' }} defaultValues={{ name: 'a' }} />
     <Form.Form submitter={renameBound} submitText="Lagre" editMode="overlay" />
-    {/* In two stages: the rule's data where the page has it, the params where the form is. */}
-    <Form.Form submitter={Submitter.bind(renameRuleBound, { params: { id: 1 } })} />
-    {/* A gate takes one whose rule's data is bound, with or without its params. */}
-    <Form.Allowed submitter={renameRuleBound}>knapp</Form.Allowed>
+    {/* In two stages: the authorizer's data where the page has it, the params where the form is. */}
+    <Form.Form submitter={Submitter.bind(renameAuthorizerBound, { params: { id: 1 } })} />
+    {/* A gate takes one whose authorizer's data is bound, with or without its params. */}
+    <Form.Allowed submitter={renameAuthorizerBound}>knapp</Form.Allowed>
     <Form.Editable submitter={renameBound} overlay>knapp</Form.Editable>
     <Form.Allowed submitter={DestroyAllSubmitter}>knapp</Form.Allowed>
-    <Form.Allowed anyOf={[renameRuleBound, DestroyAllSubmitter]}>knapp</Form.Allowed>
+    <Form.Allowed anyOf={[renameAuthorizerBound, DestroyAllSubmitter]}>knapp</Form.Allowed>
 
     {/* @ts-expect-error -- the params forgotten: Form.Form takes a submitter with nothing left to bind */}
-    <Form.Form submitter={renameRuleBound} />
+    <Form.Form submitter={renameAuthorizerBound} />
     {/* @ts-expect-error -- nothing bound at all */}
     <Form.Form submitter={RenameSubmitter} />
     {/* @ts-expect-error -- the params are not given at the tag */}
     <Form.Form submitter={renameBound} params={{ id: 1 }} />
-    {/* @ts-expect-error -- nor the rule's data */}
+    {/* @ts-expect-error -- nor the authorizer's data */}
     <Form.Form submitter={renameBound} authorizerData={{ allowed: true }} />
     {/* @ts-expect-error -- nor implementation params */}
     <Form.Form submitter={renameBound} implementationParams={{ ownerId: 1 }} />
     {/* @ts-expect-error -- nor at a gate */}
-    <Form.Allowed submitter={renameRuleBound} authorizerData={{ allowed: true }}>knapp</Form.Allowed>
-    {/* @ts-expect-error -- a gate takes no submitter whose rule's data is still to bind */}
+    <Form.Allowed submitter={renameAuthorizerBound} authorizerData={{ allowed: true }}>knapp</Form.Allowed>
+    {/* @ts-expect-error -- a gate takes no submitter whose authorizer's data is still to bind */}
     <Form.Allowed submitter={RenameSubmitter}>knapp</Form.Allowed>
     {/* @ts-expect-error -- nor with only the params bound */}
     <Form.Editable submitter={Submitter.bind(RenameSubmitter, { params: { id: 1 } })}>knapp</Form.Editable>
@@ -172,15 +172,15 @@ export const refusedBindings = [
     Submitter.bind(RenameSubmitter, everyKey),
     // @ts-expect-error -- bound twice: the params are bound already
     Submitter.bind(renameBound, { params: { id: 2 } }),
-    // @ts-expect-error -- and so is the rule's data
-    Submitter.bind(renameRuleBound, { authorizerData: { allowed: true } }),
+    // @ts-expect-error -- and so is the authorizer's data
+    Submitter.bind(renameAuthorizerBound, { authorizerData: { allowed: true } }),
     // @ts-expect-error -- a submitter that needs nothing is given nothing
     Submitter.bind(DestroyAllSubmitter, { params: {} }),
     // @ts-expect-error -- held to the params' type
     Submitter.bind(RenameSubmitter, { params: { id: 'a' } }),
     Submitter.bind(RenameSubmitter, {
         params: { id: 1 },
-        // @ts-expect-error -- and to the rule's
+        // @ts-expect-error -- and to the authorizer's
         authorizerData: { allowed: 'yes' },
     }),
 ]
@@ -216,7 +216,7 @@ function NoteEditor({ noteId, capability }: {
         <Form.Form submitter={submitter} />
         {/* @ts-expect-error -- held to the entry's params */}
         <Form.Form submitter={Submitter.bind(submitter, { params: { id: noteId } })} />
-        {/* @ts-expect-error -- the owner's rule's data was bound by the owner */}
+        {/* @ts-expect-error -- the owner's authorizer's data was bound by the owner */}
         <Form.Form submitter={Submitter.bind(submitter, { params: { noteId }, authorizerData: { allowed: true } })} />
     </Form.Editable>
 }
@@ -317,7 +317,7 @@ export const bound = <>
             },
         )}
     />
-    {/* The rule's data bound below the page, once the place knows it. */}
+    {/* The authorizer's data bound below the page, once the place knows it. */}
     <NoteEditor
         noteId={1}
         capability={ClientCapabilities.bind(ClientCapabilities.under(notesParamsBound, 'update'), {
@@ -325,7 +325,7 @@ export const bound = <>
         })}
     />
 
-    {/* @ts-expect-error -- an unbound one: the owner's rule needs data, and its implementation needs params */}
+    {/* @ts-expect-error -- an unbound one: the owner's authorizer needs data, and its implementation needs params */}
     <Notes noteId={1} owned={ClientCapabilities.under(clientCapabilities, 'notes')} />
     <NoteEditor
         noteId={1}
@@ -336,7 +336,7 @@ export const bound = <>
     <Notes noteId={1} owned={capabilities.freeNotes} />
     {/* @ts-expect-error -- and an entry of them */}
     <NoteEditor noteId={1} capability={capabilities.freeNotes.update} />
-    {/* @ts-expect-error -- the rule's data still to bind */}
+    {/* @ts-expect-error -- the authorizer's data still to bind */}
     <Notes noteId={1} owned={notesParamsBound} />
     {/* @ts-expect-error -- and of the part */}
     <NoteEditor noteId={1} capability={ClientCapabilities.under(notesParamsBound, 'update')} />
@@ -404,12 +404,12 @@ export function PartialNotes() {
 export const refusedOwnerBindings = [
     ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'notes'), {
         implementationParams: { ownerId: 1 },
-        // @ts-expect-error -- the rule's data forgotten for one key
+        // @ts-expect-error -- the authorizer's data forgotten for one key
         authorizerData: { update: { allowed: true } },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'notes'), {
         implementationParams: { ownerId: 1 },
-        // @ts-expect-error -- the data of a rule that needs none
+        // @ts-expect-error -- the data of an authorizer that needs none
         authorizerData: { update: { allowed: true }, twin: { allowed: true }, destroy: { allowed: true } },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'notes'), {
@@ -444,8 +444,8 @@ export const refusedOwnerBindings = [
     Submitter.bind(ClientCapabilities.under(clientCapabilities, 'rename'), { authorizerData: { allowed: true } }),
 ]
 
-// The real article and its cms image, under news, whose implementation takes params and whose rules need data, and
-// under the cabin, whose implementation takes none and only the images' rules need data. No component names the owner.
+// The real article and its cms image, under news, whose implementation takes params and whose authorizers need data, and
+// under the cabin, whose implementation takes none and only the images' authorizers need data. No component names the owner.
 
 const UpdateCmsImageSubmitter = Submitter.fromContract({ entry: cmsImageContract.update }, ({ Field }) => (
     <Field kind="hidden" name="imageId" label="Bilde" />
@@ -555,12 +555,12 @@ export const articles = <>
 export const refusedArticleBindings = [
     ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'article'), {
         implementationParams: { newsId: 1 },
-        // @ts-expect-error -- the rule's data forgotten for one key, the cover image
+        // @ts-expect-error -- the authorizer's data forgotten for one key, the cover image
         authorizerData: { ...articleData, sections: sectionsData },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'article'), {
         implementationParams: { newsId: 1 },
-        // @ts-expect-error -- the images' rules need the linked image's collection too
+        // @ts-expect-error -- the images' authorizers need the linked image's collection too
         authorizerData: { ...articleData, coverImage: entry, sections: sectionsData },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(cabinArticleClientCapabilities, 'article'), {
@@ -572,8 +572,8 @@ export const refusedArticleBindings = [
 ]
 
 // A capability that is no form, in the same bound object: a manual chat space's read of those who can be added. The
-// owner's capabilities are bound whole, so the rule's data of every entry whose rule needs data is given, also of the
-// reads that no form and no `useAction` here calls (read, readMembers, readRooms).
+// owner's capabilities are bound whole, so the authorizer's data of every entry whose authorizer needs data is given, also
+// of the reads that no form and no `useAction` here calls (read, readMembers, readRooms).
 
 const ofAdmins = { adminUserIds: [1] }
 const usedBySpaceAdmin = {
@@ -666,11 +666,11 @@ export function SpaceReads() {
     return null
 }
 
-/** A plain capability through useAction, given its rule's data beside it. */
+/** A plain capability through useAction, given its authorizer's data beside it. */
 export function PlainRead() {
     const rename = useAction(capabilities.rename, { authorizerData: { allowed: true } })
     void rename.run({ params: { id: 1 }, data: { name: 'a' } })
-    // @ts-expect-error -- the rule's data forgotten
+    // @ts-expect-error -- the authorizer's data forgotten
     useAction(capabilities.rename, {})
     // @ts-expect-error -- a plain capability is given its owner's values beside it, also when it needs none
     useAction(capabilities.create)

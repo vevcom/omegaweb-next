@@ -3,7 +3,7 @@ import { cmsParagraphOperations } from './operations'
 import { cmsParagraphContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { SpecialCmsRule } from '@/services/cms/types'
+import type { SpecialCmsAuthorizer } from '@/services/cms/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { SpecialCmsParagraph } from '@/prisma-generated-pn-types'
 
@@ -33,9 +33,9 @@ export function implementSpecialCmsParagraphs<ReadMark, UpdateContentMark>(
 
 /** An owner's implementation of `cmsParagraphContract`, on a key of its contract. */
 type ImplementedSpecialCmsParagraphs<ReadMark, UpdateContentMark> = {
-    readonly read: ImplementedEntry<typeof cmsParagraphContract.read, ReadMark, SpecialCmsRule, undefined>,
+    readonly read: ImplementedEntry<typeof cmsParagraphContract.read, ReadMark, SpecialCmsAuthorizer, undefined>,
     readonly updateContent: ImplementedEntry<
-        typeof cmsParagraphContract.updateContent, UpdateContentMark, SpecialCmsRule, undefined
+        typeof cmsParagraphContract.updateContent, UpdateContentMark, SpecialCmsAuthorizer, undefined
     >,
 }
 

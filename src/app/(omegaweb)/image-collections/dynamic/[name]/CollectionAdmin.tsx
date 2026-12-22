@@ -75,7 +75,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
     const [uploadOption, setUploadOption] = useState<'MANY' | 'ONE'>('MANY')
 
     const uploadAndEdit = <>
-        {/* One image and many are uploaded by one rule, the admin level, so the single upload's gate shows both. */}
+        {/* One image and many are uploaded under one authorizer, the admin level, so the single's gate shows both. */}
         <Form.Allowed submitter={upload}>
             <UploadHeaderItemPopUp popUpKey="UploadImages">
                 <div className="

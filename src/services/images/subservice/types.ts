@@ -24,5 +24,10 @@ export type ExpandedImageCollection = ImageCollection & {
     numberOfImages: number,
 }
 
-/** The rule of an entry of a special collection, which needs no data, since the collection is its owner's. */
-export type SpecialCollectionRule = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>
+/** The authorizer of an entry of a special collection, which needs no data, since the collection is its owner's. */
+export type SpecialCollectionAuthorizer = RequireBuilder<
+    Record<never, never>,
+    never,
+    UserGuaranteeOption,
+    UserGuaranteeOption
+>

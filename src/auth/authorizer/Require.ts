@@ -216,7 +216,7 @@ export class RequireBuilder<
     }
 
     /** As `callerId`, where the operation is open to a session with no user, such as a visitor or an
-     * API key, which must then give no id. It is a check to AND with the rule that grants, since alone
+     * API key, which must then give no id. It is a check to AND with the authorizer that grants, since alone
      * it passes every such session. Needs `{ callerId: number | undefined }` supplied via `.data()`. */
     callerIdOrNone(opts?: { errorMessage?: string }):
         RequireBuilder<Data & { callerId: number | undefined }, PrismaWhereFilter, EarlierUser, LastUser> {

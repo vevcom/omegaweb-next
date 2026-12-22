@@ -35,7 +35,7 @@ export default function EditCategory({ category }: PropTypes) {
                     />
                 </li>
             </Form.Allowed>
-            {/* The category and both levels of its visibility are changed by one rule, the update's. */}
+            {/* The category and both levels of its visibility are changed under one authorizer, the update's. */}
             <Form.Allowed submitter={update}>
                 <PopUp
                     popUpKey="editCategory"

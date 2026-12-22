@@ -113,7 +113,7 @@ const bioWithoutImplementationParams = ClientCapabilities.bind(
     ClientCapabilities.under(ownerClientCapabilities, 'updateBio'),
     { authorizerData: { userId: 1 } },
 )
-const bioWithoutRuleData = ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'updateBio'), {
+const bioWithoutAuthorizerData = ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'updateBio'), {
     implementationParams: { userId: 1 },
 })
 
@@ -133,8 +133,8 @@ export const refusedByEditor = <>
     <ParagraphEditor capability={ownerCapabilities.updateParagraph} cmsParagraph={paragraph}>Hei</ParagraphEditor>
     {/* @ts-expect-error The owner's implementation params cannot be left out. */}
     <ParagraphEditor capability={bioWithoutImplementationParams} cmsParagraph={paragraph}>Hei</ParagraphEditor>
-    {/* @ts-expect-error The owner's rule needs a user id. */}
-    <ParagraphEditor capability={bioWithoutRuleData} cmsParagraph={paragraph}>Hei</ParagraphEditor>
+    {/* @ts-expect-error The owner's authorizer needs a user id. */}
+    <ParagraphEditor capability={bioWithoutAuthorizerData} cmsParagraph={paragraph}>Hei</ParagraphEditor>
 </>
 
 export const refusedByCapabilities = <>
@@ -213,7 +213,7 @@ export const refusedByForm = <>
     <Form.Form submitter={bioFormBound} props={{ defaultHtml: '' }} defaultValues={{ html: '' }} />
     {/* @ts-expect-error The implementation params are bound with the owner's capability. */}
     <Form.Form submitter={bioFormBound} props={own} implementationParams={{ userId: 1 }} />
-    {/* @ts-expect-error The rule's data is bound with the owner's capability. */}
+    {/* @ts-expect-error The authorizer's data is bound with the owner's capability. */}
     <Form.Form submitter={bioFormBound} props={own} authorizerData={{ userId: 1 }} />
 </>
 

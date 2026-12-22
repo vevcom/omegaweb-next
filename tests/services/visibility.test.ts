@@ -646,7 +646,7 @@ describe('double level visibility implementation', () => {
 
 describe('the double level visibility implemented from the sub-contract', () => {
     test.each(['updateRegularLevel', 'updateAdminLevel'] as const)(
-        '%s reads for its rule and its ownership check in the transaction it writes in',
+        '%s reads for its authorizer and its ownership check in the transaction it writes in',
         async level => {
             const pair = await createVisibilityPair()
             const write = jest.spyOn(visibilityOperations.update, 'internalCall')

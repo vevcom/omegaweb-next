@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AnySession } from '@/auth/session/Session'
 
-// The session is an admin of group 1 alone, so a rule bound with group 1 passes and one bound with group 2
+// The session is an admin of group 1 alone, so an authorizer bound with group 1 passes and one bound with group 2
 // refuses. The router and the page the browser is on are read from providers a page has, so they are given by
 // mocks, and the pop-ups that add members, which this does not hold, render nothing. What renders the members is
 // imported after the mocks, since an import at the top is run before them.
@@ -37,7 +37,7 @@ beforeAll(async () => {
 })
 
 describe('the member management\'s columns', () => {
-    test('stand, in the header and in each row, for the rules that pass and for no other', () => {
+    test('stand, in the header and in each row, for the authorizers that pass and for no other', () => {
         const { header, rows } = membersRendered({
             setMemberTitle: allowed,
             setMemberAdmin: refused,
@@ -53,7 +53,7 @@ describe('the member management\'s columns', () => {
         ])
     })
 
-    test('the rules refused the other way stand the other columns, and none that takes a member out', () => {
+    test('the authorizers refused the other way stand the other columns, and none that takes a member out', () => {
         const { header, rows } = membersRendered({
             setMemberTitle: refused,
             setMemberAdmin: allowed,
@@ -69,7 +69,7 @@ describe('the member management\'s columns', () => {
         ])
     })
 
-    test('are listed as plain rows, with no handle, to one the order\'s rule refuses', () => {
+    test('are listed as plain rows, with no handle, to one the order\'s authorizer refuses', () => {
         const { header, rows } = membersRendered({
             setMemberTitle: allowed,
             setMemberAdmin: allowed,

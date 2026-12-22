@@ -61,7 +61,7 @@ beforeEach(() => {
 // Submitter.bind and Submitter.setCapability are called at every render here, as a component calls them, and make no
 // component.
 describe('a bound form rendered again', () => {
-    test('a plain one keeps what was typed as its rule\'s data and props change, and is made anew by params', async () => {
+    test('a plain one keeps what was typed as authorizer data and props change, and is made anew by params', async () => {
         const { ProbedSubmitter, probes } = fixtures
         const page = mounted()
         const form = (id: number, by: string, label: string) => <Form.Form
@@ -106,7 +106,7 @@ describe('a bound form rendered again', () => {
         expect([probes.mounted, probes.unmounted, mockStores.length]).toEqual([3, 2, 3])
     })
 
-    test('the rule\'s data bound below the page is found where the walk looks for it', async () => {
+    test('the authorizer\'s data bound below the page is found where the walk looks for it', async () => {
         const { ProbedNoteSubmitter, ownerNoteCapabilities } = fixtures
         const page = mounted()
         const form = (allowed: boolean) => {
@@ -132,7 +132,7 @@ describe('a bound form rendered again', () => {
 })
 
 describe('a read that is no form', () => {
-    test('is given its owner\'s bound capability, with the rule\'s data and implementation params bound', async () => {
+    test('is given its owner\'s bound capability, with the authorizer\'s data and implementation params bound', async () => {
         const { NotesRead, ownerNoteCapabilities } = fixtures
         const page = mounted()
         const read = (allowed: boolean) => {

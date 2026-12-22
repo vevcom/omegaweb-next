@@ -28,7 +28,7 @@ beforeAll(async () => {
     lockerUser = testSession({ user, permissions: ['LOCKER_USE'] })
 })
 
-describe('the rules of the locker locations', () => {
+describe('the authorizers of the locker locations', () => {
     test('a locker admin creates, renames and deletes a location', async () => {
         const location = await lockerLocationOperations.create({ data: { building: BUILDING, floor: 1 }, session: admin })
 

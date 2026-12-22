@@ -53,7 +53,7 @@ const registrationOfUser = Require.anyOf(ownOrEventAdmin, eventAdminLevel)
 export const eventRegistrationContract = defineContract('eventRegistrations', {
     /**
      * Registering yourself takes a quota of the variant, whose visibilities are `variantQuotaVisibilities`.
-     * The event's rule is one check before it, so one who passes that and no quota of the variant is
+     * The event's authorizer is one check before it, so one who passes that and no quota of the variant is
      * told only of the quotas. Registering as an administrator - anyone, into any quota, outside the
      * registration period, past their dots - takes its admin level.
      */

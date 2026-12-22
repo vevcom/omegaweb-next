@@ -20,9 +20,9 @@ import { z } from 'zod'
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
 
 const admin = Require.permission('NEWS_ADMIN')
-const adminImage = cmsImageAuth.updateRule(admin)
+const adminImage = cmsImageAuth.updateAuthorizer(admin)
 const articleId = z.object({ ownerId: z.number() })
-const sectionRules = {
+const sectionAuthorizers = {
     update: admin,
     addPart: admin,
     removePart: admin,
@@ -30,23 +30,23 @@ const sectionRules = {
     cmsImage: adminImage,
     cmsLink: admin,
 }
-const articleRules = {
+const articleAuthorizers = {
     update: admin,
     addSection: admin,
     reorderSections: admin,
     coverImage: adminImage,
-    sections: sectionRules,
+    sections: sectionAuthorizers,
 }
 const owner = defineContract('articleTestOwner', {
     read: { authorizer: Require.nothing() },
-    article: articleContract.implement({ implementationParams: articleId, authorizers: articleRules }),
-    sections: articleSectionContract.implement({ implementationParams: articleId, authorizers: sectionRules }),
+    article: articleContract.implement({ implementationParams: articleId, authorizers: articleAuthorizers }),
+    sections: articleSectionContract.implement({ implementationParams: articleId, authorizers: sectionAuthorizers }),
     visibility: doubleLevelVisibilityContract.implement({
         implementationParams: articleId,
         authorizers: { readDoubleLevelMatrix: admin, updateRegularLevel: admin, updateAdminLevel: admin },
     }),
 })
-const options = { ownedArticles: () => [], ruleData: () => ({}) }
+const options = { ownedArticles: () => [], authorizerData: () => ({}) }
 
 // The operations of an owner's articles, from its implementation of the sub-contract alone.
 
@@ -61,24 +61,26 @@ implementArticleOperations(owner.visibility, options)
 const looseCover = defineContract('articleTestLooseCover', {
     article: articleContract.implement({
         implementationParams: articleId,
-        authorizers: { ...articleRules, coverImage: admin },
+        authorizers: { ...articleAuthorizers, coverImage: admin },
     }),
 })
 const looseSectionImage = defineContract('articleTestLooseSectionImage', {
     article: articleContract.implement({
         implementationParams: articleId,
-        authorizers: { ...articleRules, sections: { ...sectionRules, cmsImage: admin } },
+        authorizers: { ...articleAuthorizers, sections: { ...sectionAuthorizers, cmsImage: admin } },
     }),
 })
-// @ts-expect-error A cover image's rule that does not ask for the linked image's collection.
+// @ts-expect-error A cover image's authorizer that does not ask for the linked image's collection.
 implementArticleOperations(looseCover.article, options)
-// @ts-expect-error A section image's rule that does not ask for the linked image's collection.
+// @ts-expect-error A section image's authorizer that does not ask for the linked image's collection.
 implementArticleOperations(looseSectionImage.article, options)
 
 const special = defineContract('specialArticleTestOwner', {
     read: { authorizer: Require.nothing() },
-    article: articleContract.implement({ authorizers: { ...articleRules, update: Require.permission('CABIN_ADMIN') } }),
-    sections: articleSectionContract.implement({ authorizers: sectionRules }),
+    article: articleContract.implement({
+        authorizers: { ...articleAuthorizers, update: Require.permission('CABIN_ADMIN') },
+    }),
+    sections: articleSectionContract.implement({ authorizers: sectionAuthorizers }),
 })
 
 implementSpecialArticle(special.article, { special: 'CABIN_PAGE' })
@@ -88,14 +90,16 @@ implementSpecialArticle(special, { special: 'CABIN_PAGE' })
 implementSpecialArticle(special.sections, { special: 'CABIN_PAGE' })
 
 const looseSpecial = defineContract('specialArticleTestLooseSectionImage', {
-    article: articleContract.implement({ authorizers: { ...articleRules, sections: { ...sectionRules, cmsImage: admin } } }),
+    article: articleContract.implement({
+        authorizers: { ...articleAuthorizers, sections: { ...sectionAuthorizers, cmsImage: admin } },
+    }),
 })
-// @ts-expect-error A section image's rule that does not ask for the linked image's collection.
+// @ts-expect-error A section image's authorizer that does not ask for the linked image's collection.
 implementSpecialArticle(looseSpecial.article, { special: 'CABIN_PAGE' })
 
 // The operations of an owner's sections outside any article, from its implementation of the sections' sub-contract.
 
-const sectionOptions = { ownedSections: () => [], ruleData: () => ({}) }
+const sectionOptions = { ownedSections: () => [], authorizerData: () => ({}) }
 implementArticleSectionOperations(owner.sections, sectionOptions)
 // The sections an article holds are the same sub-contract's.
 implementArticleSectionOperations(owner.article.sections, sectionOptions)
@@ -103,11 +107,11 @@ implementArticleSectionOperations(owner.article.sections, sectionOptions)
 implementArticleSectionOperations(owner.article, sectionOptions)
 // @ts-expect-error The implementation of another sub-contract.
 implementArticleSectionOperations(owner.visibility, sectionOptions)
-// @ts-expect-error A section image's rule that does not ask for the linked image's collection.
+// @ts-expect-error A section image's authorizer that does not ask for the linked image's collection.
 implementArticleSectionOperations(looseSectionImage.article.sections, sectionOptions)
 
 // The parts take the capabilities of an owner's implementation, bound with the owner's values: the implementation
-// params once, and the rule data grouped as the capabilities are, for the rules that need data.
+// params once, and the authorizer data grouped as the capabilities are, for the authorizers that need data.
 
 declare const article: Parameters<typeof Article>[0]['article']
 declare const section: Parameters<typeof ArticleSection>[0]['articleSection']
@@ -188,17 +192,17 @@ export const refused = <>
 export const refusedBindings = [
     ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'article'), {
         implementationParams: { newsId: 1 },
-        // @ts-expect-error The images' rules need the linked image's collection too.
+        // @ts-expect-error The images' authorizers need the linked image's collection too.
         authorizerData: { ...articleData, coverImage: entry, sections: sectionsData },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'article'), {
         implementationParams: { newsId: 1 },
-        // @ts-expect-error The sections' rules need their data as the article's do.
+        // @ts-expect-error The sections' authorizers need their data as the article's do.
         authorizerData: { ...articleData, coverImage: image },
     }),
     ClientCapabilities.bind(ClientCapabilities.under(cabinArticleClientCapabilities, 'article'), {
         authorizerData: {
-            // @ts-expect-error A rule that needs no data is given none.
+            // @ts-expect-error An authorizer that needs no data is given none.
             update: {},
             coverImage: { linkedImageCollection: null },
             sections: { cmsImage: { linkedImageCollection: null } },

@@ -46,7 +46,7 @@ const { page, generateMetadata } = serverPage({
 export default page
 export { generateMetadata }
 
-/** The space's capabilities, each of whose rules lets the space's admins in. */
+/** The space's capabilities, each of whose authorizers lets the space's admins in. */
 function boundSpace(admins: { id: number }[]) {
     const ofAdmins = { adminUserIds: admins.map(admin => admin.id) }
     return ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {

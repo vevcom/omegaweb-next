@@ -11,35 +11,37 @@ import type { Awaitable } from '@/lib/awaitable'
 import type { articleContract } from './contract'
 import type {
     ArticleSectionMarks,
-    ImageRuleTakes,
+    ImageAuthorizerTakes,
     ImplementedArticleSection,
     OwnedSection,
     OwnerArgs,
 } from '@/cms/articleSections/implement'
-import type { AsksForLinkedImage, LinkedImageRule } from '@/cms/images/implement'
-import type { SpecialCmsRule } from '@/cms/types'
-import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
+import type { AsksForLinkedImage, LinkedImageAuthorizer } from '@/cms/images/implement'
+import type { SpecialCmsAuthorizer } from '@/cms/types'
+import type { ImplementedEntry, AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 
 /**
  * The operations of the articles a service owns, from its implementation of `articleContract`, with
- * one rule for the entries, one for the cover image and one for the images of the sections, and
- * `ruleData`, the data of the entries' rule, which the images' rules are given with the linked
+ * one authorizer for the entries, one for the cover image and one for the images of the sections, and
+ * `authorizerData`, the data of the entries' authorizer, which the images' authorizers are given with the linked
  * image's collection. They have the sub-contract's shape, the sections' under `sections`. The owner
  * creates an article in the transaction that writes its own row and destroys it after that row, both
  * through `internal`.
  */
 export function implementArticleOperations<
-    EntryRule extends Rule,
-    CoverImageRule extends Rule,
-    ImageRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    CoverImageAuthorizer extends AnyEntryAuthorizer,
+    ImageAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny,
     Marks extends ArticleMarks,
     SectionMarks extends ArticleSectionMarks,
 >(
-    article: ImplementedArticle<EntryRule, CoverImageRule, ImageRule, ImplementationParamsSchema, Marks, SectionMarks>,
-    options: OwnedArticleOptions<ImplementationParamsSchema, RuleData<NoInfer<EntryRule>>>
-        & ImageRuleTakes<NoInfer<EntryRule>, NoInfer<CoverImageRule>>
-        & ImageRuleTakes<NoInfer<EntryRule>, NoInfer<ImageRule>>,
+    article: ImplementedArticle<
+        EntryAuthorizer, CoverImageAuthorizer, ImageAuthorizer, ImplementationParamsSchema, Marks, SectionMarks
+    >,
+    options: OwnedArticleOptions<ImplementationParamsSchema, EntryAuthorizerData<NoInfer<EntryAuthorizer>>>
+        & ImageAuthorizerTakes<NoInfer<EntryAuthorizer>, NoInfer<CoverImageAuthorizer>>
+        & ImageAuthorizerTakes<NoInfer<EntryAuthorizer>, NoInfer<ImageAuthorizer>>,
 ) {
     return {
         internal: {
@@ -56,25 +58,28 @@ export function implementArticleOperations<
  * `articleContract`, in the shape of the sub-contract. `special` is the ownership check, so the owner
  * never writes one, and the operations only reach the article of that special, which `internal.read`
  * creates empty when it is first read. The owner makes its own read from `internal.read`, with its
- * rule.
+ * authorizer.
  */
 export function implementSpecialArticle<
-    CoverImageRule extends LinkedImageRule,
-    ImageRule extends LinkedImageRule,
+    CoverImageAuthorizer extends LinkedImageAuthorizer,
+    ImageAuthorizer extends LinkedImageAuthorizer,
     Marks extends ArticleMarks,
     SectionMarks extends ArticleSectionMarks,
 >(
     article:
-        & ImplementedArticle<SpecialCmsRule, CoverImageRule, ImageRule, undefined, Marks, SectionMarks>
-        & AsksForLinkedImage<CoverImageRule>
-        & { readonly sections: AsksForLinkedImage<ImageRule> },
+        & ImplementedArticle<SpecialCmsAuthorizer, CoverImageAuthorizer, ImageAuthorizer, undefined, Marks, SectionMarks>
+        & AsksForLinkedImage<CoverImageAuthorizer>
+        & { readonly sections: AsksForLinkedImage<ImageAuthorizer> },
     { special }: { special: SpecialCmsArticle },
 ) {
     const read = readSpecialArticle(special)
     return {
         special,
         internal: { read },
-        ...implementArticles(article, { ownedArticles: async () => [await read.internalCall({})], ruleData: () => ({}) }),
+        ...implementArticles(article, {
+            ownedArticles: async () => [await read.internalCall({})],
+            authorizerData: () => ({}),
+        }),
     } as const
 }
 
@@ -84,27 +89,29 @@ function implementArticles<
     Marks extends ArticleMarks,
     SectionMarks extends ArticleSectionMarks,
 >(
-    article: ImplementedArticle<Rule, Rule, Rule, ImplementationParamsSchema, Marks, SectionMarks>,
-    { ownedArticles, ruleData }: ArticleOptions<ImplementationParamsSchema>,
+    article: ImplementedArticle<
+        AnyEntryAuthorizer, AnyEntryAuthorizer, AnyEntryAuthorizer, ImplementationParamsSchema, Marks, SectionMarks
+    >,
+    { ownedArticles, authorizerData }: ArticleOptions<ImplementationParamsSchema>,
 ) {
     type Args = OwnerArgs<ImplementationParamsSchema>
     const ownsArticle = async (args: Args & { params: { articleId: number } }) => (
         (await ownedArticles(args)).some(owned => owned.id === args.params.articleId)
     )
-    const entry = { authorizerData: ruleData, ownershipCheck: ownsArticle }
+    const entry = { authorizerData, ownershipCheck: ownsArticle }
 
     return {
         update: articleOperations.update.implement(article.update, entry),
         addSection: articleOperations.addSection.implement(article.addSection, entry),
         reorderSections: articleOperations.reorderSections.implement(article.reorderSections, entry),
         coverImage: cmsImageOperations.update.implement(article.coverImage, {
-            authorizerData: async args => ({ ...await ruleData(args), ...await linkedImageAuthorizerData(args) }),
+            authorizerData: async args => ({ ...await authorizerData(args), ...await linkedImageAuthorizerData(args) }),
             ownershipCheck: async args => (await ownedArticles(args))
                 .some(owned => owned.coverImage.id === args.params.cmsImageId),
         }),
         sections: implementSections(article.sections, {
             ownedSections: async args => (await ownedArticles(args)).flatMap(owned => owned.articleSections),
-            ruleData,
+            authorizerData,
             removePart: articleSectionOperations.removePartInArticle,
         }),
     } as const
@@ -124,18 +131,18 @@ type ArticleKey = Exclude<keyof ArticleContract, 'implement' | 'sections'>
 type ArticleMarks = Record<ArticleKey, unknown>
 
 /**
- * An owner's implementation of `articleContract`, on a key of its contract, with a rule for the
+ * An owner's implementation of `articleContract`, on a key of its contract, with an authorizer for the
  * cover image and one for every other entry of the article, and its sections under `sections`, as
- * an owner of a section alone implements them. Each entry keeps its own mark, and the rules and the
+ * an owner of a section alone implements them. Each entry keeps its own mark, and the authorizers and the
  * implementation params are read from `update` and `coverImage`, since they are not inferred through
  * the marks. The marks are inferred from every key, `sections` too, which the sections' type holds.
- * Each image's rule is read apart, since a rule that needs less data passes as one that needs more,
+ * Each image's authorizer is read apart, since an authorizer that needs less data passes as one that needs more,
  * and each must still ask for the linked image's collection.
  */
 type ImplementedArticle<
-    EntryRule extends Rule,
-    CoverImageRule extends Rule,
-    ImageRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    CoverImageAuthorizer extends AnyEntryAuthorizer,
+    ImageAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     Marks extends ArticleMarks,
     SectionMarks extends ArticleSectionMarks,
@@ -144,14 +151,16 @@ type ImplementedArticle<
         readonly [Key in keyof Marks]: Key extends 'sections' ? unknown : ImplementedEntry<
             ArticleContract[Key & ArticleKey],
             Marks[Key],
-            Key extends 'coverImage' ? CoverImageRule : EntryRule,
+            Key extends 'coverImage' ? CoverImageAuthorizer : EntryAuthorizer,
             ImplementationParamsSchema
         >
     }
     & {
-        readonly update: { readonly authorizer: EntryRule, readonly implementationParams: ImplementationParamsSchema },
-        readonly coverImage: { readonly authorizer: CoverImageRule },
-        readonly sections: ImplementedArticleSection<EntryRule, ImageRule, ImplementationParamsSchema, SectionMarks>,
+        readonly update: { readonly authorizer: EntryAuthorizer, readonly implementationParams: ImplementationParamsSchema },
+        readonly coverImage: { readonly authorizer: CoverImageAuthorizer },
+        readonly sections: ImplementedArticleSection<
+            EntryAuthorizer, ImageAuthorizer, ImplementationParamsSchema, SectionMarks
+        >,
     }
 
 /** What the ownership checks read of an article the owner owns. */
@@ -159,10 +168,10 @@ type OwnedArticle = { id: number, coverImage: { id: number }, articleSections: O
 
 type ArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny | undefined> = {
     ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
-    ruleData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<object>,
+    authorizerData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<object>,
 }
 
-type OwnedArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny, EntryRuleData extends object> = {
+type OwnedArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny, GivenAuthorizerData extends object> = {
     ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
-    ruleData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<EntryRuleData>,
+    authorizerData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<GivenAuthorizerData>,
 }

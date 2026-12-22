@@ -6,7 +6,7 @@ import { verifyJWT } from '@/lib/jwt/jwt'
 import { Site } from '@/lib/sites/site'
 import logger from '@/lib/logger'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
-import type { AccountFlowRule, VerifiedAccount } from './contract'
+import type { AccountFlowAuthorizer, VerifiedAccount } from './contract'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { OmegaJWTAudience } from '@/lib/jwt/types'
@@ -196,16 +196,16 @@ export function implementAccountFlows<
 /** A kind's implementation of `accountFlowsContract`, on a key of its contract. */
 type ImplementedAccountFlows<VerifyTokenMark, ResetMark, SendMark, VerifyEmailMark> = {
     readonly verifyResetPasswordToken: ImplementedEntry<
-        typeof accountFlowsContract.verifyResetPasswordToken, VerifyTokenMark, AccountFlowRule, undefined
+        typeof accountFlowsContract.verifyResetPasswordToken, VerifyTokenMark, AccountFlowAuthorizer, undefined
     >,
     readonly resetPassword: ImplementedEntry<
-        typeof accountFlowsContract.resetPassword, ResetMark, AccountFlowRule, undefined
+        typeof accountFlowsContract.resetPassword, ResetMark, AccountFlowAuthorizer, undefined
     >,
     readonly sendResetPasswordEmail: ImplementedEntry<
-        typeof accountFlowsContract.sendResetPasswordEmail, SendMark, AccountFlowRule, undefined
+        typeof accountFlowsContract.sendResetPasswordEmail, SendMark, AccountFlowAuthorizer, undefined
     >,
     readonly verifyEmail: ImplementedEntry<
-        typeof accountFlowsContract.verifyEmail, VerifyEmailMark, AccountFlowRule, undefined
+        typeof accountFlowsContract.verifyEmail, VerifyEmailMark, AccountFlowAuthorizer, undefined
     >,
 }
 

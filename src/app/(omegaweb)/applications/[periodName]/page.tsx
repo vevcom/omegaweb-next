@@ -202,7 +202,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper headerItem={
-                // Whoever may change the period may also empty or delete it: the three are one rule.
+                // Whoever may change the period may also empty or delete it: the three have one authorizer.
                 <Form.Allowed submitter={UpdateApplicationPeriodSubmitter}>
                     <SettingsHeaderItemPopUp popUpKey={`period-${period.name}-settings`} scale={35}>
                         <CreateUpdateApplicationPeriodForm

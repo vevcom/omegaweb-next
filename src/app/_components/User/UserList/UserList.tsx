@@ -22,7 +22,7 @@ import { faCheck, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-s
 import type { UserCursor, UserDetails, UserPagingReturn, UserPartition } from '@/services/users/types'
 import type { PagingCapability } from '@/contexts/paging/PagingGenerator'
 import type { AuthorizerDataInput } from '@/hooks/useCapability'
-import type { Rule } from '@/services/serviceContract'
+import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ChangeEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { GroupType } from '@/prisma-generated-pn-types'
@@ -464,9 +464,9 @@ function PagedUserList({
 }
 
 /** The reader of one of the user service's own page reads, and whether the user may read it. */
-function useOwnReader<EntryRule extends Rule>(
-    capability: PagingCapability<UserPagingReturn, UserCursor, UserDetails, EntryRule>,
-    input: AuthorizerDataInput<EntryRule>,
+function useOwnReader<EntryAuthorizer extends AnyEntryAuthorizer>(
+    capability: PagingCapability<UserPagingReturn, UserCursor, UserDetails, EntryAuthorizer>,
+    input: AuthorizerDataInput<EntryAuthorizer>,
 ) {
     const { authorized, sessionLoading, run } = useAction(capability, input)
     const read = useCallback<UserPageReader['read']>(paging => run({ params: { paging } }), [run])

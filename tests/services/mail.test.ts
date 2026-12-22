@@ -94,7 +94,7 @@ describe('the owners of aliases and mailing lists', () => {
         expect(await readOwners()).toStrictEqual(owners(otherGroup.id))
     })
 
-    test('an update of the owners reads for its rule and its ownership check in the transaction it writes in', async () => {
+    test('an update of the owners reads for its authorizer and ownership check in the transaction that writes', async () => {
         const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
         const group = await prisma.group.create({
             data: {

@@ -13,7 +13,7 @@ type PropTypes = {
     revue: { id: number, year: number, name: string } & RevuePalette,
 }
 
-/** The revue's settings in edit mode. Its update and its destroy have the one rule, which decides the gear. */
+/** The revue's settings in edit mode. Its update and its destroy have the one authorizer, which decides the gear. */
 export default function RevueSettings({ revue }: PropTypes) {
     const popUpKey = `RevueSettings${revue.id}`
 

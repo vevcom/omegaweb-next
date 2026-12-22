@@ -10,7 +10,7 @@ import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
 /**
  * The panel auth of each special collection, keyed by the collection: whether the session may see
- * its image panel, and administrates the collection when linking an image from it, which is the rule of
+ * its image panel, and administrates the collection when linking an image from it, which is the authorizer of
  * its owner's `readCollection`.
  */
 export const specialImagePanelAuth = {

@@ -35,6 +35,6 @@ export const categorySearchContract = defineSubContract('categorySearch', {
     },
 })
 
-/** The rule an owner gives a search: one that needs no data, and hands the search the filter it reads or none. */
-export type SearchRule<PrismaWhereFilter extends object | undefined = never> =
+/** The authorizer an owner gives a search: one that needs no data, and hands the search the filter it reads or none. */
+export type SearchAuthorizer<PrismaWhereFilter extends object | undefined = never> =
     RequireBuilder<Record<never, never>, PrismaWhereFilter, UserGuaranteeOption, UserGuaranteeOption>

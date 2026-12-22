@@ -10,7 +10,7 @@ import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { SearchCategory } from '@/services/search/constants'
 
 /**
- * The categories among `categories` the session may search, each by the rule of its own `search`,
+ * The categories among `categories` the session may search, each by the authorizer of its own `search`,
  * which decides whether the session gets the category's tab at all.
  */
 export function searchableCategories(categories: readonly SearchCategory[], session: SessionMaybeUser): SearchCategory[] {

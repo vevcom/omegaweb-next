@@ -5,7 +5,7 @@ import { implementArticleSectionOperations } from '@/cms/articleSections/impleme
 import { articleSectionsRelationsIncluder } from '@/cms/articleSections/constants'
 
 export const revueGroupArticleSection = implementArticleSectionOperations(revueGroupContract.articleSection, {
-    ruleData: async ({ prisma, implementationParams }) => {
+    authorizerData: async ({ prisma, implementationParams }) => {
         const { committee, revueSubGroup } = await prisma.revueGroup.findUniqueOrThrow({
             where: { id: implementationParams.revueGroupId },
             select: { committee: { select: { groupId: true } }, revueSubGroup: { select: { groupId: true } } },

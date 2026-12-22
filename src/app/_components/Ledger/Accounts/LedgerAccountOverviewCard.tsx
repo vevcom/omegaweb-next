@@ -34,7 +34,7 @@ export default async function LedgerAccountOverview({
             : undefined,
         depositorId: user?.id,
     }))
-    // A manual payment takes a rule of its own: a deposit offering no other way to pay needs it, and
+    // A manual payment takes an authorizer of its own: a deposit offering no other way to pay needs it, and
     // so does every payout, which is always one.
     const mayDeposit = allowed.deposit.authorized && (stripeAvailable || allowed.payManually.authorized)
     const mayPayout = allowed.payout.authorized && allowed.payManually.authorized

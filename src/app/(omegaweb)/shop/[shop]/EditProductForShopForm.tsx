@@ -20,7 +20,7 @@ export function EditProductForShopForm({
     product?: ShopPageProduct,
     closePopUpOnSuccess?: PopUpKeyType,
 }) {
-    const productRuleData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
+    const productAuthorizerData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
 
     if (!product) {
         return <Form.Form
@@ -49,7 +49,7 @@ export function EditProductForShopForm({
         <Form.Form
             submitter={Submitter.bind(UpdateProductInShopSubmitter, {
                 params: { productId: product.id },
-                authorizerData: productRuleData,
+                authorizerData: productAuthorizerData,
             })}
             fallback={<p>
                 Produktet selges også i andre butikker, så navn, beskrivelse og strekkode endres fra produktkatalogen.

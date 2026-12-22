@@ -42,7 +42,7 @@ export const readExpandedOfAllTypes = defineOperation(groupContract.readExpanded
                     return [groupType, null] as const
                 }
 
-                // Authorized by this operation's rule, which requires each named type's own readExpanded.
+                // Authorized by this operation's authorizer, which requires each named type's own readExpanded.
                 return [groupType, await groupTypeExpandedReads[groupType]({ bypassAuth: true })] as const
             })
         )

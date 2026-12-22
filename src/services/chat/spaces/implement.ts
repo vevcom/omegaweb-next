@@ -4,27 +4,27 @@ import { chatSpaceOwnerInternalContract } from './subservice/contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { chatSpaceContract, chatSpaceNameContract } from './subservice/contract'
 import type { ArgsAuthGetterAndOwnershipCheck, AuthorizerDataConfig } from '@/services/serviceOperation'
-import type { ImplementedEntry, Rule, RuleData } from '@/services/serviceContract'
+import type { ImplementedEntry, AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 import type { ChatSpacePurpose } from '@/prisma-generated-pn-types'
 import type { Awaitable } from '@/lib/awaitable'
 import type { z } from 'zod'
 
 /**
  * The chat space operations of one owner, from its implementation of `chatSpaceContract`. It owns
- * a space that has its purpose and passes its `ownershipCheck`. `ruleData` is the data of the
+ * a space that has its purpose and passes its `ownershipCheck`. `authorizerData` is the data of the
  * entries' authorizers, which are of one type. Who administers a space is the owner's entry in
  * `chatSpaceAdmins`, not asked here.
  */
 export function implementChatSpaces<
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     Marks extends Record<ChatSpaceKey, unknown>,
 >(
-    spaces: ImplementedChatSpaces<EntryRule, ImplementationParamsSchema, Marks>,
-    { purpose, ownershipCheck, ruleData }: {
+    spaces: ImplementedChatSpaces<EntryAuthorizer, ImplementationParamsSchema, Marks>,
+    { purpose, ownershipCheck, authorizerData }: {
         purpose: ChatSpacePurpose,
         ownershipCheck: (args: OfSpaceArgs<NoInfer<ImplementationParamsSchema>>) => Awaitable<boolean>,
-        ruleData: SpaceRuleData<NoInfer<EntryRule>, NoInfer<ImplementationParamsSchema>>,
+        authorizerData: SpaceAuthorizerData<NoInfer<EntryAuthorizer>, NoInfer<ImplementationParamsSchema>>,
     },
 ) {
     const ownsSpace = async (args: OfSpaceArgs<ImplementationParamsSchema>): Promise<boolean> => {
@@ -35,10 +35,10 @@ export function implementChatSpaces<
         return space?.purpose === purpose && await ownershipCheck(args)
     }
     const owned: {
-        authorizerData: SpaceRuleData<EntryRule, ImplementationParamsSchema>,
+        authorizerData: SpaceAuthorizerData<EntryAuthorizer, ImplementationParamsSchema>,
         ownershipCheck: typeof ownsSpace,
-    } = { authorizerData: ruleData, ownershipCheck: ownsSpace }
-    const entries: ImplementedChatSpaces<Rule, ImplementationParamsSchema, Marks> = spaces
+    } = { authorizerData, ownershipCheck: ownsSpace }
+    const entries: ImplementedChatSpaces<AnyEntryAuthorizer, ImplementationParamsSchema, Marks> = spaces
 
     return {
         ownsSpace,
@@ -75,7 +75,7 @@ export function implementChatSpaces<
  * whose spaces are not named after something else. `ownsSpace` is what `implementChatSpaces` gave it.
  */
 export function implementChatSpaceName<
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     UpdateMark,
 >(
@@ -83,19 +83,19 @@ export function implementChatSpaceName<
         readonly update: ImplementedEntry<
             NameUpdate,
             UpdateMark,
-            EntryRule,
+            EntryAuthorizer,
             ImplementationParamsSchema
         >,
     },
-    { ownsSpace, ruleData }: {
+    { ownsSpace, authorizerDataConfig }: {
         ownsSpace: (args: OfSpaceArgs<NoInfer<ImplementationParamsSchema>>) => Promise<boolean>,
-        ruleData: AuthorizerDataConfig<
-            NameUpdate['params'], NameUpdate['data'], NoInfer<EntryRule>, false, NoInfer<ImplementationParamsSchema>
+        authorizerDataConfig: AuthorizerDataConfig<
+            NameUpdate['params'], NameUpdate['data'], NoInfer<EntryAuthorizer>, false, NoInfer<ImplementationParamsSchema>
         >,
     },
 ) {
     return {
-        update: chatSpaceOperations.update.implement(name.update, { ...ruleData, ownershipCheck: ownsSpace }),
+        update: chatSpaceOperations.update.implement(name.update, { ...authorizerDataConfig, ownershipCheck: ownsSpace }),
     } as const
 }
 
@@ -104,12 +104,12 @@ type NameUpdate = typeof chatSpaceNameContract.update
 type ChatSpaceKey = Exclude<keyof typeof chatSpaceContract, 'implement'>
 
 /**
- * An owner's implementation of `chatSpaceContract`, on a key of its contract, with one rule type for
- * every entry. Each entry keeps its own mark, and the rule and the implementation params are read
+ * An owner's implementation of `chatSpaceContract`, on a key of its contract, with one authorizer type for
+ * every entry. Each entry keeps its own mark, and the authorizer and the implementation params are read
  * from `read`, since they are not inferred through the marks.
  */
 type ImplementedChatSpaces<
-    EntryRule extends Rule,
+    EntryAuthorizer extends AnyEntryAuthorizer,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     Marks extends Record<ChatSpaceKey, unknown>,
 > =
@@ -117,14 +117,17 @@ type ImplementedChatSpaces<
         readonly [Key in keyof Marks]: ImplementedEntry<
             (typeof chatSpaceContract)[Key & ChatSpaceKey],
             Marks[Key],
-            EntryRule,
+            EntryAuthorizer,
             ImplementationParamsSchema
         >
     }
-    & { readonly read: { readonly authorizer: EntryRule, readonly implementationParams: ImplementationParamsSchema } }
+    & { readonly read: { readonly authorizer: EntryAuthorizer, readonly implementationParams: ImplementationParamsSchema } }
 
 type OfSpaceArgs<ImplementationParamsSchema extends z.ZodTypeAny | undefined> =
     ArgsAuthGetterAndOwnershipCheck<false, typeof chatSpaceContract.read.params, undefined, ImplementationParamsSchema>
 
-type SpaceRuleData<EntryRule extends Rule, ImplementationParamsSchema extends z.ZodTypeAny | undefined> =
-    (args: OfSpaceArgs<ImplementationParamsSchema>) => Awaitable<RuleData<EntryRule> & { session?: never }>
+type SpaceAuthorizerData<
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+> =
+    (args: OfSpaceArgs<ImplementationParamsSchema>) => Awaitable<EntryAuthorizerData<EntryAuthorizer> & { session?: never }>

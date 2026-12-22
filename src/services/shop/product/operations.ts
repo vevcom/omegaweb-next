@@ -90,7 +90,7 @@ export const productOperations = {
 
     /** Changes what a product is. Its price and whether it is on sale are changed from each shop. */
     update: defineOperation(productContract.update, {
-        authorizerData: ({ params, prisma }) => productRuleData(prisma, params.productId),
+        authorizerData: ({ params, prisma }) => productAuthorizerData(prisma, params.productId),
         operation: async ({ prisma, params, data }) => prisma.product.update({
             where: {
                 id: params.productId,
@@ -102,7 +102,7 @@ export const productOperations = {
     /** Changes the product's photo, for those who may change the product. */
     updateCmsImage: cmsImageOperations.update.implement(productContract.updateCmsImage, {
         authorizerData: async args => ({
-            ...await productRuleData(args.prisma, args.implementationParams.productId),
+            ...await productAuthorizerData(args.prisma, args.implementationParams.productId),
             ...await linkedImageAuthorizerData(args),
         }),
         ownershipCheck: async ({ implementationParams, params, prisma }) =>
@@ -114,10 +114,10 @@ export const productOperations = {
 } as const
 
 /**
- * The facts of the update rule: the visibility of the one shop selling the product, none when it is
+ * The facts of the update authorizer: the visibility of the one shop selling the product, none when it is
  * sold in no shop or in several, and whether it is sold in several.
  */
-async function productRuleData(prisma: Prisma.TransactionClient, productId: number) {
+async function productAuthorizerData(prisma: Prisma.TransactionClient, productId: number) {
     const sellers = await prisma.shopProduct.findMany({
         where: { productId },
         select: { shopId: true },

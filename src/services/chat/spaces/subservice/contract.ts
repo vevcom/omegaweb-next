@@ -11,7 +11,7 @@ const users = chatSpaceDataFieldSchemas.pick({ userIds: true })
 
 /**
  * A space with its rooms and members, as every owner of spaces offers it. An owner implements it
- * whole in its own contract, with its rule for each entry and the implementation params that name
+ * whole in its own contract, with its authorizer for each entry and the implementation params that name
  * its row.
  */
 export const chatSpaceContract = defineSubContract('chatSpace', {

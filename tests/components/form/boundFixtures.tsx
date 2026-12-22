@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
-// Forms of the binding: a plain one, and a sub-service's of notes with an owner whose rules pass when their data says so.
+// Forms of the binding: a plain one, and a sub-service's of notes with an owner whose authorizers pass when their data says
+// so.
 
 /**
  * How often a probe in a form's body has mounted and unmounted, which says whether the form was made anew, and each
@@ -17,7 +18,7 @@ import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
  */
 export const probes = { mounted: 0, unmounted: 0, runs: new Set<unknown>() }
 
-// `by` changes nothing of the verdict, so a test may change the rule's data and keep it.
+// `by` changes nothing of the verdict, so a test may change the authorizer's data and keep it.
 const allowedByData = Require.custom<{ allowed: boolean, by?: string }>(
     ({ allowed }) => (allowed ? { success: true } : { success: false })
 )

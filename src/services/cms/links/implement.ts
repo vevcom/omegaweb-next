@@ -3,7 +3,7 @@ import { cmsLinkOperations } from './operations'
 import { cmsLinkContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { SpecialCmsRule } from '@/services/cms/types'
+import type { SpecialCmsAuthorizer } from '@/services/cms/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { SpecialCmsLink } from '@/prisma-generated-pn-types'
 
@@ -45,6 +45,6 @@ export function implementSpecialCmsLinks<ReadMark, UpdateMark>(
 
 /** An owner's implementation of `cmsLinkContract`, on a key of its contract. */
 type ImplementedSpecialCmsLinks<ReadMark, UpdateMark> = {
-    readonly read: ImplementedEntry<typeof cmsLinkContract.read, ReadMark, SpecialCmsRule, undefined>,
-    readonly update: ImplementedEntry<typeof cmsLinkContract.update, UpdateMark, SpecialCmsRule, undefined>,
+    readonly read: ImplementedEntry<typeof cmsLinkContract.read, ReadMark, SpecialCmsAuthorizer, undefined>,
+    readonly update: ImplementedEntry<typeof cmsLinkContract.update, UpdateMark, SpecialCmsAuthorizer, undefined>,
 }

@@ -1,5 +1,5 @@
 import { Session } from '@/auth/session/Session'
-// eslint-disable-next-line no-restricted-imports -- A test of the rule itself, which nothing else hands out.
+// eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { ledgerTransactionContract } from '@/services/ledger/transactions/contract'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -13,7 +13,7 @@ const sessionWith = (permissions: Permission[]) => Session.fromJsObject({
     user: { id: OWNER_ID } as NonNullable<Parameters<typeof Session.fromJsObject>[0]['user']>,
 })
 
-const createRule = ledgerTransactionContract.create.authorizer
+const createAuthorizer = ledgerTransactionContract.create.authorizer
 
 const ownedAccount = { userId: OWNER_ID, groupIds: [] }
 const foreignAccount = { userId: OTHER_ID, groupIds: [] }
@@ -23,18 +23,18 @@ describe('ledgerTransactionContract.create', () => {
     const admin = sessionWith(['LEDGER_USE', 'LEDGER_ADMIN'])
 
     test('no debit entries takes only LEDGER_USE', () => {
-        const authorizer = createRule.data({ debitLedgerAccountIds: [], accounts: [] })
+        const authorizer = createAuthorizer.data({ debitLedgerAccountIds: [], accounts: [] })
         expect(authorizer.auth(user).authorized).toBe(true)
         expect(authorizer.auth(sessionWith([])).authorized).toBe(false)
     })
 
     test('debiting your own account is allowed', () => {
-        const authorizer = createRule.data({ debitLedgerAccountIds: [10], accounts: [ownedAccount] })
+        const authorizer = createAuthorizer.data({ debitLedgerAccountIds: [10], accounts: [ownedAccount] })
         expect(authorizer.auth(user).authorized).toBe(true)
     })
 
     test('debiting the account of someone else takes LEDGER_ADMIN', () => {
-        const authorizer = createRule.data({
+        const authorizer = createAuthorizer.data({
             debitLedgerAccountIds: [10, 11],
             accounts: [ownedAccount, foreignAccount],
         })
@@ -43,23 +43,23 @@ describe('ledgerTransactionContract.create', () => {
     })
 
     test('a debit against an account that does not resolve takes LEDGER_ADMIN', () => {
-        const noneResolved = createRule.data({ debitLedgerAccountIds: [999], accounts: [] })
+        const noneResolved = createAuthorizer.data({ debitLedgerAccountIds: [999], accounts: [] })
         expect(noneResolved.auth(user).authorized).toBe(false)
         expect(noneResolved.auth(admin).authorized).toBe(true)
 
-        const oneMissing = createRule.data({ debitLedgerAccountIds: [10, 999], accounts: [ownedAccount] })
+        const oneMissing = createAuthorizer.data({ debitLedgerAccountIds: [10, 999], accounts: [ownedAccount] })
         expect(oneMissing.auth(user).authorized).toBe(false)
     })
 
     test('the same account debited twice is still one account to own', () => {
-        const authorizer = createRule.data({ debitLedgerAccountIds: [10, 10], accounts: [ownedAccount] })
+        const authorizer = createAuthorizer.data({ debitLedgerAccountIds: [10, 10], accounts: [ownedAccount] })
         expect(authorizer.auth(user).authorized).toBe(true)
     })
 
-    test('a refusal names only the rule of its own case', () => {
+    test('a refusal names only the requirement of its own case', () => {
         const permissionMessage = (permission: Permission) => `Du trenger tillatelse '${permission}' for å få tilgang`
-        const messageOf = (data: Parameters<typeof createRule.data>[0], session: ReturnType<typeof sessionWith>) =>
-            createRule.data(data).auth(session).getErrorMessage
+        const messageOf = (data: Parameters<typeof createAuthorizer.data>[0], session: ReturnType<typeof sessionWith>) =>
+            createAuthorizer.data(data).auth(session).getErrorMessage
 
         expect(messageOf({ debitLedgerAccountIds: [], accounts: [] }, sessionWith([])))
             .toBe(permissionMessage('LEDGER_USE'))

@@ -11,7 +11,7 @@ const name = articleDataFieldSchemas.pick({ name: true })
 /**
  * What an owner of articles implements: the article's name, its sections added and put in order,
  * its cover image, which is a cms image, and its sections, which are `articleSectionContract` held
- * whole, so an owner implements the article and its sections at once, their rules grouped the same way.
+ * whole, so an owner implements the article and its sections at once, their authorizers grouped the same way.
  */
 export const articleContract = defineSubContract('article', {
     update: {

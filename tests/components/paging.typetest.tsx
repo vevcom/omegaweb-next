@@ -119,7 +119,7 @@ export function Refused() {
         getCursor: ({ lastElement }) => ({ name: lastElement.name }),
     })
     return <>
-        {/* @ts-expect-error The data the rule needs, left out. */}
+        {/* @ts-expect-error The data the authorizer needs, left out. */}
         <GroupPagingProvider serverRenderedData={rows} startPage={{ page: 1, pageSize: 20 }} details={{ name: 'Vår' }}>
             {null}
         </GroupPagingProvider>
@@ -127,7 +127,7 @@ export function Refused() {
             serverRenderedData={rows}
             startPage={{ page: 1, pageSize: 20 }}
             details={undefined}
-            // @ts-expect-error Data for a rule that needs none.
+            // @ts-expect-error Data for an authorizer that needs none.
             authorizerData={{ groupId: 1 }}
         >
             {null}

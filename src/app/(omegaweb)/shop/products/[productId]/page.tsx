@@ -28,7 +28,7 @@ const { page, generateMetadata } = serverPage({
                             ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
                             {
                                 implementationParams: { productId: product.id },
-                                authorizerData: { ...catalogueRuleData(product), ...noImagePicked },
+                                authorizerData: { ...catalogueAuthorizerData(product), ...noImagePicked },
                             },
                         )}
                         className="
@@ -68,6 +68,6 @@ export default page
 export { generateMetadata }
 
 /** The catalogue's page is about no one shop, so every shop selling the product sells it elsewhere. */
-function catalogueRuleData(product: { ShopProduct: unknown[] }) {
+function catalogueAuthorizerData(product: { ShopProduct: unknown[] }) {
     return { visibility: null, soldElsewhere: product.ShopProduct.length > 0 }
 }

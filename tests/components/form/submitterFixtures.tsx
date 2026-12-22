@@ -11,7 +11,7 @@ import { useEffect } from 'react'
 import { z } from 'zod'
 import type { Awaitable } from '@/lib/awaitable'
 
-// Declared forms: plain ones, and a sub-service of notes with an owner whose rules pass when their data says so.
+// Declared forms: plain ones, and a sub-service of notes with an owner whose authorizers pass when their data says so.
 
 /** What each action was given, in the order it was given. */
 export const received: { rename: unknown[], create: unknown[], group: unknown[], note: unknown[] } = {
@@ -24,7 +24,7 @@ export const received: { rename: unknown[], create: unknown[], group: unknown[],
 /** How often a probe in a form's body has mounted and unmounted, which says whether the form was made anew. */
 export const probes = { mounted: 0, unmounted: 0 }
 
-// `by` changes nothing of the verdict, so a test may change the rule's data and keep it.
+// `by` changes nothing of the verdict, so a test may change the authorizer's data and keep it.
 const allowedByData = Require.custom<{ allowed: boolean, by?: string }>(
     ({ allowed }) => (allowed ? { success: true } : { success: false })
 )

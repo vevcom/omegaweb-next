@@ -18,8 +18,8 @@ const mockStores: FormStore[] = []
 const mockForms: { onSubmit: (event: Pick<FormEvent, 'preventDefault'>) => Promise<void> }[] = []
 const mockRequest: { session: AnySession } = { session: Session.empty() }
 
-// The browser decides the rule for a visitor, which the rules here let in, and the server runs each act for the user
-// the request is of, so the guard keeps the acts apart by that user. What renders a form is imported after the mocks,
+// The browser decides the authorizer for a visitor, which the authorizers here let in, and the server runs each act for the
+// user the request is of, so the guard keeps the acts apart by that user. What renders a form is imported after the mocks,
 // since an import at the top is run before them.
 jest.mock('../../../src/auth/session/useSession', () => ({ useSession: () => mockSignedOut }))
 jest.mock('../../../src/hooks/useSiteRouter', () => ({

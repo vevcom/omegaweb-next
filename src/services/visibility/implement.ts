@@ -5,8 +5,13 @@ import { ServiceError } from '@/services/error'
 import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
-import type { DoubleLevelVisibilityMatrix, DoubleLevelVisibilityRule, VisibilityMatrix, VisibilityRule } from './types'
-import type { ImplementedEntry, Rule } from '@/services/serviceContract'
+import type {
+    DoubleLevelVisibilityAuthorizer,
+    DoubleLevelVisibilityMatrix,
+    VisibilityAuthorizer,
+    VisibilityMatrix,
+} from './types'
+import type { ImplementedEntry, AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { ArgsAuthGetterAndOwnershipCheck, AuthorizerDataConfig } from '@/services/serviceOperation'
 
 // In the order they were saved in, which is the order the editor showed them in.
@@ -53,7 +58,7 @@ function matrixReader<ImplementationParamsSchema extends z.ZodType<unknown>>(
  * Reading one visibility an owning service holds, such as who administrates an event, from the
  * owner's entry implementing `visibilityContract.readMatrix`. For an owner that changes the
  * visibility itself, along with what it guards, and so has no use for an update of its own.
- * `authorizerData` gives the entry's rule the data it still needs. A caller names the owner by the
+ * `authorizerData` gives the entry's authorizer the data it still needs. A caller names the owner by the
  * implementation params.
  *
  * The owner creates the visibility with `internal.create` in the transaction that creates its own
@@ -62,10 +67,10 @@ function matrixReader<ImplementationParamsSchema extends z.ZodType<unknown>>(
 export function implementVisibilityRead<
     ImplementationParamsSchema extends z.ZodType<unknown>,
     ReadMark,
-    ReadRule extends Rule,
+    ReadAuthorizer extends AnyEntryAuthorizer,
 >(
-    readMatrix: ImplementedEntry<typeof visibilityContract.readMatrix, ReadMark, ReadRule, ImplementationParamsSchema>,
-    options: ReadOptions<ReadRule, ImplementationParamsSchema>,
+    readMatrix: ImplementedEntry<typeof visibilityContract.readMatrix, ReadMark, ReadAuthorizer, ImplementationParamsSchema>,
+    options: ReadOptions<ReadAuthorizer, ImplementationParamsSchema>,
 ) {
     const matrixOf = matrixReader(options.readVisibility)
 
@@ -85,13 +90,13 @@ export function implementVisibilityRead<
     } as const
 }
 
-type ReadOptions<ReadRule extends Rule, ImplementationParamsSchema extends z.ZodType<unknown>> =
+type ReadOptions<ReadAuthorizer extends AnyEntryAuthorizer, ImplementationParamsSchema extends z.ZodType<unknown>> =
     & { readVisibility: ReadVisibility<ImplementationParamsSchema> }
-    & AuthorizerDataConfig<undefined, undefined, ReadRule, false, ImplementationParamsSchema>
+    & AuthorizerDataConfig<undefined, undefined, ReadAuthorizer, false, ImplementationParamsSchema>
 
 /**
  * The operations of one visibility an owning service holds, such as who owns a mailing list, from
- * the owner's implementation of `visibilityContract`. Each rule is given the owner's matrix, read
+ * the owner's implementation of `visibilityContract`. Each authorizer is given the owner's matrix, read
  * here. `emptyMeans` says what an update to no requirements at all is: 'EVERYONE' lets it through,
  * 'REFUSED' rejects it, for a visibility where that would hand the resource to everyone.
  */
@@ -136,10 +141,10 @@ export function implementVisibilityOperations<
 
 type ImplementedVisibility<ImplementationParamsSchema extends z.ZodType<unknown>, ReadMark, UpdateMark> = {
     readonly readMatrix: ImplementedEntry<
-        typeof visibilityContract.readMatrix, ReadMark, VisibilityRule, ImplementationParamsSchema
+        typeof visibilityContract.readMatrix, ReadMark, VisibilityAuthorizer, ImplementationParamsSchema
     >,
     readonly update: ImplementedEntry<
-        typeof visibilityContract.update, UpdateMark, VisibilityRule, ImplementationParamsSchema
+        typeof visibilityContract.update, UpdateMark, VisibilityAuthorizer, ImplementationParamsSchema
     >,
 }
 
@@ -163,19 +168,19 @@ type ImplementedDoubleLevelVisibility<
     readonly readDoubleLevelMatrix: ImplementedEntry<
         typeof doubleLevelVisibilityContract.readDoubleLevelMatrix,
         ReadMark,
-        DoubleLevelVisibilityRule,
+        DoubleLevelVisibilityAuthorizer,
         ImplementationParamsSchema
     >,
     readonly updateRegularLevel: ImplementedEntry<
         typeof doubleLevelVisibilityContract.updateRegularLevel,
         RegularMark,
-        DoubleLevelVisibilityRule,
+        DoubleLevelVisibilityAuthorizer,
         ImplementationParamsSchema
     >,
     readonly updateAdminLevel: ImplementedEntry<
         typeof doubleLevelVisibilityContract.updateAdminLevel,
         AdminMark,
-        DoubleLevelVisibilityRule,
+        DoubleLevelVisibilityAuthorizer,
         ImplementationParamsSchema
     >,
 }
@@ -189,7 +194,7 @@ type UpdateArgs<ImplementationParamsSchema extends z.ZodType<unknown>> = ArgsAut
 
 /**
  * The operations of the two visibilities an owning service holds as its regular and admin levels,
- * from the owner's implementation of `doubleLevelVisibilityContract`. Each rule is given the matrix
+ * from the owner's implementation of `doubleLevelVisibilityContract`. Each authorizer is given the matrix
  * of both levels, read here.
  * `internal.create` and `internal.destroy` take one level at a time.
  */

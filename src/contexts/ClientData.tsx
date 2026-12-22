@@ -201,7 +201,7 @@ export function useGroups(): ClientDataResult<'groups', ExpandedGroupsOfAllTypes
     const { groups, groupTypes, loadGroups } = useClientData()
     const { authorized, run } = useAction(groupCapabilities.readExpandedOfAllTypes, { authorizerData: { groupTypes } })
     // The session here may lag the server's, which chose the types: a visitor's until the default permissions are
-    // read, a user's just after they gain a permission. The read waits until this session passes the rule.
+    // read, a user's just after they gain a permission. The read waits until this session passes the authorizer.
     useEffect(() => {
         if (groups === null && authorized) void loadGroups(() => run({ params: { groupTypes } }))
     }, [groups, authorized, groupTypes, loadGroups, run])
@@ -219,7 +219,7 @@ export function useSpecialCollectionsCache() {
 
 /**
  * Reads the default permissions the root layout could not give. It is rendered inside the provider, where
- * useSession reads the default permissions without starting a read, and the rule needs nothing of the session.
+ * useSession reads the default permissions without starting a read, and the authorizer needs nothing of the session.
  */
 function ReadDefaultPermissions() {
     const { defaultPermissions, loadDefaultPermissions } = useClientData()
