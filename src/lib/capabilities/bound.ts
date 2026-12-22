@@ -85,10 +85,10 @@ export type NothingUnbound = Record<never, never>
 export type ImplementedParams<Implementation> = InputOf<ImplementedSubEntryOf<Implementation>['params']>
 
 /** The data of the entry of a sub-contract that an owner's capability implements, never when it takes none. */
-export type ImplementedData<Implementation> = InputOf<ImplementedSubEntryOf<Implementation>['data']>
+type ImplementedData<Implementation> = InputOf<ImplementedSubEntryOf<Implementation>['data']>
 
 /** What the action of the entry of a sub-contract that an owner's capability implements gives. */
-export type ImplementedResult<Implementation> = ResultOf<ImplementedSubEntryOf<Implementation>>
+type ImplementedResult<Implementation> = ResultOf<ImplementedSubEntryOf<Implementation>>
 
 /** The params of the entry a client capability is of, plain or implemented, never when it takes none. */
 export type EntryParams<What> = What extends PlainEntry<infer Params, unknown, unknown> ? Params : ImplementedParams<What>
@@ -106,7 +106,7 @@ export type EntryResult<What> =
  * as called.
  */
 export type CallableEntry<What, Actions> = [EntryOf<What>] extends [never]
-    ? 'No entry\'s client capability: step down to the entry with ClientCapabilities.under'
+    ? 'No entry\'s client capability, as ClientCapabilities.under(fooClientCapabilities, key) gives one'
     : [Actions] extends [Acting] ? unknown
     : 'Never called: no action that gives what its entry says, or not named as called where it was handed over'
 

@@ -8,7 +8,7 @@ import { cmsParagraphOperations } from '@/services/cms/paragraphs/operations'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import useCapability from '@/hooks/capabilities/useCapability'
+import useAction from '@/hooks/capabilities/useAction'
 import { z } from 'zod'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
@@ -259,9 +259,9 @@ export const refusedBySubmitterBindings = [
 ]
 
 export function RemoveBioButton() {
-    const removeBio = useCapability(ownerCapabilities.removeBio, {
-        implementationParams: { userId: 1 },
-        params: { paragraphId: 1 },
-    })
-    return removeBio.data === undefined ? <button onClick={() => void removeBio.action()}>Fjern</button> : null
+    const removeBio = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(ownerClientCapabilities, 'removeBio'),
+        { implementationParams: { userId: 1 } },
+    ))
+    return <button onClick={() => void removeBio.run({ params: { paragraphId: 1 } })}>Fjern</button>
 }

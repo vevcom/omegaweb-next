@@ -5,9 +5,11 @@ import { makeAction } from '@/services/serverAction'
 import useAction from '@/hooks/capabilities/useAction'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { useEffect, useState } from 'react'
+import { generatePaging } from '@/contexts/paging/PagingGenerator'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { readPageInputSchemaObject } from '@/lib/paging/schema'
+import { useContext, useEffect, useState } from 'react'
 import { z } from 'zod'
-import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 // Forms of the binding: a plain one, and a sub-service's of notes with an owner whose authorizers pass when their data says
 // so.
@@ -16,7 +18,7 @@ import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
  * How often a probe in a form's body has mounted and unmounted, which says whether the form was made anew, and each
  * `run` a read was given.
  */
-export const probes = { mounted: 0, unmounted: 0, runs: new Set<unknown>() }
+export const probes = { mounted: 0, unmounted: 0, runs: new Set<unknown>(), pagesRead: 0 }
 
 // `by` changes nothing of the verdict, so a test may change the authorizer's data and keep it.
 const allowedByData = Require.custom<{ allowed: boolean, by?: string }>(
@@ -34,6 +36,10 @@ const readNotes = defineSubOperation(noteContract.readFrom, {
 
 const contract = defineContract('boundTest', {
     rename: { params: z.object({ id: z.number() }), data: z.object({ name: z.string() }), authorizer: allowedByData },
+    readPage: {
+        params: readPageInputSchemaObject(z.object({ id: z.number() }), z.undefined()),
+        authorizer: allowedByData,
+    },
     notes: noteContract.implement({
         implementationParams: z.object({ ownerId: z.number() }),
         authorizers: { update: allowedByData, readFrom: allowedByData },
@@ -44,6 +50,13 @@ export const capabilities = defineCapabilities(contract, {
     rename: makeAction(defineOperation(contract.rename, {
         authorizerData: () => ({ allowed: true }),
         operation: ({ data }) => data.name,
+    })),
+    readPage: makeAction(defineOperation(contract.readPage, {
+        authorizerData: () => ({ allowed: true }),
+        operation: ({ params }) => {
+            probes.pagesRead++
+            return [{ id: params.paging.page.page }]
+        },
     })),
     notes: {
         update: makeAction(updateNote.implement(contract.notes.update, {
@@ -71,6 +84,39 @@ export const ProbedNoteSubmitter = Submitter.fromContract(
 
 /** The owner's capabilities of its notes, which the tests make its client capabilities from. */
 export const ownerNoteCapabilities = capabilities.notes
+
+const clientCapabilities = ClientCapabilities.from(capabilities)
+
+const [RowPagingContext, RowPagingProvider] = generatePaging({
+    capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
+    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+})
+
+const noRows: { id: number }[] = []
+const startPage = { page: 0, pageSize: 1 }
+
+/** A list whose provider is given its authorizer's data anew at each render, and binds it. */
+export function PagedRows({ allowed }: { allowed: boolean }) {
+    return <RowPagingProvider
+        serverRenderedData={noRows}
+        startPage={startPage}
+        details={undefined}
+        authorizerData={{ allowed }}
+    >
+        <Rows />
+    </RowPagingProvider>
+}
+
+/** The rows, or the refusal, of the first page, asked for each time what reads it is another function. */
+function Rows() {
+    const paging = useContext(RowPagingContext)
+    const refetch = paging?.refetch
+    useEffect(() => {
+        probes.runs.add(refetch)
+        void refetch?.()
+    }, [refetch])
+    return paging?.state.errorCode ?? paging?.state.data.map(row => `rad ${row.id}`).join(',')
+}
 
 /** A read that is no form, given its owner's bound capability, which shows what it read. */
 export function NotesRead({ capability }: { capability: ClientCapabilities.Of<typeof noteContract.readFrom> }) {

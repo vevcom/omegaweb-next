@@ -1,4 +1,5 @@
 import { generatePaging } from '@/contexts/paging/PagingGenerator'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
@@ -45,14 +46,16 @@ const capabilities = defineCapabilities(contract, {
     readPageWithData: makeAction(defineOperation(contract.readPageWithData, { operation: () => rows })),
 })
 
+const clientCapabilities = ClientCapabilities.from(capabilities)
+
 // The rows are what the action gives, so the cursor is read from one.
 const [, PagingProvider] = generatePaging({
-    capability: capabilities.readPage,
+    capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
 
 const [, GroupPagingProvider] = generatePaging({
-    capability: capabilities.readGroupPage,
+    capability: ClientCapabilities.under(clientCapabilities, 'readGroupPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
 
@@ -62,7 +65,10 @@ const [, GivenPagingProvider] = generatePaging<Row, { id: number }, { name: stri
 })
 
 export function Taken() {
-    const readGroupPage = useAction(capabilities.readGroupPage, { authorizerData: { groupId: 1 } })
+    const readGroupPage = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(clientCapabilities, 'readGroupPage'),
+        { authorizerData: { groupId: 1 } },
+    ))
     const reader: PagingReader<Row, { id: number }, { name: string }> = {
         sessionLoading: readGroupPage.sessionLoading,
         read: paging => readGroupPage.run({ params: { paging } }),
@@ -105,17 +111,22 @@ const readerOfOtherDetails: PagingReader<Row, { id: number }, { name: number }> 
 export function Refused() {
     generatePaging({
         // @ts-expect-error A capability that reads no page.
-        capability: capabilities.readOne,
+        capability: ClientCapabilities.under(clientCapabilities, 'readOne'),
         getCursor: () => ({ id: 1 }),
     })
     generatePaging({
         // @ts-expect-error A capability that takes data besides the paging.
-        capability: capabilities.readPageWithData,
+        capability: ClientCapabilities.under(clientCapabilities, 'readPageWithData'),
+        getCursor: () => ({ id: 1 }),
+    })
+    generatePaging({
+        // @ts-expect-error A plain capability, which ClientCapabilities did not make.
+        capability: capabilities.readPage,
         getCursor: () => ({ id: 1 }),
     })
     // @ts-expect-error A cursor the params do not take.
     generatePaging({
-        capability: capabilities.readPage,
+        capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
         getCursor: ({ lastElement }) => ({ name: lastElement.name }),
     })
     return <>

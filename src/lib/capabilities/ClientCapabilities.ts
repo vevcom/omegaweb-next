@@ -52,6 +52,12 @@ export namespace ClientCapabilities {
         EntryOrSubContract extends AnySubContractEntry
             ? Bound<ImplementationOf<EntryOrSubContract>, ParamsNeeded<SchemaInput<EntryOrSubContract['params']>>, Acting>
             : Bound<WhatOfSubContract<EntryOrSubContract>, NothingUnbound, ActionsCalled<EntryOrSubContract, Called>>
+
+    /**
+     * The client capability of a plain entry that has an action, by what a call of it takes and gives and what is still
+     * to bind of it, as code that takes an entry of that shape from any service asks for it.
+     */
+    export type OfPlain<Params, Data, Result, Unbound> = Bound<PlainEntry<Params, Data, Result>, Unbound, Acting>
 }
 
 /**

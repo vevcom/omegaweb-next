@@ -5,7 +5,8 @@ import UserList from '@/components/User/UserList/UserList'
 import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { admissionCapabilities } from '@/capabilities/admission/capabilities'
+import { admissionClientCapabilities } from '@/capabilities/admission/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
@@ -23,7 +24,10 @@ export default function RegisterAdmissiontrial({
     omegaIdPublicKey: string,
 }) {
     const canSearchUsers = useAuthorizer({ capability: userCapabilities.readPage }).authorized
-    const createTrial = useAction(admissionCapabilities.createTrial, { authorizerData: { callerId: registrarId } })
+    const createTrial = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(admissionClientCapabilities, 'createTrial'),
+        { authorizerData: { callerId: registrarId } },
+    ))
     return <div>
         <h4>Registrer med QR-kode</h4>
         {createTrial.authorized && registrarId !== undefined && (

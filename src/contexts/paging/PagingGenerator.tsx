@@ -2,10 +2,9 @@
 
 import { pagingStateAfterFetch } from '@/lib/paging/pagingStateAfterFetch'
 import { createActionError } from '@/services/actionError'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import React, { createContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
-import type { AuthorizerDataInput, CallableCapability } from '@/hooks/capabilities/useCapability'
-import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { ReadPageInput, Page, PagingState } from '@/lib/paging/types'
 import type { Context as ReactContextType } from 'react'
@@ -32,16 +31,13 @@ export type PagingProviderProps<Data, Cursor, PageSize extends number, FetcherDe
 }
 
 /**
- * The capability of a read of one page: it takes the paging and nothing else, and gives the rows.
+ * The client capability of a read of one page: it takes the paging and nothing else, and gives the rows.
  * The cursor is what its schema takes besides the `null` of the first page.
  */
-export type PagingCapability<Data, Cursor, Details, EntryAuthorizer extends AnyEntryAuthorizer> = CallableCapability<
-    { paging: { page: Page<number, NonNullable<Cursor>> } & DetailsPart<Details> },
-    never,
-    EntryAuthorizer,
-    never,
-    Data[]
->
+type PagingCapability<Data, Cursor, Details, Unbound> =
+    ClientCapabilities.OfPlain<PagingParams<Cursor, Details>, never, Data[], Unbound>
+
+type PagingParams<Cursor, Details> = { paging: { page: Page<number, NonNullable<Cursor>> } & DetailsPart<Details> }
 
 /** Details a schema takes as `undefined` it may leave out, as zod does with such a key. */
 type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details } : { details: Details }
@@ -52,13 +48,14 @@ type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details 
  *
  * ```
  * export const [ItemPagingContext, ItemPagingProvider] = generatePaging({
- *     capability: itemCapabilities.readPage,
+ *     capability: ClientCapabilities.under(itemClientCapabilities, 'readPage'),
  *     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
  * })
  * ```
  *
  * The provider reads each page through the capability with `useAction`, so the authorizer is decided for
- * the session as a submitter decides it, with `authorizerData` when the authorizer needs data. While the
+ * the session as a submitter decides it. It takes `authorizerData` when the authorizer needs data, and
+ * binds it, since only where it is mounted is that data known. While the
  * session loads no page is asked for. Once it has loaded, a page the authorizer refuses is not asked for
  * either, and the refusal is the pager's error, as the server's was. The rows, the cursor and the
  * details are those of the capability.
@@ -74,17 +71,20 @@ type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details 
  * the same between renders, a `useCallback` around `run`: one written inline starts the list over at
  * every render of its caller.
  */
-export function generatePaging<Data, Cursor, Details, EntryAuthorizer extends AnyEntryAuthorizer>(config: {
-    capability: PagingCapability<Data, Cursor, Details, EntryAuthorizer>,
+export function generatePaging<Data, Cursor, Details, Unbound extends { params: unknown }>(config: {
+    capability: PagingCapability<Data, Cursor, Details, Unbound>,
     getCursor: CursorGetter<Data, NonNullable<Cursor>>,
-}): Paging<Data, NonNullable<Cursor>, number, Details, AuthorizerDataInput<EntryAuthorizer>>
+}): Paging<Data, NonNullable<Cursor>, number, Details, Omit<Unbound, 'params'>>
 export function generatePaging<Data, Cursor, Details>(config: {
     getCursor: CursorGetter<Data, Cursor>,
 }): Paging<Data, Cursor, number, Details, { reader: PagingReader<Data, Cursor, Details> }>
-export function generatePaging<Data, Cursor, Details, EntryAuthorizer extends AnyEntryAuthorizer>(
+export function generatePaging<Data, Cursor, Details, AuthorizerData>(
     config:
         | {
-            capability: PagingCapability<Data, Cursor, Details, EntryAuthorizer>,
+            capability: PagingCapability<Data, Cursor, Details, {
+                params: PagingParams<Cursor, Details>,
+                authorizerData: AuthorizerData,
+            }>,
             getCursor: CursorGetter<Data, NonNullable<Cursor>>,
         }
         | { capability?: undefined, getCursor: CursorGetter<Data, NonNullable<Cursor>> },
@@ -92,9 +92,9 @@ export function generatePaging<Data, Cursor, Details, EntryAuthorizer extends An
     if (config.capability === undefined) return pagingOf(useGivenReader, config.getCursor)
     const { capability } = config
     function useCapabilityReader(
-        input: AuthorizerDataInput<EntryAuthorizer>
+        { authorizerData }: { authorizerData: AuthorizerData }
     ): Reader<Data, NonNullable<Cursor>, number, Details> {
-        const { sessionLoading, run } = useAction(capability, input)
+        const { sessionLoading, run } = useAction(ClientCapabilities.bind(capability, { authorizerData }))
         const read = useCallback(
             (paging: ReadPageInput<number, NonNullable<Cursor>, Details>) => run({ params: { paging } }),
             [run],

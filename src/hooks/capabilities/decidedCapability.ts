@@ -7,28 +7,6 @@ import type { AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/service
 import type { z } from 'zod'
 
 /**
- * Decides a declared capability for the user who is signed in: whether they may, by the authorizer of
- * the capability, and its action with the params bound. While the session loads they may not.
- */
-export default function useCapability<
-    Params = never,
-    Data = never,
-    EntryAuthorizer extends AnyEntryAuthorizer = AnyEntryAuthorizer,
-    ImplementationParams = never,
-    Result = unknown,
->(
-    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
-    input: CapabilityInput<Params, EntryAuthorizer, ImplementationParams>,
-): DecidedCapability<Data, Result> {
-    const given: {
-        params?: Params,
-        implementationParams?: ImplementationParams,
-        authorizerData?: EntryAuthorizerData<EntryAuthorizer>,
-    } = input
-    return useSubmission(capability, given).decide(given.params)
-}
-
-/**
  * What a form submits with, given what an owner gives: the capability's authorizer decided with its data,
  * and its action with the implementation params bound, which takes the params the form is given.
  */
@@ -94,28 +72,9 @@ export type CallableCapability<
         | TakingData<Data, Result>
     )
 
-/**
- * `params` and `implementationParams` are refused for a capability that takes none, and
- * `authorizerData` for an authorizer that needs none.
- */
-type CapabilityInput<Params, EntryAuthorizer extends AnyEntryAuthorizer, ImplementationParams = never> =
-    & ParamsInput<Params>
-    & ImplementationParamsInput<ImplementationParams>
-    & AuthorizerDataInput<EntryAuthorizer>
-
 export type ParamsInput<Params> = InputPart<'params', Params, [Params] extends [never] ? true : false>
 
 export type DataInput<Data> = InputPart<'data', Data, [Data] extends [never] ? true : false>
-
-export type ImplementationParamsInput<ImplementationParams> =
-    InputPart<'implementationParams', ImplementationParams, [ImplementationParams] extends [never] ? true : false>
-
-export type AuthorizerDataInput<EntryAuthorizer extends AnyEntryAuthorizer> =
-    InputPart<
-        'authorizerData',
-        EntryAuthorizerData<EntryAuthorizer>,
-        [keyof EntryAuthorizerData<EntryAuthorizer>] extends [never] ? true : false
-    >
 
 export type DecidedCapability<Data, Result = unknown> = Verdict & BoundAction<Data, Result> & Guard
 
