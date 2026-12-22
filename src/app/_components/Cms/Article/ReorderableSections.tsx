@@ -2,7 +2,7 @@
 import { AddSectionSubmitter, ReorderSectionsSubmitter } from './ArticleSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { SectionHandleContext } from '@/cms/ArticleSection/sectionHandleContext'
 import { maxSections } from '@/cms/articles/constants'
 import type { articleContract } from '@/cms/articles/contract'

@@ -1,7 +1,7 @@
 'use client'
 import { defineGlobalSearch } from '@/components/GlobalSearch/GlobalSearch'
 import { careersSearchClientCapabilities } from '@/capabilities/careers/search/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 /** The global search of the career site, on its own `searchAll`, which spans what the site has pages for. */
 const careersGlobalSearch = defineGlobalSearch({

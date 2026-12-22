@@ -8,7 +8,7 @@ import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { AppHref } from '@/lib/sites/href'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 

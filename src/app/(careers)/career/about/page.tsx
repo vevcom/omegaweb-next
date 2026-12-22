@@ -15,7 +15,7 @@ import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`

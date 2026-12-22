@@ -7,7 +7,7 @@ import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/caree
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFacebookSquare, faInstagram, faLinkedin } from '@fortawesome/free-brands-svg-icons'
 

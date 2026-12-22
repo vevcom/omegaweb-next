@@ -1,7 +1,7 @@
 import { cabinArticleClientCapabilities } from '@/capabilities/cabin/article/clientCapabilities'
 import { cabinArticleOperations } from '@/services/cabin/article/operations'
 import Article from '@/cms/Article/Article'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'

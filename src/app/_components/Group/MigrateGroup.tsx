@@ -4,7 +4,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { useState } from 'react'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { groupMigrationContract } from '@/services/groups/subservice/contract'
 
 type MigrateGroupCandidate = {

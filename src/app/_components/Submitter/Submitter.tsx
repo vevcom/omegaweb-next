@@ -1,5 +1,5 @@
 import { makeSubmitter, makeContractSubmitter } from '@/components/Form/SubmitterForm'
-import { bindValues, givenForm } from '@/hooks/boundCapability'
+import { bindValues, givenForm } from '@/lib/capabilities/bound'
 import type { ContractSubmitter, SubmitterData, WithCapability as WithCapabilityOf } from '@/components/Submitter/bound'
 import type { BodyOf as BodyOfConfig } from '@/components/Form/SubmitterForm'
 import type {
@@ -14,7 +14,7 @@ import type {
     UnboundOfBound,
     ValuesToBind,
     WhatOfBound,
-} from '@/hooks/boundCapability'
+} from '@/lib/capabilities/bound'
 
 /**
  * A declared form, which `Form.Form` mounts and `Form.Editable` and `Form.Allowed` gate by. `Submitter.fromCapability`

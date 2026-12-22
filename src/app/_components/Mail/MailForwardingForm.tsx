@@ -2,7 +2,7 @@
 import { MailForwardingSubmitter } from './MailAddressSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
 

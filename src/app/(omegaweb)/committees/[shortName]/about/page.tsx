@@ -2,7 +2,7 @@ import { committeeClientCapabilities } from '@/capabilities/groups/committees/cl
 import { committeeOperations } from '@/services/groups/committees/operations'
 import Article from '@/components/Cms/Article/Article'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'

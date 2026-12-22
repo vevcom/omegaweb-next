@@ -1,6 +1,6 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { appHref } from '@/lib/sites/href'
 import { makeAction } from '@/services/serverAction'

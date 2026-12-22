@@ -4,7 +4,7 @@ import CompanyUserEmailVerified from '@/app/(careers)/career/(company-auth)/Comp
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
 import { careerLinks } from '@/app/(careers)/links'
 import { companyUserAuthClientCapabilities } from '@/capabilities/careers/companies/users/auth/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 const companyUserAccountFlowComponents = implementAccountFlowComponents({
     capabilities: ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows'),

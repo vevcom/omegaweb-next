@@ -2,7 +2,7 @@
 import { AddMembersSubmitter, RemoveMembersSubmitter } from './SpaceSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 
 /** Takes one member out of the space, and so out of its rooms. */

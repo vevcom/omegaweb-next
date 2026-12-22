@@ -1,5 +1,5 @@
 'use client'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/useAction'
 import { useSpecialCollectionsCache } from '@/contexts/ClientData'
 import { promoClientCapabilities } from '@/capabilities/promo/clientCapabilities'

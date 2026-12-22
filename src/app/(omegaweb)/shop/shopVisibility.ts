@@ -5,7 +5,7 @@ import {
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
 import { shopClientCapabilities } from '@/capabilities/shop/shop/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const shopVisibility = implementDoubleLevelVisibilityUI({
     capabilities: (implementationParams: { shopId: number }, visibility) => (

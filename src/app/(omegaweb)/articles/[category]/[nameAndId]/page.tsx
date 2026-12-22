@@ -1,6 +1,6 @@
 import { articleCategoryClientCapabilities } from '@/capabilities/articleCategories/clientCapabilities'
 import Article from '@/cms/Article/Article'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'

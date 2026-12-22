@@ -14,7 +14,7 @@ import { displayDate } from '@/lib/dates/displayDate'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
 

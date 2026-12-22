@@ -9,7 +9,7 @@ import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operat
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { serverPage, withFallback } from '@/app/ServerPage'

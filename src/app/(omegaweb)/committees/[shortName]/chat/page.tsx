@@ -6,7 +6,7 @@ import { committeeChatSpaceOperations } from '@/services/groups/committees/chatS
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 

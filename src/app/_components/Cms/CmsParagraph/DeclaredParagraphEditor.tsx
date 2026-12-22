@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { cmsParagraphContract } from '@/cms/paragraphs/contract'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 

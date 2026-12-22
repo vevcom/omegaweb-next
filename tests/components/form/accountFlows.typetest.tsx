@@ -2,7 +2,7 @@ import { implementAccountFlowComponents } from '@/components/AccountFlows/Accoun
 import { authClientCapabilities } from '@/capabilities/auth/clientCapabilities'
 import { companyUserAuthClientCapabilities } from '@/capabilities/careers/companies/users/auth/clientCapabilities'
 import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
 import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
 import { Require } from '@/auth/authorizer/Require'

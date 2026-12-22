@@ -6,7 +6,7 @@ import { UpdateAdminLevelSubmitter, UpdateRegularLevelSubmitter } from './Double
 import { UpdateVisibilitySubmitter } from './VisibilityForm'
 import { Form as DeclaredForm } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useFlatGroups from '@/hooks/useFlatGroups'
 import type { LevelWording } from './DoubleLevelVisibilityForms'
 import type { VisibilityWording } from './VisibilityKinds'

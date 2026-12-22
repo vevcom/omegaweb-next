@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { cmsLinkContract } from '@/cms/links/contract'
-import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { CmsLink } from '@/prisma-generated-pn-types'
 
 const UpdateLinkSubmitter = Submitter.fromContract({ entry: cmsLinkContract.update }, ({ Field }) => <>

@@ -3,7 +3,7 @@ import { implementVisibilityUI } from '@/components/Visibility/VisibilityCompone
 import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
 import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCapabilities'
 import { mailingListClientCapabilities } from '@/capabilities/mail/list/clientCapabilities'
-import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 const verb = 'ser og kobler dette'
 
