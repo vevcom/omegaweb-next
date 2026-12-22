@@ -3,12 +3,12 @@ import { displayAmount } from '@/lib/currency/convert'
 import { PaymentProvider } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-export const ledgerMovementParamsFieldSchemas = z.object({
+const ledgerMovementParamsFieldSchemas = z.object({
     ledgerAccountId: z.number(),
     paidById: z.number().optional(),
 })
 
-export const ledgerMovementDataFieldSchemas = z.object({
+const ledgerMovementDataFieldSchemas = z.object({
     provider: z.nativeEnum(PaymentProvider),
     funds: z.coerce.number().int(),
     manualFees: z.coerce.number().nonnegative().default(0),
