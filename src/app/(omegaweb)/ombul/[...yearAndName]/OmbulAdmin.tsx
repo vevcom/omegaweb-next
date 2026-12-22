@@ -8,7 +8,6 @@ import {
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Image from '@/components/Image/Image'
-import { appHref } from '@/lib/sites/href'
 import type { License } from '@/prisma-generated-pn-types'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
@@ -24,8 +23,6 @@ type PropTypes = {
  * @param licenses - What the cover's license is picked from
  */
 export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
-    const ombulsHref = appHref('/ombul')
-
     return <Form.Editable submitter={UpdateOmbulSubmitter}>
         <div className="
             mt-8 p-6 border border-base-300 rounded-round flex flex-row flex-wrap items-start gap-8
@@ -46,18 +43,15 @@ export default function OmbulAdmin({ ombul, licenses }: PropTypes) {
                         description: ombul.description ?? '',
                     }}
                     refreshOnSuccess
-                    navigateWith={ombulsHref}
                     submitText="Oppdater"
                 />
                 <Form.Form
                     submitter={Submitter.bind(UpdateOmbulFileSubmitter, { params: { id: ombul.id } })}
                     refreshOnSuccess
-                    navigateWith={ombulsHref}
                     submitText="Oppdater fil"
                 />
                 <Form.Form
                     submitter={Submitter.bind(DestroyOmbulSubmitter, { params: { id: ombul.id } })}
-                    navigateWith={ombulsHref}
                     submitText="Slett"
                     submitColor="error"
                     confirmation={{

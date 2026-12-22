@@ -1,7 +1,6 @@
 'use client'
 import { CreateOmbulSubmitter } from './OmbulSubmitters'
 import { Form } from '@/components/Form/Form'
-import { appHref } from '@/lib/sites/href'
 import type { Ombul } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
@@ -32,7 +31,6 @@ export default function CreateOmbul({ latestOmbul }: PropTypes) {
         <Form.Form
             submitter={CreateOmbulSubmitter}
             defaultValues={{ year: nextYear, issueNumber: nextIssue }}
-            navigateWith={appHref('/ombul')}
             submitButton={false}
             className="
                 min-w-[60vw] grid grid-cols-[1fr_1fr] grid-rows-[auto_auto] gap-10

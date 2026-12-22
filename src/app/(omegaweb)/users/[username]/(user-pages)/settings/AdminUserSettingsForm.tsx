@@ -18,7 +18,6 @@ export default function AdminUserSettingsForm({ user }: PropTypes) {
             title="Brukerinnstillinger (admin)"
             submitText="Lagre"
             refreshOnSuccess
-            navigateWith="settings"
             defaultValues={{ firstname: user.firstname, lastname: user.lastname, username: user.username }}
         />
     )

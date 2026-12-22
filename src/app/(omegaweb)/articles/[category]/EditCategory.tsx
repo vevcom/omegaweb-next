@@ -78,7 +78,6 @@ export default function EditCategory({ category }: PropTypes) {
                 <li>
                     <Form.Form
                         submitter={Submitter.bind(DestroyArticleCategorySubmitter, { params: { id: category.id } })}
-                        navigateWith={appHref('/articles')}
                         submitText="Slett kategori"
                         submitColor="error"
                         confirmation={{

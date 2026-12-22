@@ -9,7 +9,6 @@ import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
-import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const popUpKey = 'createApiKey'
@@ -51,7 +50,7 @@ const { page, generateMetadata } = serverPage({
                                 `}
                             >
                                 <td>
-                                    <RowLink href={apiKeyHref(appHref('/admin/api-keys'), apiKey.name)}>
+                                    <RowLink href={apiKeyHref(apiKey.name)}>
                                         {apiKey.name}
                                     </RowLink>
                                 </td>

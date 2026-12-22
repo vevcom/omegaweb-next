@@ -12,7 +12,6 @@ import { promoOperations } from '@/services/promo/operations'
 import { licenseOperations } from '@/services/licenses/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -68,7 +67,6 @@ const { page, generateMetadata } = serverPage({
                 title="Slett promo"
                 submitText="Slett promo"
                 submitColor="error"
-                navigateWith={appHref('/admin/promo')}
                 confirmation={{
                     confirm: true,
                     text: `

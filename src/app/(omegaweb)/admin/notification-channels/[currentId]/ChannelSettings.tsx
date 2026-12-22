@@ -7,7 +7,6 @@ import {
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
-import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { MailAlias } from '@/prisma-generated-pn-types'
 
@@ -45,7 +44,6 @@ export default function ChannelSettings({
                 title="Slett kanal"
                 submitText="Slett kanal"
                 submitColor="error"
-                navigateWith={appHref('/admin/notification-channels')}
                 confirmation={{
                     confirm: true,
                     text: `

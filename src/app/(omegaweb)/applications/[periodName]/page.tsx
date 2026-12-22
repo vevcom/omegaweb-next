@@ -255,7 +255,6 @@ const { page, generateMetadata } = serverPage({
                                 submitText="Slett søknadsperiode"
                                 closePopUpOnSuccess={`period-${period.name}-settings`}
                                 refreshOnSuccess
-                                navigateWith={appHref('/applications')}
                             />
                         </Form.Allowed>
                     </SettingsHeaderItemPopUp>

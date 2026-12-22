@@ -9,7 +9,6 @@ import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
 import { serverPage } from '@/app/ServerPage'
-import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -31,7 +30,6 @@ const { page, generateMetadata } = serverPage({
                 <SpaceAdmins spaceId={space.id} admins={admins} />
                 <Form.Form
                     submitter={Submitter.bind(DestroyManualChatSpaceSubmitter, { params: { spaceId: space.id } })}
-                    navigateWith={appHref('/admin/chat-spaces')}
                     submitText="Slett chatområdet"
                     submitColor="error"
                     confirmation={{

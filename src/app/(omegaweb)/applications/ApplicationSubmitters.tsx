@@ -4,7 +4,6 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { appHref } from '@/lib/sites/href'
-import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
@@ -41,7 +40,7 @@ export const RemoveAllApplicationTextsSubmitter = Submitter.fromCapability({
 
 export const DestroyApplicationPeriodSubmitter = Submitter.fromCapability({
     capability: applicationPeriodCapabilities.destroy,
-    navigateOnSuccess: (saved, applicationsHref: AppHref) => applicationsHref,
+    navigateOnSuccess: () => appHref('/applications'),
 })
 
 export const CreateApplicationSubmitter = Submitter.fromCapability({
@@ -77,6 +76,6 @@ function ApplicationPeriodFields({ members: { Field }, props: { committees, peri
 }
 
 /** The page of a period is named by the period, so a save goes to it by the name saved. */
-function periodBySavedName(saved: Record<string, unknown>, applicationsHref: AppHref) {
-    return typeof saved.name === 'string' ? appHref(`${applicationsHref}/${encodeURIComponent(saved.name)}`) : null
+function periodBySavedName(saved: Record<string, unknown>) {
+    return typeof saved.name === 'string' ? appHref(`/applications/${encodeURIComponent(saved.name)}`) : null
 }

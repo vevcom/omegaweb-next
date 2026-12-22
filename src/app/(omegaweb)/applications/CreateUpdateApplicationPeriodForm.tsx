@@ -1,7 +1,6 @@
 import { CreateApplicationPeriodSubmitter, UpdateApplicationPeriodSubmitter } from './ApplicationSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { appHref } from '@/lib/sites/href'
 import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
@@ -16,7 +15,6 @@ export default function CreateUpdateApplicationPeriodForm({ committees, period, 
         refreshOnSuccess: true,
         className: 'min-w-[50vw]',
         closePopUpOnSuccess,
-        navigateWith: appHref('/applications'),
     }
     const committeeOptions = committees.map(({ id, name }) => ({ id, name }))
     if (!period) {

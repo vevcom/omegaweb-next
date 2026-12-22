@@ -5,7 +5,6 @@ import { flairOperations } from '@/services/flairs/operations'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -30,7 +29,6 @@ const { page, generateMetadata } = serverPage({
                 title="Slett flair"
                 submitText="Slett flair"
                 submitColor="error"
-                navigateWith={appHref('/admin/flairs')}
                 confirmation={{
                     confirm: true,
                     text: `

@@ -2,7 +2,7 @@
 import LockerLocationFields from './LockerLocationFields'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
-import type { AppHref } from '@/lib/sites/href'
+import { appHref } from '@/lib/sites/href'
 import type { ReactNode } from 'react'
 
 type LockerLocationProps = {
@@ -38,5 +38,5 @@ export const UpdateLockerSubmitter = Submitter.fromCapability(
 
 export const DestroyLockerSubmitter = Submitter.fromCapability({
     capability: lockerCapabilities.destroy,
-    navigateOnSuccess: (saved, lockersHref: AppHref) => lockersHref,
+    navigateOnSuccess: () => appHref('/lockers'),
 })

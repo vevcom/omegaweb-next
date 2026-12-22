@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
-import type { AppHref } from '@/lib/sites/href'
+import { appHref } from '@/lib/sites/href'
 
 export const AddManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.addAdmins },
@@ -23,5 +23,5 @@ export const RemoveManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
 
 export const DestroyManualChatSpaceSubmitter = Submitter.fromCapability({
     capability: manualChatSpaceCapabilities.chatSpace.destroy,
-    navigateOnSuccess: (saved, spacesHref: AppHref) => spacesHref,
+    navigateOnSuccess: () => appHref('/admin/chat-spaces'),
 })
