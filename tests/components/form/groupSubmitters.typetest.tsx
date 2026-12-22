@@ -8,6 +8,7 @@ import { MigrateGroupSubmitter, PensionGroupSubmitter } from '@/components/Group
 import { ManageGroupMembers, ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
+import type { GroupFrameProps } from '@/components/Group/GroupFrame'
 
 // The group sub-services' components, given an owner's capabilities bound. Checked by `npx tsc --noEmit` and never
 // run, so jest does not match its name. The `@ts-expect-error` lines are the test: tsc fails on any of them that stops
@@ -23,6 +24,7 @@ const everyEntry = {
 }
 const programme = { groupId: 1 }
 const members = { groupId: 1, groupOrder: 2, orders: [] }
+const frame: GroupFrameProps = { as: 'section', className: 'frame', heading: <h2>Gruppe</h2> }
 
 const committeeMembers = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'members'), {
     authorizerData: everyEntry,
@@ -62,12 +64,14 @@ ClientCapabilities.bind(ClientCapabilities.under(studyProgrammeClientCapabilitie
 export const taken = <>
     <ManageGroupMembers capabilities={committeeMembers} reorder={committeeOrder} {...members} />
     <ManageGroupMembers capabilities={committeeMembers} {...members} />
+    <ManageGroupMembers capabilities={committeeMembers} frame={frame} {...members} />
     <ManageGroupMemberships capabilities={programmeMembers} {...members} />
     {/* A type that manages titles offers its memberships too. */}
     <ManageGroupMemberships capabilities={committeeMembers} {...members} />
 
     <MigrateGroup
         capability={ClientCapabilities.under(migration, 'migrateGroup')}
+        frame={frame}
         groupId={1}
         groupOrder={2}
         currentOmegaOrder={3}
@@ -75,6 +79,7 @@ export const taken = <>
     />
     <PensionGroup
         capability={ClientCapabilities.under(migration, 'pension')}
+        frame={frame}
         groupId={1}
         groupName="Gruppe"
         pensioned={false}
@@ -83,12 +88,13 @@ export const taken = <>
     {/* The pension's authorizer needs no data, so the owner's capability is stepped down to with nothing bound. */}
     <PensionGroup
         capability={ClientCapabilities.under(ClientCapabilities.under(committeeClientCapabilities, 'migration'), 'pension')}
+        frame={frame}
         groupId={1}
         groupName="Gruppe"
         pensioned={false}
         currentOmegaOrder={3}
     />
-    {/* A page gates a section by the form of the entry it hands on. */}
+    {/* A gate takes the form given the capability of its entry. */}
     <Form.Allowed
         submitter={Submitter.setCapability(PensionGroupSubmitter, ClientCapabilities.under(migration, 'pension'))}
     >knapp</Form.Allowed>
@@ -122,6 +128,7 @@ export const refused = <>
     <MigrateGroup
         // @ts-expect-error -- the pension's capability where the migration's is asked for
         capability={ClientCapabilities.under(migration, 'pension')}
+        frame={frame}
         groupId={1}
         groupOrder={2}
         currentOmegaOrder={3}
@@ -133,6 +140,7 @@ export const refused = <>
             ClientCapabilities.under(committeeClientCapabilities, 'migration'),
             'migrateGroup',
         )}
+        frame={frame}
         groupId={1}
         groupOrder={2}
         currentOmegaOrder={3}
@@ -144,6 +152,7 @@ export const refused = <>
             ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'migration'), {}),
             'migrateGroup',
         )}
+        frame={frame}
         groupId={1}
         groupOrder={2}
         currentOmegaOrder={3}

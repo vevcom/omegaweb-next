@@ -6,11 +6,6 @@ import Image from '@/components/Image/Image'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { MigrateGroupSubmitter, PensionGroupSubmitter } from '@/components/Group/GroupMigrationSubmitters'
-import {
-    AddGroupMembersSubmitter,
-    RemoveGroupMembersSubmitter,
-} from '@/components/Group/GroupMemberManagementSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -114,74 +109,43 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 </section>}
 
-                <Form.Allowed
-                    submitter={Submitter.setCapability(
-                        PensionGroupSubmitter,
-                        ClientCapabilities.under(migration, 'pension'),
-                    )}
-                >
-                    <section className={sectionClassName}>
-                        <h3>Pensjonering</h3>
-                        <PensionGroup
-                            capability={ClientCapabilities.under(migration, 'pension')}
-                            groupId={committee.groupId}
-                            groupName={committee.name}
-                            pensioned={committee.group.pensioned}
-                            currentOmegaOrder={currentOrder.order}
-                        />
-                    </section>
-                </Form.Allowed>
+                <PensionGroup
+                    frame={{ as: 'section', className: sectionClassName, heading: <h3>Pensjonering</h3> }}
+                    capability={ClientCapabilities.under(migration, 'pension')}
+                    groupId={committee.groupId}
+                    groupName={committee.name}
+                    pensioned={committee.group.pensioned}
+                    currentOmegaOrder={currentOrder.order}
+                />
 
                 {expanded && (
-                    <Form.Allowed anyOf={[
-                        Submitter.setCapability(
-                            AddGroupMembersSubmitter,
-                            ClientCapabilities.under(memberManagement, 'addMembers'),
-                        ),
-                        Submitter.setCapability(
-                            RemoveGroupMembersSubmitter,
-                            ClientCapabilities.under(memberManagement, 'removeMembers'),
-                        ),
-                    ]}>
-                        <section className={sectionClassName}>
-                            <h3>Medlemmer</h3>
-                            <ManageGroupMembers
-                                capabilities={memberManagement}
-                                reorder={ClientCapabilities.bind(
-                                    ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'),
-                                    { authorizerData: group },
-                                )}
-                                groupId={committee.groupId}
-                                groupOrder={expanded.order}
-                                orders={groupMembersByOrder(members, expanded.order)}
-                            />
-                        </section>
-                    </Form.Allowed>
+                    <ManageGroupMembers
+                        frame={{ as: 'section', className: sectionClassName, heading: <h3>Medlemmer</h3> }}
+                        capabilities={memberManagement}
+                        reorder={ClientCapabilities.bind(
+                            ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'),
+                            { authorizerData: group },
+                        )}
+                        groupId={committee.groupId}
+                        groupOrder={expanded.order}
+                        orders={groupMembersByOrder(members, expanded.order)}
+                    />
                 )}
 
                 {expanded && (
-                    <Form.Allowed
-                        submitter={Submitter.setCapability(
-                            MigrateGroupSubmitter,
-                            ClientCapabilities.under(migration, 'migrateGroup'),
-                        )}
-                    >
-                        <section className={sectionClassName}>
-                            <h3>Migrering</h3>
-                            <MigrateGroup
-                                capability={ClientCapabilities.under(migration, 'migrateGroup')}
-                                groupId={committee.groupId}
-                                groupOrder={expanded.order}
-                                currentOmegaOrder={currentOrder.order}
-                                candidates={membersOfGroupOrder.map(member => ({
-                                    userId: member.userId,
-                                    name: `${member.user.firstname} ${member.user.lastname}`,
-                                    title: member.title,
-                                    admin: member.admin,
-                                }))}
-                            />
-                        </section>
-                    </Form.Allowed>
+                    <MigrateGroup
+                        frame={{ as: 'section', className: sectionClassName, heading: <h3>Migrering</h3> }}
+                        capability={ClientCapabilities.under(migration, 'migrateGroup')}
+                        groupId={committee.groupId}
+                        groupOrder={expanded.order}
+                        currentOmegaOrder={currentOrder.order}
+                        candidates={membersOfGroupOrder.map(member => ({
+                            userId: member.userId,
+                            name: `${member.user.firstname} ${member.user.lastname}`,
+                            title: member.title,
+                            admin: member.admin,
+                        }))}
+                    />
                 )}
             </div>
         )

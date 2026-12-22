@@ -2,14 +2,8 @@ import { studyProgrammeClientCapabilities } from '@/capabilities/groups/studyPro
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { Form } from '@/components/Form/Form'
-import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
-import {
-    AddGroupMembersSubmitter,
-    RemoveGroupMembersSubmitter,
-} from '@/components/Group/GroupMemberManagementSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { notFound } from 'next/navigation'
@@ -75,24 +69,13 @@ const { page, generateMetadata } = serverPage({
                         blir meldt for brukeren.
                     </p>
 
-                    <Form.Allowed anyOf={[
-                        Submitter.setCapability(
-                            AddGroupMembersSubmitter,
-                            ClientCapabilities.under(memberManagement, 'addMembers'),
-                        ),
-                        Submitter.setCapability(
-                            RemoveGroupMembersSubmitter,
-                            ClientCapabilities.under(memberManagement, 'removeMembers'),
-                        ),
-                    ]}>
-                        <ManageGroupMemberships
-                            capabilities={memberManagement}
-                            groupId={studyProgramme.groupId}
-                            groupOrder={expanded.order}
-                            orders={groupMembersByOrder(members, expanded.order)}
-                            keepsEarlierOrdersActive
-                        />
-                    </Form.Allowed>
+                    <ManageGroupMemberships
+                        capabilities={memberManagement}
+                        groupId={studyProgramme.groupId}
+                        groupOrder={expanded.order}
+                        orders={groupMembersByOrder(members, expanded.order)}
+                        keepsEarlierOrdersActive
+                    />
                 </div>
             </PageWrapper>
         )
