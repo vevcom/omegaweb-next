@@ -40,44 +40,6 @@ const destroy = defineSubOperation(articleSectionInternalContract.destroy, {
         })
 })
 
-/**
- * Removes a part - a cmsImage, cmsParagraph or cmsLink - from an article section by deleting
- * it, which sets the part to null on the section. With destroyOnEmpty, the section itself is
- * removed once its last part goes: an article wants its empty sections gone, while a service
- * that uses one article section keeps it however empty.
- * @param params - The name or id of the article section to remove the part from
- * @param data - Which part to remove
- * @returns - The updated article section
- */
-const removePart = defineSubOperation(articleSectionInternalContract.removePart, {
-    operation: async ({ prisma, params, data }) => {
-        const where = articleSectionWhere(params)
-        const articleSection = await prisma.articleSection.findUnique({
-            where,
-            select: { id: true, cmsLink: true, cmsParagraph: true, cmsImage: true },
-        })
-        if (!articleSection) {
-            throw new ServiceError('NOT FOUND', 'Fant ikke artikkelseksjonen')
-        }
-        const part = articleSection[data.part]
-        if (!part) {
-            throw new ServiceError('BAD PARAMETERS', `ArticleSection does not have ${data.part}`)
-        }
-
-        await destroyPart[data.part](part.id)
-
-        const isEmptyNow = articleSectionParts.every(kind => kind === data.part || !articleSection[kind])
-        if (params.destroyOnEmpty && isEmptyNow) {
-            return destroy.internalCall({ params: { articleSectionId: articleSection.id } })
-        }
-
-        return prisma.articleSection.findUniqueOrThrow({
-            where,
-            include: articleSectionsRelationsIncluder,
-        })
-    }
-})
-
 export const articleSectionOperations = {
     create,
     destroy,
@@ -134,20 +96,45 @@ export const articleSectionOperations = {
     }),
 
     /** The removal of a part of a section an owner has outside any article, which stays without parts. */
-    removePartKeepingSection: defineSubOperation(articleSectionContract.removePart, {
-        operation: ({ prisma, params, data }) => removePart.internalCall({
-            prisma,
-            params: { ...params, destroyOnEmpty: false },
-            data,
-        }),
-    }),
+    removePartKeepingSection: removePart({ destroyOnEmpty: false }),
 
     /** The removal of a part in an article, whose section is taken away with its last part. */
-    removePartInArticle: defineSubOperation(articleSectionContract.removePart, {
-        operation: ({ prisma, params, data }) => removePart.internalCall({
-            prisma,
-            params: { ...params, destroyOnEmpty: true },
-            data,
-        }),
-    }),
+    removePartInArticle: removePart({ destroyOnEmpty: true }),
 } as const
+
+/**
+ * Removes a part - a cmsImage, cmsParagraph or cmsLink - from an article section by deleting
+ * it, which sets the part to null on the section. With destroyOnEmpty, the section itself is
+ * removed once its last part goes: an article wants its empty sections gone, while a service
+ * that uses one article section keeps it however empty.
+ */
+function removePart({ destroyOnEmpty }: { destroyOnEmpty: boolean }) {
+    return defineSubOperation(articleSectionContract.removePart, {
+        operation: async ({ prisma, params, data }) => {
+            const where = articleSectionWhere(params)
+            const articleSection = await prisma.articleSection.findUnique({
+                where,
+                select: { id: true, cmsLink: true, cmsParagraph: true, cmsImage: true },
+            })
+            if (!articleSection) {
+                throw new ServiceError('NOT FOUND', 'Fant ikke artikkelseksjonen')
+            }
+            const part = articleSection[data.part]
+            if (!part) {
+                throw new ServiceError('BAD PARAMETERS', `ArticleSection does not have ${data.part}`)
+            }
+
+            await destroyPart[data.part](part.id)
+
+            const isEmptyNow = articleSectionParts.every(kind => kind === data.part || !articleSection[kind])
+            if (destroyOnEmpty && isEmptyNow) {
+                return destroy.internalCall({ params: { articleSectionId: articleSection.id } })
+            }
+
+            return prisma.articleSection.findUniqueOrThrow({
+                where,
+                include: articleSectionsRelationsIncluder,
+            })
+        }
+    })
+}
