@@ -1,14 +1,12 @@
 import UserSettingsForm from './UserProfileSettingsForm'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import ChangeEmailForm from './ChangeEmailForm'
-import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
 import AdminUserSettingsForm from './AdminUserSettingsForm'
 import ChangeClassForm from './ChangeClassForm'
 import { ChangeClassSubmitter } from './ChangeClassSubmitters'
-import { UpdateUserProfileSubmitter, UpdateUserSubmitter } from './UserSettingsSubmitters'
+import { UpdateUserSubmitter } from './UserSettingsSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
-import { ArchiveUserSubmitter } from './ArchiveUserSubmitters'
 import { UpdateProfileImageSubmitter } from './ProfileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
@@ -87,25 +85,9 @@ const { page, generateMetadata } = serverPage({
                     </UserProfileSettingsCard>
                 </Form.Allowed>
                 {privateUser && (
-                    <Form.Allowed
-                        submitter={Submitter.bind(UpdateUserProfileSubmitter, {
-                            authorizerData: { userField: { username: profile.user.username } },
-                        })}
-                    >
-                        <UserProfileSettingsCard>
-                            <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
-                        </UserProfileSettingsCard>
-                    </Form.Allowed>
+                    <UserSettingsForm user={privateUser} emailDomain={DomainContext.mailDomainOf(Site.root)} />
                 )}
-                {privateUser && (
-                    <Form.Allowed
-                        submitter={Submitter.bind(ChangeEmailSubmitter, { authorizerData: { userId: profile.user.id } })}
-                    >
-                        <UserProfileSettingsCard>
-                            <ChangeEmailForm user={privateUser} />
-                        </UserProfileSettingsCard>
-                    </Form.Allowed>
-                )}
+                {privateUser && <ChangeEmailForm user={privateUser} />}
                 <Form.Allowed submitter={UpdateUserSubmitter}>
                     <UserProfileSettingsCard>
                         <AdminUserSettingsForm user={profile.user} />
@@ -131,13 +113,7 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 )}
-                <Form.Allowed
-                    submitter={Submitter.bind(ArchiveUserSubmitter, { authorizerData: { userId: profile.user.id } })}
-                >
-                    <UserProfileSettingsCard>
-                        <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
-                    </UserProfileSettingsCard>
-                </Form.Allowed>
+                <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
             </div>
         )
     },

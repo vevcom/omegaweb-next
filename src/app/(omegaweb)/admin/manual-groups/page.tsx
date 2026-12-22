@@ -33,6 +33,10 @@ const { page, generateMetadata } = serverPage({
         const orderOfGroup = (groupId: number) =>
             data.expandedGroups.find(group => group.id === groupId)?.order ?? data.currentOrder.order
 
+        // The columns are for one who may change the groups that still run.
+        const updateRunning = Submitter.bind(UpdateManualGroupSubmitter, { authorizerData: { pensioned: false } })
+        const destroyRunning = Submitter.bind(DestroyManualGroupSubmitter, { authorizerData: { pensioned: false } })
+
         return (
             <PageWrapper
                 headerItem={
@@ -50,13 +54,8 @@ const { page, generateMetadata } = serverPage({
                 </p>
                 <table className="ohma-table">
                     <thead>
-                        {/* The columns are for one who may change the groups that still run. */}
                         <tr>
-                            <Form.Allowed
-                                submitter={Submitter.bind(UpdateManualGroupSubmitter, {
-                                    authorizerData: { pensioned: false },
-                                })}
-                            >
+                            <Form.Allowed submitter={updateRunning}>
                                 <th>Rediger</th>
                             </Form.Allowed>
                             <th>Navn</th>
@@ -64,11 +63,7 @@ const { page, generateMetadata } = serverPage({
                             <th>Orden</th>
                             <th>Aktive medlemmer</th>
                             <th>Status</th>
-                            <Form.Allowed
-                                submitter={Submitter.bind(DestroyManualGroupSubmitter, {
-                                    authorizerData: { pensioned: false },
-                                })}
-                            >
+                            <Form.Allowed submitter={destroyRunning}>
                                 <th></th>
                             </Form.Allowed>
                         </tr>
@@ -79,11 +74,7 @@ const { page, generateMetadata } = serverPage({
                             .sort((one, two) => Number(one.group.pensioned) - Number(two.group.pensioned))
                             .map(manualGroup => (
                                 <tr key={manualGroup.id}>
-                                    <Form.Allowed
-                                        submitter={Submitter.bind(UpdateManualGroupSubmitter, {
-                                            authorizerData: { pensioned: false },
-                                        })}
-                                    >
+                                    <Form.Allowed submitter={updateRunning}>
                                         <td className="text-center">
                                             <Form.Allowed
                                                 submitter={Submitter.bind(UpdateManualGroupSubmitter, {
@@ -109,11 +100,7 @@ const { page, generateMetadata } = serverPage({
                                     <td>{orderOfGroup(manualGroup.groupId)}</td>
                                     <td>{membersOfGroup(manualGroup.groupId)}</td>
                                     <td>{manualGroup.group.pensioned ? 'Pensjonert' : 'Aktiv'}</td>
-                                    <Form.Allowed
-                                        submitter={Submitter.bind(DestroyManualGroupSubmitter, {
-                                            authorizerData: { pensioned: false },
-                                        })}
-                                    >
+                                    <Form.Allowed submitter={destroyRunning}>
                                         <td className="flex gap-2 items-center">
                                             <DestroyManualGroup
                                                 id={manualGroup.id}

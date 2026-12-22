@@ -13,9 +13,11 @@ export default function ConnectShopToLedgerForm({
     shop: Pick<ExtendedShop, 'id' | 'ledgerAccountId' | 'ledgerAccount' | 'visibility'>,
     ledgerAccounts: (Pick<LedgerAccount, 'id' | 'name'> & { ownership: LedgerAccountOwnership })[],
 }) {
-    const authorizerData = { visibility: shop.visibility, accounts: ledgerAccounts.map(account => account.ownership) }
+    const connect = Submitter.bind(ConnectShopToLedgerSubmitter, {
+        authorizerData: { visibility: shop.visibility, accounts: ledgerAccounts.map(account => account.ownership) },
+    })
 
-    return <Form.Allowed submitter={Submitter.bind(ConnectShopToLedgerSubmitter, { authorizerData })}>
+    return <Form.Allowed submitter={connect}>
         <p>
             Konto: {shop.ledgerAccount
                 ? (shop.ledgerAccount.name ?? `Konto ${shop.ledgerAccount.id}`)
@@ -24,10 +26,7 @@ export default function ConnectShopToLedgerForm({
         {ledgerAccounts.length === 0
             ? <p>Du har ingen gruppekontoer å knytte butikken til.</p>
             : <Form.Form
-                submitter={Submitter.bind(ConnectShopToLedgerSubmitter, {
-                    params: { shopId: shop.id },
-                    authorizerData,
-                })}
+                submitter={Submitter.bind(connect, { params: { shopId: shop.id } })}
                 defaultValues={shop.ledgerAccountId === null ? {} : { ledgerAccountId: shop.ledgerAccountId }}
                 submitText="Knytt til konto"
                 refreshOnSuccess
