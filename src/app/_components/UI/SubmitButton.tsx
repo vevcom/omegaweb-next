@@ -37,6 +37,7 @@ export default function SubmitButton({
     className,
     pending,
     disabled,
+    onSubmitClick,
 }: {
     children: ReactNode,
     generalErrors?: ErrorMessage[],
@@ -46,6 +47,8 @@ export default function SubmitButton({
     className?: string,
     pending?: boolean,
     disabled?: boolean,
+    /** Run by the click that submits, before the form does, and not by the one that opens the confirmation. */
+    onSubmitClick?: () => void,
 }) {
     const formStatus = useFormStatus()
     pending ??= formStatus.pending
@@ -80,6 +83,7 @@ export default function SubmitButton({
                 color={success ? 'success' : idleColor}
                 type="submit"
                 disabled={disabled}
+                onClick={onSubmitClick}
             >
                 {renderButtonContent(label)}
             </Button>
@@ -170,6 +174,7 @@ export default function SubmitButton({
                     ref={realSubmitRef}
                     type="submit"
                     disabled={disabled}
+                    onClick={onSubmitClick}
                     aria-hidden="true"
                     tabIndex={-1}
                     className="w-[0.1px] max-w-[0.1px] h-[0.1px] opacity-0 overflow-hidden absolute -z-1"

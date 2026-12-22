@@ -93,6 +93,10 @@ export function createFormStore(
     let softFound: PlacedSoftIssue[] = []
     const softIssues = new Map<string, PlacedSoftIssue[]>()
     let partsSent: PartsSent | undefined
+    // The button the last submit came from and what it sends, which outlast the form starting over, as its check mark does.
+    let submittedFrom: string | undefined
+    let sentByButton: FormValues = {}
+    let nextSubmitFrom: { button: string, sends: FormValues } | undefined
 
     return {
         /**
@@ -292,12 +296,35 @@ export function createFormStore(
         },
 
         /**
+         * The submit to come is from this button, which sends `sends` beside the fields. The form holds them as values
+         * too, so defaults given before they are saved do not start it over. Does nothing while a submit is under way
+         * or its success still shows, as that one is not from it.
+         */
+        submitFrom: (button: string, sends: object) => {
+            if (submitState !== 'idle') return
+            submittedFrom = button
+            sentByButton = { ...sends }
+            nextSubmitFrom = { button, sends: sentByButton }
+            Object.entries(sends).forEach(([name, value]) => {
+                write(name, value)
+                change(name)
+            })
+            notifyForm()
+        },
+
+        submittedFrom: () => submittedFrom,
+
+        /**
          * Gives the values to submit and marks the submit as under way. Gives nothing while one is
          * under way or its success still shows, so that a second click cannot save the same twice,
-         * or when the values are refused, whose issues are then shown.
+         * or when the values are refused, whose issues are then shown. A submit that no button said it is from,
+         * as one from `Form.SubmitButton`, sends nothing a button sent before.
          */
         startSubmit: (): FormValues | undefined => {
             if (submitState !== 'idle') return undefined
+            submittedFrom = nextSubmitFrom?.button
+            sentByButton = nextSubmitFrom?.sends ?? {}
+            nextSubmitFrom = undefined
             const submitted = submittedValues()
             const issues = check(submitted)
             if (issues.length > 0) {
@@ -599,12 +626,15 @@ export function createFormStore(
         notifyForm()
     }
 
-    /** The values of every top-level key with a field or a list mounted at it or below it, or in `alwaysSent`, whole. */
+    /**
+     * The values of every top-level key with a field or a list mounted at it or below it, or in `alwaysSent`, whole,
+     * and what the button pressed last sends.
+     */
     function submittedValues(): FormValues {
         const mountedPaths = [...Array.from(mountedBelow.keys()), ...Array.from(mountedOwn.keys())]
         const sent = Array.from(new Set([...mountedPaths.map(path => path.split('.')[0]), ...alwaysSent]))
         const read = Array.from(readers.entries()).reduce((made, [path, reader]) => withPath(made, path, reader()), values)
-        return Object.fromEntries(sent.map(key => [key, read[key]]))
+        return { ...Object.fromEntries(sent.map(key => [key, read[key]])), ...sentByButton }
     }
 
     function refuse(issues: ErrorMessage[], { revert } = { revert: true }) {
