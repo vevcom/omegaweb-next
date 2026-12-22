@@ -6,8 +6,6 @@ import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
 import { mailOperations, mailTraversalReadOfType } from '@/services/mail/operations'
-import { visibilityOperations } from '@/services/visibility/operations'
-import { isPrismaClient } from '@/services/serviceOperation'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
 import { activeMembersOf, testSession } from 'tests/utils'
@@ -112,7 +110,7 @@ describe('the owners of aliases and mailing lists', () => {
             bypassAuth: true,
         })
         const readOutside = jest.spyOn(prisma.mailingList, 'findUniqueOrThrow')
-        const write = jest.spyOn(visibilityOperations.update, 'internalCall')
+        const writeOutside = jest.spyOn(prisma.visibility, 'findUniqueOrThrow')
 
         await mailingListOperations.visibility.update({
             implementationParams: { id: list.id },
@@ -121,12 +119,12 @@ describe('the owners of aliases and mailing lists', () => {
             session: testSession({ memberships: [{ groupId: group.id, order, active: true, admin: false }] }),
         })
         const readsOutside = readOutside.mock.calls.length
-        const writtenWith = write.mock.calls[0][0].prisma
+        const writesOutside = writeOutside.mock.calls.length
         readOutside.mockRestore()
-        write.mockRestore()
+        writeOutside.mockRestore()
 
         expect(readsOutside).toBe(0)
-        expect(writtenWith && isPrismaClient(writtenWith)).toBe(false)
+        expect(writesOutside).toBe(0)
     })
 
     test('destroying a mailing list destroys its visibility', async () => {

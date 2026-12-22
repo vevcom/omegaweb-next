@@ -42,7 +42,6 @@ export const visibilityInternalContract = defineSubContract('visibilityInternal'
     create: {},
     createWithRequirements: { data: requirements },
     destroy: { params: visibilityId },
-    update: { params: visibilityId, data: requirements },
 })
 
 /**
