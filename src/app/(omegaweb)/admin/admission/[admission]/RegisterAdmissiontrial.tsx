@@ -10,6 +10,7 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import useAllowed from '@/hooks/capabilities/useAllowed'
+import { actionErrorText } from '@/services/actionError'
 import type { Admission } from '@/prisma-generated-pn-types'
 
 
@@ -39,20 +40,10 @@ export default function RegisterAdmissiontrial({
                         data: { userId },
                     })
 
-                    let msg = results.success ?
-                        `${results.data.user.firstname} ${results.data.user.lastname} er registrert` :
-                        'Kunne ikke registrere bruker grunnet en ukjent feil.'
+                    if (!results.success) return { success: false, text: actionErrorText(results) }
 
-                    if (!results.success && results.error) {
-                        msg = results.error
-                            .map(e => e.message)
-                            .reduce((acc, val) => `${acc}\n${val}`, '')
-                    }
-
-                    return {
-                        success: results.success,
-                        text: msg,
-                    }
+                    const { firstname, lastname } = results.data.user
+                    return { success: true, text: `${firstname} ${lastname} er registrert` }
                 }}
             />
         )}

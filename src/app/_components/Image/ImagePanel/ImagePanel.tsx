@@ -1,14 +1,14 @@
 'use client'
 import ImagePanelImage from './ImagePanelImage'
 import ImageDisplay from './ImageDisplay'
+import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import Button from '@/components/UI/Button'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faImages } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import type { Page } from '@/lib/paging/types'
-import type { ActionReturn } from '@/services/actionTypes'
-import type { ErrorCode } from '@/services/error'
+import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
 export type ImagePanelCursor = {
@@ -92,7 +92,7 @@ export default function ImagePanel<const PageSize extends number>({
     defaultSelectedImage,
 }: PropTypes<PageSize>) {
     const [pagingState, setPagingState] = useState<PagingState<PageSize> | null>(null)
-    const [errorCode, setErrorCode] = useState<ErrorCode | null>(null)
+    const [failed, setFailed] = useState<ActionError | null>(null)
     const [selectedImage, setSelectedImage] = useState<ExpandedImage | null>(defaultSelectedImage ?? null)
     const [displayedImage, setDisplayedImage] = useState<ExpandedImage | null>(null)
     const [loadRequest, setLoadRequest] = useState<LoadRequest | null>(null)
@@ -109,7 +109,7 @@ export default function ImagePanel<const PageSize extends number>({
     const [previousAction, setPreviousAction] = useState(() => readPageOfImagesInCollectionAction)
     if (previousAction !== readPageOfImagesInCollectionAction) {
         setPreviousAction(() => readPageOfImagesInCollectionAction)
-        setErrorCode(null)
+        setFailed(null)
         setDisplayedImage(null)
         setLoadRequest(null)
     }
@@ -121,7 +121,7 @@ export default function ImagePanel<const PageSize extends number>({
     // Fetching is declarative: a fetch should be running exactly when there is something to load
     // and a reason to load it. The effect below starts it and writes the result back, which either
     // satisfies the reason or (via the scroll sentinel still being in view) chains the next page.
-    const fetchPending = errorCode === null && !allLoaded && (
+    const fetchPending = failed === null && !allLoaded && (
         currentPagingState === null
         || loadControlInView
         || loadRequest !== null
@@ -145,7 +145,7 @@ export default function ImagePanel<const PageSize extends number>({
         void readPageOfImagesInCollectionAction(page).then(result => {
             if (cancelled) return
             if (!result.success) {
-                setErrorCode(result.errorCode)
+                setFailed(result)
                 setLoadRequest(null)
                 return
             }
@@ -200,7 +200,7 @@ export default function ImagePanel<const PageSize extends number>({
     const images = currentPagingState?.images ?? []
 
     const renderLoadControlContent = () => {
-        if (errorCode !== null) return <p>Noe gikk galt</p>
+        if (failed !== null) return <ActionErrorMessage failed={failed} />
         if (fetchPending) return <i>{images.length > 0 ? 'Laster inn flere...' : 'Laster inn...'}</i>
         if (allLoaded) {
             if (images.length > 0) return <i>Ingen flere å laste inn</i>

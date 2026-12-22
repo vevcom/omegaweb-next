@@ -15,6 +15,7 @@ import { PopUpContext } from '@/contexts/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createCabinBookingPaymentAction } from '@/capabilities/cabin/booking/actions'
 import { convertAmount, displayAmount } from '@/lib/currency/convert'
+import { actionErrorMessages, createActionError } from '@/services/actionError'
 import { Children, lazy, useContext, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'
@@ -28,8 +29,6 @@ const StripePayment = lazy(() => import('@/components/Stripe/StripePayment'))
 const StripeProvider = lazy(() => import('@/components/Stripe/StripeProvider'))
 
 const popUpKey = 'cabinBookingPaymentModal'
-
-const cutOff: ErrorMessage[] = [{ message: 'Noe gikk galt. Prøv igjen.' }]
 
 const paymentMethodNames: Record<PaymentProvider, string> = {
     STRIPE: 'Stripe',
@@ -172,7 +171,7 @@ function BookAndPayForm({
         setPending(true)
         setIssues([])
 
-        const refusal = await bookAndPay().catch(() => cutOff)
+        const refusal = await bookAndPay().catch(() => actionErrorMessages(createActionError('UNKNOWN ERROR')))
         setPending(false)
         if (refusal) {
             pressUnderWay.current = false
@@ -195,7 +194,7 @@ function BookAndPayForm({
         }
 
         const reserved = await getReservation()
-        if (!reserved.success) return issuesOf(reserved)
+        if (!reserved.success) return actionErrorMessages(reserved)
         const reservation = reserved.data
         onReservationCreated(reservation)
 
@@ -215,7 +214,7 @@ function BookAndPayForm({
                     : undefined,
             },
         })
-        if (!paid.success) return issuesOf(paid)
+        if (!paid.success) return actionErrorMessages(paid)
 
         const payment = paid.data.payment
         if (payment?.state !== 'PROCESSING') return undefined
@@ -248,9 +247,4 @@ type Props = {
     onReservationCreated: (reservation: CabinBookingReservation) => void,
     /** The user paying, or undefined for a visitor. */
     paidById: number | undefined,
-}
-
-/** What a refusal says, or that something went wrong when it says nothing. */
-function issuesOf(refused: { error?: ErrorMessage[] }) {
-    return refused.error ?? cutOff
 }

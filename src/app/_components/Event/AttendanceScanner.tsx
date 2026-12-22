@@ -4,6 +4,7 @@ import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
+import { actionErrorText } from '@/services/actionError'
 import type { EventAccess } from '@/services/events/types'
 
 export default function AttendanceScanner({
@@ -31,12 +32,7 @@ export default function AttendanceScanner({
                 const result = await registerAttendance.run({ params: { eventId, userId, registeredById } })
 
                 if (!result.success) {
-                    return {
-                        success: false,
-                        text: result.error
-                            ? result.error.map(issue => issue.message).join('\n')
-                            : 'Kunne ikke registrere oppmøte grunnet en ukjent feil.',
-                    }
+                    return { success: false, text: actionErrorText(result) }
                 }
 
                 setCounts(result.data.counts)

@@ -1,6 +1,6 @@
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
-import { getDefaultErrorMessage } from '@/services/error'
+import { actionErrorMessages, createActionError } from '@/services/actionError'
 import type { Smorekopp } from '@/services/error'
 
 /**
@@ -10,7 +10,7 @@ import type { Smorekopp } from '@/services/error'
  * has to be smuggled through an encoded native Error.
  */
 export default function ServiceErrorView({ error }: { error: Smorekopp }) {
-    const message = error.errors.at(0)?.message ?? getDefaultErrorMessage(error.errorCode)
+    const [{ message }] = actionErrorMessages(createActionError(error.errorCode, error.errors))
 
     return (
         <div className="bg-base-100 px-4 flex-1 flex flex-col justify-center items-center min-h-[50vh]">

@@ -1,8 +1,10 @@
 'use client'
+import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import useAction from '@/hooks/capabilities/useAction'
+import { ServiceError } from '@/services/error'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { Paging } from '@/contexts/paging/Paging'
@@ -18,7 +20,20 @@ import { z } from 'zod'
  * How often a probe in a form's body has mounted and unmounted, which says whether the form was made anew, and each
  * `run` a read was given.
  */
-export const probes = { mounted: 0, unmounted: 0, runs: new Set<unknown>(), pagesRead: 0 }
+export const probes: {
+    mounted: number,
+    unmounted: number,
+    runs: Set<unknown>,
+    pagesRead: number,
+    /** The page the server refuses, if any. */
+    refusedPage: number | null,
+} = {
+    mounted: 0,
+    unmounted: 0,
+    runs: new Set(),
+    pagesRead: 0,
+    refusedPage: null,
+}
 
 // `by` changes nothing of the verdict, so a test may change the authorizer's data and keep it.
 const allowedByData = Require.custom<{ allowed: boolean, by?: string }>(
@@ -55,7 +70,9 @@ export const capabilities = defineCapabilities(contract, {
         authorizerData: () => ({ allowed: true }),
         operation: ({ params }) => {
             probes.pagesRead++
-            return [{ id: params.paging.page.page }]
+            const { page } = params.paging.page
+            if (page === probes.refusedPage) throw new ServiceError('BAD PARAMETERS', 'Listen er stengt')
+            return page < 3 ? [{ id: page }] : []
         },
     })),
     notes: {
@@ -116,7 +133,28 @@ function Rows() {
         if (probes.runs.size > 20) throw new Error('The list starts over without end: what reads it is not kept.')
         void refetch?.()
     }, [refetch])
-    return paging?.state.errorCode ?? paging?.state.data.map(row => `rad ${row.id}`).join(',')
+    return paging?.state.failed?.errorCode ?? paging?.state.data.map(row => `rad ${row.id}`).join(',')
+}
+
+/** The same list as pages show one, which loads more while its end is in view, and a way to start it over. */
+export function ScrolledRows({ onRefetch }: { onRefetch: (refetch: () => Promise<unknown>) => void }) {
+    return <Paging.Provider
+        paging={Paging.bind(RowPaging, { authorizerData: { allowed: true } })}
+        serverRenderedData={noRows}
+        startPage={startPage}
+        details={undefined}
+    >
+        <EndlessScroll pagingContext={RowPaging.Context} renderer={row => <p key={row.id}>rad {row.id}</p>} />
+        <Refetch onRefetch={onRefetch} />
+    </Paging.Provider>
+}
+
+function Refetch({ onRefetch }: { onRefetch: (refetch: () => Promise<unknown>) => void }) {
+    const refetch = useContext(RowPaging.Context)?.refetch
+    useEffect(() => {
+        if (refetch) onRefetch(refetch)
+    }, [refetch, onRefetch])
+    return null
 }
 
 /** A read that is no form, given its owner's bound capability, which shows what it read. */

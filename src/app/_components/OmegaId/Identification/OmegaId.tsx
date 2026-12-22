@@ -1,4 +1,5 @@
 import OmegaIdElement from './OmegaIdElement'
+import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import { generateOmegaIdAction } from '@/capabilities/omegaid/actions'
 import { ServerSession } from '@/auth/session/ServerSession'
 
@@ -14,7 +15,7 @@ export default async function OmegaId() {
     const results = await generateOmegaIdAction({ params: { userId: user.id } })
 
     if (!results.success) {
-        return <p>Kunne ikke laste Omega-ID</p>
+        return <p><ActionErrorMessage failed={results} /></p>
     }
 
     return <OmegaIdElement userId={user.id} token={results.data} />

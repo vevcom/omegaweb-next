@@ -28,7 +28,7 @@ export const companyDataFieldSchemas = z.object({
 
 export const companyParamsFieldSchemas = z.object({
     id: z.number(),
-    name: z.string().max(100).optional(),
+    name: z.string().max(100, 'Maks lengde er 100 tegn').optional(),
 })
 
 /** Null for what is no url, which the url check before it has refused already. */

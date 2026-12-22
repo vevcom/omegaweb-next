@@ -104,7 +104,7 @@ describe('a save through the steps of a form', () => {
         }), () => given({ key: 'lagret' }))
 
         expect(saved).toBeUndefined()
-        expect(store.generalErrors()).toEqual([{ message: 'Noe gikk galt. Prøv igjen.' }])
+        expect(store.generalErrors()).toEqual([{ message: 'En ukjent feil har oppstått' }])
     })
 
     test('is under way until the step after the save is done, and a second submit meanwhile sends nothing', async () => {
@@ -232,6 +232,26 @@ describe('a save through the steps of a form', () => {
         await saveThroughSteps(typedStore(), stepsOf({ afterSave: after }), refusedByServer)
 
         expect(after).not.toHaveBeenCalled()
+    })
+
+    test('a refusal by the server is said in its own words, each at the field it names', async () => {
+        const store = typedStore()
+        const issues = [{ message: 'Navnet er tatt', path: ['name'] }, { message: 'Listen er full' }]
+
+        await saveThroughSteps(store, stepsOf(), () => Promise.resolve(createActionError('BAD DATA', issues)))
+
+        expect(store.errors('name')).toEqual([issues[0]])
+        expect(store.generalErrors()).toEqual([issues[1]])
+    })
+
+    test('a refusal by the server without a message is said as its error code is', async () => {
+        for (const refused of [createActionError('BAD PARAMETERS'), createActionError('BAD PARAMETERS', [])]) {
+            const store = typedStore()
+
+            await saveThroughSteps(store, stepsOf(), () => Promise.resolve(refused))
+
+            expect(store.generalErrors()).toEqual([{ message: 'Feil i parametrene' }])
+        }
     })
 })
 

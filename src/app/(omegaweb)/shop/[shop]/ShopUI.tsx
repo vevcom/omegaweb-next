@@ -8,6 +8,7 @@ import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
 import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
 import { retryKeys } from '@/lib/retryKey/retryKeys'
+import { actionErrorText } from '@/services/actionError'
 import { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
@@ -72,7 +73,7 @@ export default function ShopUI({ shop, userId, allowed }: {
             }
             const purchaseResult = await createPurchaseAction({ params }, { data, retryKey: retry.keyFor({ params, data }) })
             if (!purchaseResult.success) {
-                setPurchaseError(purchaseResult.error?.map(({ message }) => message).join(' ') || 'Kjøpet feilet.')
+                setPurchaseError(actionErrorText(purchaseResult))
                 return
             }
 

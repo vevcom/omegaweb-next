@@ -336,7 +336,7 @@ describe('a form that saves itself', () => {
         store.setValue('markdown', 'første')
         await store.saveUnsaved()
         expect(store.saveStatus()).toBe('failed')
-        expect(store.generalErrors().map(issue => issue.message)).toEqual(['Noe gikk galt. Prøv igjen.'])
+        expect(store.generalErrors().map(issue => issue.message)).toEqual(['En ukjent feil har oppstått'])
 
         store.leave('markdown')
         await jest.advanceTimersByTimeAsync(0)

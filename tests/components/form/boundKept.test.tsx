@@ -23,6 +23,8 @@ jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, defa
 jest.mock('../../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
 }))
+// The end of a list is always in view.
+jest.mock('react-intersection-observer', () => ({ useInView: () => [() => undefined, true] }))
 // Each form's store is taken as it is made, for the test to type in it as a field would.
 jest.mock('../../../src/app/_components/Form/formStore', () => {
     const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
@@ -57,6 +59,7 @@ beforeEach(() => {
     fixtures.probes.unmounted = 0
     fixtures.probes.runs.clear()
     fixtures.probes.pagesRead = 0
+    fixtures.probes.refusedPage = null
 })
 
 // Submitter.bind and Submitter.setCapability are called at every render here, as a component calls them, and make no
@@ -193,6 +196,29 @@ describe('a paging of a plain entry, bound where it is mounted', () => {
         await page.render(<PagedRows allowed />)
         await act(() => new Promise(resolve => setTimeout(resolve, 50)))
         expect([page.text(), probes.pagesRead]).toEqual(['rad 0', 1])
+    })
+
+    test('says what the server said of a page it refused, asks for no more, and starts over without it', async () => {
+        const { ScrolledRows, probes } = fixtures
+        const page = mounted()
+        let refetch: () => Promise<unknown> = () => Promise.resolve()
+        const list = () => <ScrolledRows onRefetch={given => {
+            refetch = given
+        }} />
+        probes.refusedPage = 1
+
+        await page.render(list())
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead]).toEqual(['rad 0Listen er stengt', 2])
+        await page.render(list())
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect(probes.pagesRead).toBe(2)
+
+        probes.refusedPage = null
+        await act(() => refetch())
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect(page.text()).toContain('rad 0rad 1rad 2')
+        expect(page.text()).not.toContain('Listen er stengt')
     })
 })
 
