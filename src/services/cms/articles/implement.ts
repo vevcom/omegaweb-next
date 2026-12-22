@@ -1,7 +1,8 @@
 import { articleOperations } from './operations'
 import { articleInternalContract } from './contract'
 import { articleSectionOperations } from '@/cms/articleSections/operations'
-import { implementSections, linkedImageRuleData } from '@/cms/articleSections/implement'
+import { implementSections } from '@/cms/articleSections/implement'
+import { linkedImageAuthorizerData } from '@/cms/images/implement'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { z } from 'zod'
@@ -97,7 +98,7 @@ function implementArticles<
         addSection: articleOperations.addSection.implement(article.addSection, entry),
         reorderSections: articleOperations.reorderSections.implement(article.reorderSections, entry),
         coverImage: cmsImageOperations.update.implement(article.coverImage, {
-            authorizerData: async args => ({ ...await ruleData(args), ...await linkedImageRuleData(args) }),
+            authorizerData: async args => ({ ...await ruleData(args), ...await linkedImageAuthorizerData(args) }),
             ownershipCheck: async args => (await ownedArticles(args))
                 .some(owned => owned.coverImage.id === args.params.cmsImageId),
         }),

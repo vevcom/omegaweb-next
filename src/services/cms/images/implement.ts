@@ -7,6 +7,7 @@ import type { LinkedImageRuleData } from './auth'
 import type { SpecialCmsRule } from '@/services/cms/types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { SpecialCmsImage } from '@/prisma-generated-pn-types'
 
@@ -40,17 +41,25 @@ export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateRule exten
         }),
 
         update: cmsImageOperations.update.implement(update, {
-            authorizerData: async ({ prisma, data }) => ({
-                linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
-                    prisma,
-                    params: { imageId: data.imageId },
-                }),
-            }),
+            authorizerData: linkedImageAuthorizerData,
             ownershipCheck: ({ params }) => cmsImageOperations.isSpecial.internalCall({
                 params: { cmsImageId: params.cmsImageId, special: [...specials] },
             }),
         }),
     } as const
+}
+
+/** The collection of the image an update links in, for the authorizer `cmsImageAuth.updateRule` made. */
+export async function linkedImageAuthorizerData({ prisma, data }: {
+    prisma: PrismaPossibleTransaction<false>,
+    data: { imageId?: number },
+}): Promise<LinkedImageRuleData> {
+    return {
+        linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
+            prisma,
+            params: { imageId: data.imageId },
+        }),
+    }
 }
 
 /** An owner's implementation of `cmsImageContract`, on a key of its contract. */
