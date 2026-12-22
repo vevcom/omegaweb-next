@@ -24,12 +24,13 @@ type PropTypes = {
  */
 export default function EditNews({ news, doubleLevelVisibility, children }: PropTypes) {
     const authorizerData = { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY }
+    const update = Submitter.bind(UpdateNewsSubmitter, { authorizerData })
 
-    return <Form.Editable submitter={Submitter.bind(UpdateNewsSubmitter, { authorizerData })} fallback={children}>
+    return <Form.Editable submitter={update} fallback={children}>
         <div className="p-4 rounded-round bg-base-100 text-base-content flex flex-wrap gap-[1em]">
             <div className="max-w-[200px]">
                 <Form.Form
-                    submitter={Submitter.bind(UpdateNewsSubmitter, { params: { id: news.id }, authorizerData })}
+                    submitter={Submitter.bind(update, { params: { id: news.id } })}
                     defaultValues={{
                         name: news.articleName,
                         endDateTime: news.endDateTime,

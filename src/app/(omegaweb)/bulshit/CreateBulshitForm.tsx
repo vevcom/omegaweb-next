@@ -8,14 +8,13 @@ type PropTypes = {
 }
 
 export default function CreateBulshitForm({ bulshitPosterId }: PropTypes) {
+    const create = Submitter.bind(CreateBulshitSubmitter, { authorizerData: { userId: bulshitPosterId } })
+
     return (
-        <Form.Allowed submitter={Submitter.bind(CreateBulshitSubmitter, { authorizerData: { userId: bulshitPosterId } })}>
+        <Form.Allowed submitter={create}>
             <AddHeaderItemPopUp popUpKey="new_omega_bulshit">
                 <Form.Form
-                    submitter={Submitter.bind(CreateBulshitSubmitter, {
-                        params: { bulshitPosterId },
-                        authorizerData: { userId: bulshitPosterId },
-                    })}
+                    submitter={Submitter.bind(create, { params: { bulshitPosterId } })}
                     title="Ny Bulshit"
                     submitText="Legg til"
                     refreshOnSuccess

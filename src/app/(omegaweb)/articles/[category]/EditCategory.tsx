@@ -21,23 +21,22 @@ type PropTypes = {
 export default function EditCategory({ category }: PropTypes) {
     const { push, refresh } = useSiteRouter()
     const authorizerData = { visibility: category.visibility }
+    const addArticle = Submitter.bind(AddArticleToCategorySubmitter, { authorizerData })
+    const update = Submitter.bind(UpdateArticleCategorySubmitter, { authorizerData })
 
     return (
         <>
-            <Form.Allowed submitter={Submitter.bind(AddArticleToCategorySubmitter, { authorizerData })}>
+            <Form.Allowed submitter={addArticle}>
                 <li>
                     <Form.Form
-                        submitter={Submitter.bind(AddArticleToCategorySubmitter, {
-                            params: { id: category.id },
-                            authorizerData,
-                        })}
+                        submitter={Submitter.bind(addArticle, { params: { id: category.id } })}
                         submitText="Lag ny artikkel"
                         refreshOnSuccess
                     />
                 </li>
             </Form.Allowed>
             {/* The category and both levels of its visibility are changed by one rule, the update's. */}
-            <Form.Allowed submitter={Submitter.bind(UpdateArticleCategorySubmitter, { authorizerData })}>
+            <Form.Allowed submitter={update}>
                 <PopUp
                     popUpKey="editCategory"
                     showButtonClass="
@@ -51,10 +50,7 @@ export default function EditCategory({ category }: PropTypes) {
                     }
                 >
                     <Form.Form
-                        submitter={Submitter.bind(UpdateArticleCategorySubmitter, {
-                            params: { id: category.id },
-                            authorizerData,
-                        })}
+                        submitter={Submitter.bind(update, { params: { id: category.id } })}
                         className="w-[50vw]"
                         defaultValues={{ name: category.name, description: category.description || '' }}
                         submitText="Oppdater"

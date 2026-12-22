@@ -22,16 +22,14 @@ export default function InterestGroupSettings({
     pensioned,
 }: PropTypes) {
     const popUpKey = `Update interest group ${interestGroupName}`
+    const update = Submitter.bind(UpdateInterestGroupSubmitter, { authorizerData: { groupId, pensioned } })
 
     return (
-        <Form.Editable submitter={Submitter.bind(UpdateInterestGroupSubmitter, { authorizerData: { groupId, pensioned } })}>
+        <Form.Editable submitter={update}>
             <SettingsHeaderItemPopUp scale={40} popUpKey={popUpKey}>
                 <h2>Oppdater interessegruppe</h2>
                 <Form.Form
-                    submitter={Submitter.bind(UpdateInterestGroupSubmitter, {
-                        params: { id: interestGroupId },
-                        authorizerData: { groupId, pensioned },
-                    })}
+                    submitter={Submitter.bind(update, { params: { id: interestGroupId } })}
                     defaultValues={{ name: interestGroupName }}
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
