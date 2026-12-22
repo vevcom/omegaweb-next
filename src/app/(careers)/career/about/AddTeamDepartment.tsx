@@ -1,6 +1,6 @@
 'use client'
 import { CreateTeamDepartmentSubmitter } from './TeamDepartmentSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 
 export default function AddTeamDepartment() {
     return (

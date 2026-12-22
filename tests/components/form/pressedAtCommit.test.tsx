@@ -2,8 +2,8 @@ import { Session } from '@/auth/session/Session'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act, StrictMode, Suspense, use, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type { Company } from '@/prisma-generated-pn-types'
 import type * as JsxRuntime from 'react/jsx-runtime'
 import type * as JsxDevRuntime from 'react/jsx-dev-runtime'
@@ -27,8 +27,8 @@ jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, defa
 jest.mock('../../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
 }))
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -60,7 +60,7 @@ jest.mock('../../../src/app/_components/NotificationMethodSelector/NotificationM
 }))
 const loading = Promise.all([
     import('./pressedAtCommitFixtures'),
-    import('@/components/Form/Declared/Form'),
+    import('@/components/Form/Form'),
     import('@/contexts/CompanySelection'),
     import('@/components/Submitter/Submitter'),
 ])

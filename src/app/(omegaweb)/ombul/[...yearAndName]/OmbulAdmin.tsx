@@ -5,7 +5,7 @@ import {
     UpdateOmbulFileSubmitter,
     UpdateOmbulSubmitter,
 } from '@/app/(omegaweb)/ombul/OmbulSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Image from '@/components/Image/Image'
 import { appHref } from '@/lib/sites/href'

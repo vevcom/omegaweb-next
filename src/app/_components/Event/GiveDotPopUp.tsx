@@ -2,7 +2,7 @@
 import { GiveEventDotSubmitter } from './EventDotSubmitters'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventAccess } from '@/services/events/types'
 

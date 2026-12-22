@@ -1,6 +1,6 @@
 'use client'
 import { ConnectShopToLedgerSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'

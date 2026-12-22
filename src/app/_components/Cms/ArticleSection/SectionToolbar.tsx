@@ -2,7 +2,7 @@
 import { sectionBackgrounds } from './sectionBackgrounds'
 import { SectionHandleContext } from './sectionHandleContext'
 import { AddPartSubmitter, UpdateSectionSubmitter } from './ArticleSectionSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { buttonClassName } from '@/components/UI/buttonClassName'

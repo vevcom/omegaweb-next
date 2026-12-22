@@ -1,6 +1,6 @@
 'use client'
 import { ChangeClassSubmitter } from './ChangeClassSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
 import type { ClassLevel } from '@/prisma-generated-pn-types'

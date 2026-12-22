@@ -5,7 +5,7 @@ import {
     SetNewsPublishedSubmitter,
     UpdateNewsSubmitter,
 } from '@/app/(omegaweb)/news/NewsSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'

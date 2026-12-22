@@ -4,8 +4,8 @@ import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import type * as FormStoreModule from '@/components/Form/Declared/formStore'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type * as FormStoreModule from '@/components/Form/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 import type * as JsxRuntime from 'react/jsx-runtime'
 import type * as JsxDevRuntime from 'react/jsx-dev-runtime'
 import type { FormEvent, ReactNode } from 'react'
@@ -28,8 +28,8 @@ jest.mock('../../../src/auth/session/ServerSession', () => ({
 }))
 // Each form's store is taken as it is made, and each <form>'s props as it is rendered, for the test to do what a
 // field and a press of the button would, since the document here takes no input.
-jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
-    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/Declared/formStore')
+jest.mock('../../../src/app/_components/Form/formStore', () => {
+    const actual = jest.requireActual<typeof FormStoreModule>('../../../src/app/_components/Form/formStore')
     return {
         ...actual,
         createFormStore: (...args: Parameters<typeof actual.createFormStore>) => {
@@ -53,7 +53,7 @@ jest.mock('react/jsx-dev-runtime', () => {
 })
 const loading = Promise.all([
     import('./submitterFixtures'),
-    import('@/components/Form/Declared/Form'),
+    import('@/components/Form/Form'),
     import('@/components/Submitter/Submitter'),
 ])
 let fixtures: Awaited<typeof loading>[0]

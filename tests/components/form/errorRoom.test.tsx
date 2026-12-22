@@ -1,11 +1,11 @@
-import { makeField } from '@/components/Form/Declared/Field'
-import { createFormStore } from '@/components/Form/Declared/formStore'
-import { kinds } from '@/components/Form/Declared/Kinds/kinds'
+import { makeField } from '@/components/Form/Field'
+import { createFormStore } from '@/components/Form/formStore'
+import { kinds } from '@/components/Form/Kinds/kinds'
 import { errorRoomClassName } from '@/components/Form/constants'
 import { describe, expect, test } from '@jest/globals'
 import { createContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { FormStore } from '@/components/Form/Declared/formStore'
+import type { FormStore } from '@/components/Form/formStore'
 
 const OwnStoreContext = createContext<FormStore | null>(null)
 const Field = makeField(OwnStoreContext, kinds)

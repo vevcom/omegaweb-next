@@ -72,10 +72,17 @@ const noSubContractButItsType = {
     message: 'A sub-contract is imported by the contracts that implement it, and by the UI of its sub-service, '
         + 'which declares its forms with Submitter.fromContract.',
 }
-const noDeclaredFormInternals = {
-    group: ['**/Form/Declared/*', '!**/Form/Declared/Form', './Declared/*', '!./Declared/Form'],
-    message: 'Only Form is imported from Form/Declared. '
-        + 'The store and the rest of the folder are not for whoever declares a form.',
+const noFormInternals = {
+    group: [
+        '**/Form/*',
+        '!**/Form/Form',
+        '!**/Form/FormContext',
+        '!**/Form/constants',
+        '**/Submitter/*',
+        '!**/Submitter/Submitter',
+    ],
+    message: 'Only Form, FormContext and constants are imported from Form, and only Submitter from Submitter. '
+        + 'The store and the rest of the folders are not for whoever declares a form.',
 }
 // The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
 const noServiceContext = {
@@ -117,13 +124,13 @@ const noBareRuleHooks = {
     group: ['@/hooks/useCapability', '**/hooks/useCapability'],
     importNames: ['useRuleDecided', 'useVerdict'],
     message: 'Hand a capability whole to useAuthorizer, useCapability, useAction or a submitter. '
-        + 'Only the hooks and Form/Declared import useRuleDecided and useVerdict.',
+        + 'Only the hooks and Form import useRuleDecided and useVerdict.',
 }
 // The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it.
 const noBoundCapability = {
     group: ['@/hooks/boundCapability', '**/hooks/boundCapability'],
     message: 'A bound value is made by ClientCapabilities and Submitter, and opened by Form.Form, its gates and '
-        + 'useAction alone. Only they, Form/Declared and the hooks import hooks/boundCapability.',
+        + 'useAction alone. Only they, Form and the hooks import hooks/boundCapability.',
 }
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
@@ -166,7 +173,7 @@ const declaredFormSyntax = [
     },
 ]
 // A submitter is mounted by Form.Form, Form.Editable and Form.Allowed alone, which render the parts of its form, and
-// a bind that binds nothing gives what it was given. Only Form/Declared and its tests read the parts of a form.
+// a bind that binds nothing gives what it was given. Only Form and its tests read the parts of a form.
 const submitterHolder = '/[sS]ubmitters?$/'
 const submitterPart = '/^(Mount|Editable|Allowed)$/'
 const formInternalsSyntax = [
@@ -842,7 +849,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noRuleOfRequest,
                         noBareRuleHooks,
                         noBoundCapability,
@@ -924,7 +931,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noRuleOfRequest,
                         noBareRuleHooks,
                         noBoundCapability,
@@ -935,8 +942,8 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The declared form's own folder makes and opens a bound value.
-        files: ['src/app/_components/Form/Declared/**/*.{ts,tsx}'],
+        // The form's own folder makes and opens a bound value, and reads what a submitter is.
+        files: ['src/app/_components/Form/**/*.{ts,tsx}'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -945,7 +952,6 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
-                        noDeclaredFormInternals,
                         noRuleOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -954,8 +960,8 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // ClientCapabilities and Submitter make a bound value, and Submitter is made of the declared form's own parts.
-        files: ['src/app/_capabilities/clientCapabilities.ts', 'src/app/_components/Submitter/Submitter.tsx'],
+        // ClientCapabilities and Submitter make a bound value, and Submitter is made of the form's own parts.
+        files: ['src/app/_capabilities/clientCapabilities.ts', 'src/app/_components/Submitter/**/*.{ts,tsx}'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -985,7 +991,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noRuleOfRequest,
                         noBareRuleHooks,
                         noBoundCapability,
@@ -1007,7 +1013,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noRuleOfRequest,
                         noBareRuleHooks,
                         noBoundCapability,
@@ -1028,7 +1034,7 @@ const eslintConfig = defineConfig([
                     patterns: [
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noRuleOfRequest,
                         noBareRuleHooks,
                         noBoundCapability,
@@ -1049,7 +1055,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noRuleOfRequest,
                         noBareRuleHooks,
                         noBoundCapability,
@@ -1092,7 +1098,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noBareRuleHooks,
                         noBoundCapability,
                     ],
@@ -1143,7 +1149,7 @@ const eslintConfig = defineConfig([
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
                         noSubContractButItsType,
-                        noDeclaredFormInternals,
+                        noFormInternals,
                         noRuleOfRequest,
                         noBareRuleHooks,
                         noBoundCapability,
@@ -1275,14 +1281,14 @@ const eslintConfig = defineConfig([
         },
     },
     {
-        // The declared form's own folder, and its tests, which make what the folder makes to show it works.
+        // The form's own folder, and its tests, which make what the folder makes to show it works.
         files: ['tests/components/form/**/*.{ts,tsx}'],
         rules: {
             'no-restricted-syntax': ['error', ...restrictedSyntax, ...declaredFormSyntax],
         },
     },
     {
-        files: ['src/app/_components/Form/Declared/**/*.{ts,tsx}'],
+        files: ['src/app/_components/Form/**/*.{ts,tsx}'],
         rules: {
             'no-restricted-syntax': [
                 'error',

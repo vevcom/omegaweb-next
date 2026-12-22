@@ -1,4 +1,4 @@
-import { createFormStore } from '@/components/Form/Declared/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type React from 'react'

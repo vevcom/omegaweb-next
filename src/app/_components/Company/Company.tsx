@@ -11,7 +11,7 @@ import {
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { careerLinks } from '@/app/(careers)/links'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'

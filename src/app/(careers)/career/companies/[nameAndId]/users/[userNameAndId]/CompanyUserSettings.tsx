@@ -4,7 +4,7 @@ import {
     UpdateCompanyUserRoleSubmitter,
     UpdateCompanyUserSubmitter,
 } from '@/app/(careers)/career/companies/[nameAndId]/users/CompanyUserSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
 import type { AppHref } from '@/lib/sites/href'

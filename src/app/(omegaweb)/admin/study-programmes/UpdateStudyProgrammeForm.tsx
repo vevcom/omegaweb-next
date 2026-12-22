@@ -1,5 +1,5 @@
 import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { StudyProgramme } from '@/prisma-generated-pn-types'
 

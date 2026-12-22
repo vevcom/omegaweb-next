@@ -1,6 +1,6 @@
 'use client'
 import { CancelLedgerTransactionSubmitter } from './ledgerTransactionSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'

@@ -13,7 +13,7 @@ import { mailAddressExternalOperations } from '@/services/mail/mailAddressExtern
 import { CreateMailAliasSubmitter } from '@/pageKits/mailServer/components/MailAliasSubmitters'
 import { CreateMailingListSubmitter } from '@/pageKits/mailServer/components/MailingListSubmitters'
 import { CreateMailAddressExternalSubmitter } from '@/pageKits/mailServer/components/MailAddressExternalSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { validMailAddressDomains } from '@/services/mail/domains'

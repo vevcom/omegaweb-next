@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { ClientCapabilities } from '@/capabilities/clientCapabilities'

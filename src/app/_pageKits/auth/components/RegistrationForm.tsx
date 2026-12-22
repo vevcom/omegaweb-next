@@ -1,6 +1,6 @@
 'use client'
 import { RegisterSubmitter } from './RegistrationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { ssoStartHref } from '@/auth/sso/links'

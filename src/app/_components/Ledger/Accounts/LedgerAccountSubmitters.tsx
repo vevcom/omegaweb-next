@@ -1,6 +1,6 @@
 'use client'
 import { ledgerAccountKinds } from './LedgerAccountKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'

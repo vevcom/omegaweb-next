@@ -1,6 +1,6 @@
 'use client'
 import { revueGroupOrderKind } from '@/app/(revue)/_components/RevueGroupOrderKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { groupTypesConfig } from '@/services/groups/constants'

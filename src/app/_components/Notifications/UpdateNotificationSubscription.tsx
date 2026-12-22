@@ -1,6 +1,6 @@
 'use client'
 import { treeConnectorClassName } from './constants'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'

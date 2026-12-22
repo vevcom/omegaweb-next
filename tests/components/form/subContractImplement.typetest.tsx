@@ -2,7 +2,7 @@ import { manualNotificationChannelCapabilities } from '@/capabilities/notificati
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import { UpdateRegularLevelSubmitter } from '@/components/Visibility/DoubleLevelVisibilityForms'
 import { implementDoubleLevelVisibilityUI, implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
 import { eventNotificationClientCapabilities } from '@/capabilities/events/notifications/clientCapabilities'
 import { manualNotificationChannelClientCapabilities } from '@/capabilities/notifications/channels/manual/clientCapabilities'

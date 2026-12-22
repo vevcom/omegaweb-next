@@ -2,7 +2,7 @@ import { studyProgrammeClientCapabilities } from '@/capabilities/groups/studyPro
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'

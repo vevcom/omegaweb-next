@@ -1,6 +1,6 @@
-import { createFormStore } from '@/components/Form/Declared/formStore'
+import { createFormStore } from '@/components/Form/formStore'
 import { describe, expect, test } from '@jest/globals'
-import type { FormValues } from '@/components/Form/Declared/formStore'
+import type { FormValues } from '@/components/Form/formStore'
 
 const nothingRefused = () => []
 

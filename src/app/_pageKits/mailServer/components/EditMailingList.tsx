@@ -8,7 +8,7 @@ import {
     CreateMailingListGroupRelationOfMailingListSubmitter,
 } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { mailingListClientCapabilities } from '@/capabilities/mail/list/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'

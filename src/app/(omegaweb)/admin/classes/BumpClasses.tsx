@@ -1,5 +1,5 @@
 import { BumpClassesSubmitter } from './bumpClassesSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 
 export default function BumpClasses() {
     return (

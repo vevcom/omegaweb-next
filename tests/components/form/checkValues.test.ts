@@ -1,4 +1,4 @@
-import { checkValues, leftBySave } from '@/components/Form/Declared/checkValues'
+import { checkValues, leftBySave } from '@/components/Form/checkValues'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventSetupChecks } from '@/services/events/setupChecks'
 import { missingOf } from '@/services/softCheck'

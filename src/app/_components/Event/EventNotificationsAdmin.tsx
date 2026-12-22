@@ -1,6 +1,6 @@
 'use client'
 import { EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
-import { Form } from '@/components/Form/Declared/Form'
+import { Form } from '@/components/Form/Form'
 import { eventNotificationClientCapabilities } from '@/capabilities/events/notifications/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
