@@ -15,16 +15,15 @@ import type {
     Bound,
     BoundData,
     CallableEntry,
-    ImplementedData,
-    ImplementedParams,
-    ImplementedResult,
+    EntryData,
+    EntryParams,
+    EntryResult,
     ParamsNeeded,
 } from '@/lib/capabilities/bound'
 import type { ActionReturn } from '@/services/actionTypes'
 import type {
     AnyEntryAuthorizer,
     EntryAuthorizerData,
-    Implementing,
     ImplementingNothing,
     RetryGuarded,
 } from '@/services/serviceContract'
@@ -38,19 +37,18 @@ import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
  * refuse: `UNAUTHENTICATED` for no one signed in and `UNAUTHORIZED` otherwise. `sessionLoading`
  * tells the refusal of a session still loading from one that stands. `run` is given the params and
  * the data of one call, checks the data with the capability's schema as a form does, and gives
- * what the action gave. It is the same function until whether they may changes. A plain capability
- * is given its authorizer data beside it. An owner's client capability of an entry of a sub-contract
- * is given bound, by `ClientCapabilities.under` and `ClientCapabilities.bind`, with the owner's
- * values and its authorizer data, and nothing beside it: `run` then takes the params and data of the
- * entry it implements. It is refused for an entry that has no action, or that the prop it came
- * through does not name as called.
+ * what the action gave. It is the same function until whether they may changes. A client capability
+ * of one entry is given stepped down to with `ClientCapabilities.under` and bound with
+ * `ClientCapabilities.bind`, with everything but its params, and nothing beside it. It is refused for
+ * an entry that has no action, or that the prop it came through does not name as called. A plain
+ * capability may also be given as it is, with its authorizer data beside it.
  */
-export default function useAction<Implementation extends Implementing<unknown>, Actions = unknown>(
+export default function useAction<What, Actions>(
     capability:
-        & Bound<Implementation, ParamsNeeded<ImplementedParams<Implementation>>, Actions>
-        & CallableEntry<Implementation, Actions>
+        & Bound<What, ParamsNeeded<EntryParams<What>>, Actions>
+        & CallableEntry<What, Actions>
         & UnguardedEntry<Actions>,
-): ActionState<ImplementedParams<Implementation>, ImplementedData<Implementation>, ImplementedResult<Implementation>>
+): ActionState<EntryParams<What>, EntryData<What>, EntryResult<What>>
 export default function useAction<
     Params = never,
     Data = never,

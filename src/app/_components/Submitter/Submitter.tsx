@@ -10,6 +10,7 @@ import type {
     Carrying,
     Flat,
     Invariant,
+    PlainEntry,
     SubmitterWhat,
     UnboundOfBound,
     ValuesToBind,
@@ -66,7 +67,7 @@ function bind<X, Key extends string>(
 type OfASubmitter<X> = X extends SubmitterData
     ? unknown
     : X extends BoundData
-        ? [WhatOfBound<X>] extends [never]
+        ? WhatOfBound<X> extends PlainEntry<unknown, unknown, unknown>
             ? 'Not a submitter: a plain capability is given to Submitter.fromCapability'
             : WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
                 ? unknown
