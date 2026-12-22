@@ -12,7 +12,7 @@ declare const plainEntry: unique symbol
  * stands for. It is plain data, so it crosses from a server component to a client one, and `of` and `form` are never
  * read where it is made, so either may be a reference to an export of a `'use client'` file. In the types it carries
  * what it is, `What`, what is still to bind before it is used, `Unbound`, and which of its entries have an action,
- * `Actions`. `ClientCapabilities` and `Submitter` make it, and `Form.Form`, its gates and `useAction` open it.
+ * `Actions`. `ClientCapabilities` and `Submitter` make it, and `Form.Form`, its gates, `useAction` and `useAllowed` open it.
  */
 export type Bound<What, Unbound, Actions = unknown> =
     & BoundData
@@ -100,13 +100,19 @@ export type EntryData<What> = What extends PlainEntry<unknown, infer Data, unkno
 export type EntryResult<What> =
     What extends PlainEntry<unknown, unknown, infer Result> ? Result : ImplementedResult<What>
 
+/** The plain entry a client capability is of, or the sub-contract's entry it implements, and never for a group. */
+export type EntryOf<What> = What extends PlainEntry<unknown, unknown, unknown> ? What : ImplementedSubEntryOf<What>
+
+/** What is asked for in place of what is no entry's client capability, as a group and a plain capability are not. */
+export type NoEntry = 'No entry\'s client capability, as ClientCapabilities.under(fooClientCapabilities, key) gives one'
+
 /**
  * Refuses, with a sentence in its place, what is called as the client capability of an entry but is of none, as a
  * group, or whose `Actions` hold none: `defineCapabilities` gave it none, or the prop it came through does not name it
  * as called.
  */
 export type CallableEntry<What, Actions> = [EntryOf<What>] extends [never]
-    ? 'No entry\'s client capability, as ClientCapabilities.under(fooClientCapabilities, key) gives one'
+    ? NoEntry
     : [Actions] extends [Acting] ? unknown
     : 'Never called: no action that gives what its entry says, or not named as called where it was handed over'
 
@@ -199,9 +205,6 @@ type Listed<Keys, Order extends string[]> = Order extends [infer First extends s
         ? Listed<Keys, Rest> extends '' ? First : `${First}, ${Listed<Keys, Rest>}`
         : Listed<Keys, Rest>
     : ''
-
-/** The plain entry a client capability is of, or the sub-contract's entry it implements, and never for a group. */
-type EntryOf<What> = What extends PlainEntry<unknown, unknown, unknown> ? What : ImplementedSubEntryOf<What>
 
 type ActionGivenByDefineCapabilities = (...args: never[]) => unknown
 

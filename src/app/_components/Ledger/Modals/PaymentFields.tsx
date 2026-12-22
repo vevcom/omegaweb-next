@@ -16,7 +16,7 @@ export function PaymentFields({ members: { Field, Show }, methods, covered = fal
     covered?: boolean,
     card: ReactNode,
 }) {
-    const { paymentMethods, chooses, canPayManually } = methods
+    const { paymentMethods, chooses, allowed } = methods
     return <>
         {!covered && (chooses
             ? <Field kind="provider" name="provider" label="Betal med" providers={paymentMethods} />
@@ -27,7 +27,7 @@ export function PaymentFields({ members: { Field, Show }, methods, covered = fal
                 <Checkbox name="iUseThisWithCare" required>Jeg bruker dette med omhu.</Checkbox>
             </Form.Text>}
             <Field kind="amount" name="manualFees" label="Avgifter" step={1} min={0} required />
-            {canPayManually && <Field kind="optionalText" name="description" label="Kommentar" />}
+            {allowed.payManually.authorized && <Field kind="optionalText" name="description" label="Kommentar" />}
         </Show>
     </>
 }

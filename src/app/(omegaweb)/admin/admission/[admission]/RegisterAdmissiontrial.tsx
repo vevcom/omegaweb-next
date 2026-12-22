@@ -7,9 +7,9 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { admissionClientCapabilities } from '@/capabilities/admission/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { userCapabilities } from '@/capabilities/users/capabilities'
+import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
-import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
+import useAllowed from '@/hooks/capabilities/useAllowed'
 import type { Admission } from '@/prisma-generated-pn-types'
 
 
@@ -23,7 +23,7 @@ export default function RegisterAdmissiontrial({
     registrarId: number | undefined,
     omegaIdPublicKey: string,
 }) {
-    const canSearchUsers = useAuthorizer({ capability: userCapabilities.readPage }).authorized
+    const allowed = useAllowed({ searchUsers: ClientCapabilities.under(userClientCapabilities, 'readPage') })
     const createTrial = useAction(ClientCapabilities.bind(
         ClientCapabilities.under(admissionClientCapabilities, 'createTrial'),
         { authorizerData: { callerId: registrarId } },
@@ -58,7 +58,7 @@ export default function RegisterAdmissiontrial({
         )}
 
         <h4>Søk opp soellen</h4>
-        {canSearchUsers ? <>
+        {allowed.searchUsers.authorized ? <>
             <p className="text-base-content/80">
                 Kun en soelle kan ta opptaksprøver. Filtrer på medlemskap for å finne dem.
             </p>

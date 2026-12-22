@@ -1,7 +1,9 @@
 import { useSession } from '@/auth/session/useSession'
 import { AuthResult } from '@/auth/authorizer/AuthResult'
-import { Session, type UserGuaranteeOption } from '@/auth/session/Session'
+import { Session } from '@/auth/session/Session'
 import { authorizerOfRequest } from '@/auth/authorizer/capabilities'
+import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
+import type { AnySession } from '@/auth/session/Session'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 import type { z } from 'zod'
@@ -36,11 +38,20 @@ export function useVerdict<EntryAuthorizer extends AnyEntryAuthorizer>(
 /** The same, with the status a refusal stands on. While the session loads it is refused. */
 export function useAuthorizerDecided<EntryAuthorizer extends AnyEntryAuthorizer>(
     capability: { readonly authorizer: EntryAuthorizer },
-    authorizerData: EntryAuthorizerData<EntryAuthorizer> | null | undefined,
-): AuthResult<UserGuaranteeOption, boolean, object | undefined> {
+    authorizerData: EntryAuthorizerData<EntryAuthorizer> | undefined,
+): AuthResultAny {
     const session = useSession()
     if (session.loading) return new AuthResult(Session.empty(), false, undefined)
-    return authorizerOfRequest({ capability, authorizerData }).auth(session.session)
+    return authorizerDecided(session.session, capability, authorizerData)
+}
+
+/** The capability's authorizer decided with its data for a session. */
+export function authorizerDecided<EntryAuthorizer extends AnyEntryAuthorizer>(
+    session: AnySession,
+    capability: { readonly authorizer: EntryAuthorizer },
+    authorizerData: EntryAuthorizerData<EntryAuthorizer> | undefined,
+): AuthResultAny {
+    return authorizerOfRequest({ capability, authorizerData }).auth(session)
 }
 
 /** What a form submits with: the verdict of the authorizer, and the action bound to the params the form is given. */

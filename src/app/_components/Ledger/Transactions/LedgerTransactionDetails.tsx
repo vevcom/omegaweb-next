@@ -3,9 +3,10 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
-import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { ledgerAccountClientCapabilities } from '@/capabilities/ledger/accounts/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { ledgerTransactionCapabilities } from '@/capabilities/ledger/transactions/capabilities'
-import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
+import useAllowed from '@/hooks/capabilities/useAllowed'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { LedgerTransactionPurpose, LedgerTransactionState, PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
@@ -48,7 +49,7 @@ function DetailRow({ label, value }: { label: string, value: ReactNode }) {
 }
 
 export default function LedgerTransactionDetails({ transaction, accountId }: Props) {
-    const canViewFees = useAuthorizer({ capability: ledgerAccountCapabilities.readPage }).authorized
+    const allowed = useAllowed({ viewFees: ClientCapabilities.under(ledgerAccountClientCapabilities, 'readPage') })
     const totalFunds = (
         transaction.ledgerEntries.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
         + Math.abs(transaction.payment?.funds ?? 0)
@@ -66,7 +67,7 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
         <DetailRow label="Status" value={transactionStateNames[transaction.state]} />
         <DetailRow label="Beløp" value={displayAmount(totalFunds, false)} />
         {accountEntry && <DetailRow label="Saldoendring" value={displayAmount(accountEntry.funds, false, true)} />}
-        {canViewFees && accountEntry?.fees !== null && accountEntry?.fees !== undefined && (
+        {allowed.viewFees.authorized && accountEntry?.fees !== null && accountEntry?.fees !== undefined && (
             <DetailRow label="Gebyrendring" value={displayAmount(accountEntry.fees, false, true)} />
         )}
         {transaction.description && <DetailRow label="Beskrivelse" value={transaction.description} />}
