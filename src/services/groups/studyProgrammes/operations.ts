@@ -5,43 +5,20 @@ import {
     implementGroupType,
     implementMemberManagement,
     implementStraightAwayMigration,
-    ruleDataOfGroup,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { GroupType } from '@/prisma-generated-pn-types'
 
-const commonGroupOperations = implementGroupType(studyProgrammeContract.groupType, {
-    type: GroupType.STUDY_PROGRAMME,
-    ruleData: {
-        readExpanded: {},
-        readMembers: ruleDataOfGroup,
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(studyProgrammeContract.groupType, GroupType.STUDY_PROGRAMME)
 
 /**
  * Study programme membership follows what Feide reports about a user - see `updateUserStudyProgrammes` -
  * and these are for the exceptions a study programme admin, or an admin of the programme itself, makes by hand.
  */
-const memberManagement = implementMemberManagement(studyProgrammeContract.members, {
-    type: GroupType.STUDY_PROGRAMME,
-    ruleData: {
-        addMembers: ruleDataOfGroup,
-        removeMembers: ruleDataOfGroup,
-        setMemberAdmin: ruleDataOfGroup,
-        setMemberTitle: ruleDataOfGroup,
-        destroyMembership: ruleDataOfGroup,
-    },
-})
+const memberManagement = implementMemberManagement(studyProgrammeContract.members, GroupType.STUDY_PROGRAMME)
 
-const migration = implementStraightAwayMigration(studyProgrammeContract.migration, {
-    type: GroupType.STUDY_PROGRAMME,
-    ruleData: {
-        migrateGroups: {},
-    },
-})
+const migration = implementStraightAwayMigration(studyProgrammeContract.migration, GroupType.STUDY_PROGRAMME)
 
 const create = defineOperation(studyProgrammeContract.create, {
     operation: async ({ prisma, data }) => {

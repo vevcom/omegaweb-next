@@ -6,9 +6,6 @@ import {
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
     implementMemberManagement,
-    ruleDataOfGroup,
-    ruleDataOfPensionableGroup,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { isGroupOfType } from '@/services/groups/groupChecks'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -17,38 +14,13 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import { ServiceError } from '@/services/error'
 import { GroupType } from '@/prisma-generated-pn-types'
 
-const commonGroupOperations = implementGroupType(revueSubGroupContract.groupType, {
-    type: GroupType.REVUE_SUB_GROUP,
-    ruleData: {
-        readExpanded: {},
-        readMembers: ruleDataOfGroup,
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(revueSubGroupContract.groupType, GroupType.REVUE_SUB_GROUP)
 
-const memberManagement = implementMemberManagement(revueSubGroupContract.members, {
-    type: GroupType.REVUE_SUB_GROUP,
-    ruleData: {
-        addMembers: ruleDataOfPensionableGroup,
-        removeMembers: ruleDataOfPensionableGroup,
-        setMemberAdmin: ruleDataOfPensionableGroup,
-        setMemberTitle: ruleDataOfPensionableGroup,
-        destroyMembership: ruleDataOfPensionableGroup,
-    },
-})
+const memberManagement = implementMemberManagement(revueSubGroupContract.members, GroupType.REVUE_SUB_GROUP)
 
-const memberOrdering = implementReorderMembersOperation(revueSubGroupContract.reorderMembers, {
-    type: GroupType.REVUE_SUB_GROUP,
-    ruleData: ruleDataOfPensionableGroup,
-})
+const memberOrdering = implementReorderMembersOperation(revueSubGroupContract.reorderMembers, GroupType.REVUE_SUB_GROUP)
 
-const migration = implementManualMigrationPerGroup(revueSubGroupContract.migration, {
-    type: GroupType.REVUE_SUB_GROUP,
-    ruleData: {
-        migrateGroup: ruleDataOfPensionableGroup,
-        pension: {},
-    },
-})
+const migration = implementManualMigrationPerGroup(revueSubGroupContract.migration, GroupType.REVUE_SUB_GROUP)
 
 /**
  * The operations of the revue's own groups. A sub group is named by its revue group, so the revue

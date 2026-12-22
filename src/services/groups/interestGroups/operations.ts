@@ -8,9 +8,6 @@ import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementMemberManagement,
-    ruleDataOfGroup,
-    ruleDataOfPensionableGroup,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { GroupType } from '@/prisma-generated-pn-types'
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
@@ -19,33 +16,11 @@ import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-const commonGroupOperations = implementGroupType(interestGroupContract.groupType, {
-    type: GroupType.INTEREST_GROUP,
-    ruleData: {
-        readExpanded: {},
-        readMembers: ruleDataOfGroup,
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(interestGroupContract.groupType, GroupType.INTEREST_GROUP)
 
-const memberManagement = implementMemberManagement(interestGroupContract.members, {
-    type: GroupType.INTEREST_GROUP,
-    ruleData: {
-        addMembers: ruleDataOfPensionableGroup,
-        removeMembers: ruleDataOfPensionableGroup,
-        setMemberAdmin: ruleDataOfPensionableGroup,
-        setMemberTitle: ruleDataOfPensionableGroup,
-        destroyMembership: ruleDataOfPensionableGroup,
-    },
-})
+const memberManagement = implementMemberManagement(interestGroupContract.members, GroupType.INTEREST_GROUP)
 
-const migration = implementManualMigrationPerGroup(interestGroupContract.migration, {
-    type: GroupType.INTEREST_GROUP,
-    ruleData: {
-        migrateGroup: ruleDataOfPensionableGroup,
-        pension: {},
-    },
-})
+const migration = implementManualMigrationPerGroup(interestGroupContract.migration, GroupType.INTEREST_GROUP)
 
 const articleSection = implementArticleSectionOperations(interestGroupContract.articleSection, {
     ruleData: ({ implementationParams, prisma }) => readGroupOfInterestGroup(prisma, implementationParams.interestGroupId),

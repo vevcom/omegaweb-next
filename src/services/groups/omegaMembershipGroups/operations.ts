@@ -3,7 +3,6 @@ import { omegaMembershipGroupContract, omegaMembershipGroupInternalContract } fr
 import {
     implementGroupType,
     implementStraightAwayMigration,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING } from '@/services/groups/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -16,21 +15,9 @@ import logger from '@/lib/logger'
 import { GroupType } from '@/prisma-generated-pn-types'
 import type { OmegaMembershipLevel, Prisma } from '@/prisma-generated-pn-types'
 
-const commonGroupOperations = implementGroupType(omegaMembershipGroupContract.groupType, {
-    type: GroupType.OMEGA_MEMBERSHIP_GROUP,
-    ruleData: {
-        readExpanded: {},
-        readMembers: {},
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(omegaMembershipGroupContract.groupType, GroupType.OMEGA_MEMBERSHIP_GROUP)
 
-const migration = implementStraightAwayMigration(omegaMembershipGroupContract.migration, {
-    type: GroupType.OMEGA_MEMBERSHIP_GROUP,
-    ruleData: {
-        migrateGroups: {},
-    },
-})
+const migration = implementStraightAwayMigration(omegaMembershipGroupContract.migration, GroupType.OMEGA_MEMBERSHIP_GROUP)
 
 const readMany = defineOperation(omegaMembershipGroupContract.readMany, {
     operation: async ({ prisma }) => prisma.omegaMembershipGroup.findMany()

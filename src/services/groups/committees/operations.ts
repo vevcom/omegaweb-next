@@ -11,9 +11,6 @@ import {
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
     implementMemberManagement,
-    ruleDataOfGroup,
-    ruleDataOfPensionableGroup,
-    ruleDataOfUser,
 } from '@/services/groups/implementGroupType'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
@@ -312,38 +309,13 @@ const reorder = defineOperation(committeeContract.reorder, {
     },
 })
 
-const commonGroupOperations = implementGroupType(committeeContract.groupType, {
-    type: GroupType.COMMITTEE,
-    ruleData: {
-        readExpanded: {},
-        readMembers: ruleDataOfGroup,
-        readMembershipsOfUser: ruleDataOfUser,
-    },
-})
+const commonGroupOperations = implementGroupType(committeeContract.groupType, GroupType.COMMITTEE)
 
-const memberManagement = implementMemberManagement(committeeContract.members, {
-    type: GroupType.COMMITTEE,
-    ruleData: {
-        addMembers: ruleDataOfPensionableGroup,
-        removeMembers: ruleDataOfPensionableGroup,
-        setMemberAdmin: ruleDataOfPensionableGroup,
-        setMemberTitle: ruleDataOfPensionableGroup,
-        destroyMembership: ruleDataOfPensionableGroup,
-    },
-})
+const memberManagement = implementMemberManagement(committeeContract.members, GroupType.COMMITTEE)
 
-const memberOrdering = implementReorderMembersOperation(committeeContract.reorderMembers, {
-    type: GroupType.COMMITTEE,
-    ruleData: ruleDataOfPensionableGroup,
-})
+const memberOrdering = implementReorderMembersOperation(committeeContract.reorderMembers, GroupType.COMMITTEE)
 
-const migration = implementManualMigrationPerGroup(committeeContract.migration, {
-    type: GroupType.COMMITTEE,
-    ruleData: {
-        migrateGroup: ruleDataOfPensionableGroup,
-        pension: {},
-    },
-})
+const migration = implementManualMigrationPerGroup(committeeContract.migration, GroupType.COMMITTEE)
 
 export const committeeOperations = {
     create,
