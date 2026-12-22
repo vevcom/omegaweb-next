@@ -3,7 +3,7 @@ import styles from './CommitteeLogoRoll.module.scss'
 import Image from '@/components/Image/Image'
 import useInterval from '@/hooks/useInterval'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { useRef, useState } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 

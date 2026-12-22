@@ -8,7 +8,7 @@ import { cmsParagraphOperations } from '@/services/cms/paragraphs/operations'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import useCapability from '@/hooks/useCapability'
+import useCapability from '@/hooks/capabilities/useCapability'
 import { z } from 'zod'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The

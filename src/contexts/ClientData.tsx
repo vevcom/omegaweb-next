@@ -1,5 +1,5 @@
 'use client'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { standardImageCollectionCapabilities } from '@/capabilities/images/standard/capabilities'
 import { groupCapabilities } from '@/capabilities/groups/capabilities'

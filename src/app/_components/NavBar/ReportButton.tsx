@@ -1,5 +1,5 @@
 'use client'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
 import { reportCapabilities } from '@/capabilities/report/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'

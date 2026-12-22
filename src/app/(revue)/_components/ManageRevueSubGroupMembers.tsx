@@ -1,5 +1,5 @@
 'use client'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { revueSubGroupClientCapabilities } from '@/capabilities/groups/revueSubGroups/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'

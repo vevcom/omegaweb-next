@@ -4,7 +4,7 @@ import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/im
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { useCallback, useState } from 'react'

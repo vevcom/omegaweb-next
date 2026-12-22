@@ -1,6 +1,6 @@
 'use client'
 import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
-import useAction from '@/hooks/useAction'
+import useAction from '@/hooks/capabilities/useAction'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
 import { compressOmegaId } from '@/services/omegaid/compress'
 import { useSession } from '@/auth/session/useSession'

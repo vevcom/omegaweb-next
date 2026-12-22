@@ -8,7 +8,7 @@ import type * as FormStoreModule from '@/components/Form/formStore'
 import type { FormStore } from '@/components/Form/formStore'
 import type { SpecsOf } from '@/components/Form/Kinds/kind'
 import type { kinds as everyKind } from '@/components/Form/Kinds/kinds'
-import type { DecidedCapability } from '@/hooks/useCapability'
+import type { DecidedCapability } from '@/hooks/capabilities/useCapability'
 import type { ReactElement, ReactNode } from 'react'
 
 type ReorderableListProps = { items: number[] }

@@ -4,7 +4,7 @@ import PopUp from '@/components/PopUp/PopUp'
 import { EditModeContext } from '@/contexts/EditMode'
 import { createContext, useContext, useEffect, useId } from 'react'
 import type { PopUpKeyType } from '@/contexts/PopUp'
-import type { Verdict } from '@/hooks/useCapability'
+import type { Verdict } from '@/hooks/capabilities/useCapability'
 import type { ReactNode } from 'react'
 
 /** The key of the pop-up of the overlay a form stands in, which the form closes on success. */

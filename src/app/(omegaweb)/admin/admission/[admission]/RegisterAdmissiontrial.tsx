@@ -7,8 +7,8 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import useAction from '@/hooks/useAction'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import useAction from '@/hooks/capabilities/useAction'
+import useAuthorizer from '@/hooks/capabilities/useAuthorizer'
 import type { Admission } from '@/prisma-generated-pn-types'
 
 
