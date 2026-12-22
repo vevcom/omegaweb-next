@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
-export const eventNotificationDataFieldSchemas = z.object({
+const eventNotificationDataFieldSchemas = z.object({
     name: z.string(),
 })
 
-export const eventNotificationParamsFieldSchemas = z.object({
+const eventNotificationParamsFieldSchemas = z.object({
     eventId: z.number(),
     userId: z.number(),
     notificationChannelId: z.number(),
