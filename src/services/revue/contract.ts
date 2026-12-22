@@ -2,11 +2,9 @@ import { revueAdmin, revueAuth } from './auth'
 import { revueDataFieldSchemas, revueParamsFieldSchemas } from './schemas'
 import { revueGroupDataFieldSchemas } from './groups/schemas'
 import { articleContract } from '@/services/cms/articles/contract'
-import { cmsImageAuth } from '@/services/cms/images/auth'
+import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
-
-const updateArticleImage = cmsImageAuth.updateRule(revueAuth.updateArticle)
 
 const revueId = revueParamsFieldSchemas.pick({ revueId: true })
 
@@ -33,19 +31,6 @@ export const revueContract = defineContract('revue', {
     },
     article: articleContract.implement({
         implementationParams: revueId,
-        authorizers: {
-            update: revueAuth.updateArticle,
-            addSection: revueAuth.updateArticle,
-            reorderSections: revueAuth.updateArticle,
-            coverImage: updateArticleImage,
-            sections: {
-                update: revueAuth.updateArticle,
-                addPart: revueAuth.updateArticle,
-                removePart: revueAuth.updateArticle,
-                cmsParagraph: revueAuth.updateArticle,
-                cmsImage: updateArticleImage,
-                cmsLink: revueAuth.updateArticle,
-            },
-        },
+        authorizers: articleAuthorizers(revueAuth.updateArticle),
     }),
 })

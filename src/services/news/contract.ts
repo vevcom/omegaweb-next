@@ -4,7 +4,7 @@ import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 import { articleContract } from '@/services/cms/articles/contract'
-import { cmsImageAuth } from '@/services/cms/images/auth'
+import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { defineContract } from '@/services/serviceContract'
@@ -18,7 +18,6 @@ import type { Prisma } from '@/prisma-generated-pn-types'
  */
 const regularLevel = Require.permission('NEWS_ADMIN').or().levelOfDoubleVisibility({ level: 'REGULAR' })
 const adminLevel = Require.permission('NEWS_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
-const updateArticleImage = cmsImageAuth.updateRule(adminLevel)
 
 /**
  * Passes when the article's `published` flag, given as its data, is `expected`. It fails
@@ -92,19 +91,6 @@ export const newsContract = defineContract('news', {
     newNewsArticleNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
     article: articleContract.implement({
         implementationParams: articleOfNews,
-        authorizers: {
-            update: adminLevel,
-            addSection: adminLevel,
-            reorderSections: adminLevel,
-            coverImage: updateArticleImage,
-            sections: {
-                update: adminLevel,
-                addPart: adminLevel,
-                removePart: adminLevel,
-                cmsParagraph: adminLevel,
-                cmsImage: updateArticleImage,
-                cmsLink: adminLevel,
-            },
-        },
+        authorizers: articleAuthorizers(adminLevel),
     }),
 })

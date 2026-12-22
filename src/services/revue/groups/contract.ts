@@ -1,14 +1,12 @@
 import { revueAdminUnlessPensioned, revueGroupAuth } from './auth'
 import { revueGroupDataFieldSchemas, revueGroupParamsFieldSchemas } from './schemas'
 import { articleSectionContract } from '@/services/cms/articleSections/contract'
-import { cmsImageAuth } from '@/services/cms/images/auth'
+import { articleSectionAuthorizers } from '@/services/cms/articleSections/auth'
 import { requireReadMembershipsOfUser } from '@/services/groups/auth'
 import { Require } from '@/auth/authorizer/Require'
 import { revueAdmin } from '@/services/revue/auth'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
-
-const updateArticleSectionImage = cmsImageAuth.updateRule(revueGroupAuth.updateArticleSection)
 
 const revueGroupId = revueGroupParamsFieldSchemas.pick({ revueGroupId: true })
 const revueId = revueGroupParamsFieldSchemas.pick({ revueId: true })
@@ -74,14 +72,7 @@ export const revueGroupContract = defineContract('revueGroups', {
     },
     articleSection: articleSectionContract.implement({
         implementationParams: revueGroupId,
-        authorizers: {
-            update: revueGroupAuth.updateArticleSection,
-            addPart: revueGroupAuth.updateArticleSection,
-            removePart: revueGroupAuth.updateArticleSection,
-            cmsParagraph: revueGroupAuth.updateArticleSection,
-            cmsImage: updateArticleSectionImage,
-            cmsLink: revueGroupAuth.updateArticleSection,
-        },
+        authorizers: articleSectionAuthorizers(revueGroupAuth.updateArticleSection),
     }),
 })
 
