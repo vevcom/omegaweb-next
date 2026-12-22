@@ -3,6 +3,7 @@ import AdminSection from './AdminSection'
 import { OpenSeatingWishesSubmitter, SaveSeatingPlanSubmitter, SetSeatingPublishedSubmitter } from './EventSeatingSubmitters'
 import { startingPlanOf } from './SeatingPlanInput'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { useMemo, useState } from 'react'
 import type { SeatingBoardState } from './SeatingPlanInput'
 import type { SeatingBoard } from '@/services/events/seating/types'
@@ -34,7 +35,7 @@ export default function EventSeating({ eventId, access, board }: {
                         : 'Gjestene får beskjed når du åpner, og kan velge hvem de vil sitte med.'}
                 </p>
                 <Form.Form
-                    submitter={Form.bind(OpenSeatingWishesSubmitter, {
+                    submitter={Submitter.bind(OpenSeatingWishesSubmitter, {
                         params: { id: eventId },
                         authorizerData: access,
                     })}
@@ -51,7 +52,7 @@ export default function EventSeating({ eventId, access, board }: {
                 </p>
                 {state.planIsUnsaved && <p className="text-base-content/80">Lagre plasseringen før du publiserer.</p>}
                 <Form.Form
-                    submitter={Form.bind(SetSeatingPublishedSubmitter, {
+                    submitter={Submitter.bind(SetSeatingPublishedSubmitter, {
                         params: { id: eventId },
                         authorizerData: access,
                     })}
@@ -65,7 +66,7 @@ export default function EventSeating({ eventId, access, board }: {
         </div>
 
         <Form.Form
-            submitter={Form.bind(SaveSeatingPlanSubmitter, { params: { id: eventId }, authorizerData: access })}
+            submitter={Submitter.bind(SaveSeatingPlanSubmitter, { params: { id: eventId }, authorizerData: access })}
             defaultValues={defaultValues}
             saveBar
             submitText="Lagre"

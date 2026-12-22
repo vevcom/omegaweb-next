@@ -1,4 +1,6 @@
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
@@ -49,7 +51,7 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
 
 // The result in a sub-service's form is what its entry says, and so is what a step is given.
 
-const TagSubSubmitter = Form.SubSubmitter({ subContract: tagContract.create }, ({ Result, Step }) => <>
+const TagSubmitter = Submitter.fromContract({ entry: tagContract.create }, ({ Result, Step }) => <>
     <Result>
         {created => {
             const tag: { id: number, name: string } | undefined = created
@@ -74,7 +76,7 @@ const TagSubSubmitter = Form.SubSubmitter({ subContract: tagContract.create }, (
     />
 </>)
 
-const RenameTagSubSubmitter = Form.SubSubmitter({ subContract: tagContract.rename }, ({ Result }) => (
+const RenameTagSubmitter = Submitter.fromContract({ entry: tagContract.rename }, ({ Result }) => (
     <Result>
         {renamed => {
             // @ts-expect-error A result read where the entry says nothing of it.
@@ -84,9 +86,11 @@ const RenameTagSubSubmitter = Form.SubSubmitter({ subContract: tagContract.renam
     </Result>
 ))
 
+const ownerClientCapabilities = ClientCapabilities.from(ownerCapabilities)
+
 export const implemented = [
-    Form.implement(TagSubSubmitter, ownerCapabilities.tag),
-    Form.implement(RenameTagSubSubmitter, ownerCapabilities.renameTag),
+    Submitter.setCapability(TagSubmitter, ClientCapabilities.under(ownerClientCapabilities, 'tag')),
+    Submitter.setCapability(RenameTagSubmitter, ClientCapabilities.under(ownerClientCapabilities, 'renameTag')),
 ]
 
 // A capability whose action gives another shape than its entry says is refused wherever it is called.
@@ -95,29 +99,33 @@ declare const givingAString: Omit<typeof ownerCapabilities.tag, 'action'> & {
     readonly action: (data: { data: { name: string } }) => Promise<ActionReturn<string>>,
 }
 
-function CreatesTag(props: { capability: Form.BoundCapability<typeof tagContract.create> }) {
-    return <Form.Form submitter={Form.implement(TagSubSubmitter, props.capability)} />
+const misgivingClientCapabilities = ClientCapabilities.from({
+    tag: givingAString,
+    tags: { create: givingAString, rename: ownerCapabilities.renameTag },
+})
+const misgivingTag = ClientCapabilities.under(misgivingClientCapabilities, 'tag')
+
+function CreatesTag(props: { capability: ClientCapabilities.Of<typeof tagContract.create> }) {
+    return <Form.Form submitter={Submitter.setCapability(TagSubmitter, props.capability)} />
 }
 
-function CreatesTags(props: { capabilities: Form.BoundCapabilities<typeof tagContract, 'create'> }) {
-    return <CreatesTag capability={Form.under(props.capabilities, 'create')} />
+function CreatesTags(props: { capabilities: ClientCapabilities.Of<typeof tagContract, 'create'> }) {
+    return <CreatesTag capability={ClientCapabilities.under(props.capabilities, 'create')} />
 }
 
 export function Misgiving() {
     // @ts-expect-error Read through the owner.
-    useAction(givingAString)
+    useAction(misgivingTag)
     return <>
-        <CreatesTag capability={ownerCapabilities.tag} />
+        <CreatesTag capability={ClientCapabilities.under(ownerClientCapabilities, 'tag')} />
         {/* @ts-expect-error Handed to a component that calls it. */}
-        <CreatesTag capability={givingAString} />
+        <CreatesTag capability={misgivingTag} />
         {/* @ts-expect-error Handed among the capabilities of the sub-contract. */}
-        <CreatesTags capabilities={{ create: givingAString, rename: ownerCapabilities.renameTag }} />
+        <CreatesTags capabilities={ClientCapabilities.under(misgivingClientCapabilities, 'tags')} />
     </>
 }
 
 export const misgiving = [
     // @ts-expect-error Given its form.
-    Form.implement(TagSubSubmitter, givingAString),
-    // @ts-expect-error And so under a key of what it stands in.
-    Form.implement(TagSubSubmitter, Form.under({ tag: givingAString }, 'tag')),
+    Submitter.setCapability(TagSubmitter, misgivingTag),
 ]

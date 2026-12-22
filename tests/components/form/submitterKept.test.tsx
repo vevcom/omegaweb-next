@@ -1,5 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { EditModeContext } from '@/contexts/EditMode'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -50,14 +51,20 @@ jest.mock('react/jsx-dev-runtime', () => {
     const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
     return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
 })
-const loading = Promise.all([import('./submitterFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([
+    import('./submitterFixtures'),
+    import('@/components/Form/Declared/Form'),
+    import('@/components/Submitter/Submitter'),
+])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
+let Submitter: Awaited<typeof loading>[2]['Submitter']
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedForm] = await loading
+    const [loadedFixtures, loadedForm, loadedSubmitter] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
+    Submitter = loadedSubmitter.Submitter
 })
 
 beforeEach(() => {
@@ -74,7 +81,7 @@ describe('a form mounted again with other values', () => {
         const page = mounted()
         const form = (id: number, by: string, label: string) => (
             <Form.Form
-                submitter={Form.bind(ProbedSubmitter, { params: { id }, authorizerData: { allowed: true, by } })}
+                submitter={Submitter.bind(ProbedSubmitter, { params: { id }, authorizerData: { allowed: true, by } })}
                 props={{ label }}
                 submitButton={false}
             />
@@ -136,12 +143,12 @@ describe('a form shown in edit mode', () => {
         const forms: Record<string, (allowed: boolean) => ReactNode> = {
             'plain form': allowed => (
                 <Form.Form
-                    submitter={Form.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed } })}
+                    submitter={Submitter.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed } })}
                     editMode
                 />
             ),
             'implemented form': allowed => (
-                <Form.Form submitter={Form.bind(boundNote(allowed), { params: { noteId: 1 } })} editMode />
+                <Form.Form submitter={Submitter.bind(boundNote(allowed), { params: { noteId: 1 } })} editMode />
             ),
             editable: allowed => <Form.Editable submitter={boundNote(allowed)}>Innhold</Form.Editable>,
         }
@@ -169,7 +176,7 @@ describe('a form shown in edit mode', () => {
         const page = mounted(registered)
 
         await page.render(<>
-            <Form.Allowed submitter={Form.bind(RenameSubmitter, { authorizerData: { allowed: true } })}>
+            <Form.Allowed submitter={Submitter.bind(RenameSubmitter, { authorizerData: { allowed: true } })}>
                 Knappen
             </Form.Allowed>
             <Form.Allowed submitter={boundNote(true)}>Knappen</Form.Allowed>
@@ -180,11 +187,11 @@ describe('a form shown in edit mode', () => {
 
 /** The form of a note's update, given the owner's capability bound with rule data that lets the viewer in or not. */
 function boundNote(allowed: boolean) {
-    const bound = Form.bind(fixtures.ownerNoteCapabilities, {
+    const bound = ClientCapabilities.bind(ClientCapabilities.from(fixtures.ownerNoteCapabilities), {
         implementationParams: { ownerId: 1 },
         authorizerData: { update: { allowed }, destroy: { allowed } },
     })
-    return Form.implement(fixtures.UpdateNoteSubSubmitter, Form.under(bound, 'update'))
+    return Submitter.setCapability(fixtures.UpdateNoteSubmitter, ClientCapabilities.under(bound, 'update'))
 }
 
 /** Mounts the given values in the first form, as its fields would, and presses its button. */

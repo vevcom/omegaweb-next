@@ -1,5 +1,6 @@
 import { RemoveGroupFromLedgerAccountSubmitter } from './LedgerAccountSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
@@ -19,7 +20,7 @@ export default function LedgerAccountGroupList({ ledgerAccountId, ownership, gro
                 ">
                     <span className="text-base-content">{group.name}</span>
                     <Form.Form
-                        submitter={Form.bind(RemoveGroupFromLedgerAccountSubmitter, {
+                        submitter={Submitter.bind(RemoveGroupFromLedgerAccountSubmitter, {
                             params: { ledgerAccountId },
                             authorizerData: { accounts: [ownership] },
                         })}

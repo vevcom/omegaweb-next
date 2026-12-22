@@ -1,6 +1,7 @@
 'use client'
 import { treeConnectorClassName } from './constants'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
 import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
@@ -31,7 +32,7 @@ const subscriptionKinds = {
 
 const subscriptionConfig = { capability: notificationSubscriptionCapabilities.update, kinds: subscriptionKinds }
 
-const UpdateNotificationSubscriptionSubmitter = Form.Submitter(
+const UpdateNotificationSubscriptionSubmitter = Submitter.fromCapability(
     subscriptionConfig,
     members => (props: SubscriptionProps) => <>
         <Form.Text className="flex flex-wrap items-center gap-x-6 gap-y-1 mr-2">
@@ -97,7 +98,7 @@ export default function UpdateNotificationSubscription({
             </div>
             {/* Saving refreshes the page, since a save with the sub-channels changes other rows. */}
             <Form.Form
-                submitter={Form.bind(UpdateNotificationSubscriptionSubmitter, {
+                submitter={Submitter.bind(UpdateNotificationSubscriptionSubmitter, {
                     params: { userId, channelId: channel.id },
                     authorizerData: { userId },
                 })}
@@ -129,7 +130,7 @@ type PressSpec = {
 function SubmitButtons({
     members: { Field },
     props: { hasChildren },
-}: Form.BodyOf<typeof subscriptionConfig, SubscriptionProps>) {
+}: Submitter.BodyOf<typeof subscriptionConfig, SubscriptionProps>) {
     const [withChildren, setWithChildren] = useState(false)
     return <div className="flex flex-wrap items-start gap-x-2">
         <Field

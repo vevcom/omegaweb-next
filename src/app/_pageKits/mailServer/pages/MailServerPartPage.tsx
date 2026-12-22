@@ -14,6 +14,7 @@ import { CreateMailAliasSubmitter } from '@/pageKits/mailServer/components/MailA
 import { CreateMailingListSubmitter } from '@/pageKits/mailServer/components/MailingListSubmitters'
 import { CreateMailAddressExternalSubmitter } from '@/pageKits/mailServer/components/MailAddressExternalSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { DomainContext } from '@/lib/sites/context'
@@ -103,14 +104,14 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                         </li>}
                     </ul>
                     {part === 'alias' && <Form.Allowed
-                        submitter={Form.bind(CreateMailAliasSubmitter, { authorizerData: anyOwners })}
+                        submitter={Submitter.bind(CreateMailAliasSubmitter, { authorizerData: anyOwners })}
                     >
                         <CreateAside>
                             <CreateMailAlias config={config} domains={domains} defaultDomain={defaultDomain} />
                         </CreateAside>
                     </Form.Allowed>}
                     {part === 'mailingList' && <Form.Allowed
-                        submitter={Form.bind(CreateMailingListSubmitter, { authorizerData: anyOwners })}
+                        submitter={Submitter.bind(CreateMailingListSubmitter, { authorizerData: anyOwners })}
                     >
                         <CreateAside><CreateMailingList config={config} /></CreateAside>
                     </Form.Allowed>}

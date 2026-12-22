@@ -1,6 +1,7 @@
 'use client'
 import { CreateProductSubmitter, UpdateProductSubmitter } from './ProductSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { Product } from '@/prisma-generated-pn-types'
 
 /** A product of the catalogue, created or changed by SHOP_ADMIN. */
@@ -14,7 +15,7 @@ export default function ProductForm({
     }
 
     return <Form.Form
-        submitter={Form.bind(UpdateProductSubmitter, {
+        submitter={Submitter.bind(UpdateProductSubmitter, {
             params: { productId: product.id },
             authorizerData: { visibility: null, soldElsewhere: product.ShopProduct.length > 0 },
         })}

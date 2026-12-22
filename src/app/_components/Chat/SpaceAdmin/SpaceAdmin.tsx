@@ -2,8 +2,10 @@
 import SpaceRooms from './SpaceRooms'
 import SpaceMembers from './SpaceMembers'
 import AddUsersPopUp from './AddUsersPopUp'
-import { AddMembersSubSubmitter } from './SpaceSubSubmitters'
+import { AddMembersSubmitter } from './SpaceSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import useAction from '@/hooks/useAction'
 import { useCallback } from 'react'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
@@ -12,11 +14,11 @@ import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ReactNode } from 'react'
 
 /**
- * Where a space's rooms and members are managed, given the owner's capabilities of `chatSpaceContract`, bound, each
- * form shown to those its rule lets in.
+ * Where a space's rooms and members are managed, given the owner's client capabilities of `chatSpaceContract`, each
+ * form shown to those its authorizer lets in.
  */
 export function SpaceAdmin({ capabilities, space, rooms, members, membersSection }: {
-    capabilities: Form.BoundCapabilities<
+    capabilities: ClientCapabilities.Of<
         typeof chatSpaceContract,
         | 'readAddableUsers'
         | 'addMembers'
@@ -36,7 +38,7 @@ export function SpaceAdmin({ capabilities, space, rooms, members, membersSection
     return <div className="flex flex-col gap-8">
         <SpaceRooms capabilities={capabilities} spaceId={space.id} rooms={rooms} spaceMembers={members} />
         {membersSection ?? <SpaceMembers
-            capability={Form.under(capabilities, 'removeMembers')}
+            capability={ClientCapabilities.under(capabilities, 'removeMembers')}
             spaceId={space.id}
             members={members}
             addMembers={<AddMembersPopUp
@@ -54,13 +56,13 @@ export function SpaceAdmin({ capabilities, space, rooms, members, membersSection
  * add them. Those who can be added are read through the owner's `readAddableUsers`.
  */
 export function AddMembersPopUp({ capabilities, spaceId, buttonText, whoCanBeAdded }: {
-    capabilities: Form.BoundCapabilities<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers'>,
+    capabilities: ClientCapabilities.Of<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers'>,
     spaceId: number,
     buttonText: string,
     whoCanBeAdded: string,
 }) {
-    const addMembers = Form.implement(AddMembersSubSubmitter, Form.under(capabilities, 'addMembers'))
-    const readAddableUsers = useAction(Form.under(capabilities, 'readAddableUsers'))
+    const addMembers = Submitter.setCapability(AddMembersSubmitter, ClientCapabilities.under(capabilities, 'addMembers'))
+    const readAddableUsers = useAction(ClientCapabilities.under(capabilities, 'readAddableUsers'))
     const { sessionLoading, run } = readAddableUsers
     const read = useCallback<UserPageReader['read']>(
         paging => run({ params: { paging, spaceId } }),
@@ -71,7 +73,7 @@ export function AddMembersPopUp({ capabilities, spaceId, buttonText, whoCanBeAdd
     const popUpKey = `${buttonText} in chat space ${spaceId}`
     return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={whoCanBeAdded}>
         <Form.Form
-            submitter={Form.bind(addMembers, { params: { spaceId } })}
+            submitter={Submitter.bind(addMembers, { params: { spaceId } })}
             defaultValues={{ userIds: [] }}
             submitButton={false}
             refreshOnSuccess

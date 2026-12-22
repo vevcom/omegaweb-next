@@ -3,6 +3,7 @@ import { DestroyMailAddressExternalSubmitter, UpdateMailAddressExternalSubmitter
 import { CreateMailingListExternalRelationOfExternalSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
@@ -26,14 +27,14 @@ export default function EditMailAddressExternal({
 
     return <>
         <Form.Form
-            submitter={Form.bind(UpdateMailAddressExternalSubmitter, { params: { id: focusedExternal.id } })}
+            submitter={Submitter.bind(UpdateMailAddressExternalSubmitter, { params: { id: focusedExternal.id } })}
             defaultValues={{ address: focusedExternal.address, description: focusedExternal.description ?? '' }}
             title="Rediger ekstern adresse"
             submitText="Oppdater"
         />
 
         {availableLists.length > 0 && <Form.Form
-            submitter={Form.bind(CreateMailingListExternalRelationOfExternalSubmitter, {
+            submitter={Submitter.bind(CreateMailingListExternalRelationOfExternalSubmitter, {
                 authorizerData: { listVisibility: ownersNotKnownHere },
             })}
             defaultValues={{ mailAddressExternalId: focusedExternal.id }}
@@ -44,7 +45,7 @@ export default function EditMailAddressExternal({
         />}
 
         <Form.Form
-            submitter={Form.bind(DestroyMailAddressExternalSubmitter, { params: { id: focusedExternal.id } })}
+            submitter={Submitter.bind(DestroyMailAddressExternalSubmitter, { params: { id: focusedExternal.id } })}
             navigateWith={config}
             submitText="Slett adressen"
             submitColor="error"

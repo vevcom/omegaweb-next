@@ -1,6 +1,7 @@
 'use client'
 import { CreateMailingListUserRelationOfMailingListSubmitter, SetMailingListUsersSubmitter } from './MailRelationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { UserName } from '@/components/User/UserList/UserPicker'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
@@ -18,7 +19,7 @@ export default function MailingListUsers({ mailingListId, users, owners, viewerI
 
     return <>
         <Form.Form
-            submitter={Form.bind(SetMailingListUsersSubmitter, { params: { mailingListId } })}
+            submitter={Submitter.bind(SetMailingListUsersSubmitter, { params: { mailingListId } })}
             defaultValues={{ userIds: users.map(user => user.id) }}
             title="Brukere på listen"
             submitText="Lagre"
@@ -29,7 +30,7 @@ export default function MailingListUsers({ mailingListId, users, owners, viewerI
         />
 
         {viewerId !== undefined && !viewerIsOnList && <Form.Form
-            submitter={Form.bind(CreateMailingListUserRelationOfMailingListSubmitter, {
+            submitter={Submitter.bind(CreateMailingListUserRelationOfMailingListSubmitter, {
                 authorizerData: { listVisibility: owners, userId: viewerId },
             })}
             defaultValues={{ mailingListId, userId: viewerId }}

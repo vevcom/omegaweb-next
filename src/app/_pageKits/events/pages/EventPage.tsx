@@ -20,11 +20,8 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
-import {
-    eventCoverImageClientCapability,
-    eventParagraphClientCapability,
-} from '@/components/Event/eventCmsClientCapabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -221,10 +218,13 @@ export function eventPage(config: EventPagesConfig) {
                             cmsImage={event.coverImage}
                             width={900}
                             sizes="100vw"
-                            capability={Form.bind(eventCoverImageClientCapability, {
-                                implementationParams: { eventId: event.id },
-                                authorizerData: { ...access, linkedImageCollection: null },
-                            })}
+                            capability={ClientCapabilities.bind(
+                                ClientCapabilities.under(eventClientCapabilities, 'updateCmsCoverImage'),
+                                {
+                                    implementationParams: { eventId: event.id },
+                                    authorizerData: { ...access, linkedImageCollection: null },
+                                },
+                            )}
                         />
                         <div className={`
                             ${styles.overlay}
@@ -398,10 +398,13 @@ export function eventPage(config: EventPagesConfig) {
                         <main className="min-w-0 p-4 bg-base-100 rounded-round">
                             <CmsParagraph
                                 cmsParagraph={event.paragraph}
-                                capability={Form.bind(eventParagraphClientCapability, {
-                                    implementationParams: { eventId: event.id },
-                                    authorizerData: access,
-                                })}
+                                capability={ClientCapabilities.bind(
+                                    ClientCapabilities.under(eventClientCapabilities, 'updateParagraphContent'),
+                                    {
+                                        implementationParams: { eventId: event.id },
+                                        authorizerData: access,
+                                    },
+                                )}
                             />
                             {event.locationMap && <section aria-label="Kart til arrangementet">
                                 <h2>Her finner du oss</h2>

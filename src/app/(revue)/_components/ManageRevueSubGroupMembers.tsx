@@ -1,7 +1,8 @@
 'use client'
 import useAction from '@/hooks/useAction'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { revueSubGroupClientCapabilities } from '@/capabilities/groups/revueSubGroups/clientCapabilities'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import { useCallback } from 'react'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
@@ -27,7 +28,7 @@ export default function ManageRevueSubGroupMembers(props: ManageRevueSubGroupMem
 /** The same, given the sub group's capabilities of its member management, which a page also gates more by. */
 export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, capabilities }:
     & ManageRevueSubGroupMembersProps
-    & { capabilities: Form.BoundCapabilities<typeof groupMemberManagementContract> }) {
+    & { capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract> }) {
     const readAddableUsers = useAction(revueSubGroupCapabilities.readAddableUsers, { authorizerData: { groupId } })
     const { sessionLoading, run } = readAddableUsers
     const read = useCallback<UserPageReader['read']>(
@@ -37,7 +38,9 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, c
 
     return <ManageGroupMembers
         capabilities={capabilities}
-        reorder={Form.bind(revueSubGroupCapabilities.reorderMembers, { authorizerData: { groupId, pensioned } })}
+        reorder={ClientCapabilities.bind(ClientCapabilities.under(revueSubGroupClientCapabilities, 'reorderMembers'), {
+            authorizerData: { groupId, pensioned },
+        })}
         groupId={groupId}
         groupOrder={groupOrder}
         orders={orders}
@@ -46,10 +49,10 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, c
     />
 }
 
-/** The sub group's capabilities of its member management, bound with what each rule needs of the group. */
+/** The sub group's client capabilities of its member management, bound with the authorizer data of the group. */
 export function boundRevueSubGroupMembers({ groupId, pensioned }: { groupId: number, pensioned: boolean }) {
     const group = { groupId, pensioned }
-    return Form.bind(revueSubGroupCapabilities.members, {
+    return ClientCapabilities.bind(ClientCapabilities.under(revueSubGroupClientCapabilities, 'members'), {
         authorizerData: {
             addMembers: group,
             removeMembers: group,

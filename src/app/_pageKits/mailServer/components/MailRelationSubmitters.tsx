@@ -1,11 +1,12 @@
 'use client'
 import { mailCapabilities } from '@/capabilities/mail/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import type { UserName } from '@/components/User/UserList/UserPicker'
 
-export const CreateAliasMailingListRelationOfAliasSubmitter = Form.Submitter(
+export const CreateAliasMailingListRelationOfAliasSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createAliasMailingListRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailAliasId" label="E-postalias" />
@@ -13,7 +14,7 @@ export const CreateAliasMailingListRelationOfAliasSubmitter = Form.Submitter(
     </>,
 )
 
-export const CreateAliasMailingListRelationOfMailingListSubmitter = Form.Submitter(
+export const CreateAliasMailingListRelationOfMailingListSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createAliasMailingListRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -21,7 +22,7 @@ export const CreateAliasMailingListRelationOfMailingListSubmitter = Form.Submitt
     </>,
 )
 
-export const CreateMailingListExternalRelationOfExternalSubmitter = Form.Submitter(
+export const CreateMailingListExternalRelationOfExternalSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createMailingListExternalRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailAddressExternalId" label="Ekstern adresse" />
@@ -29,7 +30,7 @@ export const CreateMailingListExternalRelationOfExternalSubmitter = Form.Submitt
     </>,
 )
 
-export const CreateMailingListExternalRelationOfMailingListSubmitter = Form.Submitter(
+export const CreateMailingListExternalRelationOfMailingListSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createMailingListExternalRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -37,7 +38,7 @@ export const CreateMailingListExternalRelationOfMailingListSubmitter = Form.Subm
     </>,
 )
 
-export const CreateMailingListGroupRelationOfGroupSubmitter = Form.Submitter(
+export const CreateMailingListGroupRelationOfGroupSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createMailingListGroupRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="groupId" label="Gruppe" />
@@ -45,7 +46,7 @@ export const CreateMailingListGroupRelationOfGroupSubmitter = Form.Submitter(
     </>,
 )
 
-export const CreateMailingListGroupRelationOfMailingListSubmitter = Form.Submitter(
+export const CreateMailingListGroupRelationOfMailingListSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createMailingListGroupRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -53,7 +54,7 @@ export const CreateMailingListGroupRelationOfMailingListSubmitter = Form.Submitt
     </>,
 )
 
-export const CreateMailingListUserRelationOfUserSubmitter = Form.Submitter(
+export const CreateMailingListUserRelationOfUserSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createMailingListUserRelation },
     ({ Field }) => ({ options }: PickedEnd) => <>
         <Field kind="hidden" name="userId" label="Bruker" />
@@ -62,7 +63,7 @@ export const CreateMailingListUserRelationOfUserSubmitter = Form.Submitter(
 )
 
 /** The viewer put on the list, from the list's page. */
-export const CreateMailingListUserRelationOfMailingListSubmitter = Form.Submitter(
+export const CreateMailingListUserRelationOfMailingListSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.createMailingListUserRelation },
     ({ Field }) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -70,7 +71,7 @@ export const CreateMailingListUserRelationOfMailingListSubmitter = Form.Submitte
     </>,
 )
 
-export const DestroyAliasMailingListRelationSubmitter = Form.Submitter(
+export const DestroyAliasMailingListRelationSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.destroyAliasMailingListRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -79,7 +80,7 @@ export const DestroyAliasMailingListRelationSubmitter = Form.Submitter(
     </>,
 )
 
-export const DestroyMailingListExternalRelationSubmitter = Form.Submitter(
+export const DestroyMailingListExternalRelationSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.destroyMailingListExternalRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -88,7 +89,7 @@ export const DestroyMailingListExternalRelationSubmitter = Form.Submitter(
     </>,
 )
 
-export const DestroyMailingListGroupRelationSubmitter = Form.Submitter(
+export const DestroyMailingListGroupRelationSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.destroyMailingListGroupRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -97,7 +98,7 @@ export const DestroyMailingListGroupRelationSubmitter = Form.Submitter(
     </>,
 )
 
-export const DestroyMailingListUserRelationSubmitter = Form.Submitter(
+export const DestroyMailingListUserRelationSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.destroyMailingListUserRelation },
     ({ Field }) => ({ label }: RemovedEnd) => <>
         <Field kind="hidden" name="mailingListId" label="E-postliste" />
@@ -106,7 +107,7 @@ export const DestroyMailingListUserRelationSubmitter = Form.Submitter(
     </>,
 )
 
-export const SetMailingListUsersSubmitter = Form.Submitter(
+export const SetMailingListUsersSubmitter = Submitter.fromCapability(
     { capability: mailCapabilities.setMailingListUsers },
     ({ Field }) => ({ known }: { known: UserName[] }) => (
         <Field kind="users" name="userIds" label="Direkte på listen" known={known} />

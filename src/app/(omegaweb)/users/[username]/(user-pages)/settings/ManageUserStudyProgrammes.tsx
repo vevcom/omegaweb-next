@@ -4,6 +4,7 @@ import {
     StudyProgrammeRemoveMembersSubmitter,
 } from './StudyProgrammeMembershipSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { useState } from 'react'
 
 export type StudyProgrammeOption = {
@@ -78,7 +79,7 @@ function RemoveStudyProgrammeMembershipForm({ userId, programme }: {
     programme: StudyProgrammeOption & { order: number },
 }) {
     return <Form.Form
-        submitter={Form.bind(StudyProgrammeRemoveMembersSubmitter, {
+        submitter={Submitter.bind(StudyProgrammeRemoveMembersSubmitter, {
             params: { groupId: programme.groupId, order: programme.order },
             authorizerData: { groupId: programme.groupId },
         })}
@@ -107,7 +108,7 @@ function AddStudyProgrammeMembershipForm({ userId, available }: {
     const [groupIdToAdd, setGroupIdToAdd] = useState(available[0].groupId)
 
     return <Form.Form
-        submitter={Form.bind(StudyProgrammeAddMembersSubmitter, {
+        submitter={Submitter.bind(StudyProgrammeAddMembersSubmitter, {
             params: { groupId: groupIdToAdd },
             authorizerData: { groupId: groupIdToAdd },
         })}

@@ -1,6 +1,9 @@
 'use client'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
 import { Form } from '@/components/Form/Declared/Form'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import {
     SettingsHeaderItemPopUp,
     UploadHeaderItemPopUp,
@@ -20,7 +23,7 @@ import type { License } from '@/prisma-generated-pn-types'
 
 type Licenses = Pick<License, 'id' | 'name'>[]
 
-const UpdateImageCollectionSubmitter = Form.Submitter({
+const UpdateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.updateCollection,
     // The page is addressed by the collection's name, so a renamed collection is found under its new one.
     navigateOnSuccess: (saved, { collectionsHref, name }: { collectionsHref: AppHref, name: string }, collection) => (
@@ -31,12 +34,12 @@ const UpdateImageCollectionSubmitter = Form.Submitter({
     <Field kind="string" name="collectionDescription" label="Beskrivelse" />
 </>)
 
-const DestroyImageCollectionSubmitter = Form.Submitter({
+const DestroyImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.destroyCollection,
     navigateOnSuccess: (saved, collectionsHref: AppHref) => collectionsHref,
 })
 
-const UploadImageSubmitter = Form.Submitter({
+const UploadImageSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadImage,
 }, ({ Field, Step }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
     <Step afterSave={afterSave} />
@@ -47,7 +50,7 @@ const UploadImageSubmitter = Form.Submitter({
     <Field kind="file" name="imageFile" label="Fil" />
 </>)
 
-const UploadManyImagesSubmitter = Form.Submitter({
+const UploadManyImagesSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
     inParts: { name: 'imageFiles', partsOf: imageBatches },
 }, ({ Field, Step, Progress }) => ({ licenses, afterSave }: { licenses: Licenses, afterSave: () => void }) => <>
@@ -71,10 +74,10 @@ const itemsClass = 'flex flex-row items-center gap-2'
 export default function CollectionAdmin({ collection, doubleLevelVisibility, licenses, refreshImages }: PropTypes) {
     const { id: collectionId } = collection
     const authorizerData = { visibility: doubleLevelVisibility }
-    const upload = Form.bind(UploadImageSubmitter, { authorizerData })
-    const uploadMany = Form.bind(UploadManyImagesSubmitter, { authorizerData })
-    const update = Form.bind(UpdateImageCollectionSubmitter, { authorizerData })
-    const destroy = Form.bind(DestroyImageCollectionSubmitter, { authorizerData })
+    const upload = Submitter.bind(UploadImageSubmitter, { authorizerData })
+    const uploadMany = Submitter.bind(UploadManyImagesSubmitter, { authorizerData })
+    const update = Submitter.bind(UpdateImageCollectionSubmitter, { authorizerData })
+    const destroy = Submitter.bind(DestroyImageCollectionSubmitter, { authorizerData })
     const [uploadOption, setUploadOption] = useState<'MANY' | 'ONE'>('MANY')
 
     const uploadAndEdit = <>
@@ -88,7 +91,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                     {
                         uploadOption === 'MANY' ? (
                             <Form.Form
-                                submitter={Form.bind(uploadMany, { params: { collectionId } })}
+                                submitter={Submitter.bind(uploadMany, { params: { collectionId } })}
                                 className="
                                     w-full
                                     [&_button[type=submit]]:w-[calc(19*var(--gap))] [&_button[type=submit]]:ml-0
@@ -102,7 +105,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                             />
                         ) : (
                             <Form.Form
-                                submitter={Form.bind(upload, { params: { collectionId } })}
+                                submitter={Submitter.bind(upload, { params: { collectionId } })}
                                 title="Last opp bilde"
                                 submitText="Last opp"
                                 closePopUpOnSuccess="UploadImages"
@@ -126,7 +129,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
               * matched to them explicitly. */}
             <SettingsHeaderItemPopUp scale={40} popUpKey="Edit">
                 <Form.Form
-                    submitter={Form.bind(update, { params: { collectionId } })}
+                    submitter={Submitter.bind(update, { params: { collectionId } })}
                     navigateWith={{ collectionsHref: appHref('/image-collections'), name: collection.name }}
                     defaultValues={{
                         collectionName: collection.name,
@@ -138,7 +141,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
                     closePopUpOnSuccess="Edit"
                 />
                 <Form.Form
-                    submitter={Form.bind(destroy, { params: { collectionId } })}
+                    submitter={Submitter.bind(destroy, { params: { collectionId } })}
                     navigateWith={appHref('/image-collections')}
                     submitText="Slett samling"
                     submitColor="error"
@@ -159,7 +162,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, lic
         </Form.Allowed>
     )
 
-    const visibility = Form.bind(dynamicImageCapabilities.visibility, {
+    const visibility = ClientCapabilities.bind(ClientCapabilities.under(dynamicImageClientCapabilities, 'visibility'), {
         implementationParams: { collectionId },
         authorizerData: {
             readDoubleLevelMatrix: authorizerData,

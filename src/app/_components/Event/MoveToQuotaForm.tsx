@@ -1,5 +1,6 @@
 import { MoveToQuotaSubmitter } from './RegistrationListSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventAccess } from '@/services/events/types'
 
 type PropTypes = {
@@ -15,7 +16,7 @@ export default function MoveToQuotaForm({ registrationId, currentQuotaId, quotas
     if (choices.length === 0) return null
 
     return <Form.Form
-        submitter={Form.bind(MoveToQuotaSubmitter, { params: { registrationId }, authorizerData: access })}
+        submitter={Submitter.bind(MoveToQuotaSubmitter, { params: { registrationId }, authorizerData: access })}
         className="flex items-end gap-1"
         submitButton={false}
         refreshOnSuccess

@@ -1,6 +1,7 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { authLinks } from '@/pageKits/auth/links'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
@@ -8,7 +9,7 @@ import type { AppHref } from '@/lib/sites/href'
 
 const emailRegistrationConfig = { capability: userCapabilities.registerNewEmail }
 
-export const EmailRegistrationSubmitter = Form.Submitter(
+export const EmailRegistrationSubmitter = Submitter.fromCapability(
     emailRegistrationConfig,
     members => (props: EmailRegistrationProps) => <>
         {props.createdByFeideLoginOnOmegawebNext && <Form.Text><p>
@@ -46,7 +47,7 @@ type EmailRegistrationProps = {
 }
 
 /** Goes on to the registration once the email is verified, which a trusted Feide email is at once. */
-function RegisterWhenVerified({ members: { Step }, props: { config, callbackUrl } }: Form.BodyOf<
+function RegisterWhenVerified({ members: { Step }, props: { config, callbackUrl } }: Submitter.BodyOf<
     typeof emailRegistrationConfig,
     EmailRegistrationProps
 >) {

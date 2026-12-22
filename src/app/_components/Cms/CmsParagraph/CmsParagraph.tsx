@@ -4,12 +4,12 @@ import { sanitizeHtml } from '@/lib/html/sanitizeHtml'
 import React from 'react'
 import type { cmsParagraphContract } from '@/cms/paragraphs/contract'
 import type { CmsParagraph as CmsParagraphT } from '@/prisma-generated-pn-types'
-import type { Form } from '@/components/Form/Declared/Form'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 
 /** In edit mode the paragraph is edited in its place, by `ParagraphEditor` with the owner's capability of it. */
 export type PropTypes = {
     cmsParagraph: CmsParagraphT
-    capability: Form.BoundCapability<typeof cmsParagraphContract.updateContent>
+    capability: ClientCapabilities.Of<typeof cmsParagraphContract.updateContent>
     className?: string
 }
 

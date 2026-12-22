@@ -1,6 +1,7 @@
 'use client'
 import { AddRevueGroupToRevueSubmitter, RemoveRevueGroupFromRevueSubmitter } from './RevueGroupsInRevueSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { groupTypesConfig } from '@/services/groups/constants'
 import type { RevueGroupOfRevue } from './RevueGroupsInRevueSubmitters'
 
@@ -31,7 +32,7 @@ export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groups
                                 </span>
                             </span>
                             <Form.Form
-                                submitter={Form.bind(RemoveRevueGroupFromRevueSubmitter, {
+                                submitter={Submitter.bind(RemoveRevueGroupFromRevueSubmitter, {
                                     params: { revueId, revueGroupId: group.id },
                                 })}
                                 submitColor="error"
@@ -43,7 +44,7 @@ export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groups
                     ))}
                 </ul>}
             {first && <Form.Form
-                submitter={Form.bind(AddRevueGroupToRevueSubmitter, { params: { revueId } })}
+                submitter={Submitter.bind(AddRevueGroupToRevueSubmitter, { params: { revueId } })}
                 title="Legg til gruppe"
                 submitText="Legg til"
                 defaultValues={{ revueGroupId: first.id, order: first.order }}

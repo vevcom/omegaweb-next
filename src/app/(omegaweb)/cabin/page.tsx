@@ -1,7 +1,7 @@
-import { cabinArticleClientCapabilities } from './cabinArticleClientCapabilities'
+import { cabinArticleClientCapabilities } from '@/capabilities/cabin/article/clientCapabilities'
 import { cabinArticleOperations } from '@/services/cabin/article/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -13,7 +13,7 @@ const { page, generateMetadata } = serverPage({
             <Article
                 islands
                 article={article}
-                capabilities={Form.bind(cabinArticleClientCapabilities, {
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(cabinArticleClientCapabilities, 'article'), {
                     authorizerData: {
                         coverImage: { linkedImageCollection: null },
                         sections: { cmsImage: { linkedImageCollection: null } },

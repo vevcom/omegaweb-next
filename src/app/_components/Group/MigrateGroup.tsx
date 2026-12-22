@@ -1,8 +1,10 @@
 'use client'
-import { MigrateGroupSubSubmitter } from './GroupMigrationSubmitters'
+import { MigrateGroupSubmitter } from './GroupMigrationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { useState } from 'react'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { groupMigrationContract } from '@/services/groups/subservice/contract'
 
 type MigrateGroupCandidate = {
@@ -17,7 +19,7 @@ type MigrateGroupCandidate = {
 }
 
 type PropTypes = {
-    capability: Form.BoundCapability<typeof groupMigrationContract.migrateGroup>,
+    capability: ClientCapabilities.Of<typeof groupMigrationContract.migrateGroup>,
     groupId: number,
     /**
      * The order the group itself is in. When it is behind the current omega order the group needs
@@ -46,7 +48,7 @@ export default function MigrateGroup({
     currentOmegaOrder,
     candidates,
 }: PropTypes) {
-    const submitter = Form.implement(MigrateGroupSubSubmitter, capability)
+    const submitter = Submitter.setCapability(MigrateGroupSubmitter, capability)
 
     // Keyed by user: present means kept, and the value is whether they administer the new order.
     const [keep, setKeep] = useState<Map<number, boolean>>(new Map())
@@ -131,7 +133,7 @@ export default function MigrateGroup({
             )}
 
             <Form.Form
-                submitter={Form.bind(submitter, { params: { groupId } })}
+                submitter={Submitter.bind(submitter, { params: { groupId } })}
                 defaultValues={{ keep: kept }}
                 refreshOnSuccess
                 submitText={`Migrer til orden ${currentOmegaOrder}`}

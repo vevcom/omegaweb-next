@@ -3,6 +3,7 @@
 import ProductCard from './ProductCard'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
 import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
@@ -36,7 +37,7 @@ export default function ShopUI({ shop, userId, allowed }: {
 }) {
     const products = shop.products.filter(product => product.active).sort(byName)
     const offSale = shop.products.filter(product => !product.active).sort(byName)
-    const updateProduct = Form.bind(UpdateShopProductSubmitter, { authorizerData: { visibility: shop.visibility } })
+    const updateProduct = Submitter.bind(UpdateShopProductSubmitter, { authorizerData: { visibility: shop.visibility } })
     const [quantities, setQuantities] = useState<Record<number, number>>({})
     const [receipt, setReceipt] = useState<Receipt | null>(null)
     const [purchasing, setPurchasing] = useState(false)

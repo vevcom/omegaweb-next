@@ -1,6 +1,7 @@
 'use client'
 import { RegisterSubmitter } from './RegistrationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { ssoStartHref } from '@/auth/sso/links'
 import type { User } from '@/prisma-generated-pn-types'
@@ -19,7 +20,7 @@ export default function RegistrationForm({ config, userData, callbackUrl: callba
     const callbackUrl = useDomainContext().resolveHref(ssoStartHref(callbackAppPath))
 
     return <Form.Form
-        submitter={Form.bind(RegisterSubmitter, {
+        submitter={Submitter.bind(RegisterSubmitter, {
             params: { id: userData.id },
             authorizerData: { userId: userData.id },
         })}

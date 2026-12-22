@@ -8,6 +8,7 @@ import {
 } from './RegistrationSubmitters'
 import CountDown from '@/components/CountDown/CountDown'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { authLinks } from '@/pageKits/auth/links'
 import { eventLinks } from '@/pageKits/events/links'
@@ -75,7 +76,7 @@ export default function RegistrationUI({
     const registrationClosed = registration?.state === 'IN_QUOTA' && deadlinePassed
     const mayUnregister = registration !== null && !event.bindingRegistration && !registrationClosed
     const mayRegister = !notOpen && !deadlinePassed && (eligibility.placeAvailable || event.waitingList)
-    const register = Form.bind(RegisterSubmitter, {
+    const register = Submitter.bind(RegisterSubmitter, {
         params: { eventId: event.id, variantId: variant.id, userId },
         authorizerData: { ...access, userId, variantQuotaVisibilities },
     })
@@ -83,7 +84,7 @@ export default function RegistrationUI({
     return <>
         {registration && (mayUnregister
             ? <Form.Form
-                submitter={Form.bind(UnregisterSubmitter, {
+                submitter={Submitter.bind(UnregisterSubmitter, {
                     params: { registrationId: registration.id },
                     authorizerData: { registrantId: registration.userId },
                 })}
@@ -130,13 +131,13 @@ export default function RegistrationUI({
             and unregister from a binding registration or after the deadline, through buttons of their
             own, so that it is clear it is not an ordinary registration. */}
         {!registration && <Form.Form
-            submitter={Form.bind(RegisterAsAdminSubmitter, { params: { eventId: event.id }, authorizerData: access })}
+            submitter={Submitter.bind(RegisterAsAdminSubmitter, { params: { eventId: event.id }, authorizerData: access })}
             defaultValues={{ userId, variantId: variant.id }}
             submitButton={false}
             refreshOnSuccess
         />}
         {registration && !mayUnregister && <Form.Form
-            submitter={Form.bind(UnregisterAsAdminSubmitter, {
+            submitter={Submitter.bind(UnregisterAsAdminSubmitter, {
                 params: { registrationId: registration.id },
                 authorizerData: access,
             })}
@@ -156,7 +157,7 @@ export default function RegistrationUI({
         )}
 
         {registration && !deadlinePassed && <Form.Form
-            submitter={Form.bind(UpdateRegistrationNotesSubmitter, {
+            submitter={Submitter.bind(UpdateRegistrationNotesSubmitter, {
                 params: { registrationId: registration.id },
                 authorizerData: { ...access, registrantId: userId },
             })}

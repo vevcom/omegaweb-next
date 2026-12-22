@@ -1,5 +1,6 @@
 import { AddGroupToLedgerAccountSubmitter } from './LedgerAccountSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
@@ -14,7 +15,7 @@ export default function AddGroupToLedgerAccount({ ledgerAccountId, ownership, av
 
     return (
         <Form.Form
-            submitter={Form.bind(AddGroupToLedgerAccountSubmitter, {
+            submitter={Submitter.bind(AddGroupToLedgerAccountSubmitter, {
                 params: { ledgerAccountId },
                 authorizerData: { accounts: [ownership] },
             })}

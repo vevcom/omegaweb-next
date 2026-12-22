@@ -1,4 +1,4 @@
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import useAction from '@/hooks/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
@@ -81,7 +81,7 @@ export function Refused() {
 
 // What the action gave is typed by the capability in the form's body, and so is what a step is given.
 
-export const CreateSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Result, Step }) => <>
+export const CreateSubmitter = Submitter.fromCapability({ capability: capabilities.create }, ({ Result, Step }) => <>
     <Result>
         {created => {
             // What the action gave is typed by the capability, and undefined before a submit has succeeded.
@@ -119,7 +119,7 @@ export const CreateSubmitter = Form.Submitter({ capability: capabilities.create 
 
 const noteContract = defineSubContract('actionTestNote', { update: { data: z.object({ text: z.string() }) } })
 
-export const NoteSubSubmitter = Form.SubSubmitter({ subContract: noteContract.update }, ({ Result, Step }) => <>
+export const NoteSubmitter = Submitter.fromContract({ entry: noteContract.update }, ({ Result, Step }) => <>
     <Result>
         {note => {
             // @ts-expect-error This entry does not say what its operation returns, so the sub-submitter's is unknown.

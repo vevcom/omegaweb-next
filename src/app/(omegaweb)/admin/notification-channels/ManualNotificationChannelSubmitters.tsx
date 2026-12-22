@@ -1,6 +1,6 @@
 'use client'
 import { notificationChannelKinds } from './NotificationChannelKinds'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
@@ -9,7 +9,7 @@ import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { MailAlias } from '@/prisma-generated-pn-types'
 
-export const CreateNotificationChannelSubmitter = Form.Submitter({
+export const CreateNotificationChannelSubmitter = Submitter.fromCapability({
     capability: manualNotificationChannelCapabilities.create,
     kinds: notificationChannelKinds,
     navigateOnSuccess: (saved, channelsHref: AppHref, channel) => appHref(`${channelsHref}/${channel.id}`),
@@ -33,7 +33,7 @@ export const CreateNotificationChannelSubmitter = Form.Submitter({
     </Values>
 </>)
 
-export const UpdateNotificationChannelSubmitter = Form.Submitter({
+export const UpdateNotificationChannelSubmitter = Submitter.fromCapability({
     capability: manualNotificationChannelCapabilities.update,
     kinds: notificationChannelKinds,
 }, ({ Field, Values }) => ({ channels, validParents, mailAliases }: {
@@ -87,7 +87,7 @@ export const UpdateNotificationChannelSubmitter = Form.Submitter({
     </div>
 </>)
 
-export const DestroyNotificationChannelSubmitter = Form.Submitter({
+export const DestroyNotificationChannelSubmitter = Submitter.fromCapability({
     capability: manualNotificationChannelCapabilities.destroy,
     navigateOnSuccess: (saved, channelsHref: AppHref) => channelsHref,
 })

@@ -1,14 +1,15 @@
-import { manualGroupMigrationClientCapabilities } from './manualGroupMigrationClientCapabilities'
-import { manualGroupMemberClientCapabilities } from './manualGroupMemberClientCapabilities'
+import { manualGroupClientCapabilities } from '@/capabilities/groups/manualGroups/clientCapabilities'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Declared/Form'
-import { MigrateGroupSubSubmitter, PensionGroupSubSubmitter } from '@/components/Group/GroupMigrationSubmitters'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { MigrateGroupSubmitter, PensionGroupSubmitter } from '@/components/Group/GroupMigrationSubmitters'
 import {
-    AddGroupMembersSubSubmitter,
-    RemoveGroupMembersSubSubmitter,
+    AddGroupMembersSubmitter,
+    RemoveGroupMembersSubmitter,
 } from '@/components/Group/GroupMemberManagementSubmitters'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
@@ -42,16 +43,21 @@ const { page, generateMetadata } = serverPage({
     render: ({ data }) => {
         const { manualGroup, expanded, members, currentOrder } = data
         const group = { groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }
-        const migration = Form.bind(manualGroupMigrationClientCapabilities, { authorizerData: { migrateGroup: group } })
-        const memberManagement = Form.bind(manualGroupMemberClientCapabilities, {
-            authorizerData: {
-                addMembers: group,
-                removeMembers: group,
-                setMemberAdmin: group,
-                setMemberTitle: group,
-                destroyMembership: group,
-            },
+        const migration = ClientCapabilities.bind(ClientCapabilities.under(manualGroupClientCapabilities, 'migration'), {
+            authorizerData: { migrateGroup: group },
         })
+        const memberManagement = ClientCapabilities.bind(
+            ClientCapabilities.under(manualGroupClientCapabilities, 'members'),
+            {
+                authorizerData: {
+                    addMembers: group,
+                    removeMembers: group,
+                    setMemberAdmin: group,
+                    setMemberTitle: group,
+                    destroyMembership: group,
+                },
+            },
+        )
 
         // Only the active members of the group's own order can be carried into the next one.
         const membersOfGroupOrder = members.filter(
@@ -67,11 +73,16 @@ const { page, generateMetadata } = serverPage({
                         <span>Aktive medlemmer: {expanded.members}</span>
                     </div>
 
-                    <Form.Allowed submitter={Form.implement(PensionGroupSubSubmitter, Form.under(migration, 'pension'))}>
+                    <Form.Allowed
+                        submitter={Submitter.setCapability(
+                            PensionGroupSubmitter,
+                            ClientCapabilities.under(migration, 'pension'),
+                        )}
+                    >
                         <div className="[&_h2]:mb-2">
                             <h2>Pensjonering</h2>
                             <PensionGroup
-                                capability={Form.under(migration, 'pension')}
+                                capability={ClientCapabilities.under(migration, 'pension')}
                                 groupId={manualGroup.groupId}
                                 groupName={manualGroup.name}
                                 pensioned={manualGroup.group.pensioned}
@@ -81,8 +92,14 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
 
                     <Form.Allowed anyOf={[
-                        Form.implement(AddGroupMembersSubSubmitter, Form.under(memberManagement, 'addMembers')),
-                        Form.implement(RemoveGroupMembersSubSubmitter, Form.under(memberManagement, 'removeMembers')),
+                        Submitter.setCapability(
+                            AddGroupMembersSubmitter,
+                            ClientCapabilities.under(memberManagement, 'addMembers'),
+                        ),
+                        Submitter.setCapability(
+                            RemoveGroupMembersSubmitter,
+                            ClientCapabilities.under(memberManagement, 'removeMembers'),
+                        ),
                     ]}>
                         <div className="[&_h2]:mb-2">
                             <h2>Medlemmer</h2>
@@ -96,12 +113,15 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
 
                     <Form.Allowed
-                        submitter={Form.implement(MigrateGroupSubSubmitter, Form.under(migration, 'migrateGroup'))}
+                        submitter={Submitter.setCapability(
+                            MigrateGroupSubmitter,
+                            ClientCapabilities.under(migration, 'migrateGroup'),
+                        )}
                     >
                         <div className="[&_h2]:mb-2">
                             <h2>Migrering</h2>
                             <MigrateGroup
-                                capability={Form.under(migration, 'migrateGroup')}
+                                capability={ClientCapabilities.under(migration, 'migrateGroup')}
                                 groupId={manualGroup.groupId}
                                 groupOrder={expanded.order}
                                 currentOmegaOrder={currentOrder.order}

@@ -1,15 +1,15 @@
 'use client'
 import { walked } from '@/hooks/boundCapability'
-import type { Gated, Mountable, NothingLeftToBind, RuleDataBound } from './bound'
+import type { Gated, Mountable, NothingLeftToBind, AuthorizerDataBound } from './bound'
 import type { FormParts } from './Submitter'
 import type { AllowedProps, EditableProps } from './EditMode'
 import type { OwnerValues } from '@/hooks/boundCapability'
 import type { ReactNode } from 'react'
 
 /**
- * `Form.Form`, which mounts a submitter with nothing left to bind: one bound by `Form.bind`, `Form.implement` and
- * `Form.under`, or a plain one that needs nothing. Beside it it is given what the form takes of itself: every prop
- * of the form but its body, and the form's own values as `props`.
+ * `Form.Form`, which mounts a submitter with nothing left to bind: one bound by `Submitter.bind` or given its
+ * capability by `Submitter.setCapability`, or one made from a capability that needs nothing. Beside it it is given what
+ * the form takes of itself: every prop of the form but its body, and the form's own values as `props`.
  */
 export function MountedForm<Side, Implementation, Unbound>(
     props: Side & { submitter: Mountable<Side, Implementation, Unbound> & NothingLeftToBind<Unbound> },
@@ -20,7 +20,7 @@ export function MountedForm<Side, Implementation, Unbound>(
 
 /** `Form.Editable`, the content shown as the form of the submitter would be with `editMode`. */
 export function MountedEditable<Side, Implementation, Unbound>(
-    props: EditableProps & { submitter: Mountable<Side, Implementation, Unbound> & RuleDataBound<Unbound> },
+    props: EditableProps & { submitter: Mountable<Side, Implementation, Unbound> & AuthorizerDataBound<Unbound> },
 ) {
     const { form: { Editable }, capability, owner } = walked<Found<Side>>(props.submitter, { withForm: true })
     return <Editable capability={capability} gate={props} owner={owner} />
@@ -32,7 +32,7 @@ export function MountedEditable<Side, Implementation, Unbound>(
  */
 export function MountedAllowed<Side, Implementation, Unbound>(
     props: AllowedProps & (
-        | { submitter: Mountable<Side, Implementation, Unbound> & RuleDataBound<Unbound>, anyOf?: undefined }
+        | { submitter: Mountable<Side, Implementation, Unbound> & AuthorizerDataBound<Unbound>, anyOf?: undefined }
         | { anyOf: readonly [Gated, ...Gated[]], submitter?: undefined }
     ),
 ) {

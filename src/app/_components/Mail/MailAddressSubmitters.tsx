@@ -1,10 +1,11 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
 
-export const MailAddressSubSubmitter = Form.SubSubmitter(
-    { subContract: mailAddressContract.update },
+export const MailAddressSubmitter = Submitter.fromContract(
+    { entry: mailAddressContract.update },
     ({ Field }) => ({ domains }: MailAddressProps) => <>
         <Field kind="string" name="localPart" label="Adresse" />
         <Field
@@ -16,8 +17,8 @@ export const MailAddressSubSubmitter = Form.SubSubmitter(
     </>,
 )
 
-export const MailForwardingSubSubmitter = Form.SubSubmitter(
-    { subContract: mailAddressContract.updateForwarding },
+export const MailForwardingSubmitter = Submitter.fromContract(
+    { entry: mailAddressContract.updateForwarding },
     ({ Field }) => ({ meaning }: MailForwardingProps) => <>
         <Form.Text>{meaning}</Form.Text>
         <Field kind="boolean" slider name="forwardsToPrivateEmail" label="Videresend til privat e-post" />

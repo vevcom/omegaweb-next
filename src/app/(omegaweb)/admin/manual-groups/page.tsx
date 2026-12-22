@@ -2,6 +2,7 @@ import ManualGroupForm from './ManualGroupForm'
 import DestroyManualGroup from './DestroyManualGroup'
 import { CreateManualGroupSubmitter, DestroyManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -52,7 +53,7 @@ const { page, generateMetadata } = serverPage({
                         {/* The columns are for one who may change the groups that still run. */}
                         <tr>
                             <Form.Allowed
-                                submitter={Form.bind(UpdateManualGroupSubmitter, {
+                                submitter={Submitter.bind(UpdateManualGroupSubmitter, {
                                     authorizerData: { pensioned: false },
                                 })}
                             >
@@ -64,7 +65,7 @@ const { page, generateMetadata } = serverPage({
                             <th>Aktive medlemmer</th>
                             <th>Status</th>
                             <Form.Allowed
-                                submitter={Form.bind(DestroyManualGroupSubmitter, {
+                                submitter={Submitter.bind(DestroyManualGroupSubmitter, {
                                     authorizerData: { pensioned: false },
                                 })}
                             >
@@ -79,13 +80,13 @@ const { page, generateMetadata } = serverPage({
                             .map(manualGroup => (
                                 <tr key={manualGroup.id}>
                                     <Form.Allowed
-                                        submitter={Form.bind(UpdateManualGroupSubmitter, {
+                                        submitter={Submitter.bind(UpdateManualGroupSubmitter, {
                                             authorizerData: { pensioned: false },
                                         })}
                                     >
                                         <td className="text-center">
                                             <Form.Allowed
-                                                submitter={Form.bind(UpdateManualGroupSubmitter, {
+                                                submitter={Submitter.bind(UpdateManualGroupSubmitter, {
                                                     authorizerData: { pensioned: manualGroup.group.pensioned },
                                                 })}
                                             >
@@ -109,7 +110,7 @@ const { page, generateMetadata } = serverPage({
                                     <td>{membersOfGroup(manualGroup.groupId)}</td>
                                     <td>{manualGroup.group.pensioned ? 'Pensjonert' : 'Aktiv'}</td>
                                     <Form.Allowed
-                                        submitter={Form.bind(DestroyManualGroupSubmitter, {
+                                        submitter={Submitter.bind(DestroyManualGroupSubmitter, {
                                             authorizerData: { pensioned: false },
                                         })}
                                     >

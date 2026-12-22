@@ -1,5 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { EditModeContext } from '@/contexts/EditMode'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -34,14 +35,20 @@ jest.mock('../../../src/app/_components/Form/Declared/formStore', () => {
         },
     }
 })
-const loading = Promise.all([import('./boundFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([
+    import('./boundFixtures'),
+    import('@/components/Form/Declared/Form'),
+    import('@/components/Submitter/Submitter'),
+])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
+let Submitter: Awaited<typeof loading>[2]['Submitter']
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedForm] = await loading
+    const [loadedFixtures, loadedForm, loadedSubmitter] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
+    Submitter = loadedSubmitter.Submitter
 })
 
 beforeEach(() => {
@@ -51,13 +58,14 @@ beforeEach(() => {
     fixtures.probes.runs.clear()
 })
 
-// Form.bind and Form.implement are called at every render here, as a component calls them, and make no component.
+// Submitter.bind and Submitter.setCapability are called at every render here, as a component calls them, and make no
+// component.
 describe('a bound form rendered again', () => {
     test('a plain one keeps what was typed as its rule\'s data and props change, and is made anew by params', async () => {
         const { ProbedSubmitter, probes } = fixtures
         const page = mounted()
         const form = (id: number, by: string, label: string) => <Form.Form
-            submitter={Form.bind(ProbedSubmitter, { params: { id }, authorizerData: { allowed: true, by } })}
+            submitter={Submitter.bind(ProbedSubmitter, { params: { id }, authorizerData: { allowed: true, by } })}
             props={{ label }}
             submitButton={false}
         />
@@ -73,15 +81,15 @@ describe('a bound form rendered again', () => {
     })
 
     test('an implemented one is made anew by its params and implementation params, and keeps the rest', async () => {
-        const { ProbedNoteSubSubmitter, ownerNoteCapabilities, probes } = fixtures
+        const { ProbedNoteSubmitter, ownerNoteCapabilities, probes } = fixtures
         const page = mounted()
         const form = (noteId: number, ownerId: number, by: string, label: string) => {
-            const capabilities = Form.bind(ownerNoteCapabilities, {
+            const capabilities = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
                 implementationParams: { ownerId },
                 authorizerData: { update: { allowed: true, by }, readFrom: { allowed: true } },
             })
-            const submitter = Form.implement(ProbedNoteSubSubmitter, Form.under(capabilities, 'update'))
-            return <Form.Form submitter={Form.bind(submitter, { params: { noteId } })} props={{ label }} />
+            const submitter = Submitter.setCapability(ProbedNoteSubmitter, ClientCapabilities.under(capabilities, 'update'))
+            return <Form.Form submitter={Submitter.bind(submitter, { params: { noteId } })} props={{ label }} />
         }
 
         await page.render(form(1, 1, 'a', 'Først'))
@@ -99,14 +107,19 @@ describe('a bound form rendered again', () => {
     })
 
     test('the rule\'s data bound below the page is found where the walk looks for it', async () => {
-        const { ProbedNoteSubSubmitter, ownerNoteCapabilities } = fixtures
+        const { ProbedNoteSubmitter, ownerNoteCapabilities } = fixtures
         const page = mounted()
         const form = (allowed: boolean) => {
-            const capability = Form.bind(
-                Form.under(Form.bind(ownerNoteCapabilities, { implementationParams: { ownerId: 1 } }), 'update'),
+            const capability = ClientCapabilities.bind(
+                ClientCapabilities.under(
+                    ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
+                        implementationParams: { ownerId: 1 },
+                    }),
+                    'update',
+                ),
                 { authorizerData: { allowed } },
             )
-            return <Form.Allowed submitter={Form.implement(ProbedNoteSubSubmitter, capability)} fallback="nei">
+            return <Form.Allowed submitter={Submitter.setCapability(ProbedNoteSubmitter, capability)} fallback="nei">
                 ja
             </Form.Allowed>
         }
@@ -123,11 +136,11 @@ describe('a read that is no form', () => {
         const { NotesRead, ownerNoteCapabilities } = fixtures
         const page = mounted()
         const read = (allowed: boolean) => {
-            const capabilities = Form.bind(ownerNoteCapabilities, {
+            const capabilities = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
                 implementationParams: { ownerId: 1 },
                 authorizerData: { update: { allowed: true }, readFrom: { allowed } },
             })
-            return <NotesRead capability={Form.under(capabilities, 'readFrom')} />
+            return <NotesRead capability={ClientCapabilities.under(capabilities, 'readFrom')} />
         }
 
         await page.render(read(false))
@@ -141,11 +154,11 @@ describe('a read that is no form', () => {
         const { NotesRead, ownerNoteCapabilities, probes } = fixtures
         const page = mounted()
         const read = () => {
-            const capabilities = Form.bind(ownerNoteCapabilities, {
+            const capabilities = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
                 implementationParams: { ownerId: 1 },
                 authorizerData: { update: { allowed: true }, readFrom: { allowed: true } },
             })
-            return <NotesRead capability={Form.under(capabilities, 'readFrom')} />
+            return <NotesRead capability={ClientCapabilities.under(capabilities, 'readFrom')} />
         }
 
         await page.render(read())

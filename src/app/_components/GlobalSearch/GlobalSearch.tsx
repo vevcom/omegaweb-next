@@ -19,7 +19,7 @@ import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { SearchCategory } from '@/services/search/constants'
 import type { SearchSection as ResultSection } from '@/services/search/types'
 import type { searchContract } from '@/services/search/contract'
-import type { Form } from '@/components/Form/Declared/Form'
+import type { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { AppHref, ExternalHref } from '@/lib/sites/href'
 
 type Category = 'all' | 'navigation' | SearchCategory
@@ -59,7 +59,7 @@ export type GlobalSearchProps = {
 
 type GlobalSearchConfig = {
     /** The site's capability of `searchAll`, whose implementation decides which categories the search spans. */
-    capability: Form.BoundCapability<typeof searchContract.searchAll>,
+    capability: ClientCapabilities.Of<typeof searchContract.searchAll>,
     /** What the search box says before anything is typed, naming what the site's search finds. */
     placeholder: string,
 }

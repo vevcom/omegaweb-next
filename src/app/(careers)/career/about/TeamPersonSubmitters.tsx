@@ -1,11 +1,12 @@
 'use client'
 import { controlClassName } from './teamControlClassName'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { careersTeamPersonCapabilities } from '@/capabilities/careers/team/persons/capabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 
-export const CreateTeamPersonSubmitter = Form.Submitter(
+export const CreateTeamPersonSubmitter = Submitter.fromCapability(
     { capability: careersTeamPersonCapabilities.create },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -14,7 +15,7 @@ export const CreateTeamPersonSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateTeamPersonSubmitter = Form.Submitter(
+export const UpdateTeamPersonSubmitter = Submitter.fromCapability(
     { capability: careersTeamPersonCapabilities.update },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -23,12 +24,12 @@ export const UpdateTeamPersonSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateTeamPersonImageSubmitter = Form.Submitter(
+export const UpdateTeamPersonImageSubmitter = Submitter.fromCapability(
     { capability: careersTeamPersonCapabilities.updateImage },
     ({ Field }) => <Field kind="file" name="imageFile" label="Portrett" />,
 )
 
-export const MoveTeamPersonSubmitter = Form.Submitter(
+export const MoveTeamPersonSubmitter = Submitter.fromCapability(
     { capability: careersTeamPersonCapabilities.move },
     ({ Field }) => ({ label, icon }: { label: string, icon: IconDefinition }) => <>
         <Field kind="hidden" name="direction" label="Retning" />
@@ -39,6 +40,6 @@ export const MoveTeamPersonSubmitter = Form.Submitter(
     </>,
 )
 
-export const DestroyTeamPersonSubmitter = Form.Submitter({
+export const DestroyTeamPersonSubmitter = Submitter.fromCapability({
     capability: careersTeamPersonCapabilities.destroy,
 })

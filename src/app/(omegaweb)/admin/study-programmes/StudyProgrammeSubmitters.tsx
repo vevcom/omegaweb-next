@@ -1,6 +1,6 @@
 'use client'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { CLASS_LEVEL_ORDERING, ClassLevelConfig } from '@/services/groups/constants'
 
 const classLevelOptions = [
@@ -8,7 +8,7 @@ const classLevelOptions = [
     ...CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name })),
 ]
 
-export const CreateStudyProgrammeSubmitter = Form.Submitter(
+export const CreateStudyProgrammeSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.create },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -20,7 +20,7 @@ export const CreateStudyProgrammeSubmitter = Form.Submitter(
     </>,
 )
 
-export const UpdateStudyProgrammeSubmitter = Form.Submitter(
+export const UpdateStudyProgrammeSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.update },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />

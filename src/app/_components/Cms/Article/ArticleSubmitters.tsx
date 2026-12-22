@@ -1,5 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { articleContract } from '@/cms/articles/contract'
 import { appHref } from '@/lib/sites/href'
 import { renameVevenUriInPath } from '@/lib/urlEncoding'
@@ -22,9 +23,9 @@ const inserterButtonClassName = `
  * name and id, so once it is saved the page goes to the address of the new name, and stays where it is on a page
  * whose address ends in none.
  */
-export const UpdateArticleSubSubmitter = Form.SubSubmitter(
+export const UpdateArticleSubmitter = Submitter.fromContract(
     {
-        subContract: articleContract.update,
+        entry: articleContract.update,
         navigateOnSuccess: (_, path: string, article) => {
             const renamed = renameVevenUriInPath(path, article.name, article.id)
             return renamed === null || renamed === path ? null : appHref(renamed)
@@ -53,7 +54,7 @@ export const UpdateArticleSubSubmitter = Form.SubSubmitter(
 )
 
 /** A section added where its button stands, with the parts it starts with. */
-export const AddSectionSubSubmitter = Form.SubSubmitter({ subContract: articleContract.addSection }, ({ Field }) => <>
+export const AddSectionSubmitter = Submitter.fromContract({ entry: articleContract.addSection }, ({ Field }) => <>
     <Field kind="hidden" name="includeParts" label="Deler" />
     <Field kind="hidden" name="afterSectionId" label="Etter seksjon" />
     <Form.UnstyledSubmitButton title="Ny seksjon her" aria-label="Ny seksjon her" className={inserterButtonClassName}>
@@ -63,8 +64,8 @@ export const AddSectionSubSubmitter = Form.SubSubmitter({ subContract: articleCo
 </>)
 
 /** The order of the sections, dragged into place and saved whole, which a refused drag puts back. */
-export const ReorderSectionsSubSubmitter = Form.SubSubmitter(
-    { subContract: articleContract.reorderSections, revertToDefaultsOnError: true },
+export const ReorderSectionsSubmitter = Submitter.fromContract(
+    { entry: articleContract.reorderSections, revertToDefaultsOnError: true },
     ({ Field }) => ({ renderItem }: ReorderSectionsProps) => (
         <Field kind="order" name="sectionIds" label="Rekkefølge" errorRoom={false} renderItem={renderItem} />
     ),

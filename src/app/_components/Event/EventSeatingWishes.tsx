@@ -1,6 +1,7 @@
 'use client'
 import { UpdateSeatingWishesSubmitter } from './EventSeatingSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { sidesOf } from '@/services/events/seating/plan'
 import { Fragment } from 'react'
 import type { EventAccess } from '@/services/events/types'
@@ -57,7 +58,7 @@ export default function EventSeatingWishes({ eventId, userId, access, seating }:
     }
 
     return <Form.Form
-        submitter={Form.bind(UpdateSeatingWishesSubmitter, {
+        submitter={Submitter.bind(UpdateSeatingWishesSubmitter, {
             params: { id: eventId, userId },
             authorizerData: { ...access, userId },
         })}

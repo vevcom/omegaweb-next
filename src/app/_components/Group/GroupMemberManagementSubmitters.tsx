@@ -1,10 +1,11 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 
-export const AddGroupMembersSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMemberManagementContract.addMembers },
+export const AddGroupMembersSubmitter = Submitter.fromContract(
+    { entry: groupMemberManagementContract.addMembers },
     ({ Field, Step, Values }) => ({ order, readPage, onAdded }: AddGroupMembersProps) => <>
         {onAdded && <Step afterSave={onAdded} />}
         <Values of={['userIds']}>
@@ -16,21 +17,21 @@ export const AddGroupMembersSubSubmitter = Form.SubSubmitter(
     </>,
 )
 
-export const RemoveGroupMembersSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMemberManagementContract.removeMembers },
+export const RemoveGroupMembersSubmitter = Submitter.fromContract(
+    { entry: groupMemberManagementContract.removeMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
 )
 
-export const SetGroupMemberAdminSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMemberManagementContract.setMemberAdmin },
+export const SetGroupMemberAdminSubmitter = Submitter.fromContract(
+    { entry: groupMemberManagementContract.setMemberAdmin },
     ({ Field }) => <>
         <Field kind="hidden" name="userId" label="Medlem" />
         <Field kind="hidden" name="admin" label="Administrator" />
     </>,
 )
 
-export const SetGroupMemberTitleSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMemberManagementContract.setMemberTitle },
+export const SetGroupMemberTitleSubmitter = Submitter.fromContract(
+    { entry: groupMemberManagementContract.setMemberTitle },
     ({ Field }) => <>
         <Field kind="hidden" name="userId" label="Medlem" />
         <Field kind="string" name="title" label="Tittel" className="w-[12rem]" errorRoom={false} />
@@ -38,8 +39,8 @@ export const SetGroupMemberTitleSubSubmitter = Form.SubSubmitter(
     </>,
 )
 
-export const DestroyGroupMembershipSubSubmitter = Form.SubSubmitter(
-    { subContract: groupMemberManagementContract.destroyMembership },
+export const DestroyGroupMembershipSubmitter = Submitter.fromContract(
+    { entry: groupMemberManagementContract.destroyMembership },
     ({ Field }) => <Field kind="hidden" name="userId" label="Medlem" />,
 )
 

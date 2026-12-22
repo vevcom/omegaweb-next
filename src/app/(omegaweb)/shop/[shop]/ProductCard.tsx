@@ -5,8 +5,10 @@ import Button from '@/components/UI/Button'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
-import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { Form } from '@/components/Form/Declared/Form'
+import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
@@ -42,10 +44,13 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                     cmsImage={product.image}
                     width={400}
                     alt={product.name}
-                    capability={Form.bind(productCapabilities.updateCmsImage, {
-                        implementationParams: { productId: product.id },
-                        authorizerData: imageRuleData,
-                    })}
+                    capability={ClientCapabilities.bind(
+                        ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
+                        {
+                            implementationParams: { productId: product.id },
+                            authorizerData: imageRuleData,
+                        },
+                    )}
                     className="
                         block! size-full
                         [&_div]:size-full
@@ -72,7 +77,7 @@ export default function ProductCard({ shop, product, quantity, onAdd, onRemove }
                 <div className="flex items-start justify-between gap-2">
                     <h3 className="m-0 text-m font-bold leading-tight wrap-anywhere">{product.name}</h3>
                     <Form.Allowed
-                        submitter={Form.bind(UpdateShopProductSubmitter, {
+                        submitter={Submitter.bind(UpdateShopProductSubmitter, {
                             authorizerData: { visibility: shop.visibility },
                         })}
                     >

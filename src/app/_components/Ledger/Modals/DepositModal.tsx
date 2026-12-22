@@ -2,6 +2,7 @@
 
 import { CreateDepositSubmitter } from './LedgerMovementSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import useAuthorizer from '@/hooks/useAuthorizer'
@@ -40,7 +41,7 @@ export default function DepositModal({
         <div className="w-[min(500px,calc(100svw-3rem))]">
             <h2>Nytt innskudd</h2>
             <Form.Form
-                submitter={Form.bind(CreateDepositSubmitter, {
+                submitter={Submitter.bind(CreateDepositSubmitter, {
                     params: { ledgerAccountId, paidById },
                     authorizerData: { accounts: [ownership], callerId: paidById },
                 })}

@@ -1,5 +1,6 @@
 import { ConnectCabinToLedgerSubmitter } from './CabinBookingSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -11,7 +12,7 @@ export default function ConnectCabinToLedgerForm({
     ledgerAccount: Pick<LedgerAccount, 'id' | 'name'> | null,
     ledgerAccounts: (Pick<LedgerAccount, 'id' | 'name'> & { ownership: LedgerAccountOwnership })[],
 }) {
-    const connect = Form.bind(ConnectCabinToLedgerSubmitter, {
+    const connect = Submitter.bind(ConnectCabinToLedgerSubmitter, {
         authorizerData: { accounts: ledgerAccounts.map(account => account.ownership) },
     })
 

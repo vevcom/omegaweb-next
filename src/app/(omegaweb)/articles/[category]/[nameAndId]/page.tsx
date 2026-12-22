@@ -1,6 +1,6 @@
-import { articleCategoryArticleClientCapabilities } from './articleCategoryArticleClientCapabilities'
+import { articleCategoryClientCapabilities } from '@/capabilities/articleCategories/clientCapabilities'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
@@ -30,23 +30,26 @@ const { page, generateMetadata } = serverPage({
                 <Article
                     coverImageClass="mobile:rounded-t-round! mobile:p-0!"
                     article={data.article}
-                    capabilities={Form.bind(articleCategoryArticleClientCapabilities, {
-                        implementationParams: { articleCategoryId: data.articleCategory.id },
-                        authorizerData: {
-                            update: entry,
-                            addSection: entry,
-                            reorderSections: entry,
-                            coverImage: image,
-                            sections: {
+                    capabilities={ClientCapabilities.bind(
+                        ClientCapabilities.under(articleCategoryClientCapabilities, 'article'),
+                        {
+                            implementationParams: { articleCategoryId: data.articleCategory.id },
+                            authorizerData: {
                                 update: entry,
-                                addPart: entry,
-                                removePart: entry,
-                                cmsParagraph: entry,
-                                cmsImage: image,
-                                cmsLink: entry,
+                                addSection: entry,
+                                reorderSections: entry,
+                                coverImage: image,
+                                sections: {
+                                    update: entry,
+                                    addPart: entry,
+                                    removePart: entry,
+                                    cmsParagraph: entry,
+                                    cmsImage: image,
+                                    cmsLink: entry,
+                                },
                             },
                         },
-                    })}
+                    )}
                 />
             </div>
         )

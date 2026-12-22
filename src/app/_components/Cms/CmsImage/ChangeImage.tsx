@@ -3,12 +3,12 @@ import ChangeImageForm from './ChangeImageForm'
 import Image from '@/components/Image/Image'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTurnUp } from '@fortawesome/free-solid-svg-icons'
-import type { UpdateImageSubSubmitter } from './CmsImageSubmitter'
-import type { Form } from '@/components/Form/Declared/Form'
+import type { UpdateImageSubmitter } from './CmsImageSubmitter'
+import type { Submitter } from '@/components/Submitter/Submitter'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
 type PropTypes = {
-    submitter: Form.Implemented<typeof UpdateImageSubSubmitter>,
+    submitter: Submitter.WithCapability<typeof UpdateImageSubmitter>,
     currentImage: ExpandedImage | null,
     selectedImage: ExpandedImage | null,
     cmsImageId: number,

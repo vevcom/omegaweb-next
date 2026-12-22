@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { EditModeContext } from '@/contexts/EditMode'
 import { PopUpContext } from '@/contexts/PopUp'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type * as FormStoreModule from '@/components/Form/Declared/formStore'
@@ -50,14 +51,20 @@ jest.mock('react/jsx-dev-runtime', () => {
     const actual = jest.requireActual<typeof JsxDevRuntime>('react/jsx-dev-runtime')
     return { ...actual, jsxDEV: (...args: Parameters<typeof actual.jsxDEV>) => actual.jsxDEV(...mockTakingForms(args)) }
 })
-const loading = Promise.all([import('./submitterFixtures'), import('@/components/Form/Declared/Form')])
+const loading = Promise.all([
+    import('./submitterFixtures'),
+    import('@/components/Form/Declared/Form'),
+    import('@/components/Submitter/Submitter'),
+])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
+let Submitter: Awaited<typeof loading>[2]['Submitter']
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedForm] = await loading
+    const [loadedFixtures, loadedForm, loadedSubmitter] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
+    Submitter = loadedSubmitter.Submitter
 })
 
 beforeEach(() => {
@@ -78,7 +85,7 @@ describe('a plain form mounted with Form.Form', () => {
         const { RenameSubmitter, received } = fixtures
         const rendered = renderToStaticMarkup(
             <Form.Form
-                submitter={Form.bind(RenameSubmitter, { params: { id: 7 }, authorizerData: { allowed: true } })}
+                submitter={Submitter.bind(RenameSubmitter, { params: { id: 7 }, authorizerData: { allowed: true } })}
                 defaultValues={{ name: 'Hei' }}
                 submitText="Lagre"
             />
@@ -94,7 +101,7 @@ describe('a plain form mounted with Form.Form', () => {
         const { RenameSubmitter } = fixtures
         const rendered = (fallback?: ReactNode) => renderToStaticMarkup(
             <Form.Form
-                submitter={Form.bind(RenameSubmitter, { params: { id: 7 }, authorizerData: { allowed: false } })}
+                submitter={Submitter.bind(RenameSubmitter, { params: { id: 7 }, authorizerData: { allowed: false } })}
                 fallback={fallback}
             />
         )
@@ -109,7 +116,7 @@ describe('a body with values of its own', () => {
         const { ProbedSubmitter } = fixtures
         const rendered = renderToStaticMarkup(
             <Form.Form
-                submitter={Form.bind(ProbedSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
+                submitter={Submitter.bind(ProbedSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
                 props={{ label: 'Merket' }}
             />
         )
@@ -120,7 +127,9 @@ describe('a body with values of its own', () => {
         const { ProbedSubmitter } = fixtures
         expect(() => renderToStaticMarkup(
             // @ts-expect-error -- the compiler holds a mount to the form's own values
-            <Form.Form submitter={Form.bind(ProbedSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })} />
+            <Form.Form
+                submitter={Submitter.bind(ProbedSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
+            />
         )).toThrow('A form that takes props of its own was mounted without them.')
     })
 })
@@ -131,7 +140,7 @@ describe('the gates', () => {
         const rendered = (allowed: boolean, editing: boolean) => renderToStaticMarkup(
             <InEditMode editing={editing}>
                 <Form.Form
-                    submitter={Form.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed } })}
+                    submitter={Submitter.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed } })}
                     editMode
                     fallback={<i>Navnet</i>}
                 />
@@ -148,7 +157,7 @@ describe('the gates', () => {
         const rendered = (editing: boolean) => renderToStaticMarkup(
             <WithPopUps><InEditMode editing={editing}>
                 <Form.Form
-                    submitter={Form.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
+                    submitter={Submitter.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
                     editMode="overlay"
                 />
             </InEditMode></WithPopUps>
@@ -162,7 +171,7 @@ describe('the gates', () => {
     test('Form.Editable and Form.Allowed of a plain submitter are decided with the rule\'s data bound to it', () => {
         const { RenameSubmitter } = fixtures
         const rendered = (allowed: boolean, editing: boolean) => {
-            const rename = Form.bind(RenameSubmitter, { authorizerData: { allowed } })
+            const rename = Submitter.bind(RenameSubmitter, { authorizerData: { allowed } })
             return [
                 renderToStaticMarkup(<InEditMode editing={editing}>
                     <Form.Editable submitter={rename} fallback={<i>Nei</i>}>Redigerbar</Form.Editable>
@@ -218,14 +227,16 @@ describe('an owner\'s capabilities bound with its values', () => {
         const { update, destroy } = notes({ update: true, destroy: false })
         const params = { params: { noteId: 1 } }
 
-        expect(renderToStaticMarkup(<Form.Form submitter={Form.bind(update, params)} fallback="Nei" />)).toContain('<form')
-        expect(renderToStaticMarkup(<Form.Form submitter={Form.bind(destroy, params)} fallback="Nei" />)).toBe('Nei')
+        expect(
+            renderToStaticMarkup(<Form.Form submitter={Submitter.bind(update, params)} fallback="Nei" />),
+        ).toContain('<form')
+        expect(renderToStaticMarkup(<Form.Form submitter={Submitter.bind(destroy, params)} fallback="Nei" />)).toBe('Nei')
     })
 
     test('submit for the owner, with its implementation params', async () => {
         const { received } = fixtures
         renderToStaticMarkup(<Form.Form
-            submitter={Form.bind(notes({ update: true, destroy: true }).update, { params: { noteId: 1 } })}
+            submitter={Submitter.bind(notes({ update: true, destroy: true }).update, { params: { noteId: 1 } })}
             defaultValues={{ text: '' }}
         />)
 
@@ -234,7 +245,7 @@ describe('an owner\'s capabilities bound with its values', () => {
     })
 
     test('say where no form stands, for a place no step made or one that stops at a group', () => {
-        const update = Form.bind(notes({ update: true, destroy: true }).update, { params: { noteId: 1 } })
+        const update = Submitter.bind(notes({ update: true, destroy: true }).update, { params: { noteId: 1 } })
         const mounted = (at: string[]) => () => renderToStaticMarkup(<Form.Form submitter={{ ...update, at }} />)
         const gated = (at: string[]) => () => renderToStaticMarkup(
             <Form.Allowed submitter={{ ...update, at }}>Knapp</Form.Allowed>
@@ -312,7 +323,7 @@ describe('what a form does', () => {
         const { RenameSubmitter } = fixtures
         expect(renderToStaticMarkup(
             <Form.Form
-                submitter={Form.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
+                submitter={Submitter.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
                 saveBar
             />
         )).toContain('Alt er lagret.')
@@ -330,14 +341,14 @@ describe('what a form does', () => {
 
 /** The owner's notes, bound with the rule's data of each entry, and the forms of the update and the destroy implemented. */
 function notes(allowed: { update: boolean, destroy: boolean }) {
-    const { UpdateNoteSubSubmitter, DestroyNoteSubSubmitter, ownerNoteCapabilities } = fixtures
-    const bound = Form.bind(ownerNoteCapabilities, {
+    const { UpdateNoteSubmitter, DestroyNoteSubmitter, ownerNoteCapabilities } = fixtures
+    const bound = ClientCapabilities.bind(ClientCapabilities.from(ownerNoteCapabilities), {
         implementationParams: { ownerId: 1 },
         authorizerData: { update: { allowed: allowed.update }, destroy: { allowed: allowed.destroy } },
     })
     return {
-        update: Form.implement(UpdateNoteSubSubmitter, Form.under(bound, 'update')),
-        destroy: Form.implement(DestroyNoteSubSubmitter, Form.under(bound, 'destroy')),
+        update: Submitter.setCapability(UpdateNoteSubmitter, ClientCapabilities.under(bound, 'update')),
+        destroy: Submitter.setCapability(DestroyNoteSubmitter, ClientCapabilities.under(bound, 'destroy')),
     }
 }
 

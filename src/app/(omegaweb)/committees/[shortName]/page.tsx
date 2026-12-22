@@ -1,8 +1,8 @@
 import getCommittee from './getCommittee'
-import { committeeParagraphClientCapability } from './committeeParagraphClientCapability'
+import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import UserCard from '@/components/User/UserCard'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -34,10 +34,13 @@ const { page, generateMetadata } = serverPage({
         <div>
             <CmsParagraph
                 cmsParagraph={data.paragraph}
-                capability={Form.bind(committeeParagraphClientCapability, {
-                    implementationParams: { shortName: data.committee.shortName },
-                    authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
-                })}
+                capability={ClientCapabilities.bind(
+                    ClientCapabilities.under(committeeClientCapabilities, 'updateParagraphContent'),
+                    {
+                        implementationParams: { shortName: data.committee.shortName },
+                        authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
+                    },
+                )}
             />
 
             <h2>Komitémedlemmer</h2>

@@ -1,7 +1,7 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 
-export const ConnectStudentCardSubmitter = Form.Submitter({
+export const ConnectStudentCardSubmitter = Submitter.fromCapability({
     capability: userCapabilities.connectStudentCard,
 }, ({ Field }) => <Field kind="hidden" name="studentCard" label="Studentkort" />)

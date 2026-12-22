@@ -2,14 +2,14 @@
 import { AddMembersPopUp } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import Tag from '@/components/Chat/SpaceAdmin/Tag'
 import { AddMember, RemoveMember } from '@/components/Chat/SpaceAdmin/MemberForms'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ReactNode } from 'react'
 import type { CommitteeChatSpacePerson } from '@/services/groups/committees/chatSpace'
 
 /** Placed in the committee's `SpaceAdmin`, given its capabilities of the space. */
 type PropTypes = {
-    capabilities: Form.BoundCapabilities<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers' | 'removeMembers'>,
+    capabilities: ClientCapabilities.Of<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers' | 'removeMembers'>,
     spaceId: number,
     people: CommitteeChatSpacePerson[],
 }
@@ -25,13 +25,13 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
 
     const removeButton = (person: CommitteeChatSpacePerson) =>
         <RemoveMember
-            capability={Form.under(capabilities, 'removeMembers')}
+            capability={ClientCapabilities.under(capabilities, 'removeMembers')}
             spaceId={spaceId}
             userId={person.id}
             name={nameOf(person)}
         />
     const addButton = (person: CommitteeChatSpacePerson) =>
-        <AddMember capability={Form.under(capabilities, 'addMembers')} spaceId={spaceId} userId={person.id} />
+        <AddMember capability={ClientCapabilities.under(capabilities, 'addMembers')} spaceId={spaceId} userId={person.id} />
 
     return (
         <section className="flex flex-col gap-6">

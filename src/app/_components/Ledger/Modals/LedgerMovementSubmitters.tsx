@@ -2,6 +2,7 @@
 import { ledgerMovementKinds } from './LedgerMovementKinds'
 import CardPayment from './CardPayment'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
@@ -13,7 +14,7 @@ type DepositProps = {
     customerSessionClientSecret: string | undefined,
 }
 
-export const CreateDepositSubmitter = Form.Submitter({
+export const CreateDepositSubmitter = Submitter.fromCapability({
     capability: ledgerMovementCapabilities.createDeposit,
     kinds: ledgerMovementKinds,
 }, ({ Field, Show, Values, Step }) => ({
@@ -45,7 +46,7 @@ export const CreateDepositSubmitter = Form.Submitter({
     </Show>
 </>)
 
-export const CreatePayoutSubmitter = Form.Submitter({
+export const CreatePayoutSubmitter = Submitter.fromCapability({
     capability: ledgerMovementCapabilities.createPayout,
     kinds: ledgerMovementKinds,
 }, ({ Field }) => <>

@@ -1,5 +1,5 @@
 import CareersWordmark from './CareersWordmark'
-import { careersFrontpageLinkClientCapability } from './careersFrontpageCmsClientCapabilities'
+import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
 import { careerLinks } from '@/app/(careers)/links'
 import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -7,6 +7,7 @@ import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/caree
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFacebookSquare, faInstagram, faLinkedin } from '@fortawesome/free-brands-svg-icons'
 
@@ -63,7 +64,10 @@ export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropT
                             [&>a:hover]:text-white
                         `}
                         readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
-                        capability={careersFrontpageLinkClientCapability}
+                        capability={ClientCapabilities.under(
+                            ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsLinks'),
+                            'update',
+                        )}
                     />
                 </div>
                 <div>

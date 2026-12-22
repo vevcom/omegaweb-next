@@ -1,6 +1,7 @@
 'use client'
 import { ledgerAccountKinds } from './LedgerAccountKinds'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -12,29 +13,29 @@ const updateLedgerAccountAsAdminConfig = {
     kinds: ledgerAccountKinds,
 }
 
-export const CreateLedgerAccountSubmitter = Form.Submitter({
+export const CreateLedgerAccountSubmitter = Submitter.fromCapability({
     capability: ledgerAccountCapabilities.create,
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
 </>)
 
-export const UpdateLedgerAccountSubmitter = Form.Submitter(updateLedgerAccountConfig, ({ Field }) => <>
+export const UpdateLedgerAccountSubmitter = Submitter.fromCapability(updateLedgerAccountConfig, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="string" name="payoutAccountNumber" label="Utbetalingskontonummer" />
 </>)
 
-export const FreezeLedgerAccountSubmitter = Form.Submitter(
+export const FreezeLedgerAccountSubmitter = Submitter.fromCapability(
     updateLedgerAccountConfig,
     ({ Field }) => <Field kind="hidden" name="frozen" label="Fryst" />,
 )
 
-export const UnfreezeLedgerAccountSubmitter = Form.Submitter(
+export const UnfreezeLedgerAccountSubmitter = Submitter.fromCapability(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => <Field kind="hidden" name="frozen" label="Fryst" />,
 )
 
-export const AddGroupToLedgerAccountSubmitter = Form.Submitter(
+export const AddGroupToLedgerAccountSubmitter = Submitter.fromCapability(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => ({ options }: { options: { value: number, label: string }[] }) => <Field
         kind="oneGroup"
@@ -44,7 +45,7 @@ export const AddGroupToLedgerAccountSubmitter = Form.Submitter(
     />,
 )
 
-export const RemoveGroupFromLedgerAccountSubmitter = Form.Submitter(
+export const RemoveGroupFromLedgerAccountSubmitter = Submitter.fromCapability(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => ({ groupName }: { groupName: string }) => <>
         <Field kind="hidden" name="removeGroupIds" label="Gruppe" />

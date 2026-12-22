@@ -1,7 +1,7 @@
 import InterestGroupSettings from './InterestGroupSettings'
-import { interestGroupSectionClientCapabilities } from './interestGroupSectionClientCapabilities'
+import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -69,17 +69,20 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                 key={interestGroup.id}
                 articleSection={interestGroup.articleSection}
                 imageFit="contain"
-                capabilities={Form.bind(interestGroupSectionClientCapabilities, {
-                    implementationParams: { interestGroupId: interestGroup.id },
-                    authorizerData: {
-                        update: entry,
-                        addPart: entry,
-                        removePart: entry,
-                        cmsParagraph: entry,
-                        cmsImage: image,
-                        cmsLink: entry,
+                capabilities={ClientCapabilities.bind(
+                    ClientCapabilities.under(interestGroupClientCapabilities, 'articleSection'),
+                    {
+                        implementationParams: { interestGroupId: interestGroup.id },
+                        authorizerData: {
+                            update: entry,
+                            addPart: entry,
+                            removePart: entry,
+                            cmsParagraph: entry,
+                            cmsImage: image,
+                            cmsLink: entry,
+                        },
                     },
-                })}
+                )}
             />
         </div>
     )

@@ -1,6 +1,6 @@
 'use client'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { themes, themeLabels } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
 
@@ -25,7 +25,7 @@ const preview = {
     button: 'mt-[calc(0.6*var(--gap))] h-4 w-16 rounded-[calc(0.4*var(--gap))]',
 }
 
-export const UpdateThemeSubmitter = Form.Submitter(
+export const UpdateThemeSubmitter = Submitter.fromCapability(
     { capability: userCapabilities.updateTheme },
     ({ Field }) => ({ theme }: { theme: Theme }) => {
         const colors = themes[theme]

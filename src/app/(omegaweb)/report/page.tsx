@@ -1,7 +1,7 @@
-import { reportArticleClientCapabilities } from './reportArticleClientCapabilities'
+import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
 import { reportOperations } from '@/services/report/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
             <Article
                 islands
                 article={article}
-                capabilities={Form.bind(reportArticleClientCapabilities, {
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(reportClientCapabilities, 'article'), {
                     authorizerData: {
                         coverImage: { linkedImageCollection: null },
                         sections: { cmsImage: { linkedImageCollection: null } },

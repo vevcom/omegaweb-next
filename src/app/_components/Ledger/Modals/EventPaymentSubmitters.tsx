@@ -2,6 +2,7 @@
 import { ledgerMovementKinds } from './LedgerMovementKinds'
 import CardPayment from './CardPayment'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { displayAmount } from '@/lib/currency/convert'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
@@ -18,7 +19,7 @@ type EventPaymentProps = {
     customerSessionClientSecret: string | undefined,
 }
 
-export const PayForRegistrationSubmitter = Form.Submitter({
+export const PayForRegistrationSubmitter = Submitter.fromCapability({
     capability: eventRegistrationCapabilities.createPayment,
     kinds: ledgerMovementKinds,
 }, ({ Field, Show, Step }) => ({

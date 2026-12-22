@@ -1,11 +1,11 @@
 'use client'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { SelectNumber } from '@/components/UI/Select'
 import type { StudyProgrammeOption } from './ManageUserStudyProgrammes'
 
 /** Puts the user on the study programme picked in it, which is what the form is sent to. */
-export const StudyProgrammeAddMembersSubmitter = Form.Submitter(
+export const StudyProgrammeAddMembersSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.members.addMembers },
     ({ Field }) => ({ available, groupId, pick }: AddStudyProgrammeMembershipProps) => <>
         <Field kind="hidden" name="userIds" label="Bruker" />
@@ -23,7 +23,7 @@ export const StudyProgrammeAddMembersSubmitter = Form.Submitter(
     </>,
 )
 
-export const StudyProgrammeRemoveMembersSubmitter = Form.Submitter(
+export const StudyProgrammeRemoveMembersSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.members.removeMembers },
     ({ Field }) => <Field kind="hidden" name="userIds" label="Bruker" />,
 )

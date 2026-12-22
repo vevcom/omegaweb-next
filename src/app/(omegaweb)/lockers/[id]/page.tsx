@@ -9,6 +9,7 @@ import {
 } from './LockerReservationSubmitters'
 import { DestroyLockerSubmitter, UpdateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
 import { lockerOperations } from '@/services/lockers/operations'
@@ -111,7 +112,7 @@ const { page, generateMetadata } = serverPage({
                         )}
                         {reservation && (
                             <Form.Form
-                                submitter={Form.bind(DeactivateLockerReservationSubmitter, {
+                                submitter={Submitter.bind(DeactivateLockerReservationSubmitter, {
                                     params: { id: reservation.id },
                                     authorizerData: { userId: reservation.user.id },
                                 })}
@@ -130,7 +131,7 @@ const { page, generateMetadata } = serverPage({
 
                     {reservation ? (
                         <Form.Allowed
-                            submitter={Form.bind(UpdateLockerReservationSubmitter, {
+                            submitter={Submitter.bind(UpdateLockerReservationSubmitter, {
                                 authorizerData: { userId: reservation.user.id, groupId: null },
                             })}
                         >
@@ -148,7 +149,7 @@ const { page, generateMetadata } = serverPage({
                         </Form.Allowed>
                     ) : (
                         <Form.Allowed
-                            submitter={Form.bind(CreateLockerReservationSubmitter, {
+                            submitter={Submitter.bind(CreateLockerReservationSubmitter, {
                                 authorizerData: { userId: user.id, groupId: null },
                             })}
                         >
@@ -176,7 +177,7 @@ const { page, generateMetadata } = serverPage({
                                     </p>
                                 ) : (
                                     <Form.Form
-                                        submitter={Form.bind(DestroyLockerSubmitter, { params: { id: lockerId } })}
+                                        submitter={Submitter.bind(DestroyLockerSubmitter, { params: { id: lockerId } })}
                                         className="mt-4"
                                         submitText="Slett skapet"
                                         submitColor="error"

@@ -1,4 +1,5 @@
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
@@ -27,7 +28,7 @@ const capabilities = defineCapabilities(contract, {
     rename: makeAction(defineOperation(contract.rename, { operation: ({ data }) => data.name })),
 })
 
-export const CommitteeSubmitter = Form.Submitter(
+export const CommitteeSubmitter = Submitter.fromCapability(
     { capability: capabilities.create, member: { type: 'COMMITTEE' } },
     ({ Field }) => <>
         <Field kind="number" name="committeeId" label="Komité" />
@@ -35,7 +36,7 @@ export const CommitteeSubmitter = Form.Submitter(
     </>,
 )
 
-export const SubGroupSubmitter = Form.Submitter(
+export const SubGroupSubmitter = Submitter.fromCapability(
     { capability: capabilities.create, member: { type: 'SUB_GROUP' } },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -44,7 +45,7 @@ export const SubGroupSubmitter = Form.Submitter(
     </>,
 )
 
-export const WholeSubmitter = Form.Submitter({ capability: capabilities.create }, ({ Field }) => <>
+export const WholeSubmitter = Submitter.fromCapability({ capability: capabilities.create }, ({ Field }) => <>
     {/* Without a member the field takes the keys every member has. */}
     <Field kind="string" name="name" label="Navn" />
     {/* @ts-expect-error A key of one member, without a member. */}
@@ -58,25 +59,25 @@ export const mounted = <>
     <Form.Form submitter={SubGroupSubmitter} defaultValues={{ committeeId: 3 }} />
 </>
 
-export const NoUnionSubmitter = Form.Submitter({
+export const NoUnionSubmitter = Submitter.fromCapability({
     capability: capabilities.rename,
     // @ts-expect-error A member of a schema that is no union.
     member: { type: 'SUB_GROUP' },
 })
 
-export const UnknownMemberSubmitter = Form.Submitter({
+export const UnknownMemberSubmitter = Submitter.fromCapability({
     capability: capabilities.create,
     // @ts-expect-error A value the discriminator does not take.
     member: { type: 'BAND' },
 })
 
-export const NoDiscriminatorSubmitter = Form.Submitter({
+export const NoDiscriminatorSubmitter = Submitter.fromCapability({
     capability: capabilities.create,
     // @ts-expect-error A key that does not tell the members apart.
     member: { name: 'Band' },
 })
 
-export const MemberAndMoreSubmitter = Form.Submitter({
+export const MemberAndMoreSubmitter = Submitter.fromCapability({
     capability: capabilities.create,
     // @ts-expect-error A key beside the discriminator.
     member: { type: 'COMMITTEE', name: 'Band' },

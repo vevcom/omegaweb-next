@@ -1,10 +1,11 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
-import type { UpdateImageSubSubmitter } from './CmsImageSubmitter'
+import { Submitter } from '@/components/Submitter/Submitter'
+import type { UpdateImageSubmitter } from './CmsImageSubmitter'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
 type PropTypes = {
-    submitter: Form.Implemented<typeof UpdateImageSubSubmitter>
+    submitter: Submitter.WithCapability<typeof UpdateImageSubmitter>
     cmsImageId: number
     selectedImage: ExpandedImage
     className?: string
@@ -18,7 +19,7 @@ export default function ChangeImageForm({
 }: PropTypes) {
     return (
         <Form.Form
-            submitter={Form.bind(submitter, { params: { cmsImageId } })}
+            submitter={Submitter.bind(submitter, { params: { cmsImageId } })}
             className={className}
             defaultValues={{ imageId: selectedImage.id }}
             submitText="Endre"

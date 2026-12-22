@@ -1,7 +1,7 @@
-import { newStudentArticleClientCapabilities } from './newStudentArticleClientCapabilities'
+import { newStudentClientCapabilities } from '@/capabilities/newStudent/clientCapabilities'
 import { newStudentOperations } from '@/services/newStudent/operations'
 import Article from '@/cms/Article/Article'
-import { Form } from '@/components/Form/Declared/Form'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 
@@ -12,7 +12,7 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper>
             <Article
                 article={article}
-                capabilities={Form.bind(newStudentArticleClientCapabilities, {
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(newStudentClientCapabilities, 'article'), {
                     authorizerData: {
                         coverImage: { linkedImageCollection: null },
                         sections: { cmsImage: { linkedImageCollection: null } },

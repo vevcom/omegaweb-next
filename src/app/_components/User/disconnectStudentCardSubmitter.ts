@@ -1,7 +1,7 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 
-export const DisconnectStudentCardSubmitter = Form.Submitter({
+export const DisconnectStudentCardSubmitter = Submitter.fromCapability({
     capability: userCapabilities.disconnectStudentCard,
 })

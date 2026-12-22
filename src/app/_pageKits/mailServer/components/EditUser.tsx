@@ -2,6 +2,7 @@
 import { CreateMailingListUserRelationOfUserSubmitter } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { MailFlowObject } from '@/services/mail/types'
 import type { MailingList } from '@/prisma-generated-pn-types'
 
@@ -24,7 +25,7 @@ export default function EditUser({
 
     return <>
         {availableLists.length > 0 && <Form.Form
-            submitter={Form.bind(CreateMailingListUserRelationOfUserSubmitter, {
+            submitter={Submitter.bind(CreateMailingListUserRelationOfUserSubmitter, {
                 authorizerData: { listVisibility: ownersNotKnownHere, userId: focusedUser.id },
             })}
             defaultValues={{ userId: focusedUser.id }}

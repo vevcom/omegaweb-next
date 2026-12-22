@@ -1,10 +1,10 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { displayDate } from '@/lib/dates/displayDate'
 import type { BookingType, PricePeriod } from '@/prisma-generated-pn-types'
 
-export const CreateCabinProductSubmitter = Form.Submitter({
+export const CreateCabinProductSubmitter = Submitter.fromCapability({
     capability: cabinProductCapabilities.create,
 }, ({ Field }) => <>
     <Field kind="hidden" name="type" label="Type" />
@@ -12,7 +12,7 @@ export const CreateCabinProductSubmitter = Form.Submitter({
     <Field kind="number" name="amount" label="Antall på hytta" />
 </>)
 
-export const CreateCabinProductPriceSubmitter = Form.Submitter({
+export const CreateCabinProductPriceSubmitter = Submitter.fromCapability({
     capability: cabinProductCapabilities.createPrice,
 }, ({ Field }) => ({ productType, pricePeriods }: { productType: BookingType, pricePeriods: PricePeriod[] }) => <>
     <Field kind="string" name="description" label="Beskrivelse" />

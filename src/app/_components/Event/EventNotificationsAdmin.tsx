@@ -1,7 +1,9 @@
 'use client'
 import { EventPaymentReminderSubmitter } from './EventNotificationSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
-import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
+import { eventNotificationClientCapabilities } from '@/capabilities/events/notifications/clientCapabilities'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
 import type { AppHref } from '@/lib/sites/href'
 import type { EventAccess } from '@/services/events/types'
@@ -41,7 +43,7 @@ export default function EventNotificationsAdmin({
                 informasjon om arrangementet.
             </p>
             <Form.Form
-                submitter={Form.bind(EventPaymentReminderSubmitter, {
+                submitter={Submitter.bind(EventPaymentReminderSubmitter, {
                     params: { eventId: event.id },
                     authorizerData: access,
                 })}
@@ -53,10 +55,13 @@ export default function EventNotificationsAdmin({
             <h3>Nytt varsel</h3>
             <p>Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.</p>
             <CreateNotificationForm
-                capability={Form.bind(eventNotificationCapabilities.createNotification, {
-                    implementationParams: { eventId: event.id },
-                    authorizerData: access,
-                })}
+                capability={ClientCapabilities.bind(
+                    ClientCapabilities.under(eventNotificationClientCapabilities, 'createNotification'),
+                    {
+                        implementationParams: { eventId: event.id },
+                        authorizerData: access,
+                    },
+                )}
                 channelId={event.generalNotificationChannelId}
                 audience={{ options: audienceOptions }}
                 defaultAudience={audienceOptions[0].audience}

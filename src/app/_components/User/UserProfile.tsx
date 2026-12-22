@@ -1,9 +1,11 @@
-import { bioParagraphClientCapability } from './bioParagraphClientCapability'
-import { UpdateParagraphSubSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
+import { UpdateParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
@@ -56,10 +58,13 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
         return 'Kunne ikke finne tittel'
     }
 
-    const bioParagraph = Form.bind(bioParagraphClientCapability, {
-        implementationParams: { userId: profile.user.id },
-        authorizerData: { userId: profile.user.id },
-    })
+    const bioParagraph = ClientCapabilities.bind(
+        ClientCapabilities.under(userClientCapabilities, 'updateBioParagraphContent'),
+        {
+            implementationParams: { userId: profile.user.id },
+            authorizerData: { userId: profile.user.id },
+        },
+    )
     const bio = (
         <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
             <h2>Bio:</h2>
@@ -133,7 +138,7 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
                 {/* An empty bio is only worth showing to someone who can write it. */}
                 {profile.user.bioParagraph.contentHtml !== ''
                     ? bio
-                    : <Form.Allowed submitter={Form.implement(UpdateParagraphSubSubmitter, bioParagraph)}>
+                    : <Form.Allowed submitter={Submitter.setCapability(UpdateParagraphSubmitter, bioParagraph)}>
                         {bio}
                     </Form.Allowed>}
 

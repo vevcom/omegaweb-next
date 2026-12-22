@@ -1,5 +1,5 @@
 'use client'
-import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { licenseOptions } from '@/components/LicenseChooser/licenseOptions'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import type { AppHref } from '@/lib/sites/href'
@@ -7,7 +7,7 @@ import type { License } from '@/prisma-generated-pn-types'
 
 type Licenses = { licenses: Pick<License, 'id' | 'name'>[] }
 
-export const CreateFlairSubmitter = Form.Submitter({
+export const CreateFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.create,
 }, ({ Field }) => ({ licenses }: Licenses) => <>
     <Field kind="string" name="name" label="Navn" />
@@ -18,14 +18,14 @@ export const CreateFlairSubmitter = Form.Submitter({
     <Field kind="select" name="imageLicenseId" label="Lisens" options={licenseOptions(licenses)} />
 </>)
 
-export const UpdateFlairSubmitter = Form.Submitter({
+export const UpdateFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.update,
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="colour" name="color" label="Farge" />
 </>)
 
-export const UpdateFlairImageSubmitter = Form.Submitter({
+export const UpdateFlairImageSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.updateImage,
 }, ({ Field }) => ({ licenses }: Licenses) => <>
     <Field kind="string" name="imageName" label="Navn" />
@@ -35,15 +35,15 @@ export const UpdateFlairImageSubmitter = Form.Submitter({
     <Field kind="file" name="imageFile" label="Fil" />
 </>)
 
-export const DestroyFlairSubmitter = Form.Submitter({
+export const DestroyFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.destroy,
     navigateOnSuccess: (saved, flairsHref: AppHref) => flairsHref,
 })
 
-export const AssignFlairSubmitter = Form.Submitter({
+export const AssignFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.assignToUser,
 })
 
-export const UnAssignFlairSubmitter = Form.Submitter({
+export const UnAssignFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.unAssignToUser,
 })

@@ -1,6 +1,7 @@
 import FlairTable from './FlairTable'
 import { CreateFlairSubmitter, UpdateFlairImageSubmitter } from './AdminFlairSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { flairOperations } from '@/services/flairs/operations'
 import { licenseOperations } from '@/services/licenses/operations'
@@ -37,7 +38,7 @@ const { page, generateMetadata } = serverPage({
                         })}
                     >
                         <Form.Form
-                            submitter={Form.bind(UpdateFlairImageSubmitter, { params: { flairId: flair.id } })}
+                            submitter={Submitter.bind(UpdateFlairImageSubmitter, { params: { flairId: flair.id } })}
                             title={`Endre bilde for ${flair.name}`}
                             submitText="Last opp"
                             refreshOnSuccess

@@ -62,10 +62,12 @@ const loading = Promise.all([
     import('./pressedAtCommitFixtures'),
     import('@/components/Form/Declared/Form'),
     import('@/contexts/CompanySelection'),
+    import('@/components/Submitter/Submitter'),
 ])
 let fixtures: Awaited<typeof loading>[0]
 let Form: Awaited<typeof loading>[1]['Form']
 let CompanySelectionProvider: Awaited<typeof loading>[2]['default']
+let Submitter: Awaited<typeof loading>[3]['Submitter']
 
 /** The submits pressed in a commit, which the test awaits once the render is done. */
 const presses: Promise<void>[] = []
@@ -83,10 +85,11 @@ const company: Company = {
 }
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedForm, loadedCompanySelection] = await loading
+    const [loadedFixtures, loadedForm, loadedCompanySelection, loadedSubmitter] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
     CompanySelectionProvider = loadedCompanySelection.default
+    Submitter = loadedSubmitter.Submitter
 })
 
 beforeEach(() => {
@@ -330,7 +333,7 @@ describe('a select of a kind beside the form, shown by a change', () => {
 
 function renameForm(id: number) {
     return <Form.Form
-        submitter={Form.bind(fixtures.RenameSubmitter, { params: { id } })}
+        submitter={Submitter.bind(fixtures.RenameSubmitter, { params: { id } })}
         defaultValues={{ name: 'a', note: 'n' }}
         autosave
     />
@@ -349,7 +352,7 @@ function wait(ms: number) {
 
 function paidForm(registrationId: number, manuallyPaid: boolean) {
     return <Form.Form
-        submitter={Form.bind(fixtures.SetPaidSubmitter, { params: { registrationId } })}
+        submitter={Submitter.bind(fixtures.SetPaidSubmitter, { params: { registrationId } })}
         defaultValues={{ manuallyPaid }}
         submitButton={false}
     />

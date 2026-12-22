@@ -1,5 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import CardPayment from '@/components/Ledger/Modals/CardPayment'
 import { ledgerMovementKinds } from '@/components/Ledger/Modals/LedgerMovementKinds'
 import Checkbox from '@/components/UI/Checkbox'
@@ -7,7 +8,7 @@ import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilit
 import { displayAmount } from '@/lib/currency/convert'
 import type { LedgerAccount, PaymentProvider } from '@/prisma-generated-pn-types'
 
-export const ConnectCabinToLedgerSubmitter = Form.Submitter(
+export const ConnectCabinToLedgerSubmitter = Submitter.fromCapability(
     { capability: cabinBookingCapabilities.connectToLedgerAccount },
     ({ Field }) => ({ ledgerAccounts }: { ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[] }) => <Field
         kind="select"
@@ -20,7 +21,7 @@ export const ConnectCabinToLedgerSubmitter = Form.Submitter(
     />,
 )
 
-export const PayForReservationSubmitter = Form.Submitter({
+export const PayForReservationSubmitter = Submitter.fromCapability({
     capability: cabinBookingCapabilities.createPayment,
     kinds: ledgerMovementKinds,
 }, ({ Field, Show, Step }) => ({
@@ -63,7 +64,7 @@ export const PayForReservationSubmitter = Form.Submitter({
     </Form.Text>}
 </>)
 
-export const ReleaseReservationSubmitter = Form.Submitter(
+export const ReleaseReservationSubmitter = Submitter.fromCapability(
     { capability: cabinBookingCapabilities.releaseReservation },
     ({ Step }) => ({ onReleased }: { onReleased: () => void }) => <Step afterSave={onReleased} />,
 )

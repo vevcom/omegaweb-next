@@ -1,6 +1,7 @@
 'use client'
 import { EventNameSubmitter } from './EventNameSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { Event } from '@/prisma-generated-pn-types'
 import type { EventAccess } from '@/services/events/types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -14,7 +15,7 @@ export default function ShowAndEditName({ event, config, access }: {
 }) {
     return (
         <Form.Form
-            submitter={Form.bind(EventNameSubmitter, { params: { id: event.id }, authorizerData: access })}
+            submitter={Submitter.bind(EventNameSubmitter, { params: { id: event.id }, authorizerData: access })}
             editMode
             fallback={<h1>{event.name}</h1>}
             defaultValues={{ name: event.name }}

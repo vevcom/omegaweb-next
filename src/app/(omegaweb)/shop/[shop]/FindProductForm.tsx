@@ -1,6 +1,7 @@
 'use client'
 import { ConnectShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { Form } from '@/components/Form/Declared/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { Product } from '@/prisma-generated-pn-types'
 import type { ExtendedShop } from '@/services/shop/shop/types'
 
@@ -15,7 +16,7 @@ export default function FindProductForm({
     if (products.length === 0) return null
 
     return <Form.Form
-        submitter={Form.bind(ConnectShopProductSubmitter, {
+        submitter={Submitter.bind(ConnectShopProductSubmitter, {
             params: { shopId: shop.id },
             authorizerData: { visibility: shop.visibility },
         })}
