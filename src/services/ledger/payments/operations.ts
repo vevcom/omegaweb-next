@@ -3,7 +3,6 @@ import { paymentContract } from './contract'
 import { paymentIncluder } from './constants'
 import { stripe } from '@/lib/stripe'
 import { ServiceError } from '@/services/error'
-import { paymentCreation } from '@/services/ledger/payments/creation/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import logger from '@/lib/logger'
@@ -14,13 +13,30 @@ export const paymentOperations = {
      * Creates a payment to be collected through Stripe. Calls no external API, so it can be used
      * in transactions: call `initiate` to actually begin collecting the payment.
      */
-    create: paymentCreation('STRIPE').implement(paymentContract.create, {
-        ownershipCheck: () => true,
+    create: defineOperation(paymentContract.create, {
+        operation: async ({ prisma, params }) => prisma.payment.create({
+            data: {
+                provider: 'STRIPE',
+                state: 'PENDING',
+                funds: params.funds,
+                stripePayment: { create: {} },
+            },
+            include: paymentIncluder,
+        }),
     }),
 
     /** Creates a manual payment, which succeeds at once with the fees the caller gives and is never collected. */
-    createManual: paymentCreation('MANUAL').implement(paymentContract.createManual, {
-        ownershipCheck: () => true,
+    createManual: defineOperation(paymentContract.createManual, {
+        operation: async ({ prisma, params }) => prisma.payment.create({
+            data: {
+                provider: 'MANUAL',
+                state: 'SUCCEEDED',
+                funds: params.funds,
+                fees: params.manualFees,
+                manualPayment: { create: { bankAccountNumber: params.bankAccountNumber } },
+            },
+            include: paymentIncluder,
+        }),
     }),
 
     /**
