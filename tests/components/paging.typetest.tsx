@@ -7,7 +7,7 @@ import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
-import type { PagingReader } from '@/contexts/paging/DeclaredPaging'
+import type { PagingReader } from '@/contexts/paging/MakePaging'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -235,3 +235,6 @@ export function Refused() {
 
 // @ts-expect-error The pages of one paging, read through the context of another.
 export const ReadThroughAnother: typeof PagePaging.Context = GroupPaging.Context
+
+// @ts-expect-error A paging has no provider of its own, since Paging.Provider mounts it.
+export type MountedByItself = (typeof PagePaging)['Provider']

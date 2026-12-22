@@ -982,7 +982,7 @@ const eslintConfig = defineConfig([
     },
     {
         // The capability hooks open a bound value, and a paging says in its types what is still to bind.
-        files: ['src/hooks/capabilities/**/*.{ts,tsx}', 'src/contexts/paging/{DeclaredPaging,MountedPaging}.tsx'],
+        files: ['src/hooks/capabilities/**/*.{ts,tsx}', 'src/contexts/paging/MakePaging.tsx'],
         rules: {
             'no-restricted-imports': [
                 'error',

@@ -9,7 +9,7 @@ import React, {
     useState,
 } from 'react'
 import { useInView } from 'react-intersection-observer'
-import type { PagingContext } from '@/contexts/paging/DeclaredPaging'
+import type { PagingContext } from '@/contexts/paging/MakePaging'
 
 type PropTypes<Data, Cursor, PageSize extends number, FetcherDetails> = {
     pagingContext: PagingContext<Data, Cursor, PageSize, FetcherDetails>,

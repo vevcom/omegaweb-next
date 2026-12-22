@@ -1,6 +1,5 @@
-import { pagingFromCapability, pagingFromReader } from './DeclaredPaging'
-import MountedPaging from './MountedPaging'
-import type { BoundPaging, CapabilityPaging } from './DeclaredPaging'
+import { PagingProvider, pagingFromCapability, pagingFromReader } from './MakePaging'
+import type { BoundPaging, CapabilityPaging } from './MakePaging'
 
 /**
  * A list that loads more as it is scrolled, declared once, at the top of a `'use client'` file, as a submitter is:
@@ -28,7 +27,7 @@ export const Paging = {
     fromCapability: pagingFromCapability,
     fromReader: pagingFromReader,
     bind,
-    Provider: MountedPaging,
+    Provider: PagingProvider,
 }
 
 /** Binds the authorizer data of a paging whose authorizer needs it. Equal data bound anew at a render reads nothing anew. */

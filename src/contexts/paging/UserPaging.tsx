@@ -1,6 +1,6 @@
 'use client'
 import { Paging } from './Paging'
-import type { PagingReader } from './DeclaredPaging'
+import type { PagingReader } from './MakePaging'
 import type { UserCursor, UserDetails, UserPagingReturn } from '@/services/users/types'
 
 /**
