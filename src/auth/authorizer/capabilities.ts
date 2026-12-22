@@ -10,9 +10,10 @@ const refused: Authorizer = {
 }
 
 /**
- * A capability with the data its authorizer needs, as `useCapability` takes it: `authorizerData` is
- * required when the authorizer needs data and refused when it needs none. `null` says the data is not
- * there, such as the id of a user on a page a visitor opens, and the capability is then refused.
+ * A capability with the data its authorizer needs, as a key of a page's `capabilities` takes it:
+ * `authorizerData` is required when the authorizer needs data and refused when it needs none.
+ * `null` says the data is not there, such as the id of a user on a page a visitor opens, and the
+ * capability is then refused.
  * Params and implementation params are refused, since only the authorizer is decided here.
  */
 export type CapabilityRequest<EntryAuthorizer extends AnyEntryAuthorizer> =
@@ -54,11 +55,9 @@ export type CapabilityAuthorizers<Authorizers> = {
 
 /**
  * What the current user is allowed: the AuthResult of each capability a page or a component
- * declared, under the same key, which holds the verdict and no action. A capability decided in the
- * browser is a `DecidedCapability`, as `useCapability` gives it, and those a page decided on the
- * server are its `AllowedCapabilities`. This is what server components take, as one `allowed` prop
- * they read without destructuring, `allowed.update.authorized`, so the authorizer behind each stays visible
- * at the use.
+ * declared, under the same key, which holds the verdict and no action. This is what server components
+ * take, as one `allowed` prop they read without destructuring, `allowed.update.authorized`, so the
+ * authorizer behind each stays visible at the use.
  *
  * @example
  * type PropTypes = {

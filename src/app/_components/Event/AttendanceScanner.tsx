@@ -1,7 +1,8 @@
 'use client'
 import { useAttendanceCounts } from './AttendanceCounts'
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
-import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import type { EventAccess } from '@/services/events/types'
 
@@ -17,9 +18,10 @@ export default function AttendanceScanner({
     registeredById: number,
 }) {
     const { setCounts } = useAttendanceCounts()
-    const registerAttendance = useAction(eventRegistrationCapabilities.registerAttendance, {
-        authorizerData: { ...access, userId: registeredById },
-    })
+    const registerAttendance = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(eventRegistrationClientCapabilities, 'registerAttendance'),
+        { authorizerData: { ...access, userId: registeredById } },
+    ))
 
     return <div className="flex flex-col gap-2">
         <OmegaIdReader

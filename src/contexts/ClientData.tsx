@@ -1,8 +1,9 @@
 'use client'
 import useAction from '@/hooks/capabilities/useAction'
-import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
-import { standardImageCollectionCapabilities } from '@/capabilities/images/standard/capabilities'
-import { groupCapabilities } from '@/capabilities/groups/capabilities'
+import { permissionClientCapabilities } from '@/capabilities/permissions/clientCapabilities'
+import { standardImageCollectionClientCapabilities } from '@/capabilities/images/standard/clientCapabilities'
+import { groupClientCapabilities } from '@/capabilities/groups/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import type { ErrorCode } from '@/services/error'
 import type { ExpandedGroupsOfAllTypes } from '@/services/groups/types'
@@ -190,7 +191,9 @@ export function useDefaultPermissions(): ClientDataResult<'defaultPermissions', 
 
 export function useStandardImages(): ClientDataResult<'standardImages', Record<StandardImage, ExpandedImage>> {
     const { standardImages, loadStandardImages } = useClientData()
-    const { sessionLoading, run } = useAction(standardImageCollectionCapabilities.readAllStandardImages, {})
+    const { sessionLoading, run } = useAction(
+        ClientCapabilities.under(standardImageCollectionClientCapabilities, 'readAllStandardImages')
+    )
     useEffect(() => {
         if (standardImages === null && !sessionLoading) void loadStandardImages(() => run({}))
     }, [standardImages, sessionLoading, loadStandardImages, run])
@@ -199,7 +202,10 @@ export function useStandardImages(): ClientDataResult<'standardImages', Record<S
 
 export function useGroups(): ClientDataResult<'groups', ExpandedGroupsOfAllTypes> {
     const { groups, groupTypes, loadGroups } = useClientData()
-    const { authorized, run } = useAction(groupCapabilities.readExpandedOfAllTypes, { authorizerData: { groupTypes } })
+    const { authorized, run } = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(groupClientCapabilities, 'readExpandedOfAllTypes'),
+        { authorizerData: { groupTypes } },
+    ))
     // The session here may lag the server's, which chose the types: a visitor's until the default permissions are
     // read, a user's just after they gain a permission. The read waits until this session passes the authorizer.
     useEffect(() => {
@@ -223,7 +229,9 @@ export function useSpecialCollectionsCache() {
  */
 function ReadDefaultPermissions() {
     const { defaultPermissions, loadDefaultPermissions } = useClientData()
-    const { sessionLoading, run } = useAction(permissionCapabilities.readDefaultPermissions, {})
+    const { sessionLoading, run } = useAction(
+        ClientCapabilities.under(permissionClientCapabilities, 'readDefaultPermissions')
+    )
     useEffect(() => {
         if (defaultPermissions === null && !sessionLoading) void loadDefaultPermissions(() => run({}))
     }, [defaultPermissions, sessionLoading, loadDefaultPermissions, run])

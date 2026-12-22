@@ -1,4 +1,4 @@
-import { useAuthorizerDecided } from './useCapability'
+import { useAuthorizerDecided } from './decidedCapability'
 import type { AuthResult } from '@/auth/authorizer/AuthResult'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
 import type { AnyCapabilityRequest, CapabilityRequest } from '@/auth/authorizer/capabilities'

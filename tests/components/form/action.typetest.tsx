@@ -1,4 +1,5 @@
 import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
@@ -37,10 +38,16 @@ const capabilities = defineCapabilities(contract, {
     create: makeAction(defineOperation(contract.create, { operation: ({ data }) => ({ key: data.name }) })),
 })
 
+const clientCapabilities = ClientCapabilities.from(capabilities)
+const moveCapability = ClientCapabilities.bind(ClientCapabilities.under(clientCapabilities, 'move'), {
+    authorizerData: { userId: 1 },
+})
+const countCapability = ClientCapabilities.under(clientCapabilities, 'count')
+
 export function Taken() {
-    const move = useAction(capabilities.move, { authorizerData: { userId: 1 } })
-    const count = useAction(capabilities.count, {})
-    const create = useAction(capabilities.create, {})
+    const move = useAction(moveCapability)
+    const count = useAction(countCapability)
+    const create = useAction(ClientCapabilities.under(clientCapabilities, 'create'))
     void move.run({ params: { id: 1 }, data: { direction: 'UP' } })
     void create.run({ data: { name: 'Nøkkel' } })
     // What the action gives is what the run gives.
@@ -52,8 +59,8 @@ export function Taken() {
 }
 
 export function Refused() {
-    const move = useAction(capabilities.move, { authorizerData: { userId: 1 } })
-    const count = useAction(capabilities.count, {})
+    const move = useAction(moveCapability)
+    const count = useAction(countCapability)
     // @ts-expect-error A run of a capability that takes data, without it.
     void move.run({ params: { id: 1 } })
     // @ts-expect-error A run of a capability that takes params, without them.
@@ -67,11 +74,17 @@ export function Refused() {
     // @ts-expect-error Data given to a capability that takes none.
     void count.run({ params: { name: 'Vår' }, data: { name: 'Vår' } })
     // @ts-expect-error The data the authorizer needs, left out.
-    useAction(capabilities.move, {})
+    useAction(ClientCapabilities.under(clientCapabilities, 'move'))
     // @ts-expect-error Data for an authorizer that needs none.
-    useAction(capabilities.count, { authorizerData: { userId: 1 } })
+    useAction(ClientCapabilities.bind(countCapability, { authorizerData: { userId: 1 } }))
+    // @ts-expect-error A plain capability, which ClientCapabilities did not make.
+    useAction(capabilities.count)
+    // @ts-expect-error A plain capability with its authorizer's data beside it.
+    useAction(capabilities.move, { authorizerData: { userId: 1 } })
+    // @ts-expect-error The authorizer's data beside a client capability, and not bound to it.
+    useAction(ClientCapabilities.under(clientCapabilities, 'move'), { authorizerData: { userId: 1 } })
     // @ts-expect-error A capability with no action, which only a page decides.
-    useAction(capabilities.readAll, {})
+    useAction(ClientCapabilities.under(clientCapabilities, 'readAll'))
     void count.run({ params: { name: 'Vår' } }).then(result => {
         // @ts-expect-error What the action gives is a number, and no string.
         const counted: string | undefined = result.success ? result.data : undefined

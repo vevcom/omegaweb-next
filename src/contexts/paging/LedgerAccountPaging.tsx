@@ -1,8 +1,9 @@
 'use client'
 import { generatePaging } from './PagingGenerator'
-import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { ledgerAccountClientCapabilities } from '@/capabilities/ledger/accounts/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const [LedgerAccountPagingContext, LedgerAccountPagingProvider] = generatePaging({
-    capability: ledgerAccountCapabilities.readPage,
+    capability: ClientCapabilities.under(ledgerAccountClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

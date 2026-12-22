@@ -1,32 +1,21 @@
-import { bindParams, useAuthorizerDecided } from './useCapability'
-import { isBound, walked } from '@/lib/capabilities/bound'
+import { bindParams, useAuthorizerDecided } from './decidedCapability'
+import { walked } from '@/lib/capabilities/bound'
 import { useSession } from '@/auth/session/useSession'
 import { createActionError } from '@/services/actionError'
 import { parseData } from '@/services/parseData'
 import { useCallback, useEffect, useRef } from 'react'
-import type {
-    AuthorizerDataInput,
-    CallableCapability,
-    DataInput,
-    ImplementationParamsInput,
-    ParamsInput,
-} from './useCapability'
+import type { CallableCapability, DataInput, ParamsInput } from './decidedCapability'
 import type {
     Bound,
-    BoundData,
     CallableEntry,
     EntryData,
     EntryParams,
     EntryResult,
+    OwnerValues,
     ParamsNeeded,
 } from '@/lib/capabilities/bound'
 import type { ActionReturn } from '@/services/actionTypes'
-import type {
-    AnyEntryAuthorizer,
-    EntryAuthorizerData,
-    ImplementingNothing,
-    RetryGuarded,
-} from '@/services/serviceContract'
+import type { AnyEntryAuthorizer, RetryGuarded } from '@/services/serviceContract'
 import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
 
 /**
@@ -40,36 +29,15 @@ import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
  * what the action gave. It is the same function until whether they may changes. A client capability
  * of one entry is given stepped down to with `ClientCapabilities.under` and bound with
  * `ClientCapabilities.bind`, with everything but its params, and nothing beside it. It is refused for
- * an entry that has no action, or that the prop it came through does not name as called. A plain
- * capability may also be given as it is, with its authorizer data beside it.
+ * an entry that has no action, or that the prop it came through does not name as called.
  */
 export default function useAction<What, Actions>(
     capability:
         & Bound<What, ParamsNeeded<EntryParams<What>>, Actions>
         & CallableEntry<What, Actions>
         & UnguardedEntry<Actions>,
-): ActionState<EntryParams<What>, EntryData<What>, EntryResult<What>>
-export default function useAction<
-    Params = never,
-    Data = never,
-    EntryAuthorizer extends AnyEntryAuthorizer = AnyEntryAuthorizer,
-    Result = unknown,
-    ImplementationParams = never,
->(
-    capability:
-        & CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>
-        & ImplementingNothing
-        & Unguarded,
-    input: ImplementationParamsInput<ImplementationParams> & AuthorizerDataInput<EntryAuthorizer>,
-): ActionState<Params, Data, Result>
-// The return is widened by what the first overload gives once its type is erased, as the compiler compares the two.
-export default function useAction<Params, Data, EntryAuthorizer extends AnyEntryAuthorizer, Result, ImplementationParams>(
-    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result> | BoundData,
-    input?: Given<EntryAuthorizer, ImplementationParams>,
-): ActionState<Params, Data, Result> | ActionState<never, never, never> {
-    const opened = isBound(capability)
-        ? walked<Opened<Params, Data, EntryAuthorizer, Result, ImplementationParams>>(capability, { withForm: false })
-        : { capability, owner: input ?? {} }
+): ActionState<EntryParams<What>, EntryData<What>, EntryResult<What>> {
+    const opened = walked<Opened<EntryParams<What>, EntryData<What>, EntryResult<What>>>(capability, { withForm: false })
     const { loading: sessionLoading } = useSession()
     const decided = useAuthorizerDecided(opened.capability, opened.owner.authorizerData)
     const { authorized } = decided
@@ -80,7 +48,9 @@ export default function useAction<Params, Data, EntryAuthorizer extends AnyEntry
         implementationParams.current = opened.owner.implementationParams
     })
     const run = useCallback(
-        (runInput: RunInput<Params, Data>) => send(opened.capability, refusal, implementationParams.current, runInput),
+        (runInput: RunInput<EntryParams<What>, EntryData<What>>) => (
+            send(opened.capability, refusal, implementationParams.current, runInput)
+        ),
         [opened.capability, refusal],
     )
     return { authorized, sessionLoading, run }
@@ -92,21 +62,13 @@ export type ActionState<Params, Data, Result> = {
     readonly run: (input: RunInput<Params, Data>) => Promise<ActionReturn<Result>>,
 }
 
-/** What the owner gives a capability: its implementation params, and the data its authorizer still needs. */
-type Given<EntryAuthorizer extends AnyEntryAuthorizer, ImplementationParams> = {
-    implementationParams?: ImplementationParams,
-    authorizerData?: EntryAuthorizerData<EntryAuthorizer>,
-}
-
-/** A capability with what its owner gave, as it was given or found where a bound value stands. */
-type Opened<Params, Data, EntryAuthorizer extends AnyEntryAuthorizer, Result, ImplementationParams> = {
-    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
-    owner: Given<EntryAuthorizer, ImplementationParams>,
+/** The capability found where the bound value stands, with the values bound for it. */
+type Opened<Params, Data, Result> = {
+    capability: CallableCapability<Params, Data, AnyEntryAuthorizer, unknown, Result>,
+    owner: OwnerValues,
 }
 
 /** A guarded act is a submit, which sends the key of its act, and `run` sends none. */
-type Unguarded = { readonly retryGuard?: undefined }
-
 type UnguardedEntry<Actions> = [Actions] extends [RetryGuarded] ? GuardedIsNoUseAction : unknown
 
 type GuardedIsNoUseAction =

@@ -1,8 +1,9 @@
 'use client'
 import { generatePaging } from './PagingGenerator'
-import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const [DynamicImageCollectionPagingContext, DynamicImageCollectionPagingProvider] = generatePaging({
-    capability: dynamicImageCapabilities.readCollectionPage,
+    capability: ClientCapabilities.under(dynamicImageClientCapabilities, 'readCollectionPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

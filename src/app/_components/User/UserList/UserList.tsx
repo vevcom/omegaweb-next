@@ -3,7 +3,8 @@ import Dropdown from '@/components/UI/Dropdown'
 import TextInput from '@/components/UI/TextInput'
 import Checkbox from '@/components/UI/Checkbox'
 import useAction from '@/hooks/capabilities/useAction'
-import { userCapabilities } from '@/capabilities/users/capabilities'
+import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { UserPagingContext, UserPagingProvider } from '@/contexts/paging/UserPaging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
@@ -20,9 +21,8 @@ import { useSearchParams } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons'
 import type { UserCursor, UserDetails, UserPagingReturn, UserPartition } from '@/services/users/types'
-import type { PagingCapability } from '@/contexts/paging/PagingGenerator'
-import type { AuthorizerDataInput } from '@/hooks/capabilities/useCapability'
-import type { AnyEntryAuthorizer } from '@/services/serviceContract'
+import type { ActionState } from '@/hooks/capabilities/useAction'
+import type { ReadPageInput } from '@/lib/paging/types'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ChangeEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { GroupType } from '@/prisma-generated-pn-types'
@@ -117,9 +117,9 @@ export default function UserList(props: PropTypes) {
     const details = useMemo((): UserDetails => ({ groups: [], partOfName: startName }), [startName])
     const [partition, setPartition] = useState<UserPartition>(props.partition ?? 'activeOmegaStudents')
     const ownReaders = {
-        activeOmegaStudents: useOwnReader(userCapabilities.readPage, {}),
-        unarchived: useOwnReader(userCapabilities.readUnarchivedPage, {}),
-        archived: useOwnReader(userCapabilities.readArchivedPage, {}),
+        activeOmegaStudents: useOwnReader(useAction(ClientCapabilities.under(userClientCapabilities, 'readPage'))),
+        unarchived: useOwnReader(useAction(ClientCapabilities.under(userClientCapabilities, 'readUnarchivedPage'))),
+        archived: useOwnReader(useAction(ClientCapabilities.under(userClientCapabilities, 'readArchivedPage'))),
     }
 
     return <UserPagingProvider
@@ -464,11 +464,11 @@ function PagedUserList({
 }
 
 /** The reader of one of the user service's own page reads, and whether the user may read it. */
-function useOwnReader<EntryAuthorizer extends AnyEntryAuthorizer>(
-    capability: PagingCapability<UserPagingReturn, UserCursor, UserDetails, EntryAuthorizer>,
-    input: AuthorizerDataInput<EntryAuthorizer>,
-) {
-    const { authorized, sessionLoading, run } = useAction(capability, input)
+function useOwnReader({ authorized, sessionLoading, run }: ActionState<
+    { paging: ReadPageInput<number, UserCursor, UserDetails> },
+    never,
+    UserPagingReturn[]
+>) {
     const read = useCallback<UserPageReader['read']>(paging => run({ params: { paging } }), [run])
     return { authorized, reader: { sessionLoading, read } }
 }

@@ -106,6 +106,8 @@ expectTrue<Equal<Awaited<ReturnType<typeof plain>>, Date>>()
 
 const capabilities = defineCapabilities(contract, { create: makeAction(create), plain: makeAction(plain) })
 
+const clientCapabilities = ClientCapabilities.from(capabilities)
+
 export const guarded: true = capabilities.create.retryGuard
 // A capability of an entry that does not ask for it carries no guard.
 expectTrue<Equal<'retryGuard' extends keyof typeof capabilities.plain ? true : false, false>>()
@@ -174,7 +176,7 @@ const ownerClientCapabilities = ClientCapabilities.from(ownerCapabilities)
 
 export function NoUseAction() {
     // @ts-expect-error A guarded act is a submit, which sends the key of its act, and useAction sends none.
-    useAction(capabilities.create, {})
+    useAction(ClientCapabilities.under(clientCapabilities, 'create'))
     // @ts-expect-error The same of an owner's capability of a guarded entry.
     useAction(ClientCapabilities.under(ownerClientCapabilities, 'create'))
     useAction(ClientCapabilities.under(ownerClientCapabilities, 'createUnguarded'))
@@ -182,5 +184,5 @@ export function NoUseAction() {
     // @ts-expect-error The same of one that is bound, which carries the guard of its entry.
     useAction(ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'createOfOwner'), bound))
     useAction(ClientCapabilities.bind(ClientCapabilities.under(ownerClientCapabilities, 'createOfOwnerUnguarded'), bound))
-    return useAction(capabilities.plain, {}).authorized
+    return useAction(ClientCapabilities.under(clientCapabilities, 'plain')).authorized
 }

@@ -1,6 +1,5 @@
 'use client'
 import useAction from '@/hooks/capabilities/useAction'
-import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { revueSubGroupClientCapabilities } from '@/capabilities/groups/revueSubGroups/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
@@ -29,7 +28,10 @@ export default function ManageRevueSubGroupMembers(props: ManageRevueSubGroupMem
 export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, capabilities }:
     & ManageRevueSubGroupMembersProps
     & { capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract> }) {
-    const readAddableUsers = useAction(revueSubGroupCapabilities.readAddableUsers, { authorizerData: { groupId } })
+    const readAddableUsers = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(revueSubGroupClientCapabilities, 'readAddableUsers'),
+        { authorizerData: { groupId } },
+    ))
     const { sessionLoading, run } = readAddableUsers
     const read = useCallback<UserPageReader['read']>(
         paging => run({ params: { paging, groupId } }),

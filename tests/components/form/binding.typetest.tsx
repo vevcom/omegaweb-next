@@ -654,28 +654,15 @@ export function SpaceReads() {
         ),
     )
     useAction(
-        // @ts-expect-error -- nor is it given its authorizer data beside it, as a plain capability is
         ClientCapabilities.under(
             ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'),
             'readAddableUsers',
         ),
+        // @ts-expect-error -- nor is it given its authorizer data beside it
         {
             authorizerData: ofAdmins,
         },
     )
-    return null
-}
-
-/** A plain capability through useAction, given its authorizer's data beside it. */
-export function PlainRead() {
-    const rename = useAction(capabilities.rename, { authorizerData: { allowed: true } })
-    void rename.run({ params: { id: 1 }, data: { name: 'a' } })
-    // @ts-expect-error -- the authorizer's data forgotten
-    useAction(capabilities.rename, {})
-    // @ts-expect-error -- a plain capability is given its owner's values beside it, also when it needs none
-    useAction(capabilities.create)
-    // @ts-expect-error -- and so is a real read of src
-    useAction(applicationPeriodCapabilities.readNumberOfApplications)
     return null
 }
 
@@ -710,6 +697,8 @@ export function PlainEntries() {
     ClientCapabilities.bind(renameEntry, { implementationParams: { ownerId: 1 } })
     // @ts-expect-error -- a plain capability that ClientCapabilities did not make
     ClientCapabilities.bind(capabilities.rename, { authorizerData: { allowed: true } })
+    // @ts-expect-error -- nor does useAction take one, also when it has nothing to bind
+    useAction(applicationPeriodCapabilities.readNumberOfApplications)
     // @ts-expect-error -- nothing stands under an entry
     ClientCapabilities.under(renameEntry, 'params')
     // @ts-expect-error -- a group is no entry

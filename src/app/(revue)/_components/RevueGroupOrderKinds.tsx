@@ -7,7 +7,8 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { groupTypesConfig } from '@/services/groups/constants'
 import { revueGroupDataFieldSchemas } from '@/services/revue/groups/schemas'
-import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
+import { revueGroupClientCapabilities } from '@/capabilities/revue/groups/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
 import type { ComponentProps, ReactNode } from 'react'
@@ -153,7 +154,9 @@ function useMembersAtOrder(revueGroupId: number, previewFrom: number | null) {
     const [previewOrder, setPreviewOrder] = useState(previewFrom)
     const [preview, setPreview] = useState<Preview | null>(null)
     const follow = useDebounce(setPreviewOrder, 300)
-    const { sessionLoading, run: readMembersAtOrder } = useAction(revueGroupCapabilities.readMembersAtOrder, {})
+    const { sessionLoading, run: readMembersAtOrder } = useAction(
+        ClientCapabilities.under(revueGroupClientCapabilities, 'readMembersAtOrder')
+    )
     const key = `${revueGroupId}-${previewOrder}`
 
     useEffect(() => {

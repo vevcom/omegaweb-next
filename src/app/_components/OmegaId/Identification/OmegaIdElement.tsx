@@ -1,5 +1,6 @@
 'use client'
-import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
+import { omegaIdClientCapabilities } from '@/capabilities/omegaid/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
 import { compressOmegaId } from '@/services/omegaid/compress'
@@ -16,7 +17,10 @@ export default function OmegaIdElement({ userId, token }: {
     const [tokenState, setTokenState] = useState(token)
 
     const session = useSession()
-    const generate = useAction(omegaIdCapabilities.generate, { authorizerData: { userId } })
+    const generate = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(omegaIdClientCapabilities, 'generate'),
+        { authorizerData: { userId } },
+    ))
 
     const { SVG } = useQRCode()
 

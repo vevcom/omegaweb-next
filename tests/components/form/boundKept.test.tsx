@@ -56,6 +56,7 @@ beforeEach(() => {
     fixtures.probes.mounted = 0
     fixtures.probes.unmounted = 0
     fixtures.probes.runs.clear()
+    fixtures.probes.pagesRead = 0
 })
 
 // Submitter.bind and Submitter.setCapability are called at every render here, as a component calls them, and make no
@@ -164,6 +165,34 @@ describe('a read that is no form', () => {
         await page.render(read())
         await page.render(read())
         expect(probes.runs.size).toBe(1)
+    })
+})
+
+describe('a paging of a plain entry, whose provider binds the authorizer\'s data', () => {
+    test('keeps its list and what reads it as its provider is rendered again with equal data', async () => {
+        const { PagedRows, probes } = fixtures
+        const page = mounted()
+
+        await page.render(<PagedRows allowed />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead, probes.runs.size]).toEqual(['rad 0', 1, 1])
+
+        await page.render(<PagedRows allowed />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead, probes.runs.size]).toEqual(['rad 0', 1, 1])
+    })
+
+    test('asks for no page its authorizer refuses, and asks once the data lets it', async () => {
+        const { PagedRows, probes } = fixtures
+        const page = mounted()
+
+        await page.render(<PagedRows allowed={false} />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead]).toEqual(['UNAUTHENTICATED', 0])
+
+        await page.render(<PagedRows allowed />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect([page.text(), probes.pagesRead]).toEqual(['rad 0', 1])
     })
 })
 
