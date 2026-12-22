@@ -1,6 +1,7 @@
 import InterestGroupSettings from './InterestGroupSettings'
 import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -34,7 +35,7 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
         || allowed.migrate.authorized
         || allowed.pension.authorized
     const entry = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
-    const image = { ...entry, linkedImageCollection: null }
+    const image = { ...entry, ...noImagePicked }
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="

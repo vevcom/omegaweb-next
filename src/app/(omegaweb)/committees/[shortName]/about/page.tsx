@@ -1,6 +1,7 @@
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import Article from '@/components/Cms/Article/Article'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
@@ -14,7 +15,7 @@ const { page, generateMetadata } = serverPage({
     },
     render: ({ data: { article, committee } }) => {
         const entry = { groupId: committee.groupId, pensioned: committee.group.pensioned }
-        const image = { ...entry, linkedImageCollection: null }
+        const image = { ...entry, ...noImagePicked }
         return (
             <div className="min-h-[500px]">
                 <Article

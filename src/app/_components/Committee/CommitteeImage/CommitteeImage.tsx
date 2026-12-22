@@ -2,6 +2,7 @@ import { committeeClientCapabilities } from '@/capabilities/groups/committees/cl
 import CommitteeLogo from '@/components/Committee/CommitteeLogo/CommitteeLogo'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { ReactNode } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { ExpandedCmsImage } from '@/cms/images/types'
@@ -63,7 +64,7 @@ export default function CommitteeImage({
                         ),
                         {
                             implementationParams: { shortName },
-                            authorizerData: { groupId, pensioned, linkedImageCollection: null },
+                            authorizerData: { groupId, pensioned, ...noImagePicked },
                         },
                     )}
                 />

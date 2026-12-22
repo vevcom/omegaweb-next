@@ -8,6 +8,7 @@ import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { ClientCapabilities } from '@/capabilities/clientCapabilities'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -40,7 +41,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: { group, members, memberships } }) => {
         const subGroupPensioned = group.type === 'REVUE_SUB_GROUP' && group.group.pensioned
         const entry = { groupId: group.group.id }
-        const image = { ...entry, linkedImageCollection: null }
+        const image = { ...entry, ...noImagePicked }
 
         return (
             <div className="flex flex-col gap-8">
