@@ -2,6 +2,7 @@
 import useAction from '@/hooks/capabilities/useAction'
 import { revueSubGroupClientCapabilities } from '@/capabilities/groups/revueSubGroups/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import { useCallback } from 'react'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
@@ -53,14 +54,7 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, c
 
 /** The sub group's client capabilities of its member management, bound with the authorizer data of the group. */
 export function boundRevueSubGroupMembers({ groupId, pensioned }: { groupId: number, pensioned: boolean }) {
-    const group = { groupId, pensioned }
     return ClientCapabilities.bind(ClientCapabilities.under(revueSubGroupClientCapabilities, 'members'), {
-        authorizerData: {
-            addMembers: group,
-            removeMembers: group,
-            setMemberAdmin: group,
-            setMemberTitle: group,
-            destroyMembership: group,
-        },
+        authorizerData: groupMembersAuthorizerData({ groupId, pensioned }),
     })
 }

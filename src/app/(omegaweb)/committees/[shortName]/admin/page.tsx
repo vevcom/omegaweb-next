@@ -6,6 +6,7 @@ import Image from '@/components/Image/Image'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
@@ -46,13 +47,7 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { migrateGroup: group },
         })
         const memberManagement = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'members'), {
-            authorizerData: {
-                addMembers: group,
-                removeMembers: group,
-                setMemberAdmin: group,
-                setMemberTitle: group,
-                destroyMembership: group,
-            },
+            authorizerData: groupMembersAuthorizerData(group),
         })
 
         // Only the active members of the committee's own order can be carried into the next one.

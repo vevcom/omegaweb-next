@@ -1,7 +1,7 @@
 import InterestGroupSettings from './InterestGroupSettings'
 import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
-import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import { articleSectionAuthorizerData } from '@/components/Cms/ArticleSection/articleSectionAuthorizerData'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -34,8 +34,6 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
         || allowed.setMemberTitle.authorized
         || allowed.migrate.authorized
         || allowed.pension.authorized
-    const entry = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
-    const image = { ...entry, ...noImagePicked }
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -74,14 +72,10 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                     ClientCapabilities.under(interestGroupClientCapabilities, 'articleSection'),
                     {
                         implementationParams: { interestGroupId: interestGroup.id },
-                        authorizerData: {
-                            update: entry,
-                            addPart: entry,
-                            removePart: entry,
-                            cmsParagraph: entry,
-                            cmsImage: image,
-                            cmsLink: entry,
-                        },
+                        authorizerData: articleSectionAuthorizerData({
+                            groupId: interestGroup.groupId,
+                            pensioned: interestGroup.group.pensioned,
+                        }),
                     },
                 )}
             />

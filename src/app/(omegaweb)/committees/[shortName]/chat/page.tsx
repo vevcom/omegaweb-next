@@ -3,6 +3,7 @@ import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter }
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
+import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -42,20 +43,7 @@ const { page, generateMetadata } = serverPage({
         const { groupId } = committee
         const bound = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {
             implementationParams: { groupId },
-            authorizerData: {
-                read: { groupId },
-                readMembers: { groupId },
-                readRooms: { groupId },
-                destroy: { groupId },
-                readAddableUsers: { groupId },
-                addMembers: { groupId },
-                removeMembers: { groupId },
-                createRoom: { groupId },
-                updateRoom: { groupId },
-                destroyRoom: { groupId },
-                addRoomMembers: { groupId },
-                removeRoomMembers: { groupId },
-            },
+            authorizerData: { ...chatSpaceAuthorizerData({ groupId }), destroy: { groupId } },
         })
 
         return (

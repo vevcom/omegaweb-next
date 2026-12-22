@@ -9,7 +9,7 @@ import DraftBanner from '@/components/UI/DraftBanner'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -31,8 +31,6 @@ const { page, generateMetadata } = serverPage({
     render: ({ data }) => {
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
-        const entry = { visibility }
-        const image = { visibility, ...noImagePicked }
 
         return (
             <div className="flex flex-col gap-2">
@@ -44,20 +42,7 @@ const { page, generateMetadata } = serverPage({
                     article={news.article}
                     capabilities={ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'article'), {
                         implementationParams: { newsId: news.id },
-                        authorizerData: {
-                            update: entry,
-                            addSection: entry,
-                            reorderSections: entry,
-                            coverImage: image,
-                            sections: {
-                                update: entry,
-                                addPart: entry,
-                                removePart: entry,
-                                cmsParagraph: entry,
-                                cmsImage: image,
-                                cmsLink: entry,
-                            },
-                        },
+                        authorizerData: articleAuthorizerData({ visibility }),
                     })}
                 />
                 <div className="bg-base-100 rounded-b-round border-t border-t-base-300">

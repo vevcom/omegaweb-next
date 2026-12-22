@@ -1,5 +1,6 @@
 import SpaceAdmins from './SpaceAdmins'
 import { DestroyManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
+import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
 import { manualChatSpaceClientCapabilities } from '@/capabilities/manualChat/clientCapabilities'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
@@ -48,20 +49,7 @@ export { generateMetadata }
 
 /** The space's capabilities, each of whose authorizers lets the space's admins in. */
 function boundSpace(admins: { id: number }[]) {
-    const ofAdmins = { adminUserIds: admins.map(admin => admin.id) }
     return ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
-        authorizerData: {
-            read: ofAdmins,
-            readMembers: ofAdmins,
-            readRooms: ofAdmins,
-            readAddableUsers: ofAdmins,
-            addMembers: ofAdmins,
-            removeMembers: ofAdmins,
-            createRoom: ofAdmins,
-            updateRoom: ofAdmins,
-            destroyRoom: ofAdmins,
-            addRoomMembers: ofAdmins,
-            removeRoomMembers: ofAdmins,
-        },
+        authorizerData: chatSpaceAuthorizerData({ adminUserIds: admins.map(admin => admin.id) }),
     })
 }
