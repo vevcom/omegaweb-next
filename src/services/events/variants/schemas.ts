@@ -1,5 +1,6 @@
 import { eventQuotaInternalDataFieldSchemas } from '@/services/events/quotas/schemas'
 import { convertAmount } from '@/lib/currency/convert'
+import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 const eventVariantDataFieldSchemas = z.object({
@@ -47,9 +48,6 @@ export const eventVariantInternalDataFieldSchemas = eventVariantDataFieldSchemas
     variants: z.array(eventVariantDataFieldSchemas.pick(eventVariantFields).extend(variantSetup)),
 })
 
-// Missing, not a date and a date that is no instant, which an emptied required date field writes, are told alike.
-const setupDate = (label: string) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
-
 /**
  * The variants of an event with their quotas as the values of its form, the price in kroner. One that
  * takes payment is given a price, since an emptied price is no number, which the save would take as no
@@ -59,8 +57,8 @@ const setupDate = (label: string) => z.date({ errorMap: () => ({ message: `${lab
  */
 export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.pick(eventVariantFields).extend({
     ...variantSetup,
-    registrationStart: setupDate('Påmeldingsstart'),
-    registrationEnd: setupDate('Påmeldingsslutt'),
+    registrationStart: Zpn.date({ label: 'Påmeldingsstart' }),
+    registrationEnd: Zpn.date({ label: 'Påmeldingsslutt' }),
     takesPayment: z.boolean().default(false),
     price: z.number({ invalid_type_error: 'Prisen må være et tall' }).nullish(),
     paymentStart: anyDate('Betalingsstart'),
