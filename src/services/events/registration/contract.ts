@@ -21,7 +21,6 @@ const placement = {
     quotaId: eventRegistrationDataFieldSchemas.shape.quotaId.nullable().optional(),
 }
 
-const eventAndVariant = eventId.extend({ variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional() })
 const asAdmin = eventRegistrationParamsFieldSchemas.pick({ asAdmin: true })
 const dotsAtEvent = eventId.extend({ accuserId: dotParamsFieldSchemas.shape.accuserId })
 
@@ -185,8 +184,6 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
  * unregisters `asAdmin`, past the period and the dots a user is held to.
  */
 export const eventRegistrationInternalContract = defineSubContract('eventRegistrationsInternal', {
-    resolveVariant: { params: eventAndVariant },
-    readVariantQuotaVisibilities: { params: eventAndVariant },
     register: {
         params: userAndEvent.extend({ quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish() }).merge(asAdmin),
     },
