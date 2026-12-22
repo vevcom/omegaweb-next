@@ -291,6 +291,15 @@ const clientCapabilitiesFromSyntax = {
     },
 }
 
+// Visible <input> elements go through a component in @/components/UI rather than being written raw, so they get
+// consistent styling and behavior. Only src/app outside the UI folder, which implements them, is held to it.
+const noRawInput = {
+    selector: "JSXOpeningElement[name.name='input']"
+        + ":not(:has(JSXAttribute[name.name='type'] Literal[value='hidden']))",
+    message: 'Use an input component from @/components/UI (TextInput, Checkbox, NumberInput, '
+        + 'etc.) instead of a raw <input>. type="hidden" inputs are exempt.',
+}
+
 const noBoundValueByHand = {
     selector: "ObjectExpression:has(> Property:matches([key.name='at'], [key.value='at']))"
         + ":matches(:has(> Property:matches([key.name='of'], [key.value='of'])), :has(> SpreadElement)), "
@@ -903,25 +912,6 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // Visible <input> elements should go through a component in @/components/UI
-        // (TextInput, Checkbox, NumberInput, ...) rather than being written raw, so they get
-        // consistent styling/behavior. type="hidden" inputs are exempt. The UI folder itself is
-        // exempt since that's where these primitives are implemented.
-        files: ['src/app/**/*.tsx'],
-        ignores: ['src/app/_components/UI/**'],
-        rules: {
-            'no-restricted-syntax': [
-                'warn',
-                {
-                    selector: "JSXOpeningElement[name.name='input']"
-                        + ":not(:has(JSXAttribute[name.name='type'] Literal[value='hidden']))",
-                    message: 'Use an input component from @/components/UI (TextInput, Checkbox, NumberInput, '
-                        + 'etc.) instead of a raw <input>. type="hidden" inputs are exempt.'
-                }
-            ]
-        }
-    },
-    {
         // The UI of a sub-service declares its forms of its sub-contract with Submitter.fromContract.
         files: ['src/app/_components/**/*.{ts,tsx}'],
         rules: {
@@ -1271,6 +1261,24 @@ const eslintConfig = defineConfig([
         },
     },
     {
+        files: ['src/app/**/*.tsx'],
+        ignores: ['src/app/_components/UI/**'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+                noReachingIntoCapability,
+                ...clientCapabilitiesSyntax,
+                clientCapabilitiesFromSyntax.outsideItsFile,
+                ...submittersInClientFiles,
+                noBoundValueByHand,
+                noRawInput,
+            ],
+        },
+    },
+    {
         files: ['src/app/_capabilities/**/clientCapabilities.ts'],
         rules: {
             'no-restricted-syntax': [
@@ -1319,6 +1327,7 @@ const eslintConfig = defineConfig([
                 noReachingIntoCapability,
                 clientCapabilitiesFromSyntax.outsideItsFile,
                 ...submittersInClientFiles,
+                noRawInput,
             ],
         },
     },

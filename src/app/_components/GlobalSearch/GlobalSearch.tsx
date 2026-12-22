@@ -317,6 +317,7 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
                 " ref={ref}>
                     <div className="flex items-center gap-2 shrink-0">
                         <FontAwesomeIcon icon={faMagnifyingGlass} className="shrink-0 text-base-content/80" />
+                        {/* eslint-disable-next-line no-restricted-syntax -- TextInput has a frame and a label. */}
                         <input
                             ref={inputRef}
                             type="text"
