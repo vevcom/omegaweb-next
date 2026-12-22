@@ -1,9 +1,9 @@
 'use client'
-import { generatePaging } from '@/contexts/paging/PagingGenerator'
+import { Paging } from './Paging'
 import { bulshitClientCapabilities } from '@/capabilities/bulshit/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const [BulshitPagingContext, BulshitPagingProvider] = generatePaging({
+export const BulshitPaging = Paging.fromCapability({
     capability: ClientCapabilities.under(bulshitClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

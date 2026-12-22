@@ -1,6 +1,7 @@
-import { capabilities, ProbedNoteSubmitter, ProbedSubmitter } from './boundFixtures'
+import { capabilities, ProbedNoteSubmitter, ProbedSubmitter, RowPaging } from './boundFixtures'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { Paging } from '@/contexts/paging/Paging'
 // eslint-disable-next-line no-restricted-imports -- A test of the walk itself, which opens what the two gave.
 import { isBound, walked } from '@/lib/capabilities/bound'
 import { describe, expect, test } from '@jest/globals'
@@ -123,6 +124,13 @@ describe('what a client file made and a server file made more of opens as when a
         expect(carried.form).toBe(inOneFile.form)
         expect(carried.owner).toEqual(inOneFile.owner)
     })
+})
+
+test('a paging a client file declared and a server file bound is handed on with its authorizer data', () => {
+    const { reference, crossed } = serverFile()
+    const bound = crossed(Paging.bind(reference(RowPaging), { authorizerData: { allowed: true } }))
+
+    expect(bound).toEqual({ paging: RowPaging, authorizerData: { allowed: true } })
 })
 
 /**

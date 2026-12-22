@@ -1,9 +1,9 @@
 'use client'
-import { generatePaging } from '@/contexts/paging/PagingGenerator'
+import { Paging } from './Paging'
 import { omegaquoteClientCapabilities } from '@/capabilities/omegaquotes/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const [OmegaquotePagingContext, OmegaquotePagingProvider] = generatePaging({
+export const OmegaquotePaging = Paging.fromCapability({
     capability: ClientCapabilities.under(omegaquoteClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

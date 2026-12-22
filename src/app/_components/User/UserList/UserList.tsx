@@ -5,7 +5,8 @@ import Checkbox from '@/components/UI/Checkbox'
 import useAction from '@/hooks/capabilities/useAction'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { UserPagingContext, UserPagingProvider } from '@/contexts/paging/UserPaging'
+import { UserPaging } from '@/contexts/paging/UserPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
 import { useGroups } from '@/contexts/ClientData'
@@ -122,7 +123,8 @@ export default function UserList(props: PropTypes) {
         archived: useOwnReader(useAction(ClientCapabilities.under(userClientCapabilities, 'readArchivedPage'))),
     }
 
-    return <UserPagingProvider
+    return <Paging.Provider
+        paging={UserPaging}
         serverRenderedData={NO_USERS}
         startPage={START_PAGE}
         details={details}
@@ -136,10 +138,10 @@ export default function UserList(props: PropTypes) {
             canWiden={ownReaders.unarchived.authorized && !readPage && partition !== 'archived'}
             onWiden={widened => setPartition(widened ? 'unarchived' : 'activeOmegaStudents')}
         />
-    </UserPagingProvider>
+    </Paging.Provider>
 }
 
-/** The users in UserPagingContext, with filters for groups and a search bar. */
+/** The users in UserPaging.Context, with filters for groups and a search bar. */
 function PagedUserList({
     displayForUser,
     onRowClick,
@@ -155,7 +157,7 @@ function PagedUserList({
     canWiden: boolean,
     onWiden: (widened: boolean) => void,
 }) {
-    const userPaging = useContext(UserPagingContext)
+    const userPaging = useContext(UserPaging.Context)
     const router = useSiteRouter()
     const clickRow = onRowClick === undefined ? (user: UserPagingReturn) => router.push(userHref(user)) : onRowClick
     // A row that leads to the user is reached by the link of its name, and one that does what its check button does by
@@ -219,7 +221,7 @@ function PagedUserList({
         setActiveFilterCount?.(activeFilterCount)
     }, [setActiveFilterCount, activeFilterCount])
 
-    if (!userPaging) throw new Error('Fant ikke UserPagingContext')
+    if (!userPaging) throw new Error('Fant ikke UserPaging.Context')
 
     const currentSort = userPaging.details.sort
 
@@ -414,7 +416,7 @@ function PagedUserList({
                         </tr>
                     </thead>
                     <tbody>
-                        <EndlessScroll pagingContext={UserPagingContext} loadingInfoWrapper={loadingInfo => (
+                        <EndlessScroll pagingContext={UserPaging.Context} loadingInfoWrapper={loadingInfo => (
                             <tr><td colSpan={columnCount}>{loadingInfo}</td></tr>
                         )} renderer={user => (
                             <tr

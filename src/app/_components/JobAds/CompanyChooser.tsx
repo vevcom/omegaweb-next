@@ -2,7 +2,7 @@
 import ButtonLink from '@/components/UI/ButtonLink'
 import CompanyList from '@/components/Company/CompanyList'
 import TextInput from '@/components/UI/TextInput'
-import { CompanyPagingContext } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import { careerLinks } from '@/app/(careers)/links'
 import { useContext } from 'react'
 import type { ChangeEvent } from 'react'
@@ -12,10 +12,10 @@ type PropTypes = {
 }
 
 export default function CompanyChooser({ className }: PropTypes) {
-    const companyPagingCtx = useContext(CompanyPagingContext)
+    const companyPagingCtx = useContext(CompanyPaging.Context)
 
     if (!companyPagingCtx) {
-        throw new Error('CompanyPagingContext er ikke definert')
+        throw new Error('CompanyPaging.Context er ikke definert')
     }
 
     const handleNameFilter = (e: ChangeEvent<HTMLInputElement>) => {

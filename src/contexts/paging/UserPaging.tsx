@@ -1,6 +1,6 @@
 'use client'
-import { generatePaging } from './PagingGenerator'
-import type { PagingReader } from './PagingGenerator'
+import { Paging } from './Paging'
+import type { PagingReader } from './DeclaredPaging'
 import type { UserCursor, UserDetails, UserPagingReturn } from '@/services/users/types'
 
 /**
@@ -9,6 +9,6 @@ import type { UserCursor, UserDetails, UserPagingReturn } from '@/services/users
  */
 export type UserPageReader = PagingReader<UserPagingReturn, UserCursor, UserDetails>
 
-export const [UserPagingContext, UserPagingProvider] = generatePaging<UserPagingReturn, UserCursor, UserDetails>({
+export const UserPaging = Paging.fromReader<UserPagingReturn, UserCursor, UserDetails>({
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

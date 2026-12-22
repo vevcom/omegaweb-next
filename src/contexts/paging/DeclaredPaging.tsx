@@ -5,6 +5,14 @@ import { createActionError } from '@/services/actionError'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import React, { createContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
+import type {
+    Acting,
+    Bound,
+    Carrying,
+    Invariant,
+    NothingUnbound,
+    PlainEntry,
+} from '@/lib/capabilities/bound'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { ReadPageInput, Page, PagingState } from '@/lib/paging/types'
 import type { Context as ReactContextType } from 'react'
@@ -35,7 +43,7 @@ export type PagingProviderProps<Data, Cursor, PageSize extends number, FetcherDe
  * The cursor is what its schema takes besides the `null` of the first page.
  */
 type PagingCapability<Data, Cursor, Details, Unbound> =
-    ClientCapabilities.OfPlain<PagingParams<Cursor, Details>, never, Data[], Unbound>
+    Bound<PlainEntry<PagingParams<Cursor, Details>, never, Data[]>, Unbound, Acting>
 
 type PagingParams<Cursor, Details> = { paging: { page: Page<number, NonNullable<Cursor>> } & DetailsPart<Details> }
 
@@ -43,57 +51,26 @@ type PagingParams<Cursor, Details> = { paging: { page: Page<number, NonNullable<
 type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details } : { details: Details }
 
 /**
- * Generates a paging context and the provider that holds its pages, bound at the top of a
- * `'use client'` file, as a submitter is:
- *
- * ```
- * export const [ItemPagingContext, ItemPagingProvider] = generatePaging({
- *     capability: ClientCapabilities.under(itemClientCapabilities, 'readPage'),
- *     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
- * })
- * ```
- *
- * The provider reads each page through the capability with `useAction`, so the authorizer is decided for
- * the session as a submitter decides it. It takes `authorizerData` when the authorizer needs data, and
- * binds it, since only where it is mounted is that data known. While the
- * session loads no page is asked for. Once it has loaded, a page the authorizer refuses is not asked for
- * either, and the refusal is the pager's error, as the server's was. The rows, the cursor and the
- * details are those of the capability.
- *
- * `getCursor` is given the last element fetched and the number fetched. When nothing is fetched it
- * is not called and the cursor is unchanged.
- *
- * A list whose reader is picked where it is mounted, among capabilities or from a caller, gives no
- * capability, and names its rows, cursor and details. Its provider is handed `reader`, a
- * `{ sessionLoading, read }` made from what `useAction` gives. It is read by its two parts, so a
- * reader made anew at each render reads nothing anew, and the list starts over when `read` is
- * another function, as when the reader of another capability is picked. So `read` is one that stays
- * the same between renders, a `useCallback` around `run`: one written inline starts the list over at
- * every render of its caller.
+ * `Paging.fromCapability`. The provider reads each page through the capability with `useAction`, so the authorizer is
+ * decided for the session as a submitter decides it. While the session loads no page is asked for. Once it has loaded,
+ * a page the authorizer refuses is not asked for either, and the refusal is the pager's error, as the server's was.
  */
-export function generatePaging<Data, Cursor, Details, Unbound extends { params: unknown }>(config: {
+export function pagingFromCapability<Data, Cursor, Details, Unbound extends { params: unknown }>(config: {
     capability: PagingCapability<Data, Cursor, Details, Unbound>,
     getCursor: CursorGetter<Data, NonNullable<Cursor>>,
-}): Paging<Data, NonNullable<Cursor>, number, Details, Omit<Unbound, 'params'>>
-export function generatePaging<Data, Cursor, Details>(config: {
-    getCursor: CursorGetter<Data, Cursor>,
-}): Paging<Data, Cursor, number, Details, { reader: PagingReader<Data, Cursor, Details> }>
-export function generatePaging<Data, Cursor, Details, AuthorizerData>(
-    config:
-        | {
-            capability: PagingCapability<Data, Cursor, Details, {
-                params: PagingParams<Cursor, Details>,
-                authorizerData: AuthorizerData,
-            }>,
-            getCursor: CursorGetter<Data, NonNullable<Cursor>>,
-        }
-        | { capability?: undefined, getCursor: CursorGetter<Data, NonNullable<Cursor>> },
-) {
-    if (config.capability === undefined) return pagingOf(useGivenReader, config.getCursor)
-    const { capability } = config
+}): CapabilityPaging<Data, NonNullable<Cursor>, Details, Omit<Unbound, 'params'>>
+export function pagingFromCapability<Data, Cursor, Details, AuthorizerData>({ capability, getCursor }: {
+    capability: PagingCapability<Data, Cursor, Details, {
+        params: PagingParams<Cursor, Details>,
+        authorizerData: AuthorizerData,
+    }>,
+    getCursor: CursorGetter<Data, NonNullable<Cursor>>,
+}) {
+    return pagingOf(useCapabilityReader, getCursor)
+
     function useCapabilityReader(
         { authorizerData }: { authorizerData: AuthorizerData }
-    ): Reader<Data, NonNullable<Cursor>, number, Details> {
+    ): PagingReader<Data, NonNullable<Cursor>, Details> {
         const { sessionLoading, run } = useAction(ClientCapabilities.bind(capability, { authorizerData }))
         const read = useCallback(
             (paging: ReadPageInput<number, NonNullable<Cursor>, Details>) => run({ params: { paging } }),
@@ -101,13 +78,23 @@ export function generatePaging<Data, Cursor, Details, AuthorizerData>(
         )
         return useMemo(() => ({ sessionLoading, read }), [sessionLoading, read])
     }
-    return pagingOf(useCapabilityReader, config.getCursor)
+}
 
-    /** The reader the provider is handed, the same while its parts are. A new `read` starts the list over. */
+/**
+ * `Paging.fromReader`. The reader its mount is given, `{ sessionLoading, read }` made from what `useAction` gives, is
+ * read by its two parts, so a reader made anew at each render reads nothing anew, and the list starts over when `read`
+ * is another function, as when the reader of another capability is picked. So `read` is one that stays the same between
+ * renders, a `useCallback` around `run`: one written inline starts the list over at every render of its caller.
+ */
+export function pagingFromReader<Data, Cursor, Details>({ getCursor }: {
+    getCursor: CursorGetter<Data, Cursor>,
+}): DeclaredPaging<Data, Cursor, Details, { reader: PagingReader<Data, Cursor, Details> }, NothingUnbound> {
+    return pagingOf(useGivenReader, getCursor)
+
     function useGivenReader(
-        { reader }: { reader: PagingReader<Data, NonNullable<Cursor>, Details> },
+        { reader }: { reader: PagingReader<Data, Cursor, Details> },
         startOver: () => void,
-    ): PagingReader<Data, NonNullable<Cursor>, Details> {
+    ): PagingReader<Data, Cursor, Details> {
         const { sessionLoading, read } = reader
         const readOfState = useRef(read)
         useEffect(() => {
@@ -119,12 +106,25 @@ export function generatePaging<Data, Cursor, Details, AuthorizerData>(
     }
 }
 
-type CursorGetter<Data, Cursor> = ({ lastElement, fetchedCount }: { lastElement: Data, fetchedCount: number }) => Cursor
+/** A declared paging: its context and its provider, with what a mount gives beside it and what is still to bind. */
+export type DeclaredPaging<Data, Cursor, Details, MountInput, Unbound> = Carrying<unknown, Invariant<Unbound>> & {
+    readonly Context: PagingContext<Data, Cursor, number, Details>,
+    readonly Provider: (
+        props: PagingProviderProps<Data, Cursor, number, Details> & MountInput & Unbound
+    ) => React.JSX.Element,
+}
 
-type Paging<Data, Cursor, PageSize extends number, Details, ReaderInput> = readonly [
-    PagingContext<Data, Cursor, PageSize, Details>,
-    (props: PagingProviderProps<Data, Cursor, PageSize, Details> & ReaderInput) => React.JSX.Element,
-]
+/** A paging of a capability, whose mount gives nothing beside it. */
+export type CapabilityPaging<Data, Cursor, Details, Unbound> =
+    DeclaredPaging<Data, Cursor, Details, NothingUnbound, Unbound>
+
+/** A paging with its authorizer data, as `Paging.bind` gives it. */
+export type BoundPaging<Data, Cursor, Details, AuthorizerData> = {
+    readonly paging: CapabilityPaging<Data, Cursor, Details, { authorizerData: AuthorizerData }>,
+    readonly authorizerData: AuthorizerData,
+}
+
+type CursorGetter<Data, Cursor> = ({ lastElement, fetchedCount }: { lastElement: Data, fetchedCount: number }) => Cursor
 
 /** How the provider reads a page, and whether the session it reads for is still loading. */
 type Reader<Data, Cursor, PageSize extends number, Details> = {
@@ -132,7 +132,7 @@ type Reader<Data, Cursor, PageSize extends number, Details> = {
     read: (paging: ReadPageInput<PageSize, Cursor, Details>) => Promise<ActionReturn<Data[]>>,
 }
 
-/** The reader a provider of a paging given no capability is handed. */
+/** The reader the mount of a paging made by `Paging.fromReader` is given. */
 export type PagingReader<Data, Cursor, Details> = Reader<Data, Cursor, number, Details>
 
 /**
@@ -142,7 +142,10 @@ export type PagingReader<Data, Cursor, Details> = Reader<Data, Cursor, number, D
 function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
     useReader: (input: ReaderInput, startOver: () => void) => Reader<Data, Cursor, PageSize, Details>,
     getCursor: CursorGetter<Data, Cursor>,
-): Paging<Data, Cursor, PageSize, Details, ReaderInput> {
+): {
+    Context: PagingContext<Data, Cursor, PageSize, Details>,
+    Provider: (props: PagingProviderProps<Data, Cursor, PageSize, Details> & ReaderInput) => React.JSX.Element,
+} {
     const getCursorAfterFetch = (data: Data[]) => {
         if (!data.length) return null
         return getCursor({ lastElement: data[data.length - 1], fetchedCount: data.length })
@@ -244,5 +247,5 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
         )
     }
 
-    return [Context, Provider]
+    return { Context, Provider }
 }

@@ -4,7 +4,8 @@ import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventTag from '@/components/Event/EventTag'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventTagOperations } from '@/services/events/tags/operations'
-import { EventArchivePagingProvider } from '@/contexts/paging/EventArchivePaging'
+import { EventArchivePaging } from '@/contexts/paging/EventArchivePaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -77,12 +78,12 @@ export function eventsArchivePage(config: EventPagesConfig) {
                         </div>
                     </div>
                 }>
-                    <EventArchivePagingProvider serverRenderedData={[]} startPage={{
+                    <Paging.Provider paging={EventArchivePaging} serverRenderedData={[]} startPage={{
                         page: 0,
                         pageSize: 12
                     }} details={{ tags: tagNames, name: search || undefined }} key={search}>
                         <EventArchiveList config={config} />
-                    </EventArchivePagingProvider>
+                    </Paging.Provider>
                 </PageWrapper>
             )
         },

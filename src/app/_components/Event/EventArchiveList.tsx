@@ -1,7 +1,7 @@
 'use client'
 import EventCard from '@/components/Event/EventCard'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
-import { EventArchivePagingContext } from '@/contexts/paging/EventArchivePaging'
+import { EventArchivePaging } from '@/contexts/paging/EventArchivePaging'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
 type PropTypes = {
@@ -13,7 +13,7 @@ export default function EventArchiveList({ config }: PropTypes) {
         <main className="row-list">
             <EndlessScroll
                 loadingInfoClassName="text-base-content/80"
-                pagingContext={EventArchivePagingContext}
+                pagingContext={EventArchivePaging.Context}
                 renderer={event =>
                     <EventCard key={event.id} event={event} config={config} />
                 } />

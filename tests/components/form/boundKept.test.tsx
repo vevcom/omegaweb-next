@@ -168,8 +168,8 @@ describe('a read that is no form', () => {
     })
 })
 
-describe('a paging of a plain entry, whose provider binds the authorizer\'s data', () => {
-    test('keeps its list and what reads it as its provider is rendered again with equal data', async () => {
+describe('a paging of a plain entry, bound where it is mounted', () => {
+    test('keeps its list and what reads it as it is bound and mounted again with equal data', async () => {
         const { PagedRows, probes } = fixtures
         const page = mounted()
 

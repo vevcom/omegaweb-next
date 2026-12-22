@@ -4,7 +4,8 @@ import Article from '@/components/Cms/Article/Article'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import Company from '@/components/Company/Company'
 import Date from '@/components/Date/Date'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
@@ -109,7 +110,8 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                         </>
                     } />
             </main>
-            <CompanyPagingProvider
+            <Paging.Provider
+                paging={CompanyPaging}
                 serverRenderedData={[]}
                 startPage={{
                     page: 0,
@@ -120,7 +122,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                 <CompanySelectionProvider company={jobAd.company}>
                     <EditJobAd jobAd={jobAd} config={config} />
                 </CompanySelectionProvider>
-            </CompanyPagingProvider>
+            </Paging.Provider>
         </div>
 
     ),
