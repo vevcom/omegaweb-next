@@ -12,6 +12,7 @@ import type { SeatingPlan } from './plan'
 
 export const eventSeatingOperations = {
     readBoard: defineOperation(eventSeatingContract.readBoard, {
+        read: true,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params }): Promise<SeatingBoard> => {
             const seating = await readSeating(prisma, params.id)
@@ -38,6 +39,7 @@ export const eventSeatingOperations = {
     }),
 
     readOwn: defineOperation(eventSeatingContract.readOwn, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             ...await readEventAccess(prisma, params.id),
             userId: params.userId,
@@ -68,6 +70,7 @@ export const eventSeatingOperations = {
     }),
 
     updateWishes: defineOperation(eventSeatingContract.updateWishes, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             ...await readEventAccess(prisma, params.id),
             userId: params.userId,
@@ -103,6 +106,7 @@ export const eventSeatingOperations = {
     }),
 
     openWishes: defineOperation(eventSeatingContract.openWishes, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             if (data.wishesEnd < new Date()) throw new ServiceError('BAD PARAMETERS', 'Fristen må være frem i tid')
@@ -126,6 +130,7 @@ export const eventSeatingOperations = {
     }),
 
     savePlan: defineOperation(eventSeatingContract.savePlan, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
@@ -177,6 +182,7 @@ export const eventSeatingOperations = {
     }),
 
     setPublished: defineOperation(eventSeatingContract.setPublished, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             const publishedAt = data.published ? new Date() : null
@@ -205,6 +211,7 @@ export const eventSeatingOperations = {
          * else leaves their seat empty.
          */
         handOver: defineSubOperation(eventSeatingInternalContract.handOver, {
+            read: false,
             transaction: 'RUNS_IN',
             operation: async ({ prisma, params }): Promise<void> => {
                 const leaving = await prisma.eventRegistration.findUnique({

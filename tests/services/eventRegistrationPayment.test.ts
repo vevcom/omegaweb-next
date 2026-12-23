@@ -8,8 +8,9 @@ import { eventRegistrationOperations } from '@/services/events/registration/oper
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
+import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { userOperations } from '@/services/users/operations'
-import { beforeAll, describe, expect, test } from '@jest/globals'
+import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -568,6 +569,10 @@ describe('paying for an event', () => {
 })
 
 describe('who may pay for a place, and with what', () => {
+    afterEach(() => {
+        jest.restoreAllMocks()
+    })
+
     async function registeredPayer(username: string) {
         const payer = await createPayer(username)
         const eventId = await createPaidEvent({ ledgerAccountId: committeeAccountId })
@@ -612,6 +617,30 @@ describe('who may pay for a place, and with what', () => {
             params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: 0 },
             data: { provider: 'MANUAL', manualFees: 0 },
             session: payerSessionOf(payer),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        expect(await attemptsOn(registrationId)).toBe(0)
+    })
+
+    test('the registrant may not start a card payment without LEDGER_USE', async () => {
+        const { payer, eventId } = await registeredPayer('eventpaycard')
+        // The transaction asks for LEDGER_USE too, so it is taken out for the payment's own refusal to show.
+        jest.spyOn(ledgerTransactionOperations, 'create').mockRejectedValue(new Error('The payment was let through'))
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
+            session: sessionOf(payer),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
+
+    test('an event admin may not pay with the balance of the registrant', async () => {
+        const { payer, eventId, registrationId } = await registeredPayer('eventpaybalance')
+        const admin = await createPayer('eventpaybalanceadmin')
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, paidById: admin.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            data: {},
+            session: Session.fromJsObject({ user: admin, permissions: ['LEDGER_USE', 'EVENT_ADMIN'], memberships: [] }),
         })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         expect(await attemptsOn(registrationId)).toBe(0)
     })

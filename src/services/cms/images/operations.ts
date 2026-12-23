@@ -7,6 +7,7 @@ import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 
 const create = defineSubOperation(cmsImageInternalContract.create, {
+    read: false,
     operation: ({ prisma, data: { imageId, ...data } }) => prisma.cmsImage.create({
         data: {
             ...data,
@@ -21,6 +22,7 @@ const create = defineSubOperation(cmsImageInternalContract.create, {
 })
 
 const createSpecial = defineSubOperation(cmsImageInternalContract.createSpecial, {
+    read: false,
     operation: ({ prisma, params }) => prisma.cmsImage.create({
         data: { name: params.special, special: params.special },
         include: cmsImageIncluder,
@@ -32,6 +34,7 @@ export const cmsImageOperations = {
     createSpecial,
 
     readSpecial: defineSubOperation(cmsImageContract.read, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const image = await prisma.cmsImage.findUnique({
                 where: {
@@ -46,6 +49,7 @@ export const cmsImageOperations = {
     }),
 
     update: defineSubOperation(cmsImageContract.update, {
+        read: false,
         operation: async ({ prisma, params, data: { imageId, ...data } }) => (
             prisma.cmsImage.update({
                 where: {
@@ -65,6 +69,7 @@ export const cmsImageOperations = {
     }),
 
     destroy: defineSubOperation(cmsImageInternalContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const cmsImage = await prisma.cmsImage.findUniqueOrThrow({
                 where: {
@@ -85,6 +90,7 @@ export const cmsImageOperations = {
      * `cmsImageAuth.updateAuthorizer(itsAuthorizer)` that every implementer's entry holds.
      */
     readCollectionOfLinkedImage: defineSubOperation(cmsImageInternalContract.readCollectionOfLinkedImage, {
+        read: true,
         operation: async ({ prisma, params }) => {
             if (params.imageId === undefined) return null
             const image = await prisma.image.findUnique({
@@ -117,6 +123,7 @@ export const cmsImageOperations = {
      * This is useful to do ownership checks for services using special cms images.
      */
     isSpecial: defineSubOperation(cmsImageInternalContract.isSpecial, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const image = await prisma.cmsImage.findUnique({
                 where: {

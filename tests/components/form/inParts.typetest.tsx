@@ -17,7 +17,7 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    upload: makeAction(defineOperation(contract.upload, { operation: ({ data }) => data.files.length })),
+    upload: makeAction(defineOperation(contract.upload, { read: false, operation: ({ data }) => data.files.length })),
 })
 
 export const UploadSubmitter = Submitter.fromCapability({

@@ -39,6 +39,7 @@ export const chatSpaceNotificationOperations = {
 
         /** The space's id must be known already, since the channels are named after it, so it is reserved first. */
         createChannels: defineSubOperation(chatSpaceNotificationInternalContract.createChannels, {
+            read: false,
             transaction: 'RUNS_IN',
             operation: async ({ params, data }): Promise<ChatSpaceChannelIds> => {
                 const names = chatSpaceChannelNames(data.name, params.spaceId)
@@ -53,6 +54,7 @@ export const chatSpaceNotificationOperations = {
         }),
 
         renameChannels: defineSubOperation(chatSpaceNotificationInternalContract.renameChannels, {
+            read: false,
             transaction: 'RUNS_IN',
             operation: async ({ prisma, params, data }): Promise<void> => {
                 const space = await prisma.chatSpace.findUniqueOrThrow({
@@ -69,6 +71,7 @@ export const chatSpaceNotificationOperations = {
 
         /** For once the space no longer points to them, which is to say once its row is deleted. */
         destroyChannels: defineSubOperation(chatSpaceNotificationInternalContract.destroyChannels, {
+            read: false,
             operation: async ({ params }): Promise<void> => {
                 const { mentionsNotificationChannelId, allNotificationChannelId } = params
                 await Promise.all([

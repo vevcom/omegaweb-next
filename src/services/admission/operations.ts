@@ -10,6 +10,7 @@ import type { ExpandedAdmissionTrail } from './types'
 
 export const admissionOperations = {
     readTrial: defineOperation(admissionContract.readTrial, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params: { userId } }) => await prisma.admissionTrial.findMany({
             where: {
@@ -23,6 +24,7 @@ export const admissionOperations = {
      * as a sysken. A user holds at most one trial per admission, so counting them is enough.
      */
     userCompletedTrials: defineOperation(admissionContract.userCompletedTrials, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params: { userId } }): Promise<boolean> => {
             const trials = await prisma.admissionTrial.count({
@@ -42,6 +44,7 @@ export const admissionOperations = {
      * given a trial that would never add up to anything.
      */
     createTrial: defineOperation(admissionContract.createTrial, {
+        read: false,
         authorizerData: ({ params }) => ({ callerId: params.registeredById }),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }): Promise<ExpandedAdmissionTrail> => {
@@ -55,11 +58,10 @@ export const admissionOperations = {
 
             // Read before the transaction is opened: a user whose omega memberships are in a broken
             // state is put right first, and that writes.
-            const omegaMembership = await omegaMembershipGroupOperations.readUserLevel({
+            const omegaMembership = await omegaMembershipGroupOperations.readUserLevel.internalCall({
                 params: {
                     userId: data.userId
                 },
-                bypassAuth: true,
             })
 
             if (omegaMembership.level !== 'SOELLE') {
@@ -95,12 +97,11 @@ export const admissionOperations = {
                 })
 
                 // Counted on the same client, so that the trial just written is counted with them.
-                const completedTrials = await admissionOperations.userCompletedTrials({
+                const completedTrials = await admissionOperations.userCompletedTrials.internalCall({
                     params: {
                         userId: data.userId
                     },
                     prisma: tx,
-                    bypassAuth: true,
                 })
 
                 if (completedTrials) {

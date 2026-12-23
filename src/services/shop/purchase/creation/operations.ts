@@ -10,6 +10,7 @@ import type { PurchaseMethod } from '@/prisma-generated-pn-types'
 /** The purchase as its method makes it. */
 export function purchaseCreation(method: PurchaseMethod) {
     return defineSubOperation(purchaseCreationContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const user = await prisma.user.findUniqueOrThrow({
@@ -54,9 +55,8 @@ export function purchaseCreation(method: PurchaseMethod) {
 
             const totalPrice = productList.reduce((sum, product) => sum + product.price * product.quantity, 0)
 
-            const buyerAccount = await ledgerAccountOperations.read({
+            const buyerAccount = await ledgerAccountOperations.read.internalCall({
                 params: { userId: user.id },
-                bypassAuth: true,
             })
 
             const purchase = await prisma.purchase.create({
@@ -76,13 +76,13 @@ export function purchaseCreation(method: PurchaseMethod) {
             })
 
             if (totalPrice !== 0) {
-                // bypassAuth: who pays has already been decided by the authorizer of the implementation
+                // Internal: who pays has already been decided by the authorizer of the implementation
                 // (`create`: the session user, buying for themselves in a shop they can see;
                 // `createOnBehalf`: the kiosk, charging a card whose owner may shop there). The generic
                 // ledger-ownership check would reject the kiosk outright, as its API-key session owns
-                // no account - the same precedent as ledgerTransactionOperations.advance's own bypass.
+                // no account - the same precedent as ledgerTransactionOperations.advance's own internal calls.
                 // Throws if the transaction fails, e.g. on insufficient funds, which rolls the purchase back.
-                await ledgerTransactionOperations.create({
+                await ledgerTransactionOperations.create.internalCall({
                     params: {
                         purpose: 'SHOP_PURCHASE',
                         ledgerEntries: [
@@ -92,13 +92,11 @@ export function purchaseCreation(method: PurchaseMethod) {
                         purchaseId: purchase.id,
                     },
                     prisma,
-                    bypassAuth: true,
                 })
             }
 
-            const remainingBalance = await ledgerAccountOperations.calculateBalance({
+            const remainingBalance = await ledgerAccountOperations.calculateBalance.internalCall({
                 params: { ledgerAccountId: buyerAccount.id },
-                bypassAuth: true,
             })
 
             return {

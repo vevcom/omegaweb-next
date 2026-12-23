@@ -6,6 +6,7 @@ import { defineOperation } from '@/services/serviceOperation'
 
 export const promoOperations = {
     create: defineOperation(promoContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const image = await promoImageCollection.internal.uploadImage.internalCall({ prisma, data })
@@ -27,6 +28,7 @@ export const promoOperations = {
         }
     }),
     update: defineOperation(promoContract.update, {
+        read: false,
         operation: ({ prisma, params, data }) =>
             prisma.promo.update({
                 where: {
@@ -42,6 +44,7 @@ export const promoOperations = {
             })
     }),
     updateImage: defineOperation(promoContract.updateImage, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
@@ -70,6 +73,7 @@ export const promoOperations = {
         }
     }),
     read: defineOperation(promoContract.read, {
+        read: true,
         operation: async ({ prisma, params: { promoId } }) =>
             await prisma.promo.findUniqueOrThrow({
                 where: {
@@ -79,6 +83,7 @@ export const promoOperations = {
             })
     }),
     readAll: defineOperation(promoContract.readAll, {
+        read: true,
         operation: async ({ prisma }) =>
             await prisma.promo.findMany({
                 include: promoWithImageIncluder,
@@ -88,6 +93,7 @@ export const promoOperations = {
     // The banner currently live on the frontpage: whichever promo's period covers now, preferring
     // the most recently created one if several periods overlap.
     readActive: defineOperation(promoContract.readActive, {
+        read: true,
         operation: async ({ prisma }) => {
             const now = new Date()
             return await prisma.promo.findFirst({
@@ -101,6 +107,7 @@ export const promoOperations = {
         }
     }),
     destroy: defineOperation(promoContract.destroy, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params: { promoId } }) => {
             await prisma.$transaction(async tx => {

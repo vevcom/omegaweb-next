@@ -7,6 +7,7 @@ import { ServiceError } from '@/services/error'
 
 export const eventTagOperations = {
     read: defineOperation(eventTagContract.read, {
+        read: true,
         operation: async ({ prisma, params: { id } }) => await prisma.eventTag.findUniqueOrThrow({
             where: {
                 id
@@ -14,6 +15,7 @@ export const eventTagOperations = {
         })
     }),
     readSpecial: defineOperation(eventTagContract.readSpecial, {
+        read: false,
         operation: async ({ prisma, params: { special } }) => {
             const tag = await prisma.eventTag.findUnique({
                 where: {
@@ -33,9 +35,11 @@ export const eventTagOperations = {
         }
     }),
     readAll: defineOperation(eventTagContract.readAll, {
+        read: true,
         operation: async ({ prisma }) => await prisma.eventTag.findMany({ orderBy: { id: 'asc' } })
     }),
     create: defineOperation(eventTagContract.create, {
+        read: false,
         operation: async ({ prisma, data: { color, ...data } }) =>
             await prisma.eventTag.create({
                 data: {
@@ -47,6 +51,7 @@ export const eventTagOperations = {
             })
     }),
     update: defineOperation(eventTagContract.update, {
+        read: false,
         operation: async ({ prisma, params: { id }, data: { color, ...data } }) => {
             const colorR = color ? color.red : undefined
             const colorG = color ? color.green : undefined
@@ -65,6 +70,7 @@ export const eventTagOperations = {
         }
     }),
     destroy: defineOperation(eventTagContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const tag = await prisma.eventTag.findUniqueOrThrow({
                 where: { id: params.id }

@@ -21,6 +21,7 @@ async function newArticleName(prisma: Prisma.TransactionClient) {
 }
 
 const create = defineSubOperation(articleInternalContract.create, {
+    read: false,
     operation: async ({ prisma, data }) => prisma.article.create({
         data: {
             name: data.name ?? await newArticleName(prisma),
@@ -33,6 +34,7 @@ const create = defineSubOperation(articleInternalContract.create, {
 })
 
 const createSpecial = defineSubOperation(articleInternalContract.createSpecial, {
+    read: false,
     operation: async ({ prisma, params }) => prisma.article.create({
         data: {
             name: `Regenerert spesiell ${params.special}`,
@@ -77,6 +79,7 @@ export const articleOperations = {
     create,
     createSpecial,
     destroy: defineSubOperation(articleByIdContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const article = await prisma.article.delete({
                 where: {
@@ -87,6 +90,7 @@ export const articleOperations = {
         }
     }),
     readSpecial: defineSubOperation(articleInternalContract.readSpecial, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const article = await prisma.article.findUnique({
                 where: {
@@ -103,6 +107,7 @@ export const articleOperations = {
      * Update the article metadata like name
      */
     update: defineSubOperation(articleContract.update, {
+        read: false,
         operation: ({ prisma, params, data }) =>
             prisma.article.update({
                 where: { id: params.articleId },
@@ -112,6 +117,7 @@ export const articleOperations = {
     }),
     /** Adds a section where asked, or last, with the parts asked for created empty in the same write. */
     addSection: defineSubOperation(articleContract.addSection, {
+        read: false,
         transaction: 'RUNS_IN',
         // The section and its parts are written together; each part is made by its own service.
         operation: async ({ prisma, params, data }) => {
@@ -164,6 +170,7 @@ export const articleOperations = {
         },
     }),
     reorderSections: defineSubOperation(articleContract.reorderSections, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             await setSectionOrder(prisma, params.articleId, data.sectionIds)
@@ -171,6 +178,7 @@ export const articleOperations = {
     }),
 
     read: defineSubOperation(articleByIdContract.read, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const article = await prisma.article.findUnique({
                 where: {

@@ -168,4 +168,38 @@ describe('creating deposits', () => {
         expect(byStripe.description).toBeNull()
         expect(byHand.description).toBe('Kontant')
     })
+
+    test('an owner may not deposit by hand without LEDGER_ADMIN', async () => {
+        const owner = await createUserWithAccount('depositbyhand')
+
+        await expect(ledgerMovementOperations.createDeposit({
+            params: { ledgerAccountId: owner.accountId, paidById: owner.userId },
+            data: { provider: 'MANUAL', funds: DEPOSIT },
+            session: sessionOf(owner.userId, ['LEDGER_USE']),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+
+        expect(await balanceOf(owner.accountId)).toBe(0)
+    })
+
+    test('an owner may not pay out of their account without LEDGER_ADMIN', async () => {
+        const owner = await createUserWithAccount('payoutowner')
+        await ledgerMovementOperations.createDeposit({
+            params: { ledgerAccountId: owner.accountId },
+            data: { provider: 'MANUAL', funds: DEPOSIT },
+            bypassAuth: true,
+        })
+
+        await expect(ledgerMovementOperations.createPayout({
+            params: { ledgerAccountId: owner.accountId },
+            data: { funds: DEPOSIT, fees: 0 },
+            session: sessionOf(owner.userId, ['LEDGER_USE']),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+
+        expect(await balanceOf(owner.accountId)).toBe(DEPOSIT)
+    })
 })
+
+async function balanceOf(ledgerAccountId: number) {
+    const balance = await ledgerAccountOperations.calculateBalance({ params: { ledgerAccountId }, bypassAuth: true })
+    return balance.amount
+}

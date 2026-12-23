@@ -8,6 +8,7 @@ import type { z } from 'zod'
 
 export const visibilityOperations = {
     create: defineSubOperation(visibilityInternalContract.create, {
+        read: false,
         operation: ({ prisma }) =>
             prisma.visibility.create({ data: {} })
     }),
@@ -18,6 +19,7 @@ export const visibilityOperations = {
      * checkVisibility, so anything created empty is open to everyone until it is updated.
      */
     createWithRequirements: defineSubOperation(visibilityInternalContract.createWithRequirements, {
+        read: false,
         operation: ({ prisma, data }) =>
             prisma.visibility.create({
                 data: {
@@ -27,6 +29,7 @@ export const visibilityOperations = {
     }),
 
     destroy: defineSubOperation(visibilityInternalContract.destroy, {
+        read: false,
         operation: ({ prisma, params }) =>
             prisma.visibility.delete({ where: { id: params.visibilityId } })
     }),
@@ -36,6 +39,7 @@ export const visibilityOperations = {
      * stored ones are left as they are, so that saving something else along with them writes nothing here.
      */
     update: defineSubOperation(visibilityContract.update, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const { requirements: stored, ...visibility } = await prisma.visibility.findUniqueOrThrow({

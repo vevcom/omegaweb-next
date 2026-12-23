@@ -58,15 +58,18 @@ async function destroyParticipationCmsParts(
 
 export const applicationPeriodOperations = {
     readAll: defineOperation(applicationPeriodContract.readAll, {
+        read: true,
         operation: async ({ prisma }) => prisma.applicationPeriod.findMany()
     }),
 
     read: defineOperation(applicationPeriodContract.read, {
-        operation: async ({ prisma, params }) => {
+        read: false,
+        operation: async ({ prisma, params, caller }) => {
             // committee.logoImage is null unless the committee has its own uploaded logo -
             // resolve it to the shared default here so callers never see a null logo.
             const defaultCommitteeLogo = await standardImageCollectionOperations.readStandardImage({
                 params: { standardImage: 'DEFAULT_COMMITTEE_LOGO' },
+                caller,
             })
 
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
@@ -88,6 +91,7 @@ export const applicationPeriodOperations = {
     }),
 
     create: defineOperation(applicationPeriodContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const period = await prisma.applicationPeriod.create({
@@ -108,6 +112,7 @@ export const applicationPeriodOperations = {
     }),
 
     update: defineOperation(applicationPeriodContract.update, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
             const current = await prisma.applicationPeriod.findUniqueOrThrow({
@@ -170,6 +175,7 @@ export const applicationPeriodOperations = {
     }),
 
     removeAllApplicationTexts: defineOperation(applicationPeriodContract.removeAllApplicationTexts, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },
@@ -192,6 +198,7 @@ export const applicationPeriodOperations = {
     }),
 
     destroy: defineOperation(applicationPeriodContract.destroy, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
@@ -207,6 +214,7 @@ export const applicationPeriodOperations = {
     }),
 
     readNumberOfApplications: defineOperation(applicationPeriodContract.readNumberOfApplications, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },

@@ -11,6 +11,7 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const ombulOperations = {
     read: defineOperation(ombulContract.read, {
+        read: true,
         operation: ({ params, prisma }) =>
             prisma.ombul.findUniqueOrThrow({
                 where: {
@@ -21,6 +22,7 @@ export const ombulOperations = {
     }),
 
     readAll: defineOperation(ombulContract.readAll, {
+        read: true,
         operation: ({ prisma }) =>
             prisma.ombul.findMany({
                 orderBy: ombulOrderBy,
@@ -29,6 +31,7 @@ export const ombulOperations = {
     }),
 
     readLatest: defineOperation(ombulContract.readLatest, {
+        read: true,
         operation: ({ prisma }) => prisma.ombul.findFirst({ orderBy: ombulOrderBy })
     }),
 
@@ -38,6 +41,7 @@ export const ombulOperations = {
      * ombul is committed, so nobody is told about an ombul that was rolled back.
      */
     create: defineOperation(ombulContract.create, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ data, prisma }) => {
             const { ombulCoverImage, ombulFile, year, issueNumber, ...rest } = data
@@ -97,6 +101,7 @@ export const ombulOperations = {
     }),
 
     update: defineOperation(ombulContract.update, {
+        read: false,
         operation: ({ data, prisma, params }) =>
             prisma.ombul.update({
                 where: {
@@ -109,6 +114,7 @@ export const ombulOperations = {
 
     /** The old pdf is an orphan once the row refers to the new one, which the store destroys. */
     updateFile: defineOperation(ombulContract.updateFile, {
+        read: false,
         operation: async ({ data, prisma, params }) => {
             const file = await ombulStore.createFile(data.ombulFile)
             return prisma.ombul.update({
@@ -124,6 +130,7 @@ export const ombulOperations = {
     }),
 
     updateCoverImage: defineOperation(ombulContract.updateCoverImage, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
@@ -167,6 +174,7 @@ export const ombulOperations = {
      * orphans once it has committed, which the store destroys.
      */
     destroy: defineOperation(ombulContract.destroy, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ params, prisma }) => {
             const ombul = await prisma.$transaction(async tx => {

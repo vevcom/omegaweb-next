@@ -8,6 +8,7 @@ import { userPartitions } from '@/services/users/constants'
  */
 export const feideAccountOperations = {
     create: defineSubOperation(feideAccountInternalContract.create, {
+        read: false,
         operation: ({ prisma, data: { userId, ...feideAccount } }) => prisma.feideAccount.create({
             data: {
                 ...feideAccount,
@@ -18,6 +19,7 @@ export const feideAccountOperations = {
 
     /** The user a Feide account is linked to - null when there is no account with the id. */
     readUser: defineSubOperation(feideAccountInternalContract.readUser, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const feideAccount = await prisma.feideAccount.findUnique({
                 where: { id: params.feideAccountId, user: userPartitions.unarchived },
@@ -28,6 +30,7 @@ export const feideAccountOperations = {
     }),
 
     updateEmail: defineSubOperation(feideAccountInternalContract.updateEmail, {
+        read: false,
         operation: ({ prisma, params, data }) => prisma.feideAccount.update({
             where: { id: params.feideAccountId },
             data,

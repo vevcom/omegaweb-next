@@ -23,6 +23,7 @@ const contract = defineContract('inParts', {
 
 const capabilities = defineCapabilities(contract, {
     upload: makeAction(defineOperation(contract.upload, {
+        read: false,
         operation: ({ data }) => {
             server.calls.push(data)
             const refused = data.names.findIndex(name => server.refuses.includes(name))

@@ -13,6 +13,7 @@ const liveRoom = ({ spaceId, roomId }: { spaceId: number, roomId: number }) => (
 /** These only write rows. The chat sync (src/lib/chatSync) makes the homeserver follow. */
 export const chatSpaceOperations = {
     create: defineSubOperation(chatSpaceInternalContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const id = await reserveId(prisma, 'ChatSpace')
@@ -27,6 +28,7 @@ export const chatSpaceOperations = {
     }),
 
     read: defineSubOperation(chatSpaceContract.read, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const space = await prisma.chatSpace.findFirst({ where: liveSpace(params.spaceId) })
             if (!space) throw new ServiceError('NOT FOUND', 'Fant ikke chatområdet')
@@ -35,6 +37,7 @@ export const chatSpaceOperations = {
     }),
 
     readMembers: defineSubOperation(chatSpaceContract.readMembers, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const members = await prisma.chatSpaceMember.findMany({
                 where: { spaceId: params.spaceId, chatUser: { user: { isNot: null } } },
@@ -53,6 +56,7 @@ export const chatSpaceOperations = {
     }),
 
     update: defineSubOperation(chatSpaceNameContract.update, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const space = await prisma.chatSpace.update({
@@ -68,6 +72,7 @@ export const chatSpaceOperations = {
     }),
 
     destroy: defineSubOperation(chatSpaceContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             await prisma.chatSpace.update({ where: liveSpace(params.spaceId), data: { destroyedAt: new Date() } })
         },
@@ -79,6 +84,7 @@ export const chatSpaceOperations = {
      * user list itself only shows to a user admin.
      */
     readAddableUsers: defineSubOperation(chatSpaceContract.readAddableUsers, {
+        read: false,
         operation: ({ prisma, params }) => userOperations.internal.readPageOf.internalCall({
             prisma,
             params: { paging: params.paging, withChatAccount: true },
@@ -86,6 +92,7 @@ export const chatSpaceOperations = {
     }),
 
     addMembers: defineSubOperation(chatSpaceContract.addMembers, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const chatUsers = await prisma.chatUser.findMany({
                 where: { userId: { in: data.userIds }, deactivatedAt: null },
@@ -103,6 +110,7 @@ export const chatSpaceOperations = {
 
     /** The chat sync puts an admin of the space who is removed back. */
     removeMembers: defineSubOperation(chatSpaceContract.removeMembers, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             await prisma.chatSpaceMember.deleteMany({
                 where: { spaceId: params.spaceId, chatUser: { userId: { in: data.userIds } } },
@@ -111,6 +119,7 @@ export const chatSpaceOperations = {
     }),
 
     readRooms: defineSubOperation(chatSpaceContract.readRooms, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const rooms = await prisma.chatSpaceRoom.findMany({
                 where: { spaceId: params.spaceId, destroyedAt: null },
@@ -135,6 +144,7 @@ export const chatSpaceOperations = {
     }),
 
     createRoom: defineSubOperation(chatSpaceContract.createRoom, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const space = await prisma.chatSpace.findFirst({ where: liveSpace(params.spaceId), select: { id: true } })
             if (!space) throw new ServiceError('NOT FOUND', 'Fant ikke chatområdet')
@@ -143,6 +153,7 @@ export const chatSpaceOperations = {
     }),
 
     updateRoom: defineSubOperation(chatSpaceContract.updateRoom, {
+        read: false,
         operation: ({ prisma, params, data }) => prisma.chatSpaceRoom.update({
             where: liveRoom(params),
             data: { name: data.name },
@@ -150,12 +161,14 @@ export const chatSpaceOperations = {
     }),
 
     destroyRoom: defineSubOperation(chatSpaceContract.destroyRoom, {
+        read: false,
         operation: async ({ prisma, params }) => {
             await prisma.chatSpaceRoom.update({ where: liveRoom(params), data: { destroyedAt: new Date() } })
         },
     }),
 
     addRoomMembers: defineSubOperation(chatSpaceContract.addRoomMembers, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const room = await prisma.chatSpaceRoom.findFirst({ where: liveRoom(params), select: { isPrivate: true } })
             if (!room) throw new ServiceError('NOT FOUND', 'Fant ikke rommet')
@@ -176,6 +189,7 @@ export const chatSpaceOperations = {
     }),
 
     removeRoomMembers: defineSubOperation(chatSpaceContract.removeRoomMembers, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             await prisma.chatSpaceRoomMember.deleteMany({
                 where: { room: liveRoom(params), spaceMember: { chatUser: { userId: { in: data.userIds } } } },

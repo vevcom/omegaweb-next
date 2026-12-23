@@ -40,9 +40,12 @@ defineSubContract('withAuthorizer', {
 })
 
 const partOperations = {
-    update: defineSubOperation(partContract.update, { operation: ({ params, data }) => `${params.partId} ${data.text}` }),
-    destroy: defineSubOperation(partContract.destroy, { operation: ({ params }) => params.partId }),
-    updateTwin: defineSubOperation(partContract.updateTwin, { operation: ({ params }) => params.partId }),
+    update: defineSubOperation(partContract.update, {
+        read: false,
+        operation: ({ params, data }) => `${params.partId} ${data.text}`,
+    }),
+    destroy: defineSubOperation(partContract.destroy, { read: true, operation: ({ params }) => params.partId }),
+    updateTwin: defineSubOperation(partContract.updateTwin, { read: false, operation: ({ params }) => params.partId }),
 }
 
 // The owner's contract: an entry implemented, with the owner's authorizer and implementation params.
@@ -181,15 +184,15 @@ const noCheck = { ownershipCheck: () => true }
 // @ts-expect-error Implemented from a sub-contract named by a union that holds this name.
 partOperations.destroy.implement(eitherPartOwner.destroyPart, noCheck)
 // @ts-expect-error Implemented from a sub-contract named by one of the union's names.
-defineSubOperation(eitherPart.destroy, { operation: () => null }).implement(ownerContract.destroyPart, noCheck)
+defineSubOperation(eitherPart.destroy, { read: true, operation: () => null }).implement(ownerContract.destroyPart, noCheck)
 // @ts-expect-error Implemented from a sub-contract named by a pattern that takes this name.
 partOperations.destroy.implement(patternPartOwner.destroyPart, noCheck)
 // @ts-expect-error Implemented from a sub-contract named by a name the pattern takes.
-defineSubOperation(patternPart.destroy, { operation: () => null }).implement(ownerContract.destroyPart, noCheck)
+defineSubOperation(patternPart.destroy, { read: true, operation: () => null }).implement(ownerContract.destroyPart, noCheck)
 // @ts-expect-error Implemented from a sub-contract named never.
 partOperations.destroy.implement(unnamedPartOwner.destroyPart, noCheck)
 // @ts-expect-error Implemented from a named sub-contract, where one named never is expected.
-defineSubOperation(unnamedPart.destroy, { operation: () => null }).implement(ownerContract.destroyPart, noCheck)
+defineSubOperation(unnamedPart.destroy, { read: true, operation: () => null }).implement(ownerContract.destroyPart, noCheck)
 
 defineContract('ownershipChecked', {
     destroyPart: {
@@ -200,7 +203,7 @@ defineContract('ownershipChecked', {
 })
 
 // @ts-expect-error An implemented entry is no plain operation's, which would run without an ownership check.
-defineOperation(ownerContract.destroyPart, { operation: () => null })
+defineOperation(ownerContract.destroyPart, { read: true, operation: () => null })
 
 // A sub-operation whose body reads a filter is implemented by an owner whose authorizer hands that filter.
 
@@ -214,6 +217,7 @@ const filteredOwner = defineContract('filteredOwner', {
     readOtherwiseFiltered: filteredContract.read.implement({ authorizer: otherPartsSeen }),
 })
 const filteredRead = defineSubOperation(filteredContract.read, {
+    read: true,
     operation: ({ params }, prismaWhereFilter: PartFilter | undefined) => prismaWhereFilter?.partId ?? params.partId,
 })
 
@@ -233,6 +237,7 @@ const ownedOwner = defineContract('ownedOwner', {
     readOfNoParams: ownedContract.read.implement({ authorizer: permitted }),
 })
 const ownedRead = defineSubOperation(ownedContract.read, {
+    read: true,
     implementationParams: ownerId,
     operation: ({ implementationParams }) => implementationParams.ownerId,
 })
@@ -248,6 +253,7 @@ ownedRead.implement(ownedOwner.readOfNoParams, noCheck)
 void ownedRead.internalCall({})
 
 defineSubOperation(ownedContract.read, {
+    read: true,
     // @ts-expect-error A body that declares none is handed no implementation params.
     operation: ({ implementationParams }) => Boolean(implementationParams),
 })
@@ -255,6 +261,7 @@ defineSubOperation(ownedContract.read, {
 // A sub-operation that opens its own transaction is called with `internalCall` alone, and never inside one.
 
 const destroyOpening = defineSubOperation(partContract.destroy, {
+    read: false,
     transaction: 'OPENS',
     operation: ({ prisma }) => {
         const client: PrismaClient = prisma
@@ -268,13 +275,14 @@ void destroyOpening.internalCall({ prisma: rootClient, params: { partId: 1 } })
 void destroyOpening.internalCall({ prisma: transactionClient, params: { partId: 1 } })
 // @ts-expect-error It has no `implement`, since an owner's operation may be called inside a transaction.
 void destroyOpening.implement
-defineSubOperation(partContract.destroy, { transaction: 'RUNS_IN', operation: ({ params }) => params.partId })
+defineSubOperation(partContract.destroy, { read: false, transaction: 'RUNS_IN', operation: ({ params }) => params.partId })
     .implement(ownerContract.destroyPart, noCheck)
 
 // A flag that may be `'OPENS'` is held as one that is.
 
 declare const someFlag: TransactionFlag
 const destroyPerhapsOpening = defineSubOperation(partContract.destroy, {
+    read: false,
     transaction: someFlag,
     operation: ({ params }) => params.partId,
 })
@@ -286,7 +294,7 @@ void destroyPerhapsOpening.implement
 // The actions and the capabilities. With implementation params they come first.
 
 const ownerActions = {
-    rename: makeAction(defineOperation(ownerContract.rename, { operation: () => null })),
+    rename: makeAction(defineOperation(ownerContract.rename, { read: false, operation: () => null })),
     updatePart: makeAction(ownerOperations.updatePart),
     updateOtherPart: makeAction(ownerOperations.updateOtherPart),
     destroyPart: makeAction(ownerOperations.destroyPart),

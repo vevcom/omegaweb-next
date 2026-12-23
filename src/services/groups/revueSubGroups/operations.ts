@@ -40,6 +40,7 @@ export const revueSubGroupOperations = {
     pension: migration.pension,
 
     readAddableUsers: defineOperation(revueSubGroupContract.readAddableUsers, {
+        read: false,
         authorizerData: ({ params }) => ({ groupId: params.groupId }),
         operation: async ({ prisma, params }) => {
             if (!await isGroupOfType(prisma, params.groupId, GroupType.REVUE_SUB_GROUP)) {
@@ -54,8 +55,9 @@ export const revueSubGroupOperations = {
 
     internal: {
         create: defineSubOperation(revueSubGroupInternalContract.create, {
+            read: false,
             operation: async ({ prisma }) => {
-                const { order } = await omegaOrderOperations.readCurrent({ prisma, bypassAuth: true })
+                const { order } = await omegaOrderOperations.readCurrent.internalCall({ prisma })
                 return prisma.revueSubGroup.create({
                     data: { group: { create: { groupType: GroupType.REVUE_SUB_GROUP, order } } },
                 })
@@ -63,6 +65,7 @@ export const revueSubGroupOperations = {
         }),
 
         destroy: defineSubOperation(revueSubGroupInternalContract.destroy, {
+            read: false,
             operation: async ({ prisma, params }) => {
                 const revueSubGroup = await prisma.revueSubGroup.delete({ where: { id: params.id } })
                 await groupOperations.destroy.internalCall({ prisma, params: { groupId: revueSubGroup.groupId } })

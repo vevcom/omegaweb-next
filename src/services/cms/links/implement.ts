@@ -22,6 +22,7 @@ export function implementSpecialCmsLinks<ReadMark, UpdateMark>(
 
         internal: {
             read: defineSubOperation(cmsLinkContract.read, {
+                read: false,
                 operation: ({ params }) => {
                     if (!specials.includes(params.special)) {
                         throw new ServiceError('BAD PARAMETERS', `${params.special} is not a link of this service`)

@@ -58,17 +58,17 @@ defineSubContract('nestedMisspelt', {
 })
 
 const partOperations = {
-    update: defineSubOperation(partContract.update, { operation: ({ params }) => params.partId }),
-    destroy: defineSubOperation(partContract.destroy, { operation: ({ params }) => params.partId }),
+    update: defineSubOperation(partContract.update, { read: false, operation: ({ params }) => params.partId }),
+    destroy: defineSubOperation(partContract.destroy, { read: true, operation: ({ params }) => params.partId }),
 }
 const lookalikePartOperations = {
-    update: defineSubOperation(lookalikePartContract.update, { operation: ({ params }) => params.partId }),
+    update: defineSubOperation(lookalikePartContract.update, { read: false, operation: ({ params }) => params.partId }),
 }
 const sectionOperations = {
-    update: defineSubOperation(sectionContract.update, { operation: ({ params }) => params.partId }),
+    update: defineSubOperation(sectionContract.update, { read: false, operation: ({ params }) => params.partId }),
 }
 const articleOperations = {
-    update: defineSubOperation(articleContract.update, { operation: ({ params }) => params.partId }),
+    update: defineSubOperation(articleContract.update, { read: false, operation: ({ params }) => params.partId }),
 }
 
 // The owner implements the article once, its authorizers grouped as the sub-contracts are.
@@ -198,6 +198,7 @@ expectTrue<Equal<EntryAuthorizerData<typeof plain.outer.filtered.authorizer>, En
 expectTrue<Equal<EntryAuthorizerData<typeof plain.outer.inner.filtered.authorizer>, EntryAuthorizerData<typeof Require>>>()
 
 defineOperation(plain.outer.inner.filtered, {
+    read: true,
     operation: ({ prisma }, prismaWhereFilter) => {
         expectTrue<Equal<typeof prismaWhereFilter, { id: number } | undefined>>()
         return prisma.user.count({ where: prismaWhereFilter })
@@ -296,10 +297,10 @@ defineContract('nestedImplementedMisspelt', {
 // The operations and the capabilities mirror the contract.
 
 const plainOperations = {
-    update: defineOperation(plain.update, { operation: () => null }),
+    update: defineOperation(plain.update, { read: false, operation: () => null }),
     outer: {
-        update: defineOperation(plain.outer.update, { operation: () => null }),
-        inner: { update: defineOperation(plain.outer.inner.update, { operation: () => null }) },
+        update: defineOperation(plain.outer.update, { read: false, operation: () => null }),
+        inner: { update: defineOperation(plain.outer.inner.update, { read: false, operation: () => null }) },
     },
 }
 const plainActions = {

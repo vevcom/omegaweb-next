@@ -19,6 +19,7 @@ export const chatUserOperations = {
      * has an account keeps it as it is, so it is called at every sign in.
      */
     optIn: defineOperation(chatUserContract.optIn, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const existing = await prisma.chatUser.findUnique({ where: { userId: params.userId } })
@@ -46,6 +47,7 @@ export const chatUserOperations = {
 
     /** A user's account on the chat. Not found for a user who has not signed in to it. */
     read: defineOperation(chatUserContract.read, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const chatUser = await prisma.chatUser.findUnique({ where: { userId: params.userId } })
@@ -56,6 +58,7 @@ export const chatUserOperations = {
 
     /** The spaces a user is in, each with its two notification channels. None for one who has not signed in to the chat. */
     readSpaces: defineOperation(chatUserContract.readSpaces, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const chatUser = await prisma.chatUser.findUnique({
@@ -90,6 +93,7 @@ export const chatUserOperations = {
      * account on the chat, and no chat to write on where the client or the server name is unset.
      */
     readDirectMessage: defineOperation(chatUserContract.readDirectMessage, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const { serverName } = chatServer
             if (!chatClientOrigin || !serverName) return { chatIsSetUp: false, url: null }

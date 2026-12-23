@@ -122,6 +122,7 @@ export type ArticleOperations = ReturnType<typeof implementArticles<z.ZodTypeAny
 
 function readSpecialArticle(special: SpecialCmsArticle) {
     return defineSubOperation(articleInternalContract.readOwnSpecial, {
+        read: false,
         operation: ({ prisma }) => articleOperations.readSpecial.internalCall({ prisma, params: { special } }),
     })
 }

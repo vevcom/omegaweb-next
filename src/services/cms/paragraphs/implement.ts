@@ -42,6 +42,7 @@ type ImplementedSpecialCmsParagraphs<ReadMark, UpdateContentMark> = {
 function internalOf(specials: readonly SpecialCmsParagraph[]) {
     return {
         read: defineSubOperation(cmsParagraphContract.read, {
+            read: false,
             operation: ({ params }) => {
                 if (!specials.includes(params.special)) {
                     throw new ServiceError('BAD PARAMETERS', `${params.special} is not a paragraph of this service`)

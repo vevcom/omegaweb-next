@@ -54,6 +54,7 @@ export function implementMailAddressOperations<
             destroy: mailAddressOperations.destroy,
         },
         read: defineSubOperation(mailAddressContract.read, {
+            read: true,
             implementationParams: mailAddress.read.implementationParams,
             operation: ({ prisma, implementationParams }) => readMailAddress({ prisma, implementationParams }),
         }).implement(mailAddress.read, { ...read, ownershipCheck: () => true }),

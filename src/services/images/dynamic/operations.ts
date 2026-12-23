@@ -12,7 +12,7 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
 async function readDefaultCollectionCover() {
-    return standardImageCollectionOperations.readStandardImage({
+    return standardImageCollectionOperations.readStandardImage.internalCall({
         params: { standardImage: 'DEFAULT_IMAGE_COLLECTION_COVER' }
     })
 }
@@ -41,6 +41,7 @@ export const dynamicImageOperations = {
     visibility,
 
     readCollection: defineOperation(dynamicImageContract.readCollection, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await readDoubleLevelMatrixOfCollection({ params, prisma }),
         }),
@@ -54,6 +55,7 @@ export const dynamicImageOperations = {
     }),
 
     readCollectionPage: defineOperation(dynamicImageContract.readCollectionPage, {
+        read: false,
         authorizerData: ({ params }) => ({
             onlyAdministrated: params.paging.details.showOnlyCollectionsSessionAdministrates,
         }),
@@ -78,6 +80,7 @@ export const dynamicImageOperations = {
     }),
 
     createCollection: defineOperation(dynamicImageContract.createCollection, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const visibilityRegular = await visibility.internal.create.internalCall({ prisma, data: { requirements: [] } })

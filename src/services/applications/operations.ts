@@ -14,6 +14,7 @@ const applicationWhere = ({ userId, committeeParticipationId }: { userId: number
 
 export const applicationOperations = {
     readForUser: defineOperation(applicationContract.readForUser, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => prisma.application.findMany({
             where: {
@@ -24,6 +25,7 @@ export const applicationOperations = {
     }),
 
     create: defineOperation(applicationContract.create, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, data, params }) => {
             const committeeParticipation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
@@ -77,6 +79,7 @@ export const applicationOperations = {
     }),
 
     update: defineOperation(applicationContract.update, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
@@ -122,6 +125,7 @@ export const applicationOperations = {
      * committee participation from first to last.
      */
     prioritize: defineOperation(applicationContract.prioritize, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
@@ -162,6 +166,7 @@ export const applicationOperations = {
     }),
 
     destroy: defineOperation(applicationContract.destroy, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {

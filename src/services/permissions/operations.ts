@@ -10,15 +10,17 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 export const permissionOperations = {
     readDefaultPermissions: defineOperation(permissionContract.readDefaultPermissions, {
+        read: true,
         operation: async ({ prisma }) =>
             (await prisma.defaultPermission.findMany()).map(perm => perm.permission)
     }),
 
     readPermissionsOfUser: defineOperation(permissionContract.readPermissionsOfUser, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const [defaultPermissions, groupPermissions] = await Promise.all([
-                permissionOperations.readDefaultPermissions({}),
+                permissionOperations.readDefaultPermissions.internalCall({}),
                 prisma.membership.findMany({
                     where: {
                         userId: params.userId,
@@ -45,6 +47,7 @@ export const permissionOperations = {
     }),
 
     readPermissionsOfGroup: defineOperation(permissionContract.readPermissionsOfGroup, {
+        read: true,
         operation: async ({ prisma, params }) => (await prisma.groupPermission.findMany({
             where: {
                 groupId: params.groupId
@@ -53,6 +56,7 @@ export const permissionOperations = {
     }),
 
     readPermissionMatrix: defineOperation(permissionContract.readPermissionMatrix, {
+        read: true,
         operation: async ({ prisma }) => {
             const groupsPermission = await prisma.group.findMany({
                 include: {
@@ -70,6 +74,7 @@ export const permissionOperations = {
     }),
 
     updateDefaultPermissions: defineOperation(permissionContract.updateDefaultPermissions, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             await prisma.defaultPermission.deleteMany({
@@ -95,6 +100,7 @@ export const permissionOperations = {
     }),
 
     updateGroupPermission: defineOperation(permissionContract.updateGroupPermission, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             if (data.value) {

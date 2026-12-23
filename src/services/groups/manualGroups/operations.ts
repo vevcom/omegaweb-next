@@ -18,8 +18,9 @@ const memberManagement = implementMemberManagement(manualGroupContract.members, 
 const migration = implementManualMigrationPerGroup(manualGroupContract.migration, GroupType.MANUAL_GROUP)
 
 const create = defineOperation(manualGroupContract.create, {
+    read: false,
     operation: async ({ prisma, data }) => {
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
 
         return prisma.manualGroup.create({
             data: {
@@ -36,12 +37,14 @@ const create = defineOperation(manualGroupContract.create, {
 })
 
 const readMany = defineOperation(manualGroupContract.readMany, {
+    read: true,
     operation: async ({ prisma }) => prisma.manualGroup.findMany({
         include: { group: { select: { pensioned: true } } },
     })
 })
 
 const read = defineOperation(manualGroupContract.read, {
+    read: true,
     operation: async ({ prisma, params }) => prisma.manualGroup.findUniqueOrThrow({
         where: { id: params.id },
         include: { group: { select: { pensioned: true } } },
@@ -49,6 +52,7 @@ const read = defineOperation(manualGroupContract.read, {
 })
 
 const update = defineOperation(manualGroupContract.update, {
+    read: false,
     authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
     operation: ({ prisma, params, data }) => prisma.manualGroup.update({
         where: { id: params.id },
@@ -57,6 +61,7 @@ const update = defineOperation(manualGroupContract.update, {
 })
 
 const destroy = defineOperation(manualGroupContract.destroy, {
+    read: false,
     authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {

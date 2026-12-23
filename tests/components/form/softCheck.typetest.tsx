@@ -55,7 +55,7 @@ defineContract('softCheckTestRefused', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    savePlace: makeAction(defineOperation(contract.savePlace, { operation: ({ data }) => data.name })),
+    savePlace: makeAction(defineOperation(contract.savePlace, { read: false, operation: ({ data }) => data.name })),
 })
 
 export const PlaceSubmitter = Submitter.fromCapability({

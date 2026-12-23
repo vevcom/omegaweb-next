@@ -2,6 +2,8 @@ import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma/client'
 import { stripe } from '@/lib/stripe'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
+import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
+import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -236,6 +238,57 @@ describe('cabin booking payment and release', () => {
         await releaseAs(session, booking.id, 'not-the-secret')
 
         await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: true, liveAttempts: 0 })
+    })
+
+    test('the user who booked may not record a manual payment without LEDGER_ADMIN', async () => {
+        const user = await createUser('cabinbyhand')
+        const booking = await createUserReservation(new Date('2030-11-10'), user.id)
+
+        await expect(cabinBookingOperations.createPayment({
+            params: { bookingId: booking.id, secret: booking.secret, paidById: user.id },
+            data: { provider: 'MANUAL' },
+            session: Session.fromJsObject({ user, permissions: ['LEDGER_USE'], memberships: [] }),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+
+        await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 0 })
+    })
+
+    test('the user who booked may not start a card payment without LEDGER_USE', async () => {
+        const user = await createUser('cabinbycard')
+        const booking = await createUserReservation(new Date('2030-12-10'), user.id)
+        // The transaction asks for LEDGER_USE too, so it is taken out for the payment's own refusal to show.
+        jest.spyOn(ledgerTransactionOperations, 'create').mockRejectedValue(new Error('The payment was let through'))
+
+        await expect(cabinBookingOperations.createPayment({
+            params: { bookingId: booking.id, secret: booking.secret, paidById: user.id },
+            data: { provider: 'STRIPE' },
+            session: Session.fromJsObject({ user, permissions: [], memberships: [] }),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
+
+    test('a cabin admin may not pay with the balance of the user who booked', async () => {
+        const user = await createUser('cabinbalance')
+        const admin = await createUser('cabinbalanceadmin')
+        const booking = await createUserReservation(new Date('2031-01-10'), user.id)
+        const account = await ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
+        await ledgerMovementOperations.createDeposit({
+            params: { ledgerAccountId: account.id },
+            data: { provider: 'MANUAL', funds: booking.totalPrice },
+            bypassAuth: true,
+        })
+
+        await expect(cabinBookingOperations.createPayment({
+            params: {
+                bookingId: booking.id,
+                secret: booking.secret,
+                paidById: admin.id,
+                amountFromBalance: booking.totalPrice,
+            },
+            data: {},
+            session: Session.fromJsObject({ user: admin, permissions: ['LEDGER_USE', 'CABIN_ADMIN'], memberships: [] }),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+
+        await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 0 })
     })
 })
 

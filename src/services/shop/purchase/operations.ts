@@ -46,12 +46,14 @@ export const purchaseOperations = {
      * bound to a user; the owner's own access to the shop is checked by `createOnBehalf`.
      */
     createByStudentCard: defineOperation(purchaseContract.createByStudentCard, {
+        read: false,
         transaction: 'RUNS_IN',
-        operation: async ({ data }) => {
+        operation: async ({ data, caller }) => {
             const user = await readCardOwner(data.studentCard)
             return createOnBehalf({
                 params: { userId: user.id },
                 data: { shopId: data.shopId, products: data.products },
+                caller,
             })
         },
     }),
@@ -60,9 +62,8 @@ export const purchaseOperations = {
 /** The user a student card is bound to, with the kiosk's own message when there is none. */
 async function readCardOwner(studentCard: string) {
     try {
-        return await userOperations.read({
+        return await userOperations.read.internalCall({
             params: { studentCard },
-            bypassAuth: true,
         })
     } catch (error) {
         if (error instanceof ServiceError && error.errorCode === 'NOT FOUND') {

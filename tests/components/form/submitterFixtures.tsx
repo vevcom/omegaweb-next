@@ -35,12 +35,13 @@ const noteContract = defineSubContract('submitterTestNote', {
 })
 const noteOperations = {
     update: defineSubOperation(noteContract.update, {
+        read: false,
         operation: ({ data }) => {
             received.note.push(data)
             return data.text
         },
     }),
-    destroy: defineSubOperation(noteContract.destroy, { operation: () => undefined }),
+    destroy: defineSubOperation(noteContract.destroy, { read: true, operation: () => undefined }),
 }
 
 const contract = defineContract('submitterTest', {
@@ -67,16 +68,21 @@ const contract = defineContract('submitterTest', {
 
 const capabilities = defineCapabilities(contract, {
     rename: makeAction(defineOperation(contract.rename, {
+        read: false,
         authorizerData: () => ({ allowed: true }),
         operation: ({ params, data }) => void received.rename.push({ ...params, ...data }),
     })),
     create: makeAction(defineOperation(contract.create, {
+        read: false,
         operation: ({ data }) => {
             received.create.push(data)
             return { key: `nøkkel ${data.name}` }
         },
     })),
-    group: makeAction(defineOperation(contract.group, { operation: ({ data }) => void received.group.push(data) })),
+    group: makeAction(defineOperation(contract.group, {
+        read: false,
+        operation: ({ data }) => void received.group.push(data),
+    })),
     notes: {
         update: makeAction(noteOperations.update.implement(contract.notes.update, {
             authorizerData: () => ({ allowed: true }),

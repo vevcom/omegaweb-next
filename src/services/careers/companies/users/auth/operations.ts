@@ -15,6 +15,7 @@ export const companyUserAuthOperations = {
      * may manage them, where `sendResetPasswordEmail` is asked for by whoever types an email.
      */
     sendPasswordLink: defineOperation(companyUserAuthContract.sendPasswordLink, {
+        read: false,
         authorizerData: async ({ prisma, params }) => {
             const { companyId } = await prisma.companyUser.findUniqueOrThrow({
                 where: { id: params.id },
@@ -40,6 +41,7 @@ export const companyUserAuthOperations = {
      * followed the link sent to it, so nothing changes here.
      */
     registerNewEmail: defineOperation(companyUserAuthContract.registerNewEmail, {
+        read: false,
         authorizerData: async ({ prisma, params }) => {
             const { companyId } = await prisma.companyUser.findUniqueOrThrow({
                 where: { id: params.id },

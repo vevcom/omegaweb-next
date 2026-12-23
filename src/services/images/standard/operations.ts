@@ -11,6 +11,7 @@ import { allowedExtensions, expandedImageIncluder } from '@/services/images/subs
 const generateStandardImageFromConfig = defineSubOperation(
     standardImageCollectionInternalContract.generateStandardImageFromConfig,
     {
+        read: false,
         operation: async ({ prisma, params }) => {
             const config = standardImageConfig[params.standardImage]
             const existingImage = await prisma.image.findUnique({
@@ -51,6 +52,7 @@ const generateStandardImageFromConfig = defineSubOperation(
 const updateStandardImageFromConfig = defineSubOperation(
     standardImageCollectionInternalContract.updateStandardImageFromConfig,
     {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             const config = standardImageConfig[params.standardImage]
@@ -87,6 +89,7 @@ const updateStandardImageFromConfig = defineSubOperation(
 )
 
 const readStandardImage = defineOperation(standardImageCollectionContract.readStandardImage, {
+    read: false,
     operation: async ({ prisma, params }) => {
         const image = await prisma.image.findUnique({
             where: {

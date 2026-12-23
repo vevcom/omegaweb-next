@@ -9,12 +9,14 @@ import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 export const committeeParticipationOperations = {
     read: defineOperation(committeeParticipationContract.read, {
+        read: false,
         authorizerData: async ({ prisma, params }) => ({
             groupId: (await readParticipationOwner(prisma, params.participationId)).groupId
         }),
-        operation: async ({ prisma, params }) => {
+        operation: async ({ prisma, params, caller }) => {
             const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
+                caller,
             })
             const participation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
                 where: {
@@ -48,6 +50,7 @@ export const committeeParticipationOperations = {
         }
     }),
     readAll: defineOperation(committeeParticipationContract.readAll, {
+        read: true,
         authorizerData: async ({ prisma, params }) => ({
             groupId: await prisma.committee.findUniqueOrThrow({
                 where: {

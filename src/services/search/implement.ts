@@ -69,6 +69,7 @@ export function implementSearchAll<Mark>(
     )
 
     return defineSubOperation(searchContract.searchAll, {
+        read: true,
         operation: async ({ params }) => {
             const searched = Object.entries(providers)
                 .filter(([category]) => !params.category || category === params.category)
@@ -119,6 +120,7 @@ function searchOfEntry<Row, Config, Mark, PrismaWhereFilter extends object | und
     { find, toSearchResult }: SearchImplementation<Row, Config, PrismaWhereFilter>,
 ) {
     return (config: Config) => defineSubOperation(categorySearchContract.search, {
+        read: true,
         operation: async (
             { prisma, params }, prismaWhereFilter: PrismaWhereFilter | undefined
         ): Promise<SearchReturn<Row>> => {

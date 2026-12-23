@@ -39,6 +39,7 @@ import type { ExpandedGroup } from '@/services/groups/types'
 export const groupTypeOperations = {
     /** The read of every group of the type. */
     readExpandedOf: (type: GroupType) => defineSubOperation(groupTypeContract.readExpanded, {
+        read: true,
         operation: async ({ prisma }): Promise<ExpandedGroup[]> => {
             const groups = await prisma.group.findMany({
                 where: { groupType: type },
@@ -55,6 +56,7 @@ export const groupTypeOperations = {
      * order first - each with its group's display name, since that is what someone reading them is after.
      */
     readMembershipsOfUserOf: (type: GroupType) => defineSubOperation(groupTypeContract.readMembershipsOfUser, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const memberships = await prisma.membership.findMany({
                 where: {
@@ -77,9 +79,11 @@ export const groupTypeOperations = {
     }),
 
     readMembers: defineSubOperation(groupTypeContract.readMembers, {
-        operation: async ({ prisma, params }) => {
+        read: false,
+        operation: async ({ prisma, params, caller }) => {
             const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
+                caller,
             })
 
             const memberships = await prisma.membership.findMany({
@@ -114,6 +118,7 @@ export const groupTypeOperations = {
      */
     addMembers: defineSubOperation(groupMemberManagementContract.addMembers, {
         // Its writes and the session invalidation have to land together.
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
@@ -162,6 +167,7 @@ export const groupTypeOperations = {
      */
     removeMembers: defineSubOperation(groupMemberManagementContract.removeMembers, {
         // Its writes and the session invalidation have to land together.
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
@@ -187,6 +193,7 @@ export const groupTypeOperations = {
      */
     destroyMembership: defineSubOperation(groupMemberManagementContract.destroyMembership, {
         // Its write and the session invalidation have to land together.
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
@@ -209,6 +216,7 @@ export const groupTypeOperations = {
      */
     setMemberAdmin: defineSubOperation(groupMemberManagementContract.setMemberAdmin, {
         // Its writes and the session invalidation have to land together.
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
@@ -238,6 +246,7 @@ export const groupTypeOperations = {
      * so no session has to be invalidated for it.
      */
     setMemberTitle: defineSubOperation(groupMemberManagementContract.setMemberTitle, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
@@ -260,6 +269,7 @@ export const groupTypeOperations = {
      * in. The list must hold every member `readMembers` lists for that order, inactive ones included.
      */
     reorderMembers: defineSubOperation(groupMembersOrderContract.reorderMembers, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const group = await readGroupOrderAndType(prisma, params.groupId)
@@ -293,9 +303,10 @@ export const groupTypeOperations = {
      * Only the group types that are migrated by hand implement it, so only those can be pensioned.
      */
     pension: defineSubOperation(groupMigrationContract.pension, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+            const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
             if (!data.pensioned && !await isGroupPensioned(prisma, params.groupId)) {
                 throw new ServiceError(
@@ -342,9 +353,10 @@ export const groupTypeOperations = {
      * After this the group holds no active memberships below its own order.
      */
     migrateGroup: defineSubOperation(groupMigrationContract.migrateGroup, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+            const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent.internalCall({})
             const { order: groupOrder } = await readGroupOrderAndType(prisma, params.groupId)
 
             if (groupOrder >= currentOmegaOrder) {
@@ -429,8 +441,9 @@ export const groupTypeOperations = {
      * of the new order from this.
      */
     migrateStraightAwayOf: (type: GroupType) => defineSubOperation(groupStraightAwayMigrationContract.migrateGroups, {
+        read: false,
         operation: async ({ prisma }) => {
-            const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+            const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
             // No pensioning to account for here: only the group types migrated by hand can be
             // retired, and these follow omega whether anyone is in them or not.

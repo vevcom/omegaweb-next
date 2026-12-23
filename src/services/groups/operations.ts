@@ -23,6 +23,7 @@ export const groupOperations = {
      * against at the point it is read.
      */
     readMembershipsOfUserOfAllTypes: defineSubOperation(groupInternalContract.readMembershipsOfUserOfAllTypes, {
+        read: true,
         operation: async ({ prisma, params }): Promise<MembershipFiltered[]> => prisma.membership.findMany({
             where: {
                 userId: params.userId,
@@ -36,6 +37,7 @@ export const groupOperations = {
      * Cross-type: every group the user is a member of, with its type relation resolved.
      */
     readGroupsOfUser: defineSubOperation(groupInternalContract.readGroupsOfUser, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const memberships = await prisma.membership.findMany({
                 where: {
@@ -59,6 +61,7 @@ export const groupOperations = {
      * those sessions once the transaction has committed.
      */
     destroy: defineSubOperation(groupInternalContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const memberships = await prisma.membership.findMany({
                 where: { groupId: params.groupId },

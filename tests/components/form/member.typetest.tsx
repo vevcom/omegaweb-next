@@ -24,8 +24,8 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    create: makeAction(defineOperation(contract.create, { operation: ({ data }) => data.name })),
-    rename: makeAction(defineOperation(contract.rename, { operation: ({ data }) => data.name })),
+    create: makeAction(defineOperation(contract.create, { read: false, operation: ({ data }) => data.name })),
+    rename: makeAction(defineOperation(contract.rename, { read: false, operation: ({ data }) => data.name })),
 })
 
 export const CommitteeSubmitter = Submitter.fromCapability(

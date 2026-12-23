@@ -15,6 +15,7 @@ const thingContract = defineContract('apiHandlerTest', {
 })
 
 const update = defineOperation(thingContract.update, {
+    read: false,
     operation: ({ params, data }) => ({ id: params.id, name: data.name }),
 })
 

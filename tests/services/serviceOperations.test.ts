@@ -24,6 +24,7 @@ const operationContract = defineContract('serviceOperationTest', {
 describe('service operation', () => {
     describe('simple', () => {
         const addPositiveOnly = defineOperation(operationContract.addPositiveOnly, {
+            read: false,
             authorizerData: ({ data }) => data,
             operation: ({ data: { a, b } }) => a + b,
         })
@@ -65,6 +66,7 @@ describe('service operation', () => {
         // Simple service operation that returns its own context. The session is no body's, so the log of
         // the statement it sends says which it runs with.
         const inner = defineOperation(operationContract.inner, {
+            read: true,
             operation: async (context) => {
                 await context.prisma.user.count()
                 return context
@@ -73,21 +75,20 @@ describe('service operation', () => {
 
         // Outer service operation that calls the inner one and returns its context
         const outer = defineOperation(operationContract.outer, {
+            read: true,
             operation: async () => await inner({}),
         })
 
         test('nested context global defaults', async () => {
             const { result: res, log } = await withPrismaLog(() => outer({}))
 
-            expect(res.bypassAuth).toBe(false)
-            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
+            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined, bypassAuth: false }))
             expect(res.prisma).toBe(globalPrisma)
         })
 
         test('nested context override bypassAuth', async () => {
             const { result: res, log } = await withPrismaLog(() => outer({ bypassAuth: true }))
 
-            expect(res.bypassAuth).toBe(true)
             expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined, bypassAuth: true }))
             expect(res.prisma).toBe(globalPrisma)
         })
@@ -102,8 +103,7 @@ describe('service operation', () => {
 
             const { result: res, log } = await withPrismaLog(() => outer({ session: customSession }))
 
-            expect(res.bypassAuth).toBe(false)
-            expect(log).toContainEqual(expect.objectContaining({ apiKey: 1919 }))
+            expect(log).toContainEqual(expect.objectContaining({ apiKey: 1919, bypassAuth: false }))
             expect(res.prisma).toBe(globalPrisma)
         })
 
@@ -111,8 +111,9 @@ describe('service operation', () => {
             await globalPrisma.$transaction(async (tx) => {
                 const { result: res, log } = await withPrismaLog(() => outer({ prisma: tx }))
 
-                expect(res.bypassAuth).toBe(false)
-                expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
+                expect(log).toContainEqual(
+                    expect.objectContaining({ userId: undefined, apiKey: undefined, bypassAuth: false })
+                )
                 expect(res.prisma).toBe(tx)
             })
         })
@@ -124,6 +125,7 @@ describe('service operation', () => {
 
         // Writes a row, and says whether it got a transaction client. Fails after the write when asked.
         const writeInTransaction = defineOperation(operationContract.writeInTransaction, {
+            read: false,
             transaction: 'RUNS_IN',
             operation: async ({ prisma, data }) => {
                 const methods = await prisma.notificationMethod.create({ data: {} })
@@ -134,6 +136,7 @@ describe('service operation', () => {
         })
 
         const opensTransaction = defineOperation(operationContract.opensTransaction, {
+            read: false,
             transaction: 'OPENS',
             operation: ({ prisma }) => prisma.$transaction(tx => tx.notificationMethod.count()),
         })
@@ -214,18 +217,22 @@ describe('service operation', () => {
             readWithoutParams: ownedContract.read.implement({ authorizer: Require.nothing() }),
         })
         const readOwned = defineSubOperation(ownedContract.read, {
+            read: true,
             implementationParams: ownerContract.readOwned.implementationParams,
             operation: ({ implementationParams }) => implementationParams.name,
         }).implement(ownerContract.readOwned, { ownershipCheck: () => true })
         const readDefaulted = defineSubOperation(ownedContract.read, {
+            read: true,
             implementationParams: ownerContract.readDefaulted.implementationParams,
             operation: ({ implementationParams }) => implementationParams,
         }).implement(ownerContract.readDefaulted, { ownershipCheck: () => true })
         const readUndefined = defineSubOperation(ownedContract.read, {
+            read: true,
             implementationParams: ownerContract.readUndefined.implementationParams,
             operation: ({ implementationParams }) => implementationParams,
         }).implement(ownerContract.readUndefined, { ownershipCheck: () => true })
         const readWithoutParams = defineSubOperation(ownedContract.read, {
+            read: true,
             operation: () => 'read',
         }).implement(ownerContract.readWithoutParams, { ownershipCheck: () => true })
 

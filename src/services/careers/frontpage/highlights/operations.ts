@@ -18,6 +18,7 @@ import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 export const careerFrontpageHighlightOperations = {
     create: defineOperation(careerFrontpageHighlightContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => {
             await assertCanBeHighlighted(prisma, data)
             return prisma.careerFrontpageHighlight.create({ data })
@@ -25,6 +26,7 @@ export const careerFrontpageHighlightOperations = {
     }),
     /** The highlights to show now. Each one also ends when its event does, should the event be moved earlier. */
     readCurrent: defineOperation(careerFrontpageHighlightContract.readCurrent, {
+        read: true,
         operation: async ({ prisma }, prismaWhereFilter): Promise<ExpandedCareerFrontpageHighlight[]> => {
             const now = new Date()
             return await prisma.careerFrontpageHighlight.findMany({
@@ -45,6 +47,7 @@ export const careerFrontpageHighlightOperations = {
         },
     }),
     readMany: defineOperation(careerFrontpageHighlightContract.readMany, {
+        read: true,
         operation: async ({ prisma }): Promise<ExpandedCareerFrontpageHighlight[]> => (
             await prisma.careerFrontpageHighlight.findMany({
                 orderBy: adminHighlightOrdering,
@@ -53,6 +56,7 @@ export const careerFrontpageHighlightOperations = {
         ),
     }),
     readTargets: defineOperation(careerFrontpageHighlightContract.readTargets, {
+        read: true,
         operation: async ({ prisma }): Promise<CareerFrontpageHighlightTargets> => {
             const [events, jobAds] = await Promise.all([
                 prisma.event.findMany({
@@ -70,12 +74,14 @@ export const careerFrontpageHighlightOperations = {
         },
     }),
     update: defineOperation(careerFrontpageHighlightContract.update, {
+        read: false,
         operation: async ({ prisma, params: { id }, data }) => {
             await assertCanBeHighlighted(prisma, data)
             return prisma.careerFrontpageHighlight.update({ where: { id }, data })
         },
     }),
     destroy: defineOperation(careerFrontpageHighlightContract.destroy, {
+        read: false,
         operation: async ({ prisma, params: { id } }) => {
             await prisma.careerFrontpageHighlight.delete({ where: { id } })
         },

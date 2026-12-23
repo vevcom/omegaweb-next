@@ -11,6 +11,7 @@ import { ServiceError } from '@/services/error'
  * @param lockerId - The locker whose reservation to check. Every locker's when left out.
  */
 const deactivateExpiredReservations = defineSubOperation(lockerReservationInternalContract.deactivateExpiredReservations, {
+    read: false,
     operation: async ({ prisma, params }) => {
         await prisma.lockerReservation.updateMany({
             where: {
@@ -36,6 +37,7 @@ export const lockerReservationOperations = {
      * @returns The newly created reservation object.
      */
     create: defineOperation(lockerReservationContract.create, {
+        read: false,
         authorizerData: ({ params, data }) => ({
             userId: params.userId,
             groupId: data.groupId,
@@ -77,6 +79,7 @@ export const lockerReservationOperations = {
      * @returns The reservation object.
      */
     read: defineOperation(lockerReservationContract.read, {
+        read: true,
         operation: ({ prisma, params: { id } }) => prisma.lockerReservation.findUniqueOrThrow({
             where: {
                 id,
@@ -94,6 +97,7 @@ export const lockerReservationOperations = {
      * @returns The updated reservation object.
      */
     update: defineOperation(lockerReservationContract.update, {
+        read: false,
         authorizerData: async ({ prisma, params, data }) => {
             const reservation = await prisma.lockerReservation.findUniqueOrThrow({
                 where: {
@@ -137,6 +141,7 @@ export const lockerReservationOperations = {
      * @param id The ID of the reservation to end.
      */
     deactivate: defineOperation(lockerReservationContract.deactivate, {
+        read: false,
         authorizerData: async ({ prisma, params }) => {
             const reservation = await prisma.lockerReservation.findUniqueOrThrow({
                 where: {

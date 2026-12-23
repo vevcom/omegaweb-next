@@ -55,6 +55,7 @@ import type {
 } from './types'
 
 const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDotPunishmentOfUser, {
+    read: true,
     authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: async ({ prisma, params }): Promise<DotPunishment> => {
         const dots = await dotOperations.internal.numberOfActiveDotsForUser.internalCall({
@@ -77,6 +78,7 @@ const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDo
  * seats it if a place is free, so no one passes those already waiting.
  */
 const register = defineSubOperation(eventRegistrationInternalContract.register, {
+    read: false,
     transaction: 'OPENS',
     operation: async ({ prisma, params: { asAdmin, ...params } }) => {
         const { registration, promoted } = await prisma.$transaction(async tx => {
@@ -105,6 +107,7 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
  * removes any registration at any time.
  */
 const unregister = defineSubOperation(eventRegistrationInternalContract.unregister, {
+    read: false,
     transaction: 'OPENS',
     operation: async ({ prisma, params: { asAdmin, ...params } }) => {
         const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
@@ -148,29 +151,26 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
                 select: { id: true, state: true },
             })
             if (liveTransaction && registration.userId) {
-                const payerAccount = await ledgerAccountOperations.read({
+                const payerAccount = await ledgerAccountOperations.read.internalCall({
                     params: { userId: registration.userId },
-                    bypassAuth: true,
                     prisma: tx,
                 })
 
                 if (liveTransaction.state === 'SUCCEEDED') {
-                    await refundOperations.reverseTransaction({
+                    await refundOperations.reverseTransaction.internalCall({
                         params: {
                             originalTransactionId: liveTransaction.id,
                             reason: 'Avregistrert fra betalt arrangement.',
                             refundTo: payerAccount.id,
                         },
                         prisma: tx,
-                        bypassAuth: true,
                     })
                 } else {
                     // Canceled so a late webhook can't complete it. If the payment succeeds at that
                     // very moment, the cancel fails, and unregistering again reverses it instead.
-                    await ledgerTransactionOperations.cancel({
+                    await ledgerTransactionOperations.cancel.internalCall({
                         params: { id: liveTransaction.id },
                         prisma: tx,
-                        bypassAuth: true,
                     })
                 }
             }
@@ -189,6 +189,7 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
 
 export const eventRegistrationOperations = {
     create: defineOperation(eventRegistrationContract.create, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             userId: params.userId,
             ...await readEventAccess(prisma, params.eventId),
@@ -202,6 +203,7 @@ export const eventRegistrationOperations = {
     }),
 
     createAsAdmin: defineOperation(eventRegistrationContract.createAsAdmin, {
+        read: false,
         authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => await register.internalCall({
@@ -211,6 +213,7 @@ export const eventRegistrationOperations = {
     }),
 
     createGuest: defineOperation(eventRegistrationContract.createGuest, {
+        read: false,
         authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
@@ -230,6 +233,7 @@ export const eventRegistrationOperations = {
 
     /** The registration of a user in a variant of an event, or null. */
     readOfUser: defineOperation(eventRegistrationContract.readOfUser, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             registrantId: params.userId,
             ...await readEventAccess(prisma, params.eventId),
@@ -257,6 +261,7 @@ export const eventRegistrationOperations = {
      * only those for events carrying it.
      */
     readUpcomingOfUser: defineOperation(eventRegistrationContract.readUpcomingOfUser, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<UpcomingRegistrationOfUser[]> => {
             const event: Prisma.EventWhereInput = {
@@ -288,10 +293,12 @@ export const eventRegistrationOperations = {
     }),
 
     readPage: defineOperation(eventRegistrationContract.readPage, {
+        read: false,
         authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
-        operation: async ({ prisma, params }): Promise<EventRegistrationExpanded[]> => {
+        operation: async ({ prisma, params, caller }): Promise<EventRegistrationExpanded[]> => {
             const defaultImage = await standardImageCollectionOperations.readStandardImage({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
+                caller,
             })
 
             const registrations = await prisma.eventRegistration.findMany({
@@ -309,6 +316,7 @@ export const eventRegistrationOperations = {
     }),
 
     readPageDetailed: defineOperation(eventRegistrationContract.readPageDetailed, {
+        read: true,
         authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
         operation: async ({ prisma, params }) => await prisma.eventRegistration.findMany({
             ...cursorPagingSelection(params.paging.page),
@@ -319,6 +327,7 @@ export const eventRegistrationOperations = {
     }),
 
     updateNotes: defineOperation(eventRegistrationContract.updateNotes, {
+        read: false,
         authorizerData: async ({ params, prisma }) => {
             const { userId, access } = await registrationOwnerAndAccess(prisma, params.registrationId)
             return { registrantId: userId, ...access }
@@ -341,6 +350,7 @@ export const eventRegistrationOperations = {
     }),
 
     destroy: defineOperation(eventRegistrationContract.destroy, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             registrantId: (await prisma.eventRegistration.findUniqueOrThrow({
                 where: { id: params.registrationId },
@@ -355,6 +365,7 @@ export const eventRegistrationOperations = {
     }),
 
     destroyAsAdmin: defineOperation(eventRegistrationContract.destroyAsAdmin, {
+        read: false,
         authorizerData: async ({ params, prisma }) => (
             await registrationOwnerAndAccess(prisma, params.registrationId)
         ).access,
@@ -367,6 +378,7 @@ export const eventRegistrationOperations = {
 
     /** Moves a registration one step up or down the waiting list of its variant by trading queue times. */
     move: defineOperation(eventRegistrationContract.move, {
+        read: false,
         authorizerData: async ({ params, prisma }) => (
             await registrationOwnerAndAccess(prisma, params.registrationId)
         ).access,
@@ -418,6 +430,7 @@ export const eventRegistrationOperations = {
      * quota's places, not its visibility.
      */
     moveToQuota: defineOperation(eventRegistrationContract.moveToQuota, {
+        read: false,
         authorizerData: async ({ params, prisma }) => (
             await registrationOwnerAndAccess(prisma, params.registrationId)
         ).access,
@@ -487,6 +500,7 @@ export const eventRegistrationOperations = {
 
     /** For payments made outside the ledger, for example in person. */
     setManuallyPaid: defineOperation(eventRegistrationContract.setManuallyPaid, {
+        read: false,
         authorizerData: async ({ params, prisma }) => (
             await registrationOwnerAndAccess(prisma, params.registrationId)
         ).access,
@@ -513,6 +527,7 @@ export const eventRegistrationOperations = {
      * the first one standing, and says so in `alreadyAttended`.
      */
     registerAttendance: defineOperation(eventRegistrationContract.registerAttendance, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             ...await readEventAccess(prisma, params.eventId),
             userId: params.registeredById,
@@ -548,6 +563,7 @@ export const eventRegistrationOperations = {
 
     /** For guests, who have no Omega-ID to scan, and for taking back a wrong scan. */
     setAttendance: defineOperation(eventRegistrationContract.setAttendance, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             ...(await registrationOwnerAndAccess(prisma, params.registrationId)).access,
             userId: params.registeredById,
@@ -557,6 +573,7 @@ export const eventRegistrationOperations = {
     }),
 
     readAttendanceCounts: defineOperation(eventRegistrationContract.readAttendanceCounts, {
+        read: true,
         authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventAttendanceCounts> =>
             await countAttendance(prisma, params.eventId),
@@ -564,6 +581,7 @@ export const eventRegistrationOperations = {
 
     /** The registrations with a place whose user did not show up. Guests have no user to give a dot. */
     readNotAttended: defineOperation(eventRegistrationContract.readNotAttended, {
+        read: true,
         authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventRegistrationNotAttended[]> => {
             const registrations = await prisma.eventRegistration.findMany({
@@ -583,6 +601,7 @@ export const eventRegistrationOperations = {
      * event may punish not showing up to it - and only that: the user must be registered to it.
      */
     createDot: defineOperation(eventRegistrationContract.createDot, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             ...await readEventAccess(prisma, params.eventId),
             userId: params.accuserId,
@@ -605,6 +624,7 @@ export const eventRegistrationOperations = {
      * `readNotAttended`), or none get a dot. The value is capped, since this hands out dots by the dozen.
      */
     createDotsForNonattendingUsers: defineOperation(eventRegistrationContract.createDotsForNonattendingUsers, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             ...await readEventAccess(prisma, params.eventId),
             userId: params.accuserId,
@@ -630,12 +650,13 @@ export const eventRegistrationOperations = {
      * doesn't cover the price.
      */
     createPayment: defineOperation(eventRegistrationContract.createPayment, {
+        read: false,
         authorizerData: ({ params }) => ({
             userId: params.userId,
             callerId: params.paidById,
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data }): Promise<{ payment: ExpandedPayment | null }> => {
+        operation: async ({ prisma, params, data, caller }): Promise<{ payment: ExpandedPayment | null }> => {
             const variant = await resolveVariant(prisma, params.eventId, params.variantId)
             const registrationOfPayer = { userId: params.userId, ...registrationsOfVariant(variant.id) }
             const found = await prisma.eventRegistration.findFirst({ where: registrationOfPayer, select: { id: true } })
@@ -710,11 +731,10 @@ export const eventRegistrationOperations = {
                     if (params.paidById !== params.userId) {
                         throw new Smorekopp('BAD PARAMETERS', 'Denne påmeldingen har allerede en betaling under behandling.')
                     }
-                    // Cancel it, so a late webhook can't complete it. Bypassed, since the outer
+                    // Cancel it, so a late webhook can't complete it. Internal, since the outer
                     // authorizer already allows this caller to pay for the registration.
-                    await ledgerTransactionOperations.cancel({
+                    await ledgerTransactionOperations.cancel.internalCall({
                         params: { id: existingAttempt.id },
-                        bypassAuth: true,
                         prisma: tx,
                     })
                 }
@@ -727,17 +747,16 @@ export const eventRegistrationOperations = {
                         descriptionShort: 'Arrangement',
                     }
                     payment = data.provider === 'MANUAL'
-                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
-                        : await paymentOperations.create({ params: paymentParams, prisma: tx })
+                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx, caller })
+                        : await paymentOperations.create({ params: paymentParams, prisma: tx, caller })
                 }
 
                 // Outer authorizer (eventRegistrationContract.createPayment) already covers
                 // whether this caller may pay for params.userId's registration, which
                 // read's own ownership check would otherwise re-reject an admin for.
                 const payerAccount = params.amountFromBalance > 0
-                    ? await ledgerAccountOperations.read({
+                    ? await ledgerAccountOperations.read.internalCall({
                         params: { userId: params.userId },
-                        bypassAuth: true,
                         prisma: tx,
                     })
                     : undefined
@@ -756,15 +775,15 @@ export const eventRegistrationOperations = {
                         description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
+                    caller,
                 })
             })
 
             // Returns the live clientSecret. If starting the payment fails, initiate cancels the
             // attempt so the registration can be paid for again.
             return {
-                payment: await ledgerTransactionOperations.initiate({
+                payment: await ledgerTransactionOperations.initiate.internalCall({
                     params: { id: transaction.id, paidById: params.paidById },
-                    bypassAuth: true,
                 }),
             }
         },
@@ -848,7 +867,7 @@ async function assertMayJoin(tx: Prisma.TransactionClient, variant: ResolvedVari
 
 /** How long the user's dots push the registration start back for them, in milliseconds; bans throw. */
 async function delayOf(tx: Prisma.TransactionClient, userId: number) {
-    const punishment = await readDotPunishmentOfUser({ params: { userId }, prisma: tx, bypassAuth: true })
+    const punishment = await readDotPunishmentOfUser.internalCall({ params: { userId }, prisma: tx })
     if (punishment.type === 'ban') {
         throw new Smorekopp('BAD PARAMETERS', 'Du har for mange prikker til å melde deg på arrangementer.')
     }

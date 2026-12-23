@@ -16,6 +16,7 @@ import type { ApiKeyFiltered, ApiKeyFilteredWithKey } from './types'
  * Note: This operaiton is only used internally.
  */
 const updateIfExpired = defineOperation(apiKeyContract.updateIfExpired, {
+    read: false,
     operation: async ({ prisma, params: apiKey }) => {
         if (!apiKey.expiresAt || apiKey.expiresAt > new Date()) return { active: apiKey.active }
         logger.info('Deactivating expired api key', { id: apiKey.id })
@@ -33,6 +34,7 @@ const updateIfExpired = defineOperation(apiKeyContract.updateIfExpired, {
 
 export const apiKeyOperations = {
     create: defineOperation(apiKeyContract.create, {
+        read: false,
         operation: async ({ prisma, data }): Promise<ApiKeyFilteredWithKey> => {
             const NODE_ENV = process.env.NODE_ENV
             const prepend = NODE_ENV === 'production' ? 'prod' : 'dev'
@@ -52,6 +54,7 @@ export const apiKeyOperations = {
         }
     }),
     read: defineOperation(apiKeyContract.read, {
+        read: false,
         operation: async ({ prisma, params }): Promise<ApiKeyFiltered> => {
             const apiKey = await prisma.apiKey.findUnique({
                 where: {
@@ -64,14 +67,14 @@ export const apiKeyOperations = {
             if (!apiKey) throw new ServiceError('BAD PARAMETERS', 'API-nøkkelen finnes ikke')
             return {
                 ...apiKey,
-                ...await updateIfExpired({
+                ...await updateIfExpired.internalCall({
                     params: apiKey,
-                    bypassAuth: true,
                 })
             }
         }
     }),
     readMany: defineOperation(apiKeyContract.readMany, {
+        read: false,
         operation: async ({ prisma }): Promise<ApiKeyFiltered[]> => {
             const apiKeys = await prisma.apiKey.findMany({
                 select: apiFilterSelection,
@@ -83,14 +86,14 @@ export const apiKeyOperations = {
 
             return await Promise.all(apiKeys.map(async apiKey => ({
                 ...apiKey,
-                ...await updateIfExpired({
+                ...await updateIfExpired.internalCall({
                     params: apiKey,
-                    bypassAuth: true,
                 })
             })))
         }
     }),
     readWithHash: defineOperation(apiKeyContract.readWithHash, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const apiKey = await prisma.apiKey.findUniqueOrThrow({
                 where: { id: params.id },
@@ -105,14 +108,14 @@ export const apiKeyOperations = {
 
             return {
                 ...apiKey,
-                ...await updateIfExpired({
+                ...await updateIfExpired.internalCall({
                     params: apiKey,
-                    bypassAuth: true,
                 }),
             }
         }
     }),
     update: defineOperation(apiKeyContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             if (data.active && data.expiresAt && data.expiresAt < new Date()) {
                 throw new ServiceError('BAD PARAMETERS', 'Hvis du vil aktivere en nøkkel, kan den ikke ha utløpt')
@@ -126,6 +129,7 @@ export const apiKeyOperations = {
         },
     }),
     destroy: defineOperation(apiKeyContract.destroy, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }): Promise<void> => {
             const apiKey = await prisma.apiKey.findUniqueOrThrow({

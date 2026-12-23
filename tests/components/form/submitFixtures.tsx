@@ -27,12 +27,14 @@ const contract = defineContract('submitTest', {
 
 const capabilities = defineCapabilities(contract, {
     publish: makeAction(defineOperation(contract.publish, {
+        read: false,
         operation: async ({ data }) => {
             server.calls.push(data)
             await server.answers
         },
     })),
     copy: makeAction(defineOperation(contract.copy, {
+        read: false,
         operation: async ({ data }) => {
             server.calls.push(data)
             await server.answers

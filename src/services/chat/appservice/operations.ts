@@ -16,6 +16,7 @@ export const chatAppserviceOperations = {
      * it is notified of is forgotten. Everything else is let go.
      */
     receiveTransaction: defineOperation(chatAppserviceContract.receiveTransaction, {
+        read: false,
         authorizerData: ({ params }) => ({
             provided: params.homeserverToken,
             expected: chatHomeserverToken,

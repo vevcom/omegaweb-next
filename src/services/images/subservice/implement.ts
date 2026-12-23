@@ -51,6 +51,7 @@ function implementCollections<Marks extends ImageCollectionMarks>(
     }
 
     const uploadImage = defineSubOperation(imageCollectionContract.uploadImage, {
+        read: false,
         operation: ({ prisma, params, data }) => imageOperations.uploadImage.internalCall({
             prisma,
             params: { ...params, uploadAsStandardImage: null, allowedExtensions },
@@ -59,6 +60,7 @@ function implementCollections<Marks extends ImageCollectionMarks>(
     })
 
     const uploadManyImages = defineSubOperation(imageCollectionContract.uploadManyImages, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             for (const imageFile of data.imageFiles) {
                 const imageName = data.useFileName ? imageFile.name.split('.')[0] : undefined

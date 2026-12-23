@@ -12,6 +12,7 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 export const productOperations = {
     /** Creates a product in the catalogue. A shop creates products on sale through its own operation. */
     create: defineOperation(productContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const image = await cmsImageOperations.create.internalCall({
@@ -28,6 +29,7 @@ export const productOperations = {
     }),
 
     readMany: defineOperation(productContract.readMany, {
+        read: true,
         operation: async ({ prisma }) => prisma.product.findMany({
             orderBy: { name: 'asc' },
             include: productImageIncluder,
@@ -35,6 +37,7 @@ export const productOperations = {
     }),
 
     read: defineOperation(productContract.read, {
+        read: true,
         operation: async ({ prisma, params }) => prisma.product.findUniqueOrThrow({
             where: {
                 id: params.productId,
@@ -55,6 +58,7 @@ export const productOperations = {
      * not sell, or has taken off sale, is NOT FOUND there even though it exists.
      */
     readByBarCode: defineOperation(productContract.readByBarCode, {
+        read: true,
         operation: async ({ prisma, params }): Promise<ExtendedProduct> => {
             const product = await prisma.product.findUnique({
                 where: {
@@ -90,6 +94,7 @@ export const productOperations = {
 
     /** Changes what a product is. Its price and whether it is on sale are changed from each shop. */
     update: defineOperation(productContract.update, {
+        read: false,
         authorizerData: ({ params, prisma }) => productAuthorizerData(prisma, params.productId),
         operation: async ({ prisma, params, data }) => prisma.product.update({
             where: {

@@ -51,6 +51,7 @@ const article = implementArticleOperations(newsContract.article, {
 export const newsOperations = {
     visibility,
     create: defineOperation(newsContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const { name, description, endDateTime } = data
@@ -80,6 +81,7 @@ export const newsOperations = {
         }
     }),
     destroy: defineOperation(newsContract.destroy, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
         }),
@@ -102,6 +104,7 @@ export const newsOperations = {
         }
     }),
     readCurrent: defineOperation(newsContract.readCurrent, {
+        read: true,
         operation: async ({ prisma }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {
@@ -115,6 +118,7 @@ export const newsOperations = {
         }
     }),
     readOldPage: defineOperation(newsContract.readOldPage, {
+        read: true,
         operation: async ({ prisma, params }, prismaWhereFilter) => {
             const news = await prisma.newsArticle.findMany({
                 where: {
@@ -150,6 +154,7 @@ export const newsOperations = {
         }),
     }),
     read: defineOperation(newsContract.read, {
+        read: true,
         authorizerData: async ({ params, prisma }) => {
             const { published } = await prisma.newsArticle.findUniqueOrThrow({
                 where: { id: params.id },
@@ -166,6 +171,7 @@ export const newsOperations = {
         })
     }),
     update: defineOperation(newsContract.update, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
         }),
@@ -189,6 +195,7 @@ export const newsOperations = {
      * those who can administrate it again.
      */
     setPublished: defineOperation(newsContract.setPublished, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
         }),

@@ -61,6 +61,7 @@ const adminVisibility = implementVisibilityRead(eventContract.adminVisibility, {
 })
 
 const read = defineOperation(eventContract.read, {
+    read: true,
     authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
     operation: async ({ prisma, params }) => {
         const event = await prisma.event.findUniqueOrThrow({
@@ -117,6 +118,7 @@ const read = defineOperation(eventContract.read, {
  * and `saveSetup` end here.
  */
 const updateFields = defineSubOperation(eventInternalContract.updateFields, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data: { tagIds, locationMap, notifyAboutChange, ...data } }) => {
         const event = await prisma.event.findUniqueOrThrow({
@@ -200,6 +202,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
  * earlier link.
  */
 const connectToLedgerAccount = defineOperation(eventContract.connectToLedgerAccount, {
+    read: false,
     authorizerData: async ({ params, data, prisma }) => ({
         ...await readEventAccess(prisma, params.id),
         accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
@@ -219,6 +222,7 @@ export const eventOperations = {
 
     /** Counts only, since those who administrate the event see the numbers without the people behind them. */
     readStatistics: defineOperation(eventContract.readStatistics, {
+        read: true,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params }): Promise<VariantStatistics[]> => {
             const variants = await prisma.eventVariant.findMany({
@@ -277,6 +281,7 @@ export const eventOperations = {
     }),
 
     create: defineOperation(eventContract.create, {
+        read: false,
         authorizerData: ({ params }) => ({ callerId: params.createdById }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
@@ -381,6 +386,7 @@ export const eventOperations = {
     read,
 
     readManyCurrent: defineOperation(eventContract.readManyCurrent, {
+        read: true,
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const events = await prisma.event.findMany({
                 select: eventListSelection,
@@ -403,6 +409,7 @@ export const eventOperations = {
         }
     }),
     readManyArchivedPage: defineOperation(eventContract.readManyArchivedPage, {
+        read: true,
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const events = await prisma.event.findMany({
                 ...cursorPagingSelection(params.paging.page),
@@ -462,6 +469,7 @@ export const eventOperations = {
     }),
 
     updateName: defineOperation(eventContract.updateName, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => updateFields.internalCall({ prisma, params, data }),
@@ -474,12 +482,14 @@ export const eventOperations = {
      * that owns it. This one holds them together in one transaction.
      */
     saveSetup: defineOperation(eventContract.saveSetup, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({
             prisma,
             params,
             data: { variants, adminRequirements, ledgerAccountSelection, basedOnUpdatedAt, ...fields },
+            caller,
         }) => {
             const event = await prisma.event.findUniqueOrThrow({
                 where: { id: params.id },
@@ -496,6 +506,7 @@ export const eventOperations = {
                         prisma: tx,
                         params,
                         data: { ledgerAccountId: ledgerAccountSelection },
+                        caller,
                     })
                 }
                 if (adminRequirements) {
@@ -533,9 +544,8 @@ export const eventOperations = {
             ...await linkedImageAuthorizerData(args),
         }),
         ownershipCheck: async ({ implementationParams, params }) =>
-            (await read({
+            (await read.internalCall({
                 params: { id: implementationParams.eventId },
-                bypassAuth: true,
             })).coverImage.id === params.cmsImageId
     }),
 
@@ -545,6 +555,7 @@ export const eventOperations = {
      * of its quotas as the quotas are when the notification is sent.
      */
     setPublished: defineOperation(eventContract.setPublished, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
@@ -575,6 +586,7 @@ export const eventOperations = {
     }),
 
     destroy: defineOperation(eventContract.destroy, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
@@ -643,9 +655,8 @@ export const eventOperations = {
     updateParagraphContent: cmsParagraphOperations.updateContent.implement(eventContract.updateParagraphContent, {
         authorizerData: ({ implementationParams, prisma }) => readEventAccess(prisma, implementationParams.eventId),
         ownershipCheck: async ({ implementationParams, params }) =>
-            (await read({
+            (await read.internalCall({
                 params: { id: implementationParams.eventId },
-                bypassAuth: true,
             })).paragraph.id === params.paragraphId
     })
 } as const

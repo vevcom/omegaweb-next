@@ -26,7 +26,7 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    saveSetup: makeAction(defineOperation(contract.saveSetup, { operation: ({ data }) => data.name })),
+    saveSetup: makeAction(defineOperation(contract.saveSetup, { read: false, operation: ({ data }) => data.name })),
 })
 
 const setupConfig = { capability: capabilities.saveSetup }

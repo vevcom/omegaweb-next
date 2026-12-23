@@ -7,6 +7,7 @@ import { chatAuth } from '@/services/chat/constants'
 import { chatUserOperations } from '@/services/chat/users/operations'
 import type { OidcScope } from './scopeNames'
 import type { OidcClientKind } from './scopes'
+import type { Caller } from '@/services/serviceOperation'
 
 export type OidcClient = {
     /** The client_id: the host of a site's domain, of the webmail, or of the chat's sign in. */
@@ -24,7 +25,7 @@ export type OidcClient = {
      * What signing in to the client sets up for the user, before they are given a code. It runs at
      * every sign in, as the user, so it does nothing the second time.
      */
-    beforeCode?: (userId: number) => Promise<unknown>,
+    beforeCode?: (userId: number, caller: Caller) => Promise<unknown>,
 }
 
 /**
@@ -104,7 +105,7 @@ function chatClient(): OidcClient | null {
         scopes: scopesFor('chat'),
         site: Site.root,
         rendersSite: site => site.isRoot,
-        beforeCode: userId => chatUserOperations.optIn({ params: { userId } }),
+        beforeCode: (userId, caller) => chatUserOperations.optIn({ params: { userId }, caller }),
     }
 }
 

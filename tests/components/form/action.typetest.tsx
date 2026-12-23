@@ -31,11 +31,12 @@ const contract = defineContract('contract', {
 
 const capabilities = defineCapabilities(contract, {
     move: makeAction(defineOperation(contract.move, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: ({ data }) => data.direction,
     })),
-    count: makeAction(defineOperation(contract.count, { operation: ({ params }) => params.name.length })),
-    create: makeAction(defineOperation(contract.create, { operation: ({ data }) => ({ key: data.name }) })),
+    count: makeAction(defineOperation(contract.count, { read: true, operation: ({ params }) => params.name.length })),
+    create: makeAction(defineOperation(contract.create, { read: false, operation: ({ data }) => ({ key: data.name }) })),
 })
 
 const clientCapabilities = ClientCapabilities.from(capabilities)

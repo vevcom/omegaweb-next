@@ -32,13 +32,16 @@ const lookalikeContract = defineSubContract('lookalikeParagraph', {
 })
 
 const otherOperations = {
-    updateContent: defineSubOperation(otherContract.updateContent, { operation: ({ data }) => data.markdown }),
-    updateById: defineSubOperation(otherContract.updateById, { operation: ({ data }) => data.markdown }),
-    updateWithoutData: defineSubOperation(otherContract.updateWithoutData, { operation: () => '' }),
+    updateContent: defineSubOperation(otherContract.updateContent, { read: false, operation: ({ data }) => data.markdown }),
+    updateById: defineSubOperation(otherContract.updateById, { read: false, operation: ({ data }) => data.markdown }),
+    updateWithoutData: defineSubOperation(otherContract.updateWithoutData, { read: true, operation: () => '' }),
 }
 
 const lookalikeOperations = {
-    updateContent: defineSubOperation(lookalikeContract.updateContent, { operation: ({ data }) => data.markdown }),
+    updateContent: defineSubOperation(lookalikeContract.updateContent, {
+        read: false,
+        operation: ({ data }) => data.markdown,
+    }),
 }
 
 const ownerContract = defineContract('owner', {
@@ -81,7 +84,10 @@ const ownerCapabilities = defineCapabilities(ownerContract, {
     removeBio: makeAction(otherOperations.updateWithoutData.implement(ownerContract.removeBio, {
         ownershipCheck: () => true,
     })),
-    updatePlain: makeAction(defineOperation(ownerContract.updatePlain, { operation: ({ data }) => data.markdown })),
+    updatePlain: makeAction(defineOperation(ownerContract.updatePlain, {
+        read: false,
+        operation: ({ data }) => data.markdown,
+    })),
 })
 const ownerClientCapabilities = ClientCapabilities.from(ownerCapabilities)
 

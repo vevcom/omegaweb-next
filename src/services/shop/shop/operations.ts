@@ -29,6 +29,7 @@ export const shopOperations = {
     visibility,
 
     create: defineOperation(shopContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const visibilityRegular = await visibility.internal.create.internalCall({
@@ -52,6 +53,7 @@ export const shopOperations = {
     }),
 
     readMany: defineOperation(shopContract.readMany, {
+        read: true,
         operation: ({ prisma }, prismaWhereFilter) => prisma.shop.findMany({ where: prismaWhereFilter }),
     }),
 
@@ -60,6 +62,7 @@ export const shopOperations = {
      * decide which controls to show.
      */
     read: defineOperation(shopContract.read, {
+        read: true,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         operation: async ({ prisma, params }): Promise<ExtendedShop> => {
             const { ShopProduct, ...shop } = await prisma.shop.findUniqueOrThrow({
@@ -99,6 +102,7 @@ export const shopOperations = {
      * of their own.
      */
     update: defineOperation(shopContract.update, {
+        read: false,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         operation: async ({ prisma, params, data }) => prisma.shop.update({
             where: { id: params.shopId },
@@ -116,6 +120,7 @@ export const shopOperations = {
      * @param data.ledgerAccountId - The account to credit
      */
     connectToLedgerAccount: defineOperation(shopContract.connectToLedgerAccount, {
+        read: false,
         authorizerData: async ({ params, data, prisma }) => ({
             ...await shopAuthorizerData(prisma, params.shopId),
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
@@ -141,6 +146,7 @@ export const shopOperations = {
      * for becomes the product's suggested price, for the next shop to connect it.
      */
     createProduct: defineOperation(shopContract.createProduct, {
+        read: false,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data: { price, ...product } }) => {
@@ -166,6 +172,7 @@ export const shopOperations = {
      * one, at the product's suggested price.
      */
     connectProduct: defineOperation(shopContract.connectProduct, {
+        read: false,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         operation: async ({ prisma, params, data }) => {
             const product = await prisma.product.findUniqueOrThrow({
@@ -189,6 +196,7 @@ export const shopOperations = {
 
     /** Changes the price of a product in the shop, and whether it is on sale there. */
     updateProduct: defineOperation(shopContract.updateProduct, {
+        read: false,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         operation: async ({ prisma, params, data }) => prisma.shopProduct.update({
             where: {
@@ -203,6 +211,7 @@ export const shopOperations = {
 
     /** The products of the catalogue the shop does not sell yet, for its administrators to pick from. */
     readProductsToConnect: defineOperation(shopContract.readProductsToConnect, {
+        read: true,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         operation: async ({ prisma, params }) => prisma.product.findMany({
             where: { ShopProduct: { none: { shopId: params.shopId } } },

@@ -18,8 +18,9 @@ export const omegaOrderOperations = {
      * always brought along, so the requirement only ever fails if something has drifted.
      */
     readRequirements: defineOperation(omegaOrderContract.readRequirements, {
+        read: true,
         operation: async ({ prisma }): Promise<OmegaOrderRequirement[]> => {
-            const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+            const { order } = await omegaOrderOperations.readCurrent.internalCall({})
 
             const groupsBehindByType = await prisma.group.groupBy({
                 by: ['groupType'],
@@ -79,12 +80,13 @@ export const omegaOrderOperations = {
      * @throws BAD PARAMETERS if any requirement from `readRequirements` is unfulfilled.
      */
     create: defineOperation(omegaOrderContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         // The requirements are read on the transaction that writes the new order, so the order they
         // were checked against is the one incremented. Two increments at once still race; the loser
         // runs into the unique order and is turned away as a duplicate.
         operation: async ({ prisma }) => {
-            const requirements = await omegaOrderOperations.readRequirements({ prisma, bypassAuth: true })
+            const requirements = await omegaOrderOperations.readRequirements.internalCall({ prisma })
             const unfulfilled = requirements.filter(requirement => !requirement.fulfilled)
 
             if (unfulfilled.length) {
@@ -96,7 +98,7 @@ export const omegaOrderOperations = {
                 )
             }
 
-            const { order: oldOrder } = await omegaOrderOperations.readCurrent({ prisma, bypassAuth: true })
+            const { order: oldOrder } = await omegaOrderOperations.readCurrent.internalCall({ prisma })
             const newOrder = oldOrder + 1
 
             await prisma.omegaOrder.create({
@@ -116,6 +118,7 @@ export const omegaOrderOperations = {
         },
     }),
     readCurrent: defineOperation(omegaOrderContract.readCurrent, {
+        read: true,
         operation: async ({ prisma }) => {
             const omegaOrder = await prisma.omegaOrder.findFirst({
                 orderBy: {
@@ -127,6 +130,7 @@ export const omegaOrderOperations = {
         }
     }),
     readAll: defineOperation(omegaOrderContract.readAll, {
+        read: true,
         operation: async ({ prisma }) =>
             await prisma.omegaOrder.findMany({
                 orderBy: {

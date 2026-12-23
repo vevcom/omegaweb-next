@@ -30,6 +30,7 @@ const contract = defineContract('capabilityRequest', {
 
 const capabilities = defineCapabilities(contract, {
     update: makeAction(defineOperation(contract.update, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: () => undefined,
     })),
@@ -40,6 +41,7 @@ const otherContract = defineContract('otherCapabilityRequest', {
 })
 const otherCapabilities = defineCapabilities(otherContract, {
     update: makeAction(defineOperation(otherContract.update, {
+        read: true,
         authorizerData: () => ({ userId: 1 }),
         operation: () => undefined,
     })),

@@ -71,37 +71,42 @@ defineSubContract('retryGuardSubLeftOut', { create: { data } }).create.implement
 })
 
 const create = defineOperation(contract.create, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: ({ data: { name, count } }) => ({ name, count, note: null, lines: [{ id: 1, at: '2026-12-11' }] }),
 })
 expectTrue<Equal<Awaited<ReturnType<typeof create>>, z.infer<typeof given>>>()
 
 defineOperation(contract.create, {
+    read: false,
     transaction: 'RUNS_IN',
     // @ts-expect-error The body gives what the schema says, and a Date is not the string it says.
     operation: ({ data: { name, count } }) => ({ name, count, note: null, lines: [{ id: 1, at: new Date() }] }),
 })
 
-// @ts-expect-error The key is kept in the transaction of the act, which only RUNS_IN gives the layer.
-defineOperation(contract.create, { transaction: 'OPENS', operation: () => ({ name: '', count: 0, note: null, lines: [] }) })
+defineOperation(
+    contract.create,
+    // @ts-expect-error The key is kept in the transaction of the act, which only RUNS_IN gives the layer.
+    { read: false, transaction: 'OPENS', operation: () => ({ name: '', count: 0, note: null, lines: [] }) },
+)
 
 // @ts-expect-error Leaving the flag out is NONE.
-defineOperation(contract.create, { operation: () => ({ name: '', count: 0, note: null, lines: [] }) })
+defineOperation(contract.create, { read: false, operation: () => ({ name: '', count: 0, note: null, lines: [] }) })
 
 defineOperation(
     // @ts-expect-error A file cannot be hashed as the input the key is held to.
     contract.createWithFile,
-    { transaction: 'RUNS_IN', operation: () => ({ name: '', count: 0, note: null, lines: [] }) },
+    { read: false, transaction: 'RUNS_IN', operation: () => ({ name: '', count: 0, note: null, lines: [] }) },
 )
 
 defineOperation(
     // @ts-expect-error The key travels with the data, so an entry with none is not guarded.
     contract.createWithoutData,
-    { transaction: 'RUNS_IN', operation: () => ({ name: '', count: 0, note: null, lines: [] }) },
+    { read: false, transaction: 'RUNS_IN', operation: () => ({ name: '', count: 0, note: null, lines: [] }) },
 )
 
 // An entry that does not ask for it is held to nothing new.
-const plain = defineOperation(contract.plain, { operation: () => new Date() })
+const plain = defineOperation(contract.plain, { read: false, operation: () => new Date() })
 expectTrue<Equal<Awaited<ReturnType<typeof plain>>, Date>>()
 
 const capabilities = defineCapabilities(contract, { create: makeAction(create), plain: makeAction(plain) })
@@ -142,10 +147,12 @@ const owner = defineContract('retryGuardOwnerTypes', {
 subContract.create.implement({ authorizer: Require.nothing(), retryGuard: true })
 
 const runsIn = defineSubOperation(subContract.create, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: ({ data: { name, count } }) => ({ name, count, note: null, lines: [], more: 'dropped' }),
 })
 const runsOnAnyClient = defineSubOperation(subContract.create, {
+    read: false,
     operation: ({ data: { name, count } }) => ({ name, count, note: null, lines: [] }),
 })
 
@@ -159,6 +166,7 @@ export const ownerUnguarded = runsOnAnyClient.implement(owner.createUnguarded, {
 export const ownerOnAnyClient = runsOnAnyClient.implement(owner.create, { ownershipCheck: () => true })
 
 const datedSubOperation = defineSubOperation(subContract.create, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: () => ({ name: '', count: 0, note: null, lines: [{ id: 1, at: new Date() }] }),
 })

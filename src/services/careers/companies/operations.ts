@@ -16,9 +16,11 @@ import type { CompanyExpanded, SponsorCompany } from './types'
 
 export const companyOperations = {
     create: defineOperation(companyContract.create, {
+        read: false,
         operation: ({ prisma, data }) => prisma.company.create({ data }),
     }),
     readSponsors: defineOperation(companyContract.readSponsors, {
+        read: true,
         operation: async ({ prisma }): Promise<SponsorCompany[]> => await prisma.company.findMany({
             where: {
                 sponsorTier: { not: CompanySponsorTier.NONE },
@@ -28,6 +30,7 @@ export const companyOperations = {
         })
     }),
     read: defineOperation(companyContract.read, {
+        read: true,
         authorizerData: ({ params }) => ({ companyId: params.id }),
         operation: ({ prisma, params: { id } }): Promise<CompanyExpanded> => prisma.company.findUniqueOrThrow({
             where: { id },
@@ -35,6 +38,7 @@ export const companyOperations = {
         }),
     }),
     readPage: defineOperation(companyContract.readPage, {
+        read: true,
         operation: async ({ prisma, params }) => await prisma.company.findMany({
             ...cursorPagingSelection(params.paging.page),
             where: {
@@ -62,6 +66,7 @@ export const companyOperations = {
         }),
     }),
     update: defineOperation(companyContract.update, {
+        read: false,
         authorizerData: ({ params }) => ({ companyId: params.id }),
         operation: async ({ prisma, params: { id }, data }) => {
             await prisma.company.update({
@@ -71,6 +76,7 @@ export const companyOperations = {
         },
     }),
     updateName: defineOperation(companyContract.updateName, {
+        read: false,
         operation: async ({ prisma, params: { id }, data }) => {
             await prisma.company.update({
                 where: { id },
@@ -79,6 +85,7 @@ export const companyOperations = {
         },
     }),
     updateSponsorTier: defineOperation(companyContract.updateSponsorTier, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params: { id }, data: { sponsorTier } }) => {
             await takeAdvisoryLock(prisma, 'companySponsorTier')
@@ -99,6 +106,7 @@ export const companyOperations = {
         },
     }),
     updateLogo: defineOperation(companyContract.updateLogo, {
+        read: false,
         authorizerData: ({ params }) => ({ companyId: params.id }),
         transaction: 'OPENS',
         operation: async ({ prisma, params: { id }, data }) =>
@@ -132,6 +140,7 @@ export const companyOperations = {
             }, { timeout: 20000 }),
     }),
     destroy: defineOperation(companyContract.destroy, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params: { id } }) => {
             await prisma.$transaction(async tx => {

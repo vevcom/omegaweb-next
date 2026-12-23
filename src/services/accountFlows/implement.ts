@@ -100,6 +100,7 @@ export function implementAccountFlows<
     }
 
     const verifyResetPasswordToken = defineSubOperation(accountFlowsContract.verifyResetPasswordToken, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const { accountId, issuedAt, email } = readResetPasswordToken(params.token)
             const credentialsUpdatedAt = await kind.readCredentialsUpdatedAt(prisma, accountId)
@@ -120,12 +121,13 @@ export function implementAccountFlows<
     }).implement(flows.verifyResetPasswordToken, { ownershipCheck: noSubResource })
 
     const resetPassword = defineSubOperation(accountFlowsContract.resetPassword, {
+        read: false,
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data, caller }) => {
             // The link is checked and the password written with the account held, or the account could
             // leave the link's address, or the link be used once more, between the two.
             await kind.lockAccount(prisma, readResetPasswordToken(params.token).accountId)
-            const { accountId, email } = await verifyResetPasswordToken({ params, prisma })
+            const { accountId, email } = await verifyResetPasswordToken({ params, prisma, caller })
 
             await kind.writePassword(prisma, accountId, data)
 
@@ -137,6 +139,7 @@ export function implementAccountFlows<
     }).implement(flows.resetPassword, { ownershipCheck: noSubResource })
 
     const sendResetPasswordEmail = defineSubOperation(accountFlowsContract.sendResetPasswordEmail, {
+        read: false,
         operation: ({ params, data }) => {
             // Not awaited: the response must not wait on the lookup or the mail server, or how long
             // it takes would tell whether an account has this email. Failures are logged, never thrown.
@@ -149,6 +152,7 @@ export function implementAccountFlows<
     }).implement(flows.sendResetPasswordEmail, { ownershipCheck: noSubResource })
 
     const verifyEmail = defineSubOperation(accountFlowsContract.verifyEmail, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const payload = verifyJWT(params.token, kind.audiences.verifyEmail)
 

@@ -53,12 +53,21 @@ let posterId: number
 const pending: { failNext: boolean, holdNext?: { entered: () => void, released: Promise<void> } } = { failNext: false }
 
 const operations = {
-    create: defineOperation(contract.create, { transaction: 'RUNS_IN', operation: ({ data, prisma: tx }) => say(tx, data) }),
-    createElsewhere: defineOperation(contract.createElsewhere, {
+    create: defineOperation(contract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ data, prisma: tx }) => say(tx, data),
     }),
-    plain: defineOperation(contract.plain, { transaction: 'RUNS_IN', operation: ({ data, prisma: tx }) => say(tx, data) }),
+    createElsewhere: defineOperation(contract.createElsewhere, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: ({ data, prisma: tx }) => say(tx, data),
+    }),
+    plain: defineOperation(contract.plain, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: ({ data, prisma: tx }) => say(tx, data),
+    }),
 }
 
 let userA: Awaited<ReturnType<typeof readUser>>

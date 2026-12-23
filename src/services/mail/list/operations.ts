@@ -23,6 +23,7 @@ export const mailingListOperations = {
     visibility,
 
     create: defineOperation(mailingListContract.create, {
+        read: false,
         authorizerData: ({ data }) => ({ ownerVisibility: { requirements: data.ownerRequirements } }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data: { ownerRequirements, ...data } }): Promise<MailingList> => {
@@ -45,6 +46,7 @@ export const mailingListOperations = {
     }),
 
     readMany: defineOperation(mailingListContract.readMany, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
             markOwnedByUserId: params.markOwnedByUserId,
@@ -59,6 +61,7 @@ export const mailingListOperations = {
     }),
 
     update: defineOperation(mailingListContract.update, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
         }),
@@ -70,6 +73,7 @@ export const mailingListOperations = {
     }),
 
     destroy: defineOperation(mailingListContract.destroy, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readMatrix.internalCall({ prisma, params }),
         }),

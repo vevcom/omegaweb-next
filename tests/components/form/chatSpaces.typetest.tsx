@@ -190,7 +190,7 @@ const lookalikeNameContract = defineSubContract('lookalikeChatSpaceName', {
 const lookalikeNameOwner = defineContract('lookalikeChatSpaceNameOwner', {
     chatSpaceName: lookalikeNameContract.implement({ authorizers: { update: permission } }),
 })
-const lookalikeNameUpdate = defineSubOperation(lookalikeNameContract.update, { operation: () => undefined })
+const lookalikeNameUpdate = defineSubOperation(lookalikeNameContract.update, { read: false, operation: () => undefined })
 const lookalikeNameCapabilities = defineCapabilities(lookalikeNameOwner, {
     chatSpaceName: {
         update: makeAction(lookalikeNameUpdate.implement(lookalikeNameOwner.chatSpaceName.update, {

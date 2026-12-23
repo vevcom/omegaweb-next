@@ -109,11 +109,18 @@ const plainContract = defineContract('plain', {
     verifyResetPasswordToken: { params: token, authorizer: Require.nothing() },
 })
 const plainCapabilities = defineCapabilities(plainContract, {
-    resetPassword: makeAction(defineOperation(plainContract.resetPassword, { operation: () => ({ accountId: 1 }) })),
+    resetPassword: makeAction(defineOperation(plainContract.resetPassword, {
+        read: false,
+        operation: () => ({ accountId: 1 }),
+    })),
     sendResetPasswordEmail: makeAction(defineOperation(plainContract.sendResetPasswordEmail, {
+        read: false,
         operation: ({ data }) => data.email,
     })),
-    verifyEmail: makeAction(defineOperation(plainContract.verifyEmail, { operation: () => ({ id: 1, email: '' }) })),
+    verifyEmail: makeAction(defineOperation(plainContract.verifyEmail, {
+        read: true,
+        operation: () => ({ id: 1, email: '' }),
+    })),
 })
 
 const { resetPassword, sendResetPasswordEmail, verifyResetPasswordToken } = authCapabilities.accountFlows

@@ -15,6 +15,7 @@ import { render } from '@react-email/render'
 export const sendMailOperations = {
     /** Sends fully specified mails, such as the rendered mails of the notification dispatchers. */
     sendBulkMail: defineSubOperation(sendMailInternalContract.sendBulkMail, {
+        read: false,
         operation: async ({ data }) => {
             await getMailHandler().sendBulkMail(data)
         },
@@ -25,6 +26,7 @@ export const sendMailOperations = {
      * password. Must not be used as a notification.
      */
     sendSystemMail: defineSubOperation(sendMailInternalContract.sendSystemMail, {
+        read: false,
         operation: async ({ data }) => {
             await getMailHandler().sendSingleMail({
                 to: data.to,

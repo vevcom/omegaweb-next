@@ -14,6 +14,7 @@ const contextContract = defineContract('contextTest', {
 })
 
 const returnContextInfo = defineOperation(contextContract.returnContextInfo, {
+    read: true,
     operation: async ({ prisma }) => {
         await prisma.user.count()
         return { inTransaction: '$transaction' in prisma }
@@ -21,6 +22,7 @@ const returnContextInfo = defineOperation(contextContract.returnContextInfo, {
 })
 
 const callReturnContextInfo = defineOperation(contextContract.callReturnContextInfo, {
+    read: true,
     operation: async () => returnContextInfo({})
 })
 

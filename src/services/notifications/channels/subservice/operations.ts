@@ -20,6 +20,7 @@ export const notificationChannelOperations = {
      * nothing is copied and a channel costs the same however many subscribers the parent has.
      */
     create: defineSubOperation(notificationChannelInternalContract.create, {
+        read: false,
         operation: async ({ prisma, params, data }): Promise<ExpandedNotificationChannel> =>
             prisma.notificationChannel.create({
                 data: {
@@ -46,6 +47,7 @@ export const notificationChannelOperations = {
 
     /** The channels the implementing system owns, which its purpose marks. */
     readMany: defineSubOperation(notificationChannelInternalContract.readMany, {
+        read: true,
         operation: async ({ prisma, params }): Promise<ExpandedNotificationChannel[]> =>
             await prisma.notificationChannel.findMany({
                 where: { purpose: params.purpose },
@@ -54,6 +56,7 @@ export const notificationChannelOperations = {
     }),
 
     update: defineSubOperation(notificationChannelContract.update, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }): Promise<ExpandedNotificationChannel> => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
@@ -106,6 +109,7 @@ export const notificationChannelOperations = {
      * not cascade, so they go after it: run it in a transaction where that must hold.
      */
     destroy: defineSubOperation(notificationChannelContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
                 where: {
@@ -153,6 +157,7 @@ export const notificationChannelOperations = {
      * @returns The created notification.
      */
     createNotification: defineSubOperation(notificationChannelContract.createNotification, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }): Promise<NotificationResult> => {
             // What the seeder makes is no news to anyone, so nothing is created for the notification

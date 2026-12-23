@@ -71,6 +71,7 @@ const implemented = implementMailAddressOperations(userContract.vevenMailAddress
  * @returns the user's address.
  */
 const createDefault = defineSubOperation(userInternalContract.createDefault, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }): Promise<string> => {
         const user = await prisma.user.findUniqueOrThrow({

@@ -6,6 +6,7 @@ import { ServiceError } from '@/services/error'
 export const cabinReleasePeriodOperations = {
 
     create: defineOperation(cabinReleasePeriodContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => {
             const latestReleasePeriod = await prisma.releasePeriod.findFirst({
                 orderBy: {
@@ -28,6 +29,7 @@ export const cabinReleasePeriodOperations = {
     }),
 
     destroy: defineOperation(cabinReleasePeriodContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const releasePeriod = await prisma.releasePeriod.findUniqueOrThrow({
                 where: params,
@@ -44,6 +46,7 @@ export const cabinReleasePeriodOperations = {
     }),
 
     readMany: defineOperation(cabinReleasePeriodContract.readMany, {
+        read: true,
         operation: async ({ prisma }) => prisma.releasePeriod.findMany({
             orderBy: {
                 releaseUntil: 'desc',
@@ -52,6 +55,7 @@ export const cabinReleasePeriodOperations = {
     }),
 
     getCurrentReleasePeriod: defineOperation(cabinReleasePeriodContract.getCurrentReleasePeriod, {
+        read: true,
         operation: async ({ prisma }) => prisma.releasePeriod.findFirst({
             where: {
                 releaseTime: {
@@ -70,6 +74,7 @@ export const cabinReleasePeriodOperations = {
      * later, and further, than the one before it, as `create` requires of a new one.
      */
     update: defineOperation(cabinReleasePeriodContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const releasePeriod = await prisma.releasePeriod.findUniqueOrThrow({
                 where: params,

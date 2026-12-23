@@ -12,7 +12,7 @@ const contract = defineContract('refresh', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    rename: makeAction(defineOperation(contract.rename, { operation: () => undefined })),
+    rename: makeAction(defineOperation(contract.rename, { read: false, operation: () => undefined })),
 })
 
 export const RenameSubmitter = Submitter.fromCapability({ capability: capabilities.rename })

@@ -11,6 +11,7 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const imageOperations = {
     destroyCollection: defineSubOperation(imageCollectionContract.destroyCollection, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const collection = await prisma.imageCollection.findUnique({
@@ -56,6 +57,7 @@ export const imageOperations = {
         }
     }),
     updateCollection: defineSubOperation(imageCollectionContract.updateCollection, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             if (data.coverImageId !== undefined) {
                 const image = await prisma.image.findUnique({
@@ -103,6 +105,7 @@ export const imageOperations = {
      * take svg only, profile images and ombul covers take raster only, and the rest take everything.
      */
     uploadImage: defineSubOperation(imageCollectionInternalContract.uploadImage, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const { imageFile, ...meta } = data
             // The file is checked before anything is written: its content decides its type, out of this
@@ -144,6 +147,7 @@ export const imageOperations = {
      * call on every run for an image whose source of truth lives outside the database.
      */
     replaceImageFile: defineSubOperation(imageCollectionInternalContract.replaceImageFile, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params: { allowedExtensions, ...params }, data: { imageFile } }) => {
             const image = await prisma.image.findUniqueOrThrow({
@@ -192,6 +196,7 @@ export const imageOperations = {
      * Called by the background worker container (src/workers/definitions.ts), never directly from a request.
      */
     processImageVariants: defineSubOperation(imageCollectionInternalContract.processImageVariants, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const image = await prisma.image.findUniqueOrThrow({ where: { id: params.imageId } })
             if (image.type !== 'RASTER') {
@@ -240,6 +245,7 @@ export const imageOperations = {
     }),
 
     readPageOfImagesInCollection: defineSubOperation(imageCollectionContract.readPageOfImagesInCollection, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const { cursor, ...rest } = cursorPagingSelection(params.paging.page)
             return await prisma.image.findMany({
@@ -254,6 +260,7 @@ export const imageOperations = {
     }),
 
     updateImageMeta: defineSubOperation(imageCollectionContract.updateImageMeta, {
+        read: false,
         operation: async ({ prisma, params, data }) =>
             await prisma.image.update({
                 where: {
@@ -273,6 +280,7 @@ export const imageOperations = {
 
     /** Deletes the image. Its files are orphans from then on, which the store destroys. */
     destroyImage: defineSubOperation(imageCollectionContract.destroyImage, {
+        read: false,
         operation: async ({ prisma, params }) => {
             await prisma.image.delete({
                 where: {
@@ -283,6 +291,7 @@ export const imageOperations = {
     }),
 
     readCollectionOfImage: defineSubOperation(imageCollectionInternalContract.readCollectionOfImage, {
+        read: true,
         operation: async ({ prisma, params }) =>
             (await prisma.image.findUniqueOrThrow({
                 where: {

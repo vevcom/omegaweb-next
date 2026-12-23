@@ -16,8 +16,14 @@ const contract = defineContract('nested', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    order: makeAction(defineOperation(contract.order, { operation: ({ data }) => void received.order.push(data) })),
-    note: makeAction(defineOperation(contract.note, { operation: ({ data }) => void received.note.push(data) })),
+    order: makeAction(defineOperation(contract.order, {
+        read: false,
+        operation: ({ data }) => void received.order.push(data),
+    })),
+    note: makeAction(defineOperation(contract.note, {
+        read: false,
+        operation: ({ data }) => void received.note.push(data),
+    })),
 })
 
 export const OrderSubmitter = Submitter.fromCapability({

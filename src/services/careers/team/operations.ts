@@ -9,6 +9,7 @@ import type { ExpandedCareerTeamDepartment } from './types'
 
 export const careersTeamOperations = {
     readDepartments: defineOperation(careersTeamContract.readDepartments, {
+        read: true,
         operation: ({ prisma }): Promise<ExpandedCareerTeamDepartment[]> => prisma.careerTeamDepartment.findMany({
             orderBy: { order: 'asc' },
             include: careersTeamDepartmentIncluder,
@@ -16,6 +17,7 @@ export const careersTeamOperations = {
     }),
 
     createDepartment: defineOperation(careersTeamContract.createDepartment, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const paragraph = await cmsParagraphOperations.create.internalCall({
@@ -29,6 +31,7 @@ export const careersTeamOperations = {
     }),
 
     updateDepartment: defineOperation(careersTeamContract.updateDepartment, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             await prisma.careerTeamDepartment.update({
                 where: { id: params.departmentId },
@@ -38,6 +41,7 @@ export const careersTeamOperations = {
     }),
 
     moveDepartment: defineOperation(careersTeamContract.moveDepartment, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const department = await prisma.careerTeamDepartment.findUniqueOrThrow({
@@ -59,6 +63,7 @@ export const careersTeamOperations = {
     }),
 
     destroyDepartment: defineOperation(careersTeamContract.destroyDepartment, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             await prisma.$transaction(async tx => {

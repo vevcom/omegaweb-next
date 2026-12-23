@@ -34,6 +34,7 @@ async function assertAddressIsFree(prisma: Prisma.TransactionClient, address: st
 
 export const mailAddressOperations = {
     create: defineSubOperation(mailAddressInternalContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => {
             const address = `${data.localPart}@${data.domain}`
             await assertAddressIsFree(prisma, address)
@@ -43,6 +44,7 @@ export const mailAddressOperations = {
 
     /** Moves the address. The owner's column follows, and the mail server sync moves the mailbox with its mail. */
     update: defineSubOperation(mailAddressContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const address = `${data.localPart}@${data.domain}`
             await assertAddressIsFree(prisma, address, params.mailAddressId)
@@ -51,12 +53,14 @@ export const mailAddressOperations = {
     }),
 
     updateForwarding: defineSubOperation(mailAddressContract.updateForwarding, {
+        read: false,
         operation: ({ prisma, params, data }) =>
             prisma.mailAddress.update({ where: { id: params.mailAddressId }, data }),
     }),
 
     /** For an owner that is deleted, in the same transaction and after its own row, which refers to the address. */
     destroy: defineSubOperation(mailAddressInternalContract.destroy, {
+        read: false,
         operation: ({ prisma, params }) =>
             prisma.mailAddress.delete({ where: { id: params.mailAddressId } }),
     }),

@@ -13,8 +13,8 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    create: makeAction(defineOperation(contract.create, { operation: ({ data }) => ({ key: data.name }) })),
-    rename: makeAction(defineOperation(contract.rename, { operation: ({ data }) => ({ name: data.name }) })),
+    create: makeAction(defineOperation(contract.create, { read: false, operation: ({ data }) => ({ key: data.name }) })),
+    rename: makeAction(defineOperation(contract.rename, { read: false, operation: ({ data }) => ({ name: data.name }) })),
 })
 
 const createConfig = { capability: capabilities.create }

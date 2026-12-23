@@ -19,13 +19,14 @@ export const notificationMethodOperations = {
      * notification first, so two workers never dispatch the same one.
      */
     dispatchEmail: defineSubOperation(notificationMethodInternalContract.dispatchEmail, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const notification = await prisma.notification.findUniqueOrThrow({
                 where: { id: params.notificationId },
                 include: notificationDispatchIncluder,
             })
 
-            const defaultPermissions = await permissionOperations.readDefaultPermissions({ bypassAuth: true })
+            const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
             const chainIds = await readChannelChainIds(prisma, notification.channelId)
             const recipients = await prisma.user.findMany({
                 where: recipientsWhere(notification, 'email', defaultPermissions, chainIds),
@@ -48,13 +49,14 @@ export const notificationMethodOperations = {
      * Subscriptions that the push services report as gone are deleted.
      */
     dispatchPush: defineSubOperation(notificationMethodInternalContract.dispatchPush, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const notification = await prisma.notification.findUniqueOrThrow({
                 where: { id: params.notificationId },
                 include: notificationDispatchIncluder,
             })
 
-            const defaultPermissions = await permissionOperations.readDefaultPermissions({ bypassAuth: true })
+            const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
             const chainIds = await readChannelChainIds(prisma, notification.channelId)
             const recipients = await prisma.browserPushSubscription.findMany({
                 where: {
@@ -90,6 +92,7 @@ export const notificationMethodOperations = {
      * sendWeeklyMail.
      */
     materializeWeeklyOutbox: defineSubOperation(notificationMethodInternalContract.materializeWeeklyOutbox, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             const notifications = await prisma.notification.findMany({
@@ -112,7 +115,7 @@ export const notificationMethodOperations = {
 
             if (notifications.length === 0) return { notifications: 0, entries: 0 }
 
-            const defaultPermissions = await permissionOperations.readDefaultPermissions({ bypassAuth: true })
+            const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
             const channels = channelsById(
                 await prisma.notificationChannel.findMany({ select: { id: true, parentId: true } })
             )
@@ -159,6 +162,7 @@ export const notificationMethodOperations = {
      * not sent, and its rows are deleted as a retry would fail the same way.
      */
     sendWeeklyMail: defineSubOperation(notificationMethodInternalContract.sendWeeklyMail, {
+        read: false,
         operation: async ({ prisma }) => {
             const outboxEntries = await prisma.weeklyMailOutboxEntry.findMany({
                 include: {

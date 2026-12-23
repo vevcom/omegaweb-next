@@ -22,8 +22,7 @@ function withFullPayment<Transaction extends { payment: unknown }>(
 // other purposes, such as creating a transaction, it should be done through
 // `ledgerTransactionOperations`.
 //
-// Nested calls below are not bypassed: the checks they run are cheap, so it is worth
-// checking access again rather than assuming the outer check already covered it.
+// The payment and the transaction are made for the caller, so their own authorizers judge who asked.
 export const ledgerMovementOperations = {
     /**
      * Creates a deposit transaction, which is a deposit of funds into the ledger.
@@ -34,12 +33,13 @@ export const ledgerMovementOperations = {
      * @return The created transaction representing the deposit operation.
      */
     createDeposit: defineOperation(ledgerMovementContract.createDeposit, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             callerId: params.paidById,
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.ledgerAccountId })],
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data, caller }) => {
             const created = await prisma.$transaction(async tx => {
                 const paymentParams = {
                     funds: data.funds,
@@ -48,8 +48,8 @@ export const ledgerMovementOperations = {
                     descriptionShort: 'Innskudd',
                 }
                 const payment = data.provider === 'MANUAL'
-                    ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
-                    : await paymentOperations.create({ params: paymentParams, prisma: tx })
+                    ? await paymentOperations.createManual({ params: paymentParams, prisma: tx, caller })
+                    : await paymentOperations.create({ params: paymentParams, prisma: tx, caller })
 
                 const transaction = await ledgerTransactionOperations.create({
                     params: {
@@ -62,6 +62,7 @@ export const ledgerMovementOperations = {
                         description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
+                    caller,
                 })
 
                 return { transaction, payment }
@@ -69,9 +70,8 @@ export const ledgerMovementOperations = {
 
             // Returns the live clientSecret for the deposit's card payment. If starting the payment
             // fails, initiate cancels the deposit.
-            const resolvedPayment = await ledgerTransactionOperations.initiate({
+            const resolvedPayment = await ledgerTransactionOperations.initiate.internalCall({
                 params: { id: created.transaction.id, paidById: params.paidById },
-                bypassAuth: true,
             })
             // createDeposit always attaches a payment, so this can never come back null.
             return withFullPayment(created.transaction, resolvedPayment!)
@@ -88,11 +88,12 @@ export const ledgerMovementOperations = {
      * @returns The created transaction representing the payout operation.
      */
     createPayout: defineOperation(ledgerMovementContract.createPayout, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.ledgerAccountId })],
         }),
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params, data, caller }) => {
             const payment = await paymentOperations.createManual({
                 params: {
                     descriptionLong: 'Utbetaling fra veven',
@@ -101,6 +102,7 @@ export const ledgerMovementOperations = {
                     manualFees: -data.fees,
                 },
                 prisma,
+                caller,
             })
 
             // A payout is a manual payment, which paymentOperations.createManual reserves for LEDGER_ADMIN, so the
@@ -117,6 +119,7 @@ export const ledgerMovementOperations = {
                     description: data.description,
                 },
                 prisma,
+                caller,
             })
 
             // The caller's own modal reads payment.stripePayment off this response directly.

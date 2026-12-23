@@ -64,7 +64,7 @@ export const oidcScopes = {
         clients: ['chat'],
         claims: {
             chat_localpart: async user =>
-                (await chatUserOperations.read({ params: { userId: user.id }, bypassAuth: true })).localpart,
+                (await chatUserOperations.read.internalCall({ params: { userId: user.id } })).localpart,
         },
     },
 } as const satisfies Record<OidcScope, OidcScopeDefinition>
@@ -81,7 +81,7 @@ export type UserClaims = Record<string, ClaimValue>
 
 /** What the scopes asked for say about a user: the claims of each, resolved for them. The subject is not among them. */
 export async function userClaims(userId: number, scopes: readonly string[]): Promise<UserClaims> {
-    const user = await userOperations.read({ params: { id: userId }, bypassAuth: true })
+    const user = await userOperations.read.internalCall({ params: { id: userId } })
     const resolvers = scopes
         .filter(isOidcScope)
         .flatMap(scope => Object.entries(oidcScopes[scope].claims) as [string, ClaimResolver][])

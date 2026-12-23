@@ -20,8 +20,8 @@ const noteContract = defineSubContract('submitTypesNote', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    save: makeAction(defineOperation(contract.save, { operation: () => undefined })),
-    empty: makeAction(defineOperation(contract.empty, { operation: () => undefined })),
+    save: makeAction(defineOperation(contract.save, { read: false, operation: () => undefined })),
+    empty: makeAction(defineOperation(contract.empty, { read: true, operation: () => undefined })),
 })
 
 export const SaveSubmitter = Submitter.fromCapability({ capability: capabilities.save }, ({ Submit }) => <>

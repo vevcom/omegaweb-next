@@ -13,6 +13,7 @@ export const lockerLocationOperations = {
      * @returns The newly created locker location object.
      */
     create: defineOperation(lockerLocationContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => prisma.lockerLocation.create({
             data: {
                 building: data.building,
@@ -27,6 +28,7 @@ export const lockerLocationOperations = {
      * @returns All locker location objects.
      */
     readAll: defineOperation(lockerLocationContract.readAll, {
+        read: true,
         operation: async ({ prisma }) => prisma.lockerLocation.findMany({
             include: lockerLocationIncluder,
         })
@@ -42,6 +44,7 @@ export const lockerLocationOperations = {
      * @returns The updated locker location object.
      */
     update: defineOperation(lockerLocationContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => prisma.lockerLocation.update({
             where: {
                 id: params.id,
@@ -61,6 +64,7 @@ export const lockerLocationOperations = {
      * @param id - The location to delete.
      */
     destroy: defineOperation(lockerLocationContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const location = await prisma.lockerLocation.findUniqueOrThrow({
                 where: {
