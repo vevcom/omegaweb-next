@@ -1,5 +1,10 @@
 import './requestHeaders'
-import { readNextAuth, renderFor, requestWith } from './serverRender'
+import { inRender, readNextAuth, renderFor, requestWith } from './serverRender'
+import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
+import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
+import { mailingListServerCapabilities } from '@/capabilities/mail/list/serverCapabilities'
+import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
+import { prisma } from '@/prisma-pn-client-instance'
 import { apiHandler } from '@/api/apiHandler'
 import { serverLayout, serverPage, withFallback } from '@/app/ServerPage'
 import { Require } from '@/auth/authorizer/Require'
@@ -90,6 +95,33 @@ describe('what the server capabilities of a render remember', () => {
         expect(seen).toEqual([0, 0, 1, 1])
         expect(reads).toHaveBeenCalledTimes(2)
         expect(readNextAuth).toHaveBeenCalledTimes(1)
+    })
+
+    test('is who owns the mail aliases and lists, for every nav item and every operation that asks', async () => {
+        const reading = [jest.spyOn(prisma.mailAlias, 'findMany'), jest.spyOn(prisma.mailingList, 'findMany')]
+
+        await inRender(() => Promise.allSettled([
+            mailServerNavCapabilities(),
+            mailServerNavCapabilities(),
+            mailAliasServerCapabilities.readMany({ params: {} }),
+            mailingListServerCapabilities.readMany({ params: {} }),
+        ]))
+
+        expect(reading.map(({ mock }) => mock.calls.length)).toEqual([1, 1])
+        reading.forEach(spy => spy.mockRestore())
+    })
+
+    test('is what the authorizers of an event decide with, for every operation that asks', async () => {
+        const reading = jest.spyOn(prisma.event, 'findUniqueOrThrow')
+        const ofNoEvent = { params: { eventId: 0 } }
+
+        await inRender(() => Promise.allSettled([
+            eventRegistrationServerCapabilities.readAttendanceCounts(ofNoEvent),
+            eventRegistrationServerCapabilities.readNotAttended(ofNoEvent),
+        ]))
+
+        expect(reading).toHaveBeenCalledTimes(1)
+        reading.mockRestore()
     })
 
     test('is never what another session was answered, in renders at the same time', async () => {

@@ -1,6 +1,7 @@
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
+import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { adminNavDef } from '@/app/(omegaweb)/admin/adminNavDef'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
 import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
@@ -11,7 +12,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { COMMITTEE_PERMISSIONS } from '@/seeder/src/permissions'
 import { activeMembersOf } from 'tests/utils'
-import { afterEach, describe, expect, test } from '@jest/globals'
+import { afterEach, describe, expect, jest, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -178,6 +179,8 @@ describe('reading the mail server as an owner', () => {
             },
         })
 
+        // The navs read who owns what through a server capability, and there is no request here to read a session of.
+        jest.spyOn(RenderCacheServerSession, 'fromNextAuth').mockResolvedValue(Session.empty())
         const keysOf = async (session: SessionMaybeUser) =>
             (await adminNavDef.visible(session)).flatMap(group => group.links.map(link => link.key))
         expect(await keysOf(memberSession(member, [owners.membership]))).toContain('mail/mailingList')
@@ -185,6 +188,7 @@ describe('reading the mail server as an owner', () => {
         expect((await careerAdminNavDef.visible(memberSession(member, [owners.membership]))).map(link => link.key))
             .toContain('mail')
         await expect(careerAdminNavDef.authorizeAny(memberSession(member, [others.membership]))).rejects.toThrow(Smorekopp)
+        jest.restoreAllMocks()
     })
 
     test('a group\'s members and a user themselves read their own traversal', async () => {

@@ -1,7 +1,9 @@
 import '@ow-server-only'
+import { mailInternalContract } from './contract'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { groupOperations } from '@/services/groups/operations'
+import { defineSubOperation } from '@/services/serviceOperation'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -39,17 +41,19 @@ export function administrates(groupId: number, memberships: MembershipFiltered[]
 }
 
 /** The owner matrices of every alias, for an authorizer that asks whether the session owns any alias at all. */
-export async function readAliasOwnerMatrices({ prisma }: {
-    prisma: PrismaPossibleTransaction<false>,
-}): Promise<VisibilityMatrix[]> {
-    const aliases = await prisma.mailAlias.findMany({ select: ownerVisibilityIncluder })
-    return aliases.map(alias => toMatrix(alias.ownerVisibility))
-}
+export const readAliasOwnerMatrices = defineSubOperation(mailInternalContract.readAliasOwnerMatrices, {
+    read: true,
+    operation: async ({ prisma }): Promise<VisibilityMatrix[]> => {
+        const aliases = await prisma.mailAlias.findMany({ select: ownerVisibilityIncluder })
+        return aliases.map(alias => toMatrix(alias.ownerVisibility))
+    },
+})
 
 /** The owner matrices of every mailing list, for an authorizer that asks whether the session owns any list at all. */
-export async function readMailingListOwnerMatrices({ prisma }: {
-    prisma: PrismaPossibleTransaction<false>,
-}): Promise<VisibilityMatrix[]> {
-    const lists = await prisma.mailingList.findMany({ select: ownerVisibilityIncluder })
-    return lists.map(list => toMatrix(list.ownerVisibility))
-}
+export const readMailingListOwnerMatrices = defineSubOperation(mailInternalContract.readMailingListOwnerMatrices, {
+    read: true,
+    operation: async ({ prisma }): Promise<VisibilityMatrix[]> => {
+        const lists = await prisma.mailingList.findMany({ select: ownerVisibilityIncluder })
+        return lists.map(list => toMatrix(list.ownerVisibility))
+    },
+})

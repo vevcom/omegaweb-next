@@ -1,31 +1,36 @@
 import '@ow-server-only'
+import { eventInternalContract } from './contract'
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { ServiceError } from '@/services/error'
+import { defineSubOperation } from '@/services/serviceOperation'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import type { EventAccess } from './types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 
 /** Reads what the authorizers of events need to know about an event. */
-export async function readEventAccess(prisma: PrismaPossibleTransaction<false>, eventId: number): Promise<EventAccess> {
-    const event = await prisma.event.findUniqueOrThrow({
-        where: { id: eventId },
-        select: {
-            published: true,
-            canBeViewedBy: true,
-            createdById: true,
-            visibilityAdmin: { include: visibilityIncluder },
-            variants: { select: { quotas: { select: { visibility: { include: visibilityIncluder } } } } },
-        },
-    })
-    return {
-        published: event.published,
-        canBeViewedBy: event.canBeViewedBy,
-        adminVisibility: toMatrix(event.visibilityAdmin),
-        creatorId: event.createdById,
-        quotaVisibilities: event.variants.flatMap(variant => variant.quotas.map(quota => toMatrix(quota.visibility))),
-    }
-}
+export const readEventAccess = defineSubOperation(eventInternalContract.readAccess, {
+    read: true,
+    operation: async ({ prisma, params }): Promise<EventAccess> => {
+        const event = await prisma.event.findUniqueOrThrow({
+            where: { id: params.id },
+            select: {
+                published: true,
+                canBeViewedBy: true,
+                createdById: true,
+                visibilityAdmin: { include: visibilityIncluder },
+                variants: { select: { quotas: { select: { visibility: { include: visibilityIncluder } } } } },
+            },
+        })
+        return {
+            published: event.published,
+            canBeViewedBy: event.canBeViewedBy,
+            adminVisibility: toMatrix(event.visibilityAdmin),
+            creatorId: event.createdById,
+            quotaVisibilities: event.variants.flatMap(variant => variant.quotas.map(quota => toMatrix(quota.visibility))),
+        }
+    },
+})
 
 /** The event a quota belongs to, through its variant. */
 export async function readEventIdOfQuota(prisma: PrismaPossibleTransaction<false>, quotaId: number): Promise<number> {

@@ -1,5 +1,4 @@
 import '@ow-server-only'
-import { prisma } from '@/prisma-pn-client-instance'
 import { authorizerOfRequest } from '@/auth/authorizer/capabilities'
 import { AuthResult } from '@/auth/authorizer/AuthResult'
 import { isAppPath } from '@/lib/sites/href'
@@ -7,20 +6,13 @@ import type { AnyCapabilityRequest, CapabilityRequestOf } from '@/auth/authorize
 import type { Authorizer, UserRequiredOutOpt } from '@/auth/authorizer/Authorizer'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { Awaitable } from '@/lib/awaitable'
-import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { AppHref, ExternalHref } from '@/lib/sites/href'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 
 export type NavAuthorizer = Authorizer<UserRequiredOutOpt, object | undefined>
 
-/**
- * What an item builds its capabilities with: the database, for an authorizer that needs data from it, such
- * as the owner matrices of every mailing list, and the session, for an authorizer that is told who calls,
- * such as `Require.callerId()`. An item supplies an authorizer its data the way the operation of the page
- * and its caller do.
- */
+/** What an item builds its capabilities with, for an authorizer that is told who calls, such as `Require.callerId()`. */
 export type NavAuthorizerContext = {
-    prisma: PrismaPossibleTransaction<false>,
     session: SessionMaybeUser,
 }
 
@@ -36,9 +28,9 @@ export type NavItem = {
      * Passing **any** of their authorizers is enough to be shown it, so a link is never offered to a page
      * that would turn the viewer away. A page that needs several is given them as one member,
      * `{ allOf: [...] }`, which passes when all of them do. Filtering authorizers are welcome: only whether
-     * they pass is looked at, not the filter they hand back. Data an authorizer needs is read through the
-     * context, as the page's operation would. An item with no authorizer at all is nobody's, unless it
-     * leads outside the app, which nothing here decides: it is shown to everyone of its audience.
+     * they pass is looked at, not the filter they hand back. Data an authorizer needs is read through a
+     * server capability. An item with no authorizer at all is nobody's, unless it leads outside the app,
+     * which nothing here decides: it is shown to everyone of its audience.
      */
     needsCapabilities?: (context: NavAuthorizerContext) => Awaitable<readonly NavRequest[]>,
     /**
@@ -104,12 +96,12 @@ function navDefOf<Item extends NavItem>(items: readonly Item[]) {
     ): Promise<NavRequest[]> {
         const ofItems = await Promise.all(items
             .filter(item => item.key !== except)
-            .map(async item => item.needsCapabilities?.({ prisma, session }) ?? []))
+            .map(async item => item.needsCapabilities?.({ session }) ?? []))
         return ofItems.flat()
     }
 
     async function authorizersOf(item: Item, session: SessionMaybeUser): Promise<NavAuthorizer[]> {
-        const requests = await item.needsCapabilities?.({ prisma, session }) ?? []
+        const requests = await item.needsCapabilities?.({ session }) ?? []
         return requests.map(authorizerOfNavRequest)
     }
 

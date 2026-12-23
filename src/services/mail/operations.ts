@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { mailContract } from './contract'
 import { aliasOperations } from './alias/operations'
 import { mailingListOperations } from './list/operations'
+import { readAliasOwnerMatrices, readMailingListOwnerMatrices } from './owned'
 import { mailTraversalOperations } from './traversal/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { userPartitions } from '@/services/users/constants'
@@ -172,6 +173,17 @@ export const mailOperations = {
                 skipDuplicates: true,
             })
         }),
+    }),
+
+    readOwnerVisibilities: defineOperation(mailContract.readOwnerVisibilities, {
+        read: true,
+        operation: async ({ prisma }) => {
+            const [aliasOwnerVisibilities, mailingListOwnerVisibilities] = await Promise.all([
+                readAliasOwnerMatrices.internalCall({ prisma }),
+                readMailingListOwnerMatrices.internalCall({ prisma }),
+            ])
+            return { aliasOwnerVisibilities, mailingListOwnerVisibilities }
+        },
     }),
 
     readGroupTraversal: mailTraversalOperations.read.group.implement(mailContract.readGroupTraversal, {

@@ -81,7 +81,7 @@ export const aliasOperations = {
     readMany: defineOperation(mailAliasContract.readMany, {
         read: true,
         authorizerData: async ({ params, prisma }) => ({
-            aliasOwnerVisibilities: await readAliasOwnerMatrices({ prisma }),
+            aliasOwnerVisibilities: await readAliasOwnerMatrices.internalCall({ prisma }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<MailAliasWithOwned[]> => {
