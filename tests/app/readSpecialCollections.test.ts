@@ -1,7 +1,7 @@
 import { readSpecialCollections } from '@/components/Image/Collection/readSpecialCollections'
-import { specialImagePanelOperations } from '@/services/images/specialPanels/operations'
-import { withServiceContext } from '@/services/serviceOperation'
+import { specialImagePanelServerCapabilities } from '@/capabilities/images/specialPanels/serverCapabilities'
 import { ServiceError } from '@/services/error'
+import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { Session } from '@/auth/session/Session'
 import { Permission, SpecialCollection } from '@/prisma-generated-pn-types'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
@@ -23,7 +23,7 @@ describe('the special collections read on the server', () => {
     })
 
     test('are without one whose read fails, and the rest stand', async () => {
-        jest.spyOn(specialImagePanelOperations.OMBULCOVERS, 'readCollection')
+        jest.spyOn(specialImagePanelServerCapabilities.OMBULCOVERS, 'readCollection')
             .mockRejectedValue(new ServiceError('UNKNOWN ERROR', 'Databasen svarte ikke'))
 
         expect(await specialsReadWith(everyPermission))
@@ -32,7 +32,7 @@ describe('the special collections read on the server', () => {
 })
 
 async function specialsReadWith(permissions: Permission[]) {
-    const session = Session.fromDefaultPermissions(permissions)
-    const collections = await withServiceContext({ session }, 'NONE', readSpecialCollections)
+    jest.spyOn(RenderCacheServerSession, 'fromNextAuth').mockResolvedValue(Session.fromDefaultPermissions(permissions))
+    const collections = await readSpecialCollections()
     return collections.map(collection => collection.special).sort()
 }

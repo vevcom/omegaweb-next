@@ -12,8 +12,8 @@ import {
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
-import { careersTeamOperations } from '@/services/careers/team/operations'
-import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
+import { careersTeamServerCapabilities } from '@/capabilities/careers/team/serverCapabilities'
+import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
@@ -22,7 +22,7 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 
 /** The career site's "about us" page: the team, grouped into departments. */
 const { page, generateMetadata } = serverPage({
-    operation: () => careersTeamOperations.readDepartments({}),
+    operation: () => careersTeamServerCapabilities.readDepartments({}),
     metadata: () => ({
         title: 'Om oss',
         description: 'Møt teamet bak Contactor NTNU, studentene som jobber med bedriftskontakt, '
@@ -43,7 +43,7 @@ const { page, generateMetadata } = serverPage({
                         special="CAREER_ABOUT"
                         width={1600}
                         hideCredit
-                        readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
+                        readSpecialCmsImage={careersFrontpageServerCapabilities.cmsImages.read}
                         capability={ClientCapabilities.bind(
                             ClientCapabilities.under(
                                 ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsImages'),

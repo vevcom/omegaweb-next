@@ -1,5 +1,5 @@
 import PageTitleSetter from '@/contexts/PageTitleSetter'
-import { userOperations } from '@/services/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverLayout, withFallback, withPageSession } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PropTypes): Promise<Metadata>
         const username = paramUsername === 'me' ? session.user?.username : paramUsername
         if (!username) return {}
 
-        const profile = await withFallback(userOperations.readProfile({ params: { username } }), null)
+        const profile = await withFallback(userServerCapabilities.readProfile({ params: { username } }), null)
         if (!profile) return {}
         const { title, subtitle } = userPagesTitle(profile.user, session)
         return { title: subtitle ? `${title} | ${subtitle}` : title }
@@ -46,7 +46,7 @@ export default serverLayout({
         }
 
         // Guards the whole section: a username nobody may read gets no layout and no nav.
-        const profile = await userOperations.readProfile({ params: { username } })
+        const profile = await userServerCapabilities.readProfile({ params: { username } })
         return { username, user: profile.user }
     },
     render: ({ data: { username, user }, children, session }) => (

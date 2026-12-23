@@ -17,8 +17,10 @@ import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
+import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
+import {
+    careerFrontpageHighlightServerCapabilities,
+} from '@/capabilities/careers/frontpage/highlights/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -60,20 +62,20 @@ const programmeLinkClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
-    operation: () => withFallback(careerFrontpageHighlightOperations.readCurrent({}), []),
+    operation: () => withFallback(careerFrontpageHighlightServerCapabilities.readCurrent({}), []),
     // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
     // and the frontpage is the site's own name.
     metadata: () => ({ title: { absolute: 'Contactor NTNU' } }),
     render: ({ data: highlights }) => {
         const paragraphActions = {
-            readSpecialCmsParagraph: careersFrontpageOperations.cmsParagraphs.read,
+            readSpecialCmsParagraph: careersFrontpageServerCapabilities.cmsParagraphs.read,
             capability: ClientCapabilities.under(
                 ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsParagraphs'),
                 'updateContent',
             ),
         }
         const linkActions = {
-            readSpecialCmsLink: careersFrontpageOperations.cmsLinks.read,
+            readSpecialCmsLink: careersFrontpageServerCapabilities.cmsLinks.read,
             capability: ClientCapabilities.under(
                 ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsLinks'),
                 'update',
@@ -220,7 +222,7 @@ const { page, generateMetadata } = serverPage({
                             <SpecialCmsImage
                                 special="CAREER_ABOUT"
                                 width={900}
-                                readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
+                                readSpecialCmsImage={careersFrontpageServerCapabilities.cmsImages.read}
                                 capability={ClientCapabilities.bind(
                                     ClientCapabilities.under(
                                         ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsImages'),

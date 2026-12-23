@@ -1,6 +1,6 @@
 import { CreatePromoSubmitter } from './PromoSubmitters'
 import { Form } from '@/components/Form/Form'
-import { promoOperations } from '@/services/promo/operations'
+import { promoServerCapabilities } from '@/capabilities/promo/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -14,7 +14,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('promo', session)
-        const promos = await promoOperations.readAll({})
+        const promos = await promoServerCapabilities.readAll({})
         return { promos }
     },
     metadata: () => ({ title: 'Administrer promo' }),

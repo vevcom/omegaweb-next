@@ -2,7 +2,7 @@ import OldNewsList from './OldNewsList'
 import NewsCard from '@/app/(omegaweb)/news/NewsCard'
 import { OldNewsPaging } from '@/contexts/paging/OldNewsPaging'
 import { Paging } from '@/contexts/paging/Paging'
-import { newsOperations } from '@/services/news/operations'
+import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -13,7 +13,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
-    operation: async () => newsOperations.readOldPage({
+    operation: async () => newsServerCapabilities.readOldPage({
         params: {
             paging: {
                 page: {

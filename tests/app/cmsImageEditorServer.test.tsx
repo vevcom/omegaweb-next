@@ -1,9 +1,9 @@
 import './requestHeaders'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { frontpageClientCapabilities } from '@/capabilities/frontpage/clientCapabilities'
+import { specialImagePanelServerCapabilities } from '@/capabilities/images/specialPanels/serverCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { frontpageOperations } from '@/services/frontpage/operations'
-import { specialImagePanelOperations } from '@/services/images/specialPanels/operations'
 import { beforeAll, expect, jest, test } from '@jest/globals'
 import { prerender } from 'react-dom/static'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
@@ -31,7 +31,7 @@ beforeAll(async () => {
 })
 
 test('every editor of a render is handed the special collections the session may look through, read once', async () => {
-    const readCollection = jest.spyOn(specialImagePanelOperations.STANDARDIMAGES, 'readCollection')
+    const readCollection = jest.spyOn(specialImagePanelServerCapabilities.STANDARDIMAGES, 'readCollection')
     const cmsImage = await frontpageOperations.cmsImages.read({ params: { special: 'FRONTPAGE_1' }, bypassAuth: true })
     const capability = ClientCapabilities.bind(
         ClientCapabilities.under(ClientCapabilities.under(frontpageClientCapabilities, 'cmsImages'), 'update'),

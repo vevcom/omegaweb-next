@@ -1,5 +1,5 @@
 import { cabinArticleClientCapabilities } from '@/capabilities/cabin/article/clientCapabilities'
-import { cabinArticleOperations } from '@/services/cabin/article/operations'
+import { cabinArticleServerCapabilities } from '@/capabilities/cabin/article/serverCapabilities'
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -7,7 +7,7 @@ import { serverPage } from '@/app/ServerPage'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 const { page, generateMetadata } = serverPage({
-    operation: async () => cabinArticleOperations.read({}),
+    operation: async () => cabinArticleServerCapabilities.read({}),
     metadata: () => ({ title: 'Heutten' }),
     render: ({ data: article }) => (
         <PageWrapper transparent hideTitle>

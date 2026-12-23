@@ -8,7 +8,7 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import DateDisplay from '@/components/Date/Date'
-import { dotFreezePeriodOperations } from '@/services/dots/freezePeriods/operations'
+import { dotFreezePeriodServerCapabilities } from '@/capabilities/dots/freezePeriods/serverCapabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -36,7 +36,7 @@ const createPopUpKey = 'createDotFreezePeriod'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('dots-freeze-periods', session)
-        return dotFreezePeriodOperations.readAll({})
+        return dotFreezePeriodServerCapabilities.readAll({})
     },
     capabilities: () => ({
         createFreezePeriod: { capability: dotFreezePeriodCapabilities.create },

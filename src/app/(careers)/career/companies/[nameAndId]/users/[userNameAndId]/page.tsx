@@ -2,7 +2,7 @@ import CompanyUserSettings from './CompanyUserSettings'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
 import { careerLinks } from '@/app/(careers)/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { companyUserOperations } from '@/services/careers/companies/users/operations'
+import { companyUserServerCapabilities } from '@/capabilities/careers/companies/users/serverCapabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { Smorekopp } from '@/services/error'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
@@ -19,7 +19,7 @@ const sectionClassName = `
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string, userNameAndId: string }>) => {
         const company = await getCompany(params.nameAndId)
-        const companyUser = await companyUserOperations.read({
+        const companyUser = await companyUserServerCapabilities.read({
             params: { id: decodeVevenUriHandleError(params.userNameAndId) },
         })
         if (companyUser.companyId !== company.id) throw new Smorekopp('NOT FOUND')

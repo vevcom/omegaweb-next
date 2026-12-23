@@ -2,7 +2,7 @@ import Card from '@/components/UI/Card'
 import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { flairOperations } from '@/services/flairs/operations'
+import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
@@ -13,8 +13,8 @@ const { page, generateMetadata } = serverPage({
         const { profile } = await getProfileForUserPage(params, 'flairs', session)
 
         const [usersFlairs, allFlairs] = await Promise.all([
-            flairOperations.readUserFlairs({ params: { userId: profile.user.id } }),
-            flairOperations.readAll({}),
+            flairServerCapabilities.readUserFlairs({ params: { userId: profile.user.id } }),
+            flairServerCapabilities.readAll({}),
         ])
 
         const flairs = allFlairs.map(flair => ({

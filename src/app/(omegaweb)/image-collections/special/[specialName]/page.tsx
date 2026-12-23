@@ -1,20 +1,20 @@
 import SpecialCollectionPanel from './SpecialCollectionPanel'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { specialImagePanelOperations } from '@/services/images/specialPanels/operations'
+import { specialImagePanelServerCapabilities } from '@/capabilities/images/specialPanels/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
 const isSpecialCollection = (value: string): value is SpecialCollection =>
-    Object.keys(specialImagePanelOperations).includes(value)
+    Object.keys(specialImagePanelServerCapabilities).includes(value)
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ specialName: string }>) => {
         const specialName = decodeURIComponent(params.specialName)
         if (!isSpecialCollection(specialName)) notFound()
 
-        const collection = await specialImagePanelOperations[specialName].readCollection({})
+        const collection = await specialImagePanelServerCapabilities[specialName].readCollection({})
         return { specialName, collection }
     },
     metadata: (data) => ({ title: data.collection.name }),

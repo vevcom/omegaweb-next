@@ -115,9 +115,9 @@ async function authPathWithCallback(page: 'login' | 'register') {
 /**
  * Builds a page (and its generateMetadata) from a data-loading operation and a renderer,
  * replacing the old pattern of calling read *actions* at the top of pages and unwrapping
- * their ActionReturn into a thrown error. Pages built with this call service operations
- * directly - the operation callback runs inside a service context seeded with the session
- * of the request, so operations called within it pick the session up automatically.
+ * their ActionReturn into a thrown error. The operation callback calls service operations through
+ * the server capabilities of their services, which enter them with the session of the request and
+ * throw what they throw.
  *
  * Errors from the operation are handled here, not by the Next.js error boundary:
  * a thrown service error renders `ServiceErrorView` in place of the page (except
@@ -159,7 +159,7 @@ async function authPathWithCallback(page: 'login' | 'register') {
  *
  * @example
  * const { page, generateMetadata } = serverPage({
- *     operation: () => omegaquoteOperations.readPage({
+ *     operation: () => omegaquoteServerCapabilities.readPage({
  *         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
  *     }),
  *     capabilities: (_, session) => ({
@@ -281,7 +281,7 @@ type LayoutProps<Params extends object> = {
 
 /**
  * serverPage for layouts: builds a layout from a data-loading operation and a renderer. The
- * operation runs inside a service context seeded with the session of the request, and a service
+ * operation calls service operations through server capabilities, as a page's does, and a service
  * error thrown from it is handled as in a page - NOT FOUND renders the not-found page,
  * UNAUTHENTICATED sends the user to login, and every other service error renders
  * `ServiceErrorView` in place of the layout and the pages under it.
@@ -305,7 +305,7 @@ type LayoutProps<Params extends object> = {
  * @example
  * export default serverLayout({
  *     operation: ({ params }: LayoutOperationArgs<{ category: string }>) =>
- *         articleCategoryOperations.read({ params: { name: decodeURIComponent(params.category) } }),
+ *         articleCategoryServerCapabilities.read({ params: { name: decodeURIComponent(params.category) } }),
  *     render: ({ data: category, children }) => <SideBar category={category}>{children}</SideBar>,
  * })
  */
@@ -352,10 +352,10 @@ export function serverLayout<
  *
  * @example
  * operation: async ({ params }) => ({
- *     user: await userOperations.read({ params }),
- *     flairs: await withFallback(flairOperations.readForUser({ params }), []),
+ *     user: await userServerCapabilities.read({ params }),
+ *     flairs: await withFallback(flairServerCapabilities.readUserFlairs({ params }), []),
  *     // Only a missing locker gets the fallback - a visitor without access still gets the error.
- *     locker: await withFallback(lockerOperations.read({ params }), null, ['NOT FOUND']),
+ *     locker: await withFallback(lockerServerCapabilities.read({ params }), null, ['NOT FOUND']),
  * })
  */
 export async function withFallback<Data, Fallback>(
@@ -373,14 +373,13 @@ export async function withFallback<Data, Fallback>(
 }
 
 /**
- * Loads the session of the request and runs the callback inside a service context seeded with it,
- * so service operations called within pick the session up automatically - the same environment a
- * serverPage operation runs in. {@link serverLayout} and `Suspendful` load through it. Beside them
- * it is for the server components that still read for themselves, and for one that needs the session
- * itself, such as `RevueShell`. CLAUDE.md names them all, and nothing new reads through it: a read
- * belongs in the `operation` of a page, a layout or a `Suspendful`. Errors are not handled here;
- * wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let them hit
- * the error boundary.
+ * Loads the session of the render and hands it to the callback. {@link serverLayout} and
+ * `Suspendful` load through it. Beside them it is for a server component that still reads for itself
+ * and needs the session too, and for one that needs the session alone, such as `RevueShell`. One
+ * that only reads calls a server capability with nothing around it. CLAUDE.md names them all, and
+ * nothing new is added to them: a read belongs in the `operation` of a page, a layout or a
+ * `Suspendful`. Errors are not handled here; wrap calls in {@link withFallback}, catch them with
+ * {@link handleServiceError}, or let them hit the error boundary.
  */
 export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>

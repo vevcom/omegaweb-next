@@ -4,8 +4,9 @@ import { ServerSession } from '@/auth/session/ServerSession'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { serverLayout, serverPage, withPageSession } from '@/app/ServerPage'
 import { Require } from '@/auth/authorizer/Require'
+import { ServerCapabilities } from '@/lib/capabilities/ServerCapabilities'
 import { makeAction } from '@/services/serverAction'
-import { defineContract } from '@/services/serviceContract'
+import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { permissionOperations } from '@/services/permissions/operations'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -70,6 +71,30 @@ describe('the session of a render', () => {
         expect(seen).toHaveLength(4)
         expect(new Set(seen).size).toBe(1)
         expect(defaultPermissionReads).toBe(1)
+    })
+
+    test('is read once for every server capability called in it', async () => {
+        const contract = defineContract('renderCacheServerSessionForwarded', {
+            read: { params: z.object({ companyUserId: z.number() }), authorizer: Require.companyUserId() },
+        })
+        const { read } = ServerCapabilities.from(defineCapabilities(contract, {}), {
+            read: defineOperation(contract.read, {
+                read: true,
+                authorizerData: ({ params }) => params,
+                operation: ({ params }) => params.companyUserId,
+            }),
+        })
+        const readTwice = async () => {
+            expect(await Promise.all([1, 1].map(companyUserId => read({ params: { companyUserId } })))).toEqual([1, 1])
+            return null
+        }
+
+        await renderFor(sessionOf(1), [
+            createElement(readTwice, { key: 'one' }),
+            createElement(readTwice, { key: 'another' }),
+        ])
+
+        expect(readNextAuth).toHaveBeenCalledTimes(1)
     })
 
     test('is its own in each of two renders under way at the same time', async () => {

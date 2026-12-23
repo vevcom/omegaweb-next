@@ -3,12 +3,14 @@ import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careerLinks } from '@/app/(careers)/links'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
-import { userOperations } from '@/services/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { ClassLevelConfig } from '@/services/groups/constants'
-import { dotOperations } from '@/services/dots/operations'
-import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { contactorNotificationChannel } from '@/services/careers/contactorNotificationChannel'
-import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
+import { dotServerCapabilities } from '@/capabilities/dots/serverCapabilities'
+import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
+import { careersServerCapabilities } from '@/capabilities/careers/serverCapabilities'
+import {
+    notificationSubscriptionServerCapabilities,
+} from '@/capabilities/notifications/subscription/serverCapabilities'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import { Smorekopp } from '@/services/error'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -38,15 +40,15 @@ const { page, generateMetadata } = serverPage({
         if (!session.user) throw new Smorekopp('UNAUTHENTICATED')
         const userId = session.user.id
 
-        const channel = await contactorNotificationChannel.read({})
+        const channel = await careersServerCapabilities.contactorNotificationChannel({})
         const [user, profile, registrations, dots, [subscription]] = await Promise.all([
-            userOperations.read({ params: { id: userId } }),
-            userOperations.readProfile({ params: { username: session.user.username } }),
-            eventRegistrationOperations.readUpcomingOfUser({
+            userServerCapabilities.read({ params: { id: userId } }),
+            userServerCapabilities.readProfile({ params: { username: session.user.username } }),
+            eventRegistrationServerCapabilities.readUpcomingOfUser({
                 params: { userId, specialTag: 'COMPANY_PRESENTATION' },
             }),
-            dotOperations.readForUser({ params: { userId, onlyActive: true } }),
-            notificationSubscriptionOperations.read({ params: { userId, channelIds: [channel.id] } }),
+            dotServerCapabilities.readForUser({ params: { userId, onlyActive: true } }),
+            notificationSubscriptionServerCapabilities.read({ params: { userId, channelIds: [channel.id] } }),
         ])
 
         return { user, profile, registrations, dots, channel, subscription }

@@ -5,7 +5,7 @@ import { adminNavDef } from '@/app/(omegaweb)/admin/adminNavDef'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
 import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
-import { mailOperations, mailTraversalReadOfType } from '@/services/mail/operations'
+import { mailOperations } from '@/services/mail/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPrivateSelection } from '@/services/users/constants'
@@ -111,7 +111,7 @@ describe('reading the mail server as an owner', () => {
         expect(ownedLists.map(list => [list.id, list.owned])).toStrictEqual([[ownList.id, true]])
         expect(await aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asOwner }))
             .toStrictEqual({ requirements: ownerRequirements })
-        expect((await mailTraversalReadOfType.alias({ params: { id: ownAlias.id, ...markingOwn }, session: asOwner }))
+        expect((await aliasOperations.readTraversal({ params: { id: ownAlias.id, ...markingOwn }, session: asOwner }))
             .alias.map(alias => [alias.id, alias.owned])).toStrictEqual([[ownAlias.id, true]])
         // A read marks what the reader owns, never what someone else does.
         const other = await createUser('other-member')
@@ -120,7 +120,7 @@ describe('reading the mail server as an owner', () => {
             'det du selv eier',
         )
         await rejectsSaying(
-            mailTraversalReadOfType.alias({ params: { id: ownAlias.id, markOwnedByUserId: other.id }, session: asOwner }),
+            aliasOperations.readTraversal({ params: { id: ownAlias.id, markOwnedByUserId: other.id }, session: asOwner }),
             'det du selv eier',
         )
 
@@ -131,7 +131,7 @@ describe('reading the mail server as an owner', () => {
             .toStrictEqual({ alias: [], mailingList: [], mailaddressExternal: [] })
         await expect(aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asOther }))
             .rejects.toThrow(Smorekopp)
-        await expect(mailTraversalReadOfType.mailingList({
+        await expect(mailingListOperations.readTraversal({
             params: { id: ownList.id },
             session: asOther,
         })).rejects.toThrow(Smorekopp)
@@ -169,7 +169,7 @@ describe('reading the mail server as an owner', () => {
         const asListOwner = memberSession(member, [owners.membership])
         expect((await mailAddressExternalOperations.readMany({ session: asListOwner })).map(address => address.id))
             .toContain(external.id)
-        expect((await mailTraversalReadOfType.mailaddressExternal({ params: { id: external.id }, session: asListOwner }))
+        expect((await mailAddressExternalOperations.readTraversal({ params: { id: external.id }, session: asListOwner }))
             .mailaddressExternal.map(address => address.id)).toStrictEqual([external.id])
 
         const asMember = memberSession(member, [])
@@ -206,15 +206,15 @@ describe('reading the mail server as an owner', () => {
         await prisma.membership.create({ data: { ...group.membership, userId: member.id } })
 
         const asMember = memberSession(member, [group.membership])
-        expect((await mailTraversalReadOfType.group({ params: { id: group.id }, session: asMember }))
+        expect((await mailOperations.readGroupTraversal({ params: { id: group.id }, session: asMember }))
             .group.map(flowGroup => flowGroup.id)).toStrictEqual([group.id])
-        expect((await mailTraversalReadOfType.user({ params: { id: member.id }, session: asMember }))
+        expect((await mailOperations.readUserTraversal({ params: { id: member.id }, session: asMember }))
             .user.map(user => user.id)).toStrictEqual([member.id])
 
         const asStranger = memberSession(stranger, [])
-        await expect(mailTraversalReadOfType.group({ params: { id: group.id }, session: asStranger }))
+        await expect(mailOperations.readGroupTraversal({ params: { id: group.id }, session: asStranger }))
             .rejects.toThrow(Smorekopp)
-        await expect(mailTraversalReadOfType.user({ params: { id: member.id }, session: asStranger }))
+        await expect(mailOperations.readUserTraversal({ params: { id: member.id }, session: asStranger }))
             .rejects.toThrow(Smorekopp)
     })
 })

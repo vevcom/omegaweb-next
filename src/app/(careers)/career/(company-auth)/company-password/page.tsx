@@ -1,5 +1,5 @@
 import { ResetPasswordForm } from '@/app/(careers)/career/(company-auth)/companyUserAccountFlowComponents'
-import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
+import { companyUserAuthServerCapabilities } from '@/capabilities/careers/companies/users/auth/serverCapabilities'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -10,7 +10,7 @@ const { page, generateMetadata } = serverPage({
         const token = QueryParams.token.decode(searchParams)
         if (!token) return { token: null, valid: false, email: null }
         const verified = await withFallback(
-            companyUserAuthOperations.accountFlows.verifyResetPasswordToken({ params: { token } }),
+            companyUserAuthServerCapabilities.accountFlows.verifyResetPasswordToken({ params: { token } }),
             null,
         )
         return { token, valid: verified !== null, email: verified?.email ?? null }

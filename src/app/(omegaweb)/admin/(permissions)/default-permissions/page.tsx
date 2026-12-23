@@ -1,6 +1,6 @@
 import { UpdateDefaultPermissionsSubmitter } from './DefaultPermissionsSubmitters'
 import { Form } from '@/components/Form/Form'
-import { permissionOperations } from '@/services/permissions/operations'
+import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
 import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -11,7 +11,7 @@ const allowedAsDefault = permissionsAllowedAsDefault()
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('default-permissions', session)
-        return permissionOperations.readDefaultPermissions({})
+        return permissionServerCapabilities.readDefaultPermissions({})
     },
     metadata: () => ({ title: 'Standardtilganger' }),
     render: ({ data: defaultPermissions }) => (

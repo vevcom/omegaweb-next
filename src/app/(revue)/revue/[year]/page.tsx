@@ -4,7 +4,7 @@ import { getRevue } from './getRevue'
 import { revueClientCapabilities } from '@/capabilities/revue/clientCapabilities'
 import { revueLinks } from '@/app/(revue)/links'
 import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/components/Cms/Article/Article'
@@ -22,7 +22,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ year: string }>) => {
         const revue = await getRevue(params.year)
-        return { revue, groups: await revueGroupOperations.readManyInRevue({ params: { revueId: revue.id } }) }
+        return { revue, groups: await revueGroupServerCapabilities.readManyInRevue({ params: { revueId: revue.id } }) }
     },
     metadata: ({ revue }) => ({ title: revue.name }),
     render: ({ data: { revue, groups } }) => {

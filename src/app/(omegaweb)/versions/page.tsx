@@ -1,11 +1,11 @@
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { htmlContentClassName } from '@/components/Cms/CmsParagraph/htmlContentClassName'
-import { versionsOperations } from '@/services/versions/operations'
+import { versionsServerCapabilities } from '@/capabilities/versions/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { displayDate } from '@/lib/dates/displayDate'
 
 const { page, generateMetadata } = serverPage({
-    operation: () => versionsOperations.readAll({}),
+    operation: () => versionsServerCapabilities.readAll({}),
     metadata: () => ({ title: 'Versjoner' }),
     render: ({ data: versions }) => (
         <PageWrapper>

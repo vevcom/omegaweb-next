@@ -1,11 +1,11 @@
 import Countdown from './Countdown'
-import { applicationPeriodOperations } from '@/services/applications/periods/operations'
+import { applicationPeriodServerCapabilities } from '@/capabilities/applications/periods/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ periodName: string }>) =>
-        applicationPeriodOperations.read({
+        applicationPeriodServerCapabilities.read({
             params: {
                 name: decodeURIComponent(params.periodName)
             }

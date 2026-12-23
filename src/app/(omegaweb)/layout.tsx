@@ -9,7 +9,7 @@ import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import SiteTheme from '@/components/SiteTheme/SiteTheme'
 import NavMenuProvider from '@/contexts/NavMenu'
 import { OmegaGlobalSearch, OmegaGlobalSearchProvider } from '@/app/(omegaweb)/GlobalSearch'
-import { userOperations } from '@/services/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { searchableCategories } from '@/components/GlobalSearch/searchableCategories'
 import { omegawebSearchCategories } from '@/services/omegawebSearch/constants'
 import { withFallback, withPageSession } from '@/app/ServerPage'
@@ -30,7 +30,7 @@ type PropTypes = {
 export default async function OmegaWebLayout({ children }: PropTypes) {
     const { serverSession, navUser } = await withPageSession(async (session) => {
         const profileRead = session.user
-            ? await withFallback(userOperations.readProfile({ params: { username: session.user.username } }), null)
+            ? await withFallback(userServerCapabilities.readProfile({ params: { username: session.user.username } }), null)
             : null
         return {
             serverSession: session,

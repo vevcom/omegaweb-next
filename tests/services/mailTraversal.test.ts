@@ -3,7 +3,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
-import { mailOperations, mailTraversalReadOfType } from '@/services/mail/operations'
+import { mailOperations } from '@/services/mail/operations'
 import { userBasicSelection } from '@/services/users/constants'
 import { activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -174,8 +174,16 @@ function both<Node extends object>(node: Node, ...via: ViaType[]): Node & MailFl
     return { ...node, direct: true, via }
 }
 
+const traversalReadOfType = {
+    alias: aliasOperations.readTraversal,
+    mailingList: mailingListOperations.readTraversal,
+    mailaddressExternal: mailAddressExternalOperations.readTraversal,
+    group: mailOperations.readGroupTraversal,
+    user: mailOperations.readUserTraversal,
+} as const satisfies Record<MailListTypes, unknown>
+
 function traverse(filter: MailListTypes, id: number, markOwnedByUserId?: number) {
-    return mailTraversalReadOfType[filter]({ params: { id, markOwnedByUserId }, bypassAuth: true })
+    return traversalReadOfType[filter]({ params: { id, markOwnedByUserId }, bypassAuth: true })
 }
 
 describe('reading the mail traversal', () => {

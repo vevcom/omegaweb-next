@@ -1,7 +1,7 @@
 import DynamicCollectionPanel from './DynamicCollectionPanel'
-import { dynamicImageOperations } from '@/services/images/dynamic/operations'
+import { dynamicImageServerCapabilities } from '@/capabilities/images/dynamic/serverCapabilities'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import GroupsProvider from '@/contexts/Groups'
@@ -12,9 +12,9 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
         const collectionName = decodeURIComponent(params.name)
 
-        const collection = await dynamicImageOperations.readCollection({ params: { collectionName } })
+        const collection = await dynamicImageServerCapabilities.readCollection({ params: { collectionName } })
 
-        const doubleLevelVisibility = await dynamicImageOperations.visibility.readDoubleLevelMatrix({
+        const doubleLevelVisibility = await dynamicImageServerCapabilities.visibility.readDoubleLevelMatrix({
             implementationParams: { collectionId: collection.id }
         })
 
@@ -27,7 +27,7 @@ const { page, generateMetadata } = serverPage({
             admin: { capability: dynamicImageCapabilities.visibility.updateAdminLevel, authorizerData },
         })).some(level => level.authorized)
         const groups = namesGroups || mayChangeVisibility
-            ? await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            ? await groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
             : null
 
         return { collection, doubleLevelVisibility, groups }

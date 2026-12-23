@@ -11,9 +11,8 @@ import type { SpecialCollection } from '@/prisma-generated-pn-types'
 import type { SpecialCollectionImplementation } from '@/services/images/subservice/special/implement'
 
 /**
- * The special collections assembled, for what needs all of them: the seeder, and the image panels,
- * which let whoever passes a collection's panel auth look through its images and pick one for a
- * cms image. Uploading to one goes through the owning service's own collection.
+ * The special collections assembled, for the seeder, which needs all of them. Uploading to one goes
+ * through the owning service's own collection.
  */
 export const specialImagePanelOperations = {
     FLAIRIMAGES: flairImageCollection,

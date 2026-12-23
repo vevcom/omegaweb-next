@@ -23,14 +23,16 @@ import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { eventTagOperations } from '@/services/events/tags/operations'
-import { committeeOperations } from '@/services/groups/committees/operations'
-import { eventOperations } from '@/services/events/operations'
-import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
-import { eventSeatingOperations } from '@/services/events/seating/operations'
-import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
+import { eventTagServerCapabilities } from '@/capabilities/events/tags/serverCapabilities'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
+import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
+import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
+import {
+    notificationSubscriptionServerCapabilities,
+} from '@/capabilities/notifications/subscription/serverCapabilities'
+import { eventSeatingServerCapabilities } from '@/capabilities/events/seating/serverCapabilities'
+import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
+import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
@@ -58,7 +60,7 @@ export function eventPage(config: EventPagesConfig) {
     const links = eventLinks(config)
     return serverPage({
         operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
-            const event = await eventOperations.read({
+            const event = await eventServerCapabilities.read({
                 params: {
                     id: decodeVevenUriHandleError(params.nameAndId)
                 }
@@ -66,10 +68,10 @@ export function eventPage(config: EventPagesConfig) {
 
             if (config.lockedTag && !event.tags.some(tag => tag.special === config.lockedTag)) notFound()
 
-            const tags = await eventTagOperations.readAll({})
+            const tags = await eventTagServerCapabilities.readAll({})
 
             // Without COMMITTEE_USE the edit form simply gets no committee picker.
-            const committees = await withFallback(committeeOperations.readAll({}), null)
+            const committees = await withFallback(committeeServerCapabilities.readAll({}), null)
 
             const { access, adminVisibilityKnown } = await readEventPageAccess(event)
 
@@ -78,13 +80,13 @@ export function eventPage(config: EventPagesConfig) {
                 authorizerData: access,
             }).authorized
             const ledgerAccounts = administers
-                ? await withFallback(ledgerAccountOperations.readAccessible({
+                ? await withFallback(ledgerAccountServerCapabilities.readAccessible({
                     params: { includeGroupAccounts: true, includeUserAccounts: false },
                 }), [])
                 : []
 
             const dotPunishment = event.variants.length > 0 && session.user
-                ? await eventRegistrationOperations.readDotPunishmentOfUser({
+                ? await eventRegistrationServerCapabilities.readDotPunishmentOfUser({
                     params: { userId: session.user.id },
                 })
                 : null
@@ -92,7 +94,7 @@ export function eventPage(config: EventPagesConfig) {
             // Per variant: the viewer's registration, the quotas they pass, and whether one has a place.
             const userId = session.user?.id
             const registrations = event.variants.length > 0 && userId !== undefined
-                ? await Promise.all(event.variants.map(variant => eventRegistrationOperations.readOfUser({
+                ? await Promise.all(event.variants.map(variant => eventRegistrationServerCapabilities.readOfUser({
                     params: { eventId: event.id, userId, variantId: variant.id },
                 })))
                 : event.variants.map(() => null)
@@ -112,12 +114,12 @@ export function eventPage(config: EventPagesConfig) {
             let eventPaymentCustomerSessionSecret: string | undefined
 
             if (event.takesPayment && session.user) {
-                eventPaymentBalance = (await ledgerAccountOperations.calculateBalance({
+                eventPaymentBalance = (await ledgerAccountServerCapabilities.calculateBalance({
                     params: { userId: session.user.id },
                 })).amount
 
                 const customerSession = await withFallback(
-                    stripeCustomerOperations.createSession({ params: { userId: session.user.id } }),
+                    stripeCustomerServerCapabilities.createSession({ params: { userId: session.user.id } }),
                     null
                 )
                 eventPaymentCustomerSessionSecret = customerSession?.customerSessionClientSecret
@@ -129,7 +131,7 @@ export function eventPage(config: EventPagesConfig) {
                 event.generalNotificationChannel,
             ]
             const subscriptions = session.user
-                ? await notificationSubscriptionOperations.read({
+                ? await notificationSubscriptionServerCapabilities.read({
                     params: { userId: session.user.id, channelIds: channelsOfEvent.map(channel => channel.id) },
                 })
                 : []
@@ -137,18 +139,21 @@ export function eventPage(config: EventPagesConfig) {
             // For giving dots after the event; readable by those administrating it.
             const eventHasEnded = event.eventEnd < new Date()
             const notAttended = administers && event.takesRegistration && eventHasEnded
-                ? await withFallback(eventRegistrationOperations.readNotAttended({ params: { eventId: event.id } }), null)
+                ? await withFallback(
+                    eventRegistrationServerCapabilities.readNotAttended({ params: { eventId: event.id } }),
+                    null,
+                )
                 : null
             // For those administrating it too, so no one else is made to ask for it and be refused.
             const statistics = administers && event.takesRegistration
-                ? await withFallback(eventOperations.readStatistics({ params: { id: event.id } }), null)
+                ? await withFallback(eventServerCapabilities.readStatistics({ params: { id: event.id } }), null)
                 : null
             const seatingBoard = administers && event.takesRegistration
-                ? await withFallback(eventSeatingOperations.readBoard({ params: { id: event.id } }), null)
+                ? await withFallback(eventSeatingServerCapabilities.readBoard({ params: { id: event.id } }), null)
                 : null
             const ownSeating = event.takesRegistration && session.user
                 ? await withFallback(
-                    eventSeatingOperations.readOwn({ params: { id: event.id, userId: session.user.id } }),
+                    eventSeatingServerCapabilities.readOwn({ params: { id: event.id, userId: session.user.id } }),
                     null,
                 )
                 : null

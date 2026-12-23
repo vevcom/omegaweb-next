@@ -1,4 +1,4 @@
-import { eventOperations } from '@/services/events/operations'
+import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { withFallback } from '@/app/ServerPage'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
@@ -10,7 +10,7 @@ import type { EventAccess, EventDetailed } from '@/services/events/types'
 export async function readEventPageAccess(event: EventDetailed) {
     // Readable by those who may see the event; the fallback denies everyone but EVENT_ADMIN and a draft's creator.
     const adminVisibility = await withFallback(
-        eventOperations.adminVisibility.readMatrix({ implementationParams: { id: event.id } }),
+        eventServerCapabilities.adminVisibility({ implementationParams: { id: event.id } }),
         null
     )
     const access: EventAccess = {

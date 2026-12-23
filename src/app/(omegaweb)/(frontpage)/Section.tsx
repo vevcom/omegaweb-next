@@ -4,8 +4,8 @@ import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import CmsLink from '@/components/Cms/CmsLink/CmsLink'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { frontpageOperations } from '@/services/frontpage/operations'
-import { withFallback, withPageSession } from '@/app/ServerPage'
+import { frontpageServerCapabilities } from '@/capabilities/frontpage/serverCapabilities'
+import { withFallback } from '@/app/ServerPage'
 import type {
     SpecialCmsImage as SpecialCmsImageT,
     SpecialCmsLink as SpecialCmsLinkT,
@@ -32,10 +32,10 @@ async function Section({
     id,
     children
 }: PropTypes) {
-    const cmsLink = await withPageSession(() => withFallback(
-        frontpageOperations.cmsLinks.read({ params: { special: specialCmsLink } }),
+    const cmsLink = await withFallback(
+        frontpageServerCapabilities.cmsLinks.read({ params: { special: specialCmsLink } }),
         null,
-    ))
+    )
 
     // CmsImage's wrapper divs size themselves off the image's intrinsic width rather than off this
     // container, so every wrapper div (at whatever depth) is forced to fill it. They stay absolute
@@ -53,7 +53,7 @@ async function Section({
             <SpecialCmsImage
                 special={specialCmsImage}
                 width={imgWidth}
-                readSpecialCmsImage={frontpageOperations.cmsImages.read}
+                readSpecialCmsImage={frontpageServerCapabilities.cmsImages.read}
                 capability={ClientCapabilities.bind(
                     ClientCapabilities.under(ClientCapabilities.under(frontpageClientCapabilities, 'cmsImages'), 'update'),
                     {
@@ -82,7 +82,7 @@ async function Section({
                 <SpecialCmsParagraph
                     className={position === 'right' ? '[&_:is(h1,h2,h3,h4,h5,h6,p,i)]:text-base-content' : ''}
                     special={specialCmsParagraph}
-                    readSpecialCmsParagraph={frontpageOperations.cmsParagraphs.read}
+                    readSpecialCmsParagraph={frontpageServerCapabilities.cmsParagraphs.read}
                     capability={ClientCapabilities.under(
                         ClientCapabilities.under(frontpageClientCapabilities, 'cmsParagraphs'),
                         'updateContent',

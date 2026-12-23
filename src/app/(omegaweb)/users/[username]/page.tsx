@@ -1,8 +1,8 @@
 import Button from '@/components/UI/Button'
 import UserProfile, { profileGroupSectionClassName, profileLabelClassName } from '@/components/User/UserProfile'
-import { userOperations } from '@/services/users/operations'
-import { flairOperations } from '@/services/flairs/operations'
-import { chatUserOperations } from '@/services/chat/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
+import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
+import { chatUserServerCapabilities } from '@/capabilities/chat/users/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
@@ -30,12 +30,12 @@ const { page, generateMetadata } = serverPage({
             await siteRedirect(session.user ? omegaLinks.user(session.user) : omegaAuthLinks.login())
         }
 
-        const profile = await userOperations.readProfile({ params: { username: params.username } })
-        const flairs = await flairOperations.readUserFlairs({ params: { userId: profile.user.id } })
+        const profile = await userServerCapabilities.readProfile({ params: { username: params.username } })
+        const flairs = await flairServerCapabilities.readUserFlairs({ params: { userId: profile.user.id } })
         const isOwnProfile = profile.user.id === session.user?.id
         const directMessage = isOwnProfile
             ? null
-            : await chatUserOperations.readDirectMessage({ params: { userId: profile.user.id } })
+            : await chatUserServerCapabilities.readDirectMessage({ params: { userId: profile.user.id } })
 
         return {
             profile,

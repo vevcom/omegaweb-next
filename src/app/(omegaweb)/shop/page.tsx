@@ -5,7 +5,7 @@ import { Form } from '@/components/Form/Form'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
-import { shopOperations } from '@/services/shop/shop/operations'
+import { shopServerCapabilities } from '@/capabilities/shop/shop/serverCapabilities'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { serverPage } from '@/app/ServerPage'
@@ -17,7 +17,7 @@ import { faArrowRight, faBox, faStore } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 const { page, generateMetadata } = serverPage({
-    operation: () => shopOperations.readMany({}),
+    operation: () => shopServerCapabilities.readMany({}),
     capabilities: () => ({
         // The product catalogue is for those who administer products across shops.
         administerProducts: { capability: productCapabilities.readMany },

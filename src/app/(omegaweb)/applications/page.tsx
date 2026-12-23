@@ -1,8 +1,8 @@
 import CreateUpdateApplicationPeriodForm from './CreateUpdateApplicationPeriodForm'
 import { CreateApplicationPeriodSubmitter } from './ApplicationSubmitters'
 import { Form } from '@/components/Form/Form'
-import { applicationPeriodOperations } from '@/services/applications/periods/operations'
-import { committeeOperations } from '@/services/groups/committees/operations'
+import { applicationPeriodServerCapabilities } from '@/capabilities/applications/periods/serverCapabilities'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/components/Date/Date'
@@ -13,8 +13,8 @@ import { appHref } from '@/lib/sites/href'
 const { page, generateMetadata } = serverPage({
     operation: async () => {
         const [periods, committees] = await Promise.all([
-            applicationPeriodOperations.readAll({}),
-            committeeOperations.readAll({}),
+            applicationPeriodServerCapabilities.readAll({}),
+            committeeServerCapabilities.readAll({}),
         ])
         return { periods, committees }
     },

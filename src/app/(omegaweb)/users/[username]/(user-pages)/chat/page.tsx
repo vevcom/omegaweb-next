@@ -1,12 +1,13 @@
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
-import { chatUserOperations } from '@/services/chat/users/operations'
-import { manualChatSpaceOperations } from '@/services/manualChat/operations'
-import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
+import { chatUserServerCapabilities } from '@/capabilities/chat/users/serverCapabilities'
+import { manualChatSpaceServerCapabilities } from '@/capabilities/manualChat/serverCapabilities'
+import {
+    notificationSubscriptionServerCapabilities,
+} from '@/capabilities/notifications/subscription/serverCapabilities'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import { chatClientOrigin } from '@/services/chat/constants'
-import { chatNotificationChannel } from '@/services/chat/chatNotificationChannel'
-import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
+import { chatServerCapabilities } from '@/capabilities/chat/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
 import { serverPage } from '@/app/ServerPage'
@@ -20,12 +21,12 @@ const { page, generateMetadata } = serverPage({
         const { profile } = await getProfileForUserPage(params, 'chat', session)
         const ofUser = { params: { userId: profile.user.id } }
         const [{ hasChatAccount, spaces }, administeredSpaces, chatChannel, directAndGroupChannel] = await Promise.all([
-            chatUserOperations.readSpaces(ofUser),
-            manualChatSpaceOperations.readAdministered(ofUser),
-            chatNotificationChannel.read({}),
-            chatDirectAndGroupNotificationChannel.read({}),
+            chatUserServerCapabilities.readSpaces(ofUser),
+            manualChatSpaceServerCapabilities.readAdministered(ofUser),
+            chatServerCapabilities.chatNotificationChannel({}),
+            chatServerCapabilities.chatDirectAndGroupNotificationChannel({}),
         ])
-        const subscriptions = await notificationSubscriptionOperations.read({
+        const subscriptions = await notificationSubscriptionServerCapabilities.read({
             params: {
                 userId: profile.user.id,
                 channelIds: [

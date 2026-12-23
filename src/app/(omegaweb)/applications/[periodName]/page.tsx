@@ -25,9 +25,9 @@ import {
     UpdateApplicationPeriodSubmitter,
     UpdateApplicationSubmitter,
 } from '@/app/(omegaweb)/applications/ApplicationSubmitters'
-import { applicationOperations } from '@/services/applications/operations'
-import { committeeOperations } from '@/services/groups/committees/operations'
-import { applicationPeriodOperations } from '@/services/applications/periods/operations'
+import { applicationServerCapabilities } from '@/capabilities/applications/serverCapabilities'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
+import { applicationPeriodServerCapabilities } from '@/capabilities/applications/periods/serverCapabilities'
 import { videoLinkIsSet } from '@/services/applications/committeeParticipation/constants'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -48,14 +48,14 @@ export type PropTypes = {
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ periodName: string }>) => {
         const userId = session.user?.id
-        const period = await applicationPeriodOperations.read({
+        const period = await applicationPeriodServerCapabilities.read({
             params: { name: decodeURIComponent(params.periodName) },
         })
         const [applications, committees] = await Promise.all([
             userId
-                ? applicationOperations.readForUser({ params: { userId, periodId: period.id } })
+                ? applicationServerCapabilities.readForUser({ params: { userId, periodId: period.id } })
                 : [],
-            committeeOperations.readAll({}),
+            committeeServerCapabilities.readAll({}),
         ])
         return { period, applications, committees }
     },

@@ -8,7 +8,7 @@ import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import Company from '@/components/Company/Company'
 import Date from '@/components/Date/Date'
-import { jobAdOperations } from '@/services/careers/jobAds/operations'
+import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { jobAdType } from '@/services/careers/jobAds/constants'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
@@ -27,7 +27,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 /** One job ad, rendered under the config's path on both Omega's site and the career site. */
 export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) =>
-        jobAdOperations.read({ params: { id: decodeVevenUriHandleError(params.nameAndId) } }),
+        jobAdServerCapabilities.read({ params: { id: decodeVevenUriHandleError(params.nameAndId) } }),
     metadata: (jobAd) => ({ title: jobAd.article.name }),
     render: ({ data: jobAd }) => (
         <div className="min-h-full flex flex-col">

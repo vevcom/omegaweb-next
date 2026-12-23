@@ -5,7 +5,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
-import { mailOperations, mailTraversalReadOfType } from '@/services/mail/operations'
+import { mailOperations } from '@/services/mail/operations'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
 import { activeMembersOf, testSession } from 'tests/utils'
@@ -297,7 +297,7 @@ describe('mail flow traversal', () => {
             bypassAuth: true,
         })
 
-        const flow = await mailTraversalReadOfType.alias({
+        const flow = await aliasOperations.readTraversal({
             params: { id: alias.id },
             bypassAuth: true,
         })
@@ -341,7 +341,7 @@ describe('mail flow traversal', () => {
             bypassAuth: true,
         })
 
-        const flow = await mailTraversalReadOfType.mailingList({
+        const flow = await mailingListOperations.readTraversal({
             params: { id: list.id },
             bypassAuth: true,
         })
@@ -384,7 +384,7 @@ describe('mail flow traversal', () => {
             bypassAuth: true,
         })
 
-        const flow = await mailTraversalReadOfType.mailingList({
+        const flow = await mailingListOperations.readTraversal({
             params: { id: list.id },
             bypassAuth: true,
         })
@@ -437,7 +437,7 @@ describe('mail flow traversal', () => {
             bypassAuth: true,
         })
 
-        const flow = await mailTraversalReadOfType.mailingList({
+        const flow = await mailingListOperations.readTraversal({
             params: { id: list.id },
             bypassAuth: true,
         })
@@ -483,7 +483,7 @@ describe('mail flow traversal', () => {
             bypassAuth: true,
         })
 
-        const flow = await mailTraversalReadOfType.alias({
+        const flow = await aliasOperations.readTraversal({
             params: { id: alias.id },
             bypassAuth: true,
         })

@@ -1,5 +1,5 @@
 import TransactionList from '@/components/Ledger/Transactions/LedgerTransactionList'
-import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
+import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -10,7 +10,10 @@ const { page } = serverPage({
         if (!accountId) notFound()
         // An account the user may not read, or that is not there, is owned by no one the list
         // could be for, as the read of a page counts it.
-        const account = await withFallback(ledgerAccountOperations.read({ params: { ledgerAccountId: accountId } }), null)
+        const account = await withFallback(
+            ledgerAccountServerCapabilities.read({ params: { ledgerAccountId: accountId } }),
+            null,
+        )
         return { accountId, ownership: account?.ownership ?? { userId: null, groupIds: [] } }
     },
     render: ({ data }) => <div className="rounded-round p-(--card-padding)">

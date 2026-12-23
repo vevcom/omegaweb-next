@@ -4,7 +4,7 @@ import { CreateApiKeySubmitter } from './ApiKeySubmitters'
 import { Form } from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { apiKeyOperations } from '@/services/apiKeys/operations'
+import { apiKeyServerCapabilities } from '@/capabilities/apiKeys/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -18,7 +18,7 @@ const inactiveKeyClass = 'bg-[color-mix(in_srgb,var(--color-error),white_50%)] t
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('api-keys', session)
-        return apiKeyOperations.readMany({})
+        return apiKeyServerCapabilities.readMany({})
     },
     metadata: () => ({ title: 'API-nøkler' }),
     render: ({ data: apiKeys }) => (

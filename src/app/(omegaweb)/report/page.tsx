@@ -1,5 +1,5 @@
 import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
-import { reportOperations } from '@/services/report/operations'
+import { reportServerCapabilities } from '@/capabilities/report/serverCapabilities'
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -14,7 +14,7 @@ const reportPageClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
-    operation: async () => reportOperations.read({}),
+    operation: async () => reportServerCapabilities.read({}),
     metadata: () => ({ title: 'Varsling' }),
     render: ({ data: article }) => (
         <PageWrapper transparent hideTitle className={reportPageClassName}>

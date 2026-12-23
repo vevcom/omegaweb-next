@@ -4,12 +4,12 @@ import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/cli
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { default as DateComponent } from '@/components/Date/Date'
-import { cabinBookingOperations } from '@/services/cabin/booking/operations'
-import { cabinProductOperations } from '@/services/cabin/product/operations'
-import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
-import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
-import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
+import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/serverCapabilities'
+import { cabinProductServerCapabilities } from '@/capabilities/cabin/product/serverCapabilities'
+import { cabinPricePeriodServerCapabilities } from '@/capabilities/cabin/pricePeriod/serverCapabilities'
+import { cabinReleasePeriodServerCapabilities } from '@/capabilities/cabin/releasePeriod/serverCapabilities'
+import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
+import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
 import { displayDate } from '@/lib/dates/displayDate'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
@@ -41,10 +41,10 @@ function findNextReleasePeriod(releasePeriods: ReleasePeriod[]) {
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         const [cabinAvailability, releasePeriods, pricePeriods, cabinProducts] = await Promise.all([
-            cabinBookingOperations.readAvailability({}),
-            cabinReleasePeriodOperations.readMany({}),
-            cabinPricePeriodOperations.readPublicPeriods({}),
-            cabinProductOperations.readActive({}),
+            cabinBookingServerCapabilities.readAvailability({}),
+            cabinReleasePeriodServerCapabilities.readMany({}),
+            cabinPricePeriodServerCapabilities.readPublicPeriods({}),
+            cabinProductServerCapabilities.readActive({}),
         ])
         // What paying for the booking out of pocket would take: the visitor's balance, and a
         // Stripe customer session for saved payment methods.
@@ -52,12 +52,12 @@ const { page, generateMetadata } = serverPage({
         let cabinBookingCustomerSessionSecret: string | undefined
 
         if (session.user) {
-            cabinBookingBalance = (await ledgerAccountOperations.calculateBalance({
+            cabinBookingBalance = (await ledgerAccountServerCapabilities.calculateBalance({
                 params: { userId: session.user.id },
             })).amount
 
             const customerSession = await withFallback(
-                stripeCustomerOperations.createSession({ params: { userId: session.user.id } }),
+                stripeCustomerServerCapabilities.createSession({ params: { userId: session.user.id } }),
                 null
             )
             cabinBookingCustomerSessionSecret = customerSession?.customerSessionClientSecret
@@ -71,8 +71,8 @@ const { page, generateMetadata } = serverPage({
         }).authorized
         const [cabinLedgerAccount, ledgerAccounts] = administers
             ? await Promise.all([
-                withFallback(cabinBookingOperations.readLedgerAccount({}), null),
-                withFallback(ledgerAccountOperations.readAccessible({
+                withFallback(cabinBookingServerCapabilities.readLedgerAccount({}), null),
+                withFallback(ledgerAccountServerCapabilities.readAccessible({
                     params: { includeGroupAccounts: true, includeUserAccounts: false },
                 }), []),
             ])
@@ -123,7 +123,7 @@ const { page, generateMetadata } = serverPage({
 
             <SpecialCmsParagraph
                 special="CABIN_CONTRACT"
-                readSpecialCmsParagraph={cabinBookingOperations.contract.read}
+                readSpecialCmsParagraph={cabinBookingServerCapabilities.cmsParagraphs.read}
                 capability={ClientCapabilities.under(
                     ClientCapabilities.under(cabinBookingClientCapabilities, 'cmsParagraphs'),
                     'updateContent',

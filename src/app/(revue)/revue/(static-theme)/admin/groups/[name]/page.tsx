@@ -15,9 +15,9 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { groupTypesConfig } from '@/services/groups/constants'
-import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -29,11 +29,11 @@ const sectionClassName = `
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
         await revueAdminNavDef.authorize('groups', session)
-        const revueGroup = await revueGroupOperations.read({ params: { name: decodeURIComponent(params.name) } })
+        const revueGroup = await revueGroupServerCapabilities.read({ params: { name: decodeURIComponent(params.name) } })
         const subGroup = revueGroup.revueSubGroup?.group
         const [members, currentOrder] = await Promise.all([
-            subGroup ? revueSubGroupOperations.readMembers({ params: { groupId: subGroup.id } }) : [],
-            omegaOrderOperations.readCurrent({}),
+            subGroup ? revueSubGroupServerCapabilities.groupType.readMembers({ params: { groupId: subGroup.id } }) : [],
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
         return { revueGroup, subGroup, members, currentOrder: currentOrder.order }
     },

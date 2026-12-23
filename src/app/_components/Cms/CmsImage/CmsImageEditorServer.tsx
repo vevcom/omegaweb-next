@@ -1,13 +1,12 @@
 import CmsImageEditor from './CmsImageEditor'
 import { readSpecialCollections } from '@/components/Image/Collection/readSpecialCollections'
-import { withPageSession } from '@/app/ServerPage'
 import { Suspense, cache } from 'react'
 import type { ComponentProps } from 'react'
 
 type PropTypes = Pick<ComponentProps<typeof CmsImageEditor>, 'cmsImage' | 'capability'>
 
 /** Read once in a render, however many cms images the page has. */
-const specialCollectionsOfRender = cache(() => withPageSession(readSpecialCollections))
+const specialCollectionsOfRender = cache(readSpecialCollections)
 
 /**
  * The editor of a cms image, with the special collections it picks from. It reads them behind a boundary

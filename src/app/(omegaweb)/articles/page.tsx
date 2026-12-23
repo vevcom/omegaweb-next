@@ -3,7 +3,7 @@ import { CreateArticleCategorySubmitter } from './ArticleCategorySubmitters'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ImageCard from '@/components/ImageCard/ImageCard'
-import { articleCategoryOperations } from '@/services/articleCategories/operations'
+import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { appHref } from '@/lib/sites/href'
@@ -12,7 +12,7 @@ import Skeleton from '@/components/UI/Skeleton'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 
 const { page, generateMetadata } = serverPage({
-    operation: async () => articleCategoryOperations.readAll({}),
+    operation: async () => articleCategoryServerCapabilities.readAll({}),
     capabilities: () => ({
         create: { capability: articleCategoryCapabilities.create },
     }),

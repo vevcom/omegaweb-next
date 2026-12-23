@@ -9,13 +9,13 @@ import { committeeCapabilities } from '@/capabilities/groups/committees/capabili
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
-import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
-import { classOperations } from '@/services/groups/classes/operations'
-import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
-import { committeeOperations } from '@/services/groups/committees/operations'
-import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
-import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
-import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
+import { omegaMembershipGroupServerCapabilities } from '@/capabilities/groups/omegaMembershipGroups/serverCapabilities'
+import { classServerCapabilities } from '@/capabilities/groups/classes/serverCapabilities'
+import { studyProgrammeServerCapabilities } from '@/capabilities/groups/studyProgrammes/serverCapabilities'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
+import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
+import { manualGroupServerCapabilities } from '@/capabilities/groups/manualGroups/serverCapabilities'
+import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -26,37 +26,37 @@ const groupTypes = [
     {
         type: 'OMEGA_MEMBERSHIP_GROUP',
         capability: omegaMembershipGroupCapabilities.groupType.readMembershipsOfUser,
-        readMemberships: omegaMembershipGroupOperations.readMembershipsOfUser,
+        readMemberships: omegaMembershipGroupServerCapabilities.groupType.readMembershipsOfUser,
     },
     {
         type: 'CLASS',
         capability: classCapabilities.groupType.readMembershipsOfUser,
-        readMemberships: classOperations.readMembershipsOfUser,
+        readMemberships: classServerCapabilities.groupType.readMembershipsOfUser,
     },
     {
         type: 'STUDY_PROGRAMME',
         capability: studyProgrammeCapabilities.groupType.readMembershipsOfUser,
-        readMemberships: studyProgrammeOperations.readMembershipsOfUser,
+        readMemberships: studyProgrammeServerCapabilities.groupType.readMembershipsOfUser,
     },
     {
         type: 'COMMITTEE',
         capability: committeeCapabilities.groupType.readMembershipsOfUser,
-        readMemberships: committeeOperations.readMembershipsOfUser,
+        readMemberships: committeeServerCapabilities.groupType.readMembershipsOfUser,
     },
     {
         type: 'INTEREST_GROUP',
         capability: interestGroupCapabilities.groupType.readMembershipsOfUser,
-        readMemberships: interestGroupOperations.readMembershipsOfUser,
+        readMemberships: interestGroupServerCapabilities.groupType.readMembershipsOfUser,
     },
     {
         type: 'MANUAL_GROUP',
         capability: manualGroupCapabilities.groupType.readMembershipsOfUser,
-        readMemberships: manualGroupOperations.readMembershipsOfUser,
+        readMemberships: manualGroupServerCapabilities.groupType.readMembershipsOfUser,
     },
     {
         type: 'REVUE_SUB_GROUP',
         capability: revueSubGroupCapabilities.groupType.readMembershipsOfUser,
-        readMemberships: revueSubGroupOperations.readMembershipsOfUser,
+        readMemberships: revueSubGroupServerCapabilities.groupType.readMembershipsOfUser,
     },
 ] as const
 

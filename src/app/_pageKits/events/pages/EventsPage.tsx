@@ -9,9 +9,9 @@ import EventTag from '@/components/Event/EventTag'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { eventOperations } from '@/services/events/operations'
-import { eventTagOperations } from '@/services/events/tags/operations'
-import { committeeOperations } from '@/services/groups/committees/operations'
+import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
+import { eventTagServerCapabilities } from '@/capabilities/events/tags/serverCapabilities'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -26,20 +26,20 @@ export function eventsPage(config: EventPagesConfig) {
     return serverPage({
         operation: async ({ searchParams, session }: PageOperationArgs) => {
             const lockedTag = config.lockedTag
-                ? await eventTagOperations.readSpecial({ params: { special: config.lockedTag } })
+                ? await eventTagServerCapabilities.readSpecial({ params: { special: config.lockedTag } })
                 : null
             // The tags the visitor picked, which there are none of under a locked tag.
             const pickedTagNames = lockedTag ? null : QueryParams.eventTags.decode(searchParams)
             const search = QueryParams.search.decode(searchParams) ?? ''
 
             const [currentEvents, eventTags, committees] = await Promise.all([
-                eventOperations.readManyCurrent({
+                eventServerCapabilities.readManyCurrent({
                     params: { tags: lockedTag ? [lockedTag.name] : pickedTagNames, name: search || undefined }
                 }),
-                eventTagOperations.readAll({}),
+                eventTagServerCapabilities.readAll({}),
                 // Only used to populate the "hosting committee" picker of the form creating events; a
                 // session without COMMITTEE_USE gets no picker rather than losing the whole page.
-                withFallback(committeeOperations.readAll({}), null),
+                withFallback(committeeServerCapabilities.readAll({}), null),
             ])
 
             // The creator's own committee is offered as the host of a new event.

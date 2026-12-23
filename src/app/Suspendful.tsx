@@ -66,7 +66,7 @@ type SuspendfulProps<Data, Params, Authorizers, Known> =
  * @param params - Optional: what the operation reads by, such as a filter or a page number. The
  * operation receives it, and the fallback shows again when it changes. Without it the section
  * keeps what it shows while it loads again.
- * @param operation - Loads what the section needs, in a service context seeded with the session.
+ * @param operation - Loads what the section needs, through server capabilities.
  * With `section` it returns the read props of the component.
  * @param section - A component with its skeleton, see {@link componentWithSkeleton}.
  * @param props - What the section's component and skeleton both take: what is known before the read.
@@ -81,7 +81,7 @@ type SuspendfulProps<Data, Params, Authorizers, Known> =
  *
  * @example
  * <Suspendful
- *     operation={async () => ({ user: await userOperations.read({ params: { id: userId } }) })}
+ *     operation={async () => ({ user: await userServerCapabilities.read({ params: { id: userId } }) })}
  *     section={UserCard}
  *     props={{ title: 'Eier' }}
  * />
@@ -89,7 +89,7 @@ type SuspendfulProps<Data, Params, Authorizers, Known> =
  * @example
  * <Suspendful
  *     params={{ filter }}
- *     operation={({ params }) => jobAdOperations.readPage({ params: { type: params.filter } })}
+ *     operation={({ params }) => jobAdServerCapabilities.readPage({ params: { type: params.filter } })}
  *     capabilities={() => ({ create: { capability: jobAdCapabilities.create } })}
  *     fallback={<JobAdListSkeleton />}
  *     render={({ data, allowed }) => <JobAdList jobAds={data} allowed={allowed} />}

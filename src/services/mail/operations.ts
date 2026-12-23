@@ -7,7 +7,6 @@ import { mailTraversalOperations } from './traversal/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { Smorekopp } from '@/services/error'
 import { userPartitions } from '@/services/users/constants'
-import type { MailListTypes } from './types'
 import type {
     MailAlias,
     MailAliasMailingList,
@@ -217,15 +216,6 @@ export const mailOperations = {
         },
     }),
 } as const
-
-/** The traversal read of each type of node, for a page that gets the type from its url. */
-export const mailTraversalReadOfType = {
-    alias: aliasOperations.readTraversal,
-    mailingList: mailingListOperations.readTraversal,
-    mailaddressExternal: mailAddressExternalOperations.readTraversal,
-    group: mailOperations.readGroupTraversal,
-    user: mailOperations.readUserTraversal,
-} as const satisfies Record<MailListTypes, unknown>
 
 function noneWhenUnauthorized<Row>(read: Promise<Row[]>): Promise<Row[]> {
     return read.catch((error: unknown) => {

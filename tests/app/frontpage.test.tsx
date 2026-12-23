@@ -3,9 +3,9 @@ import './requestHeaders'
 import { PageTitleProvider } from '@/contexts/PageTitle'
 import { DomainContext } from '@/lib/sites/context'
 import { Session } from '@/auth/session/Session'
-import { companyOperations } from '@/services/careers/companies/operations'
+import { companyServerCapabilities } from '@/capabilities/careers/companies/serverCapabilities'
 import { ServiceError } from '@/services/error'
-import { versionsOperations } from '@/services/versions/operations'
+import { versionsServerCapabilities } from '@/capabilities/versions/serverCapabilities'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { prerender } from 'react-dom/static'
 
@@ -30,11 +30,11 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-    jest.spyOn(companyOperations, 'readSponsors')
+    jest.spyOn(companyServerCapabilities, 'readSponsors')
         .mockResolvedValue([{ id: 1, name: sponsor, website: null, sponsorTier: 'MAIN', logoImage: null }])
-    jest.spyOn(versionsOperations, 'readCurrent')
+    jest.spyOn(versionsServerCapabilities, 'readCurrent')
         .mockResolvedValue({ version: 'v9.9.9', name: 'v9.9.9', releasedAt: new Date() })
-    jest.spyOn(versionsOperations, 'readRepositoryUrl').mockResolvedValue(repositoryUrl)
+    jest.spyOn(versionsServerCapabilities, 'readRepositoryUrl').mockResolvedValue(repositoryUrl)
 })
 
 afterEach(() => {
@@ -51,9 +51,9 @@ describe('the footer of the frontpage', () => {
     })
 
     test.each([
-        ['the sponsors', () => jest.spyOn(companyOperations, 'readSponsors'), sponsor],
-        ['the version', () => jest.spyOn(versionsOperations, 'readCurrent'), versionHref],
-        ['the repository', () => jest.spyOn(versionsOperations, 'readRepositoryUrl'), repositoryUrl],
+        ['the sponsors', () => jest.spyOn(companyServerCapabilities, 'readSponsors'), sponsor],
+        ['the version', () => jest.spyOn(versionsServerCapabilities, 'readCurrent'), versionHref],
+        ['the repository', () => jest.spyOn(versionsServerCapabilities, 'readRepositoryUrl'), repositoryUrl],
     ])('stands without %s when that read fails, and so does the page', async (_, read, missing) => {
         read().mockRejectedValue(new ServiceError('SERVER ERROR', 'Databasen svarte ikke'))
 

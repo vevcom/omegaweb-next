@@ -7,7 +7,7 @@ import { Form } from '@/components/Form/Form'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
+import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
@@ -32,7 +32,7 @@ function allowedOnInterestGroup(session: SessionMaybeUser, interestGroup: Expand
 }
 
 const { page, generateMetadata } = serverPage({
-    operation: async () => interestGroupOperations.readMany({}),
+    operation: async () => interestGroupServerCapabilities.readMany({}),
     metadata: () => ({ title: 'Interessegrupper' }),
     render: ({ data: interestGroups, session }) => (
         <PageWrapper transparent>
@@ -45,7 +45,7 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
                     <SpecialCmsParagraph
                         special="INTEREST_GROUP_GENERAL_INFO"
-                        readSpecialCmsParagraph={interestGroupOperations.generalInfo.read}
+                        readSpecialCmsParagraph={interestGroupServerCapabilities.cmsParagraphs.read}
                         capability={ClientCapabilities.under(
                             ClientCapabilities.under(interestGroupClientCapabilities, 'cmsParagraphs'),
                             'updateContent',

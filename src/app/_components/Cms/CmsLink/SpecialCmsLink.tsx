@@ -8,13 +8,13 @@ type PropTypes =
     & Pick<CmsLinkProps, 'capability' | 'className' | 'color' | 'disabled'>
     & {
         special: SpecialCmsLinkT,
-        readSpecialCmsLink: ReadSpecialCmsLink,
+        readSpecialCmsLink: (args: { params: { special: SpecialCmsLinkT } }) => ReturnType<ReadSpecialCmsLink>,
     }
 
 /**
  * Reads a special link and renders it with the standard CmsLink, given the owner's capability of it.
  * @param special - the special link to read
- * @param readSpecialCmsLink - the read operation of the service that owns the link
+ * @param readSpecialCmsLink - the server capability that reads it, of the service that owns the link
  */
 export default async function SpecialCmsLink({
     special,

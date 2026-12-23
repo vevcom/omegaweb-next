@@ -1,4 +1,4 @@
-import { cabinBookingOperations } from '@/services/cabin/booking/operations'
+import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/serverCapabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import { serverPage } from '@/app/ServerPage'
@@ -10,7 +10,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('cabin-booking', session)
-        return cabinBookingOperations.readMany({})
+        return cabinBookingServerCapabilities.readMany({})
     },
     metadata: () => ({ title: 'Hyttebookinger' }),
     render: ({ data: bookings }) => {

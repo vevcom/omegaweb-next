@@ -5,9 +5,9 @@ import AttendanceCountsPill from '@/components/Event/AttendanceCountsPill'
 import { AttendanceCountsProvider } from '@/components/Event/AttendanceCounts'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
-import { eventOperations } from '@/services/events/operations'
-import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { omegaIdOperations } from '@/services/omegaid/operations'
+import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
+import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
+import { omegaIdServerCapabilities } from '@/capabilities/omegaid/serverCapabilities'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
@@ -22,20 +22,20 @@ export function eventAttendancePage(config: EventPagesConfig) {
         operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
             if (!session.user) notFound()
 
-            const event = await eventOperations.read({
+            const event = await eventServerCapabilities.read({
                 params: { id: decodeVevenUriHandleError(params.nameAndId) },
             })
 
             // The pages are fixed to the events carrying the locked tag; one without it is not found under them.
             if (config.lockedTag && !event.tags.some(tag => tag.special === config.lockedTag)) notFound()
 
-            const counts = await eventRegistrationOperations.readAttendanceCounts({
+            const counts = await eventRegistrationServerCapabilities.readAttendanceCounts({
                 params: { eventId: event.id },
             })
 
             const { access } = await readEventPageAccess(event)
 
-            const publicKey = await omegaIdOperations.readPublicKey({})
+            const publicKey = await omegaIdServerCapabilities.readPublicKey({})
 
             return { event, counts, access, publicKey, registeredById: session.user.id }
         },

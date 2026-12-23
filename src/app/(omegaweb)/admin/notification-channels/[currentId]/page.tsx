@@ -1,8 +1,12 @@
 import ChannelSettings from './ChannelSettings'
 import SpecialChannelInfo from './SpecialChannelInfo'
-import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
-import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
-import { aliasOperations } from '@/services/mail/alias/operations'
+import {
+    manualNotificationChannelServerCapabilities,
+} from '@/capabilities/notifications/channels/manual/serverCapabilities'
+import {
+    specialNotificationChannelServerCapabilities,
+} from '@/capabilities/notifications/channels/special/serverCapabilities'
+import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { notFound } from 'next/navigation'
@@ -13,9 +17,9 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('notification-channels', session)
 
         const [special, manual, mailAliases] = await Promise.all([
-            specialNotificationChannelOperations.readMany({}),
-            manualNotificationChannelOperations.readMany({}),
-            aliasOperations.readMany({ params: {} }),
+            specialNotificationChannelServerCapabilities.readMany({}),
+            manualNotificationChannelServerCapabilities.readMany({}),
+            mailAliasServerCapabilities.readMany({ params: {} }),
         ])
         const channels = [...special, ...manual]
 

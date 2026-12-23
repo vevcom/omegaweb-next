@@ -13,7 +13,7 @@ import WorkInProgressBanner from '@/components/WorkInProgressBanner/WorkInProgre
 import { externalHref } from '@/lib/sites/href'
 import { searchableCategories } from '@/components/GlobalSearch/searchableCategories'
 import { careersSearchCategories } from '@/services/careers/search/constants'
-import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
+import { omegaMembershipGroupServerCapabilities } from '@/capabilities/groups/omegaMembershipGroups/serverCapabilities'
 import { serverLayout, withFallback } from '@/app/ServerPage'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
 import type { Metadata } from 'next'
@@ -38,7 +38,7 @@ export default serverLayout({
     operation: async ({ session }: LayoutOperationArgs) => {
         const level = session.user
             ? await withFallback(
-                omegaMembershipGroupOperations.readUserLevel({ params: { userId: session.user.id } }),
+                omegaMembershipGroupServerCapabilities.readUserLevel({ params: { userId: session.user.id } }),
                 null,
             )
             : null

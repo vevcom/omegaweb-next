@@ -4,7 +4,7 @@ import { careerLinks } from '@/app/(careers)/links'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { companyUserOperations } from '@/services/careers/companies/users/operations'
+import { companyUserServerCapabilities } from '@/capabilities/careers/companies/users/serverCapabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -18,7 +18,7 @@ const sectionClassName = `
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
         const company = await getCompany(params.nameAndId)
-        const companyUsers = await companyUserOperations.readOfCompany({ params: { companyId: company.id } })
+        const companyUsers = await companyUserServerCapabilities.readOfCompany({ params: { companyId: company.id } })
         return { company, companyUsers }
     },
     capabilities: ({ company }) => ({

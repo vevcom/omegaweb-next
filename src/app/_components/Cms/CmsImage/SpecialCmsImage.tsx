@@ -8,13 +8,13 @@ export type PropTypes =
     & Omit<CmsImageProps, 'cmsImage'>
     & {
         special: SpecialCmsImageT,
-        readSpecialCmsImage: ReadSpecialCmsImage
+        readSpecialCmsImage: (args: { params: { special: SpecialCmsImageT } }) => ReturnType<ReadSpecialCmsImage>
     }
 
 /**
  * Reads a special cms image and renders it with the standard CmsImage, given the owner's capability of it.
  * @param special - the special cms image to read
- * @param readSpecialCmsImage - the read operation of the service that owns the cms image
+ * @param readSpecialCmsImage - the server capability that reads it, of the service that owns the cms image
  */
 export default async function SpecialCmsImage({
     special,

@@ -1,4 +1,4 @@
-import { committeeOperations } from '@/services/groups/committees/operations'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { serverPage } from '@/app/ServerPage'
 import UserCard from '@/components/User/UserCard'
@@ -7,7 +7,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
         const committee = await getCommittee(params.shortName)
-        const members = await committeeOperations.readMembers({
+        const members = await committeeServerCapabilities.groupType.readMembers({
             params: {
                 groupId: committee.groupId,
             }

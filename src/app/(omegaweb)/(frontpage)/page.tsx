@@ -4,8 +4,8 @@ import ButtonLink from '@/components/UI/ButtonLink'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import { companyOperations } from '@/services/careers/companies/operations'
-import { versionsOperations } from '@/services/versions/operations'
+import { companyServerCapabilities } from '@/capabilities/careers/companies/serverCapabilities'
+import { versionsServerCapabilities } from '@/capabilities/versions/serverCapabilities'
 import { appHref } from '@/lib/sites/href'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -13,9 +13,9 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page } = serverPage({
     operation: async ({ searchParams }: PageOperationArgs) => {
         const [currentVersion, repositoryUrl, sponsors] = await Promise.all([
-            withFallback(versionsOperations.readCurrent({}), null),
-            withFallback(versionsOperations.readRepositoryUrl({}), null),
-            withFallback(companyOperations.readSponsors({}), []),
+            withFallback(versionsServerCapabilities.readCurrent({}), null),
+            withFallback(versionsServerCapabilities.readRepositoryUrl({}), null),
+            withFallback(companyServerCapabilities.readSponsors({}), []),
         ])
         return {
             frontpageVersion: QueryParams.frontpageVersion.decode(searchParams),

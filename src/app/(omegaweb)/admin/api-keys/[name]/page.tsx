@@ -1,7 +1,7 @@
 import { DestroyApiKeySubmitter, UpdateApiKeySubmitter } from '@/app/(omegaweb)/admin/api-keys/ApiKeySubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { apiKeyOperations } from '@/services/apiKeys/operations'
+import { apiKeyServerCapabilities } from '@/capabilities/apiKeys/serverCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/app/_components/Date/Date'
 import { serverPage } from '@/app/ServerPage'
@@ -9,7 +9,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ name: string }>) =>
-        apiKeyOperations.read({ params: { name: decodeURIComponent(params.name) } }),
+        apiKeyServerCapabilities.read({ params: { name: decodeURIComponent(params.name) } }),
     metadata: () => ({ title: 'API-nøkkel' }),
     render: ({ data: apiKey }) => (
         <PageWrapper>

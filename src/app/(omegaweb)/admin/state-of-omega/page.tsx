@@ -1,6 +1,6 @@
 import CreateOrder from './CreateOrder'
 import Requirements from './Requirements'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import Date from '@/components/Date/Date'
@@ -13,8 +13,8 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('state-of-omega', session)
 
         const [currentOrder, requirements] = await Promise.all([
-            omegaOrderOperations.readCurrent({}),
-            omegaOrderOperations.readRequirements({}),
+            omegaOrderServerCapabilities.readCurrent({}),
+            omegaOrderServerCapabilities.readRequirements({}),
         ])
         return { currentOrder, requirements }
     },

@@ -1,6 +1,6 @@
 import BumpClasses from './BumpClasses'
-import { classOperations } from '@/services/groups/classes/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { classServerCapabilities } from '@/capabilities/groups/classes/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -12,9 +12,9 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('classes', session)
         const [classRows, expandedClasses, currentOrder] = await Promise.all([
-            classOperations.readMany({}),
-            classOperations.readExpanded({}),
-            omegaOrderOperations.readCurrent({}),
+            classServerCapabilities.readMany({}),
+            classServerCapabilities.groupType.readExpanded({}),
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
         return { classRows, expandedClasses, currentOrder }
     },

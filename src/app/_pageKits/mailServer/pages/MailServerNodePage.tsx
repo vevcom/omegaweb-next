@@ -6,13 +6,14 @@ import EditUser from '@/pageKits/mailServer/components/EditUser'
 import EditGroup from '@/pageKits/mailServer/components/EditGroup'
 import MailServerTabs from '@/pageKits/mailServer/components/MailServerTabs'
 import { mailServerPartArray } from '@/pageKits/mailServer/links'
-import { mailOperations, mailTraversalReadOfType } from '@/services/mail/operations'
-import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
-import { mailingListOperations } from '@/services/mail/list/operations'
+import { mailServerCapabilities } from '@/capabilities/mail/serverCapabilities'
+import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
+import { mailingListServerCapabilities } from '@/capabilities/mail/list/serverCapabilities'
+import { mailAddressExternalServerCapabilities } from '@/capabilities/mail/mailAddressExternal/serverCapabilities'
 import { MailListTypeArray } from '@/services/mail/constants'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -33,6 +34,14 @@ const typeDisplayNames: Record<MailListTypes, string> = {
     mailaddressExternal: 'Ekstern e-postadresse',
 }
 
+const traversalReadOfType = {
+    alias: mailAliasServerCapabilities.readTraversal,
+    mailingList: mailingListServerCapabilities.readTraversal,
+    mailaddressExternal: mailAddressExternalServerCapabilities.readTraversal,
+    group: mailServerCapabilities.readGroupTraversal,
+    user: mailServerCapabilities.readUserTraversal,
+} as const satisfies Record<MailListTypes, unknown>
+
 function focusedLabel(filter: MailListTypes, id: number, data: MailFlowObject) {
     if (filter === 'alias') return data.alias.find(alias => alias.id === id)?.address
     if (filter === 'mailingList') return data.mailingList.find(list => list.id === id)?.name
@@ -44,8 +53,10 @@ function focusedLabel(filter: MailListTypes, id: number, data: MailFlowObject) {
 
 /** Aliases and mailing lists have owners; the matrix is empty for the other nodes, which have no owners to edit. */
 function readOwners(filter: MailListTypes, id: number): Promise<VisibilityMatrix> {
-    if (filter === 'alias') return aliasOperations.visibility.readMatrix({ implementationParams: { id } })
-    if (filter === 'mailingList') return mailingListOperations.visibility.readMatrix({ implementationParams: { id } })
+    if (filter === 'alias') return mailAliasServerCapabilities.visibility.readMatrix({ implementationParams: { id } })
+    if (filter === 'mailingList') {
+        return mailingListServerCapabilities.visibility.readMatrix({ implementationParams: { id } })
+    }
     return Promise.resolve({ requirements: [] })
 }
 
@@ -68,11 +79,11 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
         }
 
         const [results, mailOptions, allGroupTypes, owners, mailAddress] = await Promise.all([
-            mailTraversalReadOfType[filter]({ params: { id, markOwnedByUserId: session.user?.id } }),
-            mailOperations.readMailOptions({}),
-            readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
+            traversalReadOfType[filter]({ params: { id, markOwnedByUserId: session.user?.id } }),
+            mailServerCapabilities.readMailOptions({}),
+            groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
             readOwners(filter, id),
-            filter === 'alias' ? aliasMailAddressOperations.read({ implementationParams: { id } }) : null,
+            filter === 'alias' ? mailAliasServerCapabilities.mailAddress.read({ implementationParams: { id } }) : null,
         ])
 
         const domains = filter === 'alias' ? validMailAddressDomains() : []

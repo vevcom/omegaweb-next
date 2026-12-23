@@ -3,7 +3,7 @@ import EventArchiveList from '@/components/Event/EventArchiveList'
 import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventTag from '@/components/Event/EventTag'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { eventTagOperations } from '@/services/events/tags/operations'
+import { eventTagServerCapabilities } from '@/capabilities/events/tags/serverCapabilities'
 import { EventArchivePaging } from '@/contexts/paging/EventArchivePaging'
 import { Paging } from '@/contexts/paging/Paging'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -20,12 +20,12 @@ export function eventsArchivePage(config: EventPagesConfig) {
     return serverPage({
         operation: async ({ searchParams }: PageOperationArgs) => {
             const lockedTag = config.lockedTag
-                ? await eventTagOperations.readSpecial({ params: { special: config.lockedTag } })
+                ? await eventTagServerCapabilities.readSpecial({ params: { special: config.lockedTag } })
                 : null
             // The tags the visitor picked, which there are none of under a locked tag.
             const pickedTagNames = lockedTag ? null : QueryParams.eventTags.decode(searchParams)
             const search = QueryParams.search.decode(searchParams) ?? ''
-            const eventTags = await eventTagOperations.readAll({})
+            const eventTags = await eventTagServerCapabilities.readAll({})
 
             return { pickedTagNames, search, tagNames: lockedTag ? [lockedTag.name] : pickedTagNames, eventTags }
         },

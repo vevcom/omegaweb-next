@@ -1,9 +1,9 @@
 import CreateRevue from './CreateRevue'
 import { revueFrontpageClientCapabilities } from '@/capabilities/revue/frontpage/clientCapabilities'
 import { revueLinks } from '@/app/(revue)/links'
-import { revueFrontpageOperations } from '@/services/revue/frontpage/operations'
-import { revueOperations } from '@/services/revue/operations'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { revueFrontpageServerCapabilities } from '@/capabilities/revue/frontpage/serverCapabilities'
+import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -22,10 +22,10 @@ const linkClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: async () => ({
-        article: await revueFrontpageOperations.mainRevueInfo.read({}),
-        revues: await revueOperations.readMany({}),
+        article: await revueFrontpageServerCapabilities.mainRevueInfo.read({}),
+        revues: await revueServerCapabilities.readMany({}),
         groupsForNewRevue: await withFallback(
-            revueGroupOperations.readManyForNewRevue({}),
+            revueGroupServerCapabilities.readManyForNewRevue({}),
             null,
             ['UNAUTHENTICATED', 'UNAUTHORIZED'],
         ),

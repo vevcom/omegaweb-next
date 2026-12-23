@@ -17,8 +17,8 @@ import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
-import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { shopOperations } from '@/services/shop/shop/operations'
+import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
+import { shopServerCapabilities } from '@/capabilities/shop/shop/serverCapabilities'
 import { purchaseCapabilities } from '@/capabilities/shop/purchase/capabilities'
 import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -26,7 +26,7 @@ import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ shop: string }>) => {
-        const shop = await shopOperations.read({ params: { shopId: parseInt(params.shop, 10) } })
+        const shop = await shopServerCapabilities.read({ params: { shopId: parseInt(params.shop, 10) } })
 
         // The products to connect and the accounts feed the controls of those who administer the
         // shop, so they are loaded for no one else. Each falls back to empty rather than taking
@@ -34,8 +34,8 @@ const { page, generateMetadata } = serverPage({
         const administers = administersShop(session, shop.visibility)
         const [unconnectedProducts, ledgerAccounts] = administers
             ? await Promise.all([
-                withFallback(shopOperations.readProductsToConnect({ params: { shopId: shop.id } }), []),
-                withFallback(ledgerAccountOperations.readAccessible({
+                withFallback(shopServerCapabilities.readProductsToConnect({ params: { shopId: shop.id } }), []),
+                withFallback(ledgerAccountServerCapabilities.readAccessible({
                     params: { includeGroupAccounts: true, includeUserAccounts: false },
                 }), []),
             ])

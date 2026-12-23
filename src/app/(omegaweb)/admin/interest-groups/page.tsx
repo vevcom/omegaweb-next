@@ -1,5 +1,5 @@
-import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -11,9 +11,9 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('interest-groups', session)
         const [interestGroups, expandedGroups, currentOrder] = await Promise.all([
-            interestGroupOperations.readMany({}),
-            interestGroupOperations.readExpanded({}),
-            omegaOrderOperations.readCurrent({}),
+            interestGroupServerCapabilities.readMany({}),
+            interestGroupServerCapabilities.groupType.readExpanded({}),
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
         return { interestGroups, expandedGroups, currentOrder }
     },

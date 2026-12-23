@@ -4,15 +4,15 @@ import { CreateOmbulSubmitter } from './OmbulSubmitters'
 import { Form } from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { ombulOperations } from '@/services/ombul/operations'
+import { ombulServerCapabilities } from '@/capabilities/ombul/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => {
         const [latestOmbul, ombuls] = await Promise.all([
-            withFallback(ombulOperations.readLatest({}), null),
-            ombulOperations.readAll({}),
+            withFallback(ombulServerCapabilities.readLatest({}), null),
+            ombulServerCapabilities.readAll({}),
         ])
         return { latestOmbul, ombuls }
     },

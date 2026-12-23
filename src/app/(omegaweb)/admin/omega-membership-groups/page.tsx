@@ -1,5 +1,5 @@
-import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { omegaMembershipGroupServerCapabilities } from '@/capabilities/groups/omegaMembershipGroups/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { OmegaMembershipLevelConfig } from '@/services/groups/constants'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -12,9 +12,9 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('omega-membership-groups', session)
         const [membershipGroups, expandedGroups, currentOrder] = await Promise.all([
-            omegaMembershipGroupOperations.readMany({}),
-            omegaMembershipGroupOperations.readExpanded({}),
-            omegaOrderOperations.readCurrent({}),
+            omegaMembershipGroupServerCapabilities.readMany({}),
+            omegaMembershipGroupServerCapabilities.groupType.readExpanded({}),
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
         return { membershipGroups, expandedGroups, currentOrder }
     },

@@ -5,7 +5,7 @@ import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionS
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
-import { admissionOperations } from '@/services/admission/operations'
+import { admissionServerCapabilities } from '@/capabilities/admission/serverCapabilities'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING, OmegaMembershipLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
@@ -19,7 +19,7 @@ const { page, generateMetadata } = serverPage({
 
         // Someone who may not read the trials still gets the page, without them.
         const trials = await withFallback(
-            admissionOperations.readTrial({ params: { userId } }),
+            admissionServerCapabilities.readTrial({ params: { userId } }),
             [],
             ['UNAUTHORIZED', 'UNAUTHENTICATED']
         )
