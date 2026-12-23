@@ -3,7 +3,7 @@ import ServiceErrorView from '@/components/ServiceErrorView/ServiceErrorView'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { Smorekopp } from '@/services/error'
 import { withServiceContext } from '@/services/serviceOperation'
-import { ServerSession } from '@/auth/session/ServerSession'
+import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
@@ -213,7 +213,7 @@ export function serverPage<
             searchParams: SearchParams,
         }
         await redirectToServingDomain(servedOn)
-        const session = await ServerSession.fromNextAuth()
+        const session = await RenderCacheServerSession.fromNextAuth()
         if (!allowUnregistered) await redirectUnregistered(session)
         const data = await withServiceContext(
             { session },
@@ -385,6 +385,6 @@ export async function withFallback<Data, Fallback>(
 export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>
 ): Promise<Result> {
-    const session = await ServerSession.fromNextAuth()
+    const session = await RenderCacheServerSession.fromNextAuth()
     return withServiceContext({ session }, 'NONE', () => callback(session))
 }

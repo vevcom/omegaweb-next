@@ -91,9 +91,18 @@ const noServiceContext = {
         + 'Only the Prisma log reads the context.',
 }
 // Only an action reads the session of the request, which it hands to the authorizer of the operation it calls.
-// ServerPage reads it for a page and hands it to its callbacks.
+// ServerPage and RenderCacheServerSession read it for a render, whose local cache no service asks.
 const noSessionInServices = {
-    group: ['**/session/ServerSession', '@/auth/session/ServerSession', '**/app/ServerPage', '@/app/ServerPage'],
+    group: [
+        '**/session/ServerSession',
+        '@/auth/session/ServerSession',
+        '**/app/ServerPage',
+        '@/app/ServerPage',
+        '**/session/RenderCacheServerSession',
+        '@/auth/session/RenderCacheServerSession',
+        '**/lib/localCache',
+        '@/lib/localCache',
+    ],
     message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
         + 'Only serverAction.ts reads the session of the request.',
 }
@@ -298,6 +307,16 @@ const noRawInput = {
         + ":not(:has(JSXAttribute[name.name='type'] Literal[value='hidden']))",
     message: 'Use an input component from @/components/UI (TextInput, Checkbox, NumberInput, '
         + 'etc.) instead of a raw <input>. type="hidden" inputs are exempt.',
+}
+
+// The session of a render is read once, by RenderCacheServerSession. A route is no render and may read its own.
+const noSessionOfRequestInRender = {
+    selector: "ImportDeclaration[importKind!='type'][source.value=/\\bServerSession$/] > "
+        + ":matches(ImportSpecifier[importKind!='type'], ImportNamespaceSpecifier), "
+        + "ImportDeclaration[importKind!='type'][source.value=/^next-auth(.next)?$/] > "
+        + "ImportSpecifier[importKind!='type'][imported.name='getServerSession']",
+    message: 'A render reads the session once, for all that ask in it: call the same on RenderCacheServerSession, of '
+        + '@/auth/session/RenderCacheServerSession.',
 }
 
 const noBoundValueByHand = {
@@ -1264,6 +1283,24 @@ const eslintConfig = defineConfig([
         },
     },
     {
+        files: ['src/app/**/*.{ts,tsx}'],
+        ignores: ['src/app/api/**', 'src/app/.well-known/**'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+                noReachingIntoCapability,
+                ...clientCapabilitiesSyntax,
+                clientCapabilitiesFromSyntax.outsideItsFile,
+                ...submittersInClientFiles,
+                noBoundValueByHand,
+                noSessionOfRequestInRender,
+            ],
+        },
+    },
+    {
         files: ['src/app/**/*.tsx'],
         ignores: ['src/app/_components/UI/**'],
         rules: {
@@ -1277,6 +1314,7 @@ const eslintConfig = defineConfig([
                 clientCapabilitiesFromSyntax.outsideItsFile,
                 ...submittersInClientFiles,
                 noBoundValueByHand,
+                noSessionOfRequestInRender,
                 noRawInput,
             ],
         },
@@ -1330,6 +1368,7 @@ const eslintConfig = defineConfig([
                 noReachingIntoCapability,
                 clientCapabilitiesFromSyntax.outsideItsFile,
                 ...submittersInClientFiles,
+                noSessionOfRequestInRender,
                 noRawInput,
             ],
         },
