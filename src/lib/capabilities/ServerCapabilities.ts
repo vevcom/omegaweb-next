@@ -3,7 +3,6 @@ import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSessio
 import type { Marked } from '@/services/serviceContract'
 import type {
     ServiceOperation,
-    ServiceOperationContext,
     ServiceOperationExecuteArgs,
 } from '@/services/serviceOperation'
 
@@ -36,7 +35,7 @@ function forwardsOf(capabilities: object, operations: OperationGroup): object {
     }))
 }
 
-/** Hands on what an operation takes of its caller and nothing else, so no caller sets anything of the context. */
+/** Hands on what an operation takes of its caller and nothing else, so no caller sets the session or the client. */
 function forwardOf(operation: EnteredOperation) {
     return async ({ params, data, implementationParams }: ServiceOperationExecuteArgs<
         'UNSAFE', undefined, undefined, undefined
@@ -85,5 +84,5 @@ type ForwardOf<Operation> = Operation extends ServiceOperation<
 > ? (
     args:
         & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
-        & { readonly [Key in keyof ServiceOperationContext]?: never }
+        & Readonly<Partial<Record<'session' | 'caller' | 'prisma', never>>>
 ) => Promise<Return> : never

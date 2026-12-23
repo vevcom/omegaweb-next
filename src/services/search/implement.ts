@@ -5,10 +5,11 @@ import { defineSubOperation } from '@/services/serviceOperation'
 import { ParseError, Smorekopp } from '@/services/error'
 import type { SearchAuthorizer } from './contract'
 import type { SearchCategory } from './constants'
-import type { SearchAllFields, SearchResult, SearchReturn, SearchSection } from './types'
+import type { SearchAllFields, SearchProvider, SearchResult, SearchReturn, SearchSection } from './types'
 import type { HandingFilter, PrismaPossibleTransaction, ServiceOperation } from '@/services/serviceOperation'
 import type { ImplementedEntry, Marked } from '@/services/serviceContract'
 import type { Awaitable } from '@/lib/awaitable'
+import type { SessionMaybeUser } from '@/auth/session/Session'
 
 export type SearchFindArgs<PrismaWhereFilter extends object | undefined, Config = void> = {
     prisma: PrismaPossibleTransaction<boolean>,
@@ -58,30 +59,38 @@ export function implementSearchOperation<
  * A site's global search, from its implementation of `searchContract.searchAll`: every category the
  * session may search among `providers`, or only the one asked for, which must be among them. A
  * category the session may not search is left out rather than failing the whole search.
+ *
+ * It is an operation with no body: it enters each category's search with the session it was itself
+ * entered with, and its `internalCall` is an internal call of each. It refuses a `caller`, which only
+ * serviceOperation.ts can open for the entry's authorizer to judge.
  */
 export function implementSearchAll<Mark>(
     searchAll: ImplementedEntry<typeof searchContract.searchAll, Mark, SearchAuthorizer, undefined>,
+    fields: SearchAllFields,
+): ServiceOperation<false, SearchSection[], typeof searchContract.searchAll.params> & Marked<Mark>
+// The signature above gives the mark, which no value holds.
+export function implementSearchAll(
+    { authorizer }: ImplementedEntry<typeof searchContract.searchAll, unknown, SearchAuthorizer, undefined>,
     { providers }: SearchAllFields,
-) {
+): ServiceOperation<false, SearchSection[], typeof searchContract.searchAll.params> {
+    // The entry's params are every site's, so the categories of this site are checked here.
     const paramsOfThisSearch = searchContract.searchAll.params.refine(
         params => !params.category || params.category in providers,
         { message: 'Kategorien finnes ikke i dette søket.', path: ['category'] },
     )
 
-    return defineSubOperation(searchContract.searchAll, {
-        read: true,
-        operation: async ({ params }) => {
-            const searched = Object.entries(providers)
-                .filter(([category]) => !params.category || category === params.category)
-                .map(([category, provider]) => ({ category: category as SearchCategory, provider }))
-            const limit = params.category ? singleCategorySearchResultLimit : defaultSearchResultLimit
+    const sectionsOf = async (unparsed: unknown, search: SearchOneCategory) => {
+        const parse = paramsOfThisSearch.safeParse(unparsed)
+        if (!parse.success) throw new ParseError(parse, 'params')
+        const { query, category: only } = parse.data
+        const limit = only ? singleCategorySearchResultLimit : defaultSearchResultLimit
 
-            const sections = await Promise.all(searched.map(async ({
-                category, provider
-            }): Promise<SearchSection | null> => {
+        const sections = await Promise.all(Object.entries(providers)
+            .filter(([category]) => !only || category === only)
+            .map(async ([category, provider]): Promise<SearchSection | null> => {
                 try {
-                    const { searchResults } = await provider({ params: { query: params.query, limit } })
-                    return { category, results: searchResults }
+                    const { searchResults } = await search(provider, { query, limit })
+                    return { category: category as SearchCategory, results: searchResults }
                 } catch (error) {
                     if (
                         error instanceof Smorekopp &&
@@ -90,18 +99,29 @@ export function implementSearchAll<Mark>(
                     throw error
                 }
             }))
-            return sections.filter(section => section !== null)
-        },
-    }).implement(searchAll, {
-        // The search owns no resource of its own; the categories' searches guard theirs.
-        ownershipCheck: () => true,
-        // The entry's params are every site's, so the categories of this site are checked here.
-        beforeRun: ({ params }) => {
-            const parse = paramsOfThisSearch.safeParse(params)
-            if (!parse.success) throw new ParseError(parse, 'params')
-        },
-    })
+        return sections.filter(section => section !== null)
+    }
+
+    const enterSearchAll = async ({ params, prisma, session }: SearchAllArgs & { session?: SessionMaybeUser }) => {
+        if (!session) throw new Smorekopp('SERVER ERROR', 'The global search is entered with a session alone.')
+        const authResult = authorizer.data({}).auth(session)
+        if (!authResult.authorized) throw new Smorekopp(authResult.failureStatus, authResult.getErrorMessage)
+
+        return sectionsOf(params, (provider, categoryParams) => provider({ params: categoryParams, prisma, session }))
+    }
+    enterSearchAll.internalCall = ({ params, prisma }: SearchAllArgs) =>
+        sectionsOf(params, (provider, categoryParams) => provider.internalCall({ params: categoryParams, prisma }))
+    enterSearchAll.paramsSchema = searchContract.searchAll.params
+
+    return enterSearchAll
 }
+
+/** Unparsed, since an action hands on what the browser sent. */
+type SearchAllArgs = { params?: unknown, prisma?: PrismaPossibleTransaction<false> }
+
+type SearchOneCategory = (
+    provider: SearchProvider, params: { query: string, limit: number }
+) => ReturnType<SearchProvider>
 
 type SearchOperation<Row> = ServiceOperation<false, SearchReturn<Row>, typeof categorySearchContract.search.params>
 

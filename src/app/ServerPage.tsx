@@ -2,7 +2,6 @@ import '@ow-server-only'
 import ServiceErrorView from '@/components/ServiceErrorView/ServiceErrorView'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { Smorekopp } from '@/services/error'
-import { withServiceContext } from '@/services/serviceOperation'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { authLinks } from '@/pageKits/auth/links'
@@ -215,11 +214,7 @@ export function serverPage<
         await redirectToServingDomain(servedOn)
         const session = await RenderCacheServerSession.fromNextAuth()
         if (!allowUnregistered) await redirectUnregistered(session)
-        const data = await withServiceContext(
-            { session },
-            'NONE',
-            () => operation({ params, searchParams, session })
-        )
+        const data = await operation({ params, searchParams, session })
         return { data, session, allowed: allowedOfPage(capabilities, data, session) }
     })
 
@@ -384,6 +379,5 @@ export async function withFallback<Data, Fallback>(
 export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>
 ): Promise<Result> {
-    const session = await RenderCacheServerSession.fromNextAuth()
-    return withServiceContext({ session }, 'NONE', () => callback(session))
+    return callback(await RenderCacheServerSession.fromNextAuth())
 }

@@ -1,3 +1,4 @@
+import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { authOperations } from '@/services/auth/operations'
@@ -62,6 +63,7 @@ async function passwordMatches(userId: number, password: string) {
 const resetPassword = (token: string, password = NEW_PASSWORD) => authOperations.accountFlows.resetPassword({
     params: { token },
     data: { password, confirmPassword: password },
+    session: Session.empty(),
 })
 
 const resetPasswordToken = (userId: number, expiresIn = 60 * 60, email?: string) =>
@@ -75,7 +77,7 @@ describe('reset password', () => {
         const user = await createUserChangedAnHourAgo('resetone', { withPassword: true })
         const token = resetPasswordToken(user.id)
 
-        expect(await authOperations.accountFlows.verifyResetPasswordToken({ params: { token } }))
+        expect(await authOperations.accountFlows.verifyResetPasswordToken({ params: { token }, session: Session.empty() }))
             .toEqual({ accountId: user.id, email: null })
 
         await resetPassword(token)
@@ -90,7 +92,7 @@ describe('reset password', () => {
 
         await resetPassword(token)
 
-        await expect(authOperations.accountFlows.verifyResetPasswordToken({ params: { token } }))
+        await expect(authOperations.accountFlows.verifyResetPasswordToken({ params: { token }, session: Session.empty() }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
         await expect(resetPassword(token, 'enda-et-passord-123'))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
@@ -169,6 +171,7 @@ describe('verify email', () => {
 
         const verified = await authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, user.email) },
+            session: Session.empty(),
         })
 
         expect(verified.email).toBe(user.email)
@@ -181,6 +184,7 @@ describe('verify email', () => {
 
         await authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, 'verifytwo-ny@example.com') },
+            session: Session.empty(),
         })
 
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
@@ -195,7 +199,7 @@ describe('verify email', () => {
         // What every Feide login does to the user.
         await invalidateOneUserSessionData(prisma, user.id)
 
-        await authOperations.accountFlows.verifyEmail({ params: { token } })
+        await authOperations.accountFlows.verifyEmail({ params: { token }, session: Session.empty() })
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
         expect(stored.emailVerified).toBeInstanceOf(Date)
     })
@@ -206,6 +210,7 @@ describe('verify email', () => {
 
         await expect(authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, otherUser.email) },
+            session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('DUPLICATE'))
 
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
@@ -218,12 +223,12 @@ describe('verify email', () => {
         const firstToken = verifyEmailToken(user.id, 'verifythree-forste@example.com')
         const secondToken = verifyEmailToken(user.id, 'verifythree-andre@example.com')
 
-        await authOperations.accountFlows.verifyEmail({ params: { token: firstToken } })
+        await authOperations.accountFlows.verifyEmail({ params: { token: firstToken }, session: Session.empty() })
 
         // Both tokens were issued before the first was used, so neither may be used again.
-        await expect(authOperations.accountFlows.verifyEmail({ params: { token: secondToken } }))
+        await expect(authOperations.accountFlows.verifyEmail({ params: { token: secondToken }, session: Session.empty() }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
-        await expect(authOperations.accountFlows.verifyEmail({ params: { token: firstToken } }))
+        await expect(authOperations.accountFlows.verifyEmail({ params: { token: firstToken }, session: Session.empty() }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
 
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
@@ -235,6 +240,7 @@ describe('verify email', () => {
 
         await expect(authOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(user.id, user.email, -60) },
+            session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('JWT EXPIRED'))
 
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
@@ -246,6 +252,7 @@ describe('verify email', () => {
 
         await expect(authOperations.accountFlows.verifyEmail({
             params: { token: resetPasswordToken(user.id) },
+            session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
 
         const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })

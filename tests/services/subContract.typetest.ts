@@ -1,3 +1,4 @@
+import { Session } from '@/auth/session/Session'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/services/serverAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
@@ -117,7 +118,7 @@ partOperations.destroy.implement(ownerContract.destroyPart, {
 })
 
 // @ts-expect-error The operation takes the implementation params its entry declares.
-void ownerOperations.updatePart({ params: { partId: 1 }, data: { text: '' } })
+void ownerOperations.updatePart({ params: { partId: 1 }, data: { text: '' }, session: Session.empty() })
 
 // An entry is implemented by the sub-operation it was implemented from, and by no other.
 
@@ -243,7 +244,7 @@ const ownedRead = defineSubOperation(ownedContract.read, {
 })
 const readOwned = ownedRead.implement(ownedOwner.read, noCheck)
 expectTrue<Equal<Awaited<ReturnType<typeof readOwned>>, number>>()
-void readOwned({ implementationParams: { ownerId: 1 } })
+void readOwned({ implementationParams: { ownerId: 1 }, session: Session.empty() })
 
 // @ts-expect-error The owner's implementation params are of another schema than the body reads.
 ownedRead.implement(ownedOwner.readByName, noCheck)

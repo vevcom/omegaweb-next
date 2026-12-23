@@ -4,7 +4,6 @@ import { defineOperation, defineSubOperation, isPrismaClient } from '@/services/
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
-import { withPrismaLog } from 'tests/utils'
 import { describe, expect, jest, test } from '@jest/globals'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { z } from 'zod'
@@ -18,8 +17,11 @@ const operationContract = defineContract('serviceOperationTest', {
     inner: { authorizer: Require.nothing() },
     outer: { authorizer: Require.nothing() },
     writeInTransaction: { data: z.object({ fail: z.boolean() }), authorizer: Require.nothing() },
+    writeTwice: { data: z.object({ fail: z.boolean() }), authorizer: Require.nothing() },
     opensTransaction: { authorizer: Require.nothing() },
 })
+
+const visitor = Session.empty()
 
 describe('service operation', () => {
     describe('simple', () => {
@@ -35,6 +37,7 @@ describe('service operation', () => {
                     a: 1,
                     b: 2,
                 },
+                session: visitor,
             })
 
             expect(res).toBe(3)
@@ -46,6 +49,7 @@ describe('service operation', () => {
                     a: -1,
                     b: 2,
                 },
+                session: visitor,
             })).rejects.toThrow()
         })
 
@@ -62,49 +66,22 @@ describe('service operation', () => {
     })
 
     describe('nested', () => {
-        // Simple service operation that returns its own context. The session is no body's, so the log of
-        // the statement it sends says which it runs with.
         const inner = defineOperation(operationContract.inner, {
             read: true,
-            operation: async (context) => {
-                await context.prisma.user.count()
-                return context
-            },
+            operation: ({ prisma }) => prisma,
         })
-
-        // Outer service operation that calls the inner one and returns its context
         const outer = defineOperation(operationContract.outer, {
             read: true,
-            operation: async () => await inner({}),
+            operation: () => inner.internalCall({}),
         })
 
-        test('nested context global defaults', async () => {
-            const { result: res, log } = await withPrismaLog(() => outer({}))
-
-            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
-            expect(res.prisma).toBe(globalPrisma)
+        test('runs on the global client when the outer call is given none', async () => {
+            expect(await outer({ session: visitor })).toBe(globalPrisma)
         })
 
-        test('nested context override session', async () => {
-            const customSession = Session.fromJsObject({
-                apiKeyId: 1919,
-                memberships: [],
-                permissions: [],
-                user: null,
-            })
-
-            const { result: res, log } = await withPrismaLog(() => outer({ session: customSession }))
-
-            expect(log).toContainEqual(expect.objectContaining({ apiKey: 1919 }))
-            expect(res.prisma).toBe(globalPrisma)
-        })
-
-        test('nested context override prisma', async () => {
-            await globalPrisma.$transaction(async (tx) => {
-                const { result: res, log } = await withPrismaLog(() => outer({ prisma: tx }))
-
-                expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
-                expect(res.prisma).toBe(tx)
+        test('inherits the client the outer call is given', async () => {
+            await globalPrisma.$transaction(async tx => {
+                expect(await outer({ prisma: tx, session: visitor })).toBe(tx)
             })
         })
     })
@@ -134,11 +111,11 @@ describe('service operation', () => {
         const exists = async (id: number) => (await globalPrisma.notificationMethod.findUnique({ where: { id } })) !== null
 
         test('RUNS_IN opens a transaction for a caller outside one, which a failure rolls back', async () => {
-            const written = await writeInTransaction({ data: { fail: false } })
+            const written = await writeInTransaction({ data: { fail: false }, session: visitor })
             expect(written.inTransaction).toBe(true)
             expect(await exists(written.id)).toBe(true)
 
-            await expect(writeInTransaction({ data: { fail: true } })).rejects.toThrow(ServiceError)
+            await expect(writeInTransaction({ data: { fail: true }, session: visitor })).rejects.toThrow(ServiceError)
             expect(lastWrittenId).not.toBe(written.id)
             expect(await exists(lastWrittenId)).toBe(false)
 
@@ -148,8 +125,8 @@ describe('service operation', () => {
         test('RUNS_IN joins the transaction of a caller in one, also when called at once', async () => {
             const written = await globalPrisma.$transaction(async tx => {
                 const results = await Promise.all([
-                    writeInTransaction({ data: { fail: false }, prisma: tx }),
-                    writeInTransaction({ data: { fail: false }, prisma: tx }),
+                    writeInTransaction({ data: { fail: false }, prisma: tx, session: visitor }),
+                    writeInTransaction({ data: { fail: false }, prisma: tx, session: visitor }),
                 ])
                 expect(results.every(result => result.inTransaction)).toBe(true)
                 const ids = results.map(result => result.id)
@@ -159,11 +136,30 @@ describe('service operation', () => {
             expect(await exists(written[0].id)).toBe(true)
 
             await globalPrisma.$transaction(async tx => {
-                await writeInTransaction({ data: { fail: false }, prisma: tx })
+                await writeInTransaction({ data: { fail: false }, prisma: tx, session: visitor })
                 throw rollback
             }).catch((error: unknown) => expect(error).toBe(rollback))
 
             await globalPrisma.notificationMethod.deleteMany({ where: { id: { in: written.map(result => result.id) } } })
+        })
+
+        test('a call in the body of a RUNS_IN joins its transaction without being handed the client', async () => {
+            const writeTwice = defineOperation(operationContract.writeTwice, {
+                read: false,
+                transaction: 'RUNS_IN',
+                operation: async ({ data, caller }) => {
+                    const first = await writeInTransaction({ data: { fail: false }, caller })
+                    await writeInTransaction.internalCall({ data })
+                    return first.id
+                },
+            })
+            const written = await writeTwice({ data: { fail: false }, session: visitor })
+            expect(await exists(written)).toBe(true)
+            await globalPrisma.notificationMethod.deleteMany({ where: { id: { in: [written, lastWrittenId] } } })
+
+            const countBefore = await globalPrisma.notificationMethod.count()
+            await expect(writeTwice({ data: { fail: true }, session: visitor })).rejects.toThrow(ServiceError)
+            expect(await globalPrisma.notificationMethod.count()).toBe(countBefore)
         })
 
         test('RUNS_IN turns a failure of the transaction itself into a service error', async () => {
@@ -173,7 +169,7 @@ describe('service operation', () => {
             })
             const transaction = jest.spyOn(globalPrisma, '$transaction').mockRejectedValueOnce(timeout)
 
-            await expect(writeInTransaction({ data: { fail: false } })).rejects.toMatchObject({
+            await expect(writeInTransaction({ data: { fail: false }, session: visitor })).rejects.toMatchObject({
                 errorCode: 'SERVER ERROR',
                 errors: [{ message: 'Operasjonen tok for lang tid. Prøv igjen.' }],
             })
@@ -182,9 +178,10 @@ describe('service operation', () => {
         })
 
         test('OPENS is refused inside a transaction', async () => {
-            expect(await opensTransaction({})).toEqual(expect.any(Number))
+            expect(await opensTransaction({ session: visitor })).toEqual(expect.any(Number))
             await globalPrisma.$transaction(async tx => {
-                await expect(opensTransaction({ prisma: tx as unknown as PrismaClient })).rejects.toThrow(Smorekopp)
+                await expect(opensTransaction({ prisma: tx as unknown as PrismaClient, session: visitor }))
+                    .rejects.toThrow(Smorekopp)
             })
         })
     })
@@ -227,19 +224,24 @@ describe('service operation', () => {
         }).implement(ownerContract.readWithoutParams, { ownershipCheck: () => true })
 
         test('is handed the owner\'s implementation params, parsed, when it reads them', async () => {
-            await expect(readOwned({ implementationParams: { name: '  Kongen ' } })).resolves.toBe('Kongen')
+            await expect(readOwned({ implementationParams: { name: '  Kongen ' }, session: visitor }))
+                .resolves.toBe('Kongen')
         })
 
         test('is handed the default of the owner\'s schema when given none', async () => {
-            await expect(readDefaulted({ implementationParams: undefined })).resolves.toEqual({ ownerId: 1 })
+            await expect(readDefaulted({ implementationParams: undefined, session: visitor }))
+                .resolves.toEqual({ ownerId: 1 })
         })
 
         test('runs when the owner\'s schema takes undefined, and is handed undefined', async () => {
-            await expect(readUndefined({ implementationParams: undefined })).resolves.toBeUndefined()
+            await expect(readUndefined({ implementationParams: undefined, session: visitor })).resolves.toBeUndefined()
         })
 
         test('refuses implementation params where the owner has no schema of them', async () => {
-            await expect(readWithoutParams<'UNSAFE'>({ implementationParams: { name: 'Kongen' } })).rejects.toMatchObject({
+            await expect(readWithoutParams<'UNSAFE'>({
+                implementationParams: { name: 'Kongen' },
+                session: visitor,
+            })).rejects.toMatchObject({
                 errorCode: 'BAD PARAMETERS',
                 errors: [{
                     message: 'Service operation recieved implementation params, but has no implementation params schema.',

@@ -2,16 +2,11 @@ import '@ow-server-only'
 import { mailContract } from './contract'
 import { aliasOperations } from './alias/operations'
 import { mailingListOperations } from './list/operations'
-import { mailAddressExternalOperations } from './mailAddressExternal/operations'
 import { mailTraversalOperations } from './traversal/operations'
 import { defineOperation } from '@/services/serviceOperation'
-import { Smorekopp } from '@/services/error'
 import { userPartitions } from '@/services/users/constants'
 import type {
-    MailAlias,
     MailAliasMailingList,
-    MailAddressExternal,
-    MailingList,
     MailingListGroup,
     MailingListMailAddressExternal,
     MailingListUser,
@@ -194,32 +189,4 @@ export const mailOperations = {
         }),
         ownershipCheck: () => true,
     }),
-
-    /**
-     * What the session may wire: of aliases, lists and external addresses, those it may list, and
-     * none of a kind it may not.
-     */
-    readMailOptions: defineOperation(mailContract.readMailOptions, {
-        read: true,
-        operation: async (): Promise<{
-            alias: MailAlias[],
-            mailingList: MailingList[],
-            mailaddressExternal: MailAddressExternal[],
-        }> => {
-            const [alias, mailingList, mailaddressExternal] = await Promise.all([
-                noneWhenUnauthorized(aliasOperations.readMany({ params: {} })),
-                noneWhenUnauthorized(mailingListOperations.readMany({ params: {} })),
-                noneWhenUnauthorized(mailAddressExternalOperations.readMany({})),
-            ])
-
-            return { alias, mailingList, mailaddressExternal }
-        },
-    }),
 } as const
-
-function noneWhenUnauthorized<Row>(read: Promise<Row[]>): Promise<Row[]> {
-    return read.catch((error: unknown) => {
-        if (error instanceof Smorekopp && error.errorCode === 'UNAUTHORIZED') return []
-        throw error
-    })
-}

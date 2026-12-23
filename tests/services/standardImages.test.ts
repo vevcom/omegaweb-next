@@ -1,3 +1,4 @@
+import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { originalImageStore } from '@/services/images/subservice/imageFiles'
@@ -16,7 +17,10 @@ describe('standard images', () => {
     test('one missing from the database is made again when it is read', async () => {
         await prisma.image.delete({ where: { standardImage: 'REVUE_LOGO' } })
 
-        await standardImageCollectionOperations.readStandardImage({ params: { standardImage: 'REVUE_LOGO' } })
+        await standardImageCollectionOperations.readStandardImage({
+            params: { standardImage: 'REVUE_LOGO' },
+            session: Session.empty(),
+        })
 
         expect(await prisma.image.count({ where: { standardImage: 'REVUE_LOGO' } })).toBe(1)
     })

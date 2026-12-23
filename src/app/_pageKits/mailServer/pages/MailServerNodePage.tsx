@@ -7,6 +7,7 @@ import EditGroup from '@/pageKits/mailServer/components/EditGroup'
 import MailServerTabs from '@/pageKits/mailServer/components/MailServerTabs'
 import { mailServerPartArray } from '@/pageKits/mailServer/links'
 import { mailServerCapabilities } from '@/capabilities/mail/serverCapabilities'
+import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
 import { mailingListServerCapabilities } from '@/capabilities/mail/list/serverCapabilities'
 import { mailAddressExternalServerCapabilities } from '@/capabilities/mail/mailAddressExternal/serverCapabilities'
@@ -17,12 +18,14 @@ import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilitie
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { serverPage } from '@/app/ServerPage'
+import { serverPage, withFallback } from '@/app/ServerPage'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import GroupsProvider from '@/contexts/Groups'
 import { notFound } from 'next/navigation'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
 import type { PageOperationArgs } from '@/app/ServerPage'
+import type { ErrorCode } from '@/services/error'
 import type { MailFlowObject, MailListTypes } from '@/services/mail/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
@@ -78,9 +81,24 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
             notFound()
         }
 
-        const [results, mailOptions, allGroupTypes, owners, mailAddress] = await Promise.all([
+        // The gate for one with no user, whom the 404 of a node that is not there would tell which ids exist. They
+        // have no memberships, so they own no alias, and list them by permission alone.
+        if (!session.user) {
+            runCapability(session, {
+                capability: mailAliasCapabilities.readMany,
+                authorizerData: { aliasOwnerVisibilities: [] },
+            }).requireAuthorized()
+        }
+
+        // What the session may wire: they are offered none of a kind they may not list.
+        const refusals: ErrorCode[] = ['UNAUTHORIZED']
+        const [
+            results, aliases, mailingLists, externalAddresses, allGroupTypes, owners, mailAddress,
+        ] = await Promise.all([
             traversalReadOfType[filter]({ params: { id, markOwnedByUserId: session.user?.id } }),
-            mailServerCapabilities.readMailOptions({}),
+            withFallback(mailAliasServerCapabilities.readMany({ params: {} }), [], refusals),
+            withFallback(mailingListServerCapabilities.readMany({ params: {} }), [], refusals),
+            withFallback(mailAddressExternalServerCapabilities.readMany({}), [], refusals),
             groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
             readOwners(filter, id),
             filter === 'alias' ? mailAliasServerCapabilities.mailAddress.read({ implementationParams: { id } }) : null,
@@ -93,14 +111,18 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
             .filter(membership => membership.active && membership.admin)
             .map(membership => membership.groupId)
 
-        return { filter, id, results, mailOptions, allGroupTypes, domains, owners, mailAddress, viewerId, ledGroupIds }
+        return {
+            filter, id, results, aliases, mailingLists, externalAddresses, allGroupTypes, domains, owners, mailAddress,
+            viewerId, ledGroupIds,
+        }
     },
     metadata: ({ filter, id, results }) => ({
         title: focusedLabel(filter, id, results) ?? typeDisplayNames[filter],
     }),
     render: ({ data }) => {
         const {
-            filter, id, results, mailOptions, allGroupTypes, domains, owners, mailAddress, viewerId, ledGroupIds,
+            filter, id, results, aliases, mailingLists, externalAddresses, allGroupTypes, domains, owners, mailAddress,
+            viewerId, ledGroupIds,
         } = data
 
         return <PageWrapper>
@@ -118,8 +140,8 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                             config={config}
                             id={id}
                             data={results}
-                            mailaliases={mailOptions.alias}
-                            mailAddressExternal={mailOptions.mailaddressExternal}
+                            mailaliases={aliases}
+                            mailAddressExternal={externalAddresses}
                             groups={flattenExpandedGroups(allGroupTypes)}
                             owners={owners}
                             viewerId={viewerId}
@@ -130,7 +152,7 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                             id={id}
                             data={results}
                             mailAddress={mailAddress}
-                            mailingLists={mailOptions.mailingList}
+                            mailingLists={mailingLists}
                             domains={domains}
                             owners={owners}
                             mailboxes={mailboxesAreAvailable}
@@ -139,17 +161,17 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                             config={config}
                             id={id}
                             data={results}
-                            mailingLists={mailOptions.mailingList}
+                            mailingLists={mailingLists}
                         />}
                         {filter === 'user' && <EditUser
                             id={id}
                             data={results}
-                            mailingLists={mailOptions.mailingList}
+                            mailingLists={mailingLists}
                         />}
                         {filter === 'group' && <EditGroup
                             id={id}
                             data={results}
-                            mailingLists={mailOptions.mailingList}
+                            mailingLists={mailingLists}
                         />}
                     </div>
                 </GroupsProvider>

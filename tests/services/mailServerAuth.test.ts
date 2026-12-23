@@ -123,8 +123,6 @@ describe('reading the mail server as an owner', () => {
         const asOther = memberSession(member, [others.membership])
         await rejectsSaying(aliasOperations.readMany({ params: {}, session: asOther }), 'eierne av et alias')
         await rejectsSaying(mailingListOperations.readMany({ params: {}, session: asOther }), 'eierne av en e-postliste')
-        expect(await mailOperations.readMailOptions({ session: asOther }))
-            .toStrictEqual({ alias: [], mailingList: [], mailaddressExternal: [] })
         await expect(aliasOperations.visibility.readMatrix({ implementationParams: { id: ownAlias.id }, session: asOther }))
             .rejects.toThrow(Smorekopp)
         await expect(mailingListOperations.readTraversal({
@@ -157,8 +155,6 @@ describe('reading the mail server as an owner', () => {
         const asCreator = Session.fromJsObject({ memberships: [], permissions: ['MAIL_LIST_CREATE'], user: member })
         expect((await mailAddressExternalOperations.readMany({ session: asCreator })).map(address => address.id))
             .toContain(external.id)
-        expect((await mailOperations.readMailOptions({ session: asCreator })).mailaddressExternal.map(address => address.id))
-            .toContain(external.id)
 
         const asListOwner = memberSession(member, [owners.membership])
         expect((await mailAddressExternalOperations.readMany({ session: asListOwner })).map(address => address.id))
@@ -168,7 +164,6 @@ describe('reading the mail server as an owner', () => {
 
         const asMember = memberSession(member, [])
         await rejectsSaying(mailAddressExternalOperations.readMany({ session: asMember }), 'eierne av en e-postliste')
-        expect((await mailOperations.readMailOptions({ session: asMember })).mailaddressExternal).toStrictEqual([])
     })
 
     test('the admin navs offer the mail server to the owners of a list, and to no other plain member', async () => {

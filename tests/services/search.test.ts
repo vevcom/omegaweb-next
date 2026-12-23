@@ -14,6 +14,12 @@ import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
 import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
+import { omegawebSearchCategories } from '@/services/omegawebSearch/constants'
+import { searchContract } from '@/services/search/contract'
+import { implementSearchAll } from '@/services/search/implement'
+import { defineContract } from '@/services/serviceContract'
+import { defineOperation } from '@/services/serviceOperation'
+import { Require } from '@/auth/authorizer/Require'
 import { testSession, activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Session } from '@/auth/session/Session'
@@ -22,6 +28,11 @@ import type { MembershipFiltered } from '@/services/groups/types'
 const COMPANY_NAME = 'Søketest Bedrift AS'
 const OTHER_COMPANY_NAME = 'Søketest Konsern AS'
 const JOB_AD_NAME = 'Søketest Stilling'
+
+const guardedContract = defineContract('searchTest', {
+    searchAll: searchContract.searchAll.implement({ authorizer: Require.permission('LEDGER_ADMIN') }),
+    handsCallerOn: { authorizer: Require.nothing() },
+})
 
 let currentOrder: number
 let memberGroup: number
@@ -165,6 +176,32 @@ describe('global search', () => {
             session: sessionOf([]),
         })
         expect(sections).toEqual([])
+    })
+
+    test('an internal call searches every category, whoever may', async () => {
+        const params = { query: 'søketest' }
+        const sections = await omegawebSearchOperations.searchAll.internalCall({ params })
+        expect(sections.map(section => section.category)).toEqual(omegawebSearchCategories)
+        const visitors = await omegawebSearchOperations.searchAll({ params, session: sessionOf([]) })
+        expect(visitors.length).toBeLessThan(sections.length)
+    })
+
+    test('the authorizer of the site\'s own entry decides who may search at all', async () => {
+        const providers = { companies: companyOperations.search() }
+        const guarded = implementSearchAll(guardedContract.searchAll, { providers })
+        const params = { query: 'søketest' }
+        await expect(guarded({ params, session: sessionOf(['COMPANY_USE']) }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(guarded({ params, session: sessionOf(['COMPANY_USE', 'LEDGER_ADMIN']) })).resolves.toHaveLength(1)
+    })
+
+    test('a caller handed on by a body is refused, and not searched for as anyone', async () => {
+        const handsCallerOn = defineOperation(guardedContract.handsCallerOn, {
+            read: false,
+            operation: ({ caller }) => omegawebSearchOperations.searchAll({ params: { query: 'søketest' }, caller }),
+        })
+        await expect(handsCallerOn({ session: sessionOf(['COMPANY_USE']) }))
+            .rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
     })
 
     test('the career site searches only the categories it has pages for', async () => {

@@ -213,13 +213,15 @@ describe('updateDefaultPermissions', () => {
             data: { permissions: ['OMBUL_USE', 'JOBAD_USE'] },
             session,
         })
-        expect([...await permissionOperations.readDefaultPermissions({})].sort()).toEqual(['JOBAD_USE', 'OMBUL_USE'])
+        expect([...await permissionOperations.readDefaultPermissions({ session: Session.empty() })].sort())
+            .toEqual(['JOBAD_USE', 'OMBUL_USE'])
 
         await permissionOperations.updateDefaultPermissions({
             data: { permissions: ['JOBAD_USE', 'COMMITTEE_USE'] },
             session,
         })
-        expect([...await permissionOperations.readDefaultPermissions({})].sort()).toEqual(['COMMITTEE_USE', 'JOBAD_USE'])
+        expect([...await permissionOperations.readDefaultPermissions({ session: Session.empty() })].sort())
+            .toEqual(['COMMITTEE_USE', 'JOBAD_USE'])
 
         const permissions = await readPermissionsOfUser(user.id)
         expect(permissions).toEqual(expect.arrayContaining(['COMMITTEE_USE', 'JOBAD_USE']))
@@ -252,6 +254,6 @@ describe('updateDefaultPermissions', () => {
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-        expect(await permissionOperations.readDefaultPermissions({})).toEqual(['JOBAD_USE'])
+        expect(await permissionOperations.readDefaultPermissions({ session: Session.empty() })).toEqual(['JOBAD_USE'])
     })
 })

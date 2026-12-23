@@ -2,7 +2,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { ServiceError } from '@/services/error'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
-import { defineOperation, defineSubOperation, withServiceContext } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
 import type { AnySession } from '@/auth/session/Session'
@@ -82,15 +82,7 @@ describe('a server capability', () => {
         await expect(serverCapabilities.read({ params: { id: 0 } })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
     })
 
-    test('enters with the session of the request, and not with one of the service context', async () => {
-        const serverCapabilities = await loadingServerCapabilities
-
-        await expect(withServiceContext(
-            { session: permittedSession }, 'NONE', () => serverCapabilities.read({ params: { id: 1 } })
-        )).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
-    })
-
-    test('hands on nothing of the context a caller slips past the compiler', async () => {
+    test('enters with the session of the request, also when a caller slips another past the compiler', async () => {
         const serverCapabilities = await loadingServerCapabilities
         const slipped: { params: { id: number } } = Object.assign({ params: { id: 1 } }, { session: permittedSession })
 

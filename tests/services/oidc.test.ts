@@ -79,6 +79,7 @@ const issue = ({ user, session }: Actor, challenge: string, overrides: Partial<I
 const exchange = (code: string, verifier: string, overrides: { clientId?: string, redirectUri?: string } = {}) =>
     oidcOperations.exchangeCode({
         params: { clientId: CLIENT, redirectUri: REDIRECT_URI, code, codeVerifier: verifier, ...overrides },
+        session: Session.empty(),
     })
 
 const refused = (call: Promise<unknown>, errorCode: string) => expect(call).rejects.toMatchObject({ errorCode })
@@ -173,6 +174,7 @@ describe('the OpenID Connect provider', () => {
 
         const tokens = await oidcOperations.token({
             data: { grantType: 'authorization_code', ...chat, code, codeVerifier: first.verifier },
+            session: Session.empty(),
         })
         expect(tokens.scope).toBe(`openid profile email ${OIDC_CHAT_SCOPE}`)
         expect(decode(tokens.id_token)).toMatchObject({
@@ -224,21 +226,30 @@ describe('the OpenID Connect provider', () => {
         const { verifier, challenge } = pkce()
         const { code } = await issue(actor, challenge, { scope: 'openid email' })
         const grant = { clientId: CLIENT, redirectUri: REDIRECT_URI, code, codeVerifier: verifier }
-        await refused(oidcOperations.token({ data: { ...grant, grantType: 'client_credentials' } }), 'BAD DATA')
-        const tokens = await oidcOperations.token({ data: { ...grant, grantType: 'authorization_code' } })
+        await refused(oidcOperations.token({
+            data: { ...grant, grantType: 'client_credentials' },
+            session: Session.empty(),
+        }), 'BAD DATA')
+        const tokens = await oidcOperations.token({
+            data: { ...grant, grantType: 'authorization_code' },
+            session: Session.empty(),
+        })
         expect(tokens).toMatchObject({ token_type: 'Bearer', expires_in: 3600, scope: 'openid email' })
         expect(decode(tokens.id_token)).toMatchObject({ aud: CLIENT, sub: String(actor.user.id), nonce: 'nonce-1' })
         expect(verifyAccessToken(tokens.access_token)).toMatchObject({ userId: actor.user.id, scopes: ['openid', 'email'] })
 
         // The userinfo endpoint answers that token with the claims, and nothing else.
-        await expect(oidcOperations.userinfo({ params: { accessToken: tokens.access_token } }))
+        await expect(oidcOperations.userinfo({ params: { accessToken: tokens.access_token }, session: Session.empty() }))
             .resolves.toEqual({ sub: String(actor.user.id), email: actor.user.email })
-        await refused(oidcOperations.userinfo({ params: { accessToken: `${tokens.access_token}x` } }), 'JWT INVALID')
+        await refused(oidcOperations.userinfo({
+            params: { accessToken: `${tokens.access_token}x` },
+            session: Session.empty(),
+        }), 'JWT INVALID')
     })
 
     test('a logged out visitor is sent to the uri asked for when it is ours, and to the frontpage otherwise', async () => {
         const endSession = (postLogoutRedirectUri: string | null) =>
-            oidcOperations.endSession({ params: { postLogoutRedirectUri } })
+            oidcOperations.endSession({ params: { postLogoutRedirectUri }, session: Session.empty() })
         await expect(endSession(`${ISSUER}/career`)).resolves.toEqual({ redirectTo: `${ISSUER}/career` })
         await expect(endSession('https://evil.example/')).resolves.toEqual({ redirectTo: `${ISSUER}/` })
         await expect(endSession(null)).resolves.toEqual({ redirectTo: `${ISSUER}/` })

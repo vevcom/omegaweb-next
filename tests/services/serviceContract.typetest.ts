@@ -46,10 +46,10 @@ const shapeActions = {
     twin: makeAction(shapeOperations.twin),
 }
 
-void shapeOperations.both({ params: { id: 1 }, data: { name: 'a' } })
-void shapeOperations.neither({})
+void shapeOperations.both({ params: { id: 1 }, data: { name: 'a' }, session: Session.empty() })
+void shapeOperations.neither({ session: Session.empty() })
 // @ts-expect-error The operation takes the data its entry declares.
-void shapeOperations.both({ params: { id: 1 } })
+void shapeOperations.both({ params: { id: 1 }, session: Session.empty() })
 
 defineOperation(shapes.onlyParams, {
     read: true,
@@ -99,7 +99,7 @@ defineOperation(shapes.neither, {
 
 declare const transactionClient: Prisma.TransactionClient
 // @ts-expect-error An operation that opens a transaction is not called inside one.
-void opensTransaction({ prisma: transactionClient })
+void opensTransaction({ prisma: transactionClient, session: Session.empty() })
 
 // The join: an action sits under the key of the entry it was made from.
 

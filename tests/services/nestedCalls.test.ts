@@ -14,6 +14,7 @@ const partContract = defineSubContract('nestedCallsTestPart', {
 
 const contract = defineContract('nestedCallsTest', {
     adminsOnly: { authorizer: Require.permission('LEDGER_ADMIN') },
+    openToAll: { authorizer: Require.nothing() },
     handsCallerOn: { authorizer: Require.nothing() },
     handsCallerOnTwice: { authorizer: Require.nothing() },
     callsInternally: { authorizer: Require.nothing() },
@@ -31,6 +32,8 @@ const adminsOnly = defineOperation(contract.adminsOnly, {
     read: true,
     operation: () => 'for admins',
 })
+
+const openToAll = defineOperation(contract.openToAll, { read: true, operation: () => 'for all' })
 
 const handsCallerOn = defineOperation(contract.handsCallerOn, {
     read: false,
@@ -57,6 +60,9 @@ const subOperationHandsCallerOn = defineSubOperation(internalContract.handsCalle
     operation: ({ caller }) => adminsOnly({ caller }),
 })
 
+/** Makes a call the compiler refuses. */
+const slipped = (operation: unknown, args: object) => (operation as (args: object) => Promise<unknown>)(args)
+
 describe('a nested call says who it is made for', () => {
     describe('handed the caller of a session', () => {
         test('the inner authorizer judges that session and lets it in', async () => {
@@ -82,6 +88,40 @@ describe('a nested call says who it is made for', () => {
             })
             await expect(entered({ session: admin })).resolves.toBe('for admins')
             await expect(entered({ session: visitor })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        })
+    })
+
+    describe('for one session while a call is made for another', () => {
+        test('the caller is judged for its own after calls for others in the same body', async () => {
+            const enteredFor = (between: typeof admin) => defineOperation(contract.handsCallerOn, {
+                read: false,
+                operation: async ({ caller }) => {
+                    await openToAll({ session: between })
+                    await openToAll.internalCall({})
+                    return adminsOnly({ caller })
+                },
+            })
+            await expect(enteredFor(visitor)({ session: admin })).resolves.toBe('for admins')
+            await expect(enteredFor(admin)({ session: visitor })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        })
+
+        test('two calls entered at once, one inside the await of the other, are each judged for their own', async () => {
+            const enteredAround = (inside: () => Promise<unknown>) => defineOperation(contract.handsCallerOn, {
+                read: false,
+                operation: async ({ caller }) => {
+                    await inside()
+                    return adminsOnly({ caller })
+                },
+            })
+            const refused = { errorCode: 'UNAUTHENTICATED' }
+
+            const aroundVisitor = enteredAround(() =>
+                expect(handsCallerOn({ session: visitor })).rejects.toMatchObject(refused))
+            await expect(aroundVisitor({ session: admin })).resolves.toBe('for admins')
+
+            const aroundAdmin = enteredAround(() =>
+                expect(handsCallerOn({ session: admin })).resolves.toBe('for admins'))
+            await expect(aroundAdmin({ session: visitor })).rejects.toMatchObject(refused)
         })
     })
 
@@ -131,6 +171,26 @@ describe('a nested call says who it is made for', () => {
                 errorCode: 'DISSALLOWED',
             })
             await expect(update.internalCall({ params: { partId: 2 } })).resolves.toBe(2)
+        })
+    })
+
+    describe('a call that slips past the compiler', () => {
+        test('for nobody is refused by name, also where a visitor is let in', async () => {
+            await expect(slipped(openToAll, {})).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+            await expect(slipped(adminsOnly, {})).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+        })
+
+        test('with a caller made by hand is refused by name', async () => {
+            await expect(slipped(adminsOnly, { caller: {} })).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+        })
+
+        test('with a session beside its caller is judged for the caller', async () => {
+            const enteredBeside = (session: typeof admin) => defineOperation(contract.handsCallerOn, {
+                read: false,
+                operation: ({ caller }) => slipped(adminsOnly, { caller, session }),
+            })
+            await expect(enteredBeside(visitor)({ session: admin })).resolves.toBe('for admins')
+            await expect(enteredBeside(admin)({ session: visitor })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
         })
     })
 

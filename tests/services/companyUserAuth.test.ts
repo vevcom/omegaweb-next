@@ -26,6 +26,7 @@ const passwordToken = (companyUserId: number, email: string, expiresIn = 60 * 60
 const choosePassword = (token: string, password = PASSWORD) => companyUserAuthOperations.accountFlows.resetPassword({
     params: { token },
     data: { password, confirmPassword: password },
+    session: Session.empty(),
 })
 
 beforeAll(async () => {
@@ -93,10 +94,12 @@ describe('the password link of a company user', () => {
         const unknown = await companyUserAuthOperations.accountFlows.sendResetPasswordEmail({
             params: { site: 'CAREERS' },
             data: { email: 'konto-ingen@example.com' },
+            session: Session.empty(),
         })
         const known = await companyUserAuthOperations.accountFlows.sendResetPasswordEmail({
             params: { site: 'CAREERS' },
             data: { email: 'Konto-Glemt@example.com' },
+            session: Session.empty(),
         })
         expect(known).toBe('konto-glemt@example.com')
         expect(unknown).toBe('konto-ingen@example.com')
@@ -184,6 +187,7 @@ describe('choosing a password as a company user', () => {
         await expect(authOperations.accountFlows.resetPassword({
             params: { token: passwordToken(1, 'en-bruker@example.com') },
             data: { password: PASSWORD, confirmPassword: PASSWORD },
+            session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
         // A user's token, naming the id of a company user.
         await expect(choosePassword(generateResetPasswordJWT('resetpassword', companyUser.id, companyUser.email, 60 * 60)))
@@ -270,6 +274,7 @@ describe('changing the email of a company user', () => {
 
         const verified = await companyUserAuthOperations.accountFlows.verifyEmail({
             params: { token: verifyEmailToken(companyUser.id, 'epost-bekreftet@example.com') },
+            session: Session.empty(),
         })
         expect(verified.email).toBe('epost-bekreftet@example.com')
         expect(verified.emailVerified).not.toBeNull()
@@ -284,11 +289,15 @@ describe('changing the email of a company user', () => {
         // A link is issued at a millisecond, and only a verification after that one spends it.
         await new Promise(resolve => setTimeout(resolve, 10))
 
-        await companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: second } })
-        await expect(companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: first } }))
+        await companyUserAuthOperations.accountFlows.verifyEmail({ params: { token: second }, session: Session.empty() })
+        await expect(companyUserAuthOperations.accountFlows.verifyEmail({
+            params: { token: first },
+            session: Session.empty(),
+        }))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
         await expect(companyUserAuthOperations.accountFlows.verifyEmail({
             params: { token: generateVerifyEmailJWT('verifyemail', companyUser.id, 'epost-kryss@example.com', 60 * 60) },
+            session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('JWT INVALID'))
     })
 })

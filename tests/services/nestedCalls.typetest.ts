@@ -3,7 +3,7 @@ import { Session } from '@/auth/session/Session'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
-import type { Caller } from '@/services/serviceOperation'
+import type { Caller, ServiceOperationContext } from '@/services/serviceOperation'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
@@ -90,6 +90,9 @@ defineOperation(contract.destroy, {
         void read({ params, caller, session: Session.empty() })
         // @ts-expect-error An internal call is handed no caller.
         void read.internalCall({ params, caller })
+        const madeBefore = { params, caller }
+        // @ts-expect-error Nor in an object made before the call.
+        void read.internalCall(madeBefore)
 
         return read({ params, caller })
     },
@@ -102,6 +105,16 @@ defineSubOperation(internalContract.destroy, {
         return read({ params, caller })
     },
 })
+
+// The context holds the client alone, so nothing else is inherited, and a call says whom it is made for.
+
+expectTrue<Equal<keyof ServiceOperationContext, 'prisma'>>()
+
+void read({ params: { id: 1 }, session: Session.empty() })
+// @ts-expect-error An entered call says its session.
+void read({ params: { id: 1 } })
+// @ts-expect-error Nor may the session be one that is perhaps not there.
+void read({ params: { id: 1 }, session: undefined })
 
 // Nothing written by hand is a caller.
 
@@ -125,7 +138,13 @@ void destroy.internalCall({ params: { id: 1 } })
 void destroyOfOwner.internalCall({ implementationParams: { id: 1 }, params: { id: 1 } })
 // @ts-expect-error An owner's internal call takes the owner's implementation params.
 void destroyOfOwner.internalCall({ params: { id: 1 } })
+void destroyOfOwner({ implementationParams: { id: 1 }, params: { id: 1 }, session: Session.empty() })
+// @ts-expect-error An owner's operation is entered with a session too.
+void destroyOfOwner({ implementationParams: { id: 1 }, params: { id: 1 } })
 // @ts-expect-error An internal call takes no session.
 void read.internalCall({ params: { id: 1 }, session: Session.empty() })
 // @ts-expect-error Nor does a sub-operation's.
 void destroy.internalCall({ params: { id: 1 }, session: Session.empty() })
+const madeBefore = { params: { id: 1 }, session: Session.empty() }
+// @ts-expect-error Nor in an object made before the call.
+void read.internalCall(madeBefore)

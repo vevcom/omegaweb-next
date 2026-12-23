@@ -94,13 +94,6 @@ const noFormInternals = {
     message: 'Only Form, FormContext and constants are imported from Form, and only Submitter from Submitter. '
         + 'The store and the rest of the folders are not for whoever declares a form.',
 }
-// The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
-const noServiceContext = {
-    group: ['**/serviceOperation', '@/services/serviceOperation'],
-    importNames: ['getContext'],
-    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
-        + 'Only the Prisma log reads the context.',
-}
 // Only an action reads the session of the request, which it hands to the authorizer of the operation it calls.
 // ServerPage, RenderCacheServerSession and every server capability read it for a render, whose local cache no service
 // asks.
@@ -135,7 +128,7 @@ const noInternalSubContract = {
         + 'Another service calls its operations with internalCall and implements none of its entries.',
 }
 // Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
-const restrictedImportsEverywhere = [noRelativeImports, noServiceContext, noInternalSubContract]
+const restrictedImportsEverywhere = [noRelativeImports, noInternalSubContract]
 // authorizerOfRequest reads a capability's authorizer and checks no types, so only what opens a capability uses it.
 const noAuthorizerOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
@@ -1225,28 +1218,6 @@ const eslintConfig = defineConfig([
             'no-restricted-imports': [
                 'error',
                 { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter, noNextRedirect] },
-            ],
-        }
-    },
-    {
-        // The one place the service context is read: the log of the Prisma client.
-        files: ['src/prisma/client.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        noRelativeImports,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
             ],
         }
     },

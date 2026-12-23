@@ -99,9 +99,6 @@ export const mailContract = defineContract('mail', {
             marksOwnedBySelf,
         ),
     }),
-    readMailOptions: {
-        authorizer: Require.permission('MAILSERVER_USE').or().user(),
-    },
 })
 
 function isActiveMemberOf(memberships: { groupId: number, active: boolean }[], groupId: number) {
