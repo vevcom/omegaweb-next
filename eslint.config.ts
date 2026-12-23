@@ -95,8 +95,7 @@ const noFormInternals = {
         + 'The store and the rest of the folders are not for whoever declares a form.',
 }
 // Only an action reads the session of the request, which it hands to the authorizer of the operation it calls.
-// ServerPage, RenderCacheServerSession and every server capability read it for a render, whose local cache no service
-// asks.
+// ServerPage, RenderCacheServerSession and every server capability read it for a render.
 const noSessionInServices = {
     group: [
         '**/session/ServerSession',
@@ -105,8 +104,6 @@ const noSessionInServices = {
         '@/app/ServerPage',
         '**/session/RenderCacheServerSession',
         '@/auth/session/RenderCacheServerSession',
-        '**/lib/localCache',
-        '@/lib/localCache',
         '**/serverCapabilities',
         '@/capabilities/**/serverCapabilities',
         '**/lib/capabilities/ServerCapabilities',
@@ -160,6 +157,16 @@ const noResolvedHrefTagging = {
     importNames: ['domainContextResolvedHref'],
     message: 'Only DomainContext.resolveHref marks an href as resolved for the domain.',
 }
+
+const noHostLocalGetters = [
+    { property: 'getDate', message: 'Host-local getter - use getUTCDate or an explicitly-zoned formatter.' },
+    { property: 'getMonth', message: 'Host-local getter - use getUTCMonth or an explicitly-zoned formatter.' },
+    { property: 'getFullYear', message: 'Host-local getter - use getUTCFullYear or a zoned formatter.' },
+    { property: 'getHours', message: 'Host-local getter - use getUTCHours or an explicitly-zoned formatter.' },
+    { property: 'getMinutes', message: 'Host-local getter - use getUTCMinutes or a zoned formatter.' },
+    { property: 'getSeconds', message: 'Host-local getter - use getUTCSeconds or a zoned formatter.' },
+    { property: 'getDay', message: 'Host-local getter - use getUTCDay or an explicitly-zoned formatter.' },
+]
 
 // What no file may write, in one list since a file has one list of restricted syntax.
 const restrictedSyntax = [
@@ -1413,13 +1420,21 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-properties': [
                 'error',
-                { property: 'getDate', message: 'Host-local getter - use getUTCDate or an explicitly-zoned formatter.' },
-                { property: 'getMonth', message: 'Host-local getter - use getUTCMonth or an explicitly-zoned formatter.' },
-                { property: 'getFullYear', message: 'Host-local getter - use getUTCFullYear or a zoned formatter.' },
-                { property: 'getHours', message: 'Host-local getter - use getUTCHours or an explicitly-zoned formatter.' },
-                { property: 'getMinutes', message: 'Host-local getter - use getUTCMinutes or a zoned formatter.' },
-                { property: 'getSeconds', message: 'Host-local getter - use getUTCSeconds or a zoned formatter.' },
-                { property: 'getDay', message: 'Host-local getter - use getUTCDay or an explicitly-zoned formatter.' }
+                ...noHostLocalGetters,
+            ]
+        }
+    },
+    {
+        // A service asks the local cache in force, and whoever calls it decides whether there is one.
+        files: ['src/services/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                ...noHostLocalGetters,
+                {
+                    property: 'forRender',
+                    message: 'A service knows of no render. Ask the local cache in force, with LocalCache.inForce().',
+                },
             ]
         }
     },

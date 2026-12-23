@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals'
+import { createElement } from 'react'
 import { AsyncLocalStorage } from 'async_hooks'
 import type { ReactNode } from 'react'
 import type { Session as NextAuthSession } from 'next-auth'
@@ -53,4 +54,12 @@ export async function renderFor(session: NextAuthSession | null, model: ReactNod
         return new Response(stream).text()
     })
     if (errors.length) throw errors[0]
+}
+
+/** One render, for a visitor, of a component that asks as it renders. */
+export function inRender(asks: () => Promise<unknown>) {
+    return renderFor(null, createElement(async () => {
+        await asks()
+        return null
+    }))
 }

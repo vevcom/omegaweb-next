@@ -4,8 +4,9 @@ import { Session, type AnySession, type UserGuaranteeOption } from './Session'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
 import type { Session as NextAuthSession } from 'next-auth'
 
-const sessionKey = new LocalCacheKey<AnySession>()
-const nextAuthSessionKey = new LocalCacheKey<NextAuthSession | null>()
+// What a page was let in by holds for all of its render, also when something in it writes.
+const sessionKey = new LocalCacheKey<AnySession>({ outlivesWrites: true })
+const nextAuthSessionKey = new LocalCacheKey<NextAuthSession | null>({ outlivesWrites: true })
 
 /** The session as a render reads it: once, for all that ask in the render. */
 export class RenderCacheServerSession<UserGuarantee extends UserGuaranteeOption> extends Session<UserGuarantee> {
