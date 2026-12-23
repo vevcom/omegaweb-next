@@ -26,14 +26,13 @@ const NEW_PASSWORD = 'nytt-passord-12345'
  * the same second as a token is issued would make that token look stale.
  */
 async function createUserChangedAnHourAgo(username: string, { withPassword }: { withPassword: boolean }) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
             lastname: 'Testesen',
             username,
         },
-        bypassAuth: true,
     })
 
     const anHourAgo = new Date(Date.now() - 60 * 60 * 1000)
@@ -102,10 +101,9 @@ describe('reset password', () => {
         const user = await createUserChangedAnHourAgo('resetthree', { withPassword: true })
         const token = resetPasswordToken(user.id)
 
-        await userOperations.updatePassword({
+        await userOperations.updatePassword.internalCall({
             params: { id: user.id },
             data: { password: NEW_PASSWORD, confirmPassword: NEW_PASSWORD },
-            bypassAuth: true,
         })
 
         await expect(resetPassword(token, 'enda-et-passord-123'))
@@ -305,10 +303,9 @@ describe('archived users', () => {
         const archivedUser = await createMigratedUser('archivedmigrated', true)
         const activeUser = await createMigratedUser('activemigrated', false)
         const sentMail = recordSentMail()
-        const claim = (usernameOrEmail: string) => authOperations.sendLinkFeideAccountEmail({
+        const claim = (usernameOrEmail: string) => authOperations.sendLinkFeideAccountEmail.internalCall({
             params: { userId: feideUser.id, site: 'OMEGAWEB' },
             data: { usernameOrEmail },
-            bypassAuth: true,
         })
 
         await claim(archivedUser.username)
@@ -371,9 +368,8 @@ describe('linking a Feide account to a migrated user', () => {
         const duplicate = await createFinishedDuplicate('finishedadminmerge')
         const migrated = await createMigratedUser('adminmergetarget')
 
-        await authOperations.adminLinkFeideAccount({
+        await authOperations.adminLinkFeideAccount.internalCall({
             data: { fromUsername: duplicate.username, toUsername: migrated.username },
-            bypassAuth: true,
         })
 
         const feideAccount = await prisma.feideAccount.findUniqueOrThrow({ where: { id: 'finishedadminmerge-sub' } })

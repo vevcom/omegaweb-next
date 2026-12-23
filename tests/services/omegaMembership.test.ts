@@ -8,7 +8,7 @@ import { Smorekopp } from '@/services/error'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 
 async function createTestUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -16,7 +16,6 @@ async function createTestUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 
@@ -51,9 +50,8 @@ describe('readUserLevel', () => {
         const before = await readOmegaMemberships(user.id)
         expect(before).toHaveLength(1)
 
-        const resolved = await omegaMembershipGroupOperations.readUserLevel({
+        const resolved = await omegaMembershipGroupOperations.readUserLevel.internalCall({
             params: { userId: user.id },
-            bypassAuth: true,
         })
 
         expect(resolved.level).toBe('DEN_GEMENE_HOB')
@@ -64,9 +62,8 @@ describe('readUserLevel', () => {
         const user = await createTestUser('omegamembershiptwo')
         await dropOmegaMemberships(user.id)
 
-        const resolved = await omegaMembershipGroupOperations.readUserLevel({
+        const resolved = await omegaMembershipGroupOperations.readUserLevel.internalCall({
             params: { userId: user.id },
-            bypassAuth: true,
         })
 
         expect(resolved.level).toBe('SOELLE')
@@ -85,9 +82,8 @@ describe('readUserLevel', () => {
         })
         await dropOmegaMemberships(user.id)
 
-        const resolved = await omegaMembershipGroupOperations.readUserLevel({
+        const resolved = await omegaMembershipGroupOperations.readUserLevel.internalCall({
             params: { userId: user.id },
-            bypassAuth: true,
         })
 
         expect(resolved.level).toBe('SYSKEN')
@@ -113,9 +109,8 @@ describe('readUserLevel', () => {
         })
         expect(await readOmegaMemberships(user.id)).toHaveLength(omegaMembershipGroups.length)
 
-        const resolved = await omegaMembershipGroupOperations.readUserLevel({
+        const resolved = await omegaMembershipGroupOperations.readUserLevel.internalCall({
             params: { userId: user.id },
-            bypassAuth: true,
         })
 
         expect(resolved.level).toBe('SOELLE')
@@ -126,9 +121,8 @@ describe('readUserLevel', () => {
 describe('userCompletedTrials', () => {
     test('is false until every admission has been sat', async () => {
         const user = await createTestUser('omegamembershipfive')
-        const completed = () => admissionOperations.userCompletedTrials({
+        const completed = () => admissionOperations.userCompletedTrials.internalCall({
             params: { userId: user.id },
-            bypassAuth: true,
         })
 
         expect(await completed()).toBe(false)
@@ -144,9 +138,8 @@ describe('userCompletedTrials', () => {
 const countTrials = (userId: number) => prisma.admissionTrial.count({ where: { userId } })
 
 const setLevel = (userId: number, omegaMembershipLevel: 'SOELLE' | 'SYSKEN' | 'DEN_GEMENE_HOB') =>
-    omegaMembershipGroupOperations.updateUserLevel({
+    omegaMembershipGroupOperations.updateUserLevel.internalCall({
         params: { userId, omegaMembershipLevel, onlyUpgrade: false },
-        bypassAuth: true,
     })
 
 describe('updateUserLevel resets admission trials', () => {
@@ -206,8 +199,8 @@ describe('updateUserLevel resets admission trials', () => {
         // A sysken without the full set would read back as a soelle the next time the membership
         // has to be worked out.
         expect(await countTrials(user.id)).toBe(allAdmissions.length)
-        expect(await admissionOperations.userCompletedTrials({
-            params: { userId: user.id }, bypassAuth: true,
+        expect(await admissionOperations.userCompletedTrials.internalCall({
+            params: { userId: user.id },
         })).toBe(true)
     })
 
@@ -295,14 +288,14 @@ describe('createTrial only accepts a soelle', () => {
         await setLevel(user.id, 'SOELLE')
 
         await createTrial(user.id, 'PLIKTTIAENESTE')
-        expect((await omegaMembershipGroupOperations.readUserLevel({
-            params: { userId: user.id }, bypassAuth: true,
+        expect((await omegaMembershipGroupOperations.readUserLevel.internalCall({
+            params: { userId: user.id },
         })).level).toBe('SOELLE')
 
         await createTrial(user.id, 'PROEVELSEN')
 
-        expect((await omegaMembershipGroupOperations.readUserLevel({
-            params: { userId: user.id }, bypassAuth: true,
+        expect((await omegaMembershipGroupOperations.readUserLevel.internalCall({
+            params: { userId: user.id },
         })).level).toBe('SYSKEN')
         expect(await countTrials(user.id)).toBe(2)
     })
@@ -329,9 +322,8 @@ describe('createTrial only accepts a soelle', () => {
 })
 
 describe('inferUserLevel', () => {
-    const inferLevel = (userId: number) => omegaMembershipGroupOperations.inferUserLevel({
+    const inferLevel = (userId: number) => omegaMembershipGroupOperations.inferUserLevel.internalCall({
         params: { userId },
-        bypassAuth: true,
     })
 
     // Only omega programmes are seeded, so a programme outside omega has to be made here.
@@ -382,38 +374,36 @@ describe('inferUserLevel', () => {
         const user = await createTestUser('omegainferfour')
         await addToStudyProgramme(user.id, 'TESTOMEGA', true)
 
-        const applyInferred = async () => omegaMembershipGroupOperations.updateUserLevel({
+        const applyInferred = async () => omegaMembershipGroupOperations.updateUserLevel.internalCall({
             params: {
                 userId: user.id,
                 omegaMembershipLevel: await inferLevel(user.id),
                 onlyUpgrade: true,
             },
-            bypassAuth: true,
         })
 
         await applyInferred()
-        expect((await omegaMembershipGroupOperations.readUserLevel({
-            params: { userId: user.id }, bypassAuth: true,
+        expect((await omegaMembershipGroupOperations.readUserLevel.internalCall({
+            params: { userId: user.id },
         })).level).toBe('SOELLE')
 
         await setLevel(user.id, 'SYSKEN')
         await applyInferred()
 
-        expect((await omegaMembershipGroupOperations.readUserLevel({
-            params: { userId: user.id }, bypassAuth: true,
+        expect((await omegaMembershipGroupOperations.readUserLevel.internalCall({
+            params: { userId: user.id },
         })).level).toBe('SYSKEN')
     })
 })
 
 describe('updateUserOrder', () => {
-    const readOrder = async (userId: number) => (await omegaMembershipGroupOperations.readUserLevel({
-        params: { userId }, bypassAuth: true,
+    const readOrder = async (userId: number) => (await omegaMembershipGroupOperations.readUserLevel.internalCall({
+        params: { userId },
     })).order
 
-    const setOrder = (userId: number, order: number) => omegaMembershipGroupOperations.updateUserOrder({
+    const setOrder = (userId: number, order: number) => omegaMembershipGroupOperations.updateUserOrder.internalCall({
         params: { userId },
         data: { order },
-        bypassAuth: true,
     })
 
     test('moves the active membership to the given order, keeping its level', async () => {
@@ -423,8 +413,8 @@ describe('updateUserOrder', () => {
 
         await setOrder(user.id, current - 1)
 
-        const membership = await omegaMembershipGroupOperations.readUserLevel({
-            params: { userId: user.id }, bypassAuth: true,
+        const membership = await omegaMembershipGroupOperations.readUserLevel.internalCall({
+            params: { userId: user.id },
         })
         expect(membership.order).toBe(current - 1)
         expect(membership.level).toBe('SOELLE')
@@ -509,17 +499,16 @@ describe('updateUserLevel keeps the levels a user has been through', () => {
         const user = await createTestUser('omegahistorytwo')
         await setLevel(user.id, 'SOELLE')
         const { order: current } = await prisma.omegaOrder.findFirstOrThrow({ orderBy: { order: 'desc' } })
-        await omegaMembershipGroupOperations.updateUserOrder({
+        await omegaMembershipGroupOperations.updateUserOrder.internalCall({
             params: { userId: user.id },
             data: { order: current - 1 },
-            bypassAuth: true,
         })
         await setLevel(user.id, 'SYSKEN')
 
         await setLevel(user.id, 'SOELLE')
 
-        const resolved = await omegaMembershipGroupOperations.readUserLevel({
-            params: { userId: user.id }, bypassAuth: true,
+        const resolved = await omegaMembershipGroupOperations.readUserLevel.internalCall({
+            params: { userId: user.id },
         })
         expect(resolved).toEqual({ level: 'SOELLE', order: current - 1 })
         const all = await readAllOmegaMemberships(user.id)

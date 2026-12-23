@@ -27,7 +27,7 @@ export function testSession(parts: {
 
 /**
  * What `run` gives, and what the log of the Prisma client wrote of each statement it sent, which says
- * the session and the bypass of the service context the statement was sent in.
+ * the session of the service context the statement was sent in.
  */
 export async function withPrismaLog<T>(run: () => Promise<T>) {
     const spies = [jest.spyOn(logger, 'silly'), jest.spyOn(logger, 'debug')]

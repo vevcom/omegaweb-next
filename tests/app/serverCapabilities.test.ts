@@ -92,9 +92,7 @@ describe('a server capability', () => {
 
     test('hands on nothing of the context a caller slips past the compiler', async () => {
         const serverCapabilities = await loadingServerCapabilities
-        const slipped: { params: { id: number } } = Object.assign(
-            { params: { id: 1 } }, { bypassAuth: true, session: permittedSession }
-        )
+        const slipped: { params: { id: number } } = Object.assign({ params: { id: 1 } }, { session: permittedSession })
 
         await expect(serverCapabilities.read(slipped)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
     })

@@ -52,17 +52,15 @@ async function createReservation(start: Date) {
 }
 
 function createPayment(booking: { id: number, secret: string }) {
-    return cabinBookingOperations.createPayment({
+    return cabinBookingOperations.createPayment.internalCall({
         params: { bookingId: booking.id, secret: booking.secret },
         data: { provider: 'STRIPE' },
-        bypassAuth: true,
     })
 }
 
 function releaseReservation(booking: { id: number, secret: string }) {
-    return cabinBookingOperations.releaseReservation({
+    return cabinBookingOperations.releaseReservation.internalCall({
         params: { bookingId: booking.id, secret: booking.secret },
-        bypassAuth: true,
     })
 }
 
@@ -77,7 +75,7 @@ function callerRefusal(errorCode: 'UNAUTHENTICATED' | 'UNAUTHORIZED') {
 }
 
 function createUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Hytte',
@@ -85,7 +83,6 @@ function createUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 
@@ -171,7 +168,7 @@ describe('cabin booking payment and release', () => {
         await createPayment(booking)
 
         const transaction = await prisma.ledgerTransaction.findFirstOrThrow({ where: { bookingId: booking.id } })
-        const read = await ledgerTransactionOperations.read({ params: { id: transaction.id }, bypassAuth: true })
+        const read = await ledgerTransactionOperations.read.internalCall({ params: { id: transaction.id } })
 
         expect(read.booking).not.toHaveProperty('secret')
         expect(read.booking).not.toHaveProperty('notes')
@@ -270,11 +267,10 @@ describe('cabin booking payment and release', () => {
         const user = await createUser('cabinbalance')
         const admin = await createUser('cabinbalanceadmin')
         const booking = await createUserReservation(new Date('2031-01-10'), user.id)
-        const account = await ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
-        await ledgerMovementOperations.createDeposit({
+        const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
+        await ledgerMovementOperations.createDeposit.internalCall({
             params: { ledgerAccountId: account.id },
             data: { provider: 'MANUAL', funds: booking.totalPrice },
-            bypassAuth: true,
         })
 
         await expect(cabinBookingOperations.createPayment({

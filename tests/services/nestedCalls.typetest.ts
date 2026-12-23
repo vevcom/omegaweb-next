@@ -70,11 +70,6 @@ defineOperation(contract.readAll, {
     // @ts-expect-error No body is handed the session.
     operation: ({ session }) => void session,
 })
-defineOperation(contract.destroy, {
-    read: false,
-    // @ts-expect-error Nor whether its authorizer was skipped.
-    operation: ({ bypassAuth }) => void bypassAuth,
-})
 defineOperation(contract.readAll, { read: true, operation: () => read.internalCall({ params: { id: 1 } }) })
 
 // The body of what is no read is handed a caller, which it can hand on and cannot open.
@@ -89,14 +84,10 @@ defineOperation(contract.destroy, {
         void caller.session
         // @ts-expect-error Nor a user.
         void caller.user
-        // @ts-expect-error Nor whether an authorizer is skipped.
-        void caller.bypassAuth
         // @ts-expect-error It is not a session, so nothing that takes one takes it.
         void read({ params, session: caller })
         // @ts-expect-error A call says a caller or a session, never both.
         void read({ params, caller, session: Session.empty() })
-        // @ts-expect-error Nor a caller with bypassAuth.
-        void read({ params, caller, bypassAuth: true })
         // @ts-expect-error An internal call is handed no caller.
         void read.internalCall({ params, caller })
 
@@ -136,7 +127,5 @@ void destroyOfOwner.internalCall({ implementationParams: { id: 1 }, params: { id
 void destroyOfOwner.internalCall({ params: { id: 1 } })
 // @ts-expect-error An internal call takes no session.
 void read.internalCall({ params: { id: 1 }, session: Session.empty() })
-// @ts-expect-error Nor bypassAuth.
-void read.internalCall({ params: { id: 1 }, bypassAuth: true })
 // @ts-expect-error Nor does a sub-operation's.
 void destroy.internalCall({ params: { id: 1 }, session: Session.empty() })

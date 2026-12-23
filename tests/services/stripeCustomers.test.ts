@@ -12,7 +12,7 @@ describe('creating a customer session', () => {
     })
 
     test('one the customer\'s own authorizer refuses gets no session', async () => {
-        const user = await userOperations.create({
+        const user = await userOperations.create.internalCall({
             data: {
                 email: 'stripesession@omega.ntnu.no',
                 firstname: 'Test',
@@ -20,7 +20,6 @@ describe('creating a customer session', () => {
                 username: 'stripesession',
                 emailVerified: new Date().toISOString(),
             },
-            bypassAuth: true,
         })
         const session = testSession({ user, permissions: [], memberships: [] })
         jest.spyOn(stripe.customers, 'create').mockRejectedValue(new Error('The customer was let through'))

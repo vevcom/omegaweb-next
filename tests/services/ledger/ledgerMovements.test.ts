@@ -82,7 +82,7 @@ describe('creating deposits', () => {
     })
 
     async function createUserWithAccount(username: string) {
-        const user = await userOperations.create({
+        const user = await userOperations.create.internalCall({
             data: {
                 email: `${username}@omega.ntnu.no`,
                 firstname: 'Test',
@@ -90,9 +90,8 @@ describe('creating deposits', () => {
                 username,
                 emailVerified: new Date().toISOString(),
             },
-            bypassAuth: true,
         })
-        const account = await ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
+        const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
         return { userId: user.id, accountId: account.id }
     }
 
@@ -141,10 +140,9 @@ describe('creating deposits', () => {
 
         // The minimum is Stripe's own processing floor, not a general rule - a MANUAL deposit
         // (e.g. an admin recording cash received) has no such floor.
-        const byHand = await ledgerMovementOperations.createDeposit({
+        const byHand = await ledgerMovementOperations.createDeposit.internalCall({
             params: { ledgerAccountId: owner.accountId },
             data: { provider: 'MANUAL', funds: STRIPE_MINIMUM_PAYMENT_AMOUNT - 1 },
-            bypassAuth: true,
         })
         expect(byHand.state).toBe('SUCCEEDED')
     })
@@ -183,10 +181,9 @@ describe('creating deposits', () => {
 
     test('an owner may not pay out of their account without LEDGER_ADMIN', async () => {
         const owner = await createUserWithAccount('payoutowner')
-        await ledgerMovementOperations.createDeposit({
+        await ledgerMovementOperations.createDeposit.internalCall({
             params: { ledgerAccountId: owner.accountId },
             data: { provider: 'MANUAL', funds: DEPOSIT },
-            bypassAuth: true,
         })
 
         await expect(ledgerMovementOperations.createPayout({
@@ -200,6 +197,6 @@ describe('creating deposits', () => {
 })
 
 async function balanceOf(ledgerAccountId: number) {
-    const balance = await ledgerAccountOperations.calculateBalance({ params: { ledgerAccountId }, bypassAuth: true })
+    const balance = await ledgerAccountOperations.calculateBalance.internalCall({ params: { ledgerAccountId } })
     return balance.amount
 }

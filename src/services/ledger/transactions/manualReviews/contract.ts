@@ -2,7 +2,7 @@ import { manualReviewDataFieldSchemas, manualReviewParamsFieldSchemas } from './
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
-// Admin-only throughout. `create`'s real callers always pass bypassAuth - this is a safety net
+// Admin-only throughout. `create`'s real callers always use `internalCall` - this is a safety net
 // for any other caller, the same convention the ledger transactions' advance and initiate use.
 export const manualReviewContract = defineContract('ledgerManualReviews', {
     create: {

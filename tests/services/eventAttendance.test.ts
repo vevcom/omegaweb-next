@@ -10,7 +10,7 @@ const HOUR = 60 * 60 * 1000
 const notEventAdmin = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang eller Du har ikke tilgang til denne ressursen"
 
 async function createTestUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -18,7 +18,6 @@ async function createTestUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 
@@ -28,7 +27,7 @@ const registrationsOf = (eventId: number) => ({
 })
 
 async function createTestEvent(name: string, places = 10) {
-    return eventOperations.create({
+    return eventOperations.create.internalCall({
         params: {},
         data: {
             name,
@@ -45,7 +44,6 @@ async function createTestEvent(name: string, places = 10) {
             // No conditions is satisfiable by no one, so only EVENT_ADMIN administrates this event.
             visibilityAdminRequirements: [{ conditions: [] }],
         },
-        bypassAuth: true,
     })
 }
 
@@ -77,7 +75,7 @@ describe('taking attendance for an event', () => {
         })
 
     const register = (eventId: number, userId: number) =>
-        eventRegistrationOperations.create({ params: { eventId, userId }, bypassAuth: true })
+        eventRegistrationOperations.create.internalCall({ params: { eventId, userId } })
 
     test('a scan marks the one registered as having shown up, and records who scanned them', async () => {
         const event = await createTestEvent('Attendance scan event')
@@ -136,10 +134,9 @@ describe('taking attendance for an event', () => {
 
     test('a guest with no Omega-ID is marked by hand, and clearing it drops who marked them', async () => {
         const event = await createTestEvent('Attendance guest event')
-        const guest = await eventRegistrationOperations.createGuest({
+        const guest = await eventRegistrationOperations.createGuest.internalCall({
             params: { eventId: event.id },
             data: { name: 'Gjest Gjestesen', note: '' },
-            bypassAuth: true,
         })
 
         const marked = await setAttendance(guest.id, true)
@@ -293,7 +290,7 @@ describe('giving dots for an event', () => {
     })
 
     const register = (eventId: number, userId: number) =>
-        eventRegistrationOperations.create({ params: { eventId, userId }, bypassAuth: true })
+        eventRegistrationOperations.create.internalCall({ params: { eventId, userId } })
 
     const giveDot = (eventId: number, userId: number, session = giverSession, accuserId = giverId) =>
         eventRegistrationOperations.createDot({

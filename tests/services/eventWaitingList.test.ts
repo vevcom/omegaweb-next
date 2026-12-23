@@ -17,14 +17,13 @@ describe('waiting list promotion on more places', () => {
     let sentMail: ReturnType<typeof recordSentMail>
 
     beforeAll(async () => {
-        const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create({
+        const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create.internalCall({
             data: {
                 email: `test-waitinglist-${name}@example.com`,
                 firstname: 'Test',
                 lastname: 'User',
                 username: `test-waitinglist-${name}`,
             },
-            bypassAuth: true,
         })))
         userIds.push(...users.map(user => user.id))
     })
@@ -40,7 +39,7 @@ describe('waiting list promotion on more places', () => {
      * guest and the third user - in that order.
      */
     async function createEventWithWaitingList() {
-        const event = await eventOperations.create({
+        const event = await eventOperations.create.internalCall({
             params: {},
             data: {
                 name: 'Test waiting list',
@@ -54,7 +53,6 @@ describe('waiting list promotion on more places', () => {
                 tagIds: [],
                 visibilityAdminRequirements: [{ conditions: [] }],
             },
-            bypassAuth: true,
         })
 
         const quota = await prisma.eventQuota.findFirstOrThrow({ where: { variant: { eventId: event.id } } })
@@ -107,10 +105,9 @@ describe('waiting list promotion on more places', () => {
     test('tells no one when the places do not grow', async () => {
         const { event, quota } = await createEventWithWaitingList()
 
-        await eventOperations.saveSetup({
+        await eventOperations.saveSetup.internalCall({
             params: { id: event.id },
             data: { name: 'Test waiting list renamed' },
-            bypassAuth: true,
         })
         await setQuotaPlaces(quota.id, 0)
 
@@ -124,14 +121,13 @@ describe('moving registrations in the queue', () => {
     const notifySpy = jest.spyOn(eventNotificationOperations.internal.createInfoNotification, 'internalCall')
 
     beforeAll(async () => {
-        const users = await Promise.all(['a', 'b', 'c'].map(name => userOperations.create({
+        const users = await Promise.all(['a', 'b', 'c'].map(name => userOperations.create.internalCall({
             data: {
                 email: `test-queuemove-${name}@example.com`,
                 firstname: 'Test',
                 lastname: 'User',
                 username: `test-queuemove-${name}`,
             },
-            bypassAuth: true,
         })))
         userIds.push(...users.map(user => user.id))
     })
@@ -146,7 +142,7 @@ describe('moving registrations in the queue', () => {
      * list in order, all queued at the same time when `sameTime`.
      */
     async function createEventWithQueue({ sameTime = false, places = 0 } = {}) {
-        const event = await eventOperations.create({
+        const event = await eventOperations.create.internalCall({
             params: {},
             data: {
                 name: 'Test queue moving',
@@ -160,7 +156,6 @@ describe('moving registrations in the queue', () => {
                 tagIds: [],
                 visibilityAdminRequirements: [{ conditions: [] }],
             },
-            bypassAuth: true,
         })
         const quota = await prisma.eventQuota.findFirstOrThrow({ where: { variant: { eventId: event.id } } })
         const queuedAt = new Date('2026-01-01T12:00:00Z')
@@ -191,9 +186,8 @@ describe('moving registrations in the queue', () => {
     test('a registration with a place is not in the queue, and stays where it is', async () => {
         const { event, registrations } = await createEventWithQueue({ places: 1 })
 
-        await expect(eventRegistrationOperations.move({
+        await expect(eventRegistrationOperations.move.internalCall({
             params: { registrationId: registrations[0].id, direction: 'DOWN' },
-            bypassAuth: true,
         })).rejects.toThrow()
 
         expect(await queuedUserIds(event.id)).toEqual([userIds[1], userIds[2]])
@@ -203,9 +197,8 @@ describe('moving registrations in the queue', () => {
     test('moving within the waiting list tells no one', async () => {
         const { event, registrations } = await createEventWithQueue()
 
-        await eventRegistrationOperations.move({
+        await eventRegistrationOperations.move.internalCall({
             params: { registrationId: registrations[1].id, direction: 'DOWN' },
-            bypassAuth: true,
         })
 
         expect(await queuedUserIds(event.id)).toEqual([userIds[0], userIds[2], userIds[1]])
@@ -215,15 +208,13 @@ describe('moving registrations in the queue', () => {
     test('moves one step when the queue times are equal', async () => {
         const { event, registrations } = await createEventWithQueue({ sameTime: true })
 
-        await eventRegistrationOperations.move({
+        await eventRegistrationOperations.move.internalCall({
             params: { registrationId: registrations[2].id, direction: 'UP' },
-            bypassAuth: true,
         })
         expect(await queuedUserIds(event.id)).toEqual([userIds[0], userIds[2], userIds[1]])
 
-        await eventRegistrationOperations.move({
+        await eventRegistrationOperations.move.internalCall({
             params: { registrationId: registrations[0].id, direction: 'DOWN' },
-            bypassAuth: true,
         })
         expect(await queuedUserIds(event.id)).toEqual([userIds[2], userIds[0], userIds[1]])
     })
@@ -231,21 +222,19 @@ describe('moving registrations in the queue', () => {
     test('cannot move past the ends of the queue', async () => {
         const { registrations } = await createEventWithQueue()
 
-        await expect(eventRegistrationOperations.move({
+        await expect(eventRegistrationOperations.move.internalCall({
             params: { registrationId: registrations[0].id, direction: 'UP' },
-            bypassAuth: true,
         })).rejects.toThrow()
-        await expect(eventRegistrationOperations.move({
+        await expect(eventRegistrationOperations.move.internalCall({
             params: { registrationId: registrations[2].id, direction: 'DOWN' },
-            bypassAuth: true,
         })).rejects.toThrow()
     })
 
     test('a registration cannot be marked paid when the event takes no payment', async () => {
         const { registrations } = await createEventWithQueue()
 
-        await expect(eventRegistrationOperations.setManuallyPaid({
-            params: { registrationId: registrations[0].id }, data: { manuallyPaid: true }, bypassAuth: true,
+        await expect(eventRegistrationOperations.setManuallyPaid.internalCall({
+            params: { registrationId: registrations[0].id }, data: { manuallyPaid: true },
         })).rejects.toThrow()
     })
 
@@ -254,14 +243,14 @@ describe('moving registrations in the queue', () => {
         await prisma.eventVariant.updateMany({ where: { eventId: event.id }, data: { takesPayment: true } })
         const registrationId = registrations[0].id
 
-        await eventRegistrationOperations.setManuallyPaid({
-            params: { registrationId }, data: { manuallyPaid: true }, bypassAuth: true,
+        await eventRegistrationOperations.setManuallyPaid.internalCall({
+            params: { registrationId }, data: { manuallyPaid: true },
         })
         await expect(prisma.eventRegistration.findUniqueOrThrow({ where: { id: registrationId } }))
             .resolves.toMatchObject({ manuallyPaid: true })
 
-        await eventRegistrationOperations.setManuallyPaid({
-            params: { registrationId }, data: { manuallyPaid: false }, bypassAuth: true,
+        await eventRegistrationOperations.setManuallyPaid.internalCall({
+            params: { registrationId }, data: { manuallyPaid: false },
         })
         await expect(prisma.eventRegistration.findUniqueOrThrow({ where: { id: registrationId } }))
             .resolves.toMatchObject({ manuallyPaid: false })

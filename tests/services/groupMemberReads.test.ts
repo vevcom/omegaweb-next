@@ -37,7 +37,7 @@ beforeEach(async () => {
     })
     groupId = manualGroup.groupId
 
-    const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+    const { order } = await omegaOrderOperations.readCurrent.internalCall({})
     const created = await prisma.user.create({
         data: {
             username: 'group-admin-test',

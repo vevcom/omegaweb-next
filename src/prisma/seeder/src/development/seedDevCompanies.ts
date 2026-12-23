@@ -22,7 +22,7 @@ export const seedDevCompanies = defineSeedOperation(async (prisma: PrismaClient)
             select: { id: true },
         }),
         create: async () => {
-            const company = await companyOperations.create({
+            const company = await companyOperations.create.internalCall({
                 data: {
                     name: devCompanyName(index),
                     description: `${devCompanyName(index)} description`,

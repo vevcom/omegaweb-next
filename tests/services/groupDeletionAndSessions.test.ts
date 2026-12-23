@@ -134,7 +134,7 @@ describe('deleting a membership', () => {
             session,
         })
 
-        const history = await committeeOperations.readMembers({ params: { groupId }, bypassAuth: true })
+        const history = await committeeOperations.readMembers.internalCall({ params: { groupId } })
         expect(history.map(membership => [membership.user.id, membership.order])).toEqual(expect.arrayContaining([
             [right.id, order - 1],
             [wrong.id, order],
@@ -202,10 +202,9 @@ describe('changing the password', () => {
             data: { userId: user.id, username: user.username, email: user.email, passwordHash: 'gammel' },
         })
 
-        await userOperations.updatePassword({
+        await userOperations.updatePassword.internalCall({
             params: { id: user.id },
             data: { password: 'et-nytt-passord-123', confirmPassword: 'et-nytt-passord-123' },
-            bypassAuth: true,
         })
 
         expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).sessionEpoch).toBe(1)

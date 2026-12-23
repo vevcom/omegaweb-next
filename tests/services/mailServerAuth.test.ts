@@ -49,7 +49,7 @@ async function createUser(name: string) {
 }
 
 async function createGroup(name: string) {
-    const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+    const { order } = await omegaOrderOperations.readCurrent.internalCall({})
     const group = await prisma.group.create({
         data: {
             groupType: 'MANUAL_GROUP',
@@ -61,13 +61,11 @@ async function createGroup(name: string) {
 }
 
 async function createAliasAndList(name: string) {
-    const alias = await aliasOperations.create({
+    const alias = await aliasOperations.create.internalCall({
         data: { localPart: `test-${name}`, domain: 'omega.ntnu.no', description: '' },
-        bypassAuth: true,
     })
-    const list = await mailingListOperations.create({
+    const list = await mailingListOperations.create.internalCall({
         data: { name: `test-${name}`, description: '' },
-        bypassAuth: true,
     })
     return { alias, list }
 }
@@ -91,13 +89,11 @@ describe('reading the mail server as an owner', () => {
         const others = await createGroup('others')
         const member = await createUser('owner-member')
         const ownerRequirements = [{ conditions: [activeMembersOf(owners.id)] }]
-        const ownAlias = await aliasOperations.create({
+        const ownAlias = await aliasOperations.create.internalCall({
             data: { localPart: 'test-own', domain: 'omega.ntnu.no', description: '', ownerRequirements },
-            bypassAuth: true,
         })
-        const ownList = await mailingListOperations.create({
+        const ownList = await mailingListOperations.create.internalCall({
             data: { name: 'test-own', description: '', ownerRequirements },
-            bypassAuth: true,
         })
         await createAliasAndList('not-own')
 
@@ -146,18 +142,16 @@ describe('reading the mail server as an owner', () => {
     })
 
     test('the external addresses are listed by any list\'s owners and the mail permissions, by no one else', async () => {
-        const external = await mailAddressExternalOperations.create({
+        const external = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'test-pool@example.com', description: '' },
-            bypassAuth: true,
         })
         const owners = await createGroup('pool-owners')
-        await mailingListOperations.create({
+        await mailingListOperations.create.internalCall({
             data: {
                 name: 'test-pool',
                 description: '',
                 ownerRequirements: [{ conditions: [activeMembersOf(owners.id)] }],
             },
-            bypassAuth: true,
         })
         const member = await createUser('pool-member')
         const asCreator = Session.fromJsObject({ memberships: [], permissions: ['MAIL_LIST_CREATE'], user: member })
@@ -181,13 +175,12 @@ describe('reading the mail server as an owner', () => {
         const owners = await createGroup('nav-owners')
         const others = await createGroup('nav-others')
         const member = await createUser('nav-member')
-        await mailingListOperations.create({
+        await mailingListOperations.create.internalCall({
             data: {
                 name: 'test-nav',
                 description: '',
                 ownerRequirements: [{ conditions: [activeMembersOf(owners.id)] }],
             },
-            bypassAuth: true,
         })
 
         const keysOf = async (session: SessionMaybeUser) =>
@@ -275,20 +268,17 @@ describe('wiring the mail server as an owner', () => {
         const led = await createGroup('wire-led')
         const member = await createUser('wire-member')
         const other = await createUser('wire-other')
-        const ownAlias = await aliasOperations.create({
+        const ownAlias = await aliasOperations.create.internalCall({
             data: {
                 localPart: 'test-wire', domain: 'omega.ntnu.no', description: '', ownerRequirements: activeIn(owners.id),
             },
-            bypassAuth: true,
         })
-        const ownList = await mailingListOperations.create({
+        const ownList = await mailingListOperations.create.internalCall({
             data: { name: 'test-wire', description: '', ownerRequirements: activeIn(owners.id) },
-            bypassAuth: true,
         })
         const { alias: foreignAlias, list: foreignList } = await createAliasAndList('wire-foreign')
-        const external = await mailAddressExternalOperations.create({
+        const external = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'test-wire@example.com', description: '' },
-            bypassAuth: true,
         })
         const asOwner = memberSession(member, [owners.membership, { ...led.membership, admin: true }])
 
@@ -319,8 +309,8 @@ describe('wiring the mail server as an owner', () => {
         })
 
         // A group's admin takes their group off a list they do not own; a member of neither cannot.
-        await mailOperations.createMailingListGroupRelation({
-            data: { mailingListId: foreignList.id, groupId: led.id }, bypassAuth: true,
+        await mailOperations.createMailingListGroupRelation.internalCall({
+            data: { mailingListId: foreignList.id, groupId: led.id },
         })
         await expect(mailOperations.destroyMailingListGroupRelation({
             data: { mailingListId: foreignList.id, groupId: led.id }, session: memberSession(other, []),
@@ -339,9 +329,8 @@ describe('wiring the mail server as an owner', () => {
         const added = await createUser('set-added')
         const archived = await createUser('set-archived')
         await prisma.user.update({ where: { id: archived.id }, data: { archived: true } })
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-set', description: '', ownerRequirements: activeIn(owners.id) },
-            bypassAuth: true,
         })
         const { list: otherList } = await createAliasAndList('set-other')
         await prisma.mailingListUser.createMany({ data: [
@@ -381,10 +370,9 @@ describe('wiring the mail server as an owner', () => {
         expect(await prisma.mailingListGroup.count({ where: { mailingListId: list.id, groupId: owners.id } })).toBe(1)
 
         const afterSet = await rows()
-        await expect(mailOperations.setMailingListUsers({
+        await expect(mailOperations.setMailingListUsers.internalCall({
             params: { mailingListId: list.id },
             data: { userIds: [added.id, missingUserId] },
-            bypassAuth: true,
         })).rejects.toThrow(Smorekopp)
         expect(await rows()).toStrictEqual(afterSet)
     })
@@ -421,11 +409,10 @@ describe('wiring the mail server as an owner', () => {
     test('the address of an alias is changed by an owner who may create aliases, the description by any owner', async () => {
         const owners = await createGroup('rename-owners')
         const member = await createUser('rename-member')
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: {
                 localPart: 'test-rename', domain: 'omega.ntnu.no', description: '', ownerRequirements: activeIn(owners.id),
             },
-            bypassAuth: true,
         })
         const mailAddress = await prisma.mailAddress.findUniqueOrThrow({ where: { address: alias.address } })
         const rename = (session: SessionMaybeUser) => aliasMailAddressOperations.update({
@@ -458,11 +445,10 @@ describe('wiring the mail server as an owner', () => {
         const owners = await createGroup('read-owners')
         const others = await createGroup('read-others')
         const member = await createUser('read-member')
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: {
                 localPart: 'test-read', domain: 'omega.ntnu.no', description: '', ownerRequirements: activeIn(owners.id),
             },
-            bypassAuth: true,
         })
         const read = (session: SessionMaybeUser) =>
             aliasMailAddressOperations.read({ implementationParams: { id: alias.id }, session })
@@ -481,28 +467,28 @@ describe('wiring the mail server as an owner', () => {
             { userId: other.id, groupId: group.id, admin: false, active: false, order: group.order },
         ] })
         const aliasOf = async (localPart: string) => {
-            const alias = await aliasOperations.create({
-                data: { localPart, domain: 'omega.ntnu.no', description: '' }, bypassAuth: true,
+            const alias = await aliasOperations.create.internalCall({
+                data: { localPart, domain: 'omega.ntnu.no', description: '' },
             })
-            const list = await mailingListOperations.create({
-                data: { name: `${localPart}-list`, description: '' }, bypassAuth: true,
+            const list = await mailingListOperations.create.internalCall({
+                data: { name: `${localPart}-list`, description: '' },
             })
-            await mailOperations.createAliasMailingListRelation({
-                data: { mailAliasId: alias.id, mailingListId: list.id }, bypassAuth: true,
+            await mailOperations.createAliasMailingListRelation.internalCall({
+                data: { mailAliasId: alias.id, mailingListId: list.id },
             })
             return { alias, list }
         }
         const direct = await aliasOf('test-received-direct')
-        await mailOperations.createMailingListUserRelation({
-            data: { userId: reader.id, mailingListId: direct.list.id }, bypassAuth: true,
+        await mailOperations.createMailingListUserRelation.internalCall({
+            data: { userId: reader.id, mailingListId: direct.list.id },
         })
         const viaGroup = await aliasOf('test-received-group')
-        await mailOperations.createMailingListGroupRelation({
-            data: { groupId: group.id, mailingListId: viaGroup.list.id }, bypassAuth: true,
+        await mailOperations.createMailingListGroupRelation.internalCall({
+            data: { groupId: group.id, mailingListId: viaGroup.list.id },
         })
         const theirs = await aliasOf('test-received-theirs')
-        await mailOperations.createMailingListUserRelation({
-            data: { userId: other.id, mailingListId: theirs.list.id }, bypassAuth: true,
+        await mailOperations.createMailingListUserRelation.internalCall({
+            data: { userId: other.id, mailingListId: theirs.list.id },
         })
 
         const received = await aliasOperations.readReceived({

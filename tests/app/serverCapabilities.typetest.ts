@@ -64,8 +64,6 @@ export async function called() {
 export async function calledWithContext() {
     // @ts-expect-error The session is the request's.
     await serverCapabilities.read({ params: { id: 1 }, session: Session.empty() })
-    // @ts-expect-error The authorizer always runs.
-    await serverCapabilities.read({ params: { id: 1 }, bypassAuth: true })
     // @ts-expect-error The client is the operation's own.
     await serverCapabilities.read({ params: { id: 1 }, prisma })
 

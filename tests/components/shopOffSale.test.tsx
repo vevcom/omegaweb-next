@@ -71,5 +71,5 @@ async function shopOf(products: [name: string, active: boolean][]) {
         const product = await prisma.product.create({ data: { name, image: { create: {} } } })
         await prisma.shopProduct.create({ data: { shopId, productId: product.id, price: 15_00, active } })
     }
-    return shopOperations.read({ params: { shopId }, bypassAuth: true })
+    return shopOperations.read.internalCall({ params: { shopId } })
 }

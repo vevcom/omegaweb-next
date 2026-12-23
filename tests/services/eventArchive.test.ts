@@ -37,11 +37,10 @@ const createPastEvent = async (name: string, eventStart: Date) => {
 
 const readArchivePage = async (after?: { id: number }) => {
     const page = after ? { page: 1, pageSize: 2, cursor: after } : { page: 0 as const, pageSize: 2, cursor: null }
-    const events = await eventOperations.readManyArchivedPage({
+    const events = await eventOperations.readManyArchivedPage.internalCall({
         params: {
             paging: { page, details: { name: 'Arkivtest', tags: null } },
         },
-        bypassAuth: true,
     })
     return events.map(event => event.name)
 }

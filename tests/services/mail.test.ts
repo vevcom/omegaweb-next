@@ -37,18 +37,16 @@ afterEach(async () => {
 
 describe('the owners of aliases and mailing lists', () => {
     test('an alias created without owners gets a visibility no one passes', async () => {
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: { localPart: 'test-unowned', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })
-        expect(await aliasOperations.visibility.readMatrix({
+        expect(await aliasOperations.visibility.readMatrix.internalCall({
             implementationParams: { id: alias.id },
-            bypassAuth: true,
         })).toStrictEqual({ requirements: [{ conditions: [] }] })
     })
 
     test('a mailing list is created with the owners given, which can be changed but not emptied', async () => {
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({
             data: {
                 groupType: 'MANUAL_GROUP',
@@ -59,13 +57,11 @@ describe('the owners of aliases and mailing lists', () => {
         testGroupIds.push(group.id)
         const owners = (groupId: number) => ({ requirements: [{ conditions: [activeMembersOf(groupId)] }] })
 
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-owned', description: '', ownerRequirements: owners(group.id).requirements },
-            bypassAuth: true,
         })
-        const readOwners = () => mailingListOperations.visibility.readMatrix({
+        const readOwners = () => mailingListOperations.visibility.readMatrix.internalCall({
             implementationParams: { id: list.id },
-            bypassAuth: true,
         })
         expect(await readOwners()).toStrictEqual(owners(group.id))
 
@@ -77,25 +73,23 @@ describe('the owners of aliases and mailing lists', () => {
             },
         })
         testGroupIds.push(otherGroup.id)
-        await mailingListOperations.visibility.update({
+        await mailingListOperations.visibility.update.internalCall({
             implementationParams: { id: list.id },
             params: { visibilityId: list.ownerVisibilityId },
             data: owners(otherGroup.id),
-            bypassAuth: true,
         })
         expect(await readOwners()).toStrictEqual(owners(otherGroup.id))
 
-        await expect(mailingListOperations.visibility.update({
+        await expect(mailingListOperations.visibility.update.internalCall({
             implementationParams: { id: list.id },
             params: { visibilityId: list.ownerVisibilityId },
             data: { requirements: [] },
-            bypassAuth: true,
         })).rejects.toThrow()
         expect(await readOwners()).toStrictEqual(owners(otherGroup.id))
     })
 
     test('an update of the owners reads for its authorizer and ownership check in the transaction that writes', async () => {
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({
             data: {
                 groupType: 'MANUAL_GROUP',
@@ -105,9 +99,8 @@ describe('the owners of aliases and mailing lists', () => {
         })
         testGroupIds.push(group.id)
         const owners = { requirements: [{ conditions: [activeMembersOf(group.id)] }] }
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-owned-together', description: '', ownerRequirements: owners.requirements },
-            bypassAuth: true,
         })
         const readOutside = jest.spyOn(prisma.mailingList, 'findUniqueOrThrow')
         const writeOutside = jest.spyOn(prisma.visibility, 'findUniqueOrThrow')
@@ -128,11 +121,10 @@ describe('the owners of aliases and mailing lists', () => {
     })
 
     test('destroying a mailing list destroys its visibility', async () => {
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-destroy-owners', description: '' },
-            bypassAuth: true,
         })
-        await mailingListOperations.destroy({ params: { id: list.id }, bypassAuth: true })
+        await mailingListOperations.destroy.internalCall({ params: { id: list.id } })
         expect(await prisma.visibility.findUnique({ where: { id: list.ownerVisibilityId } })).toBeNull()
     })
 })
@@ -141,24 +133,21 @@ describe('the owners of aliases and mailing lists', () => {
 
 describe('alias address validation', () => {
     test('valid domain is accepted', async () => {
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: { localPart: 'test-valid', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })
         expect(alias.address).toBe('test-valid@omega.ntnu.no')
     })
 
     test('a local part with other characters than an address allows is rejected', async () => {
-        await expect(aliasOperations.create({
+        await expect(aliasOperations.create.internalCall({
             data: { localPart: 'test valid', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })).rejects.toThrow()
     })
 
     test('invalid domain is rejected', async () => {
-        await expect(aliasOperations.create({
+        await expect(aliasOperations.create.internalCall({
             data: { localPart: 'test', domain: 'invalid-domain.com', description: '' },
-            bypassAuth: true,
         })).rejects.toThrow()
         expect(await prisma.mailAlias.count({ where: { address: { endsWith: '@invalid-domain.com' } } })).toBe(0)
     })
@@ -175,25 +164,22 @@ describe('the domains of the sites are mail domains', () => {
 
     test('an alias may be on a site\'s domain, and is stored in lowercase as the mail server looks it up', async () => {
         withSites()
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: { localPart: 'Test-Post', domain: 'Contactor.no', description: '' },
-            bypassAuth: true,
         })
         expect(alias.address).toBe('test-post@contactor.no')
     })
 
     test('the same address is refused once the domain is no longer one of the sites\'', async () => {
-        await expect(aliasOperations.create({
+        await expect(aliasOperations.create.internalCall({
             data: { localPart: 'test-post', domain: 'contactor.no', description: '' },
-            bypassAuth: true,
         })).rejects.toThrow()
     })
 
     test('an external address may not be on a site\'s domain', async () => {
         withSites()
-        await expect(mailAddressExternalOperations.create({
+        await expect(mailAddressExternalOperations.create.internalCall({
             data: { address: 'someone@contactor.no', description: '' },
-            bypassAuth: true,
         })).rejects.toThrow()
     })
 })
@@ -202,24 +188,21 @@ describe('the domains of the sites are mail domains', () => {
 
 describe('external mail address validation', () => {
     test('valid external address is accepted', async () => {
-        const ext = await mailAddressExternalOperations.create({
+        const ext = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'contact@gmail.com', description: '' },
-            bypassAuth: true,
         })
         expect(ext.address).toBe('contact@gmail.com')
     })
 
     test('internal domain is rejected', async () => {
-        await expect(mailAddressExternalOperations.create({
+        await expect(mailAddressExternalOperations.create.internalCall({
             data: { address: 'someone@omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })).rejects.toThrow()
     })
 
     test('a student address without a user is accepted', async () => {
-        const ext = await mailAddressExternalOperations.create({
+        const ext = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'test-student@stud.ntnu.no', description: '' },
-            bypassAuth: true,
         })
         expect(ext.address).toBe('test-student@stud.ntnu.no')
     })
@@ -233,19 +216,16 @@ describe('external mail address validation', () => {
                 ledgerAccount: { create: { type: 'USER' } },
             },
         })
-        await expect(mailAddressExternalOperations.create({
+        await expect(mailAddressExternalOperations.create.internalCall({
             data: { address: 'Test-Ext-User@gmail.com', description: '' },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
-        const ext = await mailAddressExternalOperations.create({
+        const ext = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'test-other@gmail.com', description: '' },
-            bypassAuth: true,
         })
-        await expect(mailAddressExternalOperations.update({
+        await expect(mailAddressExternalOperations.update.internalCall({
             params: { id: ext.id },
             data: { address: user.email, description: '' },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 })
@@ -257,16 +237,15 @@ describe('alias destroy guard', () => {
         // The seeder connects hs@omega.ntnu.no to a notification channel
         const alias = await prisma.mailAlias.findUniqueOrThrow({ where: { address: 'hs@omega.ntnu.no' } })
 
-        await expect(aliasOperations.destroy({ params: { id: alias.id }, bypassAuth: true }))
+        await expect(aliasOperations.destroy.internalCall({ params: { id: alias.id } }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 
     test('can destroy alias with no notification channel', async () => {
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: { localPart: 'test-orphan', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })
-        await aliasOperations.destroy({ params: { id: alias.id }, bypassAuth: true })
+        await aliasOperations.destroy.internalCall({ params: { id: alias.id } })
         expect(await prisma.mailAlias.findUnique({ where: { id: alias.id } })).toBeNull()
     })
 })
@@ -275,31 +254,25 @@ describe('alias destroy guard', () => {
 
 describe('mail flow traversal', () => {
     test('traversal from alias shows connected mailing list and external address', async () => {
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: { localPart: 'test-flow', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-flow-list', description: '' },
-            bypassAuth: true,
         })
-        const ext = await mailAddressExternalOperations.create({
+        const ext = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'external@gmail.com', description: '' },
-            bypassAuth: true,
         })
 
-        await mailOperations.createAliasMailingListRelation({
+        await mailOperations.createAliasMailingListRelation.internalCall({
             data: { mailAliasId: alias.id, mailingListId: list.id },
-            bypassAuth: true,
         })
-        await mailOperations.createMailingListExternalRelation({
+        await mailOperations.createMailingListExternalRelation.internalCall({
             data: { mailingListId: list.id, mailAddressExternalId: ext.id },
-            bypassAuth: true,
         })
 
-        const flow = await aliasOperations.readTraversal({
+        const flow = await aliasOperations.readTraversal.internalCall({
             params: { id: alias.id },
-            bypassAuth: true,
         })
 
         expect(flow.alias).toHaveLength(1)
@@ -311,39 +284,31 @@ describe('mail flow traversal', () => {
     })
 
     test('traversal from mailing list shows connected aliases and external addresses', async () => {
-        const alias1 = await aliasOperations.create({
+        const alias1 = await aliasOperations.create.internalCall({
             data: { localPart: 'test-alias1', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })
-        const alias2 = await aliasOperations.create({
+        const alias2 = await aliasOperations.create.internalCall({
             data: { localPart: 'test-alias2', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-multi-alias-list', description: '' },
-            bypassAuth: true,
         })
-        const ext = await mailAddressExternalOperations.create({
+        const ext = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'multi@gmail.com', description: '' },
-            bypassAuth: true,
         })
 
-        await mailOperations.createAliasMailingListRelation({
+        await mailOperations.createAliasMailingListRelation.internalCall({
             data: { mailAliasId: alias1.id, mailingListId: list.id },
-            bypassAuth: true,
         })
-        await mailOperations.createAliasMailingListRelation({
+        await mailOperations.createAliasMailingListRelation.internalCall({
             data: { mailAliasId: alias2.id, mailingListId: list.id },
-            bypassAuth: true,
         })
-        await mailOperations.createMailingListExternalRelation({
+        await mailOperations.createMailingListExternalRelation.internalCall({
             data: { mailingListId: list.id, mailAddressExternalId: ext.id },
-            bypassAuth: true,
         })
 
-        const flow = await mailingListOperations.readTraversal({
+        const flow = await mailingListOperations.readTraversal.internalCall({
             params: { id: list.id },
-            bypassAuth: true,
         })
 
         expect(flow.mailingList).toHaveLength(1)
@@ -353,7 +318,7 @@ describe('mail flow traversal', () => {
     })
 
     test('traversal from mailing list via group shows connected user', async () => {
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({
             data: {
                 groupType: 'MANUAL_GROUP',
@@ -374,19 +339,16 @@ describe('mail flow traversal', () => {
             data: { userId: user.id, groupId: group.id, admin: false, active: true, order },
         })
 
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-group-traversal', description: '' },
-            bypassAuth: true,
         })
 
-        await mailOperations.createMailingListGroupRelation({
+        await mailOperations.createMailingListGroupRelation.internalCall({
             data: { mailingListId: list.id, groupId: group.id },
-            bypassAuth: true,
         })
 
-        const flow = await mailingListOperations.readTraversal({
+        const flow = await mailingListOperations.readTraversal.internalCall({
             params: { id: list.id },
-            bypassAuth: true,
         })
 
         expect(flow.mailingList).toHaveLength(1)
@@ -395,7 +357,7 @@ describe('mail flow traversal', () => {
     })
 
     test('inactive group members are not part of the mail flow', async () => {
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({
             data: {
                 groupType: 'MANUAL_GROUP',
@@ -427,19 +389,16 @@ describe('mail flow traversal', () => {
             data: { userId: inactiveUser.id, groupId: group.id, admin: false, active: false, order },
         })
 
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-inactive-traversal', description: '' },
-            bypassAuth: true,
         })
 
-        await mailOperations.createMailingListGroupRelation({
+        await mailOperations.createMailingListGroupRelation.internalCall({
             data: { mailingListId: list.id, groupId: group.id },
-            bypassAuth: true,
         })
 
-        const flow = await mailingListOperations.readTraversal({
+        const flow = await mailingListOperations.readTraversal.internalCall({
             params: { id: list.id },
-            bypassAuth: true,
         })
 
         expect(flow.user.map(flowUser => flowUser.id)).toContain(activeUser.id)
@@ -447,45 +406,36 @@ describe('mail flow traversal', () => {
     })
 
     test('external address appearing via multiple mailing lists is deduplicated in alias traversal', async () => {
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: { localPart: 'test-dedup', domain: 'omega.ntnu.no', description: '' },
-            bypassAuth: true,
         })
-        const list1 = await mailingListOperations.create({
+        const list1 = await mailingListOperations.create.internalCall({
             data: { name: 'test-dedup-list-1', description: '' },
-            bypassAuth: true,
         })
-        const list2 = await mailingListOperations.create({
+        const list2 = await mailingListOperations.create.internalCall({
             data: { name: 'test-dedup-list-2', description: '' },
-            bypassAuth: true,
         })
-        const ext = await mailAddressExternalOperations.create({
+        const ext = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'shared@gmail.com', description: '' },
-            bypassAuth: true,
         })
 
         // alias → list1 → ext
-        await mailOperations.createAliasMailingListRelation({
+        await mailOperations.createAliasMailingListRelation.internalCall({
             data: { mailAliasId: alias.id, mailingListId: list1.id },
-            bypassAuth: true,
         })
         // alias → list2 → ext (same ext reachable via two paths)
-        await mailOperations.createAliasMailingListRelation({
+        await mailOperations.createAliasMailingListRelation.internalCall({
             data: { mailAliasId: alias.id, mailingListId: list2.id },
-            bypassAuth: true,
         })
-        await mailOperations.createMailingListExternalRelation({
+        await mailOperations.createMailingListExternalRelation.internalCall({
             data: { mailingListId: list1.id, mailAddressExternalId: ext.id },
-            bypassAuth: true,
         })
-        await mailOperations.createMailingListExternalRelation({
+        await mailOperations.createMailingListExternalRelation.internalCall({
             data: { mailingListId: list2.id, mailAddressExternalId: ext.id },
-            bypassAuth: true,
         })
 
-        const flow = await aliasOperations.readTraversal({
+        const flow = await aliasOperations.readTraversal.internalCall({
             params: { id: alias.id },
-            bypassAuth: true,
         })
 
         // ext is reachable via two lists but should only appear once
@@ -499,7 +449,7 @@ describe('mail flow traversal', () => {
 
 describe('destroy mailing list user relation', () => {
     test('throws NOT FOUND when user is connected to list only via a group', async () => {
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({
             data: {
                 groupType: 'MANUAL_GROUP',
@@ -520,20 +470,17 @@ describe('destroy mailing list user relation', () => {
             data: { userId: user.id, groupId: group.id, admin: false, active: true, order },
         })
 
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-destroy-list', description: '' },
-            bypassAuth: true,
         })
 
-        await mailOperations.createMailingListGroupRelation({
+        await mailOperations.createMailingListGroupRelation.internalCall({
             data: { mailingListId: list.id, groupId: group.id },
-            bypassAuth: true,
         })
 
         // User is reachable via group but has no direct MailingListUser record
-        await expect(mailOperations.destroyMailingListUserRelation({
+        await expect(mailOperations.destroyMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('NOT FOUND'))
     })
 
@@ -546,19 +493,16 @@ describe('destroy mailing list user relation', () => {
                 ledgerAccount: { create: { type: 'USER' } },
             },
         })
-        const list = await mailingListOperations.create({
+        const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-direct-list', description: '' },
-            bypassAuth: true,
         })
 
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
 
-        await mailOperations.destroyMailingListUserRelation({
+        await mailOperations.destroyMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
 
         expect(await prisma.mailingListUser.findUnique({

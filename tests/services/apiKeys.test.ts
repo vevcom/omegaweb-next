@@ -93,9 +93,8 @@ describe('api key sessions', () => {
     const inactiveKey = { errorCode: 'INVALID API KEY', errors: [{ message: 'API-nøkkelen er utløpt eller deaktivert' }] }
 
     async function createApiKey() {
-        const createdApiKey = await apiKeyOperations.create({
+        const createdApiKey = await apiKeyOperations.create.internalCall({
             data: { name: 'Sesjonsnøkkel' },
-            bypassAuth: true,
         })
         return { encodedKey: createdApiKey.key, ...decodeApiKey(createdApiKey.key) }
     }

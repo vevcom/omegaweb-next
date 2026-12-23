@@ -27,7 +27,7 @@ let adminGroupId: number
 async function createEvent({ tagged = true, published = true, startsIn = 10, endsIn = 12 }: {
     tagged?: boolean, published?: boolean, startsIn?: number, endsIn?: number,
 } = {}) {
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Bedpress hos Vevcom',
@@ -40,16 +40,15 @@ async function createEvent({ tagged = true, published = true, startsIn = 10, end
             tagIds: tagged ? [companyPresentationTagId] : [],
             visibilityAdminRequirements: [{ conditions: [activeMembersOf(adminGroupId)] }],
         },
-        bypassAuth: true,
     })
     if (published) {
-        await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
+        await eventOperations.setPublished.internalCall({ params: { id: event.id }, data: { published: true } })
     }
     return event
 }
 
 async function createJobAd() {
-    return await jobAdOperations.create({
+    return await jobAdOperations.create.internalCall({
         data: {
             articleName: 'Kakebaker',
             companyId,
@@ -58,7 +57,6 @@ async function createJobAd() {
             applicationDeadline: hoursFromNow(100),
             rollingDueDate: false,
         },
-        bypassAuth: true,
     })
 }
 
@@ -289,7 +287,7 @@ describe('career frontpage highlights', () => {
     test('goes with the event or job ad it highlights', async () => {
         const jobAd = await createJobAd()
         await createHighlight({ jobAdId: jobAd.id })
-        await jobAdOperations.destroy({ params: { id: jobAd.id }, bypassAuth: true })
+        await jobAdOperations.destroy.internalCall({ params: { id: jobAd.id } })
         expect(await prisma.careerFrontpageHighlight.count()).toBe(0)
     })
 })

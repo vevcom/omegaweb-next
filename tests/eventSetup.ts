@@ -15,14 +15,11 @@ export async function changeEventSetup(
     change: (variants: VariantSetup[]) => void,
     session?: SessionMaybeUser,
 ) {
-    const { variants } = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
+    const { variants } = await eventOperations.read.internalCall({ params: { id: eventId } })
     const setups = variantSetupsOf(variants)
     change(setups)
-    return await eventOperations.saveSetup({
-        params: { id: eventId },
-        data: { variants: setups },
-        ...(session ? { session } : { bypassAuth: true }),
-    })
+    const saved = { params: { id: eventId }, data: { variants: setups } }
+    return await (session ? eventOperations.saveSetup({ ...saved, session }) : eventOperations.saveSetup.internalCall(saved))
 }
 
 /** The quota among the variants as the form holds them. */

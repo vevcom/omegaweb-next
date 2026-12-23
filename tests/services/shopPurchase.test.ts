@@ -66,7 +66,7 @@ beforeAll(async () => {
 
 /** A user with a student card and money on their account, allowed to shop unless told otherwise. */
 async function createBuyer(username: string, { mayShop = true } = {}) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -74,7 +74,6 @@ async function createBuyer(username: string, { mayShop = true } = {}) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
     const studentCard = `card-${username}`
     await prisma.user.update({ where: { id: user.id }, data: { studentCard } })
@@ -86,19 +85,17 @@ async function createBuyer(username: string, { mayShop = true } = {}) {
         })
     }
 
-    const account = await ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
-    await ledgerMovementOperations.createDeposit({
+    const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
+    await ledgerMovementOperations.createDeposit.internalCall({
         params: { ledgerAccountId: account.id },
         data: { provider: 'MANUAL', funds: STARTING_BALANCE, manualFees: 0 },
-        bypassAuth: true,
     })
 
     return { studentCard, accountId: account.id, userId: user.id }
 }
 
-const balanceOf = async (ledgerAccountId: number) => (await ledgerAccountOperations.calculateBalance({
+const balanceOf = async (ledgerAccountId: number) => (await ledgerAccountOperations.calculateBalance.internalCall({
     params: { ledgerAccountId },
-    bypassAuth: true,
 })).amount
 
 const countPurchases = () => prisma.purchase.count({ where: { shopId } })
@@ -254,10 +251,9 @@ describe('a purchase sent again', () => {
 
         await expect(buyOnThePage(buyer.userId, cart, keyOf('top-up')))
             .rejects.toThrow(new Smorekopp('INSUFFICIENT FUNDS'))
-        await ledgerMovementOperations.createDeposit({
+        await ledgerMovementOperations.createDeposit.internalCall({
             params: { ledgerAccountId: buyer.accountId },
             data: { provider: 'MANUAL', funds: STARTING_BALANCE, manualFees: 0 },
-            bypassAuth: true,
         })
         await buyOnThePage(buyer.userId, cart, keyOf('top-up'))
         await buyOnThePage(buyer.userId, cart, keyOf('top-up'))
@@ -280,7 +276,7 @@ describe('a purchase sent again', () => {
 
     test('by the kiosk with the same Idempotency-Key is charged once, and with another cart is refused', async () => {
         const buyer = await createBuyer('purchasekiosk')
-        const apiKey = await apiKeyOperations.create({ data: { name: 'Kiosken i kjelleren' }, bypassAuth: true })
+        const apiKey = await apiKeyOperations.create.internalCall({ data: { name: 'Kiosken i kjelleren' } })
         await prisma.apiKey.update({ where: { id: apiKey.id }, data: { permissions: ['PURCHASE_ADMIN'] } })
         const purchasesBefore = await countPurchases()
         const post = (products: { id: number, quantity: number }[], key?: string) => POST(new Request(

@@ -7,7 +7,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { describe, expect, jest, test } from '@jest/globals'
 
 async function createUnregisteredUser(username: string, emailVerified: string | null) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@example.com`,
             firstname: 'Test',
@@ -15,7 +15,6 @@ async function createUnregisteredUser(username: string, emailVerified: string | 
             username,
             emailVerified,
         },
-        bypassAuth: true,
     })
 
     return {
@@ -99,7 +98,7 @@ describe('register', () => {
 
     test('subscribes to no channel, so a new user hears nothing until they turn a channel on', async () => {
         const { user, session } = await createUnregisteredUser('registernosubscriptions', new Date().toISOString())
-        expect((await specialNotificationChannelOperations.readMany({ bypassAuth: true })).length).toBeGreaterThan(0)
+        expect((await specialNotificationChannelOperations.readMany.internalCall({})).length).toBeGreaterThan(0)
 
         await userOperations.register({
             params: { id: user.id },
@@ -112,7 +111,7 @@ describe('register', () => {
 
     test('keeps a subscription the user already has, as one whose accepted terms were reset does', async () => {
         const { user, session } = await createUnregisteredUser('registerkeepssubscription', new Date().toISOString())
-        const channel = (await specialNotificationChannelOperations.readMany({ bypassAuth: true }))[0]
+        const channel = (await specialNotificationChannelOperations.readMany.internalCall({}))[0]
         await prisma.notificationSubscription.create({
             data: {
                 user: { connect: { id: user.id } },

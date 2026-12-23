@@ -21,7 +21,7 @@ const committeeAdmin = Session.fromJsObject({ user: null, permissions: ['COMMITT
 let currentOrder: number
 
 beforeAll(async () => {
-    currentOrder = (await omegaOrderOperations.readCurrent({ bypassAuth: true })).order
+    currentOrder = (await omegaOrderOperations.readCurrent.internalCall({})).order
 })
 
 afterEach(async () => {
@@ -758,9 +758,8 @@ describe('a revue sub group in the group system', () => {
         })
         expect(groups.REVUE_SUB_GROUP?.find(group => group.id === groupId)).toMatchObject({ name: 'Orkesteret', members: 1 })
 
-        const memberships = await revueSubGroupOperations.readMembershipsOfUser({
+        const memberships = await revueSubGroupOperations.readMembershipsOfUser.internalCall({
             params: { userId: kari.id },
-            bypassAuth: true,
         })
         expect(memberships.map(membership => membership.groupName)).toEqual(['Orkesteret'])
     })
@@ -794,7 +793,7 @@ describe('a revue sub group in the group system', () => {
     test('behind Omega\'s order holds the next increment back until it is migrated or pensioned', async () => {
         const revue = await createRevue(2026)
         const { groupId } = await createSubGroupWithGroupId(revue.id, 'Band')
-        const requirementOf = async () => (await omegaOrderOperations.readRequirements({ bypassAuth: true }))
+        const requirementOf = async () => (await omegaOrderOperations.readRequirements.internalCall({}))
             .find(requirement => requirement.key === 'GROUPS_MIGRATED_REVUE_SUB_GROUP')
 
         expect(await requirementOf()).toMatchObject({

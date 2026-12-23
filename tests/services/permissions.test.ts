@@ -23,7 +23,7 @@ afterEach(async () => {
 })
 
 async function createTestUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -31,7 +31,6 @@ async function createTestUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 
@@ -66,14 +65,12 @@ async function sessionWith(username: string, permissions: Permission[]) {
     })
 }
 
-const readPermissionsOfUser = (userId: number) => permissionOperations.readPermissionsOfUser({
+const readPermissionsOfUser = (userId: number) => permissionOperations.readPermissionsOfUser.internalCall({
     params: { userId },
-    bypassAuth: true,
 })
 
-const readPermissionsOfGroup = (groupId: number) => permissionOperations.readPermissionsOfGroup({
+const readPermissionsOfGroup = (groupId: number) => permissionOperations.readPermissionsOfGroup.internalCall({
     params: { groupId },
-    bypassAuth: true,
 })
 
 /** Pushes the user's updatedAt into the past, so a later session invalidation can be told apart. */

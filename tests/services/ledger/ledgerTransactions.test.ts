@@ -19,20 +19,18 @@ describe('ledger transactions', () => {
         await allSettledOrThrow(Array.from({ length: TEST_ACCOUNT_COUNT }).map(async (_, i) => {
             const username = `testuser${i + 1}`
 
-            const testUser = await userOperations.create({
+            const testUser = await userOperations.create.internalCall({
                 data: {
                     email: `${username}@example.com`,
                     firstname: 'Test',
                     lastname: 'User',
                     username,
                 },
-                bypassAuth: true,
             })
 
             // userOperations.create already gave the user a ledger account - just read it.
-            const testAccount = await ledgerAccountOperations.read({
+            const testAccount = await ledgerAccountOperations.read.internalCall({
                 params: { userId: testUser.id },
-                bypassAuth: true,
             })
 
             testAccountIds.push(testAccount.id)
@@ -46,15 +44,14 @@ describe('ledger transactions', () => {
 
     beforeEach(async () => {
         await allSettledOrThrow(testAccountIds.map(async accountId => {
-            const manualPayment = await paymentOperations.createManual({
+            const manualPayment = await paymentOperations.createManual.internalCall({
                 params: {
                     funds: INITIAL_BALANCE.amount,
                     manualFees: INITIAL_BALANCE.fees,
                 },
-                bypassAuth: true,
             })
 
-            await ledgerTransactionOperations.create({
+            await ledgerTransactionOperations.create.internalCall({
                 params: {
                     purpose: 'DEPOSIT',
                     ledgerEntries: [{
@@ -63,7 +60,6 @@ describe('ledger transactions', () => {
                     }],
                     paymentId: manualPayment.id,
                 },
-                bypassAuth: true,
             })
         })
         )
@@ -72,10 +68,9 @@ describe('ledger transactions', () => {
     describe('external transactions', () => {
         test('a payout of fees alone can not pay out more fees than the account holds', async () => {
             const accountId = testAccountIds[0]
-            const payOutFees = (fees: number) => ledgerMovementOperations.createPayout({
+            const payOutFees = (fees: number) => ledgerMovementOperations.createPayout.internalCall({
                 params: { ledgerAccountId: accountId },
                 data: { funds: 0, fees },
-                bypassAuth: true,
             })
 
             await expect(payOutFees(INITIAL_BALANCE.fees)).resolves.toMatchObject({ state: 'SUCCEEDED' })
@@ -85,9 +80,8 @@ describe('ledger transactions', () => {
                 errors: [{ message: expect.stringContaining('Ikke nok midler') }],
             })
 
-            expect(await ledgerAccountOperations.calculateBalance({
+            expect(await ledgerAccountOperations.calculateBalance.internalCall({
                 params: { ledgerAccountId: accountId },
-                bypassAuth: true,
             })).toEqual({ amount: INITIAL_BALANCE.amount, fees: 0 })
         })
     })
@@ -105,21 +99,19 @@ describe('ledger transactions', () => {
         ]
 
         test.each(validLedgerEntries)('valid internal transactions', async (...entries) => {
-            const transaction = await ledgerTransactionOperations.create({
+            const transaction = await ledgerTransactionOperations.create.internalCall({
                 params: {
                     ledgerEntries: entries.map((funds, i) => ({ funds, ledgerAccountId: testAccountIds[i] })),
                     purpose: 'DEPOSIT',
                 },
-                bypassAuth: true,
             })
 
             expect(transaction).toMatchObject({
                 state: 'SUCCEEDED',
             })
 
-            const balances = await ledgerAccountOperations.calculateBalances({
+            const balances = await ledgerAccountOperations.calculateBalances.internalCall({
                 params: { ledgerAccountIds: testAccountIds },
-                bypassAuth: true,
             })
 
             entries.forEach((amount, i) => {
@@ -137,7 +129,7 @@ describe('ledger transactions', () => {
             // Wrapped in its own transaction, the same way every real caller (shop purchase,
             // cabin booking, event registration, a payout) does it - the row lock advance() takes
             // only has effect while held inside a transaction.
-            const debit = () => prisma.$transaction(tx => ledgerTransactionOperations.create({
+            const debit = () => prisma.$transaction(tx => ledgerTransactionOperations.create.internalCall({
                 params: {
                     purpose: 'CABIN_BOOKING',
                     ledgerEntries: [
@@ -146,7 +138,6 @@ describe('ledger transactions', () => {
                     ],
                 },
                 prisma: tx,
-                bypassAuth: true,
             }))
 
             const results = await Promise.allSettled([debit(), debit()])
@@ -154,9 +145,8 @@ describe('ledger transactions', () => {
             expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
             expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
 
-            const balance = await ledgerAccountOperations.calculateBalance({
+            const balance = await ledgerAccountOperations.calculateBalance.internalCall({
                 params: { ledgerAccountId: accountId },
-                bypassAuth: true,
             })
             expect(balance.amount).toBe(0)
         })
@@ -172,19 +162,17 @@ describe('ledger transactions', () => {
         ]
 
         test.each(invalidLedgerEntries)('invalid internal transactions', async (...entries) => {
-            const transactionPromise = ledgerTransactionOperations.create({
+            const transactionPromise = ledgerTransactionOperations.create.internalCall({
                 params: {
                     ledgerEntries: entries.map((funds, i) => ({ funds, ledgerAccountId: testAccountIds[i] })),
                     purpose: 'DEPOSIT',
                 },
-                bypassAuth: true,
             })
 
             await expect(transactionPromise).rejects.toThrow()
 
-            const balances = await ledgerAccountOperations.calculateBalances({
+            const balances = await ledgerAccountOperations.calculateBalances.internalCall({
                 params: { ledgerAccountIds: testAccountIds },
-                bypassAuth: true,
             })
 
             testAccountIds.forEach(accountId => {

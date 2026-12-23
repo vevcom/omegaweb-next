@@ -16,7 +16,7 @@ const session = Session.fromJsObject({
  * been migrated yet, and has not been pensioned either.
  */
 async function createGroupBehindCurrentOrder(shortName: string) {
-    const { order: currentOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+    const { order: currentOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
     const manualGroup = await manualGroupOperations.create({
         data: { name: `Gruppe ${shortName}`, shortName },

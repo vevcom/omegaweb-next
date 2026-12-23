@@ -86,7 +86,7 @@ async function createJobAd(ofCompanyId: number, articleName: string, { active, c
     active: boolean,
     createdAt: string,
 }) {
-    const jobAd = await jobAdOperations.create({
+    const jobAd = await jobAdOperations.create.internalCall({
         data: {
             articleName,
             companyId: ofCompanyId,
@@ -95,7 +95,6 @@ async function createJobAd(ofCompanyId: number, articleName: string, { active, c
             applicationDeadline: new Date('2027-01-01T00:00:00Z'),
             rollingDueDate: false,
         },
-        bypassAuth: true,
     })
     await prisma.jobAd.update({ where: { id: jobAd.id }, data: { active } })
     await prisma.article.update({ where: { id: jobAd.articleId }, data: { createdAt: new Date(createdAt) } })

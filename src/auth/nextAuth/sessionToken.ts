@@ -29,9 +29,9 @@ export async function sessionTokenOf(userId: number, provider: UserLoginProvider
             select: { sessionEpoch: true },
         })).sessionEpoch,
         permissionsReadAt: Date.now(),
-        user: await userOperations.read({ params: { id: userId }, bypassAuth: true }),
+        user: await userOperations.read.internalCall({ params: { id: userId } }),
         companyUser: null,
-        permissions: await permissionOperations.readPermissionsOfUser({ params: { userId }, bypassAuth: true }),
+        permissions: await permissionOperations.readPermissionsOfUser.internalCall({ params: { userId } }),
         memberships: await groupOperations.readMembershipsOfUserOfAllTypes.internalCall({ params: { userId } }),
     }
 }
@@ -55,7 +55,7 @@ export async function companySessionTokenOf(companyUserId: number, sessionEpoch?
         permissionsReadAt: Date.now(),
         user: null,
         companyUser: companyUserOfSession,
-        permissions: await permissionOperations.readDefaultPermissions({ bypassAuth: true }),
+        permissions: await permissionOperations.readDefaultPermissions.internalCall({}),
         memberships: [],
     }
 }

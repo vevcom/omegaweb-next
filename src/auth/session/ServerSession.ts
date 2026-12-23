@@ -21,7 +21,7 @@ export class ServerSession<UserGuarantee extends UserGuaranteeOption> extends Se
     /** The session NextAuth's own stands for. A visitor has none there, and gets the default permissions. */
     public static async fromNextAuthSession(session: NextAuthSession | null): Promise<AnySession> {
         if (!session) {
-            const defaultPermissions = await permissionOperations.readDefaultPermissions({ bypassAuth: true })
+            const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
             return ServerSession.fromDefaultPermissions(defaultPermissions)
         }
 
@@ -35,9 +35,7 @@ export class ServerSession<UserGuarantee extends UserGuaranteeOption> extends Se
      * If the key is null, the session will be cratedwith only default permissios
      */
     public static async fromApiKey(keyAndIdEncoded: string | null): Promise<Session<'NO_USER'>> {
-        const defaultPermissions = await permissionOperations.readDefaultPermissions({
-            bypassAuth: true,
-        })
+        const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
         if (!keyAndIdEncoded) return new Session<'NO_USER'>({ user: null, permissions: defaultPermissions, memberships: [] })
         const { id, key } = decodeApiKey(keyAndIdEncoded)
 
@@ -46,8 +44,7 @@ export class ServerSession<UserGuarantee extends UserGuaranteeOption> extends Se
         let apiKeyFetch
 
         try {
-            apiKeyFetch = await apiKeyOperations.readWithHash({
-                bypassAuth: true,
+            apiKeyFetch = await apiKeyOperations.readWithHash.internalCall({
                 params: { id }
             })
         } catch (e) {

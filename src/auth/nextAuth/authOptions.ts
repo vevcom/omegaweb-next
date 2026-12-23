@@ -215,9 +215,8 @@ export const authOptions: AuthOptions = {
                     if (token.provider === COMPANY_CREDENTIALS_PROVIDER) return refreshedCompanySessionToken(token)
                     if (!token.user) throw new Error('A session token of a user login names no user')
 
-                    const dbUser = await userOperations.read({
+                    const dbUser = await userOperations.read.internalCall({
                         params: { id: token.user.id },
-                        bypassAuth: true,
                     })
 
                     // Check if the user data that is on the jwt was changed

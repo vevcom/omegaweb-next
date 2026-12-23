@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 test('every editor of a render is handed the special collections the session may look through, read once', async () => {
     const readCollection = jest.spyOn(specialImagePanelServerCapabilities.STANDARDIMAGES, 'readCollection')
-    const cmsImage = await frontpageOperations.cmsImages.read({ params: { special: 'FRONTPAGE_1' }, bypassAuth: true })
+    const cmsImage = await frontpageOperations.cmsImages.read.internalCall({ params: { special: 'FRONTPAGE_1' } })
     const capability = ClientCapabilities.bind(
         ClientCapabilities.under(ClientCapabilities.under(frontpageClientCapabilities, 'cmsImages'), 'update'),
         { authorizerData: noImagePicked },

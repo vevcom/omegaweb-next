@@ -95,10 +95,6 @@ describe('a nested call says who it is made for', () => {
             await expect(subOperationHandsCallerOn.internalCall({})).resolves.toBe('for admins')
         })
 
-        test('nor under bypassAuth, while it exists', async () => {
-            await expect(handsCallerOn({ session: visitor, bypassAuth: true })).resolves.toBe('for admins')
-        })
-
         test('nor when the internal call was made by an operation entered with a session', async () => {
             const entered = defineOperation(contract.handsCallerOn, {
                 read: false,
@@ -139,7 +135,7 @@ describe('a nested call says who it is made for', () => {
     })
 
     describe('what a body is handed of who asks', () => {
-        const ofWhoAsks = (handed: object) => ['caller', 'session', 'bypassAuth'].filter(key => key in handed)
+        const ofWhoAsks = (handed: object) => ['caller', 'session'].filter(key => key in handed)
 
         const whatAReadIsHanded = defineOperation(contract.whatAReadIsHanded, {
             read: true,

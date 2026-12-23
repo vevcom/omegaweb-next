@@ -20,21 +20,19 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 const createdChannelIds: number[] = []
 
 afterEach(async () => {
-    await Promise.all(createdChannelIds.map(id => manualNotificationChannelOperations.destroy({
+    await Promise.all(createdChannelIds.map(id => manualNotificationChannelOperations.destroy.internalCall({
         params: { id },
-        bypassAuth: true,
     })))
     createdChannelIds.length = 0
 })
 
 async function readRoot() {
-    return specialNotificationChannelOperations.channels.ROOT.read({ bypassAuth: true })
+    return specialNotificationChannelOperations.channels.ROOT.read.internalCall({})
 }
 
 async function createManualChannel(name: string, parentId: number) {
-    const channel = await manualNotificationChannelOperations.create({
+    const channel = await manualNotificationChannelOperations.create.internalCall({
         data: { name, description: 'A channel made in a test', parentId, availableMethods: allNotificationMethodsOn },
-        bypassAuth: true,
     })
     createdChannelIds.push(channel.id)
     return channel
@@ -47,11 +45,11 @@ describe('the special and the manual notification channels', () => {
         expect(root.purpose).toBe('SPECIAL')
         expect(manual.purpose).toBe('MANUAL')
 
-        const specials = await specialNotificationChannelOperations.readMany({ bypassAuth: true })
+        const specials = await specialNotificationChannelOperations.readMany.internalCall({})
         expect(specials.every(channel => channel.purpose === 'SPECIAL')).toBe(true)
         expect(specials.map(channel => channel.id)).toContain(root.id)
 
-        const manuals = await manualNotificationChannelOperations.readMany({ bypassAuth: true })
+        const manuals = await manualNotificationChannelOperations.readMany.internalCall({})
         expect(manuals.every(channel => channel.purpose === 'MANUAL')).toBe(true)
         expect(manuals.map(channel => channel.id)).toContain(manual.id)
         expect(manuals.map(channel => channel.id)).not.toContain(root.id)
@@ -61,7 +59,7 @@ describe('the special and the manual notification channels', () => {
         const root = await readRoot()
         const disallowed = new Smorekopp('DISSALLOWED')
 
-        await expect(manualNotificationChannelOperations.update({
+        await expect(manualNotificationChannelOperations.update.internalCall({
             params: { id: root.id },
             data: {
                 name: 'Renamed root',
@@ -70,18 +68,15 @@ describe('the special and the manual notification channels', () => {
                 mailAliasId: root.mailAliasId,
                 availableMethods: allNotificationMethodsOn,
             },
-            bypassAuth: true,
         })).rejects.toThrow(disallowed)
 
-        await expect(manualNotificationChannelOperations.destroy({
+        await expect(manualNotificationChannelOperations.destroy.internalCall({
             params: { id: root.id },
-            bypassAuth: true,
         })).rejects.toThrow(disallowed)
 
-        await expect(manualNotificationChannelOperations.createNotification({
+        await expect(manualNotificationChannelOperations.createNotification.internalCall({
             params: { channelId: root.id },
             data: { title: 'Not sent', message: 'This should never be created.' },
-            bypassAuth: true,
         })).rejects.toThrow(disallowed)
 
         expect((await readRoot()).name).toBe(root.name)
@@ -92,10 +87,9 @@ describe('the special and the manual notification channels', () => {
         const channel = await createManualChannel('test-under-special', root.id)
         expect(channel.parentId).toBe(root.id)
 
-        await expect(manualNotificationChannelOperations.createNotification({
+        await expect(manualNotificationChannelOperations.createNotification.internalCall({
             params: { channelId: channel.id },
             data: { title: 'Sent in a manual channel', message: 'Nothing is created under NOTIFICATIONS_OFF.' },
-            bypassAuth: true,
         })).resolves.toEqual({ notification: null })
     })
 
@@ -104,10 +98,9 @@ describe('the special and the manual notification channels', () => {
         const channel = await createManualChannel('test-audience', root.id)
         const group = await prisma.group.findFirstOrThrow()
         const send = (requirements: VisibilityRequirement[]) =>
-            manualNotificationChannelOperations.createNotification({
+            manualNotificationChannelOperations.createNotification.internalCall({
                 params: { channelId: channel.id },
                 data: { title: 'To some', message: 'Only those in the group get this.', audience: { requirements } },
-                bypassAuth: true,
             })
 
         await expect(send([{ conditions: [] }])).rejects.toThrow(new Smorekopp('BAD DATA'))
@@ -128,13 +121,13 @@ describe('the special and the manual notification channels', () => {
 
             // A channel with channels under it is not deleted, and then keeps its notifications as they were.
             const child = await createManualChannel('test-audience-child', channel.id)
-            await expect(manualNotificationChannelOperations.destroy({ params: { id: channel.id }, bypassAuth: true }))
+            await expect(manualNotificationChannelOperations.destroy.internalCall({ params: { id: channel.id } }))
                 .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
             expect(await prisma.visibility.findUnique({ where: { id: visibility.id } })).not.toBeNull()
-            await manualNotificationChannelOperations.destroy({ params: { id: child.id }, bypassAuth: true })
+            await manualNotificationChannelOperations.destroy.internalCall({ params: { id: child.id } })
 
             // Deleted, the channel takes its notifications and their visibilities with it.
-            await manualNotificationChannelOperations.destroy({ params: { id: channel.id }, bypassAuth: true })
+            await manualNotificationChannelOperations.destroy.internalCall({ params: { id: channel.id } })
             createdChannelIds.length = 0
             expect(await prisma.visibility.findUnique({ where: { id: visibility.id } })).toBeNull()
             expect(await prisma.notification.count({ where: { id: { in: [toSome?.id ?? -1, toAll?.id ?? -1] } } })).toBe(0)
@@ -145,11 +138,11 @@ describe('the special and the manual notification channels', () => {
     })
 
     test('a special channel is created from its config when it is missing', async () => {
-        const before = await contactorNotificationChannel.read({ bypassAuth: true })
+        const before = await contactorNotificationChannel.read.internalCall({})
         await prisma.notificationChannel.delete({ where: { id: before.id } })
         await prisma.notificationMethod.delete({ where: { id: before.availableMethodsId } })
 
-        const recreated = await contactorNotificationChannel.read({ bypassAuth: true })
+        const recreated = await contactorNotificationChannel.read.internalCall({})
         expect(recreated.id).not.toBe(before.id)
         expect(recreated).toMatchObject({
             special: 'CONTACTOR',
@@ -170,15 +163,14 @@ describe('a manual channel offers only what its parent offers', () => {
     // Children first, since a channel with channels under it is not deleted.
     afterEach(async () => {
         for (const id of madeHere.reverse()) {
-            await manualNotificationChannelOperations.destroy({ params: { id }, bypassAuth: true })
+            await manualNotificationChannelOperations.destroy.internalCall({ params: { id } })
         }
         madeHere.length = 0
     })
 
     const create = async (name: string, parentId: number, availableMethods: NotificationMethodGeneral) => {
-        const channel = await manualNotificationChannelOperations.create({
+        const channel = await manualNotificationChannelOperations.create.internalCall({
             data: { name, description: '', parentId, availableMethods },
-            bypassAuth: true,
         })
         madeHere.push(channel.id)
         return channel
@@ -188,7 +180,7 @@ describe('a manual channel offers only what its parent offers', () => {
         channel: ExpandedNotificationChannel,
         change: { name?: string, parentId?: number, availableMethods?: NotificationMethodGeneral },
         transaction?: Prisma.TransactionClient,
-    ) => manualNotificationChannelOperations.update({
+    ) => manualNotificationChannelOperations.update.internalCall({
         params: { id: channel.id },
         data: {
             name: change.name ?? channel.name,
@@ -197,7 +189,6 @@ describe('a manual channel offers only what its parent offers', () => {
             mailAliasId: channel.mailAliasId,
             availableMethods: change.availableMethods ?? channel.availableMethods,
         },
-        bypassAuth: true,
         prisma: transaction,
     })
 
@@ -228,7 +219,7 @@ describe('a manual channel offers only what its parent offers', () => {
         prisma.notificationMethod.update({ where: { id: channel.availableMethodsId }, data: methods })
 
     test('a create offering a method its parent does not is refused, naming the method', async () => {
-        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        const special = await chatDirectAndGroupNotificationChannel.read.internalCall({})
         await expect(create('test-rule-weekly', special.id, allNotificationMethodsOn))
             .rejects.toEqual(refusedNaming('tilbyr ikke ukentlig e-post'))
         await expect(create('test-rule-within', special.id, noWeekly))
@@ -244,7 +235,7 @@ describe('a manual channel offers only what its parent offers', () => {
 
     test('a change of methods or of parent beyond what the parent offers is refused', async () => {
         const root = await readRoot()
-        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        const special = await chatDirectAndGroupNotificationChannel.read.internalCall({})
         const underSpecial = await create('test-rule-methods', special.id, noWeekly)
         const underRoot = await create('test-rule-move', root.id, allNotificationMethodsOn)
 
@@ -297,7 +288,7 @@ describe('a manual channel offers only what its parent offers', () => {
     })
 
     test('a channel saved offering more than its parent is renamed, cut and moved, refused only what it adds', async () => {
-        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        const special = await chatDirectAndGroupNotificationChannel.read.internalCall({})
         const manualParent = await create('test-rule-email-parent', (await readRoot()).id, emailOnly)
         const channel = await create('test-rule-old', special.id, emailOnly)
         const saved = { email: true, emailWeekly: true, push: false }
@@ -344,7 +335,7 @@ describe('a manual channel offers only what its parent offers', () => {
     })
 
     test("a special channel and an event's take their methods from config, under no such rule", async () => {
-        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        const special = await chatDirectAndGroupNotificationChannel.read.internalCall({})
         await prisma.notificationMethod.update({ where: { id: special.availableMethodsId }, data: allNotificationMethodsOn })
         const child = await create('test-rule-under-widened', special.id, allNotificationMethodsOn)
 
@@ -389,7 +380,7 @@ describe('the channels an event owns', () => {
     }
 
     beforeAll(async () => {
-        const event = await eventOperations.create({
+        const event = await eventOperations.create.internalCall({
             params: {},
             data: {
                 name: 'Event with channels',
@@ -407,10 +398,9 @@ describe('the channels an event owns', () => {
                 tagIds: [],
                 visibilityAdminRequirements: [{ conditions: [] }],
             },
-            bypassAuth: true,
         })
         eventId = event.id
-        const user = await userOperations.create({
+        const user = await userOperations.create.internalCall({
             data: {
                 email: 'channel-registrant@omega.ntnu.no',
                 firstname: 'Kanal',
@@ -418,7 +408,6 @@ describe('the channels an event owns', () => {
                 username: 'channelregistrant',
                 emailVerified: new Date().toISOString(),
             },
-            bypassAuth: true,
         })
         userId = user.id
     })
@@ -433,7 +422,7 @@ describe('the channels an event owns', () => {
 
     test('an event is made with its three channels under the EVENT channel', async () => {
         const [own, info, general] = await readChannelsOfEvent(eventId)
-        const parent = await eventNotificationChannel.read({ bypassAuth: true })
+        const parent = await eventNotificationChannel.read.internalCall({})
 
         expect(own).toMatchObject({ purpose: 'EVENT', parentId: parent.id })
         expect(info).toMatchObject({ purpose: 'EVENT_INFO', parentId: own.id })
@@ -443,7 +432,7 @@ describe('the channels an event owns', () => {
     })
 
     test('registering subscribes to the info channel with every method it offers', async () => {
-        await eventRegistrationOperations.createAsAdmin({ params: { eventId }, data: { userId }, bypassAuth: true })
+        await eventRegistrationOperations.createAsAdmin.internalCall({ params: { eventId }, data: { userId } })
         const [, info] = await readChannelsOfEvent(eventId)
         const subscription = await prisma.notificationSubscription.findUniqueOrThrow({
             where: { userId_channelId: { userId, channelId: info.id } },
@@ -456,14 +445,12 @@ describe('the channels an event owns', () => {
         const [, info] = await readChannelsOfEvent(eventId)
         const disallowed = new Smorekopp('DISSALLOWED')
 
-        await expect(manualNotificationChannelOperations.destroy({
+        await expect(manualNotificationChannelOperations.destroy.internalCall({
             params: { id: info.id },
-            bypassAuth: true,
         })).rejects.toThrow(disallowed)
-        await expect(manualNotificationChannelOperations.createNotification({
+        await expect(manualNotificationChannelOperations.createNotification.internalCall({
             params: { channelId: info.id },
             data: { title: 'Not sent', message: 'This should never be created.' },
-            bypassAuth: true,
         })).rejects.toThrow(disallowed)
     })
 
@@ -471,22 +458,20 @@ describe('the channels an event owns', () => {
         const [, info, general] = await readChannelsOfEvent(eventId)
         const data = { title: 'To the registered', message: 'A message.', audience: { registeredForEventId: eventId } }
 
-        await expect(eventNotificationOperations.createNotification({
+        await expect(eventNotificationOperations.createNotification.internalCall({
             implementationParams: { eventId },
             params: { channelId: general.id },
             data,
-            bypassAuth: true,
         })).resolves.toEqual({ notification: null })
-        await expect(eventNotificationOperations.createNotification({
+        await expect(eventNotificationOperations.createNotification.internalCall({
             implementationParams: { eventId },
             params: { channelId: info.id },
             data,
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('DISSALLOWED'))
     })
 
     test('a payment reminder goes to those holding an unpaid place, in the info channel', async () => {
-        await eventNotificationOperations.createPaymentReminder({ params: { eventId }, bypassAuth: true })
+        await eventNotificationOperations.createPaymentReminder.internalCall({ params: { eventId } })
         const [, info] = await readChannelsOfEvent(eventId)
         expect(infoSpy).toHaveBeenCalledTimes(1)
         expect(infoSpy).toHaveBeenCalledWith(expect.objectContaining({
@@ -495,24 +480,21 @@ describe('the channels an event owns', () => {
         }))
 
         const registration = await prisma.eventRegistration.findFirstOrThrow({ where: { userId } })
-        await eventRegistrationOperations.setManuallyPaid({
+        await eventRegistrationOperations.setManuallyPaid.internalCall({
             params: { registrationId: registration.id },
             data: { manuallyPaid: true },
-            bypassAuth: true,
         })
-        await expect(eventNotificationOperations.createPaymentReminder({
+        await expect(eventNotificationOperations.createPaymentReminder.internalCall({
             params: { eventId },
-            bypassAuth: true,
         })).resolves.toEqual({ notification: null })
         expect(infoSpy).toHaveBeenCalledTimes(1)
     })
 
     test("an event's channels take no rows of their own: the parent's subscribers follow through them", async () => {
-        const parent = await eventNotificationChannel.read({ bypassAuth: true })
-        await notificationSubscriptionOperations.update({
+        const parent = await eventNotificationChannel.read.internalCall({})
+        await notificationSubscriptionOperations.update.internalCall({
             params: { userId, channelId: parent.id },
             data: { email: true, emailWeekly: true, push: false },
-            bypassAuth: true,
         })
         const created = await eventNotificationOperations.internal.createChannels.internalCall({
             params: { eventId },
@@ -521,7 +503,7 @@ describe('the channels an event owns', () => {
         const ids = [created.notificationChannelId, created.infoNotificationChannelId, created.generalNotificationChannelId]
         expect(await prisma.notificationSubscription.count({ where: { channelId: { in: ids } } })).toBe(0)
 
-        const resolved = await notificationSubscriptionOperations.read({ params: { userId }, bypassAuth: true })
+        const resolved = await notificationSubscriptionOperations.read.internalCall({ params: { userId } })
         const of = (channelId: number) => resolved.find(subscription => subscription.channelId === channelId)
         expect(of(created.infoNotificationChannelId)).toEqual({
             channelId: created.infoNotificationChannelId,
@@ -532,9 +514,8 @@ describe('the channels an event owns', () => {
             explicit: false,
             methods: { email: true, emailWeekly: true, push: false },
         })
-        await expect(notificationSubscriptionOperations.read({
+        await expect(notificationSubscriptionOperations.read.internalCall({
             params: { userId, channelIds: [created.generalNotificationChannelId] },
-            bypassAuth: true,
         })).resolves.toEqual([of(created.generalNotificationChannelId)])
         await eventNotificationOperations.internal.destroyChannels.internalCall({ params: created })
     })
@@ -542,13 +523,12 @@ describe('the channels an event owns', () => {
     test('saving for the channels under one too drops their rows, so they follow it, off included', async () => {
         const [own, info, general] = await readChannelsOfEvent(eventId)
         const resolvedOf = async (channelId: number) => (
-            await notificationSubscriptionOperations.read({ params: { userId }, bypassAuth: true })
+            await notificationSubscriptionOperations.read.internalCall({ params: { userId } })
         ).find(subscription => subscription.channelId === channelId)
 
-        await notificationSubscriptionOperations.update({
+        await notificationSubscriptionOperations.update.internalCall({
             params: { userId, channelId: own.id },
             data: { email: true, emailWeekly: true, push: false, includeChildren: true },
-            bypassAuth: true,
         })
         expect(await prisma.notificationSubscription.count({
             where: { userId, channelId: { in: [info.id, general.id] } },
@@ -561,10 +541,9 @@ describe('the channels an event owns', () => {
             .toMatchObject({ explicit: false, methods: { email: true, emailWeekly: true, push: false } })
 
         // Off is a row too, which the channels under it follow whatever is on above it.
-        await notificationSubscriptionOperations.update({
+        await notificationSubscriptionOperations.update.internalCall({
             params: { userId, channelId: own.id },
             data: { email: false, emailWeekly: false, push: false },
-            bypassAuth: true,
         })
         expect(await prisma.notificationSubscription.count({ where: { userId, channelId: own.id } })).toBe(1)
         expect(await resolvedOf(general.id))
@@ -573,7 +552,7 @@ describe('the channels an event owns', () => {
 
     test('deleting the event takes its channels with it', async () => {
         const channelIds = (await readChannelsOfEvent(eventId)).map(channel => channel.id)
-        await eventOperations.destroy({ params: { id: eventId }, bypassAuth: true })
+        await eventOperations.destroy.internalCall({ params: { id: eventId } })
         expect(await prisma.notificationChannel.count({ where: { id: { in: channelIds } } })).toBe(0)
     })
 })

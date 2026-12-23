@@ -12,7 +12,7 @@ const PASSWORD = 'et-godt-passord-123'
 
 /** A user invited with a verified email, who has not registered yet. */
 async function createInvitedUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -20,7 +20,6 @@ async function createInvitedUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 
@@ -278,7 +277,7 @@ describe('archive, unarchive and destroy', () => {
     test('only a users admin unarchives', async () => {
         const user = await createInvitedUser('unarchiveself')
         const member = await createInvitedUser('unarchivemember')
-        await userOperations.archive({ params: { id: user.id }, bypassAuth: true })
+        await userOperations.archive.internalCall({ params: { id: user.id } })
 
         await expect(userOperations.unarchive({
             params: { id: user.id },
@@ -415,20 +414,18 @@ describe('the user list\'s pages', () => {
 describe('readUnarchivedPage', () => {
     const firstPage = { pageSize: 10, page: 0, cursor: null } as const
 
-    const usernamesFound = async (partOfName: string) => (await userOperations.readUnarchivedPage({
+    const usernamesFound = async (partOfName: string) => (await userOperations.readUnarchivedPage.internalCall({
         params: { paging: { page: firstPage, details: { partOfName, groups: [] } } },
-        bypassAuth: true,
     })).map(user => user.username)
 
     test('every word of the search matches some part of the name', async () => {
-        await userOperations.create({
+        await userOperations.create.internalCall({
             data: {
                 username: 'searchmiddlename',
                 email: 'searchmiddlename@omega.ntnu.no',
                 firstname: 'Martin Percy',
                 lastname: 'Armstrong',
             },
-            bypassAuth: true,
         })
 
         expect(await usernamesFound('Martin Armstrong')).toContain('searchmiddlename')

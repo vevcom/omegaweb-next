@@ -43,7 +43,7 @@ afterEach(() => {
 })
 
 async function createAccount(username: string) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -51,22 +51,19 @@ async function createAccount(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
-    return ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
+    return ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
 }
 
-const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculateBalance({
+const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculateBalance.internalCall({
     params: { ledgerAccountId },
-    bypassAuth: true,
 })
 
 /** A Stripe deposit that has been sent to Stripe and is waiting for the webhook. */
 async function startStripeDeposit(ledgerAccountId: number) {
-    const transaction = await ledgerMovementOperations.createDeposit({
+    const transaction = await ledgerMovementOperations.createDeposit.internalCall({
         params: { ledgerAccountId },
         data: { provider: 'STRIPE', funds: DEPOSIT },
-        bypassAuth: true,
     })
     const paymentId = transaction.payment.id
     const stripePayment = await prisma.stripePayment.findUniqueOrThrow({ where: { paymentId } })
@@ -75,13 +72,11 @@ async function startStripeDeposit(ledgerAccountId: number) {
 
 /** A SUCCEEDED manual deposit. */
 async function createSucceededDeposit(ledgerAccountId: number) {
-    const payment = await paymentOperations.createManual({
+    const payment = await paymentOperations.createManual.internalCall({
         params: { funds: DEPOSIT, manualFees: 0 },
-        bypassAuth: true,
     })
-    return ledgerTransactionOperations.create({
+    return ledgerTransactionOperations.create.internalCall({
         params: { purpose: 'DEPOSIT', ledgerEntries: [{ ledgerAccountId, funds: DEPOSIT }], paymentId: payment.id },
-        bypassAuth: true,
     })
 }
 
@@ -152,18 +147,16 @@ describe('stale pending transactions', () => {
 describe('unclaimed payments', () => {
     test('a succeeded payment with no one to reimburse is flagged once', async () => {
         const shop = await createAccount('sweepernopayer')
-        const payment = await paymentOperations.create({
+        const payment = await paymentOperations.create.internalCall({
             params: { funds: DEPOSIT },
-            bypassAuth: true,
         })
         // Paid fully through Stripe, so there is no debit entry naming the payer.
-        const transaction = await ledgerTransactionOperations.create({
+        const transaction = await ledgerTransactionOperations.create.internalCall({
             params: {
                 purpose: 'EVENT_PAYMENT',
                 ledgerEntries: [{ ledgerAccountId: shop.id, funds: DEPOSIT }],
                 paymentId: payment.id,
             },
-            bypassAuth: true,
         })
         await prisma.ledgerTransaction.update({ where: { id: transaction.id }, data: { state: 'CANCELED' } })
         await prisma.payment.update({ where: { id: payment.id }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
@@ -176,9 +169,8 @@ describe('unclaimed payments', () => {
     })
 
     test('a succeeded payment that belongs to no transaction is flagged', async () => {
-        const payment = await paymentOperations.create({
+        const payment = await paymentOperations.create.internalCall({
             params: { funds: DEPOSIT },
-            bypassAuth: true,
         })
         await prisma.payment.update({ where: { id: payment.id }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
 
@@ -207,7 +199,7 @@ describe('unbalanced transactions', () => {
         const deposit = await createSucceededDeposit(account.id)
         const { transactionId: stripeDeposit, paymentId } = await startStripeDeposit(account.id)
         await prisma.payment.update({ where: { id: paymentId }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
-        await ledgerTransactionOperations.advance({ params: { id: stripeDeposit }, bypassAuth: true })
+        await ledgerTransactionOperations.advance.internalCall({ params: { id: stripeDeposit } })
 
         await flagUnbalancedLedgerTransactions()
 

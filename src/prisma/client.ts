@@ -39,19 +39,17 @@ function newPrisma() {
             logger.silly('Prisma', {
                 query: e.query,
                 duration: e.duration,
-                userName: context?.session.user?.username,
-                userId: context?.session.user?.id,
-                apiKey: context?.session.apiKeyId,
-                bypassAuth: context?.bypassAuth
+                userName: context?.session?.user?.username,
+                userId: context?.session?.user?.id,
+                apiKey: context?.session?.apiKeyId,
             })
         } else {
             logger.debug('Prisma', {
                 query: e.query,
                 duration: e.duration,
-                userName: context?.session.user?.username,
-                userId: context?.session.user?.id,
-                apiKey: context?.session.apiKeyId,
-                bypassAuth: context?.bypassAuth
+                userName: context?.session?.user?.username,
+                userId: context?.session?.user?.id,
+                apiKey: context?.session?.apiKeyId,
             })
         }
     })
@@ -60,10 +58,9 @@ function newPrisma() {
         const context = getContext()
         logger.error('Prisma', {
             message: e.message,
-            userName: context?.session.user?.username,
-            userId: context?.session.user?.id,
-            apiKey: context?.session.apiKeyId,
-            bypassAuth: context?.bypassAuth
+            userName: context?.session?.user?.username,
+            userId: context?.session?.user?.id,
+            apiKey: context?.session?.apiKeyId,
         })
     })
 
@@ -71,10 +68,9 @@ function newPrisma() {
         const context = getContext()
         logger.info('Prisma', {
             message: e.message,
-            userName: context?.session.user?.username,
-            userId: context?.session.user?.id,
-            apiKey: context?.session.apiKeyId,
-            bypassAuth: context?.bypassAuth
+            userName: context?.session?.user?.username,
+            userId: context?.session?.user?.id,
+            apiKey: context?.session?.apiKeyId,
         })
     })
 
@@ -82,10 +78,9 @@ function newPrisma() {
         const context = getContext()
         logger.warn('Prisma', {
             message: e.message,
-            userName: context?.session.user?.username,
-            userId: context?.session.user?.id,
-            apiKey: context?.session.apiKeyId,
-            bypassAuth: context?.bypassAuth
+            userName: context?.session?.user?.username,
+            userId: context?.session?.user?.id,
+            apiKey: context?.session?.apiKeyId,
         })
     })
 

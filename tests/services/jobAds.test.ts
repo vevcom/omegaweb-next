@@ -36,9 +36,8 @@ afterEach(async () => {
     const jobAds = await prisma.jobAd.findMany()
 
     for (const jobAd of jobAds) {
-        await jobAdOperations.destroy({
+        await jobAdOperations.destroy.internalCall({
             params: { id: jobAd.id },
-            bypassAuth: true,
         })
     }
 })
@@ -74,9 +73,8 @@ describe('job ads', () => {
 
     test('(create and then) read with unauthenticated user', async () => {
         // TODO: To avoid fragile tests, this should be refactored to use a seeded job ad.
-        const createRes = await jobAdOperations.create({
-            data: CREATE_JOB_AD,
-            bypassAuth: true
+        const createRes = await jobAdOperations.create.internalCall({
+            data: CREATE_JOB_AD
         })
 
         await expect(jobAdOperations.read({ params: { id: createRes.id }, session: Session.empty() }))
@@ -85,9 +83,8 @@ describe('job ads', () => {
 
     test('(create and then) read with authorized user', async () => {
         // TODO: To avoid fragile tests, this should be refactored to use a seeded job ad.
-        const createRes = await jobAdOperations.create({
-            data: CREATE_JOB_AD,
-            bypassAuth: true
+        const createRes = await jobAdOperations.create.internalCall({
+            data: CREATE_JOB_AD
         })
 
         const session = Session.fromJsObject({
@@ -102,9 +99,8 @@ describe('job ads', () => {
 
     test('update with unauthenticated user', async () => {
         // TODO: To avoid fragile tests, this should be refactored to use a seeded job ad.
-        const createRes = await jobAdOperations.create({
-            data: CREATE_JOB_AD,
-            bypassAuth: true
+        const createRes = await jobAdOperations.create.internalCall({
+            data: CREATE_JOB_AD
         })
 
         await expect(jobAdOperations.update({
@@ -121,9 +117,8 @@ describe('job ads', () => {
 
     test('update with authorized user', async () => {
         // TODO: To avoid fragile tests, this should be refactored to use a seeded job ad.
-        const createRes = await jobAdOperations.create({
-            data: CREATE_JOB_AD,
-            bypassAuth: true
+        const createRes = await jobAdOperations.create.internalCall({
+            data: CREATE_JOB_AD
         })
 
         const session = Session.fromJsObject({
@@ -148,9 +143,8 @@ describe('job ads', () => {
         // TODO: To avoid fragile tests, this should be refactored to use a seeded job ad.
         const countBefore = await prisma.jobAd.count()
 
-        const createRes = await jobAdOperations.create({
-            data: CREATE_JOB_AD,
-            bypassAuth: true
+        const createRes = await jobAdOperations.create.internalCall({
+            data: CREATE_JOB_AD
         })
 
         await expect(jobAdOperations.destroy({ params: { id: createRes.id }, session: Session.empty() }))
@@ -164,9 +158,8 @@ describe('job ads', () => {
         // TODO: To avoid fragile tests, this should be refactored to use a seeded job ad.
         const countBefore = await prisma.jobAd.count()
 
-        const createRes = await jobAdOperations.create({
-            data: CREATE_JOB_AD,
-            bypassAuth: true
+        const createRes = await jobAdOperations.create.internalCall({
+            data: CREATE_JOB_AD
         })
 
         const session = Session.fromJsObject({

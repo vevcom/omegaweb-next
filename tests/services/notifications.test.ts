@@ -32,7 +32,7 @@ const testEventIds: number[] = []
 afterEach(async () => {
     await prisma.weeklyMailOutboxEntry.deleteMany()
     await prisma.notification.deleteMany({ where: { title: { startsWith: 'test-' } } })
-    await Promise.all(testEventIds.map(id => eventOperations.destroy({ params: { id }, bypassAuth: true })))
+    await Promise.all(testEventIds.map(id => eventOperations.destroy.internalCall({ params: { id } })))
     testEventIds.length = 0
     await prisma.visibility.deleteMany({ where: { id: { in: testVisibilityIds } } })
     await prisma.membership.deleteMany({ where: { user: { username: { startsWith: 'test-' } } } })
@@ -110,7 +110,7 @@ async function resolveRecipientIds(notificationId: number, method: NotificationM
         where: { id: notificationId },
         include: notificationDispatchIncluder,
     })
-    const defaultPermissions = await permissionOperations.readDefaultPermissions({ bypassAuth: true })
+    const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
     const recipients = await prisma.user.findMany({
         where: recipientsWhere(
             notification, method, defaultPermissions, await readChannelChainIds(prisma, notification.channelId)
@@ -161,7 +161,7 @@ describe('notification recipient resolution', () => {
         await subscribe(member.id, channelId, { email: true, emailWeekly: true })
         await subscribe(outsider.id, channelId, { email: true, emailWeekly: true })
 
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({ data: { groupType: 'MANUAL_GROUP', order } })
         testGroupIds.push(group.id)
         await prisma.membership.create({
@@ -205,14 +205,14 @@ describe('notification recipient resolution', () => {
         await subscribe(member.id, channelId, { email: true, emailWeekly: true })
         await subscribe(outsider.id, channelId, { email: true, emailWeekly: true })
 
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({ data: { groupType: 'MANUAL_GROUP', order } })
         testGroupIds.push(group.id)
         await prisma.membership.create({
             data: { userId: member.id, groupId: group.id, admin: false, active: true, order },
         })
 
-        const event = await eventOperations.create({
+        const event = await eventOperations.create.internalCall({
             params: {},
             data: {
                 name: 'test-event',
@@ -226,7 +226,6 @@ describe('notification recipient resolution', () => {
                 tagIds: [],
                 visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
             },
-            bypassAuth: true,
         })
         testEventIds.push(event.id)
         const notification = await createTestNotification({
@@ -271,7 +270,7 @@ describe('notification recipient resolution', () => {
             subscribe(user.id, channelId, { email: true, emailWeekly: true })
         ))
 
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const group = await prisma.group.create({
             data: { groupType: 'MANUAL_GROUP', order, permissions: { create: [{ permission: 'OMBUL_USE' }] } },
         })
@@ -306,31 +305,29 @@ describe('subscriptions resolve through the channels above', () => {
     beforeAll(async () => {
         const rootId = await readRootChannelId()
         const noWeekly = { email: true, emailWeekly: false, push: true }
-        const child = await manualNotificationChannelOperations.create({
+        const child = await manualNotificationChannelOperations.create.internalCall({
             data: {
                 name: 'test-inherit-child',
                 description: '',
                 parentId: rootId,
                 availableMethods: noWeekly,
             },
-            bypassAuth: true,
         })
-        const grandchild = await manualNotificationChannelOperations.create({
+        const grandchild = await manualNotificationChannelOperations.create.internalCall({
             data: {
                 name: 'test-inherit-grandchild',
                 description: '',
                 parentId: child.id,
                 availableMethods: noWeekly,
             },
-            bypassAuth: true,
         })
         childId = child.id
         grandchildId = grandchild.id
     })
 
     afterAll(async () => {
-        await manualNotificationChannelOperations.destroy({ params: { id: grandchildId }, bypassAuth: true })
-        await manualNotificationChannelOperations.destroy({ params: { id: childId }, bypassAuth: true })
+        await manualNotificationChannelOperations.destroy.internalCall({ params: { id: grandchildId } })
+        await manualNotificationChannelOperations.destroy.internalCall({ params: { id: childId } })
     })
 
     test('a subscriber of the root receives in a channel two levels down without a row for it', async () => {
@@ -365,9 +362,8 @@ describe('subscriptions resolve through the channels above', () => {
         const notification = await createTestNotification({ channelId: childId, title: 'test-not-offered' })
         expect(await resolveRecipientIds(notification.id, 'emailWeekly')).toEqual([])
 
-        const resolved = await notificationSubscriptionOperations.read({
+        const resolved = await notificationSubscriptionOperations.read.internalCall({
             params: { userId: subscriber.id },
-            bypassAuth: true,
         })
         expect(resolved.find(subscription => subscription.channelId === childId)).toEqual({
             channelId: childId,

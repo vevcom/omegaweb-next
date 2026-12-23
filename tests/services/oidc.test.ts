@@ -44,7 +44,7 @@ async function createUser(name: string) {
             ledgerAccount: { create: { type: 'USER' } },
         },
     })
-    const user = await userOperations.read({ params: { id: created.id }, bypassAuth: true })
+    const user = await userOperations.read.internalCall({ params: { id: created.id } })
     return { user, session: Session.fromJsObject({ user, permissions: [], memberships: [] }) }
 }
 
@@ -85,19 +85,16 @@ const refused = (call: Promise<unknown>, errorCode: string) => expect(call).reje
 
 /** An alias whose one mailing list the user is on, so the user receives its mail. */
 async function createAliasReceivedBy(userId: number, localPart: string) {
-    const alias = await aliasOperations.create({
+    const alias = await aliasOperations.create.internalCall({
         data: { localPart, domain: 'omega.ntnu.no', description: '' },
-        bypassAuth: true,
     })
-    const list = await mailingListOperations.create({
+    const list = await mailingListOperations.create.internalCall({
         data: { name: `${localPart}-list`, description: '' },
-        bypassAuth: true,
     })
-    await mailOperations.createAliasMailingListRelation({
+    await mailOperations.createAliasMailingListRelation.internalCall({
         data: { mailAliasId: alias.id, mailingListId: list.id },
-        bypassAuth: true,
     })
-    await mailOperations.createMailingListUserRelation({ data: { userId, mailingListId: list.id }, bypassAuth: true })
+    await mailOperations.createMailingListUserRelation.internalCall({ data: { userId, mailingListId: list.id } })
     return alias
 }
 

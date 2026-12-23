@@ -55,7 +55,7 @@ async function createUser(username: string, { chatAccount = true } = {}) {
             ...(chatAccount ? { chatUser: { create: { localpart: username } } } : {}),
         },
     })
-    const user = await userOperations.read({ params: { id: created.id }, bypassAuth: true })
+    const user = await userOperations.read.internalCall({ params: { id: created.id } })
     return { user, session: Session.fromJsObject({ user, permissions: [], memberships: [] }) }
 }
 
@@ -244,7 +244,7 @@ describe('the chat spaces of a service', () => {
         await mySpaces.addMembers({ params: { spaceId: space.id }, session, data: { userIds: [formerStudent.user.id] } })
 
         // None of them is an active student, so the user list itself shows none of them.
-        await expect(userOperations.readPage({ params: firstPage, bypassAuth: true })).resolves.toEqual([])
+        await expect(userOperations.readPage.internalCall({ params: firstPage })).resolves.toEqual([])
         await expect(mySpaces.readAddableUsers({ params: { spaceId: space.id, ...firstPage }, session: Session.empty() }))
             .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
     })

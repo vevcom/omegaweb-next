@@ -26,14 +26,12 @@ export async function updateUserStudyProgrammes(
 ): Promise<StudyProgramme[]> {
     const feideStudyProgrammes = await fetchStudyProgrammesFromFeide(accessToken)
 
-    const studyProgrammes = await studyProgrammeOperations.upsertMany({
+    const studyProgrammes = await studyProgrammeOperations.upsertMany.internalCall({
         data: { studyProgrammes: feideStudyProgrammes },
-        bypassAuth: true,
     })
 
-    const alreadyReturned = await studyProgrammeOperations.readFeideReturnedForUser({
+    const alreadyReturned = await studyProgrammeOperations.readFeideReturnedForUser.internalCall({
         params: { userId },
-        bypassAuth: true,
     })
     const alreadyReturnedIds = new Set(alreadyReturned.map(studyProgramme => studyProgramme.id))
     const reportedForTheFirstTime = studyProgrammes.filter(
@@ -43,17 +41,15 @@ export async function updateUserStudyProgrammes(
     if (reportedForTheFirstTime.length === 0) return studyProgrammes
 
     await Promise.all(reportedForTheFirstTime.map(studyProgramme =>
-        studyProgrammeOperations.addMembers({
+        studyProgrammeOperations.addMembers.internalCall({
             params: { groupId: studyProgramme.groupId },
             data: { userIds: [userId] },
-            bypassAuth: true,
         })
     ))
 
-    await studyProgrammeOperations.recordFeideReturnedForUser({
+    await studyProgrammeOperations.recordFeideReturnedForUser.internalCall({
         params: { userId },
         data: { studyProgrammeIds: reportedForTheFirstTime.map(studyProgramme => studyProgramme.id) },
-        bypassAuth: true,
     })
 
     return studyProgrammes
@@ -76,9 +72,8 @@ export async function inferClassFromStudyProgrammes(
     userId: number,
     studyProgrammes: StudyProgramme[],
 ): Promise<void> {
-    const currentClass = await classOperations.readClassOfUser({
+    const currentClass = await classOperations.readClassOfUser.internalCall({
         params: { userId },
-        bypassAuth: true,
     })
     if (currentClass) return
 
@@ -91,10 +86,9 @@ export async function inferClassFromStudyProgrammes(
         CLASS_LEVEL_ORDERING.indexOf(level) > CLASS_LEVEL_ORDERING.indexOf(highest) ? level : highest
     ))
 
-    await classOperations.changeClassOfUser({
+    await classOperations.changeClassOfUser.internalCall({
         params: { userId },
         data: { level: highestLevel },
-        bypassAuth: true,
     })
 }
 
@@ -110,13 +104,11 @@ export async function inferClassFromStudyProgrammes(
  * user who takes up an omega programme later should be let in when they do.
  */
 export async function inferOmegaMembershipFromStudyProgrammes(userId: number): Promise<void> {
-    const level = await omegaMembershipGroupOperations.inferUserLevel({
+    const level = await omegaMembershipGroupOperations.inferUserLevel.internalCall({
         params: { userId },
-        bypassAuth: true,
     })
 
-    await omegaMembershipGroupOperations.updateUserLevel({
+    await omegaMembershipGroupOperations.updateUserLevel.internalCall({
         params: { userId, omegaMembershipLevel: level, onlyUpgrade: true },
-        bypassAuth: true,
     })
 }

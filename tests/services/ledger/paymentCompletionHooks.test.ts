@@ -12,7 +12,7 @@ const PRICE = 50_00
 const dayMs = 24 * 60 * 60 * 1000
 
 async function createAccount(username: string) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -20,20 +20,17 @@ async function createAccount(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
-    return ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
+    return ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
 }
 
 /** A SUCCEEDED manual deposit, which gives the account a balance to pay with. */
 async function createSucceededDeposit(ledgerAccountId: number) {
-    const payment = await paymentOperations.createManual({
+    const payment = await paymentOperations.createManual.internalCall({
         params: { funds: PRICE, manualFees: 0 },
-        bypassAuth: true,
     })
-    return ledgerTransactionOperations.create({
+    return ledgerTransactionOperations.create.internalCall({
         params: { purpose: 'DEPOSIT', ledgerEntries: [{ ledgerAccountId, funds: PRICE }], paymentId: payment.id },
-        bypassAuth: true,
     })
 }
 
@@ -61,7 +58,7 @@ async function payForBooking(bookingId: number, username: string) {
     const payer = await createAccount(username)
     const cabin = await prisma.ledgerAccount.create({ data: { type: 'GROUP', name: `Hytte ${username}` } })
     await createSucceededDeposit(payer.id)
-    return ledgerTransactionOperations.create({
+    return ledgerTransactionOperations.create.internalCall({
         params: {
             purpose: 'CABIN_BOOKING',
             ledgerEntries: [
@@ -70,7 +67,6 @@ async function payForBooking(bookingId: number, username: string) {
             ],
             bookingId,
         },
-        bypassAuth: true,
     })
 }
 

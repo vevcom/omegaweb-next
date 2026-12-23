@@ -383,7 +383,7 @@ function settled(promise: Promise<unknown>) {
 }
 
 async function createUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -391,7 +391,6 @@ async function createUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 

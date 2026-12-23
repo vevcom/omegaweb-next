@@ -31,16 +31,15 @@ async function createUserWithoutAddress(name: string) {
 async function createUser(name: string) {
     const user = await createUserWithoutAddress(name)
     await vevenMailAddressOperations.internal.createDefault.internalCall({ params: { id: user.id } })
-    const mailAddress = await vevenMailAddressOperations.read({
-        implementationParams: { userId: user.id }, bypassAuth: true,
+    const mailAddress = await vevenMailAddressOperations.read.internalCall({
+        implementationParams: { userId: user.id },
     })
     if (!mailAddress) throw new Error('The user was given no address')
     return { user, mailAddress }
 }
 
-const createAlias = (localPart: string) => aliasOperations.create({
+const createAlias = (localPart: string) => aliasOperations.create.internalCall({
     data: { localPart, domain: DOMAIN, description: '' },
-    bypassAuth: true,
 })
 
 const addressOf = async (userId: number) =>
@@ -54,7 +53,7 @@ afterEach(async () => {
 
 describe('the address a user has by default', () => {
     test('is their username on the main domain of Omega\'s site, and a created user has it', async () => {
-        const user = await userOperations.create({
+        const user = await userOperations.create.internalCall({
             data: {
                 email: 'test-invited@private.test',
                 firstname: 'Test',
@@ -62,11 +61,10 @@ describe('the address a user has by default', () => {
                 username: 'test-invited',
                 emailVerified: new Date().toISOString(),
             },
-            bypassAuth: true,
         })
         expect(await addressOf(user.id)).toBe(`test-invited@${DOMAIN}`)
-        const mailAddress = await vevenMailAddressOperations.read({
-            implementationParams: { userId: user.id }, bypassAuth: true,
+        const mailAddress = await vevenMailAddressOperations.read.internalCall({
+            implementationParams: { userId: user.id },
         })
         expect(mailAddress).toMatchObject({ address: `test-invited@${DOMAIN}`, forwardsToPrivateEmail: true })
     })
@@ -78,11 +76,10 @@ describe('the address a user has by default', () => {
 
         // Another user was moved to the address the next one would have had.
         const other = await createUser('other')
-        await vevenMailAddressOperations.update({
+        await vevenMailAddressOperations.update.internalCall({
             implementationParams: { userId: other.user.id },
             params: { mailAddressId: other.mailAddress.id },
             data: { localPart: 'test-wanted', domain: DOMAIN },
-            bypassAuth: true,
         })
         const second = await createUser('wanted')
         expect(second.mailAddress.address).toBe(`test-wanted2@${DOMAIN}`)
@@ -128,11 +125,10 @@ describe('an address is one owner\'s', () => {
         })
 
         await createAlias('test-alias')
-        await expect(vevenMailAddressOperations.update({
+        await expect(vevenMailAddressOperations.update.internalCall({
             implementationParams: { userId: user.id },
             params: { mailAddressId: mailAddress.id },
             data: { localPart: 'test-alias', domain: DOMAIN },
-            bypassAuth: true,
         })).rejects.toMatchObject({
             errorCode: 'DUPLICATE',
             errors: [expect.objectContaining({ message: expect.stringContaining('i bruk av et alias') })],
@@ -142,15 +138,14 @@ describe('an address is one owner\'s', () => {
 
     test('the address of an alias moves with it, and goes when the alias does', async () => {
         const alias = await createAlias('test-before')
-        const mailAddress = await aliasMailAddressOperations.read({
-            implementationParams: { id: alias.id }, bypassAuth: true,
+        const mailAddress = await aliasMailAddressOperations.read.internalCall({
+            implementationParams: { id: alias.id },
         })
         if (!mailAddress) throw new Error('The alias has no address')
-        const moveTo = (localPart: string) => aliasMailAddressOperations.update({
+        const moveTo = (localPart: string) => aliasMailAddressOperations.update.internalCall({
             implementationParams: { id: alias.id },
             params: { mailAddressId: mailAddress.id },
             data: { localPart, domain: DOMAIN },
-            bypassAuth: true,
         })
 
         await expect(moveTo('test-after')).resolves.toMatchObject({ id: mailAddress.id, address: `test-after@${DOMAIN}` })
@@ -159,7 +154,7 @@ describe('an address is one owner\'s', () => {
         // A move to the address it has is no clash with itself.
         await moveTo('test-after')
 
-        await aliasOperations.destroy({ params: { id: alias.id }, bypassAuth: true })
+        await aliasOperations.destroy.internalCall({ params: { id: alias.id } })
         expect(await prisma.mailAddress.findUnique({ where: { id: mailAddress.id } })).toBeNull()
         // The address is free again.
         await createAlias('test-after')
@@ -167,17 +162,16 @@ describe('an address is one owner\'s', () => {
 
     test('the address of a user goes when the user is deleted', async () => {
         const { user, mailAddress } = await createUser('leaving')
-        await userOperations.destroy({ params: { id: user.id }, bypassAuth: true })
+        await userOperations.destroy.internalCall({ params: { id: user.id } })
         expect(await prisma.mailAddress.findUnique({ where: { id: mailAddress.id } })).toBeNull()
     })
 
     test('an address is on one of our domains, and written as an address', async () => {
         const { user, mailAddress } = await createUser('strict')
-        const moveTo = (localPart: string, domain: string) => vevenMailAddressOperations.update({
+        const moveTo = (localPart: string, domain: string) => vevenMailAddressOperations.update.internalCall({
             implementationParams: { userId: user.id },
             params: { mailAddressId: mailAddress.id },
             data: { localPart, domain },
-            bypassAuth: true,
         })
         await expect(moveTo('test-strict', 'gmail.com')).rejects.toMatchObject({ errorCode: 'BAD DATA' })
         await expect(moveTo('test strict', DOMAIN)).rejects.toMatchObject({ errorCode: 'BAD DATA' })

@@ -57,7 +57,7 @@ describe('the session of a render', () => {
     })
 
     test('is one object for all who read it, also of a visitor, whose default permissions are read once', async () => {
-        const readDefaultPermissions = jest.spyOn(permissionOperations, 'readDefaultPermissions')
+        const readDefaultPermissions = jest.spyOn(permissionOperations.readDefaultPermissions, 'internalCall')
         const seen: AnySession[] = []
         const Reader = async ({ children }: { children?: ReactNode }) => {
             seen.push(...await Promise.all([RenderCacheServerSession.fromNextAuth(), withPageSession(session => session)]))

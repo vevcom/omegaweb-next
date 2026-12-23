@@ -62,7 +62,7 @@ beforeAll(async () => {
     const [loadedFixtures, loadedForm] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
-    const { id } = await userOperations.create({
+    const { id } = await userOperations.create.internalCall({
         data: {
             email: 'retrykeys@omega.ntnu.no',
             firstname: 'Test',
@@ -70,7 +70,6 @@ beforeAll(async () => {
             username: 'retrykeys',
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
     const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: userPrivateSelection })
     mockRequest.session = Session.fromJsObject({ user, permissions: [], memberships: [] })

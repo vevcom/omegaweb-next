@@ -36,7 +36,7 @@ async function createMember(
     const membership = await prisma.membership.create({
         data: { groupId: committee.groupId, userId: id, order, active, admin },
     })
-    const user = await userOperations.read({ params: { id }, bypassAuth: true })
+    const user = await userOperations.read.internalCall({ params: { id } })
     return { user, session: testSession({ user, memberships: [membership] }) }
 }
 

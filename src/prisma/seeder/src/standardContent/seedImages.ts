@@ -84,10 +84,10 @@ async function upsertStandardImage(prisma: PrismaClient, standardImage: Standard
 
 async function upsertSeededCmsImagesCollection(prisma: PrismaClient) {
     const collection = await upsert({
-        checkExistence: () => dynamicImageOperations.readCollection({
+        checkExistence: () => dynamicImageOperations.readCollection.internalCall({
             params: { collectionName: SEEDED_CMS_IMAGES_COLLECTION_NAME }
         }),
-        create: () => dynamicImageOperations.createCollection({
+        create: () => dynamicImageOperations.createCollection.internalCall({
             data: {
                 collectionName: SEEDED_CMS_IMAGES_COLLECTION_NAME,
                 collectionDescription: 'A collection for images used for seeded cms content',
@@ -96,7 +96,7 @@ async function upsertSeededCmsImagesCollection(prisma: PrismaClient) {
                 visibilityAdminRequirements: [{ conditions: [] }],
             }
         }),
-        update: () => dynamicImageOperations.readCollection({
+        update: () => dynamicImageOperations.readCollection.internalCall({
             params: { collectionName: SEEDED_CMS_IMAGES_COLLECTION_NAME }
         }),
     })
@@ -116,7 +116,7 @@ async function upsertDynamicImageForCms(
             where: { collectionId, name: imageConfig.name },
             select: { id: true }
         }),
-        create: async () => dynamicImageOperations.imageCollection.uploadImage({
+        create: async () => dynamicImageOperations.imageCollection.uploadImage.internalCall({
             data: await imageConfig.standardStoreFile.imageUploadData({
                 name: imageConfig.name,
                 alt: imageConfig.alt

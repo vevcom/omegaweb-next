@@ -33,7 +33,7 @@ beforeAll(async () => {
             manualGroup: { create: { name: 'savers', shortName: 'savers' } },
         },
     })).id
-    const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create({
+    const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create.internalCall({
         data: {
             email: `event-save-${name}@omega.ntnu.no`,
             firstname: 'Test',
@@ -41,13 +41,12 @@ beforeAll(async () => {
             username: `event-save-${name}`,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })))
     userIds = users.map(user => user.id)
 })
 
 async function createEvent(name: string) {
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name,
@@ -57,15 +56,13 @@ async function createEvent(name: string) {
             takesRegistration: false,
             visibilityAdminRequirements: [{ conditions: [activeMembersOf(groupId)] }],
         },
-        bypassAuth: true,
     })
     return event.id
 }
 
-const save = (id: number, data: Data<typeof eventOperations.saveSetup>) => eventOperations.saveSetup({
+const save = (id: number, data: Data<typeof eventOperations.saveSetup>) => eventOperations.saveSetup.internalCall({
     params: { id },
     data,
-    bypassAuth: true,
 })
 
 const variantsOf = (eventId: number) => prisma.eventVariant.findMany({
@@ -81,11 +78,12 @@ async function createEventWithQueue(name: string) {
         variants: [{ name: 'Påmelding', ...period, quotas: [{ name: 'Alle', places: 1, ...open }] }],
     })
     const [variant] = await variantsOf(eventId)
-    const registrations = await Promise.all(userIds.slice(0, 2).map(userId => eventRegistrationOperations.createAsAdmin({
-        params: { eventId },
-        data: { userId },
-        bypassAuth: true,
-    })))
+    const registrations = await Promise.all(userIds.slice(0, 2).map(userId =>
+        eventRegistrationOperations.createAsAdmin.internalCall({
+            params: { eventId },
+            data: { userId },
+        })
+    ))
     return { eventId, variant, registrations }
 }
 
@@ -156,9 +154,8 @@ describe('saving an event with its registration', () => {
             }],
         })
 
-        const matrix = await eventQuotaOperations.visibility.readMatrix({
+        const matrix = await eventQuotaOperations.visibility.readMatrix.internalCall({
             implementationParams: { id: variant.quotas[0].id },
-            bypassAuth: true,
         })
         expect(matrix.requirements[0].conditions[0]).toMatchObject({ groupId })
     })
@@ -189,11 +186,11 @@ describe('saving an event with its registration', () => {
         const variant = { name: 'Pulje 1', ...period, takesPayment: false, quotas: [{ name: 'Alle', places: 5, ...open }] }
 
         await save(id, { variants: [{ ...variant, description: 'Møt opp kl. 17:00' }] })
-        const { variants } = await eventOperations.read({ params: { id }, bypassAuth: true })
+        const { variants } = await eventOperations.read.internalCall({ params: { id } })
         expect(variantSetupsOf(variants)[0].description).toBe('Møt opp kl. 17:00')
 
         await save(id, { variants: [{ ...variant, id: variants[0].id, description: '  ' }] })
-        const after = await eventOperations.read({ params: { id }, bypassAuth: true })
+        const after = await eventOperations.read.internalCall({ params: { id } })
         expect(after.variants[0].description).toBeNull()
     })
 
@@ -212,7 +209,7 @@ describe('saving an event with its registration', () => {
             }],
         })
 
-        const { variants } = await eventOperations.read({ params: { id }, bypassAuth: true })
+        const { variants } = await eventOperations.read.internalCall({ params: { id } })
         expect(variantSetupsOf(variants)[0].requeueUnpaidRegistrations).toBe(true)
     })
 
@@ -228,7 +225,7 @@ describe('saving an event with its registration', () => {
             quotas: [{ name: 'Alle', places: 5, ...open }],
         }
         await save(id, { variants: [paid] })
-        const { variants } = await eventOperations.read({ params: { id }, bypassAuth: true })
+        const { variants } = await eventOperations.read.internalCall({ params: { id } })
         const [setup] = variantSetupsOf(variants)
 
         await expect(save(id, { variants: [{ ...setup, price: 0 }] })).rejects.toThrow(Smorekopp)
@@ -291,7 +288,7 @@ describe('saving an event with its registration', () => {
 
     test('judges who sees the event by the quotas the same save leaves it with', async () => {
         const eventId = await createEvent('Sees gjennom kvoter')
-        await eventOperations.setPublished({ params: { id: eventId }, data: { published: true }, bypassAuth: true })
+        await eventOperations.setPublished.internalCall({ params: { id: eventId }, data: { published: true } })
         const throughQuotas = { canBeViewedBy: 'CAN_REGISTER' as const }
 
         await expect(save(eventId, throughQuotas)).rejects.toThrow(Smorekopp)
@@ -449,10 +446,9 @@ describe('a save based on the event as it was', () => {
         const afterAdministrators = await updatedAtOf(eventId)
         expect(afterAdministrators.getTime()).toBeGreaterThan(afterVariants.getTime())
 
-        await eventRegistrationOperations.createAsAdmin({
+        await eventRegistrationOperations.createAsAdmin.internalCall({
             params: { eventId },
             data: { userId: userIds[2] },
-            bypassAuth: true,
         })
         expect(await updatedAtOf(eventId)).toEqual(afterAdministrators)
     })
@@ -461,9 +457,9 @@ describe('a save based on the event as it was', () => {
         const eventId = await createEvent('Fra skjemaet')
         const data = { name: 'Navn fra skjemaet', basedOnUpdatedAt: await updatedAtOf(eventId) }
 
-        await expect(eventOperations.saveSetup({ params: { id: eventId }, data, bypassAuth: true }))
+        await expect(eventOperations.saveSetup.internalCall({ params: { id: eventId }, data }))
             .resolves.toMatchObject({ name: 'Navn fra skjemaet' })
-        await expect(eventOperations.saveSetup({ params: { id: eventId }, data, bypassAuth: true }))
+        await expect(eventOperations.saveSetup.internalCall({ params: { id: eventId }, data }))
             .rejects.toThrow(Smorekopp)
     })
 })
@@ -481,9 +477,8 @@ describe('who administrates, and the account', () => {
 
         await save(eventId, { adminRequirements: [{ conditions: [activeMembersOf(other.id)] }] })
 
-        const matrix = await eventOperations.adminVisibility.readMatrix({
+        const matrix = await eventOperations.adminVisibility.readMatrix.internalCall({
             implementationParams: { id: eventId },
-            bypassAuth: true,
         })
         expect(matrix.requirements[0].conditions[0]).toMatchObject({ groupId: other.id })
     })
@@ -547,9 +542,8 @@ describe('who administrates, and the account', () => {
                 manualGroup: { create: { name: 'account owners', shortName: 'aowners' } },
             },
         })
-        const account = await ledgerAccountOperations.create({
+        const account = await ledgerAccountOperations.create.internalCall({
             data: { name: 'somebody elses', groupIds: [owner.id] },
-            bypassAuth: true,
         })
         const administrator = testSession({
             user: null,
@@ -570,7 +564,7 @@ describe('who administrates, and the account', () => {
     test('an account left unpicked leaves the link as it is', async () => {
         const eventId = await createEvent('Konto står')
         const data = { ledgerAccountSelection: null }
-        await expect(eventOperations.saveSetup({ params: { id: eventId }, data, bypassAuth: true }))
+        await expect(eventOperations.saveSetup.internalCall({ params: { id: eventId }, data }))
             .resolves.toMatchObject({ ledgerAccountId: null })
     })
 })

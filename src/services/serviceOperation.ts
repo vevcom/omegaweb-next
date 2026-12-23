@@ -256,12 +256,12 @@ export type PrismaPossibleTransaction<
  */
 export type ServiceOperationContext<OpensTransaction extends boolean = boolean> = {
     prisma: PrismaPossibleTransaction<OpensTransaction>,
-    session: SessionMaybeUser,
-    bypassAuth: boolean,
+    /** Null in an internal call, which no authorizer judges. */
+    session: SessionMaybeUser | null,
 }
 
-/** Whom a call is judged for: a session, and whether its authorizer is skipped. */
-type CalledFor = Pick<ServiceOperationContext, 'session' | 'bypassAuth'>
+/** Whom a call is judged for: a session, or no one where it is an internal call. */
+type CalledFor = ServiceOperationContext['session']
 
 const callerMark: unique symbol = Symbol('caller')
 
@@ -283,7 +283,7 @@ function callerStandingFor(calledFor: CalledFor): Caller {
 
 function calledForOf(caller: Caller): CalledFor {
     const calledFor = calledForOfCaller.get(caller)
-    if (!calledFor) throw new Smorekopp('SERVER ERROR', 'A call was handed a caller that no operation made.')
+    if (calledFor === undefined) throw new Smorekopp('SERVER ERROR', 'A call was handed a caller that no operation made.')
     return calledFor
 }
 
@@ -294,8 +294,8 @@ function calledForOf(caller: Caller): CalledFor {
 type CallContext<OpensTransaction extends boolean> =
     & Partial<Pick<ServiceOperationContext<OpensTransaction>, 'prisma'>>
     & (
-        | { caller: Caller, session?: undefined, bypassAuth?: undefined }
-        | { caller?: undefined } & Partial<CalledFor>
+        | { caller: Caller, session?: undefined }
+        | { caller?: undefined, session?: SessionMaybeUser }
     )
 
 /** What an internal call says beside its arguments: the client alone. */
@@ -357,10 +357,10 @@ export function withServiceContext<T, Flag extends TransactionFlag>(
         )
     }
 
+    const inheritedSession = localContext ? localContext.session : Session.empty()
     const context: ServiceOperationContext<OpensTransactionOf<Flag>> = {
         prisma,
-        session: contextOverride.session ?? localContext?.session ?? Session.empty(),
-        bypassAuth: contextOverride.bypassAuth ?? localContext?.bypassAuth ?? false,
+        session: contextOverride.session === undefined ? inheritedSession : contextOverride.session,
     }
 
     return asyncLocalStorage.run(context, () => callback(context))
@@ -369,8 +369,8 @@ export function withServiceContext<T, Flag extends TransactionFlag>(
 
 /**
  * Get the current service operation context.
- * This includes the current user/api session,
- * prisma client, and whether auth is bypassed.
+ * This includes the current user/api session, null in an internal call,
+ * and the prisma client.
  *
  * Only the log of the Prisma client reads it, and eslint refuses a static
  * import of it in every other file: the session is the authorizer's, see
@@ -729,10 +729,10 @@ function subOperationParts<
         }
 
         const executeOperation = async ({
-            implementationParams, params, data, retryKey, caller, ...context
+            implementationParams, params, data, retryKey, ...context
         }:
             & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
-            & CallContext<OpensTransaction>
+            & ServiceContextOverride
         ): Promise<Return | Given> => {
             const args = {
                 implementationParams,
@@ -799,13 +799,13 @@ function subOperationParts<
             }
 
             const run = async (
-                { prisma, bypassAuth, session }: ServiceOperationContext<OpensTransaction>
+                { prisma, session }: ServiceOperationContext<OpensTransaction>
             ): Promise<Return | Given> => {
                 // Then, authorize user.
                 // This has to be done after the validation because the
                 // authorizer might use the data to authorize the user.
                 const prismaWhereFilter: PrismaWhereFilter | undefined = await (async () => {
-                    if (!bypassAuth) {
+                    if (session) {
                         if (!implementationArgs.authorizer) {
                             throw new Smorekopp(
                                 'UNAUTHENTICATED',
@@ -851,12 +851,12 @@ function subOperationParts<
                 const body = () => prismaErrorWrapper(() => (bodyOfEither.read
                     ? bodyOfEither.operation({ ...args, prisma }, prismaWhereFilter)
                     : bodyOfEither.operation(
-                        { ...args, prisma, caller: callerStandingFor({ session, bypassAuth }) },
+                        { ...args, prisma, caller: callerStandingFor(session) },
                         prismaWhereFilter,
                     )
                 ))
                 const guard = implementationArgs.retryGuard
-                const act = guard && actOf(guard.name, session, retryKey, args)
+                const act = guard && session && actOf(guard.name, session, retryKey, args)
                 if (!guard || !act) return body()
                 if (isPrismaClient(prisma)) {
                     throw new Smorekopp('SERVER ERROR', `${act.operation} is guarded against retries outside a transaction.`)
@@ -866,7 +866,7 @@ function subOperationParts<
 
             // The context is resolved first, so the operation joins the caller's transaction when it is in one.
             return withServiceContext(
-                caller ? { ...context, ...calledForOf(caller) } : context,
+                context,
                 serviceOperationConfig.transaction,
                 resolved => {
                     if (serviceOperationConfig.transaction !== 'RUNS_IN' || !isPrismaClient(resolved.prisma)) {
@@ -881,17 +881,21 @@ function subOperationParts<
             )
         }
 
-        executeOperation.internalCall = (
+        const enterOperation = ({ caller, ...args }:
+            & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
+            & CallContext<OpensTransaction>
+        ) => executeOperation(caller ? { ...args, session: calledForOf(caller) } : args)
+        enterOperation.internalCall = (
             args:
                 & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
                 & InternalCallContext<OpensTransaction>
-        ) => executeOperation({ ...args, bypassAuth: true })
-        executeOperation.paramsSchema = serviceOperationConfig.paramsSchema
-        executeOperation.dataSchema = serviceOperationConfig.dataSchema
-        executeOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
-        executeOperation.retryGuard = implementationArgs.retryGuard !== undefined
+        ) => executeOperation({ ...args, session: null })
+        enterOperation.paramsSchema = serviceOperationConfig.paramsSchema
+        enterOperation.dataSchema = serviceOperationConfig.dataSchema
+        enterOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
+        enterOperation.retryGuard = implementationArgs.retryGuard !== undefined
 
-        return executeOperation
+        return enterOperation
     }
     return {
         /** As declared, so a type can tell the operations apart by it. */

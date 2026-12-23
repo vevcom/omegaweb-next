@@ -129,11 +129,11 @@ async function createEvent(
     registrationCount: number,
     coverImageId: number,
 ) {
-    const createdEvent = await eventOperations.create({ params: {}, data: event })
+    const createdEvent = await eventOperations.create.internalCall({ params: {}, data: event })
 
     // Events are created as drafts, and a draft is visible only to those who administrate it - so
     // the seeded ones are published to make them show up in the development environment.
-    await eventOperations.setPublished({
+    await eventOperations.setPublished.internalCall({
         params: { id: createdEvent.id },
         data: { published: true },
     })

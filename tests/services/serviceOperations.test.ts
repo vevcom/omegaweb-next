@@ -49,13 +49,12 @@ describe('service operation', () => {
             })).rejects.toThrow()
         })
 
-        test('bypass auth', async () => {
-            const res = await addPositiveOnly({
+        test('internal call', async () => {
+            const res = await addPositiveOnly.internalCall({
                 data: {
                     a: -1,
                     b: 2,
                 },
-                bypassAuth: true,
             })
 
             expect(res).toBe(1)
@@ -82,14 +81,7 @@ describe('service operation', () => {
         test('nested context global defaults', async () => {
             const { result: res, log } = await withPrismaLog(() => outer({}))
 
-            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined, bypassAuth: false }))
-            expect(res.prisma).toBe(globalPrisma)
-        })
-
-        test('nested context override bypassAuth', async () => {
-            const { result: res, log } = await withPrismaLog(() => outer({ bypassAuth: true }))
-
-            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined, bypassAuth: true }))
+            expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
             expect(res.prisma).toBe(globalPrisma)
         })
 
@@ -103,7 +95,7 @@ describe('service operation', () => {
 
             const { result: res, log } = await withPrismaLog(() => outer({ session: customSession }))
 
-            expect(log).toContainEqual(expect.objectContaining({ apiKey: 1919, bypassAuth: false }))
+            expect(log).toContainEqual(expect.objectContaining({ apiKey: 1919 }))
             expect(res.prisma).toBe(globalPrisma)
         })
 
@@ -111,9 +103,7 @@ describe('service operation', () => {
             await globalPrisma.$transaction(async (tx) => {
                 const { result: res, log } = await withPrismaLog(() => outer({ prisma: tx }))
 
-                expect(log).toContainEqual(
-                    expect.objectContaining({ userId: undefined, apiKey: undefined, bypassAuth: false })
-                )
+                expect(log).toContainEqual(expect.objectContaining({ userId: undefined, apiKey: undefined }))
                 expect(res.prisma).toBe(tx)
             })
         })

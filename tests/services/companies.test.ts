@@ -41,22 +41,20 @@ async function createCompany(name: string) {
 }
 
 async function setSponsorTier(name: string, sponsorTier: CompanySponsorTier) {
-    await companyOperations.updateSponsorTier({
+    await companyOperations.updateSponsorTier.internalCall({
         params: { id: companyIds[name] },
         data: { sponsorTier },
-        bypassAuth: true,
     })
 }
 
 async function readPage(page: Page<number, { id: number }>) {
-    return await companyOperations.readPage({
+    return await companyOperations.readPage.internalCall({
         params: {
             paging: {
                 page,
                 details: { name: NAME_MARKER },
             },
         },
-        bypassAuth: true,
     })
 }
 
@@ -219,7 +217,7 @@ describe('reading a company', () => {
     })
 
     test('a company that does not exist is not found', async () => {
-        await expect(companyOperations.read({ params: { id: -1 }, bypassAuth: true }))
+        await expect(companyOperations.read.internalCall({ params: { id: -1 } }))
             .rejects.toThrow(new Smorekopp('NOT FOUND'))
     })
 })

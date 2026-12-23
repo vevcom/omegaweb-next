@@ -20,7 +20,7 @@ async function createUser(username: string, { mayAdministerSpaces = false } = {}
             chatUser: { create: { localpart: username } },
         },
     })
-    const user = await userOperations.read({ params: { id }, bypassAuth: true })
+    const user = await userOperations.read.internalCall({ params: { id } })
     const permissions = mayAdministerSpaces ? ['MANUAL_CHAT_SPACE_ADMIN' as const] : []
     return { user, session: testSession({ user, permissions }) }
 }
