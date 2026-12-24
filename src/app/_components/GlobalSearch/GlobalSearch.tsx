@@ -4,6 +4,7 @@ import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import Image from '@/components/Image/Image'
 import useKeyPress from '@/hooks/useKeyPress'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
+import useCloseWithPage from '@/hooks/useCloseWithPage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchCategories } from '@/services/search/constants'
 import useSiteRouter from '@/hooks/useSiteRouter'
@@ -12,7 +13,7 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { isAppPath } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight, faMagnifyingGlass, faSpinner, faXmark } from '@fortawesome/free-solid-svg-icons'
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, Dispatch, KeyboardEvent, ReactNode, SetStateAction } from 'react'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedImage } from '@/services/images/subservice/types'
@@ -146,27 +147,40 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
         const { sessionLoading, run: searchAll } = useAction(capability)
         const updateDebouncedQuery = useDebounce((value: string) => setDebouncedQuery(value), 300)
 
-        const close = () => {
-            setIsOpen(false)
+        const clear = () => {
             setCategory('all')
             setQuery('')
             setDebouncedQuery('')
             setActiveIndex(0)
             setResultSections([])
         }
+        const close = () => {
+            setIsOpen(false)
+            clear()
+        }
+        const { closing, closeWithPage } = useCloseWithPage(close)
         const ref = useClickOutsideRef(close)
         useKeyPress('Escape', close)
+
+        // What was typed or pointed at while the page was on its way would otherwise be there the next time.
+        const clearIfClosed = useEffectEvent(() => {
+            if (!isOpen) clear()
+        })
+        useEffect(() => {
+            if (!closing) clearIfClosed()
+        }, [closing])
 
         useEffect(() => {
             const handleShortcut = (event: globalThis.KeyboardEvent) => {
                 if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                     event.preventDefault()
-                    setIsOpen(previousOpen => !previousOpen)
+                    // Not `previous => !previous`, for the same reason as in `useMenu`.
+                    setIsOpen(!isOpen)
                 }
             }
             window.addEventListener('keydown', handleShortcut)
             return () => window.removeEventListener('keydown', handleShortcut)
-        }, [setIsOpen])
+        }, [isOpen, setIsOpen])
 
         useEffect(() => {
             if (isOpen) {
@@ -380,7 +394,7 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
                                                     `}
                                                         `}
                                                         onMouseEnter={() => setActiveIndex(index)}
-                                                        onClick={close}
+                                                        onClick={closeWithPage}
                                                     >
                                                         <span className="
                                                             relative shrink-0 size-10 rounded-[calc(0.5*var(--gap))]

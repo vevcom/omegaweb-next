@@ -9,7 +9,7 @@ type PropTypes = {
 }
 
 export default function RevueMobileMenu({ children }: PropTypes) {
-    const { open, setOpen, close, ref, toggleRef, closeWhenFocusLeaves } = useMenu()
+    const { open, toggle, closeWithPage, ref, toggleRef, closeWhenFocusLeaves } = useMenu()
 
     return (
         <div ref={ref} onBlur={closeWhenFocusLeaves} className="mobile:hidden">
@@ -24,7 +24,7 @@ export default function RevueMobileMenu({ children }: PropTypes) {
                 "
                 aria-label={open ? 'Lukk meny' : 'Åpne meny'}
                 aria-expanded={open}
-                onClick={() => setOpen(previousOpen => !previousOpen)}
+                onClick={toggle}
             >
                 <FontAwesomeIcon icon={open ? faXmark : faBars} className="size-5!" />
             </button>
@@ -34,7 +34,7 @@ export default function RevueMobileMenu({ children }: PropTypes) {
                         absolute inset-x-0 top-full z-4 flex flex-col py-2 bg-base-200 border-b border-accent/30
                         shadow-[0_24px_48px_-12px_rgb(0_0_0/0.6)]
                     "
-                    onClick={close}
+                    onClick={closeWithPage}
                 >
                     {children}
                 </div>
