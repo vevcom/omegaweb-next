@@ -1,0 +1,21 @@
+# Finn folk
+
+Her finner du andre medlemmer, og hvem som er med i en komité.
+
+1. Velg **Broedre iitem Systre** i menyen.
+2. Skriv navnet i søkefeltet. På telefon trykker du på forstørrelsesglasset øverst for å få det fram.
+3. Vil du snevre inn, velger du komité, klasse, studieprogram eller medlemskap. På telefon trykker du **Filtre** først.
+4. Trykk på en person for å åpne profilen.
+
+Trykk **Send melding** på profilen for å skrive til dem på [chatten](../e-post-og-chat/chatten.md).
+
+## Se hvem som er i en komité
+
+1. Velg **Komitéer** i menyen, og trykk på komiteen.
+2. Medlemmene nå står under **Komitémedlemmer**. Trykk **Medlemmer** nederst for å se tidligere medlemmer. På telefon er
+   det bare et ikon.
+
+## Hvis det ikke virker
+
+Finner du ikke en som er ferdig eller ikke tatt opp ennå, kan det være at personen ikke er med i den vanlige lista. Noen
+har valget **Vis også uteksaminerte og ikke opptatte**. Ser du det, krysser du av for det.
