@@ -1,0 +1,57 @@
+name: docs
+
+# Holds the docs to what docs/developers/writing-docs.md says of titles, links, folders and names.
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "README.md"
+      - "CLAUDE.md"
+      # README.md links to it.
+      - "deploy/README.md"
+      - ".markdownlint-cli2.jsonc"
+      - ".github/workflows/docs.yml"
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - name: checkout
+      uses: actions/checkout@v4
+    - name: set up node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24.12.x'
+    - name: install lychee
+      run: |
+        curl -fsSLO https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz
+        echo '1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a  lychee-x86_64-unknown-linux-gnu.tar.gz' | sha256sum -c -
+        tar xzf lychee-x86_64-unknown-linux-gnu.tar.gz -C "$RUNNER_TEMP" --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
+    - name: every page has one title, on its first line
+      run: npx --yes markdownlint-cli2@0.25.0 "docs/**/*.md" README.md CLAUDE.md
+    # No index files, so a link to a folder is refused: the site has pages, and a folder's is its index.md.
+    - name: every relative link and anchor resolves
+      if: ${{ !cancelled() }}
+      run: |
+        "$RUNNER_TEMP/lychee" --offline --include-fragments --index-files '' docs README.md CLAUDE.md
+    - name: every folder has an index.md
+      if: ${{ !cancelled() }}
+      run: |
+        missing=$(find docs -mindepth 1 -type d ! -exec test -e '{}/index.md' ';' -print)
+        if [ -n "$missing" ]; then
+          echo "These folders have no index.md:"
+          echo "$missing"
+          exit 1
+        fi
+    # LC_ALL=C, so that a-z is those letters alone and no upper-case one.
+    - name: every name is lower-case with hyphens, and no page is empty
+      if: ${{ !cancelled() }}
+      run: |
+        wrong=$(LC_ALL=C find docs -mindepth 1 \( -type d -name '*[!a-z0-9-]*' -o ! -type d \( ! -name '?*.md' -o -name '*[!a-z0-9-]*.md' \) -o -type f -name '*.md' ! -exec grep -q '[^[:space:]]' '{}' ';' \) -print)
+        if [ -n "$wrong" ]; then
+          echo "These are named with something else than lower-case letters, digits and hyphens, are no .md file, or are empty:"
+          echo "$wrong"
+          exit 1
+        fi
