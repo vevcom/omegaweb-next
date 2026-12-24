@@ -373,13 +373,14 @@ export async function withFallback<Data, Fallback>(
 }
 
 /**
- * For server components that are neither pages, layouts nor sections of a page, such as the
- * footer: loads the session of the request and runs the callback inside
- * a service context seeded with it, so service operations called within pick the session up
- * automatically - the same environment a serverPage operation runs in. Errors are not handled
- * here; wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let
- * them hit the error boundary. Layouts use {@link serverLayout}, which handles them, and a section
- * of a page is a `Suspendful`, which loads behind a boundary of its own.
+ * Loads the session of the request and runs the callback inside a service context seeded with it,
+ * so service operations called within pick the session up automatically - the same environment a
+ * serverPage operation runs in. {@link serverLayout} and `Suspendful` load through it. Beside them
+ * it is for the server components that still read for themselves, and for one that needs the session
+ * itself, such as `RevueShell`. CLAUDE.md names them all, and nothing new reads through it: a read
+ * belongs in the `operation` of a page, a layout or a `Suspendful`. Errors are not handled here;
+ * wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let them hit
+ * the error boundary.
  */
 export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>

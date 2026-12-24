@@ -3,15 +3,25 @@ import LoggedOutLandingPage from './LoggedOut'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
-import { serverPage } from '@/app/ServerPage'
+import { serverPage, withFallback } from '@/app/ServerPage'
+import { companyOperations } from '@/services/careers/companies/operations'
+import { versionsOperations } from '@/services/versions/operations'
 import { appHref } from '@/lib/sites/href'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page } = serverPage({
-    operation: ({ searchParams }: PageOperationArgs) => ({
-        frontpageVersion: QueryParams.frontpageVersion.decode(searchParams),
-    }),
+    operation: async ({ searchParams }: PageOperationArgs) => {
+        const [currentVersion, repositoryUrl, sponsors] = await Promise.all([
+            withFallback(versionsOperations.readCurrent({}), null),
+            withFallback(versionsOperations.readRepositoryUrl({}), null),
+            withFallback(companyOperations.readSponsors({}), []),
+        ])
+        return {
+            frontpageVersion: QueryParams.frontpageVersion.decode(searchParams),
+            footer: { currentVersion, repositoryUrl, sponsors },
+        }
+    },
     capabilities: () => ({
         editFrontpageParagraphs: { capability: frontpageCapabilities.cmsParagraphs.updateContent },
         editFrontpageImages: {
@@ -19,9 +29,9 @@ const { page } = serverPage({
             authorizerData: noImagePicked,
         },
     }),
-    render: ({ data: { frontpageVersion }, allowed, session }) => {
+    render: ({ data: { frontpageVersion, footer }, allowed, session }) => {
         if (!session.user) {
-            return <LoggedOutLandingPage />
+            return <LoggedOutLandingPage footer={footer} />
         }
         switch (frontpageVersion) {
             case 'logged-out':
@@ -32,7 +42,7 @@ const { page } = serverPage({
                         >
                             <span className="text-neutral-content">Gå til innlogget forside</span>
                         </ButtonLink>
-                        <LoggedOutLandingPage />
+                        <LoggedOutLandingPage footer={footer} />
                     </div>
                 )
             case 'logged-in':
@@ -51,7 +61,7 @@ const { page } = serverPage({
                                 </ButtonLink>
                             )
                         }
-                        <LoggedInLandingPage />
+                        <LoggedInLandingPage footer={footer} />
                     </div>
                 )
         }

@@ -443,6 +443,7 @@ export { generateMetadata }
 ```
 
 - `operation` loads everything the page needs. It runs inside a service context seeded with the request's session, so operations called in it pick the session up without it being passed. It runs once per request, shared by the page and `generateMetadata`.
+- A read happens in the `operation` of a `serverPage`, a `serverLayout` or a `Suspendful`, never in a bare async component: a component is handed what it shows, as the frontpage hands its footer the version and the sponsors. Some components still read for themselves, and [Other server components](#other-server-components-withpagesession) names every one. Nothing new does.
 - A service error thrown from `operation` renders `ServiceErrorView` in place of the page; `NOT FOUND` becomes `notFound()` and `UNAUTHENTICATED` redirects to login. Wrap calls whose failure should not take the page down in `withFallback(promise, fallback)`. It falls back on every service error; pass the error codes as a third argument to fall back only on those, for example `withFallback(promise, null, ['NOT FOUND'])`.
 - Access to the page is decided in `operation`, by the authorizers of the operations it calls, or explicitly: admin pages call `authorizeAdminPage(path, session)`. `capabilities` does not guard the page. It declares what the user may do on it, under keys named for what each allows, and `render` receives the results as `allowed`. See [Capabilities](#capabilities).
 - The page title comes from `metadata`. Don't render `PageTitleSetter` in a page built with `serverPage`.
@@ -537,7 +538,13 @@ export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read
 
 #### Other server components: `withPageSession`
 
-A server component that is neither a page, a layout nor a section of a page wraps its operation calls in `withPageSession(async session => ...)` from `@/app/ServerPage`, as the footer does. This sets up the same service context. Errors are not handled there. Wrap calls in `withFallback`, catch them with `handleServiceError`, or let them reach the error boundary. A section of a page is a `Suspendful`, which handles them. The sections that are not yet moved to it still use `withPageSession`.
+A server component that is neither a page, a layout nor a section of a page does not read, see [Pages](#pages-serverpage). These still do, and nothing new is added to them:
+
+- **An operation, through `withPageSession`**: the standard image (`StandardImageServer`), the editor of a cms image with its special collections (`CmsImageEditorServer`), the special cms parts (`SpecialCmsImage`, `SpecialCmsLink`, `SpecialCmsParagraph`), the frontpage's `LoggedIn` and `Section`, `CurrentNews`, `LedgerAccountOverview`, the layout of Omega's site, and the `generateMetadata` of the layout of a user's pages.
+- **An action**: `OmegaId`, which makes its token for the user of the session as it renders.
+- **The session, and no operation**: `RevueShell`, through `withPageSession`, and `UserNavBar`, `UserSettingsNav` and the root layout, with `ServerSession.fromNextAuth()`. The first three decide with it what their navs show, and the nav of the revue's admin pages also looks up who owns the mail aliases and lists.
+
+`withPageSession(async session => ...)` from `@/app/ServerPage` sets up the same service context. `serverLayout` and `Suspendful` load through it, and beside them only the components above call it. Errors are not handled there. Wrap calls in `withFallback`, catch them with `handleServiceError`, or let them reach the error boundary.
 
 #### Actions in client components
 

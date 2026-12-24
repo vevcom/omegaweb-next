@@ -1,6 +1,4 @@
 import Image from '@/components/Image/Image'
-import { companyOperations } from '@/services/careers/companies/operations'
-import { withFallback, withPageSession } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import type { ReactNode } from 'react'
@@ -45,9 +43,7 @@ function Sponsor({ sponsor, width }: { sponsor: SponsorCompany, width: number })
     )
 }
 
-export default async function FooterSponsors() {
-    const sponsors = await withPageSession(() => withFallback(companyOperations.readSponsors({}), []))
-
+export default function FooterSponsors({ sponsors }: { sponsors: SponsorCompany[] }) {
     if (!sponsors.length) return <></>
 
     const mainSponsor = sponsors.find(sponsor => sponsor.sponsorTier === 'MAIN')
