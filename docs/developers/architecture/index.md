@@ -14,5 +14,7 @@ How the code is laid out, and how each part of it works.
 - [Background workers](workers.md): work that runs outside requests
 - [Mail addresses](mail-addresses.md) and the [Mail server sync](mail-server-sync.md)
 - [The store](store.md): the files users upload
+- [Images](images.md): showing, uploading and collecting images
 - [Chat](chat.md)
 - [CMS](cms.md): content edited on the site
+- [The API](api.md): the routes other programs call, and their keys
