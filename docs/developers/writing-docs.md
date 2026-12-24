@@ -14,16 +14,23 @@ The folder tree is the navigation: a folder is a node of the tree, and a `.md` f
 
 - Every folder has an `index.md`, which is its landing page. It says what the folder is about and links to
   its pages.
+- The tree shows the pages and folders of a folder in the order its `index.md` first links to them, so list them
+  in the order a newcomer should read them. One it does not link to comes after the others, by title. Only inline links
+  count, such as `[Testing](testing/index.md)`, and not reference links, such as `[Testing][testing]`.
 - File and folder names are lower-case with hyphens, such as `writing-docs.md`.
+- A page and a folder beside it have different names, since both would have the same address on the site.
 
 ## The title
 
 A page starts with exactly one `# ` heading, which is its title in the tree. There is no front matter, and
 every other heading is `## ` or lower.
 
+The title of `docs/users/index.md` and of `docs/developers/index.md` is the name of what they document,
+Omegaweb, since the site can show the docs of several repositories beside each other.
+
 ## Links
 
-- A link to another page is a relative path to its `.md` file, such as `[For developers](index.md)`, so
+- A link to another page is a relative path to its `.md` file, such as `[Testing](testing/index.md)`, so
   it works on GitHub, in an editor and on the site. A link to a folder names its `index.md`.
 - Code is named by its path from the root of the repository, in backticks and not as a link, such as
   `src/services/serviceOperation.ts`, since the site serves the pages and not the code.
@@ -33,6 +40,12 @@ every other heading is `## ` or lower.
 - A page says what holds now, in plain words, for a reader who has not seen the code. It holds no history
   of how it came to be.
 - The rule comes first, then the reason, then one example from the code.
+
+## Seeing a page on the site
+
+Start the app with `npm run docker:dev` and open http://omegaweb.localhost:3000/docs. A page is at the path of its
+file, so this one is at `/docs/developers/omegaweb/writing-docs`. Reload to see an edit. See
+[The docs](getting-started/development.md#the-docs) for how the pages get there.
 
 ## Checking the docs
 

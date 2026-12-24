@@ -1,6 +1,6 @@
-# For developers
+# Omegaweb
 
-Documentation for people and agents who work on the code.
+Documentation for people and agents who work on the code of Omegaweb.
 
 Omegaweb Next is the website for Sanctus Omega Broderskab, built with Next.js 16, TypeScript, Prisma, and PostgreSQL. The application runs in Docker containers for both development and production.
 
