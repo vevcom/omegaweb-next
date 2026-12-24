@@ -195,7 +195,7 @@ const updateUserLevel = defineOperation(omegaMembershipGroupContract.updateUserL
  * user whose membership has gone missing is assumed to have been somewhere in omega, not outside it.
  */
 const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel, {
-    read: false,
+    read: true,
     authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: async ({ prisma, params }): Promise<{ level: OmegaMembershipLevel, order: number }> => {
         const omegaMemberships = await readActiveOmegaMemberships(prisma, params.userId)

@@ -34,7 +34,7 @@ export const cmsParagraphOperations = {
     }),
 
     readSpecial: defineSubOperation(cmsParagraphContract.read, {
-        read: false,
+        read: true,
         operation: async ({ params, prisma }) => {
             const paragraph = await prisma.cmsParagraph.findUnique({ where: { special: params.special } })
             if (paragraph) return paragraph

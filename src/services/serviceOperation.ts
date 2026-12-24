@@ -948,9 +948,11 @@ type EntryImplementation<
     IsRead extends boolean,
 > = {
     /**
-     * Whether the operation only reads: it writes nothing, not through an operation it calls either. A
-     * read's body is handed nothing of who asks and calls other operations with `internalCall` alone, and
-     * the body of any other is handed `caller`, to hand on to an operation it calls or not.
+     * Whether the operation only reads: it writes nothing, itself or through an operation it calls, but to
+     * have what should always be so put right, such as a missing special row made, by an `internalCall` of an
+     * operation that says `read: false`. A read's body is handed nothing of who asks and calls other
+     * operations with `internalCall` alone, and the body of any other is handed `caller`, to hand on to an
+     * operation it calls or not.
      */
     read: IsRead,
     transaction?: Flag,

@@ -132,9 +132,9 @@ export const userOperations = {
      * their omega membership.
      */
     readProfile: defineOperation(userContract.readProfile, {
-        read: false,
+        read: true,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
-        operation: async ({ prisma, params, caller }) => {
+        operation: async ({ prisma, params }) => {
             const { id: userId } = await prisma.user.findUniqueOrThrow({
                 where: { username: params.username.toLowerCase(), ...userPartitions.unarchived },
                 select: { id: true },
@@ -146,9 +146,8 @@ export const userOperations = {
                 },
             })
 
-            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
+            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
-                caller,
             })
             const user = await prisma.user.findUniqueOrThrow({
                 where: { id: userId },
@@ -225,7 +224,7 @@ export const userOperations = {
      * Covers the active omega students only, see userPartitions.
      */
     readPage: defineOperation(userContract.readPage, {
-        read: false,
+        read: true,
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.activeOmegaStudents),
     }),
 
@@ -234,7 +233,7 @@ export const userOperations = {
      * and for server code.
      */
     readUnarchivedPage: defineOperation(userContract.readUnarchivedPage, {
-        read: false,
+        read: true,
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.unarchived),
     }),
 
@@ -242,7 +241,7 @@ export const userOperations = {
      * A page of the archived users, as readPage lists the active omega students.
      */
     readArchivedPage: defineOperation(userContract.readArchivedPage, {
-        read: false,
+        read: true,
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.archived),
     }),
 
@@ -533,7 +532,7 @@ export const userOperations = {
     }),
 
     readUserWithBalance: defineOperation(userContract.readUserWithBalance, {
-        read: false,
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             userField: {
                 id: (await prisma.user.findFirst({
@@ -542,7 +541,7 @@ export const userOperations = {
                 }))?.id,
             },
         }),
-        operation: async ({ prisma, params, caller }) => {
+        operation: async ({ prisma, params }) => {
             const user = await prisma.user.findFirstOrThrow({
                 where: { ...params, ...userPartitions.unarchived },
                 select: {
@@ -551,9 +550,8 @@ export const userOperations = {
                 }
             })
 
-            user.image ??= await standardImageCollectionOperations.readStandardImage({
+            user.image ??= await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
-                caller,
             })
 
             // Internal: the authorizer of readUserWithBalance already asks what the ledger's does (the
@@ -682,7 +680,7 @@ export const userOperations = {
          * takes as members. Archived users are never among them.
          */
         readPageOf: defineSubOperation(userInternalContract.readPageOf, {
-            read: false,
+            read: true,
             operation: ({ prisma, params: { withChatAccount, ...params } }) => readUserPage(prisma, params, {
                 AND: [userPartitions.unarchived, withChatAccount ? { chatUser: { deactivatedAt: null } } : {}],
             }),

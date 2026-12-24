@@ -23,7 +23,7 @@ const generateStandardLicense = defineSubOperation(licenseInternalContract.gener
 })
 
 const readStandardLicense = defineSubOperation(licenseInternalContract.readStandardLicense, {
-    read: false,
+    read: true,
     operation: async ({ prisma, params }) => {
         const license = await prisma.license.findUnique({
             where: { name: params.standardLicenseName },

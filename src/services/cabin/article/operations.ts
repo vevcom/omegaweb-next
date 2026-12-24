@@ -7,7 +7,7 @@ const article = implementSpecialArticle(cabinArticleContract.article, { special:
 
 export const cabinArticleOperations = {
     read: defineOperation(cabinArticleContract.read, {
-        read: false,
+        read: true,
         operation: () => article.internal.read.internalCall({}),
     }),
     article,

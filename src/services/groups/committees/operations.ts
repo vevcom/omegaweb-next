@@ -25,7 +25,7 @@ import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 const readAll = defineOperation(committeeContract.readAll, {
-    read: false,
+    read: true,
     operation: async ({ prisma }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
@@ -73,7 +73,7 @@ const search = implementSearchOperation(committeeContract.search, {
 })
 
 const read = defineOperation(committeeContract.read, {
-    read: false,
+    read: true,
     operation: async ({ prisma, params }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 

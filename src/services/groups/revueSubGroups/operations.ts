@@ -40,7 +40,7 @@ export const revueSubGroupOperations = {
     pension: migration.pension,
 
     readAddableUsers: defineOperation(revueSubGroupContract.readAddableUsers, {
-        read: false,
+        read: true,
         authorizerData: ({ params }) => ({ groupId: params.groupId }),
         operation: async ({ prisma, params }) => {
             if (!await isGroupOfType(prisma, params.groupId, GroupType.REVUE_SUB_GROUP)) {

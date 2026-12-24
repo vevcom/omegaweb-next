@@ -152,7 +152,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
 
         internal: {
             read: defineSubOperation(specialCollectionInternalContract.read, {
-                read: false,
+                read: true,
                 operation: ({ prisma }) => readCollectionInternal({ prisma }),
             }),
             generateFromConfig,
@@ -161,11 +161,11 @@ export function implementSpecialCollection<ReadMark, PageMark>(
         },
 
         readCollection: defineSubOperation(specialCollectionContract.readCollection, {
-            read: false,
+            read: true,
             operation: ({ prisma }) => readCollectionInternal({ prisma }),
         }).implement(collection.readCollection, { ownershipCheck: () => true }),
         readPageOfImagesInCollection: defineSubOperation(specialCollectionContract.readPageOfImagesInCollection, {
-            read: false,
+            read: true,
             operation: async ({ prisma, params }) => imageOperations.readPageOfImagesInCollection.internalCall({
                 params: {
                     paging: params.paging,

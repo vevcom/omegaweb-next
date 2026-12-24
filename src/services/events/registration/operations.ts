@@ -293,12 +293,11 @@ export const eventRegistrationOperations = {
     }),
 
     readPage: defineOperation(eventRegistrationContract.readPage, {
-        read: false,
+        read: true,
         authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
-        operation: async ({ prisma, params, caller }): Promise<EventRegistrationExpanded[]> => {
-            const defaultImage = await standardImageCollectionOperations.readStandardImage({
+        operation: async ({ prisma, params }): Promise<EventRegistrationExpanded[]> => {
+            const defaultImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
-                caller,
             })
 
             const registrations = await prisma.eventRegistration.findMany({

@@ -20,15 +20,17 @@ const visitor = Session.fromJsObject({ user: null, permissions: [], memberships:
 const admin = Session.fromJsObject({ user: null, permissions: ['FRONTPAGE_ADMIN'], memberships: [] })
 
 describe('special cms parts of an owner', () => {
-    test('a special paragraph is created when it is first read', async () => {
+    test('a missing special paragraph is made once, by the read missing it, which answers as the next does', async () => {
         await prisma.cmsParagraph.deleteMany({ where: { special: 'FRONTPAGE_1' } })
-
-        const paragraph = await frontpageOperations.cmsParagraphs.read({
+        const read = () => frontpageOperations.cmsParagraphs.read({
             params: { special: 'FRONTPAGE_1' },
             session: visitor,
         })
 
+        const paragraph = await read()
+
         expect(paragraph.special).toBe('FRONTPAGE_1')
+        expect(await read()).toEqual(paragraph)
         expect(await prisma.cmsParagraph.count({ where: { special: 'FRONTPAGE_1' } })).toBe(1)
     })
 

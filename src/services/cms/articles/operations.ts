@@ -90,7 +90,7 @@ export const articleOperations = {
         }
     }),
     readSpecial: defineSubOperation(articleInternalContract.readSpecial, {
-        read: false,
+        read: true,
         operation: async ({ prisma, params }) => {
             const article = await prisma.article.findUnique({
                 where: {

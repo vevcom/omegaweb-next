@@ -63,13 +63,12 @@ export const applicationPeriodOperations = {
     }),
 
     read: defineOperation(applicationPeriodContract.read, {
-        read: false,
-        operation: async ({ prisma, params, caller }) => {
+        read: true,
+        operation: async ({ prisma, params }) => {
             // committee.logoImage is null unless the committee has its own uploaded logo -
             // resolve it to the shared default here so callers never see a null logo.
-            const defaultCommitteeLogo = await standardImageCollectionOperations.readStandardImage({
+            const defaultCommitteeLogo = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_COMMITTEE_LOGO' },
-                caller,
             })
 
             const period = await prisma.applicationPeriod.findUniqueOrThrow({

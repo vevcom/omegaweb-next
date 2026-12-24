@@ -79,11 +79,10 @@ export const groupTypeOperations = {
     }),
 
     readMembers: defineSubOperation(groupTypeContract.readMembers, {
-        read: false,
-        operation: async ({ prisma, params, caller }) => {
-            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
+        read: true,
+        operation: async ({ prisma, params }) => {
+            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
-                caller,
             })
 
             const memberships = await prisma.membership.findMany({

@@ -29,7 +29,7 @@ export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateAuthorizer
 
         internal: {
             read: defineSubOperation(cmsImageContract.read, {
-                read: false,
+                read: true,
                 operation: ({ params }) => {
                     if (!specials.includes(params.special)) {
                         throw new ServiceError('BAD PARAMETERS', `${params.special} is not a cms image of this service`)

@@ -41,7 +41,7 @@ export const dynamicImageOperations = {
     visibility,
 
     readCollection: defineOperation(dynamicImageContract.readCollection, {
-        read: false,
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await readDoubleLevelMatrixOfCollection({ params, prisma }),
         }),
@@ -55,7 +55,7 @@ export const dynamicImageOperations = {
     }),
 
     readCollectionPage: defineOperation(dynamicImageContract.readCollectionPage, {
-        read: false,
+        read: true,
         authorizerData: ({ params }) => ({
             onlyAdministrated: params.paging.details.showOnlyCollectionsSessionAdministrates,
         }),
