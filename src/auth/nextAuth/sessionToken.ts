@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { permissionsMaxAge } from './constants'
+import { permissionsMaxAge, revocationCheckMaxAge } from './constants'
 import { SharedCache } from '@/lib/sharedCache'
 import { prisma } from '@/prisma-pn-client-instance'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
@@ -16,22 +16,26 @@ export type LoginProvider = JWT['provider']
 export type UserLoginProvider = Exclude<LoginProvider, 'company-credentials'>
 
 /** What a token carries of the login session it is of. */
-type LoginSessionOfToken = Pick<JWT, 'sid' | 'contentRevision'>
+type LoginSessionOfToken = Pick<JWT, 'sid' | 'contentRevision' | 'checkedAt'>
 
 /**
  * The session token as it is good now, which every request with one is read by: null when its login session no longer
- * stands, and with what it holds read again when that was marked stale since, or is old.
+ * stands, and with what it holds read again when that was marked stale since, or is old. One whose login session was
+ * read less than `revocationCheckMaxAge` ago is taken as it is.
  */
 export async function standingSessionToken(token: JWT): Promise<JWT | null> {
     // A token from before the login sessions names none.
     if (!token.sid) return null
 
+    const permissionsAreYoung = isYounger(token.permissionsReadAt, permissionsMaxAge)
+    if (permissionsAreYoung && isYounger(token.checkedAt, revocationCheckMaxAge)) return token
+
     const loginSession = await checkedLoginSession(token)
     if (!loginSession) return null
 
-    const fresh = loginSession.contentRevision === token.contentRevision
-        && Date.now() - token.permissionsReadAt < permissionsMaxAge
-    if (fresh) return token
+    if (permissionsAreYoung && loginSession.contentRevision === token.contentRevision) {
+        return { ...token, ...loginSession }
+    }
 
     if (token.provider === 'company-credentials') {
         return token.companyUser && companySessionTokenOf(token.companyUser.id, loginSession)
@@ -40,10 +44,24 @@ export async function standingSessionToken(token: JWT): Promise<JWT | null> {
 }
 
 /** The login session `sid` names as it is now, null when it no longer stands. */
-export function checkedLoginSession(
+export async function checkedLoginSession(
     { sid, provider }: Pick<JWT, 'sid' | 'provider'>
 ): Promise<LoginSessionOfToken | null> {
-    return loginSessionOperations.internal.check.internalCall({ params: { sid, provider } })
+    // Before the read, so a token never counts as checked after a change the read did not see.
+    const checkedAt = Date.now()
+    const loginSession = await loginSessionOperations.internal.check.internalCall({ params: { sid, provider } })
+    return loginSession && { ...loginSession, checkedAt }
+}
+
+async function startedLoginSession(owner: { userId: number } | { companyUserId: number }): Promise<LoginSessionOfToken> {
+    const checkedAt = Date.now()
+    return { ...await loginSessionOperations.internal.start.internalCall({ data: owner }), checkedAt }
+}
+
+/** Whether a time is less than `maxAge` ago. One ahead of this server's clock is not. */
+function isYounger(time: number, maxAge: number) {
+    const age = Date.now() - time
+    return age >= 0 && age < maxAge
 }
 
 /**
@@ -59,12 +77,10 @@ export async function sessionTokenOf(
     provider: UserLoginProvider,
     loginSession?: LoginSessionOfToken,
 ): Promise<JWT> {
-    const { sid, contentRevision } = loginSession
-        ?? await loginSessionOperations.internal.start.internalCall({ data: { userId } })
+    const ofLoginSession = loginSession ?? await startedLoginSession({ userId })
     return {
         provider,
-        sid,
-        contentRevision,
+        ...ofLoginSession,
         permissionsReadAt: Date.now(),
         user: await userOperations.read.internalCall({ params: { id: userId } }),
         companyUser: null,
@@ -83,12 +99,10 @@ export async function sessionTokenOf(
  * @param loginSession - As for {@link sessionTokenOf}.
  */
 export async function companySessionTokenOf(companyUserId: number, loginSession?: LoginSessionOfToken): Promise<JWT> {
-    const { sid, contentRevision } = loginSession
-        ?? await loginSessionOperations.internal.start.internalCall({ data: { companyUserId } })
+    const ofLoginSession = loginSession ?? await startedLoginSession({ companyUserId })
     return {
         provider: 'company-credentials',
-        sid,
-        contentRevision,
+        ...ofLoginSession,
         permissionsReadAt: Date.now(),
         user: null,
         companyUser: await prisma.companyUser.findUniqueOrThrow({

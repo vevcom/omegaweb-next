@@ -37,6 +37,8 @@ declare module 'next-auth/jwt' {
         // See `LoginSession`.
         sid: string,
         contentRevision: number,
+        // When the login session was last read, in milliseconds since epoch. See `revocationCheckMaxAge`.
+        checkedAt: number,
         // When the permissions and memberships above were read, in milliseconds since epoch.
         permissionsReadAt: number,
     }
