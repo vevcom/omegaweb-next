@@ -72,8 +72,8 @@ RUN rm -rf .next/standalone/standard_store standard_store/dev_profile_images
 # The migration/seed toolchain: the seeder pulls in the whole service layer, so
 # it needs the full dependency tree and cannot run against prod's traced subset.
 # This is a separate image rather than extra weight in prod. It is the image the
-# migrate one-shot and the workers run - see "Applying database schema
-# migrations" in README.md.
+# migrate one-shot and the workers run - see "What a deploy runs" in
+# docs/developers/database/migrations.md.
 #
 # It has no command of its own: every service built from it sets the one it runs.
 FROM base AS tools
