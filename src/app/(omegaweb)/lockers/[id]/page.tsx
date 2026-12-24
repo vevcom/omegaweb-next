@@ -14,7 +14,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
 import { lockerServerCapabilities } from '@/capabilities/lockers/serverCapabilities'
 import { lockerLocationServerCapabilities } from '@/capabilities/lockers/locations/serverCapabilities'
-import { groupOperations } from '@/services/groups/operations'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
@@ -51,11 +51,7 @@ const { page, generateMetadata } = serverPage({
             .auth(session).requireAuthorized().session
 
         const [groups, locations] = await Promise.all([
-            groupOperations.readGroupsOfUser.internalCall({
-                params: {
-                    userId: user.id,
-                },
-            }),
+            groupServerCapabilities.readGroupsOfUser({ params: { userId: user.id } }),
             lockerLocationServerCapabilities.readAll({}),
         ])
 

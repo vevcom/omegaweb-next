@@ -952,15 +952,9 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The app layer calls no operation itself, but in what offers them: the capabilities and the routes. The page
-        // of a locker makes an internal call, which no capability has.
+        // The app layer calls no operation itself, but in what offers them: the capabilities and the routes.
         files: ['src/app/**/*.{ts,tsx}'],
-        ignores: [
-            'src/app/_capabilities/**',
-            'src/app/api/**',
-            'src/app/.well-known/**',
-            'src/app/*/lockers/*/page.tsx',
-        ],
+        ignores: ['src/app/_capabilities/**', 'src/app/api/**', 'src/app/.well-known/**'],
         rules: {
             'no-restricted-imports': [
                 'error',
