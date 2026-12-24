@@ -1,0 +1,48 @@
+# Lag et arrangement
+
+Et arrangement begynner som et utkast. Når alt er på plass, publiserer du det.
+
+Utkastet ser bare de som administrerer arrangementet. Det er alle aktive medlemmer av komiteen du velger under
+**Arrangeres av**, og de som har tilgang til å administrere alle arrangementer. Velger du **Ingen komité**, er det du som
+administrerer utkastet, til du velger en komité eller en gruppe.
+
+## Lag utkastet
+
+1. Velg **Hvad der hender** i menyen, og trykk **Ny**.
+2. Skriv **Navn**, og velg komiteen under **Arrangeres av**. Er du ikke med i den selv, mister du tilgangen til
+   utkastet.
+3. Trykk **Opprett utkast**. Du kommer til siden for arrangementet.
+4. Skriv teksten på siden i [redigeringsmodus](redigere-sider.md).
+
+## Fyll ut resten
+
+1. Trykk **Administrer**. På telefon drar du raden med faner sidelengs for å se alle.
+2. Under **Om arrangementet** setter du **Sted**, **Start** og **Slutt**. Legg gjerne til kart og tagger.
+3. Under **Regler** velger du **Venteliste** og **Bindende påmelding**.
+4. Under **Påmelding** og **Betaling** gjør du som i [Sett opp påmelding og betaling](pamelding-og-betaling.md).
+5. Under **Hvem kan hva** velger du hvem som ser arrangementet, og hvilke grupper som administrerer det. Velg en gruppe
+   du selv er med i. Ellers mister du tilgangen når du lagrer.
+6. Trykk **Lagre**.
+
+## Publiser
+
+1. Trykk **Administrer**, og så **Publisering**.
+2. Står det «Dette mangler før det kan publiseres:», retter du det først.
+3. Trykk **Publiser**.
+
+Nå er arrangementet synlig, og de som kan melde seg på og følger med på arrangementer, får varsel. Trykk **Avpubliser** for
+å skjule det igjen.
+
+## Endre etterpå
+
+Endrer du tid eller sted, krysser du av for **Varsle de påmeldte om endringen** før du lagrer.
+
+## Hvis det ikke virker
+
+- Du ser ikke **Ny**: du har ikke tilgang til å lage arrangementer.
+- «Sett når arrangementet starter og slutter.» eller «Sett hvor arrangementet er.»: fyll ut under **Om arrangementet**.
+- «Velg hvem som kan administrere arrangementet.»: velg en gruppe under **Hvem kan hva**.
+- «Arrangementet er lagret etter at skjemaet ble lastet.»: noen andre har lagret imens. Trykk **Forkast**, og gjør
+  endringene dine på nytt.
+- Du skal slette et arrangement noen har betalt for: meld dem av først, så får de pengene tilbake. Trykk så
+  **Slett arrangementet** under **Publisering**.
