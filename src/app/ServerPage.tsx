@@ -371,10 +371,11 @@ export async function withFallback<Data, Fallback>(
  * Loads the session of the render and hands it to the callback. {@link serverLayout} and
  * `Suspendful` load through it. Beside them it is for a server component that still reads for itself
  * and needs the session too, and for one that needs the session alone, such as `RevueShell`. One
- * that only reads calls a server capability with nothing around it. CLAUDE.md names them all, and
- * nothing new is added to them: a read belongs in the `operation` of a page, a layout or a
- * `Suspendful`. Errors are not handled here; wrap calls in {@link withFallback}, catch them with
- * {@link handleServiceError}, or let them hit the error boundary.
+ * that only reads calls a server capability with nothing around it.
+ * docs/developers/frontend/calling-services.md names them all, and nothing new is added to them: a
+ * read belongs in the `operation` of a page, a layout or a `Suspendful`. Errors are not handled here;
+ * wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let them hit the
+ * error boundary.
  */
 export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>

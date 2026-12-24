@@ -1,0 +1,14 @@
+# Production
+
+Production runs on the k3s cluster, deployed by Argo CD from [vivat](https://github.com/vevcom/vivat). This repo holds the generic shape of an installation in `deploy/`, see `deploy/README.md`: the app, the worker, the migrate job and the database, with nothing about where it runs. Our domains, certificate, buckets, backups and the release that runs are vivat's business. Publishing a GitHub release builds the images and opens the pull request there that deploys it.
+
+There is no nginx. Next serves `/store/` itself (`src/app/(omegaweb)/store/[...path]/route.ts`), in dev and prod alike.
+
+- [Signing in](signing-in.md): the auth domain and what the deployment needs for it.
+- [Migrations](../database/migrations.md): what a deploy does to the database.
+- [Mail](mail.md): the mail server, the mailboxes and outbound mail.
+- [Trying the production images](trying-the-images.md): running them on your machine.
+
+## The key of the Server Actions
+
+`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is a **build argument**, not only a runtime environment variable. Next bakes it into the build during `next build` to encrypt Server Action IDs, and a runtime env var is not passed to the build - so a build without it generates a fresh random key every time, which invalidates any Server Action referenced by a page a client still has open across the deploy ("Failed to find Server Action"). The release workflow passes the repository secret of that name, so it keeps the same value across releases, and the images are private because it is inside them.
