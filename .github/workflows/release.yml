@@ -1,8 +1,8 @@
 name: release
 
 # Publishing a GitHub release builds and pushes both images under the release tag, then opens a
-# pull request on vivat that points its omegaweb overlay at the release. Merging that pull request
-# is the deploy: Argo CD syncs vivat's main. See deploy/README.md.
+# pull request on vivat that points its omegaweb overlay, and our docs on its docs server, at the
+# release. Merging that pull request is the deploy: Argo CD syncs vivat's main. See deploy/README.md.
 on:
   release:
     types: [ published ]
@@ -123,7 +123,20 @@ jobs:
           -e "s#(github\.com/vevcom/omegaweb-next//deploy/base\?ref=)[^[:space:]]+#\1$RELEASE_TAG#" \
           -e "s#^([[:space:]]*newTag: ).*#\1$RELEASE_TAG#" \
           "$file"
-        [ "$(grep -cF "$RELEASE_TAG" "$file")" = 3 ]
+        if [ "$(grep -cF "$RELEASE_TAG" "$file")" != 3 ]; then
+          echo "Expected three lines with '$RELEASE_TAG' in vivat's $file"
+          exit 1
+        fi
+        docs=clusters/prod/docs/kustomization.yaml
+        if [ -f "$docs" ]; then
+          sed -i -E "s#^([[:space:]]*- omegaweb=).*#\1$RELEASE_TAG#" "$docs"
+          if [ "$(grep -cF -- "- omegaweb=$RELEASE_TAG" "$docs")" != 1 ]; then
+            echo "Expected one line '- omegaweb=$RELEASE_TAG' in vivat's $docs"
+            exit 1
+          fi
+        else
+          echo "vivat has no $docs, so no docs are moved"
+        fi
         git diff
     - uses: peter-evans/create-pull-request@v7
       with:
@@ -131,4 +144,6 @@ jobs:
         branch: deploy/omegaweb-${{ github.event.release.tag_name }}
         commit-message: "deploy(omegaweb): ${{ github.event.release.tag_name }} to prod"
         title: "deploy(omegaweb): ${{ github.event.release.tag_name }} to prod"
-        body: Merging this deploys ${{ github.event.release.html_url }} through Argo CD.
+        body: >-
+          Merging this deploys ${{ github.event.release.html_url }} through Argo CD.
+          If the diff has clusters/prod/docs, it also moves the docs of omegaweb-next on the docs server to the release.

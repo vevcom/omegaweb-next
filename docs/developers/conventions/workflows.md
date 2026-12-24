@@ -46,7 +46,8 @@ request be merged when one of them has failed, so look at them yourself.
 1. It bakes in the list of versions.
 2. It builds the images and pushes them as `ghcr.io/vevcom/omegaweb-next` and `ghcr.io/vevcom/omegaweb-next-tools`, tagged with
    the tag of the release.
-3. It opens a pull request on vivat that points production at the release. Merging that one deploys it.
+3. It opens a pull request on vivat that points production at the release, and moves these docs on the docs server to it.
+   Merging that one deploys both. While vivat has no docs server, the step says so in its log and moves only production.
 
 A pre-release stops after the second step, so its images can be tried by hand. The tag may hold only letters, digits, `.`, `_`
 and `-`, or the last step fails. See [Production](../production/index.md).
