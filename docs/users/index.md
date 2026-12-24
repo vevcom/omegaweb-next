@@ -9,8 +9,10 @@ og chat, reserverer skap og finner ut hva som skjer i Omega.
 - [E-post og chat](e-post-og-chat/index.md): les Omega-e-posten din og bruk chatten.
 - [Penger](penger/index.md): sett inn penger på kontoen og handle i butikkene.
 - [Skap og hytta](skap-og-hytta/index.md): reserver et skap eller book hytta.
-- [Medlemslivet](medlemslivet/index.md): søk komité, finn folk, og les Ombul, sitater og jobbannonser.
-- [For deg med verv](for-deg-med-verv/index.md): lag arrangementer og nyheter, og styr komiteens sider.
+- [Medlemslivet](medlemslivet/index.md): søk komité, finn folk, se bilder, og les Ombul, sitater og
+  jobbannonser.
+- [For deg med verv](for-deg-med-verv/index.md): lag arrangementer, nyheter og bildealbum, og styr sidene til
+  komiteen eller gruppen din.
 
 For deg som vil jobbe med koden finnes det egen [dokumentasjon for utviklere](../developers/index.md), på
 engelsk.
