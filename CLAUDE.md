@@ -110,7 +110,8 @@ Each is a short form of what its page says. Read the page before you work on wha
 | A branch, a commit or a pull request | [Git and pull requests](docs/developers/conventions/git-and-pull-requests.md) |
 | A workflow, or a check that fails on GitHub | [Workflows](docs/developers/conventions/workflows.md) |
 | The docs | [Writing docs](docs/developers/writing-docs.md) |
+| How `/docs` shows the docs | [The docs service](docs/developers/architecture/docs.md) |
 
-The whole tree starts at [For developers](docs/developers/index.md), and each folder's `index.md` lists its
+The whole tree starts at [docs/developers](docs/developers/index.md), and each folder's `index.md` lists its
 pages: [Architecture](docs/developers/architecture/index.md), [Frontend](docs/developers/frontend/index.md),
 [Conventions](docs/developers/conventions/index.md).

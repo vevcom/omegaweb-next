@@ -18,3 +18,4 @@ How the code is laid out, and how each part of it works.
 - [Chat](chat.md)
 - [CMS](cms.md): content edited on the site
 - [The API](api.md): the routes other programs call, and their keys
+- [The docs service](docs.md): how `/docs` shows these pages

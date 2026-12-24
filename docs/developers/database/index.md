@@ -2,8 +2,8 @@
 
 The database is PostgreSQL, reached through Prisma.
 
-- [Migrations](migrations.md): how a schema change reaches the dev database and production.
 - [The Prisma schema](schema.md): how the schema files are split, and generating the client.
+- [Migrations](migrations.md): how a schema change reaches the dev database and production.
 - [Seeding](seeding.md): the seed data, and wiping the database.
 
 ## The Postgres version
