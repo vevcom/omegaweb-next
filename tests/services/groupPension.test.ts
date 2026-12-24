@@ -1,3 +1,4 @@
+import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -104,10 +105,7 @@ describe('pensioning groups', () => {
     test('pensioning invalidates the sessions of the members it removes', async () => {
         const { groupId, userId } = await createGroupBehindCurrentOrder('sesjoner')
 
-        const before = await prisma.user.findUniqueOrThrow({
-            where: { id: userId },
-            select: { updatedAt: true },
-        })
+        const { sid, contentRevision } = await sessionTokenOf(userId, 'credentials')
 
         await manualGroupOperations.pension({
             params: { groupId },
@@ -115,11 +113,8 @@ describe('pensioning groups', () => {
             session,
         })
 
-        // A JWT issued before this carries the membership as active, so it has to be rejected.
-        const after = await prisma.user.findUniqueOrThrow({
-            where: { id: userId },
-            select: { updatedAt: true },
-        })
-        expect(after.updatedAt.getTime()).toBeGreaterThan(before.updatedAt.getTime())
+        // A JWT issued before this carries the membership as active, so it has to be read again.
+        const after = await prisma.loginSession.findUniqueOrThrow({ where: { id: sid } })
+        expect(after.contentRevision).toBeGreaterThan(contentRevision)
     })
 })

@@ -2,11 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { Require } from '@/auth/authorizer/Require'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
-import {
-    companySessionStillStands,
-    companySessionTokenOf,
-    refreshedCompanySessionToken,
-} from '@/auth/nextAuth/sessionToken'
+import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { companyOperations } from '@/services/careers/companies/operations'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
 import { recordSentMail } from 'tests/utils'
@@ -107,46 +103,6 @@ describe('the token of a company session', () => {
         expect(token.companyUser).toMatchObject({ id: adminId, admin: true, company: { id: companyId } })
         expect(token.memberships).toEqual([])
         expect([...token.permissions].sort()).toEqual(defaultPermissions.map(({ permission }) => permission).sort())
-    })
-
-    test('it stands until the company user is deactivated or ends their sessions', async () => {
-        const companyUserId = await createCompanyUser(companyId, 'sesjon-slutt@example.com', false)
-        const token = await companySessionTokenOf(companyUserId)
-        expect(await companySessionStillStands(token)).toBe(true)
-
-        await prisma.companyUser.update({ where: { id: companyUserId }, data: { active: false } })
-        expect(await companySessionStillStands(token)).toBe(false)
-
-        await prisma.companyUser.update({
-            where: { id: companyUserId },
-            data: { active: true, sessionEpoch: { increment: 1 } },
-        })
-        expect(await companySessionStillStands(token)).toBe(false)
-        expect(await companySessionStillStands(await companySessionTokenOf(companyUserId))).toBe(true)
-    })
-
-    test('it does not stand for a company user without a password, or one who is gone', async () => {
-        const companyUser = await prisma.companyUser.create({
-            data: { companyId, email: 'sesjon-uten@example.com', firstname: 'Ola', lastname: 'Nordmann' },
-        })
-        const token = await companySessionTokenOf(companyUser.id)
-        expect(await companySessionStillStands(token)).toBe(false)
-
-        await prisma.companyUser.delete({ where: { id: companyUser.id } })
-        expect(await companySessionStillStands(token)).toBe(false)
-    })
-
-    test('it is read again when the company user has changed since it was issued', async () => {
-        const companyUserId = await createCompanyUser(companyId, 'sesjon-endret@example.com', false)
-        const token = await companySessionTokenOf(companyUserId)
-        const issuedNow = { ...token, iat: Math.floor(Date.now() / 1000) + 60 }
-        expect(await refreshedCompanySessionToken(issuedNow)).toBe(issuedNow)
-
-        await prisma.companyUser.update({ where: { id: companyUserId }, data: { firstname: 'Kristin' } })
-        const issuedBefore = { ...token, iat: Math.floor(Date.now() / 1000) - 60 }
-        const refreshed = await refreshedCompanySessionToken(issuedBefore)
-        expect(refreshed.companyUser?.firstname).toBe('Kristin')
-        expect(refreshed.sessionEpoch).toBe(token.sessionEpoch)
     })
 })
 

@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
+import { staleLoginSessions } from '@/services/auth/invalidateSession'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import logger from '@/lib/logger'
@@ -178,6 +179,7 @@ export default function VevenAdapter(prisma: PrismaClient): Adapter {
                 data: {
                     firstname: user.firstname,
                     lastname: user.lastname,
+                    loginSessions: staleLoginSessions,
                 },
                 select: adapterUserSelection,
             })

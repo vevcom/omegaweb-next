@@ -24,7 +24,7 @@ import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershi
 import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
+import { endedLoginSessions, invalidateOneUserSessionData, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
@@ -287,7 +287,7 @@ export const userOperations = {
         operation: async ({ prisma, params, data }) => {
             await prisma.user.update({
                 where: { id: params.id },
-                data,
+                data: { ...data, loginSessions: staleLoginSessions },
             })
         }
     }),
@@ -298,7 +298,7 @@ export const userOperations = {
         operation: async ({ prisma, params }) => {
             await prisma.user.update({
                 where: { id: params.id },
-                data: { studentCard: null },
+                data: { studentCard: null, loginSessions: staleLoginSessions },
             })
         }
     }),
@@ -307,7 +307,7 @@ export const userOperations = {
         read: false,
         operation: ({ prisma, params, data }) => prisma.user.update({
             where: params,
-            data,
+            data: { ...data, loginSessions: staleLoginSessions },
         })
     }),
 
@@ -316,7 +316,7 @@ export const userOperations = {
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: ({ prisma, data, params }) => prisma.user.update({
             where: params,
-            data,
+            data: { ...data, loginSessions: staleLoginSessions },
         })
     }),
 
@@ -334,12 +334,13 @@ export const userOperations = {
                     data: {
                         ...data,
                         theme: 'LIGHT',
+                        loginSessions: staleLoginSessions,
                     }
                 })
             }
             return await prisma.user.update({
                 where: { username: params.username },
-                data,
+                data: { ...data, loginSessions: staleLoginSessions },
             })
         }
     }),
@@ -362,7 +363,7 @@ export const userOperations = {
             await prisma.user.update({
                 where: { id: params.id },
                 data: {
-                    sessionEpoch: { increment: 1 },
+                    loginSessions: endedLoginSessions(),
                     // A migrated or invited user gets their first password through a reset.
                     credentials: { upsert: { create: { passwordHash }, update: { passwordHash } } },
                 },
@@ -424,7 +425,8 @@ export const userOperations = {
                     },
                     data: {
                         email: data.email,
-                        emailVerified: (new Date()).toISOString()
+                        emailVerified: (new Date()).toISOString(),
+                        loginSessions: staleLoginSessions,
                     },
                     select: { ...userBasicSelection, email: true },
                 })

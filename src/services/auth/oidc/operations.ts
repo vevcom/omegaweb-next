@@ -40,6 +40,7 @@ async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangePara
     return {
         userId: stored.userId,
         provider: loginProviderSchema.parse(stored.provider),
+        sid: stored.sid,
         clientId: stored.clientId,
         scopes: stored.scope.split(' '),
         nonce: stored.nonce,
@@ -58,7 +59,7 @@ export const oidcOperations = {
      */
     issueCode: defineOperation(oidcContract.issueCode, {
         read: false,
-        authorizerData: ({ params }) => ({ userId: params.userId }),
+        authorizerData: ({ params }) => ({ userId: params.userId, sid: params.sid }),
         operation: async ({ params, prisma, caller }) => {
             const client = oidcClientOf(params.clientId)
             if (!client) throw new ServiceError('BAD PARAMETERS', 'Ukjent klient')
@@ -75,6 +76,7 @@ export const oidcOperations = {
                     codeHash: hashOf(code),
                     userId: params.userId,
                     provider: params.provider,
+                    sid: params.sid,
                     clientId: client.id,
                     redirectUri: params.redirectUri,
                     scope: scopes.join(' '),

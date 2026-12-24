@@ -7,6 +7,7 @@ import {
 } from './constants'
 import { companyLogoCollection } from './companyLogoCollection'
 import { defineOperation } from '@/services/serviceOperation'
+import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementSearchOperation } from '@/services/search/implement'
@@ -77,11 +78,14 @@ export const companyOperations = {
     }),
     updateName: defineOperation(companyContract.updateName, {
         read: false,
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, params: { id }, data }) => {
             await prisma.company.update({
                 where: { id },
                 data,
             })
+            // The sessions of the company's users carry its name.
+            await invalidateCompanySessionData(prisma, id)
         },
     }),
     updateSponsorTier: defineOperation(companyContract.updateSponsorTier, {

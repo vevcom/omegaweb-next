@@ -1,0 +1,27 @@
+// One login of a user or a company user in a browser. Every session token carries the id of the login
+// session it is of, as `sid`, and is good for nothing once that has ended, has run out or is gone. The
+// sites a user goes on to from the auth domain get tokens of the same login session.
+model LoginSession {
+  id            String       @id
+  // The one it belongs to: a user or a company user, never both, which a CHECK in the migration holds.
+  user          User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        Int?
+  companyUser   CompanyUser? @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
+  companyUserId Int?
+
+  startedAt DateTime  @default(now())
+  // Moved forward while the login session is used, see `loginSessionLifetime`.
+  expiresAt DateTime
+  endedAt   DateTime?
+
+  // Counted up when what the tokens hold of the user is changed. A token read at another count is stale.
+  // A count and not a time, since a token read while the change was not yet committed would pass as
+  // newer than it.
+  contentRevision Int @default(0)
+
+  oidcAuthorizationCodes OidcAuthorizationCode[]
+
+  @@index([userId])
+  @@index([companyUserId])
+  @@index([expiresAt])
+}

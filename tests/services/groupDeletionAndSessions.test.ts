@@ -1,10 +1,10 @@
+import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
-import { userOperations } from '@/services/users/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -49,8 +49,9 @@ async function sessionHolding(membership: { groupId: number, admin: boolean, ord
     return Session.fromJsObject({ user, permissions: [], memberships: [{ ...membership, active: true }] })
 }
 
-async function updatedAtOf(userId: number) {
-    return (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).updatedAt.getTime()
+/** How many times what a session of the user holds has been marked stale. */
+async function revisionOf(sid: string) {
+    return (await prisma.loginSession.findUniqueOrThrow({ where: { id: sid } })).contentRevision
 }
 
 describe('deleting a group', () => {
@@ -62,12 +63,12 @@ describe('deleting a group', () => {
         })
         const member = await createUser()
         await addMember(manualGroup.groupId, member.id)
-        const before = await updatedAtOf(member.id)
+        const { sid, contentRevision } = await sessionTokenOf(member.id, 'credentials')
 
         await manualGroupOperations.destroy({ params: { id: manualGroup.id }, session })
 
         expect(await prisma.group.count({ where: { id: manualGroup.groupId } })).toBe(0)
-        expect(await updatedAtOf(member.id)).toBeGreaterThan(before)
+        expect(await revisionOf(sid)).toBeGreaterThan(contentRevision)
     })
 
     test('a committee takes its group and paragraph with it', async () => {
@@ -78,7 +79,7 @@ describe('deleting a group', () => {
         })
         const member = await createUser()
         await addMember(committee.groupId, member.id)
-        const before = await updatedAtOf(member.id)
+        const { sid, contentRevision } = await sessionTokenOf(member.id, 'credentials')
 
         await committeeOperations.destroy({ params: { id: committee.id }, session })
 
@@ -87,7 +88,7 @@ describe('deleting a group', () => {
         expect(await prisma.cmsParagraph.count({
             where: { id: committee.paragraphId },
         })).toBe(0)
-        expect(await updatedAtOf(member.id)).toBeGreaterThan(before)
+        expect(await revisionOf(sid)).toBeGreaterThan(contentRevision)
     })
 })
 
@@ -126,7 +127,7 @@ describe('deleting a membership', () => {
             data: { userIds: [wrong.id] },
             session,
         })
-        const before = await updatedAtOf(wrong.id)
+        const { sid, contentRevision } = await sessionTokenOf(wrong.id, 'credentials')
 
         await committeeOperations.destroyMembership({
             params: { groupId, order: order - 1 },
@@ -140,7 +141,7 @@ describe('deleting a membership', () => {
             [wrong.id, order],
         ]))
         expect(history).toHaveLength(2)
-        expect(await updatedAtOf(wrong.id)).toBeGreaterThan(before)
+        expect(await revisionOf(sid)).toBeGreaterThan(contentRevision)
     })
 
     test('of a committee is refused to a visitor, a member, another committee\'s admin, and when pensioned', async () => {
@@ -192,21 +193,5 @@ describe('deleting a membership', () => {
 
         expect(await prisma.membership.findMany({ where: { groupId }, select: { order: true, active: true } }))
             .toEqual([{ order, active: true }])
-    })
-})
-
-describe('changing the password', () => {
-    test('bumps the session epoch', async () => {
-        const user = await createUser()
-        await prisma.credentials.create({
-            data: { userId: user.id, username: user.username, email: user.email, passwordHash: 'gammel' },
-        })
-
-        await userOperations.updatePassword.internalCall({
-            params: { id: user.id },
-            data: { password: 'et-nytt-passord-123', confirmPassword: 'et-nytt-passord-123' },
-        })
-
-        expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).sessionEpoch).toBe(1)
     })
 })

@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { companyUserAuthContract } from './contract'
 import { companyUserSelection } from '@/services/careers/companies/users/constants'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
+import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { hashAndEncryptPassword } from '@/auth/passwordHash'
@@ -33,7 +34,7 @@ export const companyUserAccountFlows = implementAccountFlows(companyUserAuthCont
         await prisma.companyUser.update({
             where: { id: companyUserId },
             data: {
-                sessionEpoch: { increment: 1 },
+                loginSessions: endedLoginSessions(),
                 // A company user gets their first password this way too.
                 credentials: { upsert: { create: { passwordHash }, update: { passwordHash } } },
             },
@@ -51,7 +52,7 @@ export const companyUserAccountFlows = implementAccountFlows(companyUserAuthCont
     }),
     writeVerifiedEmail: (prisma, companyUserId, email) => prisma.companyUser.update({
         where: { id: companyUserId },
-        data: { email, emailVerified: new Date() },
+        data: { email, emailVerified: new Date(), loginSessions: staleLoginSessions },
         select: companyUserSelection,
     }),
     notifyEmailChanged: sendCompanyUserEmailChangedMail,

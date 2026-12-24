@@ -240,6 +240,18 @@ export class RequireBuilder<
         ))
     }
 
+    /** Requires the login session an operation is told it is called from to be the session's own. Only a
+     * session read from the cookie knows its own, see `Session.sid`. Needs `{ sid: string }` supplied via
+     * `.data()`. */
+    loginSession(opts?: { errorMessage?: string }):
+        RequireBuilder<Data & { sid: string }, PrismaWhereFilter, EarlierUser, LastUser> {
+        return this.and<{ sid: string }>(({ session, sid }) => (
+            session.sid === sid
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+        ))
+    }
+
     /** Requires the logged-in user to match one of the given fields. Needs
      * `{ userField: { username?, id?, email? } }` supplied via `.data()`. */
     userField(opts?: { errorMessage?: string }): RequireBuilder<

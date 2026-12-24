@@ -5,6 +5,7 @@ import { OIDC_CLAIMS, oidcScopes, scopesFor, userClaims } from '@/services/auth/
 import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES } from '@/services/auth/oidc/scopeNames'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from '@/services/auth/oidc/tokens'
 import { GET as userinfo } from '@/app/api/oidc/userinfo/route'
+import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { userOperations } from '@/services/users/operations'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
@@ -45,7 +46,8 @@ async function createUser(name: string) {
         },
     })
     const user = await userOperations.read.internalCall({ params: { id: created.id } })
-    return { user, session: Session.fromJsObject({ user, permissions: [], memberships: [] }) }
+    const { sid } = await loginSessionOperations.internal.start.internalCall({ data: { userId: user.id } })
+    return { user, sid, session: Session.fromJsObject({ user, permissions: [], memberships: [], sid }) }
 }
 
 /** A PKCE pair, RFC 7636: the verifier the client keeps and the challenge it sends. */
@@ -56,9 +58,13 @@ function pkce() {
 
 type IssueParams = Params<typeof oidcOperations.issueCode>
 
-type Actor = { user: { id: number } | null, session: AnySession }
+type Actor = { user: { id: number } | null, session: AnySession, sid?: string }
 
-const issue = ({ user, session }: Actor, challenge: string, overrides: Partial<IssueParams> = {}) =>
+const issue = (
+    { user, session, sid = session.sid ?? 'none' }: Actor,
+    challenge: string,
+    overrides: Partial<IssueParams> = {},
+) =>
     oidcOperations.issueCode({
         params: {
             userId: user?.id ?? 0,
@@ -71,6 +77,7 @@ const issue = ({ user, session }: Actor, challenge: string, overrides: Partial<I
             codeChallenge: challenge,
             codeChallengeMethod: 'S256',
             provider: 'credentials',
+            sid,
             ...overrides,
         },
         session,
@@ -128,6 +135,7 @@ describe('the OpenID Connect provider', () => {
         await expect(exchange(code, verifier)).resolves.toEqual({
             userId: user.id,
             provider: 'credentials',
+            sid: actor.sid,
             clientId: CLIENT,
             scopes: ['openid', 'profile', 'email'],
             nonce: 'nonce-1',
@@ -261,6 +269,12 @@ describe('the OpenID Connect provider', () => {
         const actor = await createUser('self')
         const other = await createUser('other')
         await refused(issue({ user: other.user, session: actor.session }, pkce().challenge), 'UNAUTHORIZED')
+    })
+
+    test('issues a code for the login session it is asked from, and no other of the user', async () => {
+        const actor = await createUser('login-session')
+        const other = await loginSessionOperations.internal.start.internalCall({ data: { userId: actor.user.id } })
+        await refused(issue({ ...actor, sid: other.sid }, pkce().challenge), 'UNAUTHORIZED')
     })
 
     test('refuses an exchange by another client, to another uri, with a wrong verifier, or of an expired code', async () => {

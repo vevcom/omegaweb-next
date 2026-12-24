@@ -43,9 +43,9 @@ model User {
   // user may hand its Feide account over to a migrated user using the admin and be deleted - no other user may.
   // The column keeps its pre-rename name so that this needs no migration.
   createdByFeideLoginOnOmegawebNext Boolean            @default(false) @map("createdByFeideLoginOnProjectNext")
-  // Bumped to end every session of the user, as a password change does. A session carries the value
-  // it was started with and is only valid while that still matches.
-  sessionEpoch                      Int                @default(0)
+  // Only the release before counts it up, which ends the login sessions by a trigger. It is dropped in a later release.
+  // Ignored, so that no query of this one names it.
+  sessionEpoch                      Int                @default(0) @ignore
 
   // The address the user has on one of our mail domains, where the mail in their own mailbox on the
   // mail server arrives. It is not the email they are reached at, which is `email`.
@@ -62,11 +62,12 @@ model User {
   bioParagraphId Int          @unique
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt // is also updated manually
+  updatedAt DateTime @updatedAt
 
   // Authentication info used for logging in.
-  credentials  Credentials?
-  feideAccount FeideAccount?
+  credentials   Credentials?
+  feideAccount  FeideAccount?
+  loginSessions LoginSession[]
   // Codes the OpenID Connect provider has issued for the user and the sites have yet to exchange.
   oidcAuthorizationCodes OidcAuthorizationCode[]
   // Their account on the chat, from the first time they sign in to it.

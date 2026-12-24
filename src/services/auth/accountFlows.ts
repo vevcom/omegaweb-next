@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { authContract } from './contract'
+import { invalidateOneUserSessionData, staleLoginSessions } from './invalidateSession'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
@@ -40,6 +41,7 @@ export const userAccountFlows = implementAccountFlows(authContract.accountFlows,
             where: { id: userId, email, emailVerified: null },
             data: { emailVerified: new Date() },
         })
+        await invalidateOneUserSessionData(prisma, userId)
     },
     readEmail: (prisma, userId) => userOperations.read.internalCall({ params: { id: userId }, prisma }),
     writeVerifiedEmail: (prisma, userId, email) => prisma.user.update({
@@ -47,6 +49,7 @@ export const userAccountFlows = implementAccountFlows(authContract.accountFlows,
         data: {
             emailVerified: new Date(),
             email,
+            loginSessions: staleLoginSessions,
         },
         select: {
             ...userBasicSelection,

@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
 import { recordSentMail, waitUntil } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -85,6 +86,7 @@ describe('company users', () => {
 
     test('changing the role ends the sessions that carry the old one', async () => {
         const companyUser = await register('rolle@example.com')
+        const { sid } = await companySessionTokenOf(companyUser.id)
         const updated = await companyUserOperations.updateRole({
             params: { id: companyUser.id },
             data: { admin: true, active: false },
@@ -92,8 +94,8 @@ describe('company users', () => {
         })
         expect(updated).toMatchObject({ admin: true, active: false })
 
-        const stored = await prisma.companyUser.findUniqueOrThrow({ where: { id: companyUser.id } })
-        expect(stored.sessionEpoch).toBe(1)
+        const { endedAt } = await prisma.loginSession.findUniqueOrThrow({ where: { id: sid } })
+        expect(endedAt).not.toBeNull()
     })
 
     test('deleting a company removes its users', async () => {

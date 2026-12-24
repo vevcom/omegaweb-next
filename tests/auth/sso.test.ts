@@ -12,6 +12,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { testDomainConfig } from 'tests/testDomains'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import { NextRequest, NextResponse } from 'next/server'
+import type { JWT } from 'next-auth/jwt'
 
 /** A career site on its own domain, Omega's, and a domain set apart to sign in on. */
 const withAuthDomain = DomainConfig.parse({
@@ -50,9 +51,13 @@ async function createUser(name: string) {
 
 /** The cookie a user signed in on the auth domain with their password holds. */
 async function sessionCookieFor(userId: number) {
+    return sessionCookieWith(await sessionTokenOf(userId, 'credentials'))
+}
+
+async function sessionCookieWith(token: JWT) {
     const encode = authOptions.jwt?.encode
     if (!encode) throw new Error('no encoder')
-    return encode({ token: await sessionTokenOf(userId, 'credentials'), secret: process.env.NEXTAUTH_SECRET ?? '' })
+    return encode({ token, secret: process.env.NEXTAUTH_SECRET ?? '' })
 }
 
 async function decodeSession(cookie: string) {
@@ -97,7 +102,8 @@ describe('a session too large for one cookie', () => {
         expect(await readSessionToken(withChunks)).toMatchObject({ user: { id: user.id } })
 
         // A session started over one that was held clears what the new one does not use.
-        await startSession(response, before, user.id, 'credentials')
+        const { sid } = await sessionTokenOf(user.id, 'credentials')
+        await startSession(response, before, user.id, 'credentials', sid)
         expect(response.cookies.get(SESSION_COOKIE)?.value).not.toBe('old')
         expect(response.cookies.get(`${SESSION_COOKIE}.7`)).toMatchObject({ value: '', maxAge: 0 })
     })
@@ -248,6 +254,39 @@ describe('signing in on a site through the auth domain', () => {
         const otherStart = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer'))
         const other = cookieOf(otherStart, STATE_COOKIE) ?? ''
         expect((await ssoCallback(request(back.href, { [STATE_COOKIE]: other }))).status).toBe(400)
+    })
+
+    test('the session on the site is of the login session on the auth domain, and starts while that stands', async () => {
+        const user = await createUser('shared')
+        const onAuthDomain = await sessionTokenOf(user.id, 'credentials')
+        const cookie = await sessionCookieWith(onAuthDomain)
+        const issueCode = async () => {
+            const started = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer'))
+            const back = location(await authorize(request(location(started).href, { [SESSION_COOKIE]: cookie })))
+            return request(back.href, { [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '' })
+        }
+        const session = cookieOf(await ssoCallback(await issueCode()), SESSION_COOKIE) ?? ''
+        expect(await decodeSession(session)).toMatchObject({ sid: onAuthDomain.sid })
+        expect(await prisma.loginSession.count({ where: { userId: user.id } })).toBe(1)
+
+        const comesTooLate = await issueCode()
+        await prisma.loginSession.update({ where: { id: onAuthDomain.sid }, data: { endedAt: new Date() } })
+        const refused = await ssoCallback(comesTooLate)
+        expect(location(refused).href).toBe('https://contactor.no/')
+        expect(cookieOf(refused, SESSION_COOKIE)).toBeUndefined()
+        expect(await decodeSession(session)).toBeNull()
+    })
+
+    test('a code the release before issued, which names no login session, starts none', async () => {
+        const user = await createUser('without-sid')
+        const cookie = await sessionCookieFor(user.id)
+        const started = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads'))
+        const back = location(await authorize(request(location(started).href, { [SESSION_COOKIE]: cookie })))
+        await prisma.oidcAuthorizationCode.updateMany({ where: { userId: user.id }, data: { sid: null } })
+
+        const refused = await ssoCallback(request(back.href, { [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '' }))
+        expect(location(refused).href).toBe('https://contactor.no/')
+        expect(cookieOf(refused, SESSION_COOKIE)).toBeUndefined()
     })
 
     test('a refused sign in lands on the frontpage, signed out', async () => {

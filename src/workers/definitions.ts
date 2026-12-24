@@ -21,6 +21,7 @@ import { giveMissingVevenMailAddresses } from '@/services/users/missingVevenMail
 import { syncChat } from '@/lib/chatSync/sync'
 import { chatIsManaged } from '@/lib/chatSync/constants'
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
+import { removeExpiredLoginSessions } from '@/services/auth/loginSessions/expired'
 import { forgetOldActs } from '@/services/retryGuard'
 import logger from '@/lib/logger'
 import type { Worker } from './types'
@@ -138,6 +139,13 @@ export const workers = {
         name: 'Retry guard',
         intervalMs: 60 * 60 * 1000,
         tick: forgetOldActs,
+    },
+
+    /** Removes the login sessions that have run out. */
+    loginSessions: {
+        name: 'Login sessions',
+        intervalMs: 60 * 60 * 1000,
+        tick: removeExpiredLoginSessions,
     },
 
     /**

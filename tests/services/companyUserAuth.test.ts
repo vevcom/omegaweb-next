@@ -113,6 +113,7 @@ describe('the password link of a company user', () => {
 describe('choosing a password as a company user', () => {
     test('the first password is set, the email is verified and earlier sessions end', async () => {
         const companyUser = await createCompanyUser('konto-forste@example.com')
+        const { sid } = await companySessionTokenOf(companyUser.id)
 
         await choosePassword(passwordToken(companyUser.id, companyUser.email))
 
@@ -123,7 +124,9 @@ describe('choosing a password as a company user', () => {
         expect(stored.credentials).not.toBeNull()
         expect(await decryptAndComparePassword(PASSWORD, stored.credentials?.passwordHash ?? '')).toBe(true)
         expect(stored.emailVerified).not.toBeNull()
-        expect(stored.sessionEpoch).toBe(companyUser.sessionEpoch + 1)
+        expect(await prisma.loginSession.findUniqueOrThrow({ where: { id: sid } })).toMatchObject({
+            endedAt: expect.any(Date),
+        })
     })
 
     test('the link is spent by the password it sets', async () => {
@@ -147,8 +150,6 @@ describe('choosing a password as a company user', () => {
         ])
 
         expect(outcomes.map(outcome => outcome.status).sort()).toEqual(['fulfilled', 'rejected'])
-        const stored = await prisma.companyUser.findUniqueOrThrow({ where: { id: companyUser.id } })
-        expect(stored.sessionEpoch).toBe(companyUser.sessionEpoch + 1)
     })
 
     test('a link sent to an email the company user has since left sets no password', async () => {

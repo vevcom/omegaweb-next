@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { permissionsMaxAge } from './constants'
 import { SharedCache } from '@/lib/sharedCache'
 import { prisma } from '@/prisma-pn-client-instance'
+import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { userOperations } from '@/services/users/operations'
 import { permissionOperations } from '@/services/permissions/operations'
 import { groupOperations } from '@/services/groups/operations'
@@ -14,21 +15,56 @@ export type LoginProvider = JWT['provider']
 /** The logins of a user, as opposed to that of a company user. */
 export type UserLoginProvider = Exclude<LoginProvider, 'company-credentials'>
 
+/** What a token carries of the login session it is of. */
+type LoginSessionOfToken = Pick<JWT, 'sid' | 'contentRevision'>
+
 /**
- * The session token of a user, as the jwt callback builds it at sign in and rebuilds it when the
- * user has changed: the user, their permissions and memberships, and the epoch the session keeps.
- * The SSO callback builds the same token for a site from a code the auth domain issued, so a
- * session is the same whichever way it was started.
- *
- * @param sessionEpoch - The epoch the session started with. Left out at sign in, when it is read.
+ * The session token as it is good now, which every request with one is read by: null when its login session no longer
+ * stands, and with what it holds read again when that was marked stale since, or is old.
  */
-export async function sessionTokenOf(userId: number, provider: UserLoginProvider, sessionEpoch?: number): Promise<JWT> {
+export async function standingSessionToken(token: JWT): Promise<JWT | null> {
+    // A token from before the login sessions names none.
+    if (!token.sid) return null
+
+    const loginSession = await checkedLoginSession(token)
+    if (!loginSession) return null
+
+    const fresh = loginSession.contentRevision === token.contentRevision
+        && Date.now() - token.permissionsReadAt < permissionsMaxAge
+    if (fresh) return token
+
+    if (token.provider === 'company-credentials') {
+        return token.companyUser && companySessionTokenOf(token.companyUser.id, loginSession)
+    }
+    return token.user && sessionTokenOf(token.user.id, token.provider, loginSession)
+}
+
+/** The login session `sid` names as it is now, null when it no longer stands. */
+export function checkedLoginSession(
+    { sid, provider }: Pick<JWT, 'sid' | 'provider'>
+): Promise<LoginSessionOfToken | null> {
+    return loginSessionOperations.internal.check.internalCall({ params: { sid, provider } })
+}
+
+/**
+ * The session token of a user, as the jwt callback builds it at sign in and it is rebuilt when what it holds is
+ * stale: the user, their permissions and memberships, and the login session it is of. The SSO callback builds the
+ * same token for a site from a code the auth domain issued, so a session is the same whichever way it was started.
+ *
+ * @param loginSession - The login session, as read before this call, so that what is marked stale while the rest is
+ * read is read again. Left out at sign in, when one is started.
+ */
+export async function sessionTokenOf(
+    userId: number,
+    provider: UserLoginProvider,
+    loginSession?: LoginSessionOfToken,
+): Promise<JWT> {
+    const { sid, contentRevision } = loginSession
+        ?? await loginSessionOperations.internal.start.internalCall({ data: { userId } })
     return {
         provider,
-        sessionEpoch: sessionEpoch ?? (await prisma.user.findUniqueOrThrow({
-            where: { id: userId },
-            select: { sessionEpoch: true },
-        })).sessionEpoch,
+        sid,
+        contentRevision,
         permissionsReadAt: Date.now(),
         user: await userOperations.read.internalCall({ params: { id: userId } }),
         companyUser: null,
@@ -44,56 +80,24 @@ export async function sessionTokenOf(userId: number, provider: UserLoginProvider
  * permissions every visitor has. A company user holds no permission of their own and is a member
  * of nothing, so what they may do beyond a visitor comes from the company conditions of `Require`.
  *
- * @param sessionEpoch - The epoch the session started with. Left out at sign in, when it is read.
+ * @param loginSession - As for {@link sessionTokenOf}.
  */
-export async function companySessionTokenOf(companyUserId: number, sessionEpoch?: number): Promise<JWT> {
-    const companyUser = await prisma.companyUser.findUniqueOrThrow({
-        where: { id: companyUserId },
-        select: { ...companyUserOfSessionSelection, sessionEpoch: true },
-    })
-    const { sessionEpoch: currentEpoch, ...companyUserOfSession } = companyUser
+export async function companySessionTokenOf(companyUserId: number, loginSession?: LoginSessionOfToken): Promise<JWT> {
+    const { sid, contentRevision } = loginSession
+        ?? await loginSessionOperations.internal.start.internalCall({ data: { companyUserId } })
     return {
         provider: 'company-credentials',
-        sessionEpoch: sessionEpoch ?? currentEpoch,
+        sid,
+        contentRevision,
         permissionsReadAt: Date.now(),
         user: null,
-        companyUser: companyUserOfSession,
+        companyUser: await prisma.companyUser.findUniqueOrThrow({
+            where: { id: companyUserId },
+            select: companyUserOfSessionSelection,
+        }),
         permissions: await readForToken(() => permissionOperations.readDefaultPermissions.internalCall({})),
         memberships: [],
     }
-}
-
-/**
- * Whether the company user of a session may still have it: they exist, are active, have a password
- * to have signed in with, and have not ended their sessions since this one started.
- */
-export async function companySessionStillStands(token: JWT): Promise<boolean> {
-    if (!token.companyUser) return false
-    const companyUser = await prisma.companyUser.findUnique({
-        where: { id: token.companyUser.id },
-        select: { active: true, sessionEpoch: true, credentials: { select: { companyUserId: true } } },
-    })
-    return companyUser !== null
-        && companyUser.active
-        && companyUser.credentials !== null
-        && companyUser.sessionEpoch === token.sessionEpoch
-}
-
-/**
- * The token of a company session as it should be now: the one it has while what it carries is
- * fresh, and one read again when the company user has changed since, or the permissions are old.
- */
-export async function refreshedCompanySessionToken(token: JWT): Promise<JWT> {
-    if (!token.companyUser) throw new Error('A session token of a company login names no company user')
-    const companyUser = await prisma.companyUser.findUniqueOrThrow({
-        where: { id: token.companyUser.id },
-        select: { updatedAt: true, company: { select: { updatedAt: true } } },
-    })
-    const changedAt = Math.max(companyUser.updatedAt.getTime(), companyUser.company.updatedAt.getTime())
-    const fresh = token.iat !== undefined
-        && token.iat * 1000 > changedAt
-        && Date.now() - token.permissionsReadAt < permissionsMaxAge
-    return fresh ? token : companySessionTokenOf(token.companyUser.id, token.sessionEpoch)
 }
 
 /**
