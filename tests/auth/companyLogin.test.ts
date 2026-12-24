@@ -182,7 +182,7 @@ describe('where the logins are offered', () => {
         const request = new NextRequest(`${origin}/api/auth/providers`, { headers: headersOf(origin) })
         mockRequestHeaders = request.headers
         const context = { params: Promise.resolve({ nextauth: ['providers'] }) }
-        const response = await (nextAuth(request, context) as Promise<Response>)
+        const response = await nextAuth(request, context)
         return Object.keys(await response.json() as object)
     }
 

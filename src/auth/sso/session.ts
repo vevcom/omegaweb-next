@@ -5,11 +5,12 @@ import { checkedLoginSession, sessionTokenOf } from '@/auth/nextAuth/sessionToke
 import { sessionMaxAge } from '@/auth/nextAuth/constants'
 import { COMPANY_CREDENTIALS_PROVIDER } from '@/auth/nextAuth/companyCredentials'
 import { Session } from '@/auth/session/Session'
+import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { Smorekopp } from '@/services/error'
-import { getToken } from 'next-auth/jwt'
+import { decode, getToken } from 'next-auth/jwt'
 import type { AnySession } from '@/auth/session/Session'
 import type { UserLoginProvider } from '@/auth/nextAuth/sessionToken'
-import type { JWT } from 'next-auth/jwt'
+import type { GetTokenParams, JWT } from 'next-auth/jwt'
 import type { NextRequest, NextResponse } from 'next/server'
 
 function secret(): string {
@@ -27,16 +28,20 @@ const tokensOfRequests = new WeakMap<Request, Promise<JWT | null>>()
 export function readSessionToken(request: NextRequest): Promise<JWT | null> {
     const read = tokensOfRequests.get(request)
     if (read) return read
+    const token = tokenOfCookie(request, authOptions.jwt?.decode)
+    tokensOfRequests.set(request, token)
+    return token
+}
+
+function tokenOfCookie(request: NextRequest, decoder: GetTokenParams['decode']): Promise<JWT | null> {
     const cookie = sessionCookieOf(request.headers)
-    const token = getToken({
+    return getToken({
         req: request,
         secret: secret(),
         cookieName: cookie.name,
         secureCookie: cookie.secure,
-        decode: authOptions.jwt?.decode,
+        decode: decoder,
     })
-    tokensOfRequests.set(request, token)
-    return token
 }
 
 type UserSessionToken = JWT & { user: NonNullable<JWT['user']>, provider: UserLoginProvider }
@@ -57,6 +62,26 @@ export async function sessionFromCookie(request: NextRequest): Promise<AnySessio
     const token = await readSessionToken(request)
     if (!token) return Session.empty()
     return Session.fromToken(token)
+}
+
+/**
+ * The id of the login session a request's cookie is of, for a logout: read from the cookie alone, so it says nothing
+ * of whether the login stands. Null for a cookie that is not ours, and when there is none.
+ */
+export async function sidOfCookie(request: NextRequest): Promise<string | null> {
+    return (await tokenOfCookie(request, decode))?.sid ?? null
+}
+
+/** The session a logout runs as: no one's, with no permissions, and knowing only the login session it is of. */
+export async function logoutSession(request: NextRequest): Promise<AnySession> {
+    const sid = await sidOfCookie(request)
+    return sid === null ? Session.empty() : Session.fromJsObject({ ...Session.empty().toJsObject(), sid })
+}
+
+/** Ends the login session a request's cookie is of, if it is of one, and throws where it cannot. */
+export async function endLoginSessionOf(request: NextRequest): Promise<void> {
+    const sid = await sidOfCookie(request)
+    if (sid !== null) await loginSessionOperations.end.internalCall({ params: { sid } })
 }
 
 /**

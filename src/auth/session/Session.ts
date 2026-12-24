@@ -89,7 +89,7 @@ export class Session<UserGuarantee extends UserGuaranteeOption> {
 
     /**
      * The id of the login session the session is of. Only a session read from the cookie itself has it
-     * (`sessionFromCookie`), and one that reaches the browser never does.
+     * (`sessionFromCookie`, `logoutSession`), and one that reaches the browser never does.
      */
     public get sid() {
         return this.session.sid

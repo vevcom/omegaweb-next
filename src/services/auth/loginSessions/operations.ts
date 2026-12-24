@@ -1,7 +1,7 @@
 import '@ow-server-only'
-import { loginSessionInternalContract } from './contract'
+import { loginSessionContract, loginSessionInternalContract } from './contract'
 import { loginSessionExtendedEvery, loginSessionLifetime } from './constants'
-import { defineSubOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { userPartitions } from '@/services/users/constants'
 import { randomBytes } from 'node:crypto'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -18,6 +18,16 @@ const ownerMayHaveIt = {
 } as const satisfies Record<JWT['provider'], Prisma.LoginSessionWhereInput>
 
 export const loginSessionOperations = {
+    /** Ends a login session, and with it the session on every site it was handed on to. */
+    end: defineOperation(loginSessionContract.end, {
+        read: false,
+        authorizerData: ({ params }) => params,
+        operation: async ({ prisma, params: { sid } }) => {
+            // It may be ended already, or gone.
+            await prisma.loginSession.updateMany({ where: { id: sid, endedAt: null }, data: { endedAt: new Date() } })
+        },
+    }),
+
     internal: {
         start: defineSubOperation(loginSessionInternalContract.start, {
             read: false,

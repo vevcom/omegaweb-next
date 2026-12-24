@@ -53,7 +53,7 @@ export const oidcParamsFieldSchemas = z.object({
     code: parameter(oidcWireNames.code),
     grantType: oneOf(oidcWireNames.grantType, oidcProtocol.grantType, `Only ${oidcProtocol.grantType} is supported`),
     provider: loginProviderSchema,
-    /** The login session on the auth domain, which the session the code is exchanged for is of too. */
+    /** The login session on the auth domain, which the session a code is exchanged for is of too. */
     sid: z.string().min(1),
     /** A bearer token of the provider's own, see tokens.ts. */
     accessToken: z.string().min(1),

@@ -47,11 +47,11 @@ export const oidcContract = defineContract('oidc', {
         }),
         authorizer: Require.nothing(),
     },
-    /** Logging out is for everyone, signed in or not. */
+    /** Logging out is for everyone, signed in or not. The login session it ends has an authorizer of its own. */
     endSession: {
         params: oidcParamsFieldSchemas.pick({
             postLogoutRedirectUri: true,
-        }),
+        }).extend({ sid: oidcParamsFieldSchemas.shape.sid.nullable() }),
         authorizer: Require.nothing(),
     },
     /** The documents are public, as the protocol has them. */
