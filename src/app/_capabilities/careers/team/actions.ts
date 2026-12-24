@@ -1,6 +1,6 @@
 'use server'
 import { careersTeamOperations } from '@/services/careers/team/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createCareersTeamDepartmentAction = makeAction(careersTeamOperations.createDepartment)
 export const updateCareersTeamDepartmentAction = makeAction(careersTeamOperations.updateDepartment)

@@ -5,7 +5,7 @@ import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSessio
 import { serverLayout, serverPage, withPageSession } from '@/app/ServerPage'
 import { Require } from '@/auth/authorizer/Require'
 import { ServerCapabilities } from '@/lib/capabilities/ServerCapabilities'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { permissionOperations } from '@/services/permissions/operations'

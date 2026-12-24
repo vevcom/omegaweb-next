@@ -13,7 +13,7 @@ import {
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { doubleLevelVisibilityContract, visibilityContract } from '@/services/visibility/contract'

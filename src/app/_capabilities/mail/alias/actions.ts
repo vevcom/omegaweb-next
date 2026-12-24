@@ -1,6 +1,6 @@
 'use server'
 import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createMailAliasAction = makeAction(aliasOperations.create)
 export const updateMailAliasDescriptionAction = makeAction(aliasOperations.updateDescription)

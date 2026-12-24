@@ -1,6 +1,6 @@
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'

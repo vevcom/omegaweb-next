@@ -21,7 +21,7 @@ const mockActionSession: { current: AnySession } = { current: Session.empty() }
 jest.mock('../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockActionSession.current) },
 }))
-const loadingActions = import('@/services/serverAction')
+const loadingActions = import('@/lib/capabilities/makeAction')
 
 const said = z.object({
     id: z.number(),

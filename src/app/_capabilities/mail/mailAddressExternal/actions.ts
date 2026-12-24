@@ -1,6 +1,6 @@
 'use server'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createMailAddressExternalAction = makeAction(mailAddressExternalOperations.create)
 export const updateMailAddressExternalAction = makeAction(mailAddressExternalOperations.update)

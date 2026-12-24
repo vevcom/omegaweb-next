@@ -111,9 +111,13 @@ const noSessionInServices = {
         '@/capabilities/**/serverCapabilities',
         '**/lib/capabilities/ServerCapabilities',
         '@/lib/capabilities/ServerCapabilities',
+        '**/lib/capabilities/makeAction',
+        '@/lib/capabilities/makeAction',
+        '**/_capabilities/**/actions',
+        '@/capabilities/**/actions',
     ],
     message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
-        + 'Only serverAction.ts reads the session of the request.',
+        + 'An action reads the session of the request, in makeAction of @/lib/capabilities/makeAction.',
 }
 const noNextAuthSessionInServices = ['next-auth', 'next-auth/next'].map(name => ({
     name,
@@ -1062,7 +1066,6 @@ const eslintConfig = defineConfig([
     },
     {
         files: ['src/services/**/*.{ts,tsx}'],
-        ignores: ['src/services/serverAction.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',

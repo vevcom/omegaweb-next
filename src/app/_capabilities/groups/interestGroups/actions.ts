@@ -1,6 +1,6 @@
 'use server'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createInterestGroupAction = makeAction(interestGroupOperations.create)
 export const destroyInterestGroupAction = makeAction(interestGroupOperations.destroy)

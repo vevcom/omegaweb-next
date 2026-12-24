@@ -1,6 +1,6 @@
 'use server'
 
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 
 export const createStudyProgrammeAction = makeAction(studyProgrammeOperations.create)

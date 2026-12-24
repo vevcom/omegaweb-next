@@ -1,6 +1,6 @@
 'use server'
 import { frontpageOperations } from '@/services/frontpage/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const updateSpecialCmsParagraphFrontpageSectionAction = makeAction(frontpageOperations.cmsParagraphs.updateContent)
 export const updateSpecialCmsImageFrontpageAction = makeAction(frontpageOperations.cmsImages.update)

@@ -1,6 +1,6 @@
 'use server'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const readDynamicImageCollectionsPageAction = makeAction(dynamicImageOperations.readCollectionPage)
 export const createDynamicImageCollectionAction = makeAction(dynamicImageOperations.createCollection)

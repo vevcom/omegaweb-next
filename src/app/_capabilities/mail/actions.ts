@@ -1,6 +1,6 @@
 'use server'
 import { mailOperations } from '@/services/mail/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createAliasMailingListRelationAction = makeAction(mailOperations.createAliasMailingListRelation)
 export const createMailingListExternalRelationAction = makeAction(mailOperations.createMailingListExternalRelation)

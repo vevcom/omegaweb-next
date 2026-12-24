@@ -1,6 +1,6 @@
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'

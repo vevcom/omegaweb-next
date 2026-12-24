@@ -1,6 +1,6 @@
 'use server'
 import { newStudentOperations } from '@/services/newStudent/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const updateNewStudentArticleAction = makeAction(newStudentOperations.article.update)
 export const addNewStudentArticleSectionAction = makeAction(newStudentOperations.article.addSection)

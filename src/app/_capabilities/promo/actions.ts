@@ -1,6 +1,6 @@
 'use server'
 import { promoOperations } from '@/services/promo/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createPromoAction = makeAction(promoOperations.create)
 export const updatePromoAction = makeAction(promoOperations.update)

@@ -1,5 +1,5 @@
 'use server'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createOmegaOrderAction = makeAction(omegaOrderOperations.create)

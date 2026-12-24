@@ -1,5 +1,5 @@
 'use server'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 
 export const createJobAdAction = makeAction(jobAdOperations.create)

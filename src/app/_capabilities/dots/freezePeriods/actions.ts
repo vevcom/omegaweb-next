@@ -1,6 +1,6 @@
 'use server'
 import { dotFreezePeriodOperations } from '@/services/dots/freezePeriods/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createDotFreezePeriodAction = makeAction(dotFreezePeriodOperations.create)
 export const updateDotFreezePeriodAction = makeAction(dotFreezePeriodOperations.update)

@@ -1,6 +1,6 @@
 'use server'
 
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { licenseOperations } from '@/services/licenses/operations'
 
 export const createLicenseAction = makeAction(licenseOperations.create)

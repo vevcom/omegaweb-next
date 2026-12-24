@@ -2,7 +2,7 @@
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import useAction from '@/hooks/capabilities/useAction'
 import { ServiceError } from '@/services/error'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'

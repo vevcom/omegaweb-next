@@ -1,6 +1,6 @@
 'use server'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const openEventSeatingWishesAction = makeAction(eventSeatingOperations.openWishes)
 export const updateEventSeatingWishesAction = makeAction(eventSeatingOperations.updateWishes)
