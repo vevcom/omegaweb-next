@@ -449,6 +449,7 @@ export { generateMetadata }
 - The page title comes from `metadata`. Don't render `PageTitleSetter` in a page built with `serverPage`.
 - A logged-in user who has not finished registering (accepted the terms on `/register`) is sent there by `serverPage` and `serverLayout` before `operation` runs. Only the registration pages pass `allowUnregistered: true`.
 - A page is served on its site. Only the pages of the auth kit pass `servedOn: 'auth-domain'`, see [Authentication](#authentication). A request on a domain that does not serve the page is redirected before anything else runs. Every page is built with `serverPage` for that reason too, also one that loads nothing; the logout page is the one exception and sends the request on itself.
+- A link to a page is a `SiteLink`, never `next/link`. While the router follows one, a bar shows at the top of the page (`FollowedLinkBar`), so a link needs no mark of its own that says it was clicked. None shows for a link that is taken away by its own click, for a page opened with `useSiteRouter`, or for the browser's back button.
 
 #### Layouts: `serverLayout`
 
