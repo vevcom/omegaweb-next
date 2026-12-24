@@ -1,4 +1,4 @@
-import { adminOrGroupAdmin, studyProgrammeAuth } from './auth'
+import { adminOrGroupAdmin } from './auth'
 import { studyProgrammeDataFieldSchemas, studyProgrammeParamsFieldSchemas } from './schemas'
 import {
     groupMemberManagementContract,
@@ -65,7 +65,7 @@ export const studyProgrammeContract = defineContract('studyProgrammes', {
     },
     groupType: groupTypeContract.implement({
         authorizers: {
-            readExpanded: studyProgrammeAuth.readExpanded,
+            readExpanded: Require.permission('STUDY_PROGRAMME_USE'),
             readMembers: requireReadManagedGroupMembers('STUDY_PROGRAMME_USE'),
             readMembershipsOfUser: requireReadMembershipsOfUser('STUDY_PROGRAMME_USE'),
         },

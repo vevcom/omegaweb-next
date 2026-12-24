@@ -7,7 +7,6 @@ import {
     transactionSummarySize,
 } from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { ledgerTransactionServerCapabilities } from '@/capabilities/ledger/transactions/serverCapabilities'
@@ -81,12 +80,8 @@ const { page, generateMetadata } = serverPage({
             )}
             {ledgerAccount.type === 'GROUP' && (
                 <Suspendful
-                    operation={async ({ session }) => ({
-                        allGroups: flattenExpandedGroups(
-                            await groupServerCapabilities.readExpandedOfAllTypes({
-                                params: { groupTypes: groupTypesReadBy(session) },
-                            })
-                        ),
+                    operation={async () => ({
+                        allGroups: flattenExpandedGroups(await groupServerCapabilities.readExpandedOfAllTypes({})),
                     })}
                     section={LedgerAccountGroupsCard}
                     props={{

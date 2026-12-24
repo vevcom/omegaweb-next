@@ -7,9 +7,8 @@ export const adminOrGroupAdminUnlessPensioned = Require.allOf(adminOrGroupAdmin,
 
 export const adminUnlessPensioned = Require.allOf(Require.permission('COMMITTEE_ADMIN'), groupNotPensioned)
 
-/** Kept here, since the groups' shared code and the cms images read these authorizers. */
+/** Kept here, since the cms images read the authorizers of the image collection. */
 export const committeeAuth = {
-    readExpanded: Require.permission('COMMITTEE_USE'),
     readMembers: requireReadManagedGroupMembers('COMMITTEE_USE'),
     imageCollection: {
         readCollection: Require.permission('COMMITTEE_ADMIN'),

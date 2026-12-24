@@ -4,7 +4,6 @@ import GroupsProvider from '@/contexts/Groups'
 import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverLayout } from '@/app/ServerPage'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
@@ -20,7 +19,7 @@ export default serverLayout({
             authorizerData: { visibility: category.visibility },
         }).authorized
         const groups = mayChangeVisibility
-            ? await groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            ? await groupServerCapabilities.readExpandedOfAllTypes({})
             : null
         return { category, groups }
     },

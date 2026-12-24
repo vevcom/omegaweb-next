@@ -19,7 +19,7 @@ beforeAll(async () => {
     await prisma.defaultPermission.deleteMany()
     await prisma.defaultPermission.create({ data: { permission: 'MANUAL_GROUP_USE' } })
     await manualGroupOperations.create({ data: { name: 'Sangkoret', shortName: 'sang' }, session: groupAdmin })
-    manualGroups = await readExpandedOfAllTypes({ params: { groupTypes: ['MANUAL_GROUP'] }, session: groupAdmin })
+    manualGroups = await readExpandedOfAllTypes({ session: groupAdmin })
 })
 
 describe('a part of a page in WithGroups', () => {

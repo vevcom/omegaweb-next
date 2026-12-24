@@ -2,7 +2,6 @@ import DynamicCollectionPanel from './DynamicCollectionPanel'
 import { dynamicImageServerCapabilities } from '@/capabilities/images/dynamic/serverCapabilities'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import GroupsProvider from '@/contexts/Groups'
 import { serverPage } from '@/app/ServerPage'
@@ -27,7 +26,7 @@ const { page, generateMetadata } = serverPage({
             admin: { capability: dynamicImageCapabilities.visibility.updateAdminLevel, authorizerData },
         })).some(level => level.authorized)
         const groups = namesGroups || mayChangeVisibility
-            ? await groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            ? await groupServerCapabilities.readExpandedOfAllTypes({})
             : null
 
         return { collection, doubleLevelVisibility, groups }

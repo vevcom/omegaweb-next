@@ -1,7 +1,7 @@
 import type { SearchCategory } from './constants'
 import type { categorySearchContract } from './contract'
 import type { AppHref } from '@/lib/sites/href'
-import type { ServiceOperation } from '@/services/serviceOperation'
+import type { SaysRead, ServiceOperation } from '@/services/serviceOperation'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
 export type SearchResult = {
@@ -27,7 +27,7 @@ export type SearchSection = {
 /** The `search` operation of a category, as `implementSearchOperation` shapes it. */
 export type SearchProvider = ServiceOperation<
     false, SearchReturn<unknown>, typeof categorySearchContract.search.params
->
+> & SaysRead
 
 /**
  * What a site's implementation of `searchAll` is built from: the categories it has pages for, each
