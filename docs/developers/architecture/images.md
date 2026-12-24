@@ -1,0 +1,101 @@
+# Images
+
+An uploaded image is a row of the model `Image`, in one `ImageCollection`, with its files in [the store](store.md). The
+service is `src/services/images/`.
+
+An image is not a cms image. A `CmsImage` is a frame on a page that points to an image and can be pointed to another in
+edit mode, see [CMS](cms.md).
+
+## Showing an image
+
+**Show an image with `Image` from `src/app/_components/Image/Image.tsx`, never with an `<img>` and an address of your
+own.** Which file to show depends on the size, on what is made so far and on the type, and `Image` knows it:
+
+```tsx
+<Image image={image} width={200} />
+```
+
+- `image` is an `ExpandedImage`: read it with `include: expandedImageIncluder` from
+  `src/services/images/subservice/constants.ts`, which brings its files along.
+- `width` is the width it is shown at, in pixels. It decides which file is loaded.
+- `sizes` is given when CSS shows the image wider than `width`, so that the browser loads a file that is sharp enough.
+- The credit and the license of the image are drawn on it. `hideCredit` and `hideCopyRight` leave them out.
+
+A component that needs the address alone, as `CommitteeLogo` does, takes it from `imageSourceForResolution` in
+`src/lib/images/imageSource.ts`.
+
+## What happens to an upload
+
+1. The upload is checked: its type by what the file holds and not by its name, and that a photo can be read.
+2. The original is stored, and the row is made with a small blurred picture, `placeholderDataUrl`, inside it. The upload
+   is then done.
+3. The `images` worker makes the smaller files, all AVIF, and lists them in `ProcessedImageFiles`. Until then `Image`
+   shows the blurred picture.
+
+| Size | Width in pixels |
+|---|---|
+| `MICRO` | 160 |
+| `TINY` | 320 |
+| `SMALL` | 640 |
+| `MEDIUM` | 960 |
+| `LARGE` | 1280 |
+| `HUGE` | 1920 |
+
+An image is never made larger, so a small one lacks the large sizes, and only `TINY` is always there. The nearest size
+is shown in place of one that is missing.
+
+An SVG is shown as it was uploaded at every size, so it has no smaller files and no blurred picture.
+
+An image that fails is tried three times, and the last error is kept in its `processingError`. **An image that stays
+blurred is one the worker has not made files of**: see that the `worker` container runs, and its log. See
+[Background workers](workers.md).
+
+The limits are in `src/services/images/subservice/constants.ts`: 50 MB for a file, 10 files and 60 MB for one upload, and 64
+million pixels. The limit of an upload must stay below `maxRequestBodySize` in `next.config.ts`.
+
+## Collections
+
+Who may do what with an image is decided by its collection. There are two kinds:
+
+- **Dynamic collections** are made by users, and shown on `/image-collections`. `src/services/images/dynamic/` owns them. The regular
+  level of the collection's [visibility](visibility.md) sees it, and its admin level edits it. `IMAGE_ADMIN` does both in
+  every collection, and `IMAGE_CREATE` lets a user make one.
+- **Special collections** belong to a service, such as the profile images to the users. There is one for each value of the
+  enum `SpecialCollection`, and the service that owns it decides who may do what, by its own authorizers and not by a
+  visibility.
+
+A service that needs images of its own makes a special collection with `implementSpecialCollection`, as
+`src/services/promo/promoImageCollection.ts` does, see [Special things](services/special-things.md#a-special-image-collection).
+A new one also needs its value in the enum `SpecialCollection` in `src/prisma/schema/image.prisma`, with its
+[migration](../database/migrations.md). Each is also listed in `specialPanels/auth.ts` and `specialPanels/operations.ts`, which
+the compiler holds to the enum.
+
+**An image may be put in a cms image only by one who administrates its collection**, which
+`src/services/cms/images/auth.ts` checks beside the right to edit the cms image.
+
+## Uploading
+
+The form of an upload takes its fields from `ImageUploadFields` in `src/app/_components/Image/`, so they have the names the
+operation takes: `imageFile`, `imageAlt`, `imageName`, `imageCredit` and `imageLicenseId`. The alternative text is required.
+
+A collection says which types it takes with `allowedExtensions`. The committee logos take only SVG, and the profile images no
+SVG.
+
+Deleting an image deletes the row alone, and the store removes its files later. A collection with an image in use as a flair,
+a promo, the cover of an ombul or the logo of a committee is not deleted.
+
+## Standard images
+
+The images the site itself needs, such as the logo and the default profile image, are the values of the enum `StandardImage`.
+Show one with `StandardImageServer` in a server component and `StandardImageClient` in a client component.
+
+Their files are in `standard_store/`, and nobody edits them on the site: the seed brings them in line with the code on every
+deploy, see [What a deploy runs](../database/migrations.md#what-a-deploy-runs).
+
+To add one:
+
+1. Put the file in `standard_store/` and add it to `standardStoreFiles` in `src/lib/standardStore/files.ts`, with its credit,
+   its license and where it comes from.
+2. Add the value to the enum in `src/prisma/schema/image.prisma`, with its [migration](../database/migrations.md).
+3. Add its name and alternative text to `standardImageConfig` in `src/services/images/standard/constants.ts`.
+4. Add it to `readAllStandardImages` in `src/services/images/standard/operations.ts`, which does not compile without it.

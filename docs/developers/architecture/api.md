@@ -1,0 +1,192 @@
+# The API
+
+Programs that are not the website, such as the kiosk of a shop, reach the services through the routes under
+`src/app/api/v1/`. The website itself never uses them: a page calls operations and a client component calls
+actions, see [Calling services](../frontend/calling-services.md).
+
+**A route of the API is a service operation and nothing more.** `apiHandler` from `src/app/api/apiHandler.ts`
+makes the handler of an operation, so the operation's schemas check the input and its authorizer decides who may
+call it. A route holds no business logic, no authorization and no schema of its own. The whole of
+`src/app/api/v1/shops/route.ts` is
+
+```ts
+import { apiHandler } from '@/api/apiHandler'
+import { shopOperations } from '@/services/shop/shop/operations'
+
+export const GET = apiHandler({
+    serviceOperation: shopOperations.readMany,
+})
+```
+
+## The key
+
+A request carries an API key as the whole value of the `Authorization` header, with no `Bearer` before it:
+
+```bash
+curl http://omegaweb.localhost:3000/api/v1/shops -H 'Authorization: id=<id>&key=<key>'
+```
+
+Keys are made on `/admin/api-keys` by a user with the permission `APIKEY_ADMIN`. The key is shown once, when it is
+made, since the database holds it only hashed and encrypted. The seed makes none, so make one in development too.
+
+A new key is active and has no permissions of its own. Its permissions, and when it expires, are set on the key's
+own page.
+
+**A key is no user.** `ServerSession.fromApiKey` in `src/auth/session/ServerSession.ts` gives a session with the
+default permissions and the key's own, no user and no memberships. So an authorizer that asks for a user or a
+group refuses every key, and an operation meant for the API is let through by a permission.
+
+| The request has | The answer |
+|---|---|
+| No key | It runs with the default permissions alone, and is refused as `UNAUTHENTICATED` where they are not enough |
+| A header that is not `id=<number>&key=<key>` | `BAD PARAMETERS` |
+| A key that is unknown, wrong, inactive or expired | `INVALID API KEY` |
+| A key without the permission the operation needs | `UNAUTHORIZED` |
+
+## Answers
+
+A success is `200` with what the operation returned as JSON, and `null` when it returns nothing. Amounts of money
+are whole numbers of øre.
+
+A failure has the status of its error code, from `errorCodes` in `src/services/error.ts`, and a body of the code
+and its messages. A message about one field carries its `path`:
+
+```json
+{ "errorCode": "BAD DATA", "errors": [{ "path": ["products"], "message": "Du må velge minst ett produkt." }] }
+```
+
+- What the operation's schemas refuse is `BAD DATA` when it is in the body, and `BAD PARAMETERS` when it is in the
+  path or the query. A body that is not JSON is `BAD DATA` too. Both codes are `400`.
+- A body the schemas let through may still be refused by the operation, with any code: a purchase of a product the
+  shop does not sell is `BAD PARAMETERS`, though the product is in the body. So do not read from the code alone which
+  part of the request was wrong.
+- Read the body of a failure as JSON whatever its `Content-Type` says: `apiHandler` sets none on a failure.
+- An error that is no service error is logged, and answered as `UNKNOWN ERROR` without its message.
+
+## Requests sent twice
+
+`POST /api/v1/purchases` takes an `Idempotency-Key` header of 16 to 255 characters, new for each purchase meant and
+the same each time that purchase is sent. A purchase already made is then answered with its first result and not
+charged again, and the same key with another body is refused as `DUPLICATE`. Always send it: without the header the
+purchase is made as many times as it is sent.
+
+- A key that is shorter or longer than that is refused as `BAD PARAMETERS`, and nothing is bought.
+- A key is forgotten when it is 24 hours old, `retryGuardKeptMs` in `src/services/retryGuard.ts`. Sent again after
+  that, it is a new purchase and is charged again, so a client must not try for longer.
+
+See [An act sent twice](../conventions/concurrency.md#an-act-sent-twice).
+
+## The routes
+
+The permission is what a key needs. The operation is where the schemas and the answer are defined.
+
+| Route | Permission | Operation |
+|---|---|---|
+| `GET /api/v1/shops` | None, or `SHOP_ADMIN` for every shop | `shopOperations.readMany` |
+| `GET /api/v1/products?shopId=&barcode=` | `PURCHASE_ADMIN` | `productOperations.readByBarCode` |
+| `POST /api/v1/purchases` | `PURCHASE_ADMIN` | `purchaseOperations.createByStudentCard` |
+| `GET /api/v1/users?studentCard=` | `LEDGER_ADMIN` | `userOperations.readUserWithBalance` |
+| `POST /api/v1/users` | `USERS_ADMIN` | `userOperations.create` |
+| `GET /api/v1/users/[username]` | `USERS_USE` | `userOperations.readProfile` |
+| `PATCH /api/v1/users/[username]` | `USERS_ADMIN` | `userOperations.update` |
+
+### Shops
+
+`GET /api/v1/shops` gives a list of shops, each with its `id`, `name` and `description`. Without `SHOP_ADMIN` it
+holds only the shops whose visibility requires no group.
+
+### Products
+
+`GET /api/v1/products` finds one product by its barcode in one shop, and gives the product with its `price` in that
+shop and its `image`. Both parameters are required. A product that is unknown, not sold in the shop or off sale
+there is `NOT FOUND`.
+
+### Purchases
+
+`POST /api/v1/purchases` charges the owner of a student card:
+
+```json
+{ "shopId": 1, "studentCard": "<what the reader gives>", "products": [{ "id": 3, "quantity": 2 }] }
+```
+
+A product may stand in the list only once, with its quantity. The answer is `purchaseResultSchema` in
+`src/services/shop/purchase/schemas.ts`, where `price` is the price of one:
+
+```json
+{
+    "remainingBalance": 12500,
+    "user": { "id": 7, "username": "harambe", "firstname": "Harambe", "lastname": "Gorilla" },
+    "productList": [{ "productId": 3, "quantity": 2, "price": 1500 }]
+}
+```
+
+It is the owner of the card who must be allowed to shop there, not the key. Beside what the key and the schemas are
+refused for, a purchase is refused for these:
+
+| What is wrong | The answer |
+|---|---|
+| The card is no user's, or an archived user's | `NOT FOUND` |
+| The shop does not exist | `NOT FOUND` |
+| The shop is not visible to the owner of the card | `UNAUTHORIZED` |
+| The shop has no ledger account to be paid into, which an admin must give it | `SERVER ERROR` |
+| The shop does not sell one of the products, or has it off sale | `BAD PARAMETERS` |
+| The owner has too little money | `INSUFFICIENT FUNDS` |
+| The account of the owner or of the shop is frozen | `ACCOUNT FROZEN` |
+
+The purchase runs in one transaction, so a refused one buys nothing and charges nothing, also when only one of its
+products is refused.
+
+### Users
+
+- `GET /api/v1/users?studentCard=` gives `{ balance, user }`, where `user` is the owner of the card with their
+  profile image. An archived user is `NOT FOUND`.
+- `POST /api/v1/users` makes a user from `email`, `firstname`, `lastname`, `username` and, when known,
+  `emailVerified`, an ISO date and time. The user is sent an invitation by email. The answer is the new user, with
+  their `id` and the other fields of `userPrivateSelection` in `src/services/users/constants.ts`. A username or an
+  email another user has is `DUPLICATE`.
+- `GET /api/v1/users/[username]` gives the profile: the `user`, their `groups`, their `class` and their
+  `omegaMembership`.
+- `PATCH /api/v1/users/[username]` changes the fields it is given of `firstname`, `lastname`, `username`, `mobile`,
+  `allergies`, `sex`, `imageConsent`, `relationshipStatusText` and `relationshipStatus`, and leaves the rest. It
+  answers the user. A username another user has is `DUPLICATE`.
+
+### The image of a product or a user
+
+An answer holds no address of an image, but the names of its files. The `image` the two `GET` routes give of a user is the
+image itself, the default profile image when they have none of their own. The `image` of a product is a cms image, which holds the image
+in an `image` of its own, `null` when none is picked.
+
+A file is fetched from `/store/images/<name>`, with no key:
+
+| The name | The file |
+|---|---|
+| `processedFiles.fsLocationTinySize`, and the same for `Micro`, `Small`, `Medium`, `Large` and `Huge` | The image made smaller, as AVIF. All but `Tiny` may be `null`, and then another size is used |
+| `fsLocationOriginal` | The file as it was uploaded |
+
+`processedFiles` is `null` until the smaller files are made, and always for an image whose `type` is `SVG`, which is
+shown by its original. Until they are made, `placeholderDataUrl` is a small blurred picture to show. See
+[What happens to an upload](images.md#what-happens-to-an-upload) for the sizes, and [The store](store.md) for how the
+files are kept.
+
+## Adding a route
+
+1. Write the operation as any other, with an authorizer a permission can pass, see
+   [Services](services/index.md) and [Authorizers](authorizers.md).
+2. Add `route.ts` under `src/app/api/v1/`, exporting `apiHandler({ serviceOperation })` as the method it answers.
+3. An operation with params is given them by `params`, from the parts of the path, or by `query`, from the query
+   string, never both. `src/app/api/v1/products/route.ts` uses `query`, and
+   `src/app/api/v1/users/[username]/route.ts` uses `params`. The body is the operation's data.
+4. An act that must be done once has `retryGuard: true` in its contract.
+5. Add the route to the table above.
+
+Query parameters are text, so a route turns one into the type its schema wants, as the products route does with
+`Number(shopId)`.
+
+## Routes that are not the API
+
+These answer a protocol or a service of ours, and take no API key:
+
+- `/api/health` answers `OK`, for the healthcheck.
+- `/api/stripe-events` takes the webhooks of Stripe, see [Stripe in development](../getting-started/stripe.md).
+- `/api/auth/`, `/api/sso/` and `/api/oidc/` sign users in, see [Authentication](authentication.md).
+- `/api/chat/appservice/` is what the chat's homeserver calls, see [Chat](chat.md).
