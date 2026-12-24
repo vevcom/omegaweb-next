@@ -27,6 +27,9 @@ profilen din er øverst til høyre.
 - **Hyttebooking**: hytta.
 - **Broedre iitem Systre**: medlemmene.
 - **Skap**: skap du kan reservere.
+- Varsling, når du har opplevd noe som ikke skal skje i Omega: skjoldet ved siden av søket på datamaskin. På telefon
+  trykker du **Vilkår og personvern** nederst på forsiden, og så **varsle her** nederst på den siden. Du må være
+  logget inn for å åpne siden om varsling.
 - Omega-ID, påmeldinger, e-post, chat, konto og prikker: linja nederst på profilen din. Se
   [Profilen din](../profilen/index.md).
 
