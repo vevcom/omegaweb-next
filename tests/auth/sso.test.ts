@@ -2,7 +2,7 @@ import { GET as start } from '@/app/api/sso/start/route'
 import { GET as ssoCallback } from '@/app/api/sso/callback/route'
 import { GET as authorize } from '@/app/api/oidc/authorize/route'
 import { authOptions } from '@/auth/nextAuth/authOptions'
-import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { companySessionTokenOf, sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { sessionCookieChunks } from '@/auth/nextAuth/sessionCookie'
 import { endSession, readSessionToken, startSession } from '@/auth/sso/session'
 import { SSO_DESTINATION_MAX_ENCODED_LENGTH } from '@/auth/sso/constants'
@@ -49,6 +49,22 @@ async function createUser(name: string) {
     })
 }
 
+let counter = 0
+
+async function createCompanyUser() {
+    const name = `test-sso-${++counter}`
+    const { id } = await prisma.companyUser.create({
+        data: {
+            company: { create: { name, description: '' } },
+            email: `${name}@example.com`,
+            firstname: 'Kari',
+            lastname: 'Nordmann',
+            credentials: { create: { passwordHash: 'x' } },
+        },
+    })
+    return id
+}
+
 /** The cookie a user signed in on the auth domain with their password holds. */
 async function sessionCookieFor(userId: number) {
     return sessionCookieWith(await sessionTokenOf(userId, 'credentials'))
@@ -70,6 +86,7 @@ beforeAll(() => DomainContext.configure(withAuthDomain))
 afterAll(() => DomainContext.configure(testDomainConfig))
 afterEach(async () => {
     await prisma.user.deleteMany({ where: { username: { startsWith: 'test-sso-' } } })
+    await prisma.company.deleteMany({ where: { name: { startsWith: 'test-sso-' } } })
 })
 
 describe('a session too large for one cookie', () => {
@@ -102,8 +119,7 @@ describe('a session too large for one cookie', () => {
         expect(await readSessionToken(withChunks)).toMatchObject({ user: { id: user.id } })
 
         // A session started over one that was held clears what the new one does not use.
-        const { sid } = await sessionTokenOf(user.id, 'credentials')
-        await startSession(response, before, user.id, 'credentials', sid)
+        await startSession(response, before, await sessionTokenOf(user.id, 'credentials'))
         expect(response.cookies.get(SESSION_COOKIE)?.value).not.toBe('old')
         expect(response.cookies.get(`${SESSION_COOKIE}.7`)).toMatchObject({ value: '', maxAge: 0 })
     })
@@ -287,6 +303,73 @@ describe('signing in on a site through the auth domain', () => {
         const refused = await ssoCallback(request(back.href, { [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '' }))
         expect(location(refused).href).toBe('https://contactor.no/')
         expect(cookieOf(refused, SESSION_COOKIE)).toBeUndefined()
+    })
+
+    test('a company user signed in on the auth domain is signed in on every site, by the same login session', async () => {
+        const onAuthDomain = await companySessionTokenOf(await createCompanyUser())
+        const cookie = await sessionCookieWith(onAuthDomain)
+        for (const site of ['https://contactor.no', 'https://omega.ntnu.no']) {
+            const started = await start(request(`${site}/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads`))
+            const back = location(await authorize(request(location(started).href, { [SESSION_COOKIE]: cookie })))
+            const landed = await ssoCallback(request(back.href, {
+                [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '',
+            }))
+
+            const token = await decodeSession(cookieOf(landed, SESSION_COOKIE) ?? '')
+            expect(token).toMatchObject({
+                sid: onAuthDomain.sid,
+                provider: 'company-credentials',
+                user: null,
+                companyUser: onAuthDomain.companyUser,
+                memberships: [],
+            })
+            const again = await start(request(`${site}/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads`, {
+                [SESSION_COOKIE]: cookieOf(landed, SESSION_COOKIE) ?? '',
+            }))
+            expect(location(again).pathname).toMatch(/\/job-ads$/)
+        }
+    })
+
+    test('a company user sent by the webmail or the chat goes back to it refused, with no login form', async () => {
+        const cookie = await sessionCookieWith(await companySessionTokenOf(await createCompanyUser()))
+        const clients = [
+            ['mail.omegaweb.localhost', 'http://mail.omegaweb.localhost:8081/en/auth/callback'],
+            [
+                'account.chat.localhost',
+                'http://account.chat.localhost:8091/upstream/callback/000000000000000000000VEVEN',
+            ],
+        ]
+        for (const [clientId, redirectUri] of clients) {
+            const authorizeUrl = new URL('https://login.omega.ntnu.no/api/oidc/authorize')
+            authorizeUrl.search = new URLSearchParams({
+                response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid', state: 'theirs',
+                code_challenge: 'x'.repeat(43), code_challenge_method: 'S256',
+            }).toString()
+            const back = location(await authorize(request(authorizeUrl.href, { [SESSION_COOKIE]: cookie })))
+            expect(back.origin + back.pathname).toBe(redirectUri)
+            expect(Object.fromEntries(back.searchParams)).toMatchObject({ error: 'access_denied', state: 'theirs' })
+            expect(back.searchParams.has('code')).toBe(false)
+        }
+    })
+
+    test('a code whose login is not one its login session\'s account signs in with starts no session', async () => {
+        const user = await createUser('other-kind')
+        const logins = [
+            [await sessionTokenOf(user.id, 'credentials'), 'company-credentials'],
+            [await companySessionTokenOf(await createCompanyUser()), 'credentials'],
+        ] as const
+        for (const [token, provider] of logins) {
+            const cookie = await sessionCookieWith(token)
+            const started = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads'))
+            const back = location(await authorize(request(location(started).href, { [SESSION_COOKIE]: cookie })))
+            await prisma.oidcAuthorizationCode.updateMany({ where: { sid: token.sid }, data: { provider } })
+
+            const refused = await ssoCallback(request(back.href, {
+                [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '',
+            }))
+            expect(location(refused).href).toBe('https://contactor.no/')
+            expect(cookieOf(refused, SESSION_COOKIE)).toBeUndefined()
+        }
     })
 
     test('a refused sign in lands on the frontpage, signed out', async () => {

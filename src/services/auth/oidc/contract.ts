@@ -3,10 +3,12 @@ import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
 export const oidcContract = defineContract('oidc', {
-    /** The signed in user, and for themselves alone: a code says who they are. */
+    /**
+     * For the login session it is asked from and no other: a code hands it on, whoever it is of. A client
+     * for users alone gets none for a company user.
+     */
     issueCode: {
         params: oidcParamsFieldSchemas.pick({
-            userId: true,
             clientId: true,
             redirectUri: true,
             responseType: true,
@@ -18,7 +20,12 @@ export const oidcContract = defineContract('oidc', {
             provider: true,
             sid: true,
         }),
-        authorizer: Require.userId({ errorMessage: 'Logg inn for å fortsette' }).loginSession(),
+        authorizer: Require
+            .loginSession({ errorMessage: 'Logg inn for å fortsette' })
+            .ownership<{ forUsersAlone: boolean }>(
+                ({ session, forUsersAlone }) => !forUsersAlone || session.user !== null,
+                { errorMessage: 'Bare en bruker på Omegaveven kan logge inn her' },
+            ),
     },
     /** No session takes part: the code, bound to the client and proved with the verifier, is the credential. */
     exchangeCode: {

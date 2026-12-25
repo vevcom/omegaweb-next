@@ -5,15 +5,18 @@ import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
+import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { hashAndEncryptPassword } from '@/auth/passwordHash'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
 import { sendCompanyUserEmailChangedMail } from '@/lib/email/systemMail/companyUserEmail'
+import type { AccountKind } from '@/services/accountFlows/implement'
+import type { CompanyUserFiltered } from '@/services/careers/companies/users/types'
 
 /**
  * A company user as a kind of account: where the flows of choosing a password by mail and of
  * verifying an email find a company user's password and email, and what they tell them.
  */
-export const companyUserAccountFlows = implementAccountFlows(companyUserAuthContract.accountFlows, {
+export const companyUserAccountKind = {
     audiences: {
         resetPassword: 'companyresetpassword',
         verifyEmail: 'companyverifyemail',
@@ -63,8 +66,12 @@ export const companyUserAccountFlows = implementAccountFlows(companyUserAuthCont
         })
         if (companyUser) await sendCompanyUserPasswordMail(companyUser)
     },
+    accountIdOf: owner => owner.companyUserId,
+    sessionTokenOf: (companyUserId, provider, loginSession) => companySessionTokenOf(companyUserId, loginSession),
     messages: {
         verifyEmailLinkSpent: 'Lenken er allerede brukt eller utdatert. Be om en ny fra siden til brukeren.',
         emailTaken: 'E-postadressen tilhører allerede en annen bedriftsbruker.',
     },
-})
+} satisfies AccountKind<CompanyUserFiltered>
+
+export const companyUserAccountFlows = implementAccountFlows(companyUserAuthContract.accountFlows, companyUserAccountKind)

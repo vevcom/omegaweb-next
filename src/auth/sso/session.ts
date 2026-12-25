@@ -1,15 +1,14 @@
 import '@ow-server-only'
 import { authOptions } from '@/auth/nextAuth/authOptions'
 import { sessionCookieChunks, sessionCookieNamesAmong, sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
-import { checkedLoginSession, sessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { checkedLoginSession } from '@/auth/nextAuth/sessionToken'
 import { sessionMaxAge } from '@/auth/nextAuth/constants'
-import { COMPANY_CREDENTIALS_PROVIDER } from '@/auth/nextAuth/companyCredentials'
 import { Session } from '@/auth/session/Session'
+import { accountKinds } from '@/services/accountFlows/kinds'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { Smorekopp } from '@/services/error'
 import { decode, getToken } from 'next-auth/jwt'
 import type { AnySession } from '@/auth/session/Session'
-import type { UserLoginProvider } from '@/auth/nextAuth/sessionToken'
 import type { GetTokenParams, JWT } from 'next-auth/jwt'
 import type { NextRequest, NextResponse } from 'next/server'
 
@@ -42,19 +41,6 @@ function tokenOfCookie(request: NextRequest, decoder: GetTokenParams['decode']):
         secureCookie: cookie.secure,
         decode: decoder,
     })
-}
-
-type UserSessionToken = JWT & { user: NonNullable<JWT['user']>, provider: UserLoginProvider }
-
-/**
- * The session of {@link readSessionToken} when it is a user's. A company user's session is for the
- * career site alone and is never handed on, so where a sign in starts, a company user counts as not
- * signed in.
- */
-export async function readUserSessionToken(request: NextRequest): Promise<UserSessionToken | null> {
-    const token = await readSessionToken(request)
-    if (!token?.user || token.provider === COMPANY_CREDENTIALS_PROVIDER) return null
-    return { ...token, user: token.user, provider: token.provider }
 }
 
 /** The session of {@link readSessionToken} as the service operations take it, empty for a visitor not signed in. */
@@ -107,23 +93,24 @@ function setSessionCookie(response: NextResponse, request: Request, value: strin
 }
 
 /**
- * Starts a session on this domain for the user the auth domain signed in: the token NextAuth would
- * build at a sign in of its own, in the cookie NextAuth reads, so the rest of the app never knows
- * the difference. It is of the login session the user has on the auth domain, and is refused when that
- * has ended since the code was issued, or the code names none.
+ * Starts a session on this domain of a login session the auth domain handed on, whoever that is of: the
+ * token NextAuth would build at a sign in of its own, in the cookie NextAuth reads, so the rest of the
+ * app never knows the difference. It is refused when the login session has ended since the code was issued.
  */
 export async function startSession(
     response: NextResponse,
     request: Request,
-    userId: number,
-    provider: UserLoginProvider,
-    sid: string | null,
+    { sid, provider }: Pick<JWT, 'sid' | 'provider'>,
 ): Promise<void> {
     const encode = authOptions.jwt?.encode
     if (!encode) throw new Error('authOptions has no jwt encoder')
-    const loginSession = sid === null ? null : await checkedLoginSession({ sid, provider })
-    if (!loginSession) throw new Smorekopp('UNAUTHENTICATED', 'Innloggingen er avsluttet')
-    const token = await sessionTokenOf(userId, provider, loginSession)
+    const loginSession = await checkedLoginSession({ sid, provider })
+    const kind = accountKinds[provider]
+    const accountId = loginSession && kind.accountIdOf(
+        await loginSessionOperations.internal.readOwner.internalCall({ params: { sid } })
+    )
+    if (!loginSession || accountId === null) throw new Smorekopp('UNAUTHENTICATED', 'Innloggingen er avsluttet')
+    const token = await kind.sessionTokenOf(accountId, provider, loginSession)
     setSessionCookie(response, request, await encode({ token, secret: secret(), maxAge: sessionMaxAge / 1000 }))
 }
 

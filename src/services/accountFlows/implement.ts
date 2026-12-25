@@ -11,6 +11,9 @@ import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { OmegaJWTAudience } from '@/lib/jwt/types'
 import type { Awaitable } from '@/lib/awaitable'
+import type { LoginProvider, LoginSessionOfToken } from '@/auth/nextAuth/sessionToken'
+import type { LoginSession } from '@/prisma-generated-pn-types'
+import type { JWT } from 'next-auth/jwt'
 import type { z } from 'zod'
 
 type Prisma = PrismaPossibleTransaction<false>
@@ -20,7 +23,9 @@ type Prisma = PrismaPossibleTransaction<false>
  * company user. The steps of choosing a password by mail and of changing an email with
  * verification are the same for every kind, and are written once in {@link implementAccountFlows}.
  * What differs is where the account is stored, what its tokens are called and what its mails say,
- * and that is what a kind supplies.
+ * and that is what a kind supplies. A login is held on the auth domain and handed on to the sites as
+ * a login session, whoever it is of, and the kind says which account of its own that is and supplies the
+ * session token a site gets of it.
  *
  * `Verified` is what the kind hands back of an account whose email was just verified.
  */
@@ -59,6 +64,10 @@ export type AccountKind<Verified extends VerifiedAccount> = {
      * It is run without being awaited, so that how long it takes says nothing of whether there is one.
      */
     sendResetPasswordMail: (email: string, site: Site) => Promise<unknown>,
+    /** The account a login session is of, among those of this kind. Null for one of another kind. */
+    accountIdOf: (owner: Pick<LoginSession, 'userId' | 'companyUserId'>) => number | null,
+    /** The session token of the account, for a site its login session is handed on to. */
+    sessionTokenOf: (accountId: number, provider: LoginProvider, loginSession: LoginSessionOfToken) => Promise<JWT>,
     messages: {
         /** A verify email link that was used, or is older than a later verification. */
         verifyEmailLinkSpent: string,

@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
             return landOn(frontpage)
         }
         const response = landOn(stored.callbackUrl)
-        await startSession(response, request, grant.userId, grant.provider, grant.sid)
+        await startSession(response, request, grant)
         return response
     } catch (error) {
         if (!(error instanceof Smorekopp)) throw error

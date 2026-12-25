@@ -1,5 +1,3 @@
-import { GET as authorize } from '@/app/api/oidc/authorize/route'
-import { GET as ssoStart } from '@/app/api/sso/start/route'
 import { GET as nextAuth } from '@/app/api/auth/[...nextauth]/route'
 import { authOptions } from '@/auth/nextAuth/authOptions'
 import { authorizeCompanyCredentials, companyLoginErrors } from '@/auth/nextAuth/companyCredentials'
@@ -152,27 +150,6 @@ describe('the login of a company user', () => {
             account: { provider: 'company-credentials', type: 'credentials', providerAccountId: user.id },
         })).resolves.toBe(true)
     })
-
-    test('the provider hands no code to a company session, so it never reaches another domain', async () => {
-        const cookie = await cookieOf(await tokenAtSignIn({ id: String(companyUserId) }))
-        const origin = 'https://login.omega.ntnu.no'
-        const query = new URLSearchParams({
-            response_type: 'code',
-            client_id: 'contactor.no',
-            redirect_uri: 'https://contactor.no/api/sso/callback',
-            scope: 'openid',
-            state: 'state',
-            code_challenge: 'x'.repeat(43),
-            code_challenge_method: 'S256',
-        })
-        const response = await authorize(new NextRequest(`${origin}/api/oidc/authorize?${query.toString()}`, {
-            headers: headersOf(origin, { [SESSION_COOKIE]: cookie }),
-        }))
-
-        const location = response.headers.get('location') ?? ''
-        expect(location).not.toContain('code=')
-        expect(location).toContain('/login')
-    })
 })
 
 describe('where the logins are offered', () => {
@@ -203,17 +180,6 @@ describe('where the logins are offered', () => {
         } finally {
             DomainContext.configure(withAuthDomain)
         }
-    })
-
-    test('a company session is no user\'s, so the sign in of a site starts as for a visitor', async () => {
-        const cookie = await cookieOf(await tokenAtSignIn({ id: String(companyUserId) }))
-        const origin = 'https://contactor.no'
-        const response = await ssoStart(new NextRequest(`${origin}/api/sso/start?callbackUrl=%2Fcareer%2Fprofile`, {
-            headers: headersOf(origin, { [SESSION_COOKIE]: cookie }),
-        }))
-
-        const location = new URL(response.headers.get('location') ?? '')
-        expect(location.origin + location.pathname).toBe('https://login.omega.ntnu.no/api/oidc/authorize')
     })
 })
 

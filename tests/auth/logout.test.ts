@@ -101,12 +101,13 @@ beforeAll(async () => {
 })
 afterAll(() => DomainContext.configure(testDomainConfig))
 
+const logIn = async (userId: number) => loginOf(await sessionTokenOf(userId, 'credentials'))
+
 /** One login: the cookie of the auth domain, and those of the two sites the visitor went on to from it. */
-async function logIn(userId: number) {
-    const token = await sessionTokenOf(userId, 'credentials')
+async function loginOf(token: JWT) {
     const onSite = async (origin: string) => {
         const response = NextResponse.json({})
-        await startSession(response, requestTo(origin), userId, 'credentials', token.sid)
+        await startSession(response, requestTo(origin), token)
         return response.cookies.get(SESSION_COOKIE)?.value ?? ''
     }
     return {
@@ -138,7 +139,7 @@ describe('a logout', () => {
         expect(await signedInOn(onAnotherDevice)).toEqual([true, true, true])
     })
 
-    test('of a company user ends their session', async () => {
+    test('of a company user on the career site ends that login on every site', async () => {
         const companyUser = await prisma.companyUser.create({
             data: {
                 companyId,
@@ -148,10 +149,10 @@ describe('a logout', () => {
                 credentials: { create: { passwordHash: 'x' } },
             },
         })
-        const cookie = await cookieOf(await companySessionTokenOf(companyUser.id))
-        expect(await isSignedIn(CAREER_SITE, cookie)).toBe(true)
-        await signOutOn(CAREER_SITE, cookie)
-        expect(await isSignedIn(CAREER_SITE, cookie)).toBe(false)
+        const login = await loginOf(await companySessionTokenOf(companyUser.id))
+        expect(await signedInOn(login)).toEqual([true, true, true])
+        await signOutOn(CAREER_SITE, login.cookies[2][1])
+        expect(await signedInOn(login)).toEqual([false, false, false])
     })
 
     test('at the end session endpoint ends the login, clears the cookie and sends the visitor on', async () => {

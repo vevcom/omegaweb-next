@@ -1,17 +1,21 @@
 import '@ow-server-only'
 import { authContract } from './contract'
 import { invalidateOneUserSessionData, staleLoginSessions } from './invalidateSession'
+import { userLoginProviderSchema } from './loginSessions/schemas'
+import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { sendResetPasswordMail } from '@/lib/email/systemMail/resetPassword'
 import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
+import type { AccountKind } from '@/services/accountFlows/implement'
+import type { UserBasicWithEmail } from '@/services/users/types'
 
 /**
  * A user as a kind of account: where the flows of choosing a password by mail and of verifying an
  * email find a user's password and email, and what they tell the user.
  */
-export const userAccountFlows = implementAccountFlows(authContract.accountFlows, {
+export const userAccountKind = {
     audiences: {
         resetPassword: 'resetpassword',
         verifyEmail: 'verifyemail',
@@ -59,9 +63,15 @@ export const userAccountFlows = implementAccountFlows(authContract.accountFlows,
     }),
     notifyEmailChanged: sendEmailChangedMail,
     sendResetPasswordMail,
+    accountIdOf: owner => owner.userId,
+    sessionTokenOf: (userId, provider, loginSession) => (
+        sessionTokenOf(userId, userLoginProviderSchema.parse(provider), loginSession)
+    ),
     messages: {
         verifyEmailLinkSpent: 'Lenken er allerede brukt eller utdatert. Be om en ny e-post fra registreringssiden.',
         emailTaken: 'E-postadressen tilhører allerede en annen bruker. Hadde du bruker på gamle ' +
             'Omegaveven med denne adressen, velg «Koble til eksisterende bruker» på registreringssiden.',
     },
-})
+} satisfies AccountKind<UserBasicWithEmail>
+
+export const userAccountFlows = implementAccountFlows(authContract.accountFlows, userAccountKind)

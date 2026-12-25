@@ -6,6 +6,7 @@ import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES } from '@/services/auth/o
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from '@/services/auth/oidc/tokens'
 import { GET as userinfo } from '@/app/api/oidc/userinfo/route'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
+import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { userOperations } from '@/services/users/operations'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
@@ -43,11 +44,26 @@ async function createUser(name: string) {
             lastname: 'Nordmann',
             bioParagraph: { create: {} },
             ledgerAccount: { create: { type: 'USER' } },
+            // A login by password stands only while there is one.
+            credentials: { create: { passwordHash: 'x' } },
         },
     })
     const user = await userOperations.read.internalCall({ params: { id: created.id } })
     const { sid } = await loginSessionOperations.internal.start.internalCall({ data: { userId: user.id } })
     return { user, sid, session: Session.fromJsObject({ user, permissions: [], memberships: [], sid }) }
+}
+
+async function createCompanyUserSession() {
+    const { id } = await prisma.companyUser.create({
+        data: {
+            company: { create: { name: 'test-oidc-company', description: '' } },
+            email: 'test-oidc@example.com',
+            firstname: 'Kari',
+            lastname: 'Nordmann',
+            credentials: { create: { passwordHash: 'x' } },
+        },
+    })
+    return Session.fromToken(await companySessionTokenOf(id))
 }
 
 /** A PKCE pair, RFC 7636: the verifier the client keeps and the challenge it sends. */
@@ -58,16 +74,15 @@ function pkce() {
 
 type IssueParams = Params<typeof oidcOperations.issueCode>
 
-type Actor = { user: { id: number } | null, session: AnySession, sid?: string }
+type Actor = { session: AnySession, sid?: string }
 
 const issue = (
-    { user, session, sid = session.sid ?? 'none' }: Actor,
+    { session, sid = session.sid ?? 'none' }: Actor,
     challenge: string,
     overrides: Partial<IssueParams> = {},
 ) =>
     oidcOperations.issueCode({
         params: {
-            userId: user?.id ?? 0,
             clientId: CLIENT,
             redirectUri: REDIRECT_URI,
             responseType: 'code',
@@ -88,6 +103,23 @@ const exchange = (code: string, verifier: string, overrides: { clientId?: string
         params: { clientId: CLIENT, redirectUri: REDIRECT_URI, code, codeVerifier: verifier, ...overrides },
         session: Session.empty(),
     })
+
+/** The answer of the token endpoint to a code of `actor`, once something has happened since it was issued. */
+async function tokenAfter(actor: Actor, happens: () => unknown) {
+    const { verifier, challenge } = pkce()
+    const { code } = await issue(actor, challenge)
+    await happens()
+    return oidcOperations.token({
+        data: {
+            grantType: 'authorization_code',
+            clientId: CLIENT,
+            redirectUri: REDIRECT_URI,
+            code,
+            codeVerifier: verifier,
+        },
+        session: Session.empty(),
+    })
+}
 
 const refused = (call: Promise<unknown>, errorCode: string) => expect(call).rejects.toMatchObject({ errorCode })
 
@@ -111,6 +143,7 @@ afterEach(async () => {
     await prisma.mailAddress.deleteMany({ where: { address: { startsWith: 'test-oidc-' } } })
     await prisma.mailingList.deleteMany({ where: { name: { startsWith: 'test-oidc-' } } })
     await prisma.user.deleteMany({ where: { username: { startsWith: 'test-oidc-' } } })
+    await prisma.company.deleteMany({ where: { name: { startsWith: 'test-oidc-' } } })
 })
 
 describe('the OpenID Connect provider', () => {
@@ -133,7 +166,6 @@ describe('the OpenID Connect provider', () => {
         })
 
         await expect(exchange(code, verifier)).resolves.toEqual({
-            userId: user.id,
             provider: 'credentials',
             sid: actor.sid,
             clientId: CLIENT,
@@ -208,7 +240,7 @@ describe('the OpenID Connect provider', () => {
         const elsewhere = { clientId: CHAT_CLIENT, redirectUri: `${CHAT_AUTH}/elsewhere` }
         await refused(issue(actor, challenge, elsewhere), 'BAD PARAMETERS')
         const chat = { clientId: CHAT_CLIENT, redirectUri: CHAT_REDIRECT_URI }
-        await refused(issue({ user: actor.user, session: Session.empty() }, challenge, chat), 'UNAUTHENTICATED')
+        await refused(issue({ session: Session.empty() }, challenge, chat), 'UNAUTHENTICATED')
         expect(await prisma.chatUser.count({ where: { userId: actor.user.id } })).toBe(0)
     })
 
@@ -263,18 +295,45 @@ describe('the OpenID Connect provider', () => {
         await expect(endSession(null)).resolves.toEqual({ redirectTo: `${ISSUER}/` })
     })
 
-    test('issues a code to the signed in user, for themselves alone', async () => {
-        const anonymous = Session.fromJsObject({ user: null, permissions: [], memberships: [] })
-        await refused(issue({ user: null, session: anonymous }, pkce().challenge), 'UNAUTHENTICATED')
-        const actor = await createUser('self')
-        const other = await createUser('other')
-        await refused(issue({ user: other.user, session: actor.session }, pkce().challenge), 'UNAUTHORIZED')
+    test('issues a code for the login session it is asked from, and for no other of the user or of anyone', async () => {
+        await refused(issue({ session: Session.empty() }, pkce().challenge), 'UNAUTHENTICATED')
+        const actor = await createUser('login-session')
+        const second = await loginSessionOperations.internal.start.internalCall({ data: { userId: actor.user.id } })
+        await refused(issue({ ...actor, sid: second.sid }, pkce().challenge), 'UNAUTHORIZED')
+        const { sid } = await createUser('other')
+        await refused(issue({ ...actor, sid }, pkce().challenge), 'UNAUTHORIZED')
     })
 
-    test('issues a code for the login session it is asked from, and no other of the user', async () => {
-        const actor = await createUser('login-session')
-        const other = await loginSessionOperations.internal.start.internalCall({ data: { userId: actor.user.id } })
-        await refused(issue({ ...actor, sid: other.sid }, pkce().challenge), 'UNAUTHORIZED')
+    test('makes no token of a company user, whose id may be a user\'s too, and spends the code', async () => {
+        const session = await createCompanyUserSession()
+        const { verifier, challenge } = pkce()
+        const { code } = await issue({ session }, challenge, { provider: 'company-credentials' })
+        await refused(oidcOperations.token({
+            data: {
+                grantType: 'authorization_code',
+                clientId: CLIENT,
+                redirectUri: REDIRECT_URI,
+                code,
+                codeVerifier: verifier,
+            },
+            session: Session.empty(),
+        }), 'DISSALLOWED')
+        await refused(exchange(code, verifier), 'DISSALLOWED')
+    })
+
+    test('makes no token of a login session that has ended since the code was issued', async () => {
+        const actor = await createUser('ended')
+        await expect(tokenAfter(actor, () => undefined)).resolves.toMatchObject({ token_type: 'Bearer' })
+        await refused(tokenAfter(actor, () => (
+            loginSessionOperations.end.internalCall({ params: { sid: actor.sid } })
+        )), 'DISSALLOWED')
+    })
+
+    test('makes no token of a code the release before issued, which names no login session', async () => {
+        const actor = await createUser('without-sid')
+        await refused(tokenAfter(actor, () => (
+            prisma.oidcAuthorizationCode.updateMany({ where: { userId: actor.user.id }, data: { sid: null } })
+        )), 'DISSALLOWED')
     })
 
     test('refuses an exchange by another client, to another uri, with a wrong verifier, or of an expired code', async () => {

@@ -3,7 +3,7 @@ import { apiHandler } from '@/api/apiHandler'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { oidcClientOf } from '@/services/auth/oidc/clients'
 import { fromWire } from '@/services/auth/oidc/wire'
-import { readUserSessionToken, sessionFromCookie } from '@/auth/sso/session'
+import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { DomainContext } from '@/lib/sites/context'
@@ -18,17 +18,16 @@ import type { NextRequest } from 'next/server'
 /**
  * The authorization endpoint, RFC 6749 section 4.1.1 with the PKCE of RFC 7636: a client sends the
  * browser here to have its visitor signed in. A visitor with a session on this domain is sent back
- * to the client with a code for them. One without is sent to the login page, in the layout of the
+ * to the client with a code for it. One without is sent to the login page, in the layout of the
  * site they came from, and comes back here once through it.
  */
 export const GET = providerRoute(apiHandler({
     serviceOperation: oidcOperations.issueCode,
     session: request => sessionFromCookie(asNextRequest(request)),
     query: async (query, request) => {
-        const token = await readUserSessionToken(asNextRequest(request))
+        const token = await readSessionToken(asNextRequest(request))
         if (!token) throw new Smorekopp('UNAUTHENTICATED', 'Logg inn for å fortsette')
         return {
-            userId: token.user.id,
             provider: token.provider,
             sid: token.sid,
             ...fromWire(name => query.get(name), [
