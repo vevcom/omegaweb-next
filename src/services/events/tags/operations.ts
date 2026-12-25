@@ -1,5 +1,4 @@
 import '@ow-server-only'
-import { shownEventTags } from './constants'
 import { eventTagContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 
@@ -8,17 +7,13 @@ export const eventTagOperations = {
         read: true,
         operation: async ({ prisma, params: { id } }) => await prisma.eventTag.findUniqueOrThrow({
             where: {
-                id,
-                AND: shownEventTags,
+                id
             }
         })
     }),
     readAll: defineOperation(eventTagContract.readAll, {
         read: true,
-        operation: async ({ prisma }) => await prisma.eventTag.findMany({
-            where: shownEventTags,
-            orderBy: { id: 'asc' },
-        })
+        operation: async ({ prisma }) => await prisma.eventTag.findMany({ orderBy: { id: 'asc' } })
     }),
     create: defineOperation(eventTagContract.create, {
         read: false,
@@ -40,8 +35,7 @@ export const eventTagOperations = {
             const colorB = color ? color.blue : undefined
             return await prisma.eventTag.update({
                 where: {
-                    id,
-                    AND: shownEventTags,
+                    id
                 },
                 data: {
                     ...data,
@@ -56,7 +50,7 @@ export const eventTagOperations = {
         read: false,
         operation: async ({ prisma, params }) => {
             await prisma.eventTag.delete({
-                where: { id: params.id, AND: shownEventTags }
+                where: { id: params.id }
             })
         }
     }),

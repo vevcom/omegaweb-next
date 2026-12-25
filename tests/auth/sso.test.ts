@@ -347,18 +347,6 @@ describe('signing in on a site through the auth domain', () => {
         expect(await decodeSession(session)).toBeNull()
     })
 
-    test('a code the release before issued, which names no login session, starts none', async () => {
-        const user = await createUser('without-sid')
-        const cookie = await sessionCookieFor(user.id)
-        const started = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads'))
-        const back = location(await authorize(request(location(started).href, { [SESSION_COOKIE]: cookie })))
-        await prisma.oidcAuthorizationCode.updateMany({ where: { userId: user.id }, data: { sid: null } })
-
-        const refused = await ssoCallback(request(back.href, { [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '' }))
-        expect(location(refused).href).toBe('https://contactor.no/')
-        expect(cookieOf(refused, SESSION_COOKIE)).toBeUndefined()
-    })
-
     test('a company user signed in on the auth domain is signed in on every site, by the same login session', async () => {
         const onAuthDomain = await companySessionTokenOf(await createCompanyUser())
         const cookie = await sessionCookieWith(onAuthDomain)

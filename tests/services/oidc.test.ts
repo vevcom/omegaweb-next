@@ -149,7 +149,6 @@ afterEach(async () => {
 describe('the OpenID Connect provider', () => {
     test('issues a code the client exchanges once, proving it with the verifier', async () => {
         const actor = await createUser('once')
-        const { user } = actor
         const { verifier, challenge } = pkce()
         const issued = await issue(actor, challenge)
         // The answer is where the browser goes: back to the client with the code and its state.
@@ -158,7 +157,7 @@ describe('the OpenID Connect provider', () => {
         expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/)
         // Stored hashed, so the table never holds a usable code.
         expect(await prisma.oidcAuthorizationCode.findUnique({ where: { codeHash: hashOf(code) } })).toMatchObject({
-            userId: user.id,
+            sid: actor.sid,
             clientId: CLIENT,
             scope: 'openid profile email',
             nonce: 'nonce-1',
@@ -329,13 +328,6 @@ describe('the OpenID Connect provider', () => {
         )), 'DISSALLOWED')
     })
 
-    test('makes no token of a code the release before issued, which names no login session', async () => {
-        const actor = await createUser('without-sid')
-        await refused(tokenAfter(actor, () => (
-            prisma.oidcAuthorizationCode.updateMany({ where: { userId: actor.user.id }, data: { sid: null } })
-        )), 'DISSALLOWED')
-    })
-
     test('refuses an exchange by another client, to another uri, with a wrong verifier, or of an expired code', async () => {
         const actor = await createUser('exchange')
         const fresh = async () => {
@@ -355,7 +347,7 @@ describe('the OpenID Connect provider', () => {
 
         const expired = await fresh()
         await prisma.oidcAuthorizationCode.updateMany({
-            where: { userId: actor.user.id },
+            where: { sid: actor.sid },
             data: { expiresAt: new Date(Date.now() - 1000) },
         })
         await refused(exchange(expired.code, expired.verifier), 'DISSALLOWED')
@@ -365,11 +357,11 @@ describe('the OpenID Connect provider', () => {
         const actor = await createUser('sweep')
         await issue(actor, pkce().challenge)
         await prisma.oidcAuthorizationCode.updateMany({
-            where: { userId: actor.user.id },
+            where: { sid: actor.sid },
             data: { expiresAt: new Date(Date.now() - 1000) },
         })
         await issue(actor, pkce().challenge)
-        expect(await prisma.oidcAuthorizationCode.count({ where: { userId: actor.user.id } })).toBe(1)
+        expect(await prisma.oidcAuthorizationCode.count({ where: { sid: actor.sid } })).toBe(1)
     })
 
     test('the clients are the sites\' domains, taking the code back at their SSO callback', () => {

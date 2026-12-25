@@ -1,4 +1,3 @@
-import { shownEventTags } from './tags/constants'
 import { createSelection } from '@/services/createSelection'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { EventCanView } from '@/prisma-generated-pn-types'
@@ -108,7 +107,6 @@ export const eventListSelection = {
     },
     company: eventCompanySelection,
     eventTagEvents: {
-        where: { tag: shownEventTags },
         include: {
             tag: true
         }

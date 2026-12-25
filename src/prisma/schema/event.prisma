@@ -79,10 +79,6 @@ model Event {
   // Legacy from OW basic database
   lead        String?
   extraFields Json?   @db.Json
-
-  // Only the release before reads it. It is dropped in a later release.
-  // Ignored, so that no query of this one names it.
-  legacyCompany Boolean @default(false) @map("company") @ignore
 }
 
 enum MapProvider {
@@ -119,8 +115,8 @@ model EventTag {
   colorR        Int
   colorG        Int
   colorB        Int
-  // Only the release before goes by it. Here it leaves that one tag out, and it is dropped in a later release.
-  special       SpecialEventTags? @unique
+  // Null on every tag, and dropped in a later release. Ignored, so that no query of this one names it.
+  special       SpecialEventTags? @unique @ignore
   EventTagEvent EventTagEvent[]
 
   createdAt DateTime @default(now())
@@ -289,9 +285,6 @@ model EventRegistration {
 
   // Legacy from old database
   extraFieldChoices Json?   @db.Json
-  // Only the release before reads it. It is dropped in a later release.
-  // Ignored, so that no query of this one names it.
-  legacyCompany     Boolean @default(false) @map("company") @ignore
 
   table       EventTable? @relation(fields: [tableId], references: [id], onDelete: SetNull)
   tableId     Int?
