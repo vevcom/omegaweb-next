@@ -22,8 +22,8 @@ type ExchangeParams = z.output<typeof oidcContract.exchangeCode.params>
 /**
  * The login session a code hands on, for the client that got it. The code is deleted as it is read, in
  * the one statement, so it is good once however many exchange it at the same time. A code that is
- * unknown, used, expired, another client's, of no login session, sent to another uri or not proved by its
- * verifier is refused alike, so a refusal tells nothing about which.
+ * unknown, used, expired, another client's, sent to another uri or not proved by its verifier is
+ * refused alike, so a refusal tells nothing about which.
  */
 async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangeParams) {
     const stored = await prisma.oidcAuthorizationCode.delete({
@@ -37,7 +37,7 @@ async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangePara
         && stored.clientId === params.clientId
         && stored.redirectUri === params.redirectUri
         && stored.codeChallenge === hashOf(params.codeVerifier)
-    if (!valid || stored.sid === null) {
+    if (!valid) {
         throw new ServiceError('DISSALLOWED', 'Koden er ukjent, brukt, utløpt eller ikke klientens')
     }
     return {
@@ -83,7 +83,6 @@ export const oidcOperations = {
             await prisma.oidcAuthorizationCode.create({
                 data: {
                     codeHash: hashOf(code),
-                    userId,
                     provider: params.provider,
                     sid: params.sid,
                     clientId: client.id,
