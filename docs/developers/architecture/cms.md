@@ -41,6 +41,8 @@ An owner gives `CmsParagraph` its client capability of the paragraph, bound with
 
 An owner gives `CmsImage` or `CmsLink` no action and no `allowed`, only its client capability of the entry, bound where its authorizer needs data, and gives `SpecialCmsImage` and `SpecialCmsLink`, which take no action, the same. See `(omegaweb)/(frontpage)/Section.tsx`.
 
+An owner whose link leads out of the site alone gives its implementation of the link's update `externalOnly` from `cms/links/externalOnly.ts` as its `beforeRun`, as the job ads do for the apply link of an ad. The editor then shows what it refuses at the address.
+
 ## The editor of an article
 
 **The editor of an article** is given the owner's client capabilities of every entry of the article's sub-contract, its sections' too, `ClientCapabilities.under(fooClientCapabilities, 'article')`, and its forms are declared in `Cms/Article/ArticleSubmitters.tsx`. The owner's page gives `Article` them bound, with the implementation params once, when the implementation takes them, and the authorizer data grouped as the capabilities are, the image authorizers' among them, which `articleAuthorizerData` beside it gives from what the owner's authorizer needs, as `articleAuthorizerData({ visibility })`, or `noImagePickedInArticle` alone where no authorizer needs other data, and no actions.

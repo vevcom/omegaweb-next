@@ -15,7 +15,8 @@ let member: AnySession
 let otherCompanyUser: AnySession
 let newestActiveId: number
 let olderActiveId: number
-let inactiveId: number
+let archivedId: number
+let expiredId: number
 
 beforeAll(async () => {
     const company = await prisma.company.create({ data: { name: 'Annonsetest AS', description: '' } })
@@ -24,17 +25,23 @@ beforeAll(async () => {
     member = await companyUserSessionOf(companyId, 'annonse-medlem@example.com')
     otherCompanyUser = await companyUserSessionOf(otherCompany.id, 'annonse-annen@example.com')
 
-    olderActiveId = await createJobAd(companyId, 'Eldre aktiv', { active: true, createdAt: '2026-01-01T00:00:00Z' })
-    inactiveId = await createJobAd(companyId, 'Utløpt', { active: false, createdAt: '2026-03-01T00:00:00Z' })
-    newestActiveId = await createJobAd(companyId, 'Nyeste aktiv', { active: true, createdAt: '2026-02-01T00:00:00Z' })
-    await createJobAd(otherCompany.id, 'Annen bedrift', { active: true, createdAt: '2026-02-01T00:00:00Z' })
+    olderActiveId = await createJobAd(companyId, 'Eldre aktiv', { createdAt: '2026-01-01T00:00:00Z' })
+    archivedId = await createJobAd(companyId, 'Arkivert', { archived: true, createdAt: '2026-03-01T00:00:00Z' })
+    expiredId = await createJobAd(companyId, 'Utløpt', {
+        applicationDeadline: new Date('2026-02-01T00:00:00Z'),
+        createdAt: '2026-02-15T00:00:00Z',
+    })
+    newestActiveId = await createJobAd(companyId, 'Nyeste aktiv', { createdAt: '2026-02-01T00:00:00Z' })
+    await createJobAd(otherCompany.id, 'Annen bedrift', { createdAt: '2026-02-01T00:00:00Z' })
 })
 
 describe('reading a job ad', () => {
-    test('a user of its company reads it without JOBAD_USE, also when it is inactive', async () => {
+    test('a user of its company reads it without JOBAD_USE, also when it is archived or expired', async () => {
         expect(member.permissions).not.toContain('JOBAD_USE')
-        const jobAd = await jobAdOperations.read({ params: { id: inactiveId }, session: member })
-        expect(jobAd).toMatchObject({ id: inactiveId, active: false, companyId })
+        for (const id of [archivedId, expiredId]) {
+            const jobAd = await jobAdOperations.read({ params: { id }, session: member })
+            expect(jobAd).toMatchObject({ id, active: false, companyId })
+        }
     })
 
     test('a user of another company may not', async () => {
@@ -43,17 +50,18 @@ describe('reading a job ad', () => {
     })
 
     test('JOBAD_USE reads it, and a visitor without it may not', async () => {
-        const jobAd = await jobAdOperations.read({ params: { id: inactiveId }, session: jobAdReader })
-        expect(jobAd.id).toBe(inactiveId)
-        await expect(jobAdOperations.read({ params: { id: inactiveId }, session: visitor }))
+        const jobAd = await jobAdOperations.read({ params: { id: expiredId }, session: jobAdReader })
+        expect(jobAd.id).toBe(expiredId)
+        await expect(jobAdOperations.read({ params: { id: expiredId }, session: visitor }))
             .rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
 })
 
 describe('reading the job ads of a company', () => {
-    test('they are every ad of the company, the active ones newest first and then the inactive', async () => {
+    test('they are every ad of the company, the active newest first and then the inactive', async () => {
         const jobAds = await jobAdOperations.readOfCompany({ params: { companyId }, session: member })
-        expect(jobAds.map(jobAd => jobAd.id)).toEqual([newestActiveId, olderActiveId, inactiveId])
+        expect(jobAds.map(jobAd => jobAd.id)).toEqual([newestActiveId, olderActiveId, archivedId, expiredId])
+        expect(jobAds.map(jobAd => jobAd.active)).toEqual([true, true, false, false])
     })
 
     test('a user of another company may not read them', async () => {
@@ -63,7 +71,7 @@ describe('reading the job ads of a company', () => {
 
     test('JOBAD_USE reads them, and a visitor without it may not', async () => {
         const jobAds = await jobAdOperations.readOfCompany({ params: { companyId }, session: jobAdReader })
-        expect(jobAds).toHaveLength(3)
+        expect(jobAds).toHaveLength(4)
         await expect(jobAdOperations.readOfCompany({ params: { companyId }, session: visitor }))
             .rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
@@ -82,8 +90,13 @@ async function companyUserSessionOf(ofCompanyId: number, email: string) {
     return Session.fromToken(await companySessionTokenOf(companyUser.id))
 }
 
-async function createJobAd(ofCompanyId: number, articleName: string, { active, createdAt }: {
-    active: boolean,
+async function createJobAd(ofCompanyId: number, articleName: string, {
+    archived = false,
+    applicationDeadline = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    createdAt,
+}: {
+    archived?: boolean,
+    applicationDeadline?: Date,
     createdAt: string,
 }) {
     const jobAd = await jobAdOperations.create.internalCall({
@@ -92,11 +105,11 @@ async function createJobAd(ofCompanyId: number, articleName: string, { active, c
             companyId: ofCompanyId,
             description: 'Vevcom søker en kakebaker',
             type: 'FULL_TIME',
-            applicationDeadline: new Date('2027-01-01T00:00:00Z'),
-            rollingDueDate: false,
+            deadlineKind: 'DATE',
+            applicationDeadline,
         },
     })
-    await prisma.jobAd.update({ where: { id: jobAd.id }, data: { active } })
+    await prisma.jobAd.update({ where: { id: jobAd.id }, data: { archived } })
     await prisma.article.update({ where: { id: jobAd.articleId }, data: { createdAt: new Date(createdAt) } })
     return jobAd.id
 }

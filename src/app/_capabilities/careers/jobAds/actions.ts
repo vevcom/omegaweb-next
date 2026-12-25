@@ -6,6 +6,7 @@ export const createJobAdAction = makeAction(jobAdOperations.create)
 export const destroyJobAdAction = makeAction(jobAdOperations.destroy)
 export const readInactiveJobAdsPageAction = makeAction(jobAdOperations.readInactivePage)
 export const updateJobAdAction = makeAction(jobAdOperations.update)
+export const updateJobAdApplyLinkAction = makeAction(jobAdOperations.updateApplyLink)
 
 export const updateJobAdArticleAction = makeAction(
     jobAdOperations.article.update

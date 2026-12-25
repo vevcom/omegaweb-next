@@ -31,5 +31,5 @@ Arrangementet eller annonsen blir liggende der den er.
 - Du ser ikke **Fremhevinger**: du har ikke tilgang til å velge hva forsiden viser.
 - Du finner ikke arrangementet i lista: det må være publisert og ikke være over. Mangler det på karrieresiden også, se
   [Lag en bedriftspresentasjon eller et speedintervju](lage-bedriftspresentasjon.md#hvis-det-ikke-virker).
-- Du finner ikke annonsen i lista: den er arkivert.
+- Du finner ikke annonsen i lista: den er arkivert, eller fristen er ute.
 - «Start må fylles ut» eller «Slutt må fylles ut»: sett både dato og klokkeslett.
