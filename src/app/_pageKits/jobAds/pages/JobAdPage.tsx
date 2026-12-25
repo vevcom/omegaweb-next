@@ -2,6 +2,7 @@ import EditJobAd from '@/components/JobAds/EditJobAd'
 import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
+import CmsLink from '@/components/Cms/CmsLink/CmsLink'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
@@ -9,12 +10,16 @@ import { Paging } from '@/components/Paging/Paging'
 import Company from '@/components/Company/Company'
 import Date from '@/components/Date/Date'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
-import { jobAdType } from '@/services/careers/jobAds/constants'
+import { runCapability } from '@/auth/authorizer/capabilities'
+import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
+import { jobAdDeadlineKind, jobAdType } from '@/services/careers/jobAds/constants'
+import { displayDate } from '@/lib/dates/displayDate'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faCheckCircle,
+    faCircleInfo,
     faClock,
     faLocationDot,
     faNewspaper,
@@ -23,15 +28,29 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 import type { PageOperationArgs } from '@/app/ServerPage'
+import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
 
 /** One job ad, rendered under the config's path on both Omega's site and the career site. */
 export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) =>
-        jobAdServerCapabilities.read({ params: { id: decodeVevenUriHandleError(params.nameAndId) } }),
-    metadata: (jobAd) => ({ title: jobAd.article.name }),
-    render: ({ data: jobAd }) => (
+    operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
+        const id = decodeVevenUriHandleError(params.nameAndId)
+        const jobAd = await jobAdServerCapabilities.read({ params: { id } })
+        const readsLastActiveDay = runCapability(session, { capability: jobAdCapabilities.readLastActiveDay }).authorized
+        return {
+            jobAd,
+            lastActiveDay: readsLastActiveDay
+                ? await jobAdServerCapabilities.readLastActiveDay({ params: { id } })
+                : null,
+        }
+    },
+    metadata: ({ jobAd }) => ({ title: jobAd.article.name }),
+    capabilities: () => ({
+        updateApplyLink: { capability: jobAdCapabilities.updateApplyLink },
+    }),
+    render: ({ data: { jobAd, lastActiveDay }, allowed }) => (
         <div className="min-h-full flex flex-col">
             <main className="flex-[1_0_auto]">
+                {!jobAd.active && <InactiveNotice jobAd={jobAd} />}
                 <Article
                     article={jobAd.article}
                     capabilities={ClientCapabilities.bind(ClientCapabilities.under(jobAdClientCapabilities, 'article'), {
@@ -46,6 +65,20 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                     articleClassName="bg-base-100 rounded-round"
                     sideBarContent={
                         <>
+                            {(allowed.updateApplyLink.authorized || canApplyTo(jobAd)) && (
+                                <CmsLink
+                                    cmsLink={jobAd.applyLink}
+                                    capability={ClientCapabilities.bind(
+                                        ClientCapabilities.under(jobAdClientCapabilities, 'updateApplyLink'),
+                                        { implementationParams: { jobAdId: jobAd.id } },
+                                    )}
+                                    disabled={!canApplyTo(jobAd)}
+                                    target="_blank"
+                                    rel="noopener nofollow"
+                                    color="primary"
+                                    className="mb-4 h-14!"
+                                />
+                            )}
                             <ul
                                 className="
                                     flex flex-col gap-[1em]
@@ -65,23 +98,17 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                                     <p>
                                         {jobAd.active
                                             ? 'Denne jobbannonsen er aktiv'
-                                            : 'Denne jobbannonsen er arkivert'}
+                                            : 'Denne jobbannonsen er ikke lenger aktiv'}
                                     </p>
                                 </li>
                                 <li>
                                     <FontAwesomeIcon icon={faClock} />
                                     <h3>Søknadsfrist</h3>
-                                    {jobAd.rollingDueDate
-                                        ?
-                                        <p>Løpende frist</p>
-                                        :
-                                        <p>
-                                            {jobAd.applicationDeadline ?
-                                                <Date date={jobAd.applicationDeadline} /> :
-                                                'Ingen søknadsfrist satt'
-                                            }
-                                        </p>
-                                    }
+                                    <p>
+                                        {jobAd.deadlineKind === 'DATE' && jobAd.applicationDeadline
+                                            ? displayDate(jobAd.applicationDeadline, false)
+                                            : jobAdDeadlineKind[jobAd.deadlineKind].label}
+                                    </p>
                                 </li>
                                 <li>
                                     <FontAwesomeIcon icon={faNewspaper} />
@@ -120,10 +147,32 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                 details={{ name: undefined }}
             >
                 <CompanySelectionProvider company={jobAd.company}>
-                    <EditJobAd jobAd={jobAd} config={config} />
+                    <EditJobAd jobAd={jobAd} lastActiveDay={lastActiveDay} config={config} />
                 </CompanySelectionProvider>
             </Paging.Provider>
         </div>
 
     ),
 })
+
+function canApplyTo({ active, applyLink }: ExpandedJobAd) {
+    return active && applyLink.url !== ''
+}
+
+/** An ad archived early, or closed by the day only its editors know, is not said to have passed its deadline. */
+function InactiveNotice({ jobAd }: { jobAd: ExpandedJobAd }) {
+    return (
+        <div role="status" className="
+            flex items-center gap-3 mb-2 px-4 py-3 rounded-round border-2 border-warning bg-base-100 text-base-content
+            font-medium
+            [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-warning
+        ">
+            <FontAwesomeIcon icon={faCircleInfo} />
+            <span>
+                {jobAd.archived || jobAd.deadlineKind !== 'DATE'
+                    ? 'Denne jobbannonsen er ikke lenger aktiv, så det går ikke an å søke på stillingen.'
+                    : 'Søknadsfristen har gått ut, så det går ikke lenger an å søke på stillingen.'}
+            </span>
+        </div>
+    )
+}
