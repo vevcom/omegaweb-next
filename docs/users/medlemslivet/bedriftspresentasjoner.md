@@ -23,8 +23,6 @@ Skriv i **Søk etter arrangement**. På telefon trykker du på forstørrelsesgla
 
 ## Hvis det ikke virker
 
-- «Logg inn for å melde deg på»: trykk på teksten, og logg inn som student.
-- «Det er for tiden ingen kommende arrangementer»: ingen presentasjoner du kan se, er lagt ut.
 - «Du kan ikke melde deg på dette arrangementet»: plassene er for andre, for eksempel en annen klasse.
 - «Utestengt på grunn av prikker» eller «Du har prikker og må derfor vente …»: se
   [Prikker](../arrangementer/prikker.md).

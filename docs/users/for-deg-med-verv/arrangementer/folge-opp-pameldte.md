@@ -28,7 +28,7 @@ Skriv allergier for en gjest i **Notat**.
 
 1. Trykk **Administrer**, og så **Varsle**.
 2. Velg mottakere under **Til**: **Alle som kan melde seg på** eller **De som er meldt på**.
-3. Skriv **Tittel** og **Melding**, og trykk **Send varsel**. Meldingen må ha minst 10 tegn.
+3. Skriv **Tittel** og **Melding**, og trykk **Send varsel**.
 
 Trykk **Send betalingspåminnelse** for å minne dem som har plass, men ikke har betalt.
 
@@ -40,6 +40,4 @@ følger med på varslinger om arrangementer, får et vanlig varsel.
 - Du finner ikke medlemmet i lista: uteksaminerte og ikke opptatte er ikke med i den. Ser du valget
   **Vis også uteksaminerte og ikke opptatte**, krysser du av for det.
 - «Kvoten er full.»: øk antall plasser, eller velg en annen kvote.
-- «En kvote foran har ledig plass og tar påmeldingen tilbake. Fyll den plassen først.»: en kvote høyere opp har ledig, og
-  går først.
 - «Denne varianten tar ikke betaling.»: slå på betaling for varianten først.

@@ -22,8 +22,6 @@ Er du en av dem som styrer det, finner du det på profilen din: trykk **Chat** i
 - Skriv et navn under **Nytt rom**, og trykk **Opprett**. Slå på **Privat, bare for dem som legges til** hvis ikke alle
   skal se rommet, og legg til dem som skal det etterpå. De må være med i området først.
 
-Endringene er på plass i chatten innen et halvt minutt.
-
 ## Endre navnet, eller slett
 
 **Slett** ved et rom tar alle ut av det. Meldingene blir borte for alle.
@@ -38,6 +36,5 @@ Har du tilgang til **Chatområder** under **Administrasjon**, kan du også:
 - Du finner ikke personen under **Velg hvem som styrer**: kryss av for **Vis også
   uteksaminerte og ikke opptatte**. På telefon trykker du **Filtre** først. Valget vises bare for dem som styrer brukere,
   så be en av dem om hjelp om du ikke ser det.
-- Du finner ikke personen under **Legg til medlemmer**: «Bare de som har logget inn på chatten kan legges til.»
 - «Venter på chatkonto»: personen har ikke logget inn på chatten ennå.
 - «Opprettes»: rommet er på vei. Vent litt, og last siden på nytt.

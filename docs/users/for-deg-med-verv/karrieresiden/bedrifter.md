@@ -8,7 +8,7 @@ En bedrift må ligge på karrieresiden før den kan få jobbannonser og egne bru
    under **Min side**.
 2. Velg **Bedrifter**, og søk etter navnet, så du ikke legger inn en som finnes.
 3. Trykk **Ny**.
-4. Skriv **Navn** og en **Beskrivelse** på høyst 200 tegn, og trykk **Lag**.
+4. Skriv **Navn** og en **Beskrivelse**, og trykk **Lag**.
 
 Vinduet lukker seg av seg selv, og bedriften ligger i lista. Den er synlig med en gang.
 
@@ -45,7 +45,5 @@ Trykk **Slett** nederst i innstillingene, og svar **Ja**. Brukerne til bedriften
 
 - Du ser ikke **Administrasjon** eller **Bedrifter** under den: du har ikke tilgang til å styre bedrifter.
 - «Dette finnes allerede.»: en bedrift med det navnet er lagt inn fra før.
-- «Navnet må være minst 2 tegn langt» eller «Beskrivelsen kan maks være 200 tegn lang»: rett på teksten.
-- «Nettsiden må være en full URL, f.eks. `https://omega.ntnu.no`»: ta med `https://` foran adressen.
 - «Det du viser til finnes ikke, eller noe annet avhenger av det.»: bedriften har jobbannonser, også om de er arkivert.
   Slett dem eller flytt dem til en annen bedrift først. Se [Lag en jobbannonse](lage-jobbannonse.md).

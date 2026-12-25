@@ -46,5 +46,4 @@ De som styrer hytta, kan endre begge.
 - Du ser ikke blyanten eller **Gå til utlogget forside**: du har ikke tilgang til å endre siden.
 - «Lenken må være en intern sti (/...), en http(s)-URL eller en mailto-adresse»: skriv hele adressen med `https://` foran.
   Til en side på nettsidene skriver du bare det som står etter domenet, for eksempel `/events`.
-- «Lenketeksten kan ikke være tom» eller «Maks lengde er 30 tegn»: rett teksten på lenken.
 - Du vil endre **Vilkår og personvern**: det går ikke på siden. Spør VevCom.

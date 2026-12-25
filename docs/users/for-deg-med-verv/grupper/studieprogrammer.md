@@ -27,6 +27,5 @@ gjøre det på [profilen](../brukere/rette-bruker.md#studieprogram).
 
 ## Hvis det ikke virker
 
-- «String must contain at least 1 character(s)»: fyll ut både **Navn** og **Kode**.
 - «Dette finnes allerede.»: et annet program har samme **Kode**.
 - Du ser ikke **Studieprogrammer**: du har ikke tilgang til dem.

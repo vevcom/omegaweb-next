@@ -41,6 +41,3 @@ Alle som åpner siden, ser navn, tittel, bilde og e-postadresse, også de som ik
 - Du ser ingen blyant øverst: du har ikke tilgang til å endre karrieresiden.
 - «Lenken må være en intern sti (/...), en http(s)-URL eller en mailto-adresse»: skriv hele adressen med `https://` foran. For en
   e-postadresse skriver du `mailto:` foran.
-- «Maks lengde er 30 tegn»: teksten på lenken er for lang.
-- «Navnet kan ikke være tomt» eller «Tittelen kan ikke være tom»: fyll ut feltet.
-- «Filtypen må være en av …»: velg et bilde i en av typene som står der.

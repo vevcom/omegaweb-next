@@ -26,7 +26,7 @@ Trykk **Arkiv** øverst på siden for å se arrangementer som har vært.
 Har arrangementet venteliste, trykker du **Meld meg på ventelisten**. Du rykker opp av deg selv når det blir plass til
 deg, og får et varsel. Trykk **Meld meg av ventelisten** hvis du ikke vil ha plassen lenger.
 
-Koster arrangementet penger, har du minst 24 timer på deg til å [betale](betale.md) når du har fått plass.
+Koster arrangementet penger, må du [betale](betale.md) når du har fått plass.
 
 ## Meld deg av
 
@@ -35,11 +35,8 @@ ute, eller påmeldingen er bindende, må du ta kontakt med arrangørene i stedet
 
 ## Hvis det ikke virker
 
-- «Påmeldingen åpner om …»: vent. Knappen virker når nedtellingen er ferdig.
 - «Du kan ikke melde deg på dette arrangementet»: ingen av kvotene er åpne for deg. En kvote er plasser som er holdt av
   til for eksempel en klasse.
 - «Fullt»: alle plassene du kan få, er tatt, og det er ingen venteliste.
-- «Påmeldingen er over»: fristen har gått ut.
 - «Brukeren har allerede plass i en annen variant av arrangementet.»: meld deg av den andre varianten først.
-- «Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.»: du kan ikke melde deg av selv.
 - «Du har prikker og må derfor vente …» eller «Utestengt på grunn av prikker»: se [Prikker](prikker.md).

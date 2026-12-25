@@ -27,5 +27,4 @@ De som administrerer albumet, kan slette hele albumet, og så legge ut de andre 
 
 - Du finner ikke albumet: det kan være at det bare er åpent for noen grupper. Er du ikke logget inn, prøver du det først.
   Se også at det ikke er krysset av for **Bare samlinger jeg administrerer**.
-- «Ingen bilder i denne samlingen enda»: ingen har lastet opp noe i albumet ennå.
 - Bildet er uskarpt: et nytt bilde kan være det en stund etter opplasting. Velg **Original** så lenge.

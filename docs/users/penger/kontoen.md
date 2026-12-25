@@ -7,7 +7,7 @@ Her setter du inn penger, lagrer bankkort og ser hva du har brukt. Beløpene st�
 1. Åpne profilen din.
 2. Trykk **Konto** i linja nederst. På telefon er det pengeseddelen.
 3. Trykk **Sett inn**.
-4. Skriv beløpet, minst 50 kroner, og fyll inn bankkortet.
+4. Skriv beløpet, og fyll inn bankkortet.
 5. Trykk **Sett inn**.
 
 Pengene vises i saldoen under **Kontooversikt**.
@@ -31,7 +31,6 @@ administrator kan åpne kontoen igjen.
 
 ## Hvis det ikke virker
 
-- «Innskudd med kort må være minst …»: skriv et høyere beløp.
 - «Betalingen gikk ikke gjennom.»: sjekk kortet, og prøv igjen.
 - «Noe gikk galt da Stripe skulle lastes inn.»: last siden på nytt.
 - «Kontoen er fryst, så ingen transaksjoner kan utføres.»: ta kontakt med en administrator.

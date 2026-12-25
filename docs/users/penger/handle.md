@@ -26,8 +26,4 @@ Under **Konto** på profilen ser du om kortet er registrert. Mister du kortet, t
 - «Ikke nok midler for å utføre transaksjonen.»: [sett inn penger](kontoen.md), og prøv igjen.
 - «En eller flere kontoer er frossene.»: kontoen din, eller kontoen pengene skal til, er fryst. Bare en administrator kan
   åpne den.
-- «Logg inn for å handle.»: logg inn.
-- «Du har ikke tilgang til å handle her.»: butikken er ikke åpen for deg.
-- «Vi fikk ikke svar.»: trykk **Kjøp** igjen uten å endre handlekurven eller laste siden på nytt, så trekkes du bare én
-  gang. Har du lastet siden på nytt, sjekker du saldoen først.
 - «Denne butikken har ingen tilknyttet konto.»: butikken er ikke klar til salg ennå. Si fra til dem som driver den.

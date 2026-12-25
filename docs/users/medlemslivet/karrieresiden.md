@@ -35,7 +35,6 @@ Trykk på forstørrelsesglasset øverst. Søket på karrieresiden finner bedrift
   **Karriere** i menyen på Omegaveven. På telefon trykker du **Logg inn som student** i menyen. På nettbrett og
   datamaskin trykker du **Logg inn** og så **Som student**. Bruk den samme brukeren som på Omegaveven. Er du logget inn
   der, slipper du å skrive noe. Se [Logg inn og ut](../kom-i-gang/logge-inn.md).
-- «Feil e-post eller passord.»: du er på innloggingen for bedrifter. Trykk **Logg inn som student** øverst i boksen.
 - «Skriv kun tall, uten mellomrom.»: skriv mobilnummeret i ett. Du kan ha pluss foran.
-- «String must contain at most 150 character(s)»: teksten om allergier er for lang. Kort den ned til 150 tegn.
+- «Feil e-post eller passord.»: du er på innloggingen for bedrifter. Trykk **Logg inn som student** øverst i boksen.
 - Du ser ikke **Til Omegaveven**: lenken vises bare for medlemmer av Omega.

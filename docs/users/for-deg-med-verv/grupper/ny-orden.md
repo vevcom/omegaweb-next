@@ -52,7 +52,4 @@ Trykker du en gang til i samme orden, skjer det ingenting.
 
 ## Hvis det ikke virker
 
-- «Omega kan ikke inkrementeres enda: …»: noe i lista mangler. Resten av meldingen sier hva. Knappen er rød så lenge
-  noe mangler.
-- «Minst ett medlem må være admin i orden …»: kryss av for **Administrator** ved minst én.
 - Du ser ikke **Omegas tilstand** eller **Klasser**: du har ikke tilgang til dem.

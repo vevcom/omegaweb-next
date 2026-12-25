@@ -6,7 +6,7 @@ Artikler er sider som skal ligge lenge. De er samlet i kategorier, og hver kateg
 2. Trykk **Lag ny artikkel** i lista over artikler. På telefon trykker du først på pilen nederst for å få fram lista.
 3. Trykk på den nye artikkelen, som ligger øverst i lista.
 4. Skru på [redigeringsmodus](redigere-sider.md).
-5. Trykk på overskriften, skriv et navn på 2 til 30 tegn, og trykk **Lagre**.
+5. Trykk på overskriften, skriv et navn, og trykk **Lagre**.
 6. Lag seksjoner og skriv teksten. Bytt også bildet øverst: bildet i den nyeste artikkelen vises på kortet til kategorien.
 
 Artikkelen er synlig med en gang for alle som kan lese kategorien, også før du er ferdig.
@@ -42,6 +42,4 @@ Knappen sletter også alle artiklene i kategorien.
 ## Hvis det ikke virker
 
 - Du ser ikke **Lag ny artikkel**: du har ikke tilgang til å redigere kategorien.
-- «Maks lengde er 18.» eller «Maks lengde er 70.»: gjør navnet på kategorien eller beskrivelsen kortere.
-- «Du må velge hvem som kan redigere artiklene i kategorien»: velg minst én gruppe.
 - «Dette finnes allerede.»: en annen kategori har samme navn.

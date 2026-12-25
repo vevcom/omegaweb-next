@@ -33,9 +33,6 @@ Når butikken er klar, [legger du inn varene](varer.md).
 
 ## Hvis det ikke virker
 
-- «Du må velge hvem som kan administrere butikken»: velg minst én gruppe.
-- «String must contain at least 3 character(s)»: navnet på butikken er for kort.
 - «Du har ingen gruppekontoer å knytte butikken til.»: be en som styrer kontoene, om å gi gruppen din en.
-- «Konto: ingen. Kjøp fungerer ikke før butikken er knyttet til en konto.»: velg en konto, som over.
 - «Dette finnes allerede.»: en annen butikk har samme navn, eller er alt knyttet til den kontoen.
 - Du ser ikke **Ny** eller tannhjulet: du har ikke tilgang til det.

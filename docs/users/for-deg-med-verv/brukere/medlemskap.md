@@ -17,8 +17,8 @@ Trinnene står med det høyeste øverst, og **Du er her** viser hvor personen st
   noen dit, blir begge opptaksprøvene registrert.
 - Flytter du noen nedover, blir opptaksprøvene deres slettet. De må registreres på nytt om personen skal opp igjen.
 
-Er personen soelle, kan du også trykke **Registrer** ved en opptaksprøve på samme side. Du blir ikke spurt om du er sikker.
-Når begge er registrert, blir personen medlem.
+Er personen soelle, kan du også trykke **Registrer** ved en opptaksprøve på samme side. Når begge er registrert,
+blir personen medlem.
 
 ## Rett ordenen
 
@@ -34,6 +34,4 @@ ikke endre noe der.
 
 - Du finner ikke personen: lista viser bare aktive studenter i Omega. Trykk **Filtre** på telefon, og kryss av for
   **Vis også uteksaminerte og ikke opptatte**. Valget vises bare for dem som styrer brukere.
-- «Du mangler tilgangen «Les bruker»»: du kan ikke søke opp brukere her.
-- «Den …'dis orden finnes ikke.»: skriv en orden som finnes.
 - Du ser ikke **Flytt hit**: du har ikke tilgang til å endre medlemskap.
