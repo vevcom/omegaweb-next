@@ -9,6 +9,8 @@ import type { Mount } from '@/lib/routes/routes'
 
 type PropTypes = {
     jobAd: ExpandedJobAd
+    /** Null also for one who may not edit the ad, who is never told it. */
+    lastActiveDay: Date | null
     mount: Mount
     children?: ReactNode
 }
@@ -25,13 +27,13 @@ const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-ba
  * @param jobAd - the jobad to edit
  * @param children - children to render if editmode is off
  */
-export default function EditJobAd({ jobAd, mount, children }: PropTypes) {
+export default function EditJobAd({ jobAd, lastActiveDay, mount, children }: PropTypes) {
     return <Form.Editable submitter={UpdateJobAdSubmitter} fallback={children}>
-        <JobAdAdminTools jobAd={jobAd} mount={mount} />
+        <JobAdAdminTools jobAd={jobAd} lastActiveDay={lastActiveDay} mount={mount} />
     </Form.Editable>
 }
 
-function JobAdAdminTools({ jobAd, mount }: Omit<PropTypes, 'children'>) {
+function JobAdAdminTools({ jobAd, lastActiveDay, mount }: Omit<PropTypes, 'children'>) {
     return (
         <div
             className="
@@ -53,9 +55,10 @@ function JobAdAdminTools({ jobAd, mount }: Omit<PropTypes, 'children'>) {
                             location: jobAd.location || '',
                             companyId: jobAd.companyId,
                             type: jobAd.type,
+                            deadlineKind: jobAd.deadlineKind,
                             applicationDeadline: jobAd.applicationDeadline ?? undefined,
-                            active: jobAd.active,
-                            rollingDueDate: jobAd.rollingDueDate,
+                            lastActiveDay: lastActiveDay ?? undefined,
+                            archived: jobAd.archived,
                         }}
                         navigateWith={mount}
                         submitText="Oppdater"
@@ -68,8 +71,7 @@ function JobAdAdminTools({ jobAd, mount }: Omit<PropTypes, 'children'>) {
                             submitText="Slett annonse"
                             confirmation={
                                 'Er du sikker på at du vil slette denne annonsen? '
-                                + 'Dette kan ikke angres. Vi anbefaler å sette annonsen '
-                                + 'til inaktiv i stedet.'
+                                + 'Dette kan ikke angres. Vi anbefaler å arkivere annonsen i stedet.'
                             }
                             submitColor="error"
                         />

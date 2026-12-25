@@ -3,6 +3,7 @@ import {
     destroyJobAdAction,
     readInactiveJobAdsPageAction,
     updateJobAdAction,
+    updateJobAdApplyLinkAction,
     updateJobAdArticleAction,
     updateJobAdArticleAddSectionAction,
     updateJobAdArticleCmsImageAction,
@@ -21,6 +22,7 @@ export const jobAdCapabilities = defineCapabilities(jobAdContract, {
     create: createJobAdAction,
     readInactivePage: readInactiveJobAdsPageAction,
     update: updateJobAdAction,
+    updateApplyLink: updateJobAdApplyLinkAction,
     destroy: destroyJobAdAction,
     article: {
         update: updateJobAdArticleAction,
