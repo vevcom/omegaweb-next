@@ -12,7 +12,7 @@ administrerer utkastet, til du velger en komité eller en gruppe.
 2. Skriv **Navn**, og velg komiteen under **Arrangeres av**. Er du ikke med i den selv, mister du tilgangen til
    utkastet.
 3. Trykk **Opprett utkast**. Du kommer til siden for arrangementet.
-4. Skriv teksten på siden i [redigeringsmodus](redigere-sider.md).
+4. Skriv teksten på siden i [redigeringsmodus](../innhold/redigere-sider.md).
 
 ## Fyll ut resten
 

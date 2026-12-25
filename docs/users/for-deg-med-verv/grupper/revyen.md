@@ -29,7 +29,7 @@ Revyen er synlig for alle med en gang. Den med høyest år står øverst på for
 ## Skriv teksten
 
 1. Trykk på navnet til revyen i lista.
-2. Skru på [redigeringsmodus](redigere-sider.md), bytt bildet øverst, og skriv teksten.
+2. Skru på [redigeringsmodus](../innhold/redigere-sider.md), bytt bildet øverst, og skriv teksten.
 
 Teksten på forsiden til Omegarevyen endrer du på samme måte.
 

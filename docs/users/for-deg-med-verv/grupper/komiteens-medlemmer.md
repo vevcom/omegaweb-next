@@ -18,7 +18,7 @@ Bruk **Slett** bare når noen er lagt inn ved en feil. Det kan ikke angres.
 
 ## Når Omega går til en ny orden
 
-Komiteen må flyttes til den nye ordenen.
+Komiteen må flyttes til den nye ordenen. Hele overgangen står i [Gå til en ny orden](ny-orden.md).
 
 1. Gå til **Migrering** på samme side.
 2. Kryss av for dem som blir med videre, og for hvem av dem som skal være **Administrator**.
@@ -28,12 +28,18 @@ De som ikke blir med, blir stående som tidligere medlemmer.
 
 ## Bytt logo
 
-Velg en fil under **Endre komitélogo**, og trykk **Last opp**. Forsiden og siden **Om** endrer du i
-[redigeringsmodus](redigere-sider.md).
+1. Gå til **Endre komitélogo**.
+2. Gi bildet et **Navn**, og skriv hva det viser i **Alternativ tekst**.
+3. Velg **Fil**. Den må være av typen svg.
+4. Trykk **Last opp**.
+
+Forsiden og siden **Om** endrer du i
+[redigeringsmodus](../innhold/redigere-sider.md).
 
 ## Hvis det ikke virker
 
 - Du ser ikke knappene: du er ikke administrator i komiteen. Be en som er det, om å trykke **Gjør til admin** ved navnet
   ditt.
 - «Minst ett medlem må være admin i orden …»: kryss av for **Administrator** ved minst én.
+- «Minimum lengde er 2 tegn»: fyll ut både **Navn** og **Alternativ tekst** for logoen.
 - «Denne komitéen er pensjonert.»: den kan ikke endres.

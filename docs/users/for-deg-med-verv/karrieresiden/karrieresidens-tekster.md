@@ -3,13 +3,13 @@
 De som kan lage jobbannonser, og de som styrer alle komiteene i Omega, kan endre tekster, bilde og lenker på
 karrieresiden, og hvem som står på siden **Om oss**.
 
-Skru på [redigeringsmodus](redigere-sider.md) først. Blyanten står øverst ved siden av forstørrelsesglasset, både på telefon og
+Skru på [redigeringsmodus](../innhold/redigere-sider.md) først. Blyanten står øverst ved siden av forstørrelsesglasset, både på telefon og
 datamaskin.
 
 ## Tekstene, bildet og lenkene
 
 - Tekst: trykk i den og skriv. Den lagres av seg selv.
-- Bilde: trykk på det, og [velg et annet](redigere-sider.md#bytt-bilde). Bildet på forsiden og det øverst på **Om oss** er det
+- Bilde: trykk på det, og [velg et annet](../innhold/redigere-sider.md#bytt-bilde). Bildet på forsiden og det øverst på **Om oss** er det
   samme, så begge byttes.
 - Lenke: trykk på den, endre **Tekst** og **URL**, og trykk **Endre lenke**. Kontaktlenken står øverst og nederst på forsiden og
   under **Kontakt** nederst på alle sidene. Endrer du den ett sted, endres den overalt.

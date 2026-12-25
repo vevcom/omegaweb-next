@@ -8,7 +8,7 @@ Her krysser du av hvem som kom, og gir prikker til dem som ikke gjorde det.
 2. Trykk på ikonet med en QR-kode øverst på siden. Det heter **Registrer oppmøte**.
 3. Trykk **Request Camera Permissions** for å slå på kameraet, og la nettleseren bruke det. Har telefonen flere
    kameraer, velger du ett og trykker **Start Scanning**.
-4. Skann [Omega-ID-en](../profilen/omega-id.md) til hver som kommer.
+4. Skann [Omega-ID-en](../../profilen/omega-id.md) til hver som kommer.
 
 Det står at personen er registrert når det gikk bra.
 
@@ -27,7 +27,7 @@ Gjester har ikke Omega-ID, og noen har ikke med telefonen.
 3. Ta bort dem som ikke skal ha prikk.
 4. Sett **Antall prikker til hver**, skriv **Grunn**, og send inn.
 
-Skal bare én ha prikk, trykker du **Gi prikk** ved navnet i den detaljerte visningen. Se [Prikker](../arrangementer/prikker.md)
+Skal bare én ha prikk, trykker du **Gi prikk** ved navnet i den detaljerte visningen. Se [Prikker](../../arrangementer/prikker.md)
 for hva de fører til.
 
 ## Hvis det ikke virker

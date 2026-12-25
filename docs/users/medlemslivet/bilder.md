@@ -13,7 +13,7 @@ sted.
 
 Under **Spesialsamlinger** ligger bilder som nettsidene selv bruker. Du ser bare samlingene du har tilgang til.
 
-Skal du legge ut bilder selv, se [Lag et bildealbum](../for-deg-med-verv/bildealbum.md).
+Skal du legge ut bilder selv, se [Lag et bildealbum](../for-deg-med-verv/innhold/bildealbum.md).
 
 ## Få tatt bort et bilde av deg
 
