@@ -122,7 +122,8 @@ The store is on the volume alone unless `deploy/k3d/.env.local`, which is gitign
 
 Publishing a GitHub release runs `.github/workflows/release.yml`, which builds the images and
 pushes them to GHCR under the release tag. What happens next is the installation's: for ours,
-the workflow opens a pull request on vivat that points prod at the release, and vivat's README
+the workflow opens a pull request on vivat that points prod at the release, and vivat's
+[Releasing a service](https://github.com/vevcom/vivat/blob/main/docs/developers/releasing.md)
 says how a deploy and a rollback work from there.
 
 ### Versions
