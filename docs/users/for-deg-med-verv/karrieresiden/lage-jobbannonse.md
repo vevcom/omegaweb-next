@@ -15,15 +15,31 @@ til det, ber du en som styrer bedriftene, om å gjøre det.
 3. Trykk på logoen til bedriften i lista, så navnet står i feltet **Bedrift**. Ikke trykk på navnet i lista, for det åpner
    siden til bedriften, og det du har skrevet, blir borte. På telefon ligger lista under skjemaet, og fylles når du blar
    ned til den. På datamaskin ligger den til høyre. Trykker du på logoen en gang til, velger du bedriften bort.
-4. Velg **Type**, og sett **Søknadsfrist**. Skru på **Løpende** hvis det ikke er noen fast frist. Du må sette en dato
-   likevel. Den vises i lista, mens det står «Løpende frist» på annonsen.
+4. Velg **Type**, og velg **Frist**:
+   - **Dato**: sett dagen under **Søknadsfrist**. Fristen er en dag, uten klokkeslett, og annonsen er aktiv ut hele den
+     dagen.
+   - **Snarest** eller **Løpende**: velg en av disse når det ikke er noen fast dato. Skal annonsen likevel tas ned av seg
+     selv, setter du **Siste aktive dag (valgfri)**. Bare de som kan redigere annonsen, ser den dagen.
 5. Trykk **Opprett**. Vinduet lukkes, og annonsen ligger i lista.
+
+## Legg inn lenken for å søke
+
+Knappen **Søk på stillingen** vises for andre først når den har en adresse. Den setter du på selve annonsen, ikke i
+skjemaet.
+
+1. Trykk på annonsen, og skru på [redigeringsmodus](../innhold/redigere-sider.md).
+2. Trykk på blyanten over **Søk på stillingen**.
+3. Skriv hele adressen til søknadssiden under **URL**. Den må begynne med `https://` og føre til en annen nettside enn
+   Omegas. Under **Tekst** kan du endre det som står på knappen.
+4. Trykk **Endre lenke**.
+
+Skru av redigeringsmodus, og trykk på knappen for å se at den åpner riktig side.
 
 ## Skriv teksten
 
 1. Trykk på annonsen, og skru på [redigeringsmodus](../innhold/redigere-sider.md).
-2. Lag seksjoner og skriv teksten. Ta med hvordan man søker. Det du skriver i feltet **Beskrivelse** i skjemaet, vises
-   ikke på annonsen.
+2. Lag seksjoner og skriv teksten. Ta med hvordan man søker hvis det ikke er med knappen. Det du skriver
+   i feltet **Beskrivelse** i skjemaet, vises ikke på annonsen.
 3. Bytt bildet øverst. Det vises også i lista.
 
 Tittelen endrer du ved å trykke på den, skrive og trykke **Lagre**.
@@ -37,10 +53,13 @@ Tittelen endrer du ved å trykke på den, skrive og trykke **Lagre**.
 
 ## Ta annonsen bort
 
-Annonsen blir liggende selv om fristen er ute.
+Annonsen flyttes til **Arkiv** av seg selv når søknadsfristen eller den siste aktive dagen er over. Da blir knappen for å
+søke borte. Vil du ta annonsen ned før det:
 
 1. Skru på redigeringsmodus på annonsen, og gå nederst på siden.
-2. Skru av **Aktiv**, og trykk **Oppdater**. Annonsen flyttes til **Arkiv**, og du kan skru den på igjen senere.
+2. Skru på **Arkivert**, og trykk **Oppdater**. Annonsen flyttes til **Arkiv**, og du kan skru av **Arkivert** igjen senere.
+
+Er fristen ute, må du også sette en ny for at annonsen skal bli aktiv igjen.
 
 **Slett annonse** tar den bort for godt. Bruk det bare når den er lagt ut ved en feil.
 
@@ -48,4 +67,4 @@ Annonsen blir liggende selv om fristen er ute.
 
 - Du ser ikke **Ny**: du har ikke tilgang til å lage jobbannonser.
 - «Velg en bedrift»: trykk på logoen til en bedrift i lista. Navnet skal stå i feltet **Bedrift**.
-- «Søknadsfrist er ugyldig»: sett både dato og klokkeslett, også når fristen er løpende.
+- Andre ser ikke knappen **Søk på stillingen**: den mangler en adresse, eller annonsen er ikke lenger aktiv.
