@@ -43,8 +43,9 @@ Omegaweb, since the site can show the docs of several repositories beside each o
 
 ### A page for users
 
-- `docs/users/` has a folder for each kind of thing a member does, and `for-deg-med-verv/` for those who hold an
-  office, such as making events or running a committee.
+- `docs/users/` has a folder for each kind of thing a member does, `for-deg-med-verv/` for those who hold an
+  office, such as making events or running a committee, and `for-bedrifter/` for the users of a company on the
+  career site, who are not members and may not know Omega.
 - A page is for one task. It says in one sentence what it is for, gives the steps as a numbered list, says what the
   reader sees when it worked, and ends with "Hvis det ikke virker".
 - A button, a menu entry or a field is written in **bold**, exactly as the site shows it, and a message from the site in
