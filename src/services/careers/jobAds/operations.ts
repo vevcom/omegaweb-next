@@ -1,16 +1,21 @@
 import '@ow-server-only'
 import { jobAdContract } from './contract'
-import { activeJobAdOrdering, articleAndCompanyIncluder, simpleArticleAndCompanyIncluder } from './constants'
+import { activeJobAdWhere, inactiveJobAdWhere, withActive } from './activity'
+import {
+    activeJobAdOrdering,
+    articleAndCompanyIncluder,
+    jobAdActivitySelection,
+    simpleArticleAndCompanyIncluder,
+} from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
 import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
-import { logoIncluder } from '@/services/careers/companies/constants'
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { implementSearchOperation } from '@/services/search/implement'
 import type { ExpandedJobAd, SimpleJobAd } from './types'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { JobAdDeadlineKind, Prisma } from '@/prisma-generated-pn-types'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
@@ -20,17 +25,12 @@ const read = defineOperation(jobAdContract.read, {
         where: { id: params.id },
         select: { companyId: true },
     }),
-    operation: async ({ prisma, params }): Promise<ExpandedJobAd> => await prisma.jobAd.findUniqueOrThrow({
+    operation: async ({ prisma, params }): Promise<ExpandedJobAd> => withActive(await prisma.jobAd.findUniqueOrThrow({
         where: {
             id: params.id,
         },
-        include: {
-            ...articleAndCompanyIncluder,
-            company: {
-                include: logoIncluder,
-            }
-        }
-    })
+        include: articleAndCompanyIncluder,
+    }), new Date())
 })
 
 const article = implementArticleOperations(jobAdContract.article, {
@@ -45,7 +45,9 @@ export const jobAdOperations = {
     create: defineOperation(jobAdContract.create, {
         read: false,
         transaction: 'OPENS',
-        operation: async ({ prisma, data: { articleName, companyId, ...data } }) => {
+        operation: async ({ prisma, data: {
+            articleName, companyId, deadlineKind, applicationDeadline, lastActiveDay, ...data
+        } }) => {
             const jobAd = await prisma.$transaction(async tx => {
                 const createdArticle = await article.internal.create.internalCall({
                     prisma: tx,
@@ -65,6 +67,7 @@ export const jobAdOperations = {
                             }
                         },
                         ...data,
+                        ...deadlineOf(deadlineKind, { applicationDeadline, lastActiveDay }),
                     },
                     include: {
                         company: {
@@ -94,19 +97,30 @@ export const jobAdOperations = {
      * @returns ExpandedJobAd - the jobAd and its article
      */
     read,
+    readLastActiveDay: defineOperation(jobAdContract.readLastActiveDay, {
+        read: true,
+        operation: async ({ prisma, params }) => {
+            const { lastActiveDay } = await prisma.jobAd.findUniqueOrThrow({
+                where: { id: params.id },
+                select: { lastActiveDay: true },
+            })
+            return lastActiveDay
+        },
+    }),
     /** Every job ad of the company, the active ones first. */
     readOfCompany: defineOperation(jobAdContract.readOfCompany, {
         read: true,
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
-            const jobAds = await prisma.jobAd.findMany({
-                orderBy: [{ active: 'desc' }, ...activeJobAdOrdering],
-                where: {
-                    companyId: params.companyId,
-                },
-                include: simpleArticleAndCompanyIncluder,
-            })
-            return jobAds.map(toSimpleJobAd)
+            const now = new Date()
+            const [active, inactive] = await Promise.all([activeJobAdWhere(now), inactiveJobAdWhere(now)].map(where => (
+                prisma.jobAd.findMany({
+                    orderBy: activeJobAdOrdering,
+                    where: { companyId: params.companyId, ...where },
+                    include: simpleArticleAndCompanyIncluder,
+                })
+            )))
+            return [...active, ...inactive].map(jobAd => toSimpleJobAd(jobAd, now))
         }
     }),
     /**
@@ -116,34 +130,44 @@ export const jobAdOperations = {
     readActive: defineOperation(jobAdContract.readActive, {
         read: true,
         operation: async ({ prisma }): Promise<SimpleJobAd[]> => {
+            const now = new Date()
             const jobAds = await prisma.jobAd.findMany({
                 orderBy: activeJobAdOrdering,
-                where: {
-                    active: true,
-                },
+                where: activeJobAdWhere(now),
                 include: simpleArticleAndCompanyIncluder,
             })
-            return jobAds.map(toSimpleJobAd)
+            return jobAds.map(jobAd => toSimpleJobAd(jobAd, now))
         }
     }),
-    /** The search for a site's job ad pages: the same matches on both sites, linking to the site's own. */
+    /**
+     * The search for a site's job ad pages: the same matches on both sites, linking to the site's own. The
+     * active ones come first, so an inactive one never takes the place of an active one under a limit.
+     */
     search: implementSearchOperation(jobAdContract.search, {
-        find: ({ prisma, query, take }: SearchFindArgs<undefined, JobAdPagesConfig>) => prisma.jobAd.findMany({
-            take,
-            where: {
-                OR: [
-                    { article: { name: { contains: query, mode: 'insensitive' } } },
-                    { company: { name: { contains: query, mode: 'insensitive' } } },
-                ],
-            },
-            orderBy: [{ active: 'desc' }, ...activeJobAdOrdering],
-            select: {
-                id: true,
-                active: true,
-                article: { select: { name: true } },
-                company: { select: { name: true } },
-            },
-        }),
+        find: async ({ prisma, query, take }: SearchFindArgs<undefined, JobAdPagesConfig>) => {
+            const now = new Date()
+            const [active, inactive] = await Promise.all([activeJobAdWhere(now), inactiveJobAdWhere(now)].map(where => (
+                prisma.jobAd.findMany({
+                    take,
+                    where: {
+                        AND: [where, {
+                            OR: [
+                                { article: { name: { contains: query, mode: 'insensitive' } } },
+                                { company: { name: { contains: query, mode: 'insensitive' } } },
+                            ],
+                        }],
+                    },
+                    orderBy: activeJobAdOrdering,
+                    select: {
+                        id: true,
+                        ...jobAdActivitySelection,
+                        article: { select: { name: true } },
+                        company: { select: { name: true } },
+                    },
+                })
+            )))
+            return [...active, ...inactive].slice(0, take).map(jobAd => withActive(jobAd, now))
+        },
         toSearchResult: (jobAd, config) => ({
             key: `job-ad-${jobAd.id}`,
             href: jobAdLinks(config).jobAd({ articleName: jobAd.article.name, id: jobAd.id }),
@@ -159,10 +183,11 @@ export const jobAdOperations = {
     readInactivePage: defineOperation(jobAdContract.readInactivePage, {
         read: true,
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
+            const now = new Date()
             const jobAds = await prisma.jobAd.findMany({
                 ...cursorPagingSelection(params.paging.page),
                 where: {
-                    active: false,
+                    ...inactiveJobAdWhere(now),
                     article: {
                         name: {
                             contains: params.paging.details.name || '',
@@ -173,14 +198,14 @@ export const jobAdOperations = {
                 },
                 include: simpleArticleAndCompanyIncluder,
             })
-            return jobAds.map(toSimpleJobAd)
+            return jobAds.map(jobAd => toSimpleJobAd(jobAd, now))
         }
     }),
     update: defineOperation(jobAdContract.update, {
         read: false,
         operation: async ({ prisma, params: { id }, data }) => await prisma.jobAd.update({
             where: { id },
-            data,
+            data: { ...data, ...(data.deadlineKind && deadlineOf(data.deadlineKind, data)) },
         })
     }),
     article,
@@ -196,10 +221,24 @@ export const jobAdOperations = {
     }),
 } as const
 
-function toSimpleJobAd(jobAd: Prisma.JobAdGetPayload<{ include: typeof simpleArticleAndCompanyIncluder }>): SimpleJobAd {
+/** The deadline is written whole: the date that does not count for the kind is cleared, and so is one left out. */
+function deadlineOf(deadlineKind: JobAdDeadlineKind, { applicationDeadline, lastActiveDay }: {
+    applicationDeadline?: Date,
+    lastActiveDay?: Date,
+}) {
+    return deadlineKind === 'DATE'
+        ? { deadlineKind, applicationDeadline, lastActiveDay: null }
+        : { deadlineKind, applicationDeadline: null, lastActiveDay: lastActiveDay ?? null }
+}
+
+function toSimpleJobAd(
+    jobAd: Prisma.JobAdGetPayload<{ include: typeof simpleArticleAndCompanyIncluder }>,
+    now: Date,
+): SimpleJobAd {
     return {
-        ...jobAd,
+        ...withActive(jobAd, now),
         coverImage: jobAd.article.coverImage.image,
+        companyLogo: jobAd.company.logoImage,
         companyName: jobAd.company.name,
         companySponsorTier: jobAd.company.sponsorTier,
     }

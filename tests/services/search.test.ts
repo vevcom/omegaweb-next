@@ -61,7 +61,7 @@ beforeAll(async () => {
             description: 'En stilling å søke etter.',
             type: 'PART_TIME',
             applicationDeadline: new Date(),
-            rollingDueDate: false,
+            deadlineKind: 'DATE',
         },
     })
     jobAdId = jobAd.id

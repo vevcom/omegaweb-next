@@ -1,5 +1,5 @@
 import { Zpn } from '@/lib/fields/zpn'
-import { JobType } from '@/prisma-generated-pn-types'
+import { JobAdDeadlineKind, JobType } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const jobAdDataFieldSchemas = z.object({
@@ -9,10 +9,17 @@ export const jobAdDataFieldSchemas = z.object({
     articleName: z.string().max(50, 'Maks lengde er 50 tegn').min(2, 'Minimum lengde er 2 tegn'),
     description: z.string().max(200, 'Maks lengde er 200 tegn').min(2, 'Minimum lengde er 2 tegn').or(z.literal('')),
     type: z.nativeEnum(JobType),
-    applicationDeadline: Zpn.date({ label: 'Søknadsfrist' }),
-    active: z.boolean(),
+    applyLink: z.string().trim().pipe(z.union([
+        z.literal('').transform(() => null),
+        z.string().max(2000, 'Søknadslenken kan ikke være lengre enn 2000 tegn')
+            .url('Søknadslenken må være en full URL, f.eks. https://omega.ntnu.no')
+            .regex(/^https:\/\//i, 'Søknadslenken må starte med https://'),
+    ])).nullish(),
+    deadlineKind: z.nativeEnum(JobAdDeadlineKind),
+    applicationDeadline: Zpn.date({ label: 'Søknadsfrist' }).optional(),
+    lastActiveDay: Zpn.date({ label: 'Siste aktive dag' }).optional(),
+    archived: z.boolean(),
     location: z.string().optional(),
-    rollingDueDate: z.boolean().default(false),
 })
 
 export const jobAdParamsFieldSchemas = z.object({

@@ -2,23 +2,40 @@ enum JobType {
   FULL_TIME
   PART_TIME
   INTERNSHIP
+  SUMMER_JOB
   CONTRACT
   OTHER
 }
 
+enum JobAdDeadlineKind {
+  DATE
+  AS_SOON_AS_POSSIBLE
+  ROLLING
+}
+
 model JobAd {
-  id                  Int          @id @default(autoincrement())
-  article             Article      @relation(fields: [articleId, articleName], references: [id, name], onDelete: Cascade)
+  id                  Int               @id @default(autoincrement())
+  article             Article           @relation(fields: [articleId, articleName], references: [id, name], onDelete: Cascade)
   articleId           Int
   articleName         String
   description         String?
-  company             Company      @relation(fields: [companyId], references: [id])
+  company             Company           @relation(fields: [companyId], references: [id])
   companyId           Int
   type                JobType
   location            String?
+  applyLink           String?
+  deadlineKind        JobAdDeadlineKind @default(DATE)
+  // Counts for the kind DATE alone, which takes one.
   applicationDeadline DateTime?
-  active              Boolean      @default(true)
-  rollingDueDate      Boolean      @default(false)
+  // Counts for the other kinds alone. Only those who may edit the ad are shown it.
+  lastActiveDay       DateTime?
+  // Takes the ad down before its last day.
+  archived            Boolean           @default(false)
+
+  // Only the release before reads and writes these two. They are dropped in a later release.
+  // Ignored, so that no query of this one names them.
+  active         Boolean @default(true) @ignore
+  rollingDueDate Boolean @default(false) @ignore
 
   careerFrontpageHighlights CareerFrontpageHighlight[]
 

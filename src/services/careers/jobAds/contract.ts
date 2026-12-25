@@ -9,6 +9,10 @@ import { defineContract } from '@/services/serviceContract'
 
 const useOrCompanyMember = Require.permission('JOBAD_USE').or().companyMember()
 const updateArticle = Require.permission('JOBAD_ADMIN')
+const deadlineOfDateKind = {
+    message: 'Søknadsfrist må fylles ut når fristen er en dato',
+    path: ['applicationDeadline'],
+}
 const id = jobAdParamsFieldSchemas.pick({ id: true })
 const jobAdId = jobAdParamsFieldSchemas.pick({ jobAdId: true })
 
@@ -19,15 +23,22 @@ export const jobAdContract = defineContract('careersJobAds', {
             articleName: true,
             description: true,
             type: true,
+            applyLink: true,
+            deadlineKind: true,
             applicationDeadline: true,
+            lastActiveDay: true,
             location: true,
-            rollingDueDate: true,
-        }),
+        }).refine(data => data.deadlineKind !== 'DATE' || data.applicationDeadline, deadlineOfDateKind),
         authorizer: Require.permission('JOBAD_ADMIN'),
     },
     read: {
         params: id,
         authorizer: useOrCompanyMember,
+    },
+    /** The one thing about an ad that only those who may edit it are shown. */
+    readLastActiveDay: {
+        params: id,
+        authorizer: Require.permission('JOBAD_ADMIN'),
     },
     readOfCompany: {
         params: jobAdParamsFieldSchemas.pick({ companyId: true }),
@@ -46,11 +57,16 @@ export const jobAdContract = defineContract('careersJobAds', {
             companyId: true,
             description: true,
             type: true,
+            applyLink: true,
+            deadlineKind: true,
             applicationDeadline: true,
-            active: true,
+            lastActiveDay: true,
+            archived: true,
             location: true,
-            rollingDueDate: true,
-        }),
+        }).refine(
+            data => data.deadlineKind || !(data.applicationDeadline ?? data.lastActiveDay),
+            { message: 'Velg hva slags frist annonsen har', path: ['deadlineKind'] },
+        ).refine(data => data.deadlineKind !== 'DATE' || data.applicationDeadline, deadlineOfDateKind),
         authorizer: Require.permission('JOBAD_ADMIN'),
     },
     destroy: {
