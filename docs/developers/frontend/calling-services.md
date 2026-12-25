@@ -12,7 +12,7 @@ The compiler holds each operation to its entry, as `defineCapabilities` holds ea
 
 Operations that are not shaped as the contract are put on its keys in `serverCapabilities.ts`, as the committees' `groupType: committeeOperations`. A category's `search` is a function that makes the operation, so it is called there, `search: committeeOperations.search()`, or, where it takes a site's config, left out with `search: undefined`.
 
-ESLint refuses importing an `operations.ts` under `src/app` outside `_capabilities/`, `api/` and `.well-known/`, but its types. A service file that holds operations under another name, as `groups/readExpandedOfAllTypes.ts`, it does not see. It also refuses importing a `serverCapabilities.ts` or `ServerCapabilities` in a `'use client'` file, but their types. It reads the import statements alone, so an `await import()` is not seen, nor what a client file only exports again.
+ESLint refuses importing an `operations.ts` under `src/app` outside `_capabilities/`, `api/`, `.well-known/` and the `route.ts` files of `(omegaweb)/docs/`, but its types. A service file that holds operations under another name, as `groups/readExpandedOfAllTypes.ts`, it does not see. It also refuses importing a `serverCapabilities.ts` or `ServerCapabilities` in a `'use client'` file, but their types. It reads the import statements alone, so an `await import()` is not seen, nor what a client file only exports again.
 
 ## The session of a render
 

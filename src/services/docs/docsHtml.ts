@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { docsHtmlMaxLength, docsIndexMaxLength } from './constants'
-import { docsHref } from './docsHref'
+import { docsHref, docsNodePathOf } from './docsHref'
 import { docsPathSchema } from './schemas'
 import { markdownToSafeHtml } from '@/lib/html/safeHtml'
 import { fromHtml } from 'hast-util-from-html'
@@ -90,7 +90,7 @@ function headingIds() {
  */
 function siteHrefOf(href: string, page: DocsPath): string | null {
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return href
-    if (href.startsWith('#')) return hrefOfFile(page) + href
+    if (href.startsWith('#')) return docsHref(docsNodePathOf(page)) + href
     const [, file, anchor = ''] = /^([^#?]+)\.md(#.*)?$/.exec(href) ?? []
     if (!file) return null
 
@@ -105,12 +105,7 @@ function siteHrefOf(href: string, page: DocsPath): string | null {
     const [targetTab, ...targetNames] = target
     if (!targetNames.length) return null
     const path = docsPathSchema.safeParse([targetTab, source, ...targetNames])
-    return path.success ? hrefOfFile(path.data) + anchor : null
-}
-
-/** The address of the page in a file, where an `index` is its folder. */
-function hrefOfFile([tab, ...names]: DocsPath) {
-    return docsHref([tab, ...(names.at(-1) === 'index' ? names.slice(0, -1) : names)])
+    return path.success ? docsHref(docsNodePathOf(path.data)) + anchor : null
 }
 
 function elementsOf(node: HtmlNode): HtmlElement[] {

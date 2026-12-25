@@ -69,6 +69,32 @@ the safe html:
 
 The title is part of the html, so the page does not write it again.
 
+## The markdown itself
+
+An agent or a script reads the docs as markdown, from two addresses that are for everyone, as `/docs` is:
+
+- `/docs/llms.txt` lists every page in the form of [llms.txt](https://llmstxt.org): a section for each source of each
+  tab, and in it a link to the markdown of each page, in the order of the tree. The source's own page comes first, beside
+  what is in the source, and what is in any other folder is indented below the folder. Every html page under a tab names
+  the list in its head, as a `<link rel="describedby" type="text/plain">`.
+- `/docs/md/<source>/<tab>/<file>` is a page's file as the docs server gave it, such as
+  `/docs/md/omegaweb/developers/architecture/docs.md` for this one. The html page names it in its head, as a
+  `<link rel="alternate" type="text/markdown">`.
+
+**The address of the markdown has the names of the files, and the source before the tab.** So it is laid out as the
+repository is, and a relative link in the markdown leads to the markdown of the page it means, with nothing rewritten:
+`../developers/index.md` in `docs/users/index.md` leads from `/docs/md/omegaweb/users/index.md` to
+`/docs/md/omegaweb/developers/index.md`. No tab can be named `md`, since `/docs/md` is taken.
+
+Only what the tree has is served, so no other file of the docs server can be reached. A page and a folder of the same name
+beside each other are both in the list, but only one of them is served, as html and as markdown alike, so the
+[rules for names](../writing-docs.md#where-a-page-goes) forbid it.
+
+A failure the two routes answer has the status of its error code and a body of plain text: 404 for a page that does not
+exist or an app without docs, and 500 where the docs server fails. What Next answers before a route is reached is Next's
+own, such as the html not-found page at `/docs/md` alone. A list that lacks something says so above its first section, and
+is a 500 only when no tab can be read.
+
 ## When something fails
 
 One fault does not take a tab down. Each is logged with its address and its cause, and the rest is shown:
