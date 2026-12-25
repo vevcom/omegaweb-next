@@ -34,21 +34,15 @@ Use full variable names in callbacks. Single-letter identifiers are not allowed,
 
 ## File and folder names
 
-ESLint holds the names of files to where they are:
+Under `src/app/` a `.tsx` file and a `.module.scss` file are named in `PascalCase`, and so is a `.tsx` file under
+`src/contexts/`. Every other file is in `camelCase`, also a `.tsx` file under `src/lib/`. Those Next.js gives a meaning, such
+as `page.tsx`, have the name it gives them. Folders are in `camelCase` too, with two exceptions: under `src/app/_components/`
+a folder is named as its components are, and the folders of the pages under `src/app/` are in `kebab-case`, since they are
+the address of the page.
 
-| Where | Files | Folders |
-|---|---|---|
-| `src/app/_components/` | `.tsx` and `.module.scss` in `PascalCase`, `.ts` in `camelCase` | `PascalCase` |
-| `src/app/_pageKits/`, `src/app/_capabilities/` | The same | `camelCase` |
-| The rest of `src/app/` | The same, except the names Next.js gives a meaning, such as `page.tsx` and `route.ts` | `kebab-case`, since they are the address, with `[param]`, `(group)` and `_private` |
-| `src/services/` | `camelCase` | `camelCase` |
-| `src/lib/` | `camelCase` | `camelCase` |
-| `src/contexts/` | `.tsx` in `PascalCase` | `camelCase` |
-| `src/hooks/` | `.ts` in `camelCase` | Any |
-| `src/prisma/schema/` | `camelCase` | Any |
-| `tests/` | `.test.ts` in `camelCase` | Any |
-
-The few exceptions, such as `ClientCapabilities.ts`, are named in `eslint.config.ts`.
+ESLint holds the names to this in the folders listed under `check-file` in `eslint.config.ts`, where the patterns and the few
+files they leave out are. It does not check the others, such as `src/auth/`, where a file named for the one thing it exports is
+written as that is, such as `Require.ts`.
 
 ## Other rules you will meet
 

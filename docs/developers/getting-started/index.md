@@ -13,8 +13,8 @@ What you need before the first start. The pages after it:
 
 - [Git](https://git-scm.com/downloads), connected to GitHub with an ssh key.
 - [Docker](https://www.docker.com/products/docker-desktop/), which the app and its database run in.
-- [Node.js](https://nodejs.org/) 24.12, the version the app's `Dockerfile` and the workflows use. The
-  [development container](#development-container) has Node.js 20.
+- [Node.js](https://nodejs.org/), in the version `NODE_VERSION` names at the top of the `Dockerfile`, which the workflows use too.
+  The [development container](#development-container) has a version of its own, from `.devcontainer/Dockerfile`.
 
 Then clone the repository:
 

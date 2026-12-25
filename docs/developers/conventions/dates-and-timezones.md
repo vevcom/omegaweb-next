@@ -10,14 +10,11 @@ viewer, not shift with their device's zone. The one sanctioned exception is nati
 `date`/`datetime-local` `<input>`s, which are inherently browser-local by the input itself
 (`DateInput`/`displayDefaultInputValue.ts`).
 
-- Never `new Date(year, month, day, ...)` — it reads its fields in the host's local timezone.
-  Use an ISO string, `Date.UTC(...)`, instant arithmetic (`Date.now() + ms`), or Luxon's `DateTime`.
-- Never call local getters (`getDate`, `getMonth`, `getFullYear`, `getHours`, `getMinutes`,
-  `getSeconds`, `getDay`) in `src/services/**` or `src/lib/**` — use the `getUTC*` equivalents, or
-  `osloDateTime(date)` from `@/lib/dates/oslo` (a Luxon `DateTime` fixed to Europe/Oslo) when you
-  need individual fields for display.
-- Never call `.toLocaleString()`/`.toLocaleDateString()`/`.toLocaleTimeString()` without an explicit
-  `timeZone` — use `displayDate(date)` from `@/lib/dates/displayDate` for a ready-made Norwegian
-  string, or pass `{ timeZone: 'Europe/Oslo' }` yourself.
+- To make a date, use an ISO string, `Date.UTC(...)`, instant arithmetic (`Date.now() + ms`), or
+  Luxon's `DateTime`. `new Date(year, month, ...)` reads its fields in the host's local timezone.
+- To show a single field, use `osloDateTime(date)` from `@/lib/dates/oslo`, a Luxon `DateTime` fixed
+  to Europe/Oslo. The local getters, such as `getDate`, are not for `src/services/` and `src/lib/`.
+- To show a date, use `displayDate(date)` from `@/lib/dates/displayDate` for a ready-made Norwegian
+  string, or give `toLocaleString` and its kin a `timeZone` yourself.
 
-All three are enforced by ESLint at `error` severity (`eslint.config.ts`).
+ESLint refuses the calls that go wrong (`eslint.config.ts`), and says what to use instead.

@@ -18,13 +18,11 @@ checks that it is unique. A pop-up in a list carries the id of its row, as
 
 ## The props
 
-| Prop | What it does |
-|---|---|
-| `popUpKey` | The key, text or a number |
-| `showButtonContent`, `showButtonClass`, `showButtonStyle` | What the button shows, and how it looks |
-| `ariaLabel` | The name of the button. Give it when the button shows only an icon |
-| `customShowButton` | Draws something else than the button: a function given `open`, as in `src/app/_components/Ledger/Modals/DepositModal.tsx` |
-| `storeInUrl` | Keeps the open pop-up in the address, as `?pop-up-key=<key>`, so a link opens it. Its key must be text |
+They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Two do not:
+
+- **`customShowButton`** draws something else than the button. It is a function given `open`, as in
+  `src/app/_components/Ledger/Modals/DepositModal.tsx`.
+- **`storeInUrl`** keeps the open pop-up in the address of the page, so a link can open it. Its `popUpKey` must then be text.
 
 ## How it behaves
 

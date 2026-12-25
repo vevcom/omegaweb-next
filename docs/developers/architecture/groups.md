@@ -1,6 +1,6 @@
 # Groups
 
-A group is a `Group` and one row of its `groupType`, whose service in `src/services/groups/` builds its operations from the group type factories. Every type implements `groupTypeContract` (`readExpanded`, `readMembers`, `readMembershipsOfUser`) on the key `groupType` of its contract, and its migration on the key `migration`: `groupMigrationContract` (`migrateGroup`, `pension`) for a type migrated one group at a time, and `groupStraightAwayMigrationContract` (`migrateGroups`) for one that follows Omega's order.
+A group is a `Group` and one row of its `groupType`, whose service in `src/services/groups/` builds its operations from the group type factories. Every type implements `groupTypeContract`, the reads, on the key `groupType` of its contract, and its migration on the key `migration`: `groupMigrationContract` for a type migrated one group at a time, by hand, and `groupStraightAwayMigrationContract` for one that follows Omega's order. These contracts, and the two below on members, are in `groups/subservice/contract.ts`, with the entries of each.
 
 ## The forms of a migration
 
@@ -12,7 +12,9 @@ A type whose members are listed in an order someone chose, a committee or a revu
 
 ## Members added by hand
 
-A type whose members are added and removed by hand, a committee, an interest group, a manual group, a study programme or a revue sub group, implements `groupMemberManagementContract` (`addMembers`, `removeMembers`, `setMemberAdmin`, `setMemberTitle`, `destroyMembership`) on the key `members` of its contract. `addMembers` takes the ids of the users and `admin`, which is false when left out, so every member added through a form starts as no admin. A caller who may add members may still send it, and the revue's seeder does.
+A type whose members are added and removed by hand, a committee, an interest group, a manual group, a study programme or a revue sub group, implements `groupMemberManagementContract` on the key `members` of its contract. A member added through a form starts as no admin, since the forms leave `admin` out. A caller who may add members may still send it, and the revue's seeder does.
+
+**Removing a member keeps the membership**, inactive, as the group's history. `destroyMembership` deletes it for good, so it is only for one that should never have been there.
 
 `ManageGroupMembers` in `_components/Group/` is given a type's client capabilities of it as `capabilities`, `ClientCapabilities.under(committeeClientCapabilities, 'members')`, bound on the page with the authorizer data of each entry, which `groupMembersAuthorizerData` beside it gives from the group's, and is shown, in the `frame` a page may give it, to those who may add or remove members.
 

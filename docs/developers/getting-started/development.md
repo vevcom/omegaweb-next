@@ -21,17 +21,12 @@ chat, see [Chat in development](chat.md).
 
 ## The containers
 
-`npm run docker:dev` starts these services of `docker-compose.dev.yml`:
+`npm run docker:dev` starts the services of `docker-compose.dev.yml`: the app, the
+[background workers](../architecture/workers.md), the database, the [docs server](#the-docs) and the
+[Stripe CLI](stripe.md). It shows the log of the app alone, and stops them all when you stop it.
 
-| Service | What it is |
-|---|---|
-| `omegaweb-next` | The app, with your `src/` mounted into it, so a change shows at once |
-| `worker` | The [background workers](../architecture/workers.md). It does not reload, so restart it after a change to what it runs |
-| `db` | PostgreSQL, on port 5432 of your machine |
-| `docs` | The docs server, see [The docs](#the-docs) |
-| `stripe` | The Stripe CLI, see [Stripe in development](stripe.md) |
-
-It shows the log of `omegaweb-next` alone, and stops them all when you stop it.
+Your `src/` is mounted into the app, so a change shows at once. **The `worker` does not reload**, so restart it after a change to
+what it runs.
 
 ## Environment variables
 
@@ -49,14 +44,14 @@ http://omegaweb.localhost:3000/docs, so an edited page shows when you reload. `D
 the server. See [The docs service](../architecture/docs.md).
 
 To run the app outside Docker with the docs, start the server alone from the root of the repository and set
-`DOCS_URL=http://localhost:8095` in `.env`:
+`DOCS_URL=http://localhost:8095` in `.env`. `<tag>` is that of the service `docs` in `docker-compose.dev.yml`:
 
 ```bash
 docker run --rm -p 8095:80 \
   -v "$PWD/docs-server/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$PWD/docs/users:/usr/share/nginx/docs/users/omegaweb:ro" \
   -v "$PWD/docs/developers:/usr/share/nginx/docs/developers/omegaweb:ro" \
-  nginx:1.30.9-alpine
+  nginx:<tag>
 ```
 
 ## Reinstalling node_modules

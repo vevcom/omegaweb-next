@@ -32,26 +32,17 @@ A component that needs the address alone, as `CommitteeLogo` does, takes it from
 3. The `images` worker makes the smaller files, all AVIF, and lists them in `ProcessedImageFiles`. Until then `Image`
    shows the blurred picture.
 
-| Size | Width in pixels |
-|---|---|
-| `MICRO` | 160 |
-| `TINY` | 320 |
-| `SMALL` | 640 |
-| `MEDIUM` | 960 |
-| `LARGE` | 1280 |
-| `HUGE` | 1920 |
-
-An image is never made larger, so a small one lacks the large sizes, and only `TINY` is always there. The nearest size
-is shown in place of one that is missing.
+The sizes are `imageSizes` in `src/services/images/subservice/constants.ts`. An image is never made larger, so a small one lacks
+the large sizes, and only `TINY` is always there. The nearest size is shown in place of one that is missing.
 
 An SVG is shown as it was uploaded at every size, so it has no smaller files and no blurred picture.
 
-An image that fails is tried three times, and the last error is kept in its `processingError`. **An image that stays
+An image that fails is tried again a few times, and the last error is kept in its `processingError`. **An image that stays
 blurred is one the worker has not made files of**: see that the `worker` container runs, and its log. See
 [Background workers](workers.md).
 
-The limits are in `src/services/images/subservice/constants.ts`: 50 MB for a file, 10 files and 60 MB for one upload, and 64
-million pixels. The limit of an upload must stay below `maxRequestBodySize` in `next.config.ts`.
+How large a file, an upload and a picture may be, and how many images one upload may hold, is in the same `constants.ts`. When
+you raise the limit of an upload, keep it below `maxRequestBodySize` in `next.config.ts`, or the request is cut off on its way.
 
 ## Collections
 
@@ -78,8 +69,8 @@ the compiler holds to the enum.
 The form of an upload takes its fields from `ImageUploadFields` in `src/app/_components/Image/`, so they have the names the
 operation takes: `imageFile`, `imageAlt`, `imageName`, `imageCredit` and `imageLicenseId`. The alternative text is required.
 
-A collection says which types it takes with `allowedExtensions`. The committee logos take only SVG, and the profile images no
-SVG.
+A collection says which types it takes with `allowedExtensions`, where it is made, such as
+`src/services/groups/committees/committeeLogoCollection.ts`.
 
 Deleting an image deletes the row alone, and the store removes its files later. A collection with an image in use as a flair,
 a promo, the cover of an ombul or the logo of a committee is not deleted.
