@@ -30,7 +30,7 @@ og sjekke at den gamle profilen kommer opp.
   - en søknad til en komité. Personen kan
     [slette den selv](../../medlemslivet/soke-komite.md#endre-eller-trekke-søknaden) til søknadsfristen.
   - et skap brukeren har eller har hatt, eller noe brukeren har lagt ut på **Omegaquotes** eller **Bulshit**. Spør
-    Vevcom.
+    VevCom.
 
   Prøv på nytt når det er borte.
 - «Kan ikke flytte en Feide-konto til brukeren den allerede er på.»: du har skrevet samme brukernavn to ganger.

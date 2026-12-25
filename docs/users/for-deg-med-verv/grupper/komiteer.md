@@ -7,7 +7,8 @@ Her lager du en ny komité, bestemmer rekkefølgen på dem, og setter en komité
 1. Velg **Administrasjon** i menyen, og så **Komitéer**.
 2. Trykk **Ny**.
 3. Skriv **Navn** og **Kortnavn**, høyst 32 tegn hver.
-4. Velg en **Logo** hvis dere har en, og skriv hva den viser i **Alternativ tekst for logo**. Uten logo får komiteen en
+4. Velg en **Logo** hvis dere har en, og skriv hva den viser i **Alternativ tekst for logo**. Fila må være av typen svg.
+   Den vises i én farge på komiteens side, så velg en som er lett å kjenne igjen uten farger. Uten logo får komiteen en
    felles standardlogo.
 5. Trykk **Opprett**. Vinduet blir stående åpent. Lukk det med krysset, og last siden på nytt for å se komiteen i
    lista.
@@ -41,6 +42,7 @@ på nytt.
 
 - «String must contain at least 1 character(s)»: fyll ut både **Navn** og **Kortnavn**.
 - «String must contain at most 32 character(s)»: bruk høyst 32 tegn.
+- «Filtypen må være en av svg»: logoen er av en annen type. Velg en svg-fil.
 - «Dette finnes allerede.»: velg et annet **Kortnavn**. Det er i bruk fra før.
 - Du finner ikke personen du vil legge til: kryss av for **Vis også
   uteksaminerte og ikke opptatte**. På telefon trykker du **Filtre** først. Valget vises bare for dem som styrer brukere,

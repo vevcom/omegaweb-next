@@ -54,7 +54,7 @@ prisene i perioden slettes.
 
 ## Legg inn en ny type seng
 
-Snakk med Vevcom før du lager en ny type seng.
+Snakk med VevCom før du lager en ny type seng.
 
 1. Trykk **Ny** på siden **Produkter**.
 2. Skriv **Produktnavn** og **Antall på hytta**. Antallet står på 1 fra før, så husk å rette det.
@@ -75,4 +75,4 @@ Legg så inn prisene som over.
 - «The cron expression is invalid. Can only contain numbers, *, - and /»: bruk bare tall, komma, `*`, `-` og `/`.
 - «Required»: et tallfelt er tomt. Fyll ut **Pris**, **Medlemsandel** eller **Antall på hytta**.
 - Gjestene får en side der det står «Feil», med knappen **Prøv igjen**, når de har valgt dager: et av produktene mangler
-  en pris for en av dagene. Er dagene alt åpnet, må du snakke med Vevcom.
+  en pris for en av dagene. Er dagene alt åpnet, må du snakke med VevCom.
