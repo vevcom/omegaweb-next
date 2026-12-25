@@ -468,8 +468,6 @@ async function foreignKeysOfDatabase() {
         JOIN pg_class t ON t.oid = c.confrelid
         JOIN pg_namespace s ON s.oid = c.connamespace
         WHERE c.contype = 'f' AND s.nspname = current_schema()
-            -- Its relation is ignored in the schema, so the table map does not have it.
-            AND c.conname <> 'OidcAuthorizationCode_userId_fkey'
     `
 }
 

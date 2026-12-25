@@ -65,7 +65,6 @@ model User {
   credentials   Credentials?
   feideAccount  FeideAccount?
   loginSessions LoginSession[]
-  oidcAuthorizationCodes OidcAuthorizationCode[] @ignore
   // Their account on the chat, from the first time they sign in to it.
   chatUser               ChatUser?
   manualChatSpacesAdministered ManualChatSpaceAdmin[]
