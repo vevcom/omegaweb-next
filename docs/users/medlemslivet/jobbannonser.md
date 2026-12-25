@@ -1,7 +1,7 @@
 # Finn jobbannonser
 
-Her lyser bedrifter ut heltidsjobber, deltidsjobber, praksisplasser, jobber på kontrakt og annet. Annonsene er de samme
-på Omegaveven og på [karrieresiden](karrieresiden.md).
+Her lyser bedrifter ut heltidsjobber, deltidsjobber, praksisplasser, sommerjobber, jobber på kontrakt og annet. Annonsene
+er de samme på Omegaveven og på [karrieresiden](karrieresiden.md).
 
 1. Velg **Jobbannonser** i menyen.
 2. Se gjennom lista. På telefon ser du tittel, bedrift og, når det er plass, type stilling. På datamaskin ser
@@ -9,10 +9,12 @@ på Omegaveven og på [karrieresiden](karrieresiden.md).
 3. Trykk på en annonse for å lese den. På telefon står **Stillingstype**, **Søknadsfrist**, **Sted** og **Arbeidsgiver**
    under teksten. På datamaskin står de til høyre.
 
-Står det «Løpende frist» på annonsen, finnes det ingen fast dato, så søk gjerne tidlig. Du søker slik det står i
-teksten, ikke gjennom nettsidene.
+Trykk **Søk på stillingen** for å søke. Knappen åpner siden bedriften tar imot søknader på, i en ny fane. Er den ikke der,
+søker du slik det står i teksten.
 
-Trykk **Arkiv** øverst for å se eldre annonser.
+Står det «Snarest» eller «Løpende» i stedet for en dato, finnes det ingen fast frist, så søk gjerne tidlig.
+
+Når fristen er ute, flyttes annonsen til arkivet. Trykk **Arkiv** øverst for å se eldre annonser.
 
 ## Se hva en bedrift lyser ut
 

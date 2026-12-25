@@ -197,10 +197,11 @@ describe('a list goes on when the last row of each page is deleted before the ne
                     companyId: company.id,
                     description: '',
                     type: 'FULL_TIME',
+                    deadlineKind: 'DATE',
                     applicationDeadline: daysAgo(0),
                 },
             })
-            await prisma.jobAd.update({ where: { id }, data: { active: false } })
+            await prisma.jobAd.update({ where: { id }, data: { archived: true } })
         }
         await expectToGoOn({
             read: (page: PageAfter<{ id: number }>) => jobAdOperations.readInactivePage.internalCall({

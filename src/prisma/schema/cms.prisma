@@ -82,6 +82,7 @@ model CmsLink {
   articleSectionId Int?            @unique
 
   committeeParticipation CommitteeParticipationInApplicationPeriod?
+  jobAd                  JobAd?
 }
 
 enum Position {

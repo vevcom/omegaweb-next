@@ -5,6 +5,7 @@ import { hrefOf } from '@/lib/sites/href'
 import type { cmsLinkContract } from '@/cms/links/contract'
 import type { CmsLink as CmsLinkT } from '@/prisma-generated-pn-types'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import type { ComponentProps } from 'react'
 
 export type PropTypes = {
     cmsLink: CmsLinkT
@@ -14,7 +15,7 @@ export type PropTypes = {
     color?: 'primary' | 'secondary' | 'neutral'
     /** Renders the link as a dead button - for a link whose url nobody has filled in yet. */
     disabled?: boolean
-}
+} & Pick<ComponentProps<typeof SiteLink>, 'target' | 'rel'>
 
 const secondaryClassName = buttonClassName({
     color: 'neutral',
@@ -33,6 +34,8 @@ export default function CmsLink({
     className,
     color = 'secondary',
     disabled = false,
+    target,
+    rel,
 }: PropTypes) {
     const buttonClass = `
         flex justify-center items-center
@@ -56,7 +59,9 @@ export default function CmsLink({
                     `}>
                         {cmsLink.text}
                     </span>
-                    : <SiteLink href={hrefOf(cmsLink.url)} className={buttonClass}>{cmsLink.text}</SiteLink>
+                    : <SiteLink href={hrefOf(cmsLink.url)} target={target} rel={rel} className={buttonClass}>
+                        {cmsLink.text}
+                    </SiteLink>
             }
             <CmsLinkEditor cmsLink={cmsLink} capability={capability} />
         </div>
