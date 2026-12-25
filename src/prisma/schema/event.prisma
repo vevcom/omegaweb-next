@@ -104,10 +104,6 @@ model EventTagEvent {
   @@id([eventId, tagId])
 }
 
-enum SpecialEventTags {
-  COMPANY_PRESENTATION
-}
-
 model EventTag {
   id            Int               @id @default(autoincrement())
   name          String            @unique
@@ -115,8 +111,6 @@ model EventTag {
   colorR        Int
   colorG        Int
   colorB        Int
-  // Null on every tag, and dropped in a later release. Ignored, so that no query of this one names it.
-  special       SpecialEventTags? @unique @ignore
   EventTagEvent EventTagEvent[]
 
   createdAt DateTime @default(now())
