@@ -11,12 +11,12 @@ npm run test
 ```
 but this requires starting a database manually.
 
-Tests use Jest with a custom Prisma test environment. The environment variable `IGNORE_SERVER_ONLY=true` is required for tests.
+Tests use Jest with a custom Prisma test environment. When you run Jest without `npm test`, set `IGNORE_SERVER_ONLY=true`
+yourself, or the files that are [for the server alone](../conventions/server-only-code.md) do not load.
 
 - Tests located in `tests/` directory
 - Custom Prisma test environment: `tests/PrismaTestEnvironment.ts`
 - Test setup in `tests/setup.ts`
-- Use `IGNORE_SERVER_ONLY=true` environment variable when running tests
 
 ## Writing tests
 

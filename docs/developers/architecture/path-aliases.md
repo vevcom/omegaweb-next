@@ -1,10 +1,10 @@
 # Path aliases
 
-The project uses extensive TypeScript path aliases. See `tsconfig.json`:
-- `@/lib/*` → `src/lib/*`
-- `@/components/*` → `src/app/_components/*`
-- `@/capabilities/*` → `src/app/_capabilities/*`
-- `@/services/*` → `src/services/*`
-- `@/prisma-pn-client-instance` → `src/prisma/client.ts`
-- `@/prisma-generated-pn-client` → `generated/pn-prisma/client.ts`
-- Many more domain-specific aliases
+A file in the same folder, or in one below it, is imported with `./`, and everything else by an alias, such as
+`@/services/omegaquotes/operations`. ESLint refuses going up a folder with `../`.
+
+A service always imports its own contract as `./contract`. ESLint refuses it by its alias there, since a contract is its
+service's own, and other code goes through its [capabilities](capabilities.md).
+
+The aliases are `paths` in `tsconfig.json`, most named for the folder they lead to. `@/cms/*` and `@/careers/*` lead to two
+folders each, the components or pages and the services, and the first that has the file is taken.

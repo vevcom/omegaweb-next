@@ -28,9 +28,9 @@ This page is about declaring a form and mounting it. The others:
 
 ## Declaring a form
 
-**`Submitter.fromCapability(config, body)`** is called at the top of a `'use client'` file, since a schema cannot be passed from a server component to a client component, and the form's body is written there with it. The config is the capability and what is given beside it, `kinds`, `navigateOnSuccess`, `softCheck`, `revertToDefaultsOnError`, `member` and `inParts`, each described on the pages of this folder.
+**`Submitter.fromCapability(config, body)`** is called at the top of a `'use client'` file, since a schema cannot be passed from a server component to a client component, and the form's body is written there with it. The config is the capability and what is given beside it, `SubmitterConfig` in `src/app/_components/Submitter/makeSubmitter.ts`: a form's own kinds, see [Kinds](kinds.md#a-forms-own-kinds), a soft check or the member of a union the form is of, see [Fields](fields.md#soft-checks), and what happens at a save, see [Saving](saving.md).
 
-The body is given the form's members, which exist nowhere else: the field of that form, `Field`, what it shows by the value of a field, `Show`, its list, `List`, what renders by some of its values, `Values`, what renders by what its action gave, `Result`, what the submitter runs and awaits around its save, `Step`, a button of a form that has several, `Submit`, and, in a form that sends a list in parts, what renders while it does, `Progress`. It gives what the form holds: its fields, and whatever else stands among them, such as text, a `Form.SubmitButton` or a `Step`.
+The body is given the form's members, which exist nowhere else, such as `Field`, the field of that form. They are typed by the form's own data, `FormMembers` in `src/app/_components/Form/MakeForm.tsx`. [Fields](fields.md), [Buttons](buttons.md) and [Saving](saving.md) say what each is for. The body gives what the form holds: its fields, and whatever else stands among them, such as text, a `Form.SubmitButton` or a `Step`.
 
 It is called once, where the form is declared, so it runs no hook, and what of it needs one is a component the body renders, given the members. A form that holds values of its own, such as options its page reads or a callback of the client component that mounts it, takes them as its `props`, and its body is then a function of them, rendered as a component inside the form: `({ Field }) => ({ committees }: CreateEventProps) => <>...</>`. **A body that is a function takes the form's own values**, so one of none, `members => () => ...`, is a type error. A form with no fields has no body.
 
@@ -54,7 +54,9 @@ Beside its submitter the tag takes what is no binding: `props`, the form's own v
 
 When the params or implementation params bound to its submitter change, compared by value, whatever the order of their keys, so that a submitter bound anew at each render keeps it, the form is made anew and what was unsaved is dropped, so what was typed for one target is never sent to another; a form that saves itself saves it to the old target as it goes. When the authorizer's data or `props` change, the form keeps what it holds. It takes no children, since the body is declared with the form.
 
-Everything else about a form is a prop of `Form.Form` too, given where the form is mounted: `title`, `submitText`, words or an icon, which is `Opprett` when left out, `submitColor`, `buttonClassName`, the class of the form's own button, `confirmation`, which asks before it submits, `refreshOnSuccess`, `closePopUpOnSuccess`, `closePopUpDelayMs`, `defaultValues`, `autosave`, `saveBar`, `disabled`, `navigateWith` and `className`, and `editMode` and `fallback`, see [Edit mode and gates](edit-mode-and-gates.md).
+Everything else about a form is a prop of `Form.Form` too, given where the form is mounted: its title, what its button says and looks like, whether it asks before it submits, what it starts from and what happens after a save. They are `FormProps` in `src/app/_components/Form/MakeForm.tsx`. Those of the button, such as `disabled`, `submitButton` and `confirmation`, are explained under [Buttons](buttons.md), those on what a form starts from and what a save does under [Saving](saving.md), and `editMode` and `fallback` under [Edit mode and gates](edit-mode-and-gates.md).
+
+The button says "Opprett" when `submitText` is left out, so give a form that changes something its own, such as "Lagre".
 
 ## What a submit does
 

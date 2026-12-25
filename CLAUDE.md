@@ -6,8 +6,9 @@ Omegaweb Next is the website for Sanctus Omega Broderskab, built with Next.js, T
 PostgreSQL, and run in Docker. The documentation is in `docs/`, and this file is the way into it: the rules
 that hold for every change, and which page to read before a task.
 
-**Docs change in the same commit as what they describe**, and this file changes with them. See
-[Writing docs](docs/developers/writing-docs.md).
+**Docs change in the same commit as what they describe**, and this file changes with them. They explain what the
+code and its config are for and point to where they are. They do not repeat them, and never name what another
+repository sets, such as production's domains. See [Writing docs](docs/developers/writing-docs.md).
 
 ## Checking your work
 

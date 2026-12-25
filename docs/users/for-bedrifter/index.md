@@ -3,7 +3,8 @@
 Disse sidene er for deg som representerer en bedrift på karrieresiden til Contactor. Contactor er bedriftskomiteen til
 Omega, linjeforeningen for kybernetikk og robotikk og elektronisk systemdesign og innovasjon ved NTNU.
 
-Karrieresiden ligger på [contactor.omega.ntnu.no](https://contactor.omega.ntnu.no).
+Du kommer til karrieresiden med lenken i e-posten du får når du blir registrert. Har du ikke fått den ennå, kan du spørre
+Contactor om adressen.
 
 - [Få en bruker og logg inn](logge-inn.md)
 - [Bruk siden til bedriften](bedriftens-side.md)

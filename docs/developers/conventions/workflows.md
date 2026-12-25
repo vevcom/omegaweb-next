@@ -4,25 +4,25 @@ The GitHub workflows are in `.github/workflows/`, one file each.
 
 ## On a pull request
 
-| Workflow | When | What it does |
-|---|---|---|
-| `lint` | A pull request to `main`, and a push to it | Runs `npm run lint` and `npm run lint:style` |
-| `tests` | The same | Runs `npm run docker:test` with `.env.default` as `.env` |
-| `migrations` | The same | Applies every migration to an empty database, and fails when the Prisma schema and the migrations do not say the same |
-| `build` | The same | Builds the two production images, `prod` and `tools`, and pushes neither |
-| `manifests` | The same, when `deploy/` changes | Builds each overlay in `deploy/overlays/` and checks it against the Kubernetes schemas |
-| `docs` | A pull request to any branch, when the docs change | Checks the pages, see [Writing docs](../writing-docs.md#checking-the-docs) |
-| `claude review` | A pull request to any branch, when it is opened or marked ready for review | Has Claude review it, and posts the review as one comment |
+| Workflow | What it means when it fails |
+|---|---|
+| `lint` | ESLint or the linting of the styles found an error, see [Lint](lint.md) |
+| `tests` | A test failed, or the tests could not start, see [Testing](../testing/index.md) |
+| `migrations` | The migrations do not apply to an empty database, or the schema was changed without one, see [Migrations](../database/migrations.md) |
+| `build` | One of the two production images does not build |
+| `manifests` | An overlay in `deploy/overlays/` does not build, or does not fit the Kubernetes schemas |
+| `docs` | A page breaks a rule of [Writing docs](../writing-docs.md#checking-the-docs) |
+| `claude review` | The review could not be made. What it finds is in its comment, and does not make it fail |
+
+When each runs is under `on:` in its file, and an `if:` on its job says what it leaves out: `claude review` skips a draft, a
+pull request by a bot and one from a fork.
 
 **A pull request to another branch than `main` is linted, tested and built only when it is in a GitHub stack** whose lowest
 pull request goes to `main`. The workflows for `main` then run on it as on the lowest one, from when it is added to the stack
 and at every push. Outside a stack only `docs` and `claude review` run on it, so run the checks yourself before you ask for a
 review. See [Stacks](git-and-pull-requests.md#stacks).
 
-`claude review` runs once and not again when you push. It skips a draft, a pull request by a bot and one from a fork.
-
-When `migrations` fails on the last step, the schema was changed without a migration, see
-[Migrations](../database/migrations.md).
+`claude review` reads a pull request once, and not again when you push.
 
 ### Which checks are required
 
@@ -41,18 +41,12 @@ request be merged when one of them has failed, so look at them yourself.
 
 ## On a release
 
-`release` runs when a GitHub release is published:
-
-1. It bakes in the list of versions.
-2. It builds the images and pushes them as `ghcr.io/vevcom/omegaweb-next` and `ghcr.io/vevcom/omegaweb-next-tools`, tagged with
-   the tag of the release.
-3. It opens a pull request on vivat that points production at the release, and moves these docs on the docs server to it.
-   Merging that one deploys both. While vivat has no docs server, the step says so in its log and moves only production.
-
-A pre-release stops after the second step, so its images can be tried by hand. The tag may hold only letters, digits, `.`, `_`
-and `-`, or the last step fails. See [Production](../production/index.md).
+`release` runs when a GitHub release is published. It builds the two production images and pushes them under the tag of the
+release, and then opens a pull request on vivat that moves production, and these docs on the docs server, to the release. Merging
+that one deploys both. A pre-release only pushes its images, so they can be tried by hand. The steps are in
+`.github/workflows/release.yml`. See [Production](../production/index.md).
 
 ## Dependabot
 
-Dependabot opens pull requests every week, set up in `.github/dependabot.yml`: one with the minor and patch versions of the npm
-packages, one with the major ones, and those of the Docker images.
+Dependabot opens the pull requests that bump the packages and the Docker images. `.github/dependabot.yml` says how often, and
+which of them come together.

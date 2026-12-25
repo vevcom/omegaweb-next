@@ -1,6 +1,6 @@
 # Signing in
 
-One domain signs users in: the one `sites.json` marks `"auth": true`, such as `login.omega.ntnu.no`, or Omega's main domain when the file marks none. The app is an OpenID Connect provider on that domain (`src/services/auth/oidc/`, discovery at `/.well-known/openid-configuration`), and every domain of every site is a client of it (`src/auth/sso/`, `src/app/api/sso/`).
+One domain signs users in: the one `sites.json` marks `"auth": true`, such as `auth.localhost:3000` in `sites.example.json`, or Omega's main domain when the file marks none. The app is an OpenID Connect provider on that domain (`src/services/auth/oidc/`, discovery at `/.well-known/openid-configuration`), and every domain of every site is a client of it (`src/auth/sso/`, `src/app/api/sso/`).
 
 A site's "Logg inn" goes to its own start route, which sends the browser to the auth domain; the login form renders there in the layout of the site the visitor came from, and once signed in the browser comes back with a code the site exchanges for a session of its own. So each domain keeps its own session cookie, as before, but a visitor signs in once and is signed in on every site, and logging out ends both the site's session and the auth domain's.
 

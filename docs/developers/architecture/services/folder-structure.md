@@ -20,7 +20,7 @@ src/app/_capabilities/[domain]/
 
 A service has a `capabilities.ts` when a page or a client component reaches it through a capability, and a `clientCapabilities.ts` when a page or a component hands its capabilities to a sub-service's component, or `useAction`, `useAllowed` or a paging takes one of them, and otherwise none, see [The forms of a sub-service](../../frontend/forms/sub-services.md).
 
-One whose operations only server code calls has none: the event quotas hold only their `visibility` in `contract.ts`, beside their internal sub-contract, the owners of a special notification channel hold its key alone in a `contract.ts` of their own, `careers` and `chat`, or beside the rest of theirs, news, events, omegaquotes, ombul and `careers/jobAds`, and no capabilities file gives it an action, since no page reads it, and `auth/feideAccounts`, an internal helper of NextAuth, has an internal sub-contract alone: its `create`, `readUser` and `updateEmail` are its entries, which only NextAuth's adapter and callbacks call, with `internalCall`. The events' `connectToLedgerAccount`, which `saveSetup` calls to link the account an event is paid into, is an entry no action offers.
+A service only server code calls has none, such as `auth/feideAccounts`, whose operations NextAuth's adapter and callbacks call with `internalCall`. In a service that has one, an entry only server code calls is given no action. Its capability is still there, so a page can ask its authorizer, as the event page does with the events' `connectToLedgerAccount`, which `saveSetup` calls to link the account an event is paid into.
 
 ## Rules
 

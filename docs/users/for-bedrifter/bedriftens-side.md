@@ -42,7 +42,8 @@ Den nye logoen erstatter den gamle.
 - «Nettsiden må være en full URL, f.eks. `https://omega.ntnu.no`»: ta med `https://` foran adressen.
 - «Filtypen må være en av …» eller «Bildet må være mindre enn 50 MB»: velg en annen fil.
 - «Bedriften har ikke lagt inn noe om seg selv ennå.»: beskrivelsen og nettsiden er tomme.
-- «Du er logget inn som bedriftsbruker for …»: du har kommet til en annen av Omegas nettsider. Åpne
-  [contactor.omega.ntnu.no](https://contactor.omega.ntnu.no), og [logg inn](logge-inn.md#logg-inn) som bedrift der.
+- «Du er logget inn som bedriftsbruker for …»: du har kommet til en annen av Omegas nettsider. Åpne karrieresiden, og
+  [logg inn](logge-inn.md#logg-inn) som bedrift der.
 - «Du har ikke tilgang til denne ressursen»: du har trykket på **Bedrifter** over navnet til bedriften. En
-  bedriftsbruker kan ikke se lista over alle bedriftene. Trykk på navnet til bedriften i menyen, eller under **Min side**, for å komme tilbake.
+  bedriftsbruker kan ikke se lista over alle bedriftene. Trykk på navnet til bedriften i menyen, eller under
+  **Min side**, for å komme tilbake.

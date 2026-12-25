@@ -25,27 +25,25 @@ Each colour from `primary` to `error` has a `-content` beside it, the colour of 
 
 ## Sizes
 
-Some of Tailwind's own sizes are replaced:
+The sizes, corners and fonts are in the `@theme` blocks of `src/styles/tailwind.css`. Some of what you know from Tailwind is
+different here:
 
-- **Text** is `text-s`, `text-m`, `text-l`, `text-xl` and `text-xxl`, which grow with the screen. Tailwind's `text-sm`,
-  `text-lg` and the others do not exist.
-- **Spacing** counts in halves of `--gap`, which is `0.5rem`, so `p-2` is one gap.
-- **`mobile:`** is a screen of 800 pixels or *wider*, and `max-mobile:` a narrower one. Tailwind's `sm:`, `md:` and the
-  others are still there.
-- **Corners** are `rounded-round`, and `rounded-inner` for what lies inside something with those.
-- **Fonts** are `font-primary`, `font-secondary`, a serif, and `font-title`.
+- **Tailwind's own text sizes, such as `text-sm`, do not exist.** The site has its own, such as `text-m`, which grow with the
+  screen.
+- **Spacing** counts in halves of `--gap`, which `src/styles/globals.scss` sets, so `p-2` is one gap.
+- **`mobile:` is a screen as wide as `--breakpoint-mobile` or *wider***, and `max-mobile:` a narrower one. Tailwind's `sm:`,
+  `md:` and the others are still there.
+- **`rounded-inner`** is for what lies inside something with `rounded-round`.
 
 ## The site's own classes
 
-These are written with `@utility` in `tailwind.css`, so they take variants such as `mobile:` as any class does:
+The site's own classes are the `@utility` blocks of `tailwind.css`: buttons, a table, lists and smaller parts. They take variants
+such as `mobile:`, as any class does. Look through them before you write the same looks anew.
 
-- `btn-primary`, `btn-neutral`, `btn-success`, `btn-error` and the others: filled buttons. Use `Button` or
-  `ButtonLink`, or `buttonClassName()` for something else that is to look like one, rather than the class alone.
-- `ohma-table`: a table.
-- `row-list` around `list-row`, with `list-row-thumb`, `list-row-lead`, `list-row-main` and `list-row-meta` in it: a list
-  where each item is a row. `src/app/(omegaweb)/omegaquotes/OmegaquoteRow.tsx` is one.
-- `image-card-list`: a grid of cards.
-- `header-pill`, `close-btn`, `layer`, `round`, `shadow-soft`: smaller parts.
+- **For a button, use `Button` or `ButtonLink`**, or `buttonClassName()` for something else that is to look like one, rather than
+  a `btn-` class alone.
+- A list where each item is a row is `row-list` around `list-row`, with the parts of a row in it.
+  `src/app/(omegaweb)/omegaquotes/OmegaquoteRow.tsx` shows how they fit together.
 
 A class used in one component is not added here. A long list of classes used twice is a constant whose name ends in
 `ClassName`, which the linter then checks as it does `className`.

@@ -3,8 +3,7 @@
 This directory holds the manifests for running the app on Kubernetes: the generic shape of
 one installation, with nothing about where it runs. Domains, certificates, buckets, backups
 and the release that runs are an installation's business and live with whoever runs one. Ours
-is [vivat](https://github.com/vevcom/vivat), which deploys omega.ntnu.no with Argo CD. The
-compose files stay for development and tests.
+is [vivat](https://github.com/vevcom/vivat). The compose files stay for development and tests.
 
 ```
 deploy/
@@ -20,10 +19,9 @@ deploy/
 An overlay includes `base` and fills in what it leaves open:
 
 - **Images.** The manifests name the images `omegaweb-next` and `omegaweb-next-tools`. The
-  overlay sets the registry and the tag with `images:`. A release pushes
-  `ghcr.io/vevcom/omegaweb-next:<tag>` and `ghcr.io/vevcom/omegaweb-next-tools:<tag>`, and
-  the packages are private because the build bakes in `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, so
-  the overlay also adds a pull secret.
+  overlay sets the registry and the tag with `images:`. A release pushes the two, see
+  `.github/workflows/release.yml`, and the packages are private because the build bakes in
+  `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, so the overlay also adds a pull secret.
 - **The ingress host.** `ingress.yaml` routes `placeholder.invalid`. The overlay patches in its
   hosts and TLS.
 - **The environment.** Every pod reads the `omegaweb-next-env` secret, with the variables of
@@ -37,28 +35,25 @@ An overlay includes `base` and fills in what it leaves open:
 - **The database.** `database.yaml` is a CloudNativePG Cluster, so the operator has to be
   installed. It creates the `omegaweb-next-db-app` secret, whose `uri` key the pods read as
   `DB_URI`. Storage size and backups are patched in by the overlay.
-- **The webmail.** `EMAIL_WEBMAIL_URL` is the origin of the mail server's webmail, whose host
-  is also the mail domain the aliases' mailboxes are on, and the client id the webmail signs in
-  through the provider with. Left unset, no alias keeps a mailbox. The mail server's own settings
-  for this are documented in mail-infrastructure.
-- **The chat.** `CHAT_AUTH_URL` is the origin of the chat's sign in, MAS, whose host is the
-  client id it signs users in through the provider with. Left unset, the provider knows no chat.
-  The chat's own settings for this are documented in chat-infrastructure. `CHAT_CLIENT_URL` is the
-  origin of the chat client, which a user's chat page links to. Left unset, nothing links to it.
-- **Hearing from the chat.** `CHAT_HS_TOKEN` is the token the homeserver signs what it sends the
-  app with, a secret the chat has too. The homeserver is told where the app is in its own config,
-  as the app's address inside the cluster followed by `/api/chat/appservice`: the app answers there
-  for any host, as it does the healthcheck. Left unset, the app takes nothing from the homeserver
-  and no notification is made for the chat.
-- **The chat sync.** `CHAT_HOMESERVER_URL` is Synapse and `CHAT_MAS_URL` MAS's admin api, both as
-  the worker reaches them inside the cluster, and `CHAT_SERVER_NAME` is the server name of the
-  homeserver. `CHAT_AS_TOKEN` and `CHAT_MAS_CLIENT_SECRET` are secrets the chat has too. With all
-  five set, the worker keeps the homeserver's accounts and spaces in step with the database. Left
-  unset, nothing is synced.
-- **The store.** Uploaded images and ombul pdfs are on the store volume, which base mounts at
-  `store/` in the app, the worker and the migrate job, and in an S3 bucket when
-  `STORE_S3_BUCKET` is set, with `STORE_S3_ENDPOINT`, `STORE_S3_ACCESS_KEY_ID` and
-  `STORE_S3_SECRET_ACCESS_KEY`. See [The store](#the-store).
+- **The mail server, the chat and the store.** `EMAIL_SERVER` is needed: production has no
+  other server to send its mail through. The rest is optional. The sync of the mail
+  server, the webmail, the chat and the bucket are each used when their variables are set, and left
+  alone when they are not. `.env.default` says what the variables are and what happens without them.
+  An overlay sets these groups, and gives its secrets the way it gives the others:
+  - `EMAIL_`: the server the app sends through, the admin API the sync keeps in step, and the
+    webmail. The admin password is a secret.
+  - `CHAT_`: the chat's sign in, MAS, without whose `CHAT_AUTH_URL` the app's provider knows no
+    chat, the chat's client, and the homeserver the sync keeps in step. `CHAT_HOMESERVER_URL` and
+    `CHAT_MAS_URL`, MAS's admin API, are addresses the worker reaches inside the cluster.
+    `CHAT_AS_TOKEN`, `CHAT_MAS_CLIENT_SECRET` and `CHAT_HS_TOKEN` are secrets.
+  - `STORE_S3_`: the bucket, whose keys are secrets. See [The store](#the-store).
+- **What must agree with the other services.** The mail server and the chat have settings for the
+  app too, documented in mail-infrastructure and chat-infrastructure:
+  - The webmail and the chat's sign in are clients of the app's provider. The client id of each is
+    the host of its address here, `EMAIL_WEBMAIL_URL` and `CHAT_AUTH_URL`.
+  - The chat has the same three secrets, and its server name is `CHAT_SERVER_NAME`.
+  - The homeserver is told where the app is, as the app's address inside the cluster followed by
+    `/api/chat/appservice`. The app answers there for any host, as it does the healthcheck.
 
 A sync applies in waves: the database and the environment first, then the migrate job, which
 runs `migrate:deploy-and-seed`, then the app and the worker. A failed migration stops the sync,
@@ -73,9 +68,9 @@ written to the other. The database remembers where each file is, and the store's
 files that are in the wrong place. So setting a bucket, or changing where a kind of file should
 be, needs no copying by hand.
 
-The volume is a `ReadWriteOnce` claim of 5Gi, which works while every pod runs on one node, and it
-is not backed up. Deleting an object from a versioned bucket keeps its old versions, so expire the
-noncurrent versions if the bucket's count of objects does not drop.
+The volume is the claim in `base/store-pvc.yaml`, which says why every pod has to run on one node.
+**It is not backed up.** Deleting an object from a versioned bucket keeps its old versions, so
+expire the noncurrent versions if the bucket's count of objects does not drop.
 
 **Taking the bucket away** does need a step first. Once `STORE_S3_BUCKET` is unset, a file the
 database places in the bucket can be neither read nor moved, and is a 404 until the bucket is set
