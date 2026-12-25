@@ -1,7 +1,6 @@
 import { GET as nextAuth } from '@/app/api/auth/[...nextauth]/route'
 import { authOptions } from '@/auth/nextAuth/authOptions'
-import { authorizeCompanyCredentials, companyLoginErrors } from '@/auth/nextAuth/companyCredentials'
-import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { authorizeCompanyCredentials as signIn } from '@/auth/nextAuth/companyCredentials'
 import { hashAndEncryptPassword } from '@/auth/passwordHash'
 import { sessionFromCookie } from '@/auth/sso/session'
 import { companyLoginCallbackUrl } from '@/app/(careers)/career/(company-auth)/company-login/companyLoginCallbackUrl'
@@ -43,12 +42,6 @@ const headersOf = (origin: string, cookies: Record<string, string> = {}) => ({
     'x-forwarded-proto': 'https',
     cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; '),
 })
-
-/** The sign in as NextAuth hands it to the provider: the credentials, and the headers of the request. */
-const signIn = (
-    credentials: { email: string, password: string },
-    { cookies = {} }: { cookies?: Record<string, string> } = {},
-) => authorizeCompanyCredentials(credentials, { headers: headersOf('https://login.omega.ntnu.no', cookies) })
 
 /** The token NextAuth builds for whoever the provider let in, as its jwt callback does at a sign in. */
 async function tokenAtSignIn(signedIn: { id: string }): Promise<JWT> {
@@ -112,8 +105,7 @@ describe('the login of a company user', () => {
         await expect(signIn({ email: EMAIL, password: 'feil-passord-som-er-langt' })).resolves.toBeNull()
         await expect(signIn({ email: 'ingen@example.com', password: PASSWORD })).resolves.toBeNull()
         await expect(signIn({ email: EMAIL, password: '' })).resolves.toBeNull()
-        await expect(authorizeCompanyCredentials(undefined, { headers: headersOf('https://login.omega.ntnu.no') }))
-            .resolves.toBeNull()
+        await expect(signIn(undefined)).resolves.toBeNull()
     })
 
     test('a deactivated company user, and one who has chosen no password, do not get in', async () => {
@@ -122,25 +114,6 @@ describe('the login of a company user', () => {
 
         await expect(signIn({ email: 'innlogging-deaktivert@example.com', password: PASSWORD })).resolves.toBeNull()
         await expect(signIn({ email: 'innlogging-uten@example.com', password: PASSWORD })).resolves.toBeNull()
-    })
-
-    test('it is refused when someone is signed in already, as a company user or as a user', async () => {
-        const companyCookie = await cookieOf(await tokenAtSignIn({ id: String(companyUserId) }))
-        await expect(signIn({ email: EMAIL, password: PASSWORD }, { cookies: { [SESSION_COOKIE]: companyCookie } }))
-            .rejects.toThrow(companyLoginErrors.alreadySignedIn)
-
-        const user = await prisma.user.create({
-            data: {
-                username: 'test-company-login-user',
-                email: 'test-company-login-user@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-                credentials: { create: { passwordHash: 'x' } },
-            },
-        })
-        const userCookie = await cookieOf(await sessionTokenOf(user.id, 'credentials'))
-        await expect(signIn({ email: EMAIL, password: PASSWORD }, { cookies: { [SESSION_COOKIE]: userCookie } }))
-            .rejects.toThrow(companyLoginErrors.alreadySignedIn)
     })
 
     test('the sign in callback lets a company user through without looking for a user', async () => {

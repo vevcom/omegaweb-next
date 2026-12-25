@@ -81,10 +81,11 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
     }
 
     // signIn loads the new session before it returns, which must not flash this view.
-    const sessionUser = session.loading ? null : session.session.user
-    if (sessionUser && !pending && !signedIn) {
+    const { user, companyUser } = session.loading ? { user: null, companyUser: null } : session.session
+    const signedInAs = user?.username ?? (companyUser && `${companyUser.firstname} ${companyUser.lastname}`)
+    if (signedInAs && !pending && !signedIn) {
         return <>
-            <p>Du er allerede logget inn som {sessionUser.username}.</p>
+            <p>Du er allerede logget inn som {signedInAs}.</p>
             <SiteLink href={ssoStartHref(callbackAppPath)}>Fortsett</SiteLink>
             <SiteLink href={authLinks(config).logout()}>Logg ut</SiteLink>
         </>

@@ -11,7 +11,8 @@ type RouteContext = { params: Promise<{ nextauth: string[] }> }
 /**
  * NextAuth on the domain the request came to, offering the logins of that domain alone. A sign-out it accepts ends the
  * login session before its answer, which clears the cookie, is given. One it refuses is answered with an error when the
- * request's cookie is of a login.
+ * request's cookie is of a login. A sign in, of any account, ends the login session
+ * it takes the place of in the same way, or the sites would still hold that one.
  */
 async function handler(request: NextRequest, context: RouteContext): Promise<Response> {
     const providers = loginProvidersOn(domainContextOf(request))
@@ -19,17 +20,17 @@ async function handler(request: NextRequest, context: RouteContext): Promise<Res
     if (!(response instanceof Response)) throw new Error('NextAuth gave no response')
 
     const { nextauth: [action] } = await context.params
-    if (action !== 'signout') return response
+    if (action !== 'signout' && action !== 'callback') return response
     // NextAuth checks the csrf token, and clears the cookie at a sign-out only when it is right.
     if (!setsSessionCookie(response, request)) {
-        const refused = request.method === 'POST' && await sidOfCookie(request) !== null
-        return refused ? signOutFailed() : response
+        const refused = action === 'signout' && request.method === 'POST' && await sidOfCookie(request) !== null
+        return refused ? failed('Du ble ikke logget ut. Prøv igjen.') : response
     }
     try {
         await endLoginSessionOf(request)
     } catch (error) {
-        logger.error('A login session could not be ended at a sign-out', { error })
-        return signOutFailed()
+        logger.error('A login session could not be ended', { action, error })
+        return failed(action === 'signout' ? 'Du ble ikke logget ut. Prøv igjen.' : 'Du ble ikke logget inn. Prøv igjen.')
     }
     return response
 }
@@ -41,9 +42,9 @@ function setsSessionCookie(response: Response, request: Request) {
     return sessionCookieNamesAmong(sessionCookieOf(request.headers).name, names).length > 0
 }
 
-/** In plain text, so that `signOut` of next-auth/react throws: it takes any JSON for a sign-out that went well. */
-function signOutFailed() {
-    return new Response('Du ble ikke logget ut. Prøv igjen.', {
+/** In plain text, so that `signOut` and `signIn` of next-auth/react throw: they take any JSON for NextAuth's answer. */
+function failed(message: string) {
+    return new Response(message, {
         status: 500,
         headers: { 'content-type': 'text/plain; charset=utf-8' },
     })

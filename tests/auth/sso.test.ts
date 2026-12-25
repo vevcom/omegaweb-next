@@ -9,8 +9,10 @@ import { SSO_DESTINATION_MAX_ENCODED_LENGTH } from '@/auth/sso/constants'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
 import { prisma } from '@/prisma-pn-client-instance'
+import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
+import { Smorekopp } from '@/services/error'
 import { testDomainConfig } from 'tests/testDomains'
-import { afterAll, afterEach, beforeAll, describe, expect, test } from '@jest/globals'
+import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { NextRequest, NextResponse } from 'next/server'
 import type { JWT } from 'next-auth/jwt'
 
@@ -76,6 +78,8 @@ async function sessionCookieWith(token: JWT) {
     return encode({ token, secret: process.env.NEXTAUTH_SECRET ?? '' })
 }
 
+const stands = async (token: JWT) => await decodeSession(await sessionCookieWith(token)) !== null
+
 async function decodeSession(cookie: string) {
     const decode = authOptions.jwt?.decode
     if (!decode) throw new Error('no decoder')
@@ -83,12 +87,17 @@ async function decodeSession(cookie: string) {
 }
 
 /** Goes by the career site's start route, from a browser that holds the one login on the auth domain and the other there. */
-async function signInOnSite({ onAuthDomain, onSite }: { onAuthDomain: JWT, onSite: JWT }) {
+async function signInOnSite({ onAuthDomain, onSite, beforeCallback }: {
+    onAuthDomain: JWT,
+    onSite: JWT,
+    beforeCallback?: () => unknown,
+}) {
     const held = { [SESSION_COOKIE]: await sessionCookieWith(onSite) }
     const started = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads', held))
     const back = location(await authorize(request(location(started).href, {
         [SESSION_COOKIE]: await sessionCookieWith(onAuthDomain),
     })))
+    await beforeCallback?.()
     return ssoCallback(request(back.href, { ...held, [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '' }))
 }
 
@@ -169,7 +178,7 @@ describe('signing in on a site through the auth domain', () => {
             .toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: '/' })
     })
 
-    test('a site that holds another login gets the one just signed in, whichever kind each is of', async () => {
+    test('a site that holds another login gets the one just signed in, and the other ends', async () => {
         const [user, companyUserId] = [await createUser('other-login'), await createCompanyUser()]
         const asUser = () => sessionTokenOf(user.id, 'credentials')
         const asCompanyUser = () => companySessionTokenOf(companyUserId)
@@ -180,7 +189,37 @@ describe('signing in on a site through the auth domain', () => {
             expect(location(landed).href).toBe('https://contactor.no/job-ads')
             expect(await decodeSession(cookieOf(landed, SESSION_COOKIE) ?? ''))
                 .toMatchObject({ sid: signedIn.sid, provider: signedIn.provider })
+            expect(await stands(held)).toBe(false)
         }
+    })
+
+    test('a site that cannot start the login just signed in ends nothing, and nor does one that holds it', async () => {
+        const { id: userId } = await createUser('ends-nothing')
+        const held = await sessionTokenOf(userId, 'credentials')
+        const signedIn = await companySessionTokenOf(await createCompanyUser())
+
+        const end = jest.spyOn(loginSessionOperations.end, 'internalCall')
+        const notEnded = await signInOnSite({
+            onAuthDomain: signedIn,
+            onSite: held,
+            beforeCallback: () => end.mockRejectedValueOnce(new Smorekopp('SERVER ERROR')),
+        })
+        end.mockRestore()
+        expect(location(notEnded).href).toBe('https://contactor.no/')
+        expect(cookieOf(notEnded, SESSION_COOKIE)).toBeUndefined()
+        expect(await stands(held)).toBe(true)
+        expect(await stands(signedIn)).toBe(true)
+
+        const refused = await signInOnSite({
+            onAuthDomain: signedIn,
+            onSite: held,
+            beforeCallback: () => loginSessionOperations.end.internalCall({ params: { sid: signedIn.sid } }),
+        })
+        expect(cookieOf(refused, SESSION_COOKIE)).toBeUndefined()
+        expect(await stands(held)).toBe(true)
+
+        await signInOnSite({ onAuthDomain: held, onSite: held })
+        expect(await stands(held)).toBe(true)
     })
 
     test('a redirect goes by the host the browser asked for, not the one the server listens on', async () => {

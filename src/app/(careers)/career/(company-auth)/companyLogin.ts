@@ -4,9 +4,7 @@ import { Site } from '@/lib/sites/site'
 import { signIn } from 'next-auth/react'
 import type { AppHref } from '@/lib/sites/href'
 
-export type CompanyLoginError = 'CredentialsSignin' | 'AlreadySignedIn' | 'Default'
-
-const knownErrors: readonly string[] = ['CredentialsSignin', 'AlreadySignedIn']
+export type CompanyLoginError = 'CredentialsSignin' | 'Default'
 
 /**
  * Signs a company user in on the auth domain, which the browser must be on, with their email and
@@ -18,7 +16,7 @@ export async function signInAsCompanyUser(email: string, password: string): Prom
         // Without the redirect, a failed attempt never navigates.
         const result = await signIn('company-credentials', { email, password, redirect: false })
         if (result?.ok && !result.error) return null
-        return knownErrors.includes(result?.error ?? '') ? result?.error as CompanyLoginError : 'Default'
+        return result?.error === 'CredentialsSignin' ? result.error : 'Default'
     } catch {
         // NextAuth does not catch a sign-in request that fails on the network.
         return 'Default'

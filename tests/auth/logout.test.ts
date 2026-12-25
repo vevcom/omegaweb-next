@@ -4,6 +4,7 @@ import { authOptions } from '@/auth/nextAuth/authOptions'
 import { companySessionTokenOf, sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { readSessionToken, sessionFromCookie, startSession } from '@/auth/sso/session'
 import { Session } from '@/auth/session/Session'
+import { hashAndEncryptPassword } from '@/auth/passwordHash'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -12,6 +13,7 @@ import { oidcOperations } from '@/services/auth/oidc/operations'
 import { Smorekopp } from '@/services/error'
 import { testDomainConfig } from 'tests/testDomains'
 import { afterAll, beforeAll, describe, expect, jest, test } from '@jest/globals'
+import * as nextAuthModule from 'next-auth/next'
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import type { JWT } from 'next-auth/jwt'
@@ -21,6 +23,8 @@ const CAREER_SITE = 'https://contactor.no'
 const AUTH_DOMAIN = 'https://login.omega.ntnu.no'
 const SESSION_COOKIE = '__Secure-next-auth.session-token'
 const secret = process.env.NEXTAUTH_SECRET ?? ''
+const CSRF_TOKEN = 'csrf'
+const csrfCookie = `${CSRF_TOKEN}|${createHash('sha256').update(`${CSRF_TOKEN}${secret}`).digest('hex')}`
 
 let mockRequest = new NextRequest(SITE)
 
@@ -51,11 +55,10 @@ const isSignedIn = async (origin: string, cookie: string) =>
     await readSessionToken(requestTo(origin, { [SESSION_COOKIE]: cookie })) !== null
 
 /** What `signOut` of next-auth/react sends to the domain the visitor is on. */
-async function signOutOn(origin: string, cookie: string, sentCsrfToken = 'csrf'): Promise<Response> {
-    const csrfToken = 'csrf'
+async function signOutOn(origin: string, cookie: string, sentCsrfToken = CSRF_TOKEN): Promise<Response> {
     mockRequest = requestTo(`${origin}/api/auth/signout`, {
         [SESSION_COOKIE]: cookie,
-        '__Host-next-auth.csrf-token': `${csrfToken}|${createHash('sha256').update(`${csrfToken}${secret}`).digest('hex')}`,
+        '__Host-next-auth.csrf-token': csrfCookie,
     }, new URLSearchParams({ csrfToken: sentCsrfToken, json: 'true' }))
     return nextAuth(mockRequest, { params: Promise.resolve({ nextauth: ['signout'] }) })
 }
@@ -87,6 +90,18 @@ async function createUser() {
             bioParagraph: { create: {} },
             ledgerAccount: { create: { type: 'USER' } },
             credentials: { create: { passwordHash: 'x' } },
+        },
+    })
+}
+
+function createCompanyUser(passwordHash: string) {
+    return prisma.companyUser.create({
+        data: {
+            companyId,
+            email: `utlogging-bedrift-${++counter}@example.com`,
+            firstname: 'Kari',
+            lastname: 'Nordmann',
+            credentials: { create: { passwordHash } },
         },
     })
 }
@@ -140,15 +155,7 @@ describe('a logout', () => {
     })
 
     test('of a company user on the career site ends that login on every site', async () => {
-        const companyUser = await prisma.companyUser.create({
-            data: {
-                companyId,
-                email: 'utlogging@example.com',
-                firstname: 'Kari',
-                lastname: 'Nordmann',
-                credentials: { create: { passwordHash: 'x' } },
-            },
-        })
+        const companyUser = await createCompanyUser('x')
         const login = await loginOf(await companySessionTokenOf(companyUser.id))
         expect(await signedInOn(login)).toEqual([true, true, true])
         await signOutOn(CAREER_SITE, login.cookies[2][1])
@@ -207,6 +214,93 @@ describe('a logout', () => {
         expect(await signedInOn(login)).toEqual([true, true, true])
 
         expect((await signOutOn(SITE, 'no token of ours', 'another')).status).toBe(200)
+    })
+})
+
+describe('a sign in on the auth domain', () => {
+    const PASSWORD = 'et-langt-nok-passord-123'
+
+    /** What `signIn` of next-auth/react sends, from a browser that holds `heldCookie` there. */
+    async function signInOn(provider: string, credentials: Record<string, string>, heldCookie: string) {
+        mockRequest = requestTo(`${AUTH_DOMAIN}/api/auth/callback/${provider}`, {
+            [SESSION_COOKIE]: heldCookie,
+            '__Host-next-auth.csrf-token': csrfCookie,
+        }, new URLSearchParams({ ...credentials, csrfToken: CSRF_TOKEN, json: 'true' }))
+        const response = await nextAuth(mockRequest, { params: Promise.resolve({ nextauth: ['callback', provider] }) })
+        return { response, cookie: new NextResponse(null, response).cookies.get(SESSION_COOKIE)?.value ?? '' }
+    }
+
+    async function createAccounts() {
+        const passwordHash = await hashAndEncryptPassword(PASSWORD)
+        const user = await createUser()
+        await prisma.credentials.update({ where: { userId: user.id }, data: { passwordHash } })
+        const companyUser = await createCompanyUser(passwordHash)
+        return {
+            user,
+            companyUser,
+            asUser: ['credentials', { username: user.username, password: PASSWORD }] as const,
+            asCompanyUser: ['company-credentials', { email: companyUser.email, password: PASSWORD }] as const,
+        }
+    }
+
+    test('over a login of another account ends that on every site, whichever kind each is of', async () => {
+        const { user, companyUser, asUser, asCompanyUser } = await createAccounts()
+
+        const usersLogin = await logIn(user.id)
+        const companyUsers = await signInOn(...asCompanyUser, usersLogin.cookies[0][1])
+        expect(await readSessionToken(requestTo(AUTH_DOMAIN, { [SESSION_COOKIE]: companyUsers.cookie })))
+            .toMatchObject({ user: null, companyUser: { id: companyUser.id } })
+        expect(await signedInOn(usersLogin)).toEqual([false, false, false])
+
+        const companyUsersLogin = await loginOf(await companySessionTokenOf(companyUser.id))
+        const users = await signInOn(...asUser, companyUsersLogin.cookies[0][1])
+        expect(await readSessionToken(requestTo(AUTH_DOMAIN, { [SESSION_COOKIE]: users.cookie })))
+            .toMatchObject({ user: { id: user.id }, companyUser: null })
+        expect(await signedInOn(companyUsersLogin)).toEqual([false, false, false])
+    })
+
+    test('with Feide over another login ends that on every site', async () => {
+        const login = await loginOf(await companySessionTokenOf((await createCompanyUser('x')).id))
+        const [[, held]] = login.cookies
+        // What NextAuth answers once Feide has said who it is.
+        const answer = jest.spyOn(nextAuthModule, 'default').mockResolvedValueOnce(new Response(null, {
+            status: 302,
+            headers: { location: AUTH_DOMAIN, 'set-cookie': `${SESSION_COOKIE}=another; Path=/; HttpOnly; Secure` },
+        }))
+        mockRequest = requestTo(`${AUTH_DOMAIN}/api/auth/callback/feide?code=x&state=x`, { [SESSION_COOKIE]: held })
+
+        const response = await nextAuthGet(mockRequest, { params: Promise.resolve({ nextauth: ['callback', 'feide'] }) })
+        answer.mockRestore()
+
+        expect(response.headers.get('set-cookie')).toContain(`${SESSION_COOKIE}=another`)
+        expect(await signedInOn(login)).toEqual([false, false, false])
+    })
+
+    test('that is refused, or cannot end the login held, leaves that login standing', async () => {
+        const { user, asCompanyUser: [provider, credentials] } = await createAccounts()
+        const login = await logIn(user.id)
+        const [[, held]] = login.cookies
+
+        const refused = await signInOn(provider, { ...credentials, password: 'feil-passord-som-er-langt' }, held)
+        expect(refused).toMatchObject({ response: { status: 401 }, cookie: '' })
+        expect(await signedInOn(login)).toEqual([true, true, true])
+
+        const end = jest.spyOn(loginSessionOperations.end, 'internalCall')
+        end.mockRejectedValueOnce(new Error('no database'))
+        const failed = await signInOn(provider, credentials, held)
+        end.mockRestore()
+        expect(failed).toMatchObject({ response: { status: 500 }, cookie: '' })
+        expect(await signedInOn(login)).toEqual([true, true, true])
+    })
+
+    test('after a logout elsewhere leaves a site with an older cookie signed out', async () => {
+        const { user, asCompanyUser } = await createAccounts()
+        const login = await logIn(user.id)
+        await signOutOn(CAREER_SITE, login.cookies[2][1])
+        const { cookie } = await signInOn(...asCompanyUser, '')
+
+        expect(await isSignedIn(AUTH_DOMAIN, cookie)).toBe(true)
+        expect(await isSignedIn(SITE, login.cookies[1][1])).toBe(false)
     })
 })
 

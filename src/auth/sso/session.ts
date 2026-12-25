@@ -96,10 +96,11 @@ function setSessionCookie(response: NextResponse, request: Request, value: strin
  * Starts a session on this domain of a login session the auth domain handed on, whoever that is of: the
  * token NextAuth would build at a sign in of its own, in the cookie NextAuth reads, so the rest of the
  * app never knows the difference. It is refused when the login session has ended since the code was issued.
+ * Another login the site held ends, as at a sign in on the auth domain, or it would stand on the other sites.
  */
 export async function startSession(
     response: NextResponse,
-    request: Request,
+    request: NextRequest,
     { sid, provider }: Pick<JWT, 'sid' | 'provider'>,
 ): Promise<void> {
     const encode = authOptions.jwt?.encode
@@ -111,7 +112,9 @@ export async function startSession(
     )
     if (!loginSession || accountId === null) throw new Smorekopp('UNAUTHENTICATED', 'Innloggingen er avsluttet')
     const token = await kind.sessionTokenOf(accountId, provider, loginSession)
-    setSessionCookie(response, request, await encode({ token, secret: secret(), maxAge: sessionMaxAge / 1000 }))
+    const value = await encode({ token, secret: secret(), maxAge: sessionMaxAge / 1000 })
+    if (await sidOfCookie(request) !== sid) await endLoginSessionOf(request)
+    setSessionCookie(response, request, value)
 }
 
 /** Ends the session on the domain the request came to, by clearing its cookie, chunks and all. */

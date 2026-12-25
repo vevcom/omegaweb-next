@@ -13,8 +13,6 @@ const companyUserAccountFlowComponents = implementAccountFlowComponents({
     afterPasswordChosen: {
         signIn: async (email, password) => await signInAsCompanyUser(email, password) === null,
         signedIn: () => careerSignInUrl(careerLinks.frontpage()),
-        // Signing in can only fail for a reason the login page explains better, such as someone
-        // else being signed in on this browser.
         signInFailed: careerLinks.companyLogin(),
     },
     EmailVerified: CompanyUserEmailVerified,

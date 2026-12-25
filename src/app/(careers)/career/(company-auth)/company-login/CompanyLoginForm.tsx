@@ -15,7 +15,6 @@ import type { AppHref } from '@/lib/sites/href'
 
 const errorMessages: Record<CompanyLoginError, string> = {
     CredentialsSignin: 'Feil e-post eller passord.',
-    AlreadySignedIn: 'Du er allerede logget inn. Logg ut først.',
     Default: 'Noe gikk galt. Prøv igjen.',
 }
 
