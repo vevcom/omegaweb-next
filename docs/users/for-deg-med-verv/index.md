@@ -1,28 +1,16 @@
 # For deg med verv
 
-Disse sidene er for deg som lager arrangementer, skriver nyheter, styrer en komité eller en annen gruppe på
-nettsidene, eller har ansvar for noe på karrieresiden. Ser du ikke knappene som står her, har ikke brukeren din
-tilgang til dem.
+Disse sidene er for deg som lager arrangementer, skriver nyheter, styrer en gruppe eller en butikk, eller har ansvar for
+noe under **Administrasjon** i menyen. Ser du ikke knappene som står her, har ikke brukeren din tilgang til dem.
 
-- [Rediger tekst og bilder på en side](redigere-sider.md)
-- [Lag et arrangement](lage-arrangement.md)
-- [Sett opp påmelding og betaling](pamelding-og-betaling.md)
-- [Følg opp de påmeldte](folge-opp-pameldte.md)
-- [Registrer oppmøte og gi prikker](oppmote-og-prikker.md)
-- [Lag bordplassering](lage-bordplassering.md)
-- [Skriv en nyhet](skrive-nyhet.md)
-- [Skriv en artikkel](artikler.md)
-- [Lag et bildealbum](bildealbum.md)
-- [Endre komiteens medlemmer](komiteens-medlemmer.md)
-- [Styr komiteens chatområde](komiteens-chat.md)
-- [Les søknadene til komiteen](lese-soknader.md)
-- [Registrer opptaksprøver](opptaksprover.md)
-- [Styr en interessegruppe](interessegruppe.md)
-- [Styr en revygruppe](revygruppe.md)
-- [Lag sidene til en revy](revyen.md)
-- [Lag en jobbannonse](lage-jobbannonse.md)
-- [Lag en bedriftspresentasjon](lage-bedriftspresentasjon.md)
-- [Legg inn og endre bedrifter](bedrifter.md)
-- [Gi en bedrift brukere](bedriftsbrukere.md)
-- [Løft noe fram på karrieresiden](karrieresidens-forside.md)
-- [Endre tekstene og teamet på karrieresiden](karrieresidens-tekster.md)
+- [Finn fram i Administrasjon](administrasjon.md): hva som ligger der, hvem som ser det, og hvilken veiledning som
+  gjelder hva.
+- [Arrangementer](arrangementer/index.md): lag arrangementer, følg opp de påmeldte, og gi prikker.
+- [Innhold på sidene](innhold/index.md): rediger sider, nyheter, artikler og bilder, og løft noe fram på forsiden.
+- [Grupper](grupper/index.md): styr komiteer og andre grupper, og
+  [gå til en ny orden](grupper/ny-orden.md).
+- [Brukere og tilgang](brukere/index.md): ta opp medlemmer, lag og rett brukere, og gi noen en tilgang.
+- [E-post og varsler](e-post-og-varsler/index.md): lag et e-postalias eller en e-postliste, og send varsler.
+- [Penger og butikker](penger/index.md): legg inn varer, og styr kontoene til gruppene.
+- [Skap og hytta](skap-og-hytta/index.md): legg inn skap, og åpne hytta for booking.
+- [Karrieresiden](karrieresiden/index.md): lag jobbannonser, og legg inn bedriftene og brukerne deres.

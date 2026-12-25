@@ -23,7 +23,7 @@ Annonsen ligger nå i lista.
 
 ## Skriv teksten
 
-1. Trykk på annonsen, og skru på [redigeringsmodus](redigere-sider.md).
+1. Trykk på annonsen, og skru på [redigeringsmodus](../innhold/redigere-sider.md).
 2. Lag seksjoner og skriv teksten. Ta med hvordan man søker. Det du skriver i feltet **Beskrivelse** i skjemaet, vises
    ikke på annonsen.
 3. Bytt bildet øverst. Det vises også i lista.

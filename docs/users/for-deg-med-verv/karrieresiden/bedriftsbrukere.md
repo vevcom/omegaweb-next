@@ -3,7 +3,7 @@
 En bedriftsbruker er en konto for en som jobber i bedriften. Med den ser de siden til bedriften og alle annonsene sine, også
 de arkiverte. Annonser og presentasjoner kan de ikke lage eller endre.
 
-1. Velg **Bedrifter** i menyen på [karrieresiden](../medlemslivet/karrieresiden.md), og trykk på navnet til bedriften.
+1. Velg **Bedrifter** i menyen på [karrieresiden](../../medlemslivet/karrieresiden.md), og trykk på navnet til bedriften.
 2. Trykk **Brukere**, og gå til **Registrer en bruker**.
 3. Skriv **Fornavn**, **Etternavn** og **E-post**.
 4. Kryss av for **Administrator for bedriften** på den første. Da kan de selv registrere kolleger og endre beskrivelsen,
@@ -11,7 +11,7 @@ de arkiverte. Annonser og presentasjoner kan de ikke lage eller endre.
 5. Trykk **Registrer**.
 
 Brukeren står nå i lista, og får en e-post med en lenke for å velge passord. Lenken virker i 72 timer. Send dem gjerne til
-[guidene for bedrifter](../for-bedrifter/index.md).
+[guidene for bedrifter](../../for-bedrifter/index.md).
 
 ## Hjelp en bruker
 

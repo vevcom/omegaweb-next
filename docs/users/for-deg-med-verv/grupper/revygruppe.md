@@ -7,7 +7,7 @@ der. I en revyundergruppe styrer du også medlemmene.
 
 1. Velg **Omegarevyen** i menyen. Du kommer til revyens egne nettsider.
 2. Trykk på revyen, og så på gruppen under **Grupper**.
-3. Skru på [redigeringsmodus](redigere-sider.md) med blyanten øverst.
+3. Skru på [redigeringsmodus](../innhold/redigere-sider.md) med blyanten øverst.
 4. Trykk i teksten og skriv. Er det ingen tekst ennå, legger du først til et avsnitt med verktøylinja. På telefon
    dekker verktøylinja det meste av et tomt avsnitt. Trykk helt til venstre i avsnittet for å skrive.
 
