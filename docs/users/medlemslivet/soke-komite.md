@@ -10,7 +10,10 @@ I en søknadsperiode søker du på komiteene du vil bli med i, og setter dem i r
    lagres av seg selv.
 
 Søknaden er sendt når komiteen har fått et tall, som er prioriteten, og knappen har blitt til **Endre søknad**.
-De som styrer komiteen, ser navnet ditt, søknaden og hvilken prioritet du har gitt den.
+De som styrer komiteen, ser navnet ditt, søknaden og hvilken prioritet du har gitt den. Det gjør også de som styrer
+søknadsperiodene.
+
+Skal du lage en søknadsperiode, se [Lag og styr en søknadsperiode](../for-deg-med-verv/grupper/soknadsperiode.md).
 
 ## Endre eller trekke søknaden
 

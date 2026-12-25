@@ -53,6 +53,8 @@ Mange av listene er bredere enn skjermen. Dra dem sidelengs for å se resten.
 **API-nøkler** og **Komponenter** er for dem som utvikler nettsidene.
 
 Butikkene styrer du ikke her, men under **Butikker** i menyen. Se [Legg inn en vare i butikken](penger/varer.md).
+Søknadsperiodene styrer du under **Søknadsperioder** i menyen, og Ombul under **OmBul**. Se
+[Lag og styr en søknadsperiode](grupper/soknadsperiode.md) og [Gi ut en Ombul](innhold/ombul.md).
 Karrieresiden og Omegarevyen har sin egen **Administrasjon** på sine egne sider.
 
 ## Hvis det ikke virker
