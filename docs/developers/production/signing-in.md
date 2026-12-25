@@ -8,6 +8,6 @@ A domain set apart with `"auth": true` serves the sign in, sign up and password 
 
 ## What the deployment needs
 
-For the deployment this means the auth host is in the ingress and the certificate like the sites' hosts, and that Feide is told of one callback alone, `https://<auth host>/api/auth/callback/feide`, since credentials and Feide are only offered there. The provider signs its tokens with the Omega ID key pair, `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`, published at `/api/oidc/jwks`, so no new secret is needed.
+For the deployment this means the auth host is in the ingress and the certificate like the sites' hosts, and that Feide is told of one callback alone, `https://<auth host>/api/auth/callback/feide`, since credentials and Feide are only offered there. Our auth host and callback are under vivat's [The auth domain](https://github.com/vevcom/vivat/blob/main/docs/developers/omegaweb/domains.md#the-auth-domain). The provider signs its tokens with the Omega ID key pair, `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`, published at `/api/oidc/jwks`, so no new secret is needed.
 
 The webmail of the mail server is a client of the provider too, the one given the mail scope, see [Mailboxes](mail.md#mailboxes). So is the sign in of the chat, `CHAT_AUTH_URL`, the one given the chat scope: a user who signs in to the chat is given their account there, a `ChatUser`, and the token says which Matrix id is theirs.
