@@ -16,8 +16,9 @@ import type { NextRequest } from 'next/server'
 /**
  * Where the auth domain sends the browser back with a code, see the start route. The code is
  * exchanged in process, since the provider is this same app, and the session it names is started
- * on this domain. A sign in that went wrong lands the visitor on the site's frontpage, signed out,
- * since landing on the page they wanted would only send them round again.
+ * on this domain. A sign in that went wrong lands the visitor on the site's frontpage, since landing
+ * on the page they wanted would only send them round again. They are signed out there, or as whoever
+ * the site's session was of already: that one is left as it was.
  */
 export async function GET(request: NextRequest) {
     const context = domainContextOf(request)

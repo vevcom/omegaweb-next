@@ -82,6 +82,16 @@ async function decodeSession(cookie: string) {
     return decode({ token: cookie, secret: process.env.NEXTAUTH_SECRET ?? '' })
 }
 
+/** Goes by the career site's start route, from a browser that holds the one login on the auth domain and the other there. */
+async function signInOnSite({ onAuthDomain, onSite }: { onAuthDomain: JWT, onSite: JWT }) {
+    const held = { [SESSION_COOKIE]: await sessionCookieWith(onSite) }
+    const started = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads', held))
+    const back = location(await authorize(request(location(started).href, {
+        [SESSION_COOKIE]: await sessionCookieWith(onAuthDomain),
+    })))
+    return ssoCallback(request(back.href, { ...held, [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '' }))
+}
+
 beforeAll(() => DomainContext.configure(withAuthDomain))
 afterAll(() => DomainContext.configure(testDomainConfig))
 afterEach(async () => {
@@ -159,13 +169,18 @@ describe('signing in on a site through the auth domain', () => {
             .toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: '/' })
     })
 
-    test('a visitor already signed in on the domain goes straight on', async () => {
-        const user = await createUser('signed-in')
-        const response = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads', {
-            [SESSION_COOKIE]: await sessionCookieFor(user.id),
-        }))
-        expect(location(response).href).toBe('https://contactor.no/job-ads')
-        expect(cookieOf(response, STATE_COOKIE)).toBeUndefined()
+    test('a site that holds another login gets the one just signed in, whichever kind each is of', async () => {
+        const [user, companyUserId] = [await createUser('other-login'), await createCompanyUser()]
+        const asUser = () => sessionTokenOf(user.id, 'credentials')
+        const asCompanyUser = () => companySessionTokenOf(companyUserId)
+        for (const [logIn, logInOther] of [[asUser, asCompanyUser], [asCompanyUser, asUser]]) {
+            const [held, signedIn] = [await logIn(), await logInOther()]
+            const landed = await signInOnSite({ onAuthDomain: signedIn, onSite: held })
+
+            expect(location(landed).href).toBe('https://contactor.no/job-ads')
+            expect(await decodeSession(cookieOf(landed, SESSION_COOKIE) ?? ''))
+                .toMatchObject({ sid: signedIn.sid, provider: signedIn.provider })
+        }
     })
 
     test('a redirect goes by the host the browser asked for, not the one the server listens on', async () => {
@@ -323,10 +338,6 @@ describe('signing in on a site through the auth domain', () => {
                 companyUser: onAuthDomain.companyUser,
                 memberships: [],
             })
-            const again = await start(request(`${site}/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads`, {
-                [SESSION_COOKIE]: cookieOf(landed, SESSION_COOKIE) ?? '',
-            }))
-            expect(location(again).pathname).toMatch(/\/job-ads$/)
         }
     })
 

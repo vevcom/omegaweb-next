@@ -1,5 +1,5 @@
 'use client'
-import { signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
+import { careerSignInUrl, signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
 import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careersAuthPages } from '@/app/(careers)/career/(auth)/config'
 import { careerLinks } from '@/app/(careers)/links'
@@ -8,7 +8,6 @@ import SubmitButton from '@/UI/SubmitButton'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
 import { useSession } from '@/auth/session/useSession'
-import useDomainContext from '@/hooks/useDomainContext'
 import { useState } from 'react'
 import type { CompanyLoginError } from '@/app/(careers)/career/(company-auth)/companyLogin'
 import type { FormEvent } from 'react'
@@ -27,7 +26,7 @@ const errorMessages: Record<CompanyLoginError, string> = {
  */
 export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref | null }) {
     const session = useSession()
-    const landOn = useDomainContext().resolveHref(callbackUrl ?? careerLinks.frontpage())
+    const landOn = careerSignInUrl(callbackUrl ?? careerLinks.frontpage())
     const [error, setError] = useState<CompanyLoginError | null>(null)
     const [pending, setPending] = useState(false)
     const [signedIn, setSignedIn] = useState(false)
@@ -62,8 +61,9 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
                 <h1>Bedriftsinnlogging</h1>
                 <p>
                     Du er allerede logget inn som {signedInAs}.
-                    Logg ut for å logge inn som en bedriftsbruker.
+                    {user && ' Logg ut for å logge inn som en bedriftsbruker.'}
                 </p>
+                <a href={landOn}>Fortsett</a>
                 <SiteLink href={careersAuthLinks.logout()}>Logg ut</SiteLink>
             </>
         }
@@ -91,7 +91,11 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
             </SubmitButton>
         </form>
 
-        <SiteLink href={careerLinks.companyForgotPassword()} className="self-start my-4 text-s">
+        <SiteLink
+            href={careerLinks.companyForgotPassword()}
+            servedOn="auth-domain"
+            className="self-start my-4 text-s"
+        >
             Glemt passord?
         </SiteLink>
 

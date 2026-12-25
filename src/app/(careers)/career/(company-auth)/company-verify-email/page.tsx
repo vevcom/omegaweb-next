@@ -5,6 +5,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** Where the link sent to a company user's new email leads. */
 const { page, generateMetadata } = serverPage({
+    servedOn: 'auth-domain',
     operation: ({ searchParams }: PageOperationArgs) => ({ token: QueryParams.token.decode(searchParams) }),
     metadata: () => ({ title: 'Bekreft e-post' }),
     render: ({ data }) => (data.token ? <VerifyEmail token={data.token} /> : <>

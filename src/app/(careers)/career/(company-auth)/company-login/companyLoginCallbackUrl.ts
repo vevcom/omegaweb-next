@@ -6,7 +6,7 @@ import type { SearchParams } from '@/app/ServerPage'
 
 /**
  * The page the company login lands on when it is asked to, which must be a page of the career
- * site, since a company user's session exists nowhere else. Null for anything else, and the login
+ * site, since a company user has no use of the others. Null for anything else, and the login
  * lands on the frontpage.
  */
 export function companyLoginCallbackUrl(searchParams: SearchParams): AppHref | null {

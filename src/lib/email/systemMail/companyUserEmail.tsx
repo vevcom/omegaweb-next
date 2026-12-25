@@ -7,14 +7,13 @@ import {
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { generateVerifyEmailJWT } from '@/services/accountFlows/tokens'
 import { DomainContext } from '@/lib/sites/context'
-import { Site } from '@/lib/sites/site'
 import logger from '@/lib/logger'
 import { careerLinks } from '@/app/(careers)/links'
 
 /** Sends the link a company user confirms a new email by, to that email. */
 export async function sendCompanyUserVerifyEmail(companyUser: { id: number, firstname: string }, email: string) {
     const jwt = generateVerifyEmailJWT('companyverifyemail', companyUser.id, email, emailValidationExpiration)
-    const link = DomainContext.siteUrl(Site.CAREERS, careerLinks.companyVerifyEmail(jwt))
+    const link = DomainContext.authDomainUrl(careerLinks.companyVerifyEmail(jwt))
 
     await sendMailOperations.sendSystemMail.internalCall({
         data: {

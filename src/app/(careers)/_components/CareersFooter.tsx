@@ -84,7 +84,7 @@ export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropT
                 `}>
                     <span className="text-s text-white/80">© Contactor NTNU</span>
                     {showCompanyLogin && (
-                        <SiteLink href={careerLinks.companyLogin()} className="
+                        <SiteLink href={careerLinks.companyLogin()} servedOn="auth-domain" className="
                             text-s text-white/80
                             hover:text-white
                         ">Bedriftsinnlogging</SiteLink>

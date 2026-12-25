@@ -18,22 +18,22 @@ import type { NextRequest } from 'next/server'
 /**
  * Where a site sends a visitor to sign in, see ssoStartHref. On a site's domain it remembers where
  * the visitor was going, in a cookie, and sends the browser to the authorize endpoint on the auth
- * domain, which sends it back to the callback with a code. On the auth domain itself there is no
- * code to fetch: a visitor with a session goes on, anyone else goes to the login form. A domain set
- * apart for signing in serves no page, so from there the visitor is sent to the start route of the
- * domain their page is on, whose session is the one that matters.
+ * domain, which sends it back to the callback with a code. It does so for one with a session on the
+ * site too: who is signed in is held on the auth domain, and the site's session may be of an earlier
+ * login. On the auth domain itself there is no code to fetch: a visitor with a session goes on, anyone
+ * else goes to the login form. A domain set apart for signing in serves no page, so from there the
+ * visitor is sent to the start route of the domain their page is on.
  */
 export async function GET(request: NextRequest) {
     const context = domainContextOf(request)
     const callbackUrl = QueryParams.callbackUrl.decode(Object.fromEntries(request.nextUrl.searchParams)) ?? appHref('/')
     const site = Site.ofPath(callbackUrl)
-    const onward = () => NextResponse.redirect(redirectUrlFor(request, callbackUrl))
 
     if (context.isDedicatedAuthDomain() && !isAppWidePath(callbackUrl)) {
         return NextResponse.redirect(`${DomainContext.originOfSite(site)}${ssoStartHref(callbackUrl)}`)
     }
-    if (await readSessionToken(request)) return onward()
     if (context.isAuthDomain()) {
+        if (await readSessionToken(request)) return NextResponse.redirect(redirectUrlFor(request, callbackUrl))
         return NextResponse.redirect(DomainContext.authDomainUrl(authLinks(authPagesOf(site)).loginForm({ callbackUrl })))
     }
 

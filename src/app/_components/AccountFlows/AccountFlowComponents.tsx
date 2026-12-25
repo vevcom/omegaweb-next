@@ -122,7 +122,8 @@ type AfterPasswordChosen<Mount> = { navigate: (mount: Mount) => AppHref } | Sign
 type SignInAfterPasswordChosen = {
     /** Signs in with the email the link was sent to and the password chosen. True when signed in. */
     signIn: (email: string, password: string) => Awaitable<boolean>,
-    signedIn: AppHref,
+    /** The address to load once signed in, asked for then, since it may be on another domain than the page's. */
+    signedIn: () => string,
     /** Also where to go when the link carries no email to sign in with. */
     signInFailed: AppHref,
 }
@@ -147,7 +148,7 @@ function SignInWhenChosen({ members: { Step }, props: { email, signingIn } }: Su
         afterSave={async (account, { password }) => {
             const signedIn = email !== null && await signingIn.signIn(email, password)
             // A full load, so every server component renders with the new session.
-            window.location.href = domainContext.resolveHref(signedIn ? signingIn.signedIn : signingIn.signInFailed)
+            window.location.href = signedIn ? signingIn.signedIn() : domainContext.resolveHref(signingIn.signInFailed)
         }}
     />
 }

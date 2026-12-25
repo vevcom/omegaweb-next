@@ -1,5 +1,5 @@
 'use client'
-import { signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
+import { careerSignInUrl, signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
 import CompanyUserEmailVerified from '@/app/(careers)/career/(company-auth)/CompanyUserEmailVerified'
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
 import { careerLinks } from '@/app/(careers)/links'
@@ -12,7 +12,7 @@ const companyUserAccountFlowComponents = implementAccountFlowComponents({
     resetPasswordForm: { title: 'Velg passord', submitText: 'Lagre passord og logg inn' },
     afterPasswordChosen: {
         signIn: async (email, password) => await signInAsCompanyUser(email, password) === null,
-        signedIn: careerLinks.frontpage(),
+        signedIn: () => careerSignInUrl(careerLinks.frontpage()),
         // Signing in can only fail for a reason the login page explains better, such as someone
         // else being signed in on this browser.
         signInFailed: careerLinks.companyLogin(),
