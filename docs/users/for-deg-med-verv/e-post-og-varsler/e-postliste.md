@@ -47,8 +47,6 @@ Noen meldinger begynner med «Du trenger tillatelse …». Da er det slutten av 
 
 - Du ser listene, men ikke **Opprett ny e-postliste**: å lage lister krever en egen tilgang. Be en som styrer
   e-posttjeneren om å lage lista.
-- «String must contain at least 2 character(s)» eller «String must contain at most 50 character(s)»: navnet må ha 2 til
-  50 tegn.
 - «Du må selv være blant eierne av e-postlisten»: trykk **Bestemte grupper**, og legg til en gruppe
   du er med i, under **Eiere**.
 - «Du kan bare sette på en gruppe du er gruppeleder for»: be lederen av gruppen eller en som styrer e-posttjeneren.

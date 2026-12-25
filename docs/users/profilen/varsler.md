@@ -25,8 +25,4 @@ Trykk **Skru av på denne enheten** for å slutte. De skrus også av når du log
 
 ## Hvis det ikke virker
 
-- «Du har blokkert varsler fra denne siden.»: tillat varsler i nettleserens innstillinger for siden, og last den på nytt.
-  På iPhone og iPad ligger det under Innstillinger, Varslinger og Omega.
-- «Denne nettleseren støtter ikke push-varsler.»: bruk en nyere Chrome, Firefox, Edge eller Safari.
-- «Nettleseren kunne ikke skru på push-varsler. Prøv igjen.»: prøv igjen.
 - «Push-varsler er ikke satt opp på denne serveren ennå.»: du kan ikke gjøre noe selv. Bruk e-post så lenge.

@@ -39,10 +39,7 @@ Trykk på blyanten øverst på siden for kontoen, rett det som er feil, og trykk
 
 ## Hvis det ikke virker
 
-- «Navnet kan ikke være tomt»: skriv et navn.
-- «Både beløp og avgifter kan ikke være 0 samtidig.» under **Registrer utbetaling**, eller «Manglende gebyrer.» under
-  **Sett inn**: skriv et beløp.
-- «Beløpet kan ikke være negativt.» eller «Avgiftene kan ikke være negative.»: skriv tallet uten minus.
+- «Manglende gebyrer.» under **Sett inn**: skriv et beløp.
 - «Ikke nok midler for å utføre transaksjonen.»: under **Registrer utbetaling** står det mindre på kontoen enn du prøver
   å ta ut. Under **Sett inn** har du skrevet beløpet med minus.
 - «Kontoen er fryst, så ingen transaksjoner kan utføres.»: trykk **Tin konto** først.

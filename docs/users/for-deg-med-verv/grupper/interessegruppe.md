@@ -45,5 +45,4 @@ trykk **Slett**.
 
 - Du ser ikke tannhjulet: du er ikke administrator i gruppen. Be en som er det, om å trykke **Gjør til admin** ved navnet
   ditt.
-- «Navn må ha minst 3 tegn» eller «Navn kan ha maks 30 tegn»: velg et lengre eller kortere navn.
 - Det står **Pensjonert** ved gruppen: den er lagt ned og kan ikke endres.

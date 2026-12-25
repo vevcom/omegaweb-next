@@ -20,6 +20,5 @@ Er noe registrert feil, må du [endre medlemskapet](medlemskap.md) i stedet.
 ## Hvis det ikke virker
 
 - «Opptaksprøver kan kun registreres for en soelle.»: personen er allerede tatt opp, eller har en annen status.
-- «Du kan ikke registrere en opptaksprøve for deg selv.»: be noen andre gjøre det.
 - «Du mangler tilgangen «Les bruker»»: du kan ikke søke opp navn. Skann Omega-ID-en i stedet.
 - Du ser ikke **Opptak**: du har ikke tilgang til å registrere prøver.

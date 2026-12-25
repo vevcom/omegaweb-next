@@ -24,8 +24,3 @@ De som mangler plass, står under «Uten bord».
 
 Trykk **Publiser bordene**. Gjestene får beskjed og ser plassen sin på arrangementet. Det du lagrer etterpå, ser de med en
 gang. Trykk **Skjul bordene** for å ta dem bort igjen.
-
-## Hvis det ikke virker
-
-- «Ingen har fått plass ennå.»: vent til noen er påmeldt.
-- «Lagre plasseringen før du publiserer.»: trykk **Lagre** først.

@@ -28,10 +28,4 @@ Skal bildet byttes, trykker du **Endre bilde**. Gi bildet et **Navn**, skriv hva
 ## Hvis det ikke virker
 
 - «Fra dato er ugyldig» eller «Til dato er ugyldig»: velg både dato og klokkeslett.
-- «Til-datoen kan ikke være før fra-datoen»: rett **Fra** eller **Til**.
-- «Lenken må være en intern sti (/...), en http(s)-URL eller en mailto-adresse»: begynn med `/` eller `https://`.
-- «Lenken kan ikke være tom»: skriv en lenke.
-- «Minimum lengde er 2 tegn», «Maks lengde er 80 tegn» eller «Maks lengde er 300 tegn»: tittelen kan ha 2 til 80 tegn,
-  og teksten 2 til 300. Navnet på et bilde og teksten om det må også ha minst 2.
-- «Filtypen må være en av …»: velg en fil av en av typene som står i meldingen.
 - Promoen vises ikke: sjekk **Fra** og **Til**, og om en nyere promo gjelder samme tid.

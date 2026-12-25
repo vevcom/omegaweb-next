@@ -38,7 +38,4 @@ trykker **Endre**, blir vinduet stående åpent.
 
 ## Hvis det ikke virker
 
-- «Verdi må være et positivt heltall» eller «Verdi kan ikke være større enn 100»: rett **Antall prikker**.
-- «Begrunnelse kan ha maks 200 tegn»: skriv kortere.
-- «Start må fylles ut» eller «Slutt må fylles ut»: velg begge datoene.
 - Du ser ikke **Prikker** under **Administrasjon**: du har ikke tilgang til å styre prikker.

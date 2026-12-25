@@ -34,5 +34,4 @@ for hva de fører til.
 
 - «Denne brukeren er ikke påmeldt arrangementet.»: meld dem på først. Se [Følg opp de påmeldte](folge-opp-pameldte.md).
 - «QR-koden er ikke en Omega-ID»: be personen åpne **Omega-ID** på profilen sin.
-- «… var allerede registrert»: personen er allerede krysset av.
 - Du ser ikke knappen for å gi prikker til alle: arrangementet er ikke over, eller alle er krysset av.

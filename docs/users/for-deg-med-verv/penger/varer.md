@@ -35,9 +35,6 @@ gjelder i alle butikkene som selger varen. Dra tabellen sidelengs på telefon.
 ## Hvis det ikke virker
 
 - Du ser ikke **Produkt**: du er ikke satt opp til å drive butikken. Se [Lag og still inn en butikk](butikk.md).
-- «Navnet må være minst 3 tegn»: skriv et lengre navn.
-- «Prisen må være minst 1 kr»: skriv en høyere pris.
-- «Produktet har ingen foreslått pris, så prisen må oppgis.»: skriv prisen selv når du legger til varen.
 - «Produktet selges også i andre butikker, så navn, beskrivelse og strekkode endres fra produktkatalogen.»: be en som
   ser **Produkter**, om å rette det.
 - «Dette finnes allerede.»: en annen vare har samme strekkode eller navn. Se etter den under **Eksisterende produkt**.

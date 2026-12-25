@@ -20,11 +20,4 @@ publisert.»
 
 ## Hvis det ikke virker
 
-- «Slippdato må fylles ut» eller «Slipp inntil dato må fylles ut»: velg begge datoene.
-- «Slipptiden må være før slutten av perioden som slippes.»: **Slippdato** må være før **Slipp inntil dato**.
-- «En ny slippdato må være senere enn den gjeldende siste slippdatoen.»: velg en senere **Slippdato** enn det forrige
-  slippet har.
-- «Et nytt slipp må slippe flere datoer enn det forrige slippet.»: velg en senere **Slipp inntil dato**.
-- «Slippet må slippes etter, og slippe flere datoer enn, slippet før det.» eller «Slippet må slippes før, og slippe
-  færre datoer enn, slippet etter det.»: slippene må komme i rekkefølge, med stadig senere datoer.
 - Du ser ikke **Nytt slipp**: du har ikke tilgang til å styre hytta.

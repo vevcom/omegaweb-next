@@ -30,7 +30,7 @@ De som ikke blir med, blir stående som tidligere medlemmer.
 
 1. Gå til **Endre komitélogo**.
 2. Gi bildet et **Navn**, og skriv hva det viser i **Alternativ tekst**.
-3. Velg **Fil**. Den må være av typen svg.
+3. Velg **Fil**.
 4. Trykk **Last opp**.
 
 Forsiden og siden **Om** endrer du i
@@ -40,6 +40,3 @@ Forsiden og siden **Om** endrer du i
 
 - Du ser ikke knappene: du er ikke administrator i komiteen. Be en som er det, om å trykke **Gjør til admin** ved navnet
   ditt.
-- «Minst ett medlem må være admin i orden …»: kryss av for **Administrator** ved minst én.
-- «Minimum lengde er 2 tegn»: fyll ut både **Navn** og **Alternativ tekst** for logoen.
-- «Denne komitéen er pensjonert.»: den kan ikke endres.
