@@ -1,8 +1,10 @@
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
+import { expandedImageIncluder, rasterExtensions } from '@/services/images/subservice/constants'
 import type { Prisma, Sex } from '@/prisma-generated-pn-types'
 import type { UserPartition } from './types'
 
 export const maxNumberOfGroupsInFilter = 7
+
+export const profileImageExtensions = rasterExtensions
 
 /**
  * The levels of who a read of users covers, as user filters. Reads that any member may run

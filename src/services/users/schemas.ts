@@ -1,3 +1,5 @@
+import { profileImageExtensions } from './constants'
+import { imageFileSchemaOf } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { siteNameSchema } from '@/lib/sites/site'
@@ -27,6 +29,7 @@ export const userDataFieldSchemas = z.object({
     confirmPassword: z.string().max(50).min(12),
     currentPassword: z.string().max(50).optional(),
     imageConsent: z.boolean().optional(),
+    imageFile: imageFileSchemaOf(profileImageExtensions),
     acceptedTerms: z.boolean({ required_error: acceptTermsMessage }).refine(value => value, acceptTermsMessage),
     // Whatever the card reader gives, as is: it is only ever compared to what the reader gives later.
     studentCard: z.string().trim().min(1).max(100),
