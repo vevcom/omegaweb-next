@@ -40,7 +40,7 @@ export default function Countdown({ period }: PropTypes) {
                     }))} />
                 )}
                 {finalCountdown && (
-                    <FinalCountdown periodName={period.name} />
+                    <FinalCountdown periodName={period.name} end={period.endDate} />
                 )}
             </div>
         </div>
