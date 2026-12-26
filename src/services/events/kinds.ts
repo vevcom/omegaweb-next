@@ -11,6 +11,7 @@ export const eventKinds = {
     ORDINARY: {
         name: 'Arrangement',
         linksTo: null,
+        companySeesSchedule: false,
         firstSetup: {
             bindingRegistration: false,
             registrationType: 'LIST',
@@ -20,6 +21,7 @@ export const eventKinds = {
     COMPANY_PRESENTATION: {
         name: 'Bedriftspresentasjon',
         linksTo: null,
+        companySeesSchedule: false,
         firstSetup: {
             bindingRegistration: true,
             registrationType: 'LIST',
@@ -29,6 +31,7 @@ export const eventKinds = {
     SPEED_INTERVIEW: {
         name: 'Speedintervju',
         linksTo: 'COMPANY_PRESENTATION',
+        companySeesSchedule: true,
         firstSetup: {
             bindingRegistration: true,
             registrationType: 'SLOTTED',
@@ -53,6 +56,8 @@ type EventKindDefinition = {
     name: string,
     /** The kind of the one event an event of the kind may be linked to, as `Event.companyPresentationId`. */
     linksTo: EventKind | null,
+    /** Whether the users of the event's company see who holds each slot of its slotted variants, and how many wait. */
+    companySeesSchedule: boolean,
     /** What an event of the kind starts with, which its administrators change freely after. */
     firstSetup: {
         bindingRegistration: boolean,
