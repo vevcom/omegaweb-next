@@ -1,8 +1,10 @@
 import '@ow-server-only'
 import { dotContract, dotInternalContract } from './contract'
 import { dotsIncluder } from './constants'
+import { dotEventReasons } from './display'
 import { expandDots } from './expandDots'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { DotEventReason } from '@/prisma-generated-pn-types'
 import type { DotExpanded } from './types'
 
 const numberOfActiveDotsForUser = defineSubOperation(dotInternalContract.numberOfActiveDotsForUser, {
@@ -15,10 +17,10 @@ const numberOfActiveDotsForUser = defineSubOperation(dotInternalContract.numberO
 
 const createInternal = defineSubOperation(dotInternalContract.createInternal, {
     read: false,
-    operation: async ({ prisma, params, data: { reasonContext, ...data } }) => prisma.dot.create({
+    operation: async ({ prisma, params, data: { event, ...data } }) => prisma.dot.create({
         data: {
             ...data,
-            reason: reasonWithContext(data.reason, reasonContext),
+            ...(event && forEvent(data.reason, event)),
             accuserId: params.accuserId,
         },
     }),
@@ -28,12 +30,12 @@ const createInternal = defineSubOperation(dotInternalContract.createInternal, {
 const createManyInternal = defineSubOperation(dotInternalContract.createManyInternal, {
     read: false,
     operation: async ({ prisma, params, data }) => {
-        const reason = reasonWithContext(data.reason, data.reasonContext)
+        const given = forEvent(data.reason, data.event)
         return prisma.dot.createMany({
             data: Array.from(new Set(data.userIds)).map(userId => ({
                 userId,
                 value: data.value,
-                reason,
+                ...given,
                 accuserId: params.accuserId,
             })),
         })
@@ -52,7 +54,7 @@ export const dotOperations = {
         operation: ({ prisma, params, data }) => createInternal.internalCall({
             prisma,
             params,
-            data: { ...data, reasonContext: null },
+            data: { ...data, event: null },
         }),
     }),
 
@@ -109,7 +111,12 @@ async function readExpandedDotsOfUser(prisma: PrismaPossibleTransaction<false>, 
     return expandDots(dots, freezePeriods)
 }
 
-function reasonWithContext(reason: string, context: string | null): string {
-    if (context === null) return reason
-    return reason ? `${reason} (${context})` : context
+/** What a dot given for an event holds of it. Its reason says why and at which event, also once that is deleted. */
+function forEvent(reason: string, event: { id: number, name: string, reason: DotEventReason | null }) {
+    const why = reason || (event.reason && dotEventReasons[event.reason])
+    return {
+        reason: why ? `${why} (${event.name})` : event.name,
+        eventId: event.id,
+        eventReason: event.reason,
+    }
 }

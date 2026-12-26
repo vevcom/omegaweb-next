@@ -108,6 +108,11 @@ export function hasNoTime(event: { eventStart: Date, eventEnd: Date }) {
     return event.eventStart.getTime() === event.eventEnd.getTime()
 }
 
+/** Whether the event is under way or over. One with no time has not started, whatever instant it was given. */
+export function hasStarted(event: { eventStart: Date, eventEnd: Date }) {
+    return !hasNoTime(event) && event.eventStart <= new Date()
+}
+
 /** A variant as the checks read it. A date the form has emptied is null or no instant, and the price is in kroner. */
 type VariantSetupChecked = SlotScheduleSetup & {
     name: string,

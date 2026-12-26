@@ -1,3 +1,11 @@
+// What a dot given for something that happened at an event is for.
+enum DotEventReason {
+  NO_SHOW
+  LATE_DEREGISTRATION
+  LATE_ARRIVAL
+  BEHAVIOUR
+}
+
 model Dot {
   id        Int    @id @default(autoincrement())
   user      User   @relation(name: "dot_user", fields: [userId], references: [id])
@@ -7,8 +15,16 @@ model Dot {
   accuserId Int
   value     Int
 
+  // Null for a dot that is not for an event, or from before the two were stored. The reason stays once the event
+  // is deleted, and is null for a dot given from a page of the release before the two.
+  event       Event?          @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId     Int?
+  eventReason DotEventReason?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([eventId])
 }
 
 model DotFreezePeriod {
