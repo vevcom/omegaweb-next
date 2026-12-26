@@ -1,6 +1,7 @@
 import { UpdateCabinProductPriceForm } from './UpdateCabinProductPriceForm'
 import {
     CreateCabinProductPriceSubmitter,
+    DestroyCabinProductPriceSubmitter,
     UpdateCabinProductPriceSubmitter,
     UpdateCabinProductSubmitter,
 } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
@@ -18,6 +19,7 @@ import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { externalHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
+import type { CabinProductPrice, PricePeriod } from '@/prisma-generated-pn-types'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ product: string }>) => {
@@ -78,7 +80,8 @@ const { page, generateMetadata } = serverPage({
                     'Gyldig fra',
                     'Andel i Omega',
                     'Cron-intervall',
-                    'Endre'
+                    'Endre',
+                    'Slett'
                 ]}
                 body={data.product.CabinProductPrice.map(priceObj => [
                     priceObj.description,
@@ -86,7 +89,7 @@ const { page, generateMetadata } = serverPage({
                     displayDate(priceObj.PricePeriod.validFrom, false),
                     priceObj.memberShare.toString(),
                     priceObj.cronInterval ?? '',
-                    data.pricePeriods.some(period => period.id === priceObj.pricePeriodId) &&
+                    isUnreleased(priceObj, data.pricePeriods) &&
                         <Form.Allowed key={priceObj.id} submitter={UpdateCabinProductPriceSubmitter}>
                             <PopUp popUpKey={`UpdateCabinProductPrice${priceObj.id}`} showButtonContent="Endre">
                                 <Form.Form
@@ -106,6 +109,20 @@ const { page, generateMetadata } = serverPage({
                                 />
                             </PopUp>
                         </Form.Allowed>,
+                    isUnreleased(priceObj, data.pricePeriods) &&
+                        <Form.Form
+                            key={priceObj.id}
+                            submitter={Submitter.bind(DestroyCabinProductPriceSubmitter, {
+                                params: { cabinProductPriceId: priceObj.id },
+                            })}
+                            submitText="Slett"
+                            submitColor="error"
+                            refreshOnSuccess
+                            confirmation={{
+                                confirm: true,
+                                text: 'Er du sikker på at du vil slette denne prisen?'
+                            }}
+                        />,
                 ])}
             />
         </PageWrapper>
@@ -114,3 +131,7 @@ const { page, generateMetadata } = serverPage({
 
 export default page
 export { generateMetadata }
+
+function isUnreleased(price: CabinProductPrice, unreleasedPeriods: PricePeriod[]) {
+    return unreleasedPeriods.some(period => period.id === price.pricePeriodId)
+}

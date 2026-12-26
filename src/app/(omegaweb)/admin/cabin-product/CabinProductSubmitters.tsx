@@ -38,6 +38,10 @@ export const CreateCabinProductPriceSubmitter = Submitter.fromCapability({
     />
 </>)
 
+export const DestroyCabinProductPriceSubmitter = Submitter.fromCapability({
+    capability: cabinProductCapabilities.destroyPrice,
+})
+
 type PriceProps = { productType: BookingType }
 
 function PriceFields({ Field, productType }: PriceProps & {

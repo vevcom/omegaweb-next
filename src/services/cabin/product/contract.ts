@@ -45,6 +45,12 @@ export const cabinProductContract = defineContract('cabinProduct', {
         }),
         authorizer: Require.permission('CABIN_ADMIN'),
     },
+    destroyPrice: {
+        params: cabinProductParamsFieldSchemas.pick({
+            cabinProductPriceId: true,
+        }),
+        authorizer: Require.permission('CABIN_ADMIN'),
+    },
     read: {
         params: cabinProductParamsFieldSchemas.pick({
             id: true,

@@ -6,7 +6,7 @@ import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/ope
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
-import type { PricePeriod } from '@/prisma-generated-pn-types'
+import type { PricePeriod, Prisma } from '@/prisma-generated-pn-types'
 
 export const cabinProductOperations = {
 
@@ -50,13 +50,19 @@ export const cabinProductOperations = {
         read: false,
         operation: async ({ prisma, params, data }) => {
             const where = { id: params.cabinProductPriceId }
-            const { PricePeriod } = await prisma.cabinProductPrice.findUniqueOrThrow({
-                where,
-                select: { PricePeriod: true },
-            })
-            await refuseReleased(PricePeriod)
+            await refuseReleasedPrice(prisma, where)
 
             return prisma.cabinProductPrice.update({ where, data })
+        }
+    }),
+
+    destroyPrice: defineOperation(cabinProductContract.destroyPrice, {
+        read: false,
+        operation: async ({ prisma, params }) => {
+            const where = { id: params.cabinProductPriceId }
+            await refuseReleasedPrice(prisma, where)
+
+            return prisma.cabinProductPrice.delete({ where })
         }
     }),
 
@@ -97,6 +103,14 @@ export const cabinProductOperations = {
         })
     }),
 } as const
+
+async function refuseReleasedPrice(prisma: Prisma.TransactionClient, where: { id: number }) {
+    const { PricePeriod } = await prisma.cabinProductPrice.findUniqueOrThrow({
+        where,
+        select: { PricePeriod: true },
+    })
+    await refuseReleased(PricePeriod)
+}
 
 async function refuseReleased(pricePeriod: PricePeriod) {
     const releasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})

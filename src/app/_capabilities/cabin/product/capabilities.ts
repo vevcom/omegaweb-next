@@ -1,6 +1,7 @@
 import {
     createCabinProductAction,
     createCabinProductPriceAction,
+    destroyCabinProductPriceAction,
     updateCabinProductAction,
     updateCabinProductPriceAction,
 } from './actions'
@@ -12,4 +13,5 @@ export const cabinProductCapabilities = defineCapabilities(cabinProductContract,
     update: updateCabinProductAction,
     createPrice: createCabinProductPriceAction,
     updatePrice: updateCabinProductPriceAction,
+    destroyPrice: destroyCabinProductPriceAction,
 })

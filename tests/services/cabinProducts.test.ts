@@ -95,3 +95,48 @@ describe('a cabin product entered wrong', () => {
         })).rejects.toEqual(refused)
     })
 })
+
+describe('deleting a price', () => {
+    const newPrice = () => prisma.cabinProductPrice.create({
+        data: {
+            description: 'Feil',
+            price: 25_00,
+            memberShare: 0,
+            cabinProductId: bed.id,
+            pricePeriodId: unreleasedPrice.pricePeriodId,
+        },
+    })
+    const idsOfPrices = async () => (await prisma.cabinProductPrice.findMany({ orderBy: { id: 'asc' } }))
+        .map(price => price.id)
+
+    test('takes that one away while its period is not released, and no other', async () => {
+        const before = await idsOfPrices()
+        const { id } = await newPrice()
+
+        await cabinProductOperations.destroyPrice({ params: { cabinProductPriceId: id }, session: cabinAdmin })
+
+        expect(await idsOfPrices()).toEqual(before)
+    })
+
+    test('is refused when its period is released', async () => {
+        const before = await idsOfPrices()
+
+        await expect(cabinProductOperations.destroyPrice({
+            params: { cabinProductPriceId: releasedPrice.id },
+            session: cabinAdmin,
+        })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+
+        expect(await idsOfPrices()).toEqual(before)
+    })
+
+    test('is for no one who may only book', async () => {
+        const { id } = await newPrice()
+
+        await expect(cabinProductOperations.destroyPrice({
+            params: { cabinProductPriceId: id },
+            session: cabinUser,
+        })).rejects.toEqual(expect.objectContaining({ errorCode: 'UNAUTHENTICATED' }))
+
+        expect(await idsOfPrices()).toContain(id)
+    })
+})
