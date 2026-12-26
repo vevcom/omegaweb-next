@@ -109,6 +109,9 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
             if (!heard) return
             await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
         }),
+        tick: (box: FakeNode, checked: boolean) => act(async () => {
+            await handlerOf(box, 'onChange')?.({ target: { checked } })
+        }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
         chooseFiles: (input: FakeNode, files: File[]) => act(async () => {
             await handlerOf(input, 'onChange')?.({ target: { files }, preventDefault: () => undefined })
