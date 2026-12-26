@@ -10,7 +10,13 @@ type PropTypes = {
 export default function ManualGroupForm({ manualGroup }: PropTypes) {
     if (manualGroup === undefined) {
         return (
-            <Form.Form submitter={CreateManualGroupSubmitter} title="Opprett gruppe" submitText="Opprett" refreshOnSuccess />
+            <Form.Form
+                submitter={CreateManualGroupSubmitter}
+                title="Opprett gruppe"
+                submitText="Opprett"
+                refreshOnSuccess
+                closePopUpOnSuccess="create manual group"
+            />
         )
     }
 
@@ -23,6 +29,7 @@ export default function ManualGroupForm({ manualGroup }: PropTypes) {
             defaultValues={{ name: manualGroup.name, shortName: manualGroup.shortName }}
             title="Oppdater gruppe"
             submitText="Oppdater"
+            closePopUpOnSuccess={`update manual group ${manualGroup.id}`}
             refreshOnSuccess
         />
     )
