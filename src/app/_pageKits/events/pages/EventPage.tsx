@@ -34,6 +34,7 @@ import { eventRegistrationServerCapabilities } from '@/capabilities/events/regis
 import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
+import { eventDeregistrationServerCapabilities } from '@/capabilities/events/deregistration/serverCapabilities'
 import { eventSeatingServerCapabilities } from '@/capabilities/events/seating/serverCapabilities'
 import { eventSlotServerCapabilities } from '@/capabilities/events/slots/serverCapabilities'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
@@ -42,6 +43,7 @@ import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { withNothingPicked } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventDeregistrationCapabilities } from '@/capabilities/events/deregistration/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { eventSlotCapabilities } from '@/capabilities/events/slots/capabilities'
@@ -182,6 +184,15 @@ export function eventPage(config: EventPagesConfig) {
             const seatingBoard = administers && event.takesRegistration
                 ? await withFallback(eventSeatingServerCapabilities.readBoard({ params: { id: event.id } }), null)
                 : null
+            const openDeregistrations = event.takesRegistration && runCapability(session, {
+                capability: eventDeregistrationCapabilities.readOpenOfEvent,
+                authorizerData: access,
+            }).authorized
+                ? await withFallback(
+                    eventDeregistrationServerCapabilities.readOpenOfEvent({ params: { eventId: event.id } }),
+                    null,
+                )
+                : null
             // For placing those who hold a slot in new ones, and moving one to a free one.
             const slotBoards = Object.fromEntries(administers
                 ? await Promise.all(event.variants
@@ -234,6 +245,7 @@ export function eventPage(config: EventPagesConfig) {
                 subscriptions,
                 statistics,
                 seatingBoard,
+                openDeregistrations,
                 slotBoards,
                 companySchedules,
                 ownSeating,
@@ -367,6 +379,10 @@ export function eventPage(config: EventPagesConfig) {
                                                 }
                                                 statistics={data.statistics}
                                                 seatingBoard={data.seatingBoard}
+                                                deregistrations={data.openDeregistrations && session.user ? {
+                                                    requests: data.openDeregistrations,
+                                                    decidedById: session.user.id,
+                                                } : null}
                                                 slotBoards={data.slotBoards}
                                                 linkedEvent={data.linked.linkedEvent}
                                                 requiresLinkedEventSeat={data.linked.requiresLinkedEventSeat}
@@ -550,6 +566,7 @@ export function eventPage(config: EventPagesConfig) {
                                 canReadDetailed={allowed.readRegistrationsDetailed.authorized}
                                 userId={session.user.id}
                                 notAttended={data.notAttended}
+                                openDeregistrations={data.openDeregistrations?.length ?? 0}
                                 slotBoards={data.slotBoards}
                             />
                         </div>

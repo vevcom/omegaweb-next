@@ -1,4 +1,5 @@
 'use client'
+import EventDeregistrations from './EventDeregistrations'
 import EventNotificationsAdmin from './EventNotificationsAdmin'
 import EventPublishing from './EventPublishing'
 import EventSeating from './EventSeating'
@@ -8,6 +9,7 @@ import ManualRegistrationForm from './ManualRegistrationForm'
 import Tabs, { TabPanel } from '@/components/UI/Tabs'
 import type { PropTypes as SetupFormPropTypes } from './EventSetupForm'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { OpenDeregistration } from '@/services/events/deregistration/types'
 import type { SeatingBoard } from '@/services/events/seating/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { VariantStatistics } from '@/services/events/statistics'
@@ -24,6 +26,8 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     /** Null when the event takes no registration, or they could not be read. */
     statistics: VariantStatistics[] | null,
     seatingBoard: SeatingBoard | null,
+    /** The open requests to be deregistered and who answers them. Null for those who may not. */
+    deregistrations: { requests: OpenDeregistration[], decidedById: number } | null,
     /** What publishing the event as it is saved would be refused with. */
     publishProblems: string[],
     /** The slots of each slotted variant, by its id. */
@@ -40,6 +44,7 @@ export default function EventAdmin({
     allowed,
     statistics,
     seatingBoard,
+    deregistrations,
     publishProblems,
     slotsOfVariants,
     ...setup
@@ -47,6 +52,8 @@ export default function EventAdmin({
     const canSaveSetup = allowed.saveSetup.authorized
     const canRegisterOthers = allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
     const showRegisterOthers = event.takesRegistration && canRegisterOthers
+    // One asked for while the registration was binding is still answered once it no longer is.
+    const deregistering = event.bindingRegistration || deregistrations?.requests.length ? deregistrations : null
     const showPublishing = allowed.setPublished.authorized || allowed.destroy.authorized
     const canNotify = allowed.createNotification.authorized
     const publishingDot = () => {
@@ -62,6 +69,7 @@ export default function EventAdmin({
             tabs={[
                 ...(canSaveSetup ? eventSetupTabs : []),
                 ...(showRegisterOthers ? [{ key: 'others', label: 'Meld på andre' }] : []),
+                ...(deregistering ? [{ key: 'deregistrations', ...deregistrationsTab(deregistering.requests.length) }] : []),
                 ...(statistics ? [{ key: 'statistics', label: 'Statistikk' }] : []),
                 ...(seatingBoard ? [{ key: 'seating', label: 'Bordplassering' }] : []),
                 ...(canNotify ? [{ key: 'notifications', label: 'Varsle' }] : []),
@@ -78,6 +86,14 @@ export default function EventAdmin({
                     variants={event.variants}
                     slotsOfVariants={slotsOfVariants}
                     access={setup.access}
+                />
+            </TabPanel>}
+
+            {deregistering && <TabPanel tab="deregistrations">
+                <EventDeregistrations
+                    {...deregistering}
+                    access={setup.access}
+                    severalVariants={event.variants.length > 1}
                 />
             </TabPanel>}
 
@@ -103,4 +119,9 @@ export default function EventAdmin({
             </TabPanel>}
         </Tabs>
     </div>
+}
+
+function deregistrationsTab(open: number) {
+    if (open === 0) return { label: 'Avmelding' }
+    return { label: `Avmelding (${open})`, dot: { level: 'warning' as const, label: 'Noen venter på svar' } }
 }

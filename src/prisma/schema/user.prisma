@@ -106,10 +106,13 @@ model User {
   Application Application[]
 
   // Which events the user has registered for, which events' attendance they have
-  // registered, and which events they have created.
+  // registered, which events they have created, and which deregistrations they have
+  // asked for and decided.
   EventRegistration         EventRegistration[] @relation(name: "registration")
   registeredEventAttendance EventRegistration[] @relation(name: "attendanceRegisteredBy")
   Event                     Event[]
+  deregistrationRequests    EventDeregistrationRequest[] @relation(name: "deregistrationRequestedBy")
+  deregistrationsDecided    EventDeregistrationRequest[] @relation(name: "deregistrationDecidedBy")
 
   // Which dots (a.k.a. "prikker") the user has received and given.
   dots        Dot[] @relation(name: "dot_user")

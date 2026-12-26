@@ -80,6 +80,7 @@ beforeAll(async () => {
             canReadDetailed
             userId={kari.id}
             notAttended={null}
+            openDeregistrations={0}
             slotBoards={{}}
         />
     </PopUpProvider>)

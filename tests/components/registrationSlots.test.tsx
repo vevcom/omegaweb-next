@@ -64,6 +64,7 @@ const speedInterview: Props['event'] = {
     waitingList: true,
     bindingRegistration: false,
     companyId: null,
+    eventStart: inHours(24),
 }
 
 let user: UserFiltered
@@ -159,16 +160,16 @@ describe('that the company sees who holds a slot', () => {
 
 describe('a binding registration', () => {
     const binding = { ...speedInterview, bindingRegistration: true }
-    const contactOrganisers = 'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
+    const organisersDeregister = 'Påmeldingen er bindende. Arrangørene må melde deg av om du ikke kan komme.'
 
     test('is left by one who waits, and not by one with a place', async () => {
         await show(open, { event: binding, registration: { ...registrationIn(1), state: 'WAITING_LIST', slotId: null } })
         expect(page.text()).toContain('Meld meg av ventelisten')
-        expect(page.text()).not.toContain(contactOrganisers)
+        expect(page.text()).not.toContain(organisersDeregister)
 
         await page.render(registration(open, { event: binding, registration: registrationIn(1) }))
         expect(page.text()).not.toContain('Meld meg av')
-        expect(page.text()).toContain(contactOrganisers)
+        expect(page.text()).toContain(organisersDeregister)
     })
 
     test('is said to bind from a place on to one who joins the waiting list', async () => {
@@ -229,6 +230,61 @@ describe('a phone number required that the user lacks', () => {
     })
 })
 
+describe('asking to be deregistered', () => {
+    const binding = { ...speedInterview, bindingRegistration: true }
+    const askLabel = 'Be om å bli meldt av'
+    const asked = (state: 'OPEN' | 'DENIED') => (
+        { ...registrationIn(1), deregistrationRequest: { state, requestedAt: inHours(-1) } }
+    )
+
+    test('is offered one with a place on a binding event that has not started', async () => {
+        await show(open, { event: binding, registration: registrationIn(1) })
+        expect(page.text()).toContain(askLabel)
+
+        for (const props of [
+            { registration: registrationIn(1) },
+            { event: { ...binding, eventStart: inHours(-1) }, registration: registrationIn(1) },
+            { event: binding, registration: { ...registrationIn(1), attendedAt: new Date() } },
+            { event: binding, registration: { ...registrationIn(1), state: 'WAITING_LIST' as const, slotId: null } },
+        ]) {
+            await page.render(registration(open, props))
+            expect(page.text()).not.toContain(askLabel)
+        }
+    })
+
+    test('is answered with how it stands, and offered again once denied', async () => {
+        await show(open, { event: binding, registration: asked('OPEN') })
+        expect(page.text()).toContain('har plassen din til arrangørene har svart')
+        expect(page.text()).not.toContain(askLabel)
+
+        await page.render(registration(open, { event: binding, registration: asked('DENIED') }))
+        expect(page.text()).toContain('Arrangørene har avslått at du meldes av')
+        expect(page.text()).toContain(askLabel)
+    })
+
+    test('leaves one who may not ask to contact the organisers, unless they wait for an answer', async () => {
+        const contact = 'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
+        const begun = { ...binding, eventStart: inHours(-1) }
+
+        await show(open, { event: begun, registration: registrationIn(1) })
+        expect(page.text()).toContain(contact)
+        await page.render(registration(open, { event: begun, registration: asked('DENIED') }))
+        expect(page.text()).toContain(contact)
+        await page.render(registration(open, {
+            event: binding,
+            registration: { ...registrationIn(1), attendedAt: new Date() },
+        }))
+        expect(page.text()).toContain(contact)
+
+        await page.render(registration(open, { event: begun, registration: asked('OPEN') }))
+        expect(page.text()).not.toContain('Ta kontakt')
+        for (const answer of [registrationIn(1), asked('OPEN'), asked('DENIED')]) {
+            await page.render(registration(open, { event: binding, registration: answer }))
+            expect(page.text()).not.toContain('Ta kontakt')
+        }
+    })
+})
+
 type Props = ComponentProps<typeof RegistrationUIComponent>
 
 async function show(period: typeof open, props: Partial<Props> = {}, permissions: Permission[] = []) {
@@ -259,7 +315,15 @@ function registration(period: typeof open, props: Partial<Props> = {}) {
 }
 
 function registrationIn(slotId: number): NonNullable<Props['registration']> {
-    return { id: 1, state: 'IN_QUOTA', note: null, userId: user.id, slotId }
+    return {
+        id: 1,
+        state: 'IN_QUOTA',
+        note: null,
+        userId: user.id,
+        slotId,
+        attendedAt: null,
+        deregistrationRequest: null,
+    }
 }
 
 function buttons() {
