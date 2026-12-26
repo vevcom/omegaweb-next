@@ -37,6 +37,7 @@ export const eventContract = defineContract('events', {
                 canBeViewedBy: true,
                 tagIds: true,
                 waitingList: true,
+                bindingRegistration: true,
                 takesRegistration: true,
                 visibilityAdminRequirements: true,
             })
