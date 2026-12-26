@@ -21,6 +21,21 @@ export const companyUserWithCompanySelection = {
     credentials: { select: { credentialsUpdatedAt: true } },
 } as const satisfies Prisma.CompanyUserSelect
 
+/** What tells one company user from another across companies, and what the link to their page is made of. */
+export const companyUserFoundSelection = {
+    id: true,
+    firstname: true,
+    lastname: true,
+    email: true,
+    admin: true,
+    active: true,
+    company: { select: { id: true, name: true } },
+} as const satisfies Prisma.CompanyUserSelect
+
+/** A shorter text matches nearly everyone, so the search refuses it. */
+export const companyUserSearchMinLength = 2
+export const companyUserSearchLimit = 20
+
 /**
  * What a session carries of the company user it belongs to. The company and whether the user is
  * its admin are here, as a user's memberships are on theirs, so an authorizer checks them without
@@ -38,6 +53,12 @@ export const companyUserOfSessionSelection = {
 // Admins first, then by name.
 export const companyUserOrdering = [
     { admin: 'desc' },
+    { firstname: 'asc' },
+    { lastname: 'asc' },
+    { id: 'asc' },
+] as const satisfies Prisma.CompanyUserOrderByWithRelationInput[]
+
+export const companyUserFoundOrdering = [
     { firstname: 'asc' },
     { lastname: 'asc' },
     { id: 'asc' },
