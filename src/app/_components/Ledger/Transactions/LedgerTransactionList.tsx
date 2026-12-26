@@ -4,7 +4,8 @@ import LedgerTransactionRow from './LedgerTransactionRow'
 import LedgerTransactionTable, { emptyTransactionsText } from './LedgerTransactionTable'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { LedgerTransactionPaging } from '@/contexts/paging/LedgerTransactionPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
+import { PagingContext } from '@/contexts/paging/PagingContext'
 import { useContext } from 'react'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
@@ -24,7 +25,7 @@ function EmptyState() {
 
 export default function TransactionList({ accountId, ownership }: Props) {
     return <Paging.Provider
-        paging={Paging.bind(LedgerTransactionPaging, { authorizerData: { accounts: [ownership] } })}
+        paging={PagingContext.bind(LedgerTransactionPaging, { authorizerData: { accounts: [ownership] } })}
         startPage={{ page: 0, pageSize: 10 }}
         details={{ accountId }} serverRenderedData={[]}
     >

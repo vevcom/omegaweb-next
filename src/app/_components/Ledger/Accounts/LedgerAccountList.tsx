@@ -2,7 +2,7 @@
 
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { LedgerAccountPaging } from '@/contexts/paging/LedgerAccountPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
 import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'

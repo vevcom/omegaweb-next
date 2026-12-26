@@ -34,7 +34,7 @@ jest.mock('../../src/app/_components/PopUp/PopUp', () => ({
     default: ({ children, customShowButton }: PopUpPropTypes) => <>{customShowButton?.(() => {})}{children}</>,
 }))
 jest.mock('../../src/contexts/paging/CompanyPaging', () => ({ CompanyPaging: {} }))
-jest.mock('../../src/contexts/paging/Paging', () => ({
+jest.mock('../../src/app/_components/Paging/Paging', () => ({
     Paging: { Provider: ({ children }: { children: ReactNode }) => children },
 }))
 jest.mock('../../src/app/_components/Company/CompanyChooser', () => ({

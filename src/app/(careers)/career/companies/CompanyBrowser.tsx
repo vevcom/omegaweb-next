@@ -1,6 +1,6 @@
 import { companyServerCapabilities } from '@/capabilities/careers/companies/serverCapabilities'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
 import CompanyList from '@/components/Company/CompanyList'
 import { companyListRenderer } from '@/components/Company/CompanyListRenderer'
 import CompanyListFilter from '@/components/Company/CompanyListFilter'

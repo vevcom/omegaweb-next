@@ -1,7 +1,7 @@
 import OldNewsList from './OldNewsList'
 import NewsCard from '@/app/(omegaweb)/news/NewsCard'
 import { OldNewsPaging } from '@/contexts/paging/OldNewsPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
 import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'

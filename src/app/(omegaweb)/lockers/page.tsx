@@ -3,7 +3,7 @@ import LockerList from './LockerList'
 import LockerScanner from './LockerScanner'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { LockerPaging } from '@/contexts/paging/LockerPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
 import { lockerServerCapabilities } from '@/capabilities/lockers/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 

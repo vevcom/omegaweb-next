@@ -55,9 +55,10 @@ type PagingParams<Cursor, Details> = { paging: { page: Page<number, NonNullable<
 type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details } : { details: Details }
 
 /**
- * `Paging.fromCapability`. The provider reads each page through the capability with `useAction`, so the authorizer is
- * decided for the session as a submitter decides it. While the session loads no page is asked for. Once it has loaded,
- * a page the authorizer refuses is not asked for either, and the refusal is the pager's error, as the server's was.
+ * `PagingContext.fromCapability`. The provider reads each page through the capability with `useAction`, so the
+ * authorizer is decided for the session as a submitter decides it. While the session loads no page is asked for. Once
+ * it has loaded, a page the authorizer refuses is not asked for either, and the refusal is the pager's error, as the
+ * server's was.
  */
 export function pagingFromCapability<Data, Cursor, Details, Unbound extends { params: unknown }>(config: {
     capability: PagingCapability<Data, Cursor, Details, Unbound>,
@@ -85,14 +86,15 @@ export function pagingFromCapability<Data, Cursor, Details, AuthorizerData>({ ca
 }
 
 /**
- * `Paging.fromReader`. The reader its mount is given, `{ sessionLoading, read }` made from what `useAction` gives, is
- * read by its two parts, so a reader made anew at each render reads nothing anew, and the list starts over when `read`
- * is another function, as when the reader of another capability is picked. So `read` is one that stays the same between
- * renders, a `useCallback` around `run`: one written inline starts the list over at every render of its caller.
+ * `PagingContext.fromReader`. The reader its mount is given, `{ sessionLoading, read }` made from what `useAction`
+ * gives, is read by its two parts, so a reader made anew at each render reads nothing anew, and the list starts over
+ * when `read` is another function, as when the reader of another capability is picked. So `read` is one that stays the
+ * same between renders, a `useCallback` around `run`: one written inline starts the list over at every render of its
+ * caller.
  */
 export function pagingFromReader<Data, Cursor, Details>({ getCursor }: {
     getCursor: CursorGetter<Data, Cursor>,
-}): Paging<Data, Cursor, Details, { reader: PagingReader<Data, Cursor, Details> }, NothingUnbound> {
+}): DeclaredPaging<Data, Cursor, Details, { reader: PagingReader<Data, Cursor, Details> }, NothingUnbound> {
     return pagingOf(useGivenReader, getCursor)
 
     function useGivenReader(
@@ -117,7 +119,7 @@ export function pagingFromReader<Data, Cursor, Details>({ getCursor }: {
 export function PagingProvider<Data, Cursor, Details, MountInput, Unbound, AuthorizerData>(
     props: PagingProviderProps<NoInfer<Data>, NoInfer<Cursor>, number, NoInfer<Details>> & NoInfer<MountInput> & {
         paging: NothingLeftToBind<Unbound> & Carrying<unknown, Invariant<Unbound>> & (
-            | Paging<Data, Cursor, Details, MountInput, NothingUnbound>
+            | DeclaredPaging<Data, Cursor, Details, MountInput, NothingUnbound>
             | BoundPaging<Data, Cursor, Details, AuthorizerData>
         ),
     },
@@ -132,7 +134,7 @@ export function PagingProvider<Data, Cursor, Details, MountInput, Unbound, Autho
 }
 
 /** A paging: its context and, hidden, its provider, with what a mount gives beside it and what is still to bind. */
-export type Paging<Data, Cursor, Details, MountInput, Unbound> = Carrying<unknown, Invariant<Unbound>> & {
+export type DeclaredPaging<Data, Cursor, Details, MountInput, Unbound> = Carrying<unknown, Invariant<Unbound>> & {
     readonly Context: PagingContext<Data, Cursor, number, Details>,
     readonly [provider]: (
         props: PagingProviderProps<Data, Cursor, number, Details> & MountInput & Unbound
@@ -141,16 +143,18 @@ export type Paging<Data, Cursor, Details, MountInput, Unbound> = Carrying<unknow
 
 /** A paging of a capability, whose mount gives nothing beside it. */
 export type CapabilityPaging<Data, Cursor, Details, Unbound> =
-    Paging<Data, Cursor, Details, NothingUnbound, Unbound>
+    DeclaredPaging<Data, Cursor, Details, NothingUnbound, Unbound>
 
-/** A paging with its authorizer data, as `Paging.bind` gives it. */
+/** A paging with its authorizer data, as `PagingContext.bind` gives it. */
 export type BoundPaging<Data, Cursor, Details, AuthorizerData> = {
     readonly paging: CapabilityPaging<Data, Cursor, Details, { authorizerData: AuthorizerData }>,
     readonly authorizerData: AuthorizerData,
 }
 
 /** Refuses a paging with something still to bind, and names what. */
-type NothingLeftToBind<Unbound> = [keyof Unbound] extends [never] ? unknown : StillToBind<keyof Unbound, 'Paging.bind'>
+type NothingLeftToBind<Unbound> = [keyof Unbound] extends [never]
+    ? unknown
+    : StillToBind<keyof Unbound, 'PagingContext.bind'>
 
 type CursorGetter<Data, Cursor> = ({ lastElement, fetchedCount }: { lastElement: Data, fetchedCount: number }) => Cursor
 
@@ -160,7 +164,7 @@ type Reader<Data, Cursor, PageSize extends number, Details> = {
     read: (paging: ReadPageInput<PageSize, Cursor, Details>) => Promise<ActionReturn<Data[]>>,
 }
 
-/** The reader the mount of a paging made by `Paging.fromReader` is given. */
+/** The reader the mount of a paging made by `PagingContext.fromReader` is given. */
 export type PagingReader<Data, Cursor, Details> = Reader<Data, Cursor, number, Details>
 
 /**

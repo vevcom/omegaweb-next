@@ -13,7 +13,8 @@ import {
 } from './RegistrationListSubmitters'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { EventRegistrationPaging } from '@/contexts/paging/EventRegistrationPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
+import { PagingContext } from '@/contexts/paging/PagingContext'
 import UserCard from '@/components/User/UserCard'
 import { EventRegistrationDetailedPaging } from '@/contexts/paging/EventRegistrationDetailedPaging'
 import UserDisplayName from '@/components/User/UserDisplayName'
@@ -73,7 +74,7 @@ function DetailedTable({
     const giveDot = Submitter.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
 
     return <Paging.Provider
-        paging={Paging.bind(EventRegistrationDetailedPaging, { authorizerData: access })}
+        paging={PagingContext.bind(EventRegistrationDetailedPaging, { authorizerData: access })}
         key={search}
         serverRenderedData={[]}
         startPage={{
@@ -222,7 +223,7 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
     search: string,
 }) {
     return <Paging.Provider
-        paging={Paging.bind(EventRegistrationPaging, { authorizerData: access })}
+        paging={PagingContext.bind(EventRegistrationPaging, { authorizerData: access })}
         key={search}
         serverRenderedData={[]}
         startPage={{

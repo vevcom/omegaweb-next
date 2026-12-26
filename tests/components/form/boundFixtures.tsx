@@ -7,7 +7,8 @@ import useAction from '@/hooks/capabilities/useAction'
 import { ServiceError } from '@/services/error'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
+import { PagingContext } from '@/contexts/paging/PagingContext'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { useContext, useEffect, useState } from 'react'
@@ -107,7 +108,7 @@ export const ownerNoteCapabilities = capabilities.notes
 
 const clientCapabilities = ClientCapabilities.from(capabilities)
 
-export const RowPaging = Paging.fromCapability({
+export const RowPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
@@ -118,7 +119,7 @@ const startPage = { page: 0, pageSize: 1 }
 /** A list whose paging is bound anew at each render. */
 export function PagedRows({ allowed }: { allowed: boolean }) {
     return <Paging.Provider
-        paging={Paging.bind(RowPaging, { authorizerData: { allowed } })}
+        paging={PagingContext.bind(RowPaging, { authorizerData: { allowed } })}
         serverRenderedData={noRows}
         startPage={startPage}
         details={undefined}
@@ -142,7 +143,7 @@ function Rows() {
 /** The same list as pages show one, which loads more while its end is in view, and a way to start it over. */
 export function ScrolledRows({ onRefetch }: { onRefetch: (refetch: () => Promise<unknown>) => void }) {
     return <Paging.Provider
-        paging={Paging.bind(RowPaging, { authorizerData: { allowed: true } })}
+        paging={PagingContext.bind(RowPaging, { authorizerData: { allowed: true } })}
         serverRenderedData={noRows}
         startPage={startPage}
         details={undefined}

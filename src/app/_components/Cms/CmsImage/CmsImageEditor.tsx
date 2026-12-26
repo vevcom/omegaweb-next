@@ -11,7 +11,8 @@ import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
 import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
+import { PagingContext } from '@/contexts/paging/PagingContext'
 import { useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import useAction from '@/hooks/capabilities/useAction'
 import { appHref } from '@/lib/sites/href'
@@ -203,7 +204,7 @@ export default function CmsImageEditor({ cmsImage, capability, specialCollection
                 ">
                     {specialCollections.map(renderCollection)}
                     <Paging.Provider
-                        paging={Paging.bind(DynamicImageCollectionPaging, {
+                        paging={PagingContext.bind(DynamicImageCollectionPaging, {
                             authorizerData: { onlyAdministrated: true },
                         })}
                         startPage={{
