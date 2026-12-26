@@ -42,7 +42,11 @@ const { page, generateMetadata } = serverPage({
                             submitText="Last opp"
                             refreshOnSuccess
                             closePopUpOnSuccess={`EditFlairImage${flair.id}`}
-                            defaultValues={{ imageLicenseId: null }}
+                            defaultValues={{
+                                imageName: flair.image.name,
+                                imageAlt: flair.image.alt,
+                                imageLicenseId: null,
+                            }}
                         />
                     </PopUp>
                 </Form.Allowed>

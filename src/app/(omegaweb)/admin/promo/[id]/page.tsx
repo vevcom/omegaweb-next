@@ -39,7 +39,11 @@ const { page, generateMetadata } = serverPage({
                             submitText="Last opp"
                             refreshOnSuccess
                             closePopUpOnSuccess="EditPromoImage"
-                            defaultValues={{ imageLicenseId: null }}
+                            defaultValues={{
+                                imageName: promo.image.name,
+                                imageAlt: promo.image.alt,
+                                imageLicenseId: null,
+                            }}
                         />
                     </PopUp>
                 </Form.Allowed>
