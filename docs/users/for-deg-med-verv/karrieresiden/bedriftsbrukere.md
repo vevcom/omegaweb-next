@@ -15,6 +15,10 @@ Brukeren står nå i lista, og får en e-post med en lenke for å velge passord.
 
 ## Hjelp en bruker
 
+Vet du ikke hvilken bedrift brukeren hører til, åpner du [karrieresiden](../../medlemslivet/karrieresiden.md), og velger
+**Administrasjon** i menyen. På datamaskin ligger det under **Min side**. Velg **Bedriftsbrukere**, og søk etter navn eller
+e-post. På telefon trykker du først på forstørrelsesglasset under menyen for administrasjon, ikke det øverst på siden.
+
 Trykk på navnet i lista. Der kan du
 
 - sende en ny lenke: trykk **Send lenke for å velge passord**,
