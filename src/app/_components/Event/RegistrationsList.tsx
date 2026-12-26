@@ -47,6 +47,8 @@ function DetailedTable({
     type,
     search,
     userId,
+    eventHasStarted,
+    notAttended,
     slotBoards,
 }: {
     event: EventFiltered,
@@ -54,6 +56,8 @@ function DetailedTable({
     type: REGISTRATION_READER_TYPE,
     search: string,
     userId: number,
+    eventHasStarted: boolean,
+    notAttended: EventRegistrationNotAttended[] | null,
     slotBoards: Record<number, SlotBoard>,
 }) {
     const onWaitingList = type === REGISTRATION_READER_TYPE.WAITING_LIST
@@ -66,6 +70,9 @@ function DetailedTable({
         + (event.takesPayment ? 1 : 0)
     const quotasOfVariant = (variantId: number | undefined) =>
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []
+    // Who has a dot for it already is known once the event is over. Until then giving a second one is refused.
+    const isAbsent = (registrantId: number, attendedAt: Date | null) => eventHasStarted && !onWaitingList
+        && attendedAt === null && (notAttended?.some(({ user }) => user.id === registrantId) ?? true)
     const move = Submitter.bind(MoveRegistrationSubmitter, { authorizerData: access })
     const destroy = Submitter.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
     const setAttendance = Submitter.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
@@ -180,10 +187,12 @@ function DetailedTable({
                                 <DeclaredForm.Allowed submitter={giveDot}><td>
                                     {row.user && <GiveDotPopUp
                                         eventId={event.id}
+                                        eventKind={event.kind}
                                         access={access}
                                         accuserId={userId}
                                         userId={row.user.id}
                                         registrantName={registrantName(row)}
+                                        absent={isAbsent(row.user.id, row.attendedAt)}
                                         popUpKey={`giveDot-${row.id}`}
                                     />}
                                 </td></DeclaredForm.Allowed>
@@ -289,6 +298,7 @@ export default function RegistrationsList({
     access,
     canReadDetailed,
     userId,
+    eventHasStarted,
     notAttended,
     openDeregistrations,
     slotBoards,
@@ -298,7 +308,12 @@ export default function RegistrationsList({
     canReadDetailed: boolean,
     /** The session's user, in whose name attendance is taken and dots are given. */
     userId: number,
-    /** Who did not show up, once the event is over - null while it is not, or for those who may not give dots. */
+    /** By the server's clock as the page was read. No dot for not showing up is offered until it has. */
+    eventHasStarted: boolean,
+    /**
+     * Who did not show up and has no dot for it, once the event is over - null while it is not, or for those who
+     * may not give dots.
+     */
     notAttended: EventRegistrationNotAttended[] | null,
     /** How many ask to be deregistered. None for those who may not answer them. */
     openDeregistrations: number,
@@ -323,6 +338,7 @@ export default function RegistrationsList({
         />
         {notAttended && notAttended.length > 0 && <GiveDotsToAbsentees
             eventId={event.id}
+            eventKind={event.kind}
             access={access}
             accuserId={userId}
             notAttended={notAttended}
@@ -339,6 +355,8 @@ export default function RegistrationsList({
             type={REGISTRATION_READER_TYPE.REGISTRATIONS}
             search={search}
             userId={userId}
+            eventHasStarted={eventHasStarted}
+            notAttended={notAttended}
             slotBoards={slotBoards}
         /> : <DefaultList
             event={event}
@@ -355,6 +373,8 @@ export default function RegistrationsList({
                 type={REGISTRATION_READER_TYPE.WAITING_LIST}
                 search={search}
                 userId={userId}
+                eventHasStarted={eventHasStarted}
+                notAttended={notAttended}
                 slotBoards={slotBoards}
             /> : <DefaultList
                 event={event}

@@ -2,6 +2,7 @@ import type {
     eventRegistrationAttendanceSelection,
     eventRegistrationNotAttendedSelection,
     eventRegistrationSelection,
+    registrantDotReasons,
     upcomingEventSelection,
 } from './constants'
 import type { eventRegistrationPageParamsSchema } from './schemas'
@@ -88,6 +89,8 @@ export type EventRegistrationNotAttended = Omit<Prisma.EventRegistrationGetPaylo
         select: typeof eventRegistrationNotAttendedSelection
     }>['user']>,
 }
+
+export type RegistrantDotReason = typeof registrantDotReasons[number]
 
 /** A registration of a user for an event that has not ended, with the event and the variant it is in. */
 export type UpcomingRegistrationOfUser = {

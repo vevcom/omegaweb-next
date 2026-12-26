@@ -125,7 +125,12 @@ export const eventDeregistrationOperations = {
                     await dotOperations.internal.createInternal.internalCall({
                         prisma: tx,
                         params: { accuserId: params.decidedById },
-                        data: { value: dots, userId: open.userId, reason: 'Avmelding', reasonContext: open.eventName },
+                        data: {
+                            value: dots,
+                            userId: open.userId,
+                            reason: '',
+                            event: { id: open.eventId, name: open.eventName, reason: 'LATE_DEREGISTRATION' },
+                        },
                     })
                 }
                 return { request: open, promoted: seated }

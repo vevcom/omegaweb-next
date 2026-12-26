@@ -41,7 +41,7 @@ import { eventSlotServerCapabilities } from '@/capabilities/events/slots/serverC
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
 import { withNothingPicked } from '@/services/events/auth'
-import { hasNoTime } from '@/services/events/setupChecks'
+import { hasNoTime, hasStarted } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventDeregistrationCapabilities } from '@/capabilities/events/deregistration/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
@@ -166,8 +166,9 @@ export const eventPage = eventPageKit.page({
             })
             : []
 
+        const eventHasStarted = hasStarted(event)
         // For giving dots after the event; readable by those administrating it.
-        const eventHasEnded = event.eventEnd < new Date()
+        const eventHasEnded = eventHasStarted && event.eventEnd < new Date()
         const notAttended = administers && event.takesRegistration && eventHasEnded
             ? await withFallback(
                 eventRegistrationServerCapabilities.readNotAttended({ params: { eventId: event.id } }),
@@ -237,6 +238,7 @@ export const eventPage = eventPageKit.page({
             variantViews,
             eventPaymentBalance,
             eventPaymentCustomerSessionSecret,
+            eventHasStarted,
             notAttended,
             channelsOfEvent,
             subscriptions,
@@ -563,6 +565,7 @@ export const eventPage = eventPageKit.page({
                             access={access}
                             canReadDetailed={allowed.readRegistrationsDetailed.authorized}
                             userId={session.user.id}
+                            eventHasStarted={data.eventHasStarted}
                             notAttended={data.notAttended}
                             openDeregistrations={data.openDeregistrations?.length ?? 0}
                             slotBoards={data.slotBoards}

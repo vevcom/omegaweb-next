@@ -1,5 +1,5 @@
 import type { DotPunishment } from './registration/types'
-import type { EventKind } from '@/prisma-generated-pn-types'
+import type { DotEventReason, EventKind } from '@/prisma-generated-pn-types'
 
 /**
  * The numbers the rules of dots at events go by, each said here alone. A rule is changed by changing
@@ -8,9 +8,9 @@ import type { EventKind } from '@/prisma-generated-pn-types'
  */
 export const eventDotRules: EventDotRules = {
     suggested: {
-        ORDINARY: { LATE_DEREGISTRATION: 3 },
-        COMPANY_PRESENTATION: { LATE_DEREGISTRATION: 3 },
-        SPEED_INTERVIEW: { LATE_DEREGISTRATION: 3 },
+        ORDINARY: { NO_SHOW: 4, LATE_DEREGISTRATION: 3, LATE_ARRIVAL: 1, BEHAVIOUR: 1 },
+        COMPANY_PRESENTATION: { NO_SHOW: 4, LATE_DEREGISTRATION: 3, LATE_ARRIVAL: 1, BEHAVIOUR: 1 },
+        SPEED_INTERVIEW: { NO_SHOW: 4, LATE_DEREGISTRATION: 3, LATE_ARRIVAL: 1, BEHAVIOUR: 1 },
     },
     lateDeregistration: {
         freeHoursAfterRegistrationCloses: 0,
@@ -29,9 +29,10 @@ export const eventDotRules: EventDotRules = {
 type EventDotRules = {
     /**
      * The dots suggested to whoever gives them, by the kind of the event and what they are for. The giver may
-     * choose another number, up to `mostAtOnce`. A late deregistration may be 0, for none.
+     * choose another number. Those for not showing up and a late deregistration are at most `mostAtOnce`, and only
+     * that for a late deregistration may be 0, for none.
      */
-    suggested: Record<EventKind, { LATE_DEREGISTRATION: number }>,
+    suggested: Record<EventKind, Record<DotEventReason, number>>,
     /** When asking to be deregistered is free. It is late, and costs what is suggested, once none of these holds. */
     lateDeregistration: {
         /** Free until registration has closed, and this many hours after. */
@@ -42,8 +43,8 @@ type EventDotRules = {
         freeHoursAfterPlaceFromWaitingList: number,
     },
     /**
-     * The most dots each may be given at once for not showing up or for a deregistration. The first are
-     * given by the dozen, so this keeps a slip of the hand from banning a whole event.
+     * The most dots each may be given when all who did not show up are given them at once, so that a slip of the
+     * hand does not ban a whole event, and for a deregistration. It does not hold where one user is given a dot by hand.
      */
     mostAtOnce: number,
     /**
