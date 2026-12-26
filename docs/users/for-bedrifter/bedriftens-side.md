@@ -39,7 +39,7 @@ Den nye logoen erstatter den gamle.
 - Du ser ikke **Innstillinger**: du er ikke administrator for bedriften. Du ser hvem som er det, under **Brukere**.
 - Du vil endre navnet på bedriften: ta kontakt med Contactor.
 - «Beskrivelsen kan maks være 200 tegn lang»: gjør teksten kortere.
-- «Nettsiden må være en full URL, f.eks. https://omega.ntnu.no»: ta med `https://` foran adressen.
+- «Nettsiden må være en full URL, f.eks. `https://omega.ntnu.no`»: ta med `https://` foran adressen.
 - «Filtypen må være en av …» eller «Bildet må være mindre enn 50 MB»: velg en annen fil.
 - «Bedriften har ikke lagt inn noe om seg selv ennå.»: beskrivelsen og nettsiden er tomme.
 - «Du er logget inn som bedriftsbruker for …»: du har kommet til en annen av Omegas nettsider. Åpne

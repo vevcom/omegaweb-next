@@ -2,7 +2,7 @@
 
 Slik får du plass på et arrangement, og slik melder du deg av igjen.
 
-1. Velg **Hvad der hender** i menyen, og trykk på arrangementet. Du kan søke etter navnet øverst på siden.
+1. Velg **Hvad der hender** i menyen, og trykk på arrangementet.
 2. Finn boksen **Påmelding**. Har arrangementet flere varianter, har hver sin boks.
 3. Trykk **Meld meg på**. Er påmeldingen bindende, må du bekrefte først.
 4. Skriv i **Notat** hvis arrangørene bør vite noe, og trykk **Oppdater notat**. Det går bare til fristen er ute.
@@ -12,6 +12,14 @@ påmeldingene dine ligger under **Påmeldinger** på profilen. Koster det noe, m
 
 Navnet ditt vises i lista over påmeldte. De som administrerer arrangementet, ser også e-post, mobilnummer, allergier og
 notatet ditt.
+
+## Finn et arrangement
+
+Øverst på **Hvad der hender** kan du søke etter navnet. Trykk på merkelappen der og velg en tagg for å se bare
+arrangementer av ett slag. Vinduet blir stående åpent, så lukk det med krysset for å se lista. Trykk på taggen en gang til
+for å ta bort valget.
+
+Trykk **Arkiv** øverst på siden for å se arrangementer som har vært.
 
 ## Når det er fullt
 

@@ -17,7 +17,8 @@ administrerer utkastet, til du velger en komité eller en gruppe.
 ## Fyll ut resten
 
 1. Trykk **Administrer**. På telefon drar du raden med faner sidelengs for å se alle.
-2. Under **Om arrangementet** setter du **Sted**, **Start** og **Slutt**. Legg gjerne til kart og tagger.
+2. Under **Om arrangementet** setter du **Sted**, **Start** og **Slutt**. Legg gjerne til kart og
+   [tagger](tagger.md).
 3. Under **Regler** velger du **Venteliste** og **Bindende påmelding**.
 4. Under **Påmelding** og **Betaling** gjør du som i [Sett opp påmelding og betaling](pamelding-og-betaling.md).
 5. Under **Hvem kan hva** velger du hvem som ser arrangementet, og hvilke grupper som administrerer det. Velg en gruppe

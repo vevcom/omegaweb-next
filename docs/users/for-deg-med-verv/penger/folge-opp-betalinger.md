@@ -21,11 +21,11 @@ Saken forsvinner fra lista. **Løs** retter ingenting i seg selv. Trykk derfor f
 - «Hytta ble dobbeltbooket av en annen reservasjon mens betalingen pågikk for booking …»: gjesten skal ha pengene
   tilbake. Finn dem under [bookingene](../skap-og-hytta/bookinger.md).
 - «Fullføringshook for CABIN_BOOKING feilet etter vellykket betaling.»: noen har betalt for hytta, men har kanskje ikke
-  fått bekreftelsen. Be Vevcom finne ut hvem det er og om bookingen gjelder, og si fra til personen.
-- «Transaksjon markert som vellykket summerer ikke til null.»: tallene i føringen stemmer ikke. Det må Vevcom rette. Trykk
+  fått bekreftelsen. Be VevCom finne ut hvem det er og om bookingen gjelder, og si fra til personen.
+- «Transaksjon markert som vellykket summerer ikke til null.»: tallene i føringen stemmer ikke. Det må VevCom rette. Trykk
   ikke **Løs** før de har gjort det.
 
-Forstår du ikke hva som er galt, spør du Vevcom.
+Forstår du ikke hva som er galt, spør du VevCom.
 
 ## Hvis det ikke virker
 
