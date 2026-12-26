@@ -86,10 +86,11 @@ const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDo
 
 /**
  * Registers a user to a variant of an event. A user registers themselves within the registration
- * period and held back by their dots; an administrator registers anyone, at any time, into the
- * quota they name. Either way the registration joins the waiting list and `fixVariantPlaces`
- * seats it if a place is free, so no one passes those already waiting. On a slotted variant the
- * registration names the free slot it is to hold, or none to wait for one, see `joinVariant`.
+ * period, held back by their dots, and with the seat and the phone number the event may require. An
+ * administrator registers anyone, at any time, into the quota they name. Either way the registration
+ * joins the waiting list and `fixVariantPlaces` seats it if a place is free, so no one passes those
+ * already waiting. On a slotted variant the registration names the free slot it is to hold, or none
+ * to wait for one, see `joinVariant`.
  */
 const register = defineSubOperation(eventRegistrationInternalContract.register, {
     read: false,
@@ -104,6 +105,7 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
             if (!asAdmin) {
                 assertOpenForUser(variant, delayMs)
                 await assertHoldsRequiredSeat(tx, variant.event, params)
+                await assertHasRequiredPhoneNumber(tx, variant.event, params.userId)
             }
             const slotId = await pickedSlot(tx, variant, params.slotId)
             const placed = asAdmin
@@ -1102,6 +1104,7 @@ async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number,
                     select: {
                         waitingList: true,
                         allowRegistrationInMultipleVariants: true,
+                        requiresPhoneNumber: true,
                         ...requiredLinkedEventSelection,
                     },
                 },
@@ -1231,6 +1234,21 @@ function assertOpenForUser(variant: ResolvedVariant, delayMs: number) {
         throw new Smorekopp('BAD PARAMETERS', delayMs > 0
             ? `Du har prikker og kan derfor først melde deg på ${displayDate(new Date(opensAt))}.`
             : 'Påmeldingen har ikke åpnet ennå.')
+    }
+}
+
+async function assertHasRequiredPhoneNumber(
+    tx: Prisma.TransactionClient,
+    event: ResolvedVariant['event'],
+    userId: number,
+) {
+    if (!event.requiresPhoneNumber) return
+    const { mobile } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { mobile: true } })
+    if (!mobile) {
+        throw new Smorekopp(
+            'BAD PARAMETERS',
+            'Du må legge inn mobilnummeret ditt på profilen din for å melde deg på dette arrangementet.'
+        )
     }
 }
 

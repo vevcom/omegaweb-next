@@ -14,6 +14,7 @@ export const eventKinds = {
         companySeesSchedule: false,
         firstSetup: {
             bindingRegistration: false,
+            requiresPhoneNumber: false,
             registrationType: 'LIST',
             registrationPeriod: null,
         },
@@ -24,6 +25,7 @@ export const eventKinds = {
         companySeesSchedule: false,
         firstSetup: {
             bindingRegistration: true,
+            requiresPhoneNumber: true,
             registrationType: 'LIST',
             registrationPeriod: careerRegistrationPeriod,
         },
@@ -34,6 +36,7 @@ export const eventKinds = {
         companySeesSchedule: true,
         firstSetup: {
             bindingRegistration: true,
+            requiresPhoneNumber: true,
             registrationType: 'SLOTTED',
             registrationPeriod: careerRegistrationPeriod,
         },
@@ -61,6 +64,7 @@ type EventKindDefinition = {
     /** What an event of the kind starts with, which its administrators change freely after. */
     firstSetup: {
         bindingRegistration: boolean,
+        requiresPhoneNumber: boolean,
         /** How the first variant hands out its places. */
         registrationType: EventRegistrationType,
         /** Null when the kind gives none, so the event starts with the period any event does. */

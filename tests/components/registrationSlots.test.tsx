@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/global
 import { act } from 'react'
 import type { ComponentProps } from 'react'
 import type * as RegistrationActions from '@/capabilities/events/registration/actions'
+import type * as UserActions from '@/capabilities/users/actions'
 import type { AnySession } from '@/auth/session/Session'
 import type RegistrationUIComponent from '@/components/Event/RegistrationUI'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -18,8 +19,12 @@ const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/career')
 
 const mockSwitch = jest.fn((...input: unknown[]) => Promise.resolve({ success: input.length > 0, data: undefined }))
 
-// The session, the router and the domain are read from providers a page has, and a switch is answered here. The
-// component is imported after the mocks.
+const mockUpdateProfile = jest.fn((...input: unknown[]) => (
+    Promise.resolve({ success: input.length > 0, data: undefined })
+))
+
+// The session, the router and the domain are read from providers a page has, and a switch and a changed profile are
+// answered here. The component is imported after the mocks.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: mockSession, status: 'authenticated' }) }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({
@@ -34,13 +39,19 @@ jest.mock('../../src/app/_capabilities/events/registration/actions', () => ({
     ...jest.requireActual<typeof RegistrationActions>('../../src/app/_capabilities/events/registration/actions'),
     moveEventRegistrationToSlotAction: mockSwitch,
 }))
+jest.mock('../../src/app/_capabilities/users/actions', () => ({
+    ...jest.requireActual<typeof UserActions>('../../src/app/_capabilities/users/actions'),
+    updateUserProfileAction: mockUpdateProfile,
+}))
 const loading = import('@/components/Event/RegistrationUI')
 let RegistrationUI: typeof RegistrationUIComponent
 
 const HOUR = 60 * 60 * 1000
 const inHours = (hours: number) => new Date(Date.now() + hours * HOUR)
 const open = { registrationStart: inHours(-2), registrationEnd: inHours(2) }
+const notOpen = { registrationStart: inHours(1), registrationEnd: inHours(2) }
 const closed = { registrationStart: inHours(-2), registrationEnd: inHours(-1) }
+const mayRegister = { placeAvailable: true, seatRefusal: null, phoneNumberMissing: false }
 const slotAt = (minutes: number, id: number, free = true) => {
     const start = new Date(Date.parse('2027-01-20T16:00:00+01:00') + minutes * 60 * 1000)
     return { id, free, start, end: new Date(start.getTime() + 10 * 60 * 1000) }
@@ -163,10 +174,57 @@ describe('a binding registration', () => {
     test('is said to bind from a place on to one who joins the waiting list', async () => {
         await show(open)
         await page.render(<PopUpProvider>
-            {registration(open, { event: binding, eligibility: { placeAvailable: false, seatRefusal: null } })}
+            {registration(open, { event: binding, eligibility: { ...mayRegister, placeAvailable: false } })}
         </PopUpProvider>)
         await page.press('Meld meg på ventelisten')
         expect(page.text()).toContain('Påmeldingen er bindende fra du får plass.')
+    })
+})
+
+describe('a phone number required that the user lacks', () => {
+    const lacksNumber = { ...mayRegister, phoneNumberMissing: true }
+
+    test('is asked for in place of the button that registers, also before registration opens', async () => {
+        await show(open, { slots: null, eligibility: lacksNumber })
+        expect(buttons()).toEqual(['Lagre mobilnummeret'])
+
+        await page.render(registration(notOpen, { slots: null, eligibility: lacksNumber }))
+        expect(buttons()).toEqual(['Lagre mobilnummeret'])
+
+        await page.render(registration(open, { slots: null }))
+        expect(buttons()).toEqual(['Meld meg på'])
+    })
+
+    test('is saved on their own profile, and not when nothing is written', async () => {
+        await show(open, { slots: null, eligibility: lacksNumber })
+        await page.press('Lagre mobilnummeret')
+        expect(page.text()).toContain('Skriv inn mobilnummeret ditt.')
+        expect(mockUpdateProfile).not.toHaveBeenCalled()
+
+        await page.typeIn(page.all('INPUT')[0], '12345678')
+        await page.press('Lagre mobilnummeret')
+        expect(mockUpdateProfile).toHaveBeenCalledWith(
+            { params: { username: user.username } },
+            { data: { mobile: '12345678' } },
+        )
+    })
+
+    test('is not asked for where giving it would not let them register', async () => {
+        await show(closed, { slots: null, eligibility: lacksNumber })
+        expect(buttons()).toEqual(['Påmeldingen er over'])
+
+        await page.render(registration(open, {
+            slots: null,
+            eligibility: { ...lacksNumber, seatRefusal: 'Du må ha plass på presentasjonen' },
+        }))
+        expect(buttons()).toEqual(['Du må ha plass på presentasjonen'])
+
+        await page.render(registration(open, {
+            slots: null,
+            event: { ...speedInterview, waitingList: false },
+            eligibility: { ...lacksNumber, placeAvailable: false },
+        }))
+        expect(buttons()).toEqual(['Fullt'])
     })
 })
 
@@ -185,7 +243,7 @@ function registration(period: typeof open, props: Partial<Props> = {}) {
         registration={null}
         slots={[slotAt(0, 1, false), slotAt(15, 2), slotAt(30, 3)]}
         dotPunishment={null}
-        eligibility={{ placeAvailable: true, seatRefusal: null }}
+        eligibility={mayRegister}
         access={{
             published: true,
             canBeViewedBy: 'ALL',
@@ -201,6 +259,10 @@ function registration(period: typeof open, props: Partial<Props> = {}) {
 
 function registrationIn(slotId: number): NonNullable<Props['registration']> {
     return { id: 1, state: 'IN_QUOTA', note: null, userId: user.id, slotId }
+}
+
+function buttons() {
+    return page.all('BUTTON').map(textOf)
 }
 
 function slotButtons() {

@@ -49,6 +49,7 @@ export const eventDataFieldSchemas = z.object({
 
     waitingList: z.boolean(),
     bindingRegistration: z.boolean().default(false),
+    requiresPhoneNumber: z.boolean(),
     allowRegistrationInMultipleVariants: z.boolean().default(false),
 
     tagIds: z.array(z.number().int()),
@@ -118,6 +119,7 @@ export const eventFields = {
     tagIds: true,
     waitingList: true,
     bindingRegistration: true,
+    requiresPhoneNumber: true,
     allowRegistrationInMultipleVariants: true,
 } as const
 

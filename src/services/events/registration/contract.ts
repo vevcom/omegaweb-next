@@ -60,7 +60,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
      * Registering yourself takes a quota of the variant, whose visibilities are `variantQuotaVisibilities`.
      * The event's authorizer is one check before it, so one who passes that and no quota of the variant is
      * told only of the quotas. Registering as an administrator - anyone, into any quota, outside the
-     * registration period, past their dots - takes its admin level.
+     * registration period, past their dots, without a phone number asked for - takes its admin level.
      */
     create: {
         params: userAndEvent.extend({ slotId: eventRegistrationParamsFieldSchemas.shape.slotId.optional() }),
@@ -210,7 +210,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
 
 /**
  * What the registrations' own operations call, with `internalCall`. An administrator registers,
- * unregisters and moves to another slot `asAdmin`, past the period and the dots a user is held to.
+ * unregisters and moves to another slot `asAdmin`, past what a user is held to, such as the period and their dots.
  */
 export const eventRegistrationInternalContract = defineSubContract('eventRegistrationsInternal', {
     register: {

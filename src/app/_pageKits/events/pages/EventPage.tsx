@@ -46,6 +46,7 @@ import { eventNotificationCapabilities } from '@/capabilities/events/notificatio
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { eventSlotCapabilities } from '@/capabilities/events/slots/capabilities'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { withFallback } from '@/app/ServerPage'
@@ -113,6 +114,8 @@ export const eventPage = eventPageKit.page({
         const seatRefusal = event.variants.length > 0 && userId !== undefined
             ? await eventRegistrationServerCapabilities.readSeatRefusal({ params: { eventId: event.id, userId } })
             : null
+        const phoneNumberMissing = event.requiresPhoneNumber && event.variants.length > 0 && userId !== undefined
+            && !(await userServerCapabilities.read({ params: { id: userId } })).mobile
         // Only a user is shown the slots, with the registration.
         const slots = await Promise.all(event.variants.map(async variant => (
             variant.registrationType === 'SLOTTED' && session.user
@@ -128,6 +131,7 @@ export const eventPage = eventPageKit.page({
                 eligibleQuotaIds: session.user ? eligibleQuotas.map(quota => quota.id) : null,
                 eligibility: {
                     seatRefusal,
+                    phoneNumberMissing,
                     placeAvailable: eligibleQuotas.some(quota => quota.numOfRegistrations < quota.places)
                         && (slots[index]?.some(slot => slot.free) ?? true),
                 },
