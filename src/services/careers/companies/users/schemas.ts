@@ -1,3 +1,5 @@
+import { companyUserSearchMinLength } from './constants'
+import { searchMaxLength } from '@/services/search/constants'
 import { z } from 'zod'
 
 export const companyUserDataFieldSchemas = z.object({
@@ -12,4 +14,8 @@ export const companyUserDataFieldSchemas = z.object({
 export const companyUserParamsFieldSchemas = z.object({
     id: z.number(),
     companyId: z.number(),
+    query: z.string().trim().min(companyUserSearchMinLength, `Skriv minst ${companyUserSearchMinLength} tegn`)
+        .max(searchMaxLength)
+        // A letter may be typed as `a` and a combining ring, and the names are stored with `å`.
+        .transform(text => text.normalize('NFC')),
 })
