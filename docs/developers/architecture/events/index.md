@@ -13,15 +13,21 @@ A new thing that differs between kinds is a new field there, not a check on the 
 
 ## How an event is first set up
 
-**How an event is first set up** is its kind's `firstSetup`: whether registration is binding, the registration type of its first variant, and the registration period of that variant, as days before the day the event starts and an hour, in Oslo. A company presentation and a speed interview start binding, open a week before at 12:00 and close on the day at 12:00, or when the event starts if that is earlier. An ordinary event is not binding and gives no period, so it starts as it always has.
+**How an event is first set up** is its kind's `firstSetup`: whether registration is binding, whether it requires a phone number, the registration type of its first variant, and the registration period of that variant, as days before the day the event starts and an hour, in Oslo. A company presentation and a speed interview start binding and requiring a phone number, open a week before at 12:00 and close on the day at 12:00, or when the event starts if that is earlier. An ordinary event is neither and gives no period, so it starts as it always has.
 
 A speed interview's first variant is slotted, with the default schedule starting where `slotsStartOf` says, and the others' a list. An administrator changes all of it freely after.
 
-`eventOperations.create` writes them where its data leaves them out, `bindingRegistration` being among what the data of `eventContract.create` may leave out, and the period only when its data gives neither end of one and the event has a time, since it is reckoned from the start (`firstRegistrationPeriod` in `firstSetup.ts`). What the kind gives the first variant is one value, `firstVariantSetup`.
+`eventOperations.create` writes them where its data leaves them out, `bindingRegistration` and `requiresPhoneNumber` being among what the data of `eventContract.create` may leave out, and the period only when its data gives neither end of one and the event has a time, since it is reckoned from the start (`firstRegistrationPeriod` in `firstSetup.ts`). What the kind gives the first variant is one value, `firstVariantSetup`.
 
 A draft is mostly created from a name, with no time and no variant, so the setup form gives that to the first variant it makes, from the start as the form holds it then: `EventRegistrationFields` reads the form's `eventStart` and `eventEnd` with `Values` and hands the start and the value to its field of the kind `registrationShape`, which makes the variant with `newFirstVariantSetup`, and one given no period closes at that start.
 
 Nothing else reads them, so a save never gives them again and never overwrites what an administrator chose. Whether a period was chosen by hand is not stored, so a start set later does not move a period already there.
+
+## A phone number
+
+**A phone number** may be required of a user who registers themselves, `Event.requiresPhoneNumber`, on an event of any kind and on the waiting list too. `register` refuses one whose `User.mobile` is empty, under the event's lock and after the seat on a linked event. An administrator registering someone by hand is not held to it, and neither is a guest, nor one registered already when the switch is turned on or who takes their number away later.
+
+The event's page is told only whether a number is missing, `phoneNumberMissing` of the `RegistrationEligibility`, and then shows `GivePhoneNumberSubmitter`, a form of the profile's own `updateProfile`, in place of the button that registers, also before registration opens.
 
 ## The channel of a kind
 

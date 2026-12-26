@@ -24,6 +24,7 @@ export const eventFieldsToExpose = [
     'eventEnd',
     'waitingList',
     'bindingRegistration',
+    'requiresPhoneNumber',
     'allowRegistrationInMultipleVariants',
     'canBeViewedBy',
     'createdById',

@@ -94,6 +94,7 @@ async function createEvent(
         data: {
             waitingList: true,
             bindingRegistration: false,
+            requiresPhoneNumber: false,
             variants: [{
                 name: 'Påmelding',
                 ...period,
