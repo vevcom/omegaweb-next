@@ -186,6 +186,122 @@ describe('service operation', () => {
         })
     })
 
+    describe('an owner\'s afterRun', () => {
+        const partContract = defineSubContract('afterRunTestPart', { write: { params: z.object({ partId: z.number() }) } })
+        const ownerContract = defineContract('afterRunTest', {
+            write: partContract.write.implement({ authorizer: Require.permission('LEDGER_ADMIN') }),
+        })
+        const admin = Session.fromJsObject({ user: null, memberships: [], permissions: ['LEDGER_ADMIN'] })
+        const params = { partId: 1 }
+        const countMethods = () => globalPrisma.notificationMethod.count()
+
+        /** The owner's operation, with each step noted in `ran`. A step in `failing` throws once it is noted. */
+        const ownedWrite = (failing?: 'beforeRun' | 'body' | 'afterRun') => {
+            const ran: string[] = []
+            const step = (name: string) => {
+                ran.push(name)
+                if (name === failing) throw new ServiceError('BAD DATA', `${name} failed`)
+            }
+            const afterRun = jest.fn<(args: object, result: object) => void>()
+            const write = defineSubOperation(partContract.write, {
+                read: false,
+                transaction: 'RUNS_IN',
+                operation: async ({ prisma }) => {
+                    const { id } = await prisma.notificationMethod.create({ data: {} })
+                    step('body')
+                    return { id }
+                },
+            }).implement(ownerContract.write, {
+                ownershipCheck: args => args.params.partId === 1,
+                beforeRun: () => step('beforeRun'),
+                afterRun: async (args, result) => {
+                    afterRun(args, result)
+                    expect(isPrismaClient(args.prisma)).toBe(false)
+                    // The row is not committed yet, so only the transaction's own client sees it.
+                    expect(await args.prisma.notificationMethod.count({ where: { id: result.id } })).toBe(1)
+                    expect(await globalPrisma.notificationMethod.count({ where: { id: result.id } })).toBe(0)
+                    step('afterRun')
+                },
+            })
+            return { write, ran, afterRun }
+        }
+
+        test('runs once, after the body, handed the arguments and the result, entered and called internally', async () => {
+            const { write, ran, afterRun } = ownedWrite()
+
+            const entered = await write({ params, session: admin })
+            expect(ran).toEqual(['beforeRun', 'body', 'afterRun'])
+            expect(afterRun).toHaveBeenLastCalledWith(expect.objectContaining({ params }), entered)
+
+            const internal = await write.internalCall({ params })
+            expect(ran).toEqual(['beforeRun', 'body', 'afterRun', 'beforeRun', 'body', 'afterRun'])
+            expect(afterRun).toHaveBeenLastCalledWith(expect.objectContaining({ params }), internal)
+
+            await globalPrisma.notificationMethod.deleteMany({ where: { id: { in: [entered.id, internal.id] } } })
+        })
+
+        test('does not run when the authorizer or the ownership check refuses', async () => {
+            const { write, ran } = ownedWrite()
+
+            await expect(write({ params, session: visitor })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+            await expect(write({ params: { partId: 2 }, session: admin })).rejects.toMatchObject({
+                errorCode: 'DISSALLOWED',
+            })
+            expect(ran).toEqual([])
+        })
+
+        test.each(['beforeRun', 'body'] as const)('does not run when the %s throws', async failing => {
+            const { write, afterRun } = ownedWrite(failing)
+
+            await expect(write({ params, session: admin })).rejects.toMatchObject({ errorCode: 'BAD DATA' })
+            expect(afterRun).not.toHaveBeenCalled()
+        })
+
+        test('fails the call with its error when it throws, and the body\'s writes are rolled back', async () => {
+            const { write, ran } = ownedWrite('afterRun')
+            const countBefore = await countMethods()
+
+            await expect(write({ params, session: admin })).rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                errors: [{ message: 'afterRun failed' }],
+            })
+            expect(ran).toEqual(['beforeRun', 'body', 'afterRun'])
+            expect(await countMethods()).toBe(countBefore)
+        })
+
+        test('fails a NONE outside a transaction with a service error, and what the body wrote stays', async () => {
+            let writtenId = 0
+            const write = defineSubOperation(partContract.write, {
+                read: false,
+                operation: async ({ prisma }) => {
+                    writtenId = (await prisma.notificationMethod.create({ data: {} })).id
+                },
+            }).implement(ownerContract.write, {
+                ownershipCheck: () => true,
+                afterRun: () => {
+                    throw new Error('afterRun failed')
+                },
+            })
+
+            await expect(write({ params, session: admin })).rejects.toMatchObject({ errorCode: 'UNKNOWN ERROR' })
+            expect(await globalPrisma.notificationMethod.count({ where: { id: writtenId } })).toBe(1)
+
+            await globalPrisma.notificationMethod.delete({ where: { id: writtenId } })
+        })
+
+        test('is refused when a read is implemented, also where the types do not see it', () => {
+            const read = defineSubOperation(partContract.write, { read: true, operation: () => null })
+            const implementWith = (options: { ownershipCheck: () => boolean }) =>
+                read.implement(ownerContract.write, options)
+            const options = { ownershipCheck: () => true, afterRun: () => {} }
+
+            expect(() => implementWith(options)).toThrow(expect.objectContaining({
+                errorCode: 'SERVER ERROR',
+                errors: [{ message: 'An implementation of a read was given an afterRun.' }],
+            }))
+        })
+    })
+
     describe('a sub-operation made from an entry', () => {
         const ownedContract = defineSubContract('ownedByName', { read: {} })
         const ownerContract = defineContract('ownerByName', {
