@@ -7,13 +7,14 @@ import {
     currentlyHighlightableEvent,
     highlightableEvent,
     highlightableEventSelection,
-    highlightableJobAd,
     highlightableJobAdSelection,
 } from './constants'
+import { activeJobAdWhere, withActive } from '@/services/careers/jobAds/activity'
 import { activeJobAdOrdering } from '@/services/careers/jobAds/constants'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import type { CareerFrontpageHighlightTargets, ExpandedCareerFrontpageHighlight } from './types'
+import type { Prisma } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 export const careerFrontpageHighlightOperations = {
@@ -29,7 +30,7 @@ export const careerFrontpageHighlightOperations = {
         read: true,
         operation: async ({ prisma }, prismaWhereFilter): Promise<ExpandedCareerFrontpageHighlight[]> => {
             const now = new Date()
-            return await prisma.careerFrontpageHighlight.findMany({
+            const highlights = await prisma.careerFrontpageHighlight.findMany({
                 where: {
                     ...prismaWhereFilter,
                     start: { lte: now },
@@ -37,35 +38,39 @@ export const careerFrontpageHighlightOperations = {
                     AND: {
                         OR: [
                             { event: currentlyHighlightableEvent(now) },
-                            { jobAd: highlightableJobAd },
+                            { jobAd: activeJobAdWhere(now) },
                         ],
                     },
                 },
                 orderBy: currentHighlightOrdering,
                 select: careerFrontpageHighlightSelection,
             })
+            return highlights.map(highlight => toExpandedHighlight(highlight, now))
         },
     }),
     readMany: defineOperation(careerFrontpageHighlightContract.readMany, {
         read: true,
-        operation: async ({ prisma }): Promise<ExpandedCareerFrontpageHighlight[]> => (
-            await prisma.careerFrontpageHighlight.findMany({
+        operation: async ({ prisma }): Promise<ExpandedCareerFrontpageHighlight[]> => {
+            const highlights = await prisma.careerFrontpageHighlight.findMany({
                 orderBy: adminHighlightOrdering,
                 select: careerFrontpageHighlightSelection,
             })
-        ),
+            const now = new Date()
+            return highlights.map(highlight => toExpandedHighlight(highlight, now))
+        },
     }),
     readTargets: defineOperation(careerFrontpageHighlightContract.readTargets, {
         read: true,
         operation: async ({ prisma }): Promise<CareerFrontpageHighlightTargets> => {
+            const now = new Date()
             const [events, jobAds] = await Promise.all([
                 prisma.event.findMany({
-                    where: currentlyHighlightableEvent(new Date()),
+                    where: currentlyHighlightableEvent(now),
                     orderBy: { eventStart: 'asc' },
                     select: highlightableEventSelection,
                 }),
                 prisma.jobAd.findMany({
-                    where: highlightableJobAd,
+                    where: activeJobAdWhere(now),
                     orderBy: activeJobAdOrdering,
                     select: highlightableJobAdSelection,
                 }),
@@ -87,6 +92,13 @@ export const careerFrontpageHighlightOperations = {
         },
     }),
 } as const
+
+function toExpandedHighlight(
+    highlight: Prisma.CareerFrontpageHighlightGetPayload<{ select: typeof careerFrontpageHighlightSelection }>,
+    now: Date,
+): ExpandedCareerFrontpageHighlight {
+    return { ...highlight, jobAd: highlight.jobAd && withActive(highlight.jobAd, now) }
+}
 
 async function assertCanBeHighlighted(
     prisma: PrismaPossibleTransaction<false>,
@@ -111,7 +123,10 @@ async function assertCanBeHighlighted(
         }
     }
     if (jobAdId !== null) {
-        const jobAd = await prisma.jobAd.findFirst({ where: { id: jobAdId, ...highlightableJobAd }, select: { id: true } })
+        const jobAd = await prisma.jobAd.findFirst({
+            where: { id: jobAdId, ...activeJobAdWhere(new Date()) },
+            select: { id: true },
+        })
         if (!jobAd) {
             throw new ServiceError('BAD PARAMETERS', 'Bare aktive jobbannonser kan fremheves')
         }

@@ -10,6 +10,8 @@ import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 type PropTypes = {
     jobAd: ExpandedJobAd
+    /** Null also for one who may not edit the ad, who is never told it. */
+    lastActiveDay: Date | null
     config: JobAdPagesConfig
     children?: ReactNode
 }
@@ -26,13 +28,13 @@ const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-ba
  * @param jobAd - the jobad to edit
  * @param children - children to render if editmode is off
  */
-export default function EditJobAd({ jobAd, config, children }: PropTypes) {
+export default function EditJobAd({ jobAd, lastActiveDay, config, children }: PropTypes) {
     return <Form.Editable submitter={UpdateJobAdSubmitter} fallback={children}>
-        <JobAdAdminTools jobAd={jobAd} config={config} />
+        <JobAdAdminTools jobAd={jobAd} lastActiveDay={lastActiveDay} config={config} />
     </Form.Editable>
 }
 
-function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
+function JobAdAdminTools({ jobAd, lastActiveDay, config }: Omit<PropTypes, 'children'>) {
     const companyPagingCtx = useContext(CompanyPaging.Context)
     if (!companyPagingCtx) {
         throw new Error('CompanySelectionContext eller companyPaging er ikke definert')
@@ -59,9 +61,11 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                             location: jobAd.location || '',
                             companyId: jobAd.companyId,
                             type: jobAd.type,
+                            applyLink: jobAd.applyLink ?? '',
+                            deadlineKind: jobAd.deadlineKind,
                             applicationDeadline: jobAd.applicationDeadline ?? undefined,
-                            active: jobAd.active,
-                            rollingDueDate: jobAd.rollingDueDate,
+                            lastActiveDay: lastActiveDay ?? undefined,
+                            archived: jobAd.archived,
                         }}
                         navigateWith={config}
                         submitText="Oppdater"
@@ -74,8 +78,7 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                             confirmation={{
                                 confirm: true,
                                 text: 'Er du sikker på at du vil slette denne annonsen? ' +
-                                'Dette kan ikke angres. Vi anbefaler å sette annonsen ' +
-                                'til inaktiv i stedet.'
+                                'Dette kan ikke angres. Vi anbefaler å arkivere annonsen i stedet.'
                             }}
                             submitColor="error"
                         />

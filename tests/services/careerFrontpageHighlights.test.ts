@@ -55,9 +55,14 @@ async function createJobAd() {
             description: 'Vevcom søker en kakebaker',
             type: 'PART_TIME',
             applicationDeadline: hoursFromNow(100),
-            rollingDueDate: false,
+            deadlineKind: 'DATE',
         },
     })
+}
+
+async function createExpiredJobAd() {
+    const { id } = await createJobAd()
+    return await prisma.jobAd.update({ where: { id }, data: { applicationDeadline: hoursFromNow(-48) } })
 }
 
 const createHighlight = (
@@ -145,10 +150,14 @@ describe('career frontpage highlights', () => {
     })
 
     test('only active job ads can be highlighted', async () => {
-        const jobAd = await createJobAd()
-        await prisma.jobAd.update({ where: { id: jobAd.id }, data: { active: false } })
-        await expect(createHighlight({ jobAdId: jobAd.id }))
-            .rejects.toThrow(new ServiceError('BAD PARAMETERS', 'Bare aktive jobbannonser kan fremheves'))
+        const message = 'Bare aktive jobbannonser kan fremheves'
+        const archived = await createJobAd()
+        await prisma.jobAd.update({ where: { id: archived.id }, data: { archived: true } })
+        const expired = await createExpiredJobAd()
+        await expect(createHighlight({ jobAdId: archived.id }))
+            .rejects.toThrow(new ServiceError('BAD PARAMETERS', message))
+        await expect(createHighlight({ jobAdId: expired.id }))
+            .rejects.toThrow(new ServiceError('BAD PARAMETERS', message))
     })
 
     test('reads only those whose period covers now', async () => {
@@ -198,7 +207,7 @@ describe('career frontpage highlights', () => {
     test('stops showing a job ad that is no longer active', async () => {
         const jobAd = await createJobAd()
         await createHighlight({ jobAdId: jobAd.id })
-        await prisma.jobAd.update({ where: { id: jobAd.id }, data: { active: false } })
+        await prisma.jobAd.update({ where: { id: jobAd.id }, data: { archived: true } })
         expect(await readCurrentIds(jobAdReader)).toEqual([])
     })
 
@@ -249,7 +258,7 @@ describe('career frontpage highlights', () => {
         await createHighlight({ jobAdId: jobAd.id })
         const inactiveJobAd = await createJobAd()
         await createHighlight({ jobAdId: inactiveJobAd.id })
-        await prisma.jobAd.update({ where: { id: inactiveJobAd.id }, data: { active: false } })
+        await prisma.jobAd.update({ where: { id: inactiveJobAd.id }, data: { applicationDeadline: hoursFromNow(-48) } })
         // A highlight of an ordinary event can only be made past the operations.
         const ordinary = await createEvent({ kind: 'ORDINARY' })
         await prisma.careerFrontpageHighlight.create({
@@ -272,12 +281,15 @@ describe('career frontpage highlights', () => {
         const draft = await createEvent({ published: false })
         const ordinary = await createEvent({ kind: 'ORDINARY' })
         const jobAd = await createJobAd()
+        const expired = await createExpiredJobAd()
         const { events, jobAds } = await careerFrontpageHighlightOperations.readTargets({ session: admin })
         const eventIds = events.map(event => event.id)
         expect(eventIds).toContain(offered.id)
         expect(eventIds).not.toContain(draft.id)
         expect(eventIds).not.toContain(ordinary.id)
-        expect(jobAds.map(ad => ad.id)).toContain(jobAd.id)
+        const jobAdIds = jobAds.map(ad => ad.id)
+        expect(jobAdIds).toContain(jobAd.id)
+        expect(jobAdIds).not.toContain(expired.id)
     })
 
     test('goes with the event or job ad it highlights', async () => {
