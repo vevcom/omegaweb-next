@@ -4,7 +4,7 @@ En bedrift må ligge på karrieresiden før den kan få jobbannonser og egne bru
 
 ## Legg inn en bedrift
 
-1. Åpne [karrieresiden](../medlemslivet/karrieresiden.md), og velg **Administrasjon** i menyen. På datamaskin ligger det
+1. Åpne [karrieresiden](../../medlemslivet/karrieresiden.md), og velg **Administrasjon** i menyen. På datamaskin ligger det
    under **Min side**.
 2. Velg **Bedrifter**, og søk etter navnet, så du ikke legger inn en som finnes.
 3. Trykk **Ny**.

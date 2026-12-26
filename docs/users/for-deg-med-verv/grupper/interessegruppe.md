@@ -5,7 +5,7 @@ Er du administrator i en interessegruppe, skriver du teksten om den og holder me
 ## Endre teksten og navnet
 
 1. Velg **Interessegrupper** i menyen, og finn gruppen.
-2. Skru på [redigeringsmodus](redigere-sider.md).
+2. Skru på [redigeringsmodus](../innhold/redigere-sider.md).
 3. Trykk i teksten og skriv. Er det ingen tekst ennå, legger du først til et avsnitt med verktøylinja. På telefon
    dekker verktøylinja det meste av et tomt avsnitt. Trykk helt til venstre i avsnittet for å skrive.
    Skriv gjerne hvordan man blir med, for det er her andre leser om gruppen.
@@ -21,7 +21,7 @@ Der legger du til medlemmer, gir dem titler, velger administratorer og tar ut de
 se [Endre komiteens medlemmer](komiteens-medlemmer.md). Rekkefølgen på medlemmene kan du ikke endre.
 
 Medlemmene står nederst på samme side. Andre kommer dit ved å
-[søke etter gruppen](../medlemslivet/finne-folk.md#se-hvem-som-er-i-en-interessegruppe).
+[søke etter gruppen](../../medlemslivet/finne-folk.md#se-hvem-som-er-i-en-interessegruppe).
 
 ## Når Omega går til en ny orden
 

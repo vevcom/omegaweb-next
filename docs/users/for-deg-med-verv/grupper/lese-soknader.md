@@ -15,7 +15,7 @@ endre rekkefølgen fram til **Frist for omprioritering**, så vent med å bruke 
 ## Skriv om komiteen
 
 1. Velg **Søknadsperioder** i menyen, og trykk på perioden.
-2. Skru på [redigeringsmodus](redigere-sider.md).
+2. Skru på [redigeringsmodus](../innhold/redigere-sider.md).
 3. Skriv på kortet til komiteen. Du kan også legge inn en lenke til en video.
 
 ## Hvis det ikke virker

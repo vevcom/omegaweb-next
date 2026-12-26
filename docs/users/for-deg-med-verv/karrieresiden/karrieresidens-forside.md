@@ -3,7 +3,7 @@
 Under **Aktuelt** på forsiden til karrieresiden kan du vise bedriftspresentasjoner og jobbannonser i en periode du
 velger.
 
-1. Åpne [karrieresiden](../medlemslivet/karrieresiden.md), og velg **Administrasjon** i menyen. På datamaskin ligger det
+1. Åpne [karrieresiden](../../medlemslivet/karrieresiden.md), og velg **Administrasjon** i menyen. På datamaskin ligger det
    under **Min side**.
 2. Velg **Fremhevinger**, og trykk **Ny**.
 3. Velg enten en **Bedriftspresentasjon** eller en **Jobbannonse**. La den andre stå på **Ingen**.

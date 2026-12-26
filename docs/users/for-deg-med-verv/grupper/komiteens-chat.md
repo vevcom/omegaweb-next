@@ -29,5 +29,5 @@ Sletter du et rom eller trykker **Slett chatområdet**, blir meldingene borte.
 ## Hvis det ikke virker
 
 - Du ser ikke **Chat** på komiteens side: du er ikke administrator i komiteen.
-- «Har ikke logget inn på chatten ennå»: medlemmet må logge inn der én gang. Se [Chatten](../e-post-og-chat/chatten.md).
+- «Har ikke logget inn på chatten ennå»: medlemmet må logge inn der én gang. Se [Chatten](../../e-post-og-chat/chatten.md).
 - Du finner ikke personen du vil invitere: «Bare de som har logget inn på chatten kan legges til.»
