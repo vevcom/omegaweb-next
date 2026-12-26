@@ -1,6 +1,6 @@
 'use client'
-import CompanyChooser from './CompanyChooser'
 import { CreateJobAdSubmitter } from './JobAdSubmitters'
+import CompanyChooser from '@/components/Company/CompanyChooser'
 import { Form } from '@/components/Form/Form'
 
 export default function CreateJobAdForm() {

@@ -1,4 +1,4 @@
-import { canSeeEvent, eventAdminLevel, visibleEvents } from './auth'
+import { canSeeEvent, eventAdminLevel, mayPutCompany, visibleEvents } from './auth'
 import {
     bindingRegistrationMessage,
     bindingRegistrationRefiner,
@@ -24,9 +24,9 @@ import { categorySearchContract } from '@/services/search/contract'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 export const eventContract = defineContract('events', {
-    // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
-    // sets the event's admin visibility, which then governs every operation below. The creator
-    // written down, as `callerId`, is the session's user, or none for a session without one.
+    // A new event has no visibility yet to check. EVENT_CREATE is the only gate here, besides the one
+    // for a company. The creator sets the event's admin visibility, which then governs every operation
+    // below. The creator written down, as `callerId`, is the session's user, or none for a session without one.
     create: {
         params: eventParamsFieldSchemas.pick({ createdById: true }),
         data: eventDataFieldSchemas.pick(eventCreateFields)
@@ -45,6 +45,7 @@ export const eventContract = defineContract('events', {
         authorizer: Require.allOf(
             Require.permission('EVENT_ADMIN').or().permission('EVENT_CREATE'),
             Require.callerIdOrNone(),
+            mayPutCompany,
         ),
     },
     read: {
@@ -62,7 +63,7 @@ export const eventContract = defineContract('events', {
     saveSetup: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         data: eventDataFieldSchemas.pick(eventSetupFields).partial(),
-        authorizer: eventAdminLevel,
+        authorizer: Require.allOf(eventAdminLevel, mayPutCompany),
     },
     setPublished: {
         params: eventParamsFieldSchemas.pick({ id: true }),

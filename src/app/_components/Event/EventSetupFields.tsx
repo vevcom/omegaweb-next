@@ -11,7 +11,7 @@ import type { EventAccess } from '@/services/events/types'
 /** The body of the setup form, over the tabs of `eventSetupTabs`. */
 export default function EventSetupFields({ members, props }: EventSetupBody) {
     const { Field } = members
-    const { access, adminVisibilityKnown, eventTags, committees } = props
+    const { event, access, adminVisibilityKnown, eventTags, committees } = props
 
     return <>
         <Form.Tab tab="about">
@@ -33,6 +33,9 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
                         ...committees.map(committee => ({ value: committee.id, label: committee.name })),
                     ]}
                 />}
+            </Form.Section>
+            <Form.Section legend="Bedrift">
+                <Field kind="company" name="companyId" label="Bedrift" known={event.company} />
             </Form.Section>
             <Form.Section legend="Kart">
                 <Field kind="locationMap" name="locationMap" label="Kart" />

@@ -1,5 +1,6 @@
 import { Require } from '@/auth/authorizer/Require'
 import { visibilityFilter } from '@/auth/visibility/visibilityFilter'
+import { canReadCompanies } from '@/services/careers/companies/auth'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -76,6 +77,18 @@ export function visibilitiesShowingEvent(
     if (published && canBeViewedBy === 'ALL') return [{ requirements: [] }]
     return [adminVisibility, ...(published ? quotaVisibilities : [])]
 }
+
+/**
+ * Passes when a write puts no company on the event but the one it has, as keeping or clearing it
+ * does. Needs `{ setsCompany }` supplied via `.data()`. Like `isPublished`, it fails without a
+ * message of its own.
+ */
+const keepsCompany = Require.custom<{ setsCompany: boolean }>(
+    ({ setsCompany }) => (setsCompany ? { success: false } : { success: true })
+)
+
+/** Putting a company on an event takes the right to read the companies, on top of the write's own authorizer. */
+export const mayPutCompany = Require.anyOf(keepsCompany, canReadCompanies)
 
 /** `hasNoAdministrators` as a where clause on a visibility. */
 const noAdministrators: Prisma.VisibilityWhereInput = {
