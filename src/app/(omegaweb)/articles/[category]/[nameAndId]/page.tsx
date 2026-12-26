@@ -2,8 +2,8 @@ import { articleCategoryClientCapabilities } from '@/capabilities/articleCategor
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
-import { decodeVevenUriHandleError, formatVevenUri } from '@/lib/urlEncoding'
-import { appHref } from '@/lib/sites/href'
+import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import { serverPage } from '@/app/ServerPage'
 import { firstTextOf } from '@/app/sharingMetadata'
 import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
@@ -25,7 +25,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: ({ articleCategory, article }) => ({
         title: article.name,
-        link: appHref(`/articles/${encodeURIComponent(articleCategory.name)}/${formatVevenUri(article.name, article.id)}`),
+        link: omegaLinks.article(articleCategory, article),
         description: firstTextOf(article),
         kind: 'article',
     }),
