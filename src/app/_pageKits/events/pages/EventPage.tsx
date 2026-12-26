@@ -3,6 +3,7 @@ import { readEventPageAccess } from './readEventPageAccess'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { eventPageKit } from '@/pageKits/events/kit'
 import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
+import { eventHomeLinks } from '@/pageKits/events/links'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
 import ShowAndEditName from '@/components/Event/ShowAndEditName'
@@ -52,6 +53,7 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { withFallback } from '@/app/ServerPage'
+import { textOfHtml } from '@/lib/html/textOfHtml'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
@@ -284,7 +286,11 @@ export const eventPage = eventPageKit.page({
             authorizerData: data.event.company ? { companyId: data.event.company.id } : null,
         },
     }),
-    metadata: (data) => ({ title: data.event.name }),
+    metadata: ({ event }) => ({
+        title: event.name,
+        link: eventHomeLinks(event).event(event),
+        description: textOfHtml(event.paragraph.contentHtml ?? ''),
+    }),
     render: ({ data, allowed, session, mount, config, routes }) => {
         const pages = { mount, config }
         const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data
