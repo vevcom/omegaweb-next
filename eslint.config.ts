@@ -1016,13 +1016,15 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The app layer calls no operation itself, but in what offers them: the capabilities and the routes.
+        // The app layer calls no operation itself, but in what offers them: the capabilities and the routes, among
+        // them the sitemap, which reads as a visitor and not as the one who asks.
         files: ['src/app/**/*.{ts,tsx}'],
         ignores: [
             'src/app/_capabilities/**',
             'src/app/api/**',
             'src/app/.well-known/**',
             'src/app/(omegaweb)/docs/**/route.ts',
+            'src/app/sitemapOfDomain.ts',
         ],
         rules: banImportsBut('session'),
     },
