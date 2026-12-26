@@ -5,6 +5,7 @@ import {
     activeJobAdOrdering,
     articleAndCompanyIncluder,
     jobAdActivitySelection,
+    jobAdChangeSelection,
     simpleArticleAndCompanyIncluder,
 } from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
@@ -138,6 +139,32 @@ export const jobAdOperations = {
                 include: simpleArticleAndCompanyIncluder,
             })
             return jobAds.map(jobAd => toSimpleJobAd(jobAd, now))
+        }
+    }),
+    /** What the address of each active ad is made of, and when what its page now shows of it was last written. */
+    readActiveForSitemap: defineOperation(jobAdContract.readActiveForSitemap, {
+        read: true,
+        operation: async ({ prisma }) => {
+            const jobAds = await prisma.jobAd.findMany({
+                orderBy: activeJobAdOrdering,
+                where: activeJobAdWhere(new Date()),
+                select: jobAdChangeSelection,
+            })
+            return jobAds.map(({ id, articleName, updatedAt, article: { articleSections, ...ownArticle } }) => ({
+                id,
+                articleName,
+                lastChanged: latestOf([
+                    updatedAt,
+                    ownArticle.updatedAt,
+                    ownArticle.coverImage.updatedAt,
+                    ...articleSections.flatMap(section => [
+                        section.updatedAt,
+                        section.cmsParagraph?.updatedAt,
+                        section.cmsImage?.updatedAt,
+                        section.cmsLink?.updatedAt,
+                    ]),
+                ]),
+            }))
         }
     }),
     /**
@@ -308,6 +335,10 @@ function deadlineOf(deadlineKind: JobAdDeadlineKind, { applicationDeadline, last
     return deadlineKind === 'DATE'
         ? { deadlineKind, applicationDeadline, lastActiveDay: null }
         : { deadlineKind, applicationDeadline: null, lastActiveDay: lastActiveDay ?? null }
+}
+
+function latestOf(dates: (Date | undefined)[]) {
+    return new Date(Math.max(...dates.map(date => date?.getTime() ?? 0)))
 }
 
 function toSimpleJobAd(

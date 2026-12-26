@@ -70,6 +70,24 @@ export const jobAdActivitySelection = {
     archived: true,
 } as const satisfies Prisma.JobAdSelect
 
+const updatedAt = { select: { updatedAt: true } } as const
+
+/** A write to a part of an article changes only the part's own `updatedAt`, and a part that is removed changes none. */
+export const jobAdChangeSelection = {
+    id: true,
+    articleName: true,
+    updatedAt: true,
+    article: {
+        select: {
+            updatedAt: true,
+            coverImage: updatedAt,
+            articleSections: {
+                select: { updatedAt: true, cmsParagraph: updatedAt, cmsImage: updatedAt, cmsLink: updatedAt },
+            },
+        },
+    },
+} as const satisfies Prisma.JobAdSelect
+
 export const activeJobAdOrdering = [
     { company: { sponsorTier: 'asc' } },
     { article: { createdAt: 'desc' } },
