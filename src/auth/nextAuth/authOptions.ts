@@ -5,7 +5,7 @@ import { loginReachesArchivedUser } from './archivedUsers'
 import { compressJwt, decompressJwt } from './jwtCompression'
 import { companySessionTokenOf, sessionTokenOf, standingSessionToken } from './sessionToken'
 import { COMPANY_CREDENTIALS_PROVIDER, authorizeCompanyCredentials } from './companyCredentials'
-import { decryptAndComparePassword } from '@/auth/passwordHash'
+import { comparePasswordOrNone } from '@/auth/passwordHash'
 import FeideProvider from '@/lib/feide/feideProvider'
 import { fetchStudyProgrammeRealmsFromFeide } from '@/lib/feide/api'
 import {
@@ -15,7 +15,6 @@ import {
 } from '@/lib/feide/userRoutines'
 import { prisma } from '@/prisma-pn-client-instance'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
-import { userPartitions } from '@/services/users/constants'
 import logger from '@/lib/logger'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { encode, decode } from 'next-auth/jwt'
@@ -40,7 +39,6 @@ export const authOptions: AuthOptions = {
                 const userCredentials = await prisma.credentials.findUnique({
                     where: {
                         username: credentials.username.toLowerCase(),
-                        user: userPartitions.unarchived,
                     },
                     select: {
                         userId: true,
@@ -48,11 +46,15 @@ export const authOptions: AuthOptions = {
                     },
                 })
 
-                if (!userCredentials) return null
+                const passwordMatch = await comparePasswordOrNone(credentials.password, userCredentials?.passwordHash)
 
-                const passwordMatch = await decryptAndComparePassword(credentials.password, userCredentials.passwordHash)
+                if (!userCredentials || !passwordMatch) return null
 
-                if (!passwordMatch) return null
+                // Said only to one who knows the password. NextAuth hands the message of what is thrown here to
+                // the login form as its error.
+                if (await loginReachesArchivedUser(prisma, { userId: userCredentials.userId })) {
+                    throw new Error('UserArchived')
+                }
 
                 return { id: String(userCredentials.userId) }
             }
