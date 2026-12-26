@@ -90,6 +90,7 @@ const updateStandardImageFromConfig = defineSubOperation(
 
 const readStandardImage = defineOperation(standardImageCollectionContract.readStandardImage, {
     read: true,
+    shared: true,
     operation: async ({ prisma, params }) => {
         const image = await prisma.image.findUnique({
             where: {

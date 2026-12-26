@@ -1425,7 +1425,7 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // A service asks the local cache in force, and whoever calls it decides whether there is one.
+        // A service asks the caches in force, and whoever calls it, or starts the process, decides whether there is one.
         files: ['src/services/**/*.{ts,tsx}'],
         rules: {
             'no-restricted-properties': [
@@ -1434,6 +1434,10 @@ const eslintConfig = defineConfig([
                 {
                     property: 'forRender',
                     message: 'A service knows of no render. Ask the local cache in force, with LocalCache.inForce().',
+                },
+                {
+                    property: 'beginForProcess',
+                    message: 'The process begins its shared cache when it starts, in instrumentation.ts.',
                 },
             ]
         }

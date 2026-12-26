@@ -14,6 +14,18 @@ describe('the names of the contracts', () => {
             Array.from({ length: calls }, () => path)).sort())
         expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([])
     })
+
+    test('and those of the sub-contracts are all apart and hold no dot, so no two entries have one name', () => {
+        const names = readdirSync(servicesDir, { recursive: true, encoding: 'utf8' })
+            .filter(path => basename(path) === 'contract.ts')
+            .flatMap(path => Array.from(
+                readFileSync(join(servicesDir, path), 'utf8').matchAll(/\bdefine(?:Sub)?Contract\(\s*'([^']*)'/g),
+                ([, name]) => name,
+            ))
+
+        expect(names).toEqual(expect.arrayContaining(['omegaquotes', 'cmsImage']))
+        expect(names.filter((name, index) => names.indexOf(name) !== index || name.includes('.'))).toEqual([])
+    })
 })
 
 /** Each contract a `contract.ts` of a service exports, by the name its entries hold. */

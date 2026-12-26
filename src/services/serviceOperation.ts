@@ -6,6 +6,8 @@ import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
 import logger from '@/lib/logger'
+import { SharedCache, SharedCacheKey } from '@/lib/sharedCache'
+import { addSeenByAnAnswer, watchTablesRead } from '@/prisma/tableWatch/watch'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { AsyncLocalStorage } from 'async_hooks'
 import type { ServiceErrorCode } from './error'
@@ -116,12 +118,14 @@ type BodyOfEither<
 > =
     | {
         read: true,
+        shared?: boolean,
         operation: ServiceOperationOperation<
             OpensTransaction, ParamsSchema, DataSchema, Return, PrismaWhereFilter, undefined, true
         >,
     }
     | {
         read: false,
+        shared?: undefined,
         operation: ServiceOperationOperation<
             OpensTransaction, ParamsSchema, DataSchema, Return, PrismaWhereFilter, undefined, false
         >,
@@ -136,6 +140,15 @@ type NoReadThatWrites<
     Flag extends TransactionFlag,
     DataSchema extends z.ZodTypeAny | undefined,
 > = [IsRead] extends [false] ? unknown : [Flag, DataSchema] extends ['NONE', undefined] ? unknown : { read: false }
+
+/**
+ * Whether the answer of a read is given across requests too, by the {@link SharedCache} of the process. Only an
+ * operation that says `read: true` can say so. Its authorizer, ownership check and `beforeRun` still run for each
+ * request. A read says it only when its answer is the same whoever asks: nothing it reads by is of the one who asks,
+ * and no authorizer hands it a filter. One that is handed a filter all the same is not shared. Its answers are kept by
+ * the name of its entry, which stands for it in every process.
+ */
+type Shared<IsRead extends boolean> = [IsRead] extends [true] ? boolean : never
 
 /**
  * How an operation relates to database transactions. NONE runs on whatever client it is given.
@@ -225,6 +238,8 @@ type ImplementationParts<
     DataSchema extends z.ZodTypeAny | undefined,
     PrismaWhereFilter extends object | undefined
 > = {
+    /** The name of the entry it is made from, which its shared answers are kept by. */
+    name: string,
     implementationParamsSchema?: ImplementationParamsSchema,
     authorizer: AuthorizerGetter<
         OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema, PrismaWhereFilter | undefined
@@ -486,6 +501,8 @@ type SubEntryImplementation<
 > = {
     /** As an operation says it, see {@link EntryImplementation}. */
     read: IsRead,
+    /** Said for its internal calls and for every owner's implementation, each of which shares its own answers. */
+    shared?: Shared<IsRead>,
     /** `'OPENS'` leaves the sub-operation no `implement`, since an owner's operation may be called inside a transaction. */
     transaction?: Flag,
     /**
@@ -624,6 +641,7 @@ function subOperationOfEntry<
     ) {
         const { authorizerData, ownershipCheck, beforeRun } = implementation
         return parts.implement<ImplementationParamsSchema, Given>({
+            name: ownerEntry.name,
             retryGuard: retryGuardOf(ownerEntry),
             implementationParamsSchema: ownerEntry.implementationParams,
             authorizer: async args => ownerEntry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
@@ -632,9 +650,15 @@ function subOperationOfEntry<
         })
     }
 
+    // Implemented once, so that its calls share what is remembered.
+    const { internalCall: internalCallOfAny } = parts.implement({
+        name: entry.name,
+        authorizer: () => Require.nothing(),
+        ownershipCheck: () => true,
+    })
     const internalCall: (
-        args: Parameters<typeof parts.internalCall>[0] & ReadingNoOwnerParams<OwnerParamsSchema>
-    ) => Promise<Return> = parts.internalCall
+        args: Parameters<typeof internalCallOfAny>[0] & ReadingNoOwnerParams<OwnerParamsSchema>
+    ) => Promise<Return> = internalCallOfAny
 
     return { transaction: parts.transaction, implement, internalCall }
 }
@@ -735,6 +759,9 @@ function subOperationParts<
         }
 
         const answersKey = new LocalCacheKey<Return | Given>()
+        const sharedAnswersKey = serviceOperationConfig.body.shared
+            ? new SharedCacheKey<Return | Given>(implementationArgs.name)
+            : undefined
 
         const executeOperation = async (
             { implementationParams, params, data, retryKey, prisma: givenPrisma }:
@@ -848,6 +875,14 @@ function subOperationParts<
                         prismaWhereFilter,
                     )
                 ))
+                // What is read in a transaction may be what was just written in it, and a filter is of the one who asks.
+                const sharedCache = !prismaWhereFilter && isPrismaClient(prisma) ? SharedCache.inForce() : undefined
+                if (sharedCache && sharedAnswersKey) {
+                    // A local cache may answer from before a write another request has made, and the shared one with what
+                    // is a minute old already.
+                    const read = () => LocalCache.withNoneInForce(() => SharedCache.withNoneInForce(body))
+                    return sharedCache.remember(sharedAnswersKey, read, args)
+                }
                 const guard = implementationArgs.retryGuard
                 const act = guard && calledFor !== 'INTERNAL_CALL'
                     ? actOf(guard.name, calledFor.session, retryKey, args)
@@ -863,14 +898,16 @@ function subOperationParts<
                 return withServiceContext({ prisma: givenPrisma }, serviceOperationConfig.transaction, resolved => {
                     // What is read in a transaction may be what was just written in it.
                     const cache = isPrismaClient(resolved.prisma) ? LocalCache.inForce() : undefined
-                    return cache
-                        ? cache.remember(answersKey, () => run(resolved), [args, calledFor])
-                        : run(resolved)
+                    if (cache) return cache.remember(answersKey, () => run(resolved), [args, calledFor])
+
+                    // Watched all the same, so the read that asked for it knows what it read, also that it read no table.
+                    const { result, seen } = watchTablesRead(() => run(resolved))
+                    return result.finally(() => addSeenByAnAnswer(seen))
                 })
             }
 
             // The context is resolved first, so the operation joins the caller's transaction when it is in one.
-            return LocalCache.aroundWrite(async () => withServiceContext(
+            return aroundWrite(async () => withServiceContext(
                 { prisma: givenPrisma },
                 serviceOperationConfig.transaction,
                 resolved => {
@@ -919,12 +956,12 @@ function subOperationParts<
         /** As declared, so a type can tell the operations apart by it. */
         transaction: serviceOperationConfig.transaction,
         implement,
-        /** The sub-operation with no ownership check, implemented once, so that its calls share what is remembered. */
-        internalCall: implement({
-            authorizer: () => Require.nothing(),
-            ownershipCheck: () => true,
-        }).internalCall,
     }
+}
+
+/** Runs what may write, with neither a local nor the shared cache in force. What it writes is told to both. */
+function aroundWrite<Result>(write: () => Promise<Result>) {
+    return LocalCache.aroundWrite(() => SharedCache.withNoneInForce(write))
 }
 
 /**
@@ -974,6 +1011,7 @@ export function defineOperation<
         paramsSchema,
         dataSchema,
     }).implement({
+        name: entry.name,
         authorizer: async args => entry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
         ownershipCheck: () => true,
         retryGuard: retryGuardOf(entry),
@@ -1014,6 +1052,7 @@ export function defineForward<Return>(
             }),
         },
     }).implement({
+        name: entry.name,
         authorizer: () => entry.authorizer.data({}),
         ownershipCheck: () => true,
     })
@@ -1078,6 +1117,7 @@ type EntryImplementation<
      * operation it calls or not.
      */
     read: IsRead,
+    shared?: Shared<IsRead>,
     transaction?: Flag,
     operation: ServiceOperationOperation<
         OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, AuthorizerFilter<EntryAuthorizer>, undefined, IsRead

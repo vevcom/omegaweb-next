@@ -11,6 +11,7 @@ import type { Permission } from '@/prisma-generated-pn-types'
 export const permissionOperations = {
     readDefaultPermissions: defineOperation(permissionContract.readDefaultPermissions, {
         read: true,
+        shared: true,
         operation: async ({ prisma }) =>
             (await prisma.defaultPermission.findMany()).map(perm => perm.permission)
     }),

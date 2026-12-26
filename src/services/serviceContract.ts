@@ -35,8 +35,8 @@ export function defineContract(name: string, entries: object): object {
  * authorizer for each entry. A key may also hold an entry of another sub-contract, such as the cms image
  * an article holds as its cover, or another sub-contract whole, such as the sections an article
  * holds, each of whose entries keeps its own sub-contract's mark, so what an owner implements there
- * is taken where that sub-contract's entry is. The name is in the types alone, and tells two
- * sub-contracts of the very same entries apart, so it is a literal, unique among them.
+ * is taken where that sub-contract's entry is. The name tells two sub-contracts of the very same entries
+ * apart, so it is a literal, unique among them and the contracts.
  */
 export function defineSubContract<
     Name extends string,
