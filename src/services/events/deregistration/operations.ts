@@ -13,7 +13,7 @@ import { dotOperations } from '@/services/dots/operations'
 import { displayDots } from '@/services/dots/display'
 import { Smorekopp } from '@/services/error'
 import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { OpenDeregistration } from './types'
+import type { AnswerMessage, OpenDeregistration } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const eventDeregistrationOperations = {
@@ -81,10 +81,10 @@ export const eventDeregistrationOperations = {
                 orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
                 select: openDeregistrationSelection,
             })
-            return requests.flatMap(({ user, registration, ...request }) => (registration?.quota ? [{
+            return requests.flatMap(({ user, event, registration, ...request }) => (registration?.quota ? [{
                 ...request,
                 name: registrantName({ user, contact: null }),
-                variantName: registration.quota.variant.name,
+                ...placeOf(event, registration.quota.variant),
                 slot: registration.slot,
                 takesPayment: registration.quota.variant.takesPayment,
                 paid: registration.ledgerTransactions.length > 0,
@@ -102,7 +102,7 @@ export const eventDeregistrationOperations = {
         read: false,
         authorizerData: ({ params, prisma }) => accessToAnswer(prisma, params),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data: { dots } }) => {
+        operation: async ({ prisma, params, data: { dots, message } }) => {
             const { request, promoted } = await prisma.$transaction(async tx => {
                 const open = await lockOpenRequest(tx, params.requestId)
                 refuseAttended(open.attendedAt)
@@ -137,29 +137,27 @@ export const eventDeregistrationOperations = {
             }, registrationQueueTransaction)
 
             await notifyPromoted(prisma, request.eventId, promoted)
-            await tellAnswer(request, { state: 'APPROVED', dots })
+            await tellAnswer(request, { state: 'APPROVED', dots }, message)
         },
     }),
 
     /** The registration stays as it is, and its user may ask again. */
+    denyWithMessage: defineOperation(eventDeregistrationContract.denyWithMessage, {
+        read: false,
+        authorizerData: ({ params, prisma }) => accessToAnswer(prisma, params),
+        transaction: 'OPENS',
+        operation: ({ prisma, params, data }) => denyRequest(prisma, params, data.message),
+    }),
+
     deny: defineOperation(eventDeregistrationContract.deny, {
         read: false,
         authorizerData: ({ params, prisma }) => accessToAnswer(prisma, params),
         transaction: 'OPENS',
-        operation: async ({ prisma, params }) => {
-            const request = await prisma.$transaction(async tx => {
-                const open = await lockOpenRequest(tx, params.requestId)
-                await tx.eventDeregistrationRequest.update({
-                    where: { id: params.requestId },
-                    data: { state: 'DENIED', decidedAt: new Date(), decidedById: params.decidedById },
-                })
-                return open
-            }, registrationQueueTransaction)
-
-            await tellAnswer(request, { state: 'DENIED' })
-        },
+        operation: ({ prisma, params }) => denyRequest(prisma, params, undefined),
     }),
 } as const
+
+type Decision = { requestId: number, decidedById: number }
 
 /** The registration of a user with a place, and its event. Refused for one who waits, who can leave by themselves. */
 async function seatOf(prisma: PrismaPossibleTransaction<false>, registrationId: number) {
@@ -195,15 +193,29 @@ function refuseAttended(attendedAt: Date | null) {
     }
 }
 
-async function accessToAnswer(
-    prisma: PrismaPossibleTransaction<false>,
-    params: { requestId: number, decidedById: number },
-) {
+async function accessToAnswer(prisma: PrismaPossibleTransaction<false>, params: Decision) {
     const { eventId } = await prisma.eventDeregistrationRequest.findUniqueOrThrow({
         where: { id: params.requestId },
         select: { eventId: true },
     })
     return { ...await readEventAccess.internalCall({ prisma, params: { id: eventId } }), userId: params.decidedById }
+}
+
+async function denyRequest(prisma: PrismaPossibleTransaction<true>, params: Decision, message: AnswerMessage) {
+    const request = await prisma.$transaction(async tx => {
+        const open = await lockOpenRequest(tx, params.requestId)
+        await tx.eventDeregistrationRequest.update({
+            where: { id: params.requestId },
+            data: { state: 'DENIED', decidedAt: new Date(), decidedById: params.decidedById },
+        })
+        return open
+    }, registrationQueueTransaction)
+
+    await tellAnswer(request, { state: 'DENIED' }, message)
+}
+
+function placeOf(event: { name: string, _count: { variants: number } }, variant: { name: string }) {
+    return { eventName: event.name, variantName: event._count.variants > 1 ? variant.name : null }
 }
 
 /**
@@ -251,8 +263,7 @@ async function lockOpenRequest(tx: Prisma.TransactionClient, requestId: number) 
         attendedAt: registration.attendedAt,
         userId: user.id,
         email: user.email,
-        eventName: event.name,
-        variantName: event._count.variants > 1 ? variant.name : null,
+        ...placeOf(event, variant),
         paid: registration.ledgerTransactions.length > 0,
         manuallyPaid: registration.manuallyPaid,
     }

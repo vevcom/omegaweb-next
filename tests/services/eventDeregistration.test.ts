@@ -5,7 +5,9 @@ import { createAdministrators } from 'tests/eventSetup'
 import { prisma } from '@/prisma-pn-client-instance'
 import { displayDots } from '@/services/dots/display'
 import { eventDotRules } from '@/services/events/dotRules'
+import { answerMailOf } from '@/services/events/deregistration/answerMail'
 import { eventDeregistrationOperations } from '@/services/events/deregistration/operations'
+import { tellAnswer } from '@/services/events/deregistration/tellAnswer'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
@@ -18,6 +20,7 @@ import { ledgerMovementOperations } from '@/services/ledger/movements/operations
 import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { readFileSync } from 'node:fs'
+import type { AnswerMessage } from '@/services/events/deregistration/types'
 import type { AnySession } from '@/auth/session/Session'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -286,6 +289,23 @@ describe('approving', () => {
 })
 
 describe('denying', () => {
+    test('is taken without a message, as from a page of the release before, and mails the standard text', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await ask(user, id)
+        const denying = eventDeregistrationOperations.deny({
+            params: { requestId: (await requestOf(id)).id, decidedById: administrator.id },
+            session: asAdministrator,
+        })
+
+        await denying
+
+        expect(mails().map(mail => mail.html)).toEqual([
+            'Arrangørene har avslått at du meldes av Fest &amp; moro. Du har fortsatt plassen din.',
+        ])
+    })
+
     test('leaves the registration and mails the one who asked, who may ask again', async () => {
         const { eventId } = await createEvent()
         const user = await createUser()
@@ -313,6 +333,111 @@ describe('denying', () => {
     })
 })
 
+describe('the mail of an answer', () => {
+    const gone = 'Arrangørene har godtatt at du meldes av'
+    const onSite = 'Det du betalte, er tilbake på kontoen din på nettsiden.'
+    const byHand = 'Det du har betalt utenom nettsiden, må arrangørene betale tilbake selv.'
+    test.each([
+        ['Fest & <moro>', null, 'Fest &amp; &lt;moro&gt;'],
+        ['Fest\n"nå"', 'Med\r\nmat & \'vin\'', 'Fest\n&quot;nå&quot;, Med\r\nmat &amp; &#39;vin&#39;'],
+    ])('is as the release before sent it while its text is unchanged, for %j, %j', async (eventName, variantName, place) => {
+        const told = async (answer: Parameters<typeof tellAnswer>[1], paid = false, manuallyPaid = false) => {
+            sentMail.mockClear()
+            const registration = { id: 1, email: 'test@omega.ntnu.no', eventName, variantName, paid, manuallyPaid }
+            await tellAnswer(registration, answer, undefined)
+            return mails().map(mail => mail.html)
+        }
+
+        for (const [dots, given] of [[0, 'ingen prikker'], [1, '1 prikk'], [3, '3 prikker']] as const) {
+            const text = `${gone} ${place}. Du får ${given} for avmeldingen.`
+            const answer = { state: 'APPROVED', dots } as const
+            expect(await told(answer)).toEqual([text])
+            expect(await told(answer, true)).toEqual([`${text} ${onSite}`])
+            expect(await told(answer, false, true)).toEqual([`${text} ${byHand}`])
+            expect(await told(answer, true, true)).toEqual([`${text} ${onSite} ${byHand}`])
+        }
+        for (const [paid, manuallyPaid] of [[false, false], [true, false], [false, true], [true, true]]) {
+            expect(await told({ state: 'DENIED' }, paid, manuallyPaid)).toEqual([
+                `Arrangørene har avslått at du meldes av ${place}. Du har fortsatt plassen din.`,
+            ])
+        }
+    })
+
+    test.each([1, 2])('is the one its administrators are shown, on an event with %i variants', async variants => {
+        const { eventId, variantIds } = await createEvent({ variants })
+        const user = await createUser()
+        const { id } = await register(eventId, user, undefined, variantIds[0])
+        await ask(user, id)
+        const [open] = await eventDeregistrationOperations.readOpenOfEvent({ params: { eventId }, session: asAdministrator })
+
+        await deny(open.id)
+
+        const { subject, text } = answerMailOf(open, { state: 'DENIED' })
+        expect(text).toContain(variants > 1 ? 'Fest & moro, Variant 0.' : 'Fest & moro.')
+        expect(mails()).toEqual([{ to: user.email, subject, html: text.replace('&', '&amp;') }])
+    })
+
+    test('is what the administrator wrote, as text, with what was decided below it', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await ask(user, id)
+        const request = await requestOf(id)
+
+        await deny(request.id, { text: '  Hei!\nVi trenger <b>deg</b> & "lua".\r\n<script>alert(1)</script>  ' })
+        await ask(user, id)
+        await approve(request.id, 2, { text: 'God bedring, ingen prikker.' })
+
+        expect(mails()).toEqual([{
+            to: user.email,
+            subject: 'Du er fortsatt påmeldt arrangementet',
+            html: 'Hei!<br>Vi trenger &lt;b&gt;deg&lt;/b&gt; &amp; &quot;lua&quot;.<br>'
+                + '&lt;script&gt;alert(1)&lt;/script&gt;<br><br>'
+                + 'Registrert på nettsiden: Du er fortsatt påmeldt Fest &amp; moro.',
+        }, {
+            to: user.email,
+            subject: 'Du er meldt av arrangementet',
+            html: 'God bedring, ingen prikker.<br><br>'
+                + 'Registrert på nettsiden: Du er meldt av Fest &amp; moro, og får 2 prikker.',
+        }])
+    })
+
+    test('is not sent where the administrator chose none, and the answer stands', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await ask(user, id)
+        const request = await requestOf(id)
+
+        await deny(request.id, null)
+        expect(await requestOf(id)).toMatchObject({ state: 'DENIED' })
+        await ask(user, id)
+        await approve(request.id, 2, null)
+
+        expect(await prisma.eventRegistration.findUnique({ where: { id } })).toBeNull()
+        expect(await dotsOf(user)).toHaveLength(1)
+        expect(sentMail).not.toHaveBeenCalled()
+    })
+
+    test('is refused with the answer when it says nothing or is too long', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await ask(user, id)
+        const request = await requestOf(id)
+
+        for (const text of ['', ' \n ', '\u200B\u2060', '\u3164\uFE0F', '\u2800\u0000', 'a'.repeat(2001)]) {
+            await expect(approve(request.id, 0, { text })).rejects.toThrow()
+            await expect(deny(request.id, { text })).rejects.toThrow()
+        }
+        expect(await requestOf(id)).toMatchObject({ state: 'OPEN' })
+        expect(sentMail).not.toHaveBeenCalled()
+
+        await deny(request.id, { text: 'a'.repeat(2000) })
+        expect(sentMail).toHaveBeenCalledTimes(1)
+    })
+})
+
 test('a request two administrators answer at once is answered once, with one refund, one dot and one mail', async () => {
     const { eventId } = await createEvent({ paid: true })
     const user = await createUser({ funded: true })
@@ -322,9 +447,9 @@ test('a request two administrators answer at once is answered once, with one ref
     const request = await requestOf(id)
 
     const answers = await atOnce(eventId, [
+        () => approve(request.id, 2, { text: 'Fra den ene' }),
         () => approve(request.id, 2),
-        () => approve(request.id, 2),
-        () => deny(request.id),
+        () => deny(request.id, { text: 'Fra den andre' }),
     ])
 
     const refused = answers.filter(answer => answer.status === 'rejected').map((answer): unknown => answer.reason)
@@ -504,6 +629,8 @@ describe('the requests of an event', () => {
             const approving = eventDeregistrationOperations.approve({ params, data: { dots: 1 }, session: asker })
             await expect(approving).rejects.toThrow()
             await expect(eventDeregistrationOperations.deny({ params, session: asker })).rejects.toThrow()
+            const denying = eventDeregistrationOperations.denyWithMessage({ params, data: {}, session: asker })
+            await expect(denying).rejects.toThrow()
         }
         expect(await dotsOf(user)).toEqual([])
         expect(await requestOf(id)).toMatchObject({ state: 'OPEN' })
@@ -688,17 +815,18 @@ function ask(user: UserFiltered, registrationId: number, reason = '', toldDots =
     })
 }
 
-function approve(requestId: number, dots = 0) {
+function approve(requestId: number, dots = 0, message?: AnswerMessage) {
     return eventDeregistrationOperations.approve({
         params: { requestId, decidedById: administrator.id },
-        data: { dots },
+        data: { dots, message },
         session: asAdministrator,
     })
 }
 
-function deny(requestId: number) {
-    return eventDeregistrationOperations.deny({
+function deny(requestId: number, message?: AnswerMessage) {
+    return eventDeregistrationOperations.denyWithMessage({
         params: { requestId, decidedById: administrator.id },
+        data: { message },
         session: asAdministrator,
     })
 }
