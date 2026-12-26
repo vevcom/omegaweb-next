@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globa
 import type { EventKind } from '@/prisma-generated-pn-types'
 
 const HOUR = 60 * 60 * 1000
+const others = { NO_SHOW: 90, LATE_ARRIVAL: 91, BEHAVIOUR: 92 }
 const eventStart = new Date('2027-01-20T16:00:00Z')
 const before = (hours: number, milliseconds = 0) => new Date(eventStart.getTime() - hours * HOUR + milliseconds)
 
@@ -25,9 +26,9 @@ describe('the dots suggested for a deregistration', () => {
     // Other numbers than the app's, so that what follows them is seen to come from the configuration.
     beforeEach(() => {
         jest.replaceProperty(eventDotRules, 'suggested', {
-            ORDINARY: { LATE_DEREGISTRATION: 2 },
-            COMPANY_PRESENTATION: { LATE_DEREGISTRATION: 5 },
-            SPEED_INTERVIEW: { LATE_DEREGISTRATION: 6 },
+            ORDINARY: { ...others, LATE_DEREGISTRATION: 2 },
+            COMPANY_PRESENTATION: { ...others, LATE_DEREGISTRATION: 5 },
+            SPEED_INTERVIEW: { ...others, LATE_DEREGISTRATION: 6 },
         })
         jest.replaceProperty(eventDotRules, 'lateDeregistration', {
             freeHoursAfterRegistrationCloses: 3,

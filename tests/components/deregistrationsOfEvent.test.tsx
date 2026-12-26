@@ -172,6 +172,7 @@ function registrations(openDeregistrations: number) {
         access={setup.access}
         canReadDetailed={false}
         userId={1}
+        eventHasStarted={false}
         notAttended={null}
         openDeregistrations={openDeregistrations}
         slotBoards={{}}

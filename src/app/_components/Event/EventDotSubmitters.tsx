@@ -2,19 +2,56 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import NumberInput from '@/components/UI/NumberInput'
+import { dotEventReasons } from '@/services/dots/display'
+import { eventDotRules } from '@/services/events/dotRules'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
+import { useLayoutEffect, useRef } from 'react'
+import type { EventRegistrationNotAttended, RegistrantDotReason } from '@/services/events/registration/types'
+import type { EventKind } from '@/prisma-generated-pn-types'
 
 const NONE: number[] = []
 
-export const GiveEventDotSubmitter = Submitter.fromCapability(
-    { capability: eventRegistrationCapabilities.createDot },
-    ({ Field }) => <>
-        <Field kind="number" name="value" label="Antall prikker" min={1} />
-        <Field kind="string" name="reason" label="Grunn" />
-    </>,
-)
+type GiveEventDotProps = { eventKind: EventKind, reasons: readonly RegistrantDotReason[] }
+
+export const GiveEventDotSubmitter = Submitter.fromCapability({
+    capability: eventRegistrationCapabilities.createDot,
+    kinds: {
+        ...Form.kinds,
+        /** A number of dots, which starts over at what is suggested for each reason picked. */
+        dotsForReason: Form.defineKind.controlled<{
+            writes: number | null,
+            props: { reason: RegistrantDotReason, eventKind: EventKind },
+        }>(undefined, ({ label, field, reason, eventKind }) => <DotsForReason
+            label={label}
+            name={field.name}
+            value={field.value}
+            reason={reason}
+            suggested={eventDotRules.suggested[eventKind][reason]}
+            onChange={field.set}
+            onSuggest={field.setShown}
+            onBlur={field.leave}
+        />),
+    },
+}, ({ Field, Values }) => ({ eventKind, reasons }: GiveEventDotProps) => <>
+    <Field
+        kind="select"
+        name="eventReason"
+        label="Grunn"
+        options={reasons.map(reason => ({ value: reason, label: dotEventReasons[reason] }))}
+    />
+    <Values of={['eventReason']}>
+        {([reason = reasons[0]]) => <Field
+            kind="dotsForReason"
+            name="value"
+            label="Antall prikker"
+            reason={reason}
+            eventKind={eventKind}
+        />}
+    </Values>
+    <Field kind="string" name="reason" label="Med egne ord (valgfritt)" />
+</>)
 
 export const GiveDotsToAbsenteesSubmitter = Submitter.fromCapability({
     capability: eventRegistrationCapabilities.createDotsForNonattendingUsers,
@@ -63,6 +100,33 @@ export const GiveDotsToAbsenteesSubmitter = Submitter.fromCapability({
         {([userIds]) => <Form.SubmitButton>{`Gi prikker til ${userIds?.length ?? 0}`}</Form.SubmitButton>}
     </Values>
 </>)
+
+function DotsForReason({ label, name, value, reason, suggested, onChange, onSuggest, onBlur }: {
+    label: string,
+    name: string,
+    value: unknown,
+    reason: RegistrantDotReason,
+    suggested: number,
+    onChange: (dots: number | null) => void,
+    onSuggest: (dots: number) => void,
+    onBlur: () => void,
+}) {
+    const suggestedForRef = useRef(reason)
+    useLayoutEffect(() => {
+        if (suggestedForRef.current === reason) return
+        suggestedForRef.current = reason
+        onSuggest(suggested)
+    }, [reason, suggested, onSuggest])
+
+    return <NumberInput
+        name={name}
+        label={label}
+        min={1}
+        value={typeof value === 'number' ? value : ''}
+        onChange={event => onChange(Number.isNaN(event.target.valueAsNumber) ? null : event.target.valueAsNumber)}
+        onBlur={onBlur}
+    />
+}
 
 function isId(value: unknown): value is number {
     return typeof value === 'number'

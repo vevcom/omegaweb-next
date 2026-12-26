@@ -1,4 +1,4 @@
-import { REGISTRATION_READER_TYPE } from './constants'
+import { registrantDotReasons, REGISTRATION_READER_TYPE } from './constants'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { dotDataFieldSchemas } from '@/services/dots/schemas'
 import { eventDotRules } from '@/services/events/dotRules'
@@ -25,6 +25,7 @@ export const eventRegistrationDataFieldSchemas = z.object({
         `Kan gi høyst ${eventDotRules.mostAtOnce} prikker om gangen.`,
     ),
     reason: dotDataFieldSchemas.shape.reason,
+    eventReason: z.enum(registrantDotReasons),
     userIds: z.number().array().refine(userIds => userIds.length > 0, 'Velg minst én bruker'),
     provider: z.nativeEnum(PaymentProvider).optional(),
     manualFees: z.number().nonnegative().default(0),
