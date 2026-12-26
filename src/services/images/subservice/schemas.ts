@@ -10,25 +10,10 @@ import { extensionForMimeType } from '@/services/store/fileExtensions'
 import { StandardImage } from '@/prisma-generated-pn-types'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { z } from 'zod'
+import type { ImageExtension } from './constants'
 
-/**
- * Checks the file against everything the image system can store, not against what the individual
- * implementation accepts - that subset is a param of the internal upload, enforced by the store when the file
- * is written. This is only here to keep obvious rubbish out before the operation runs.
- */
-function fileHasAllowedExtension(file: File): boolean {
-    return extensionForMimeType(file.type, allowedExtensions) !== null
-}
-
-const allowedFileTypesMessage = `Filtypen må være en av ${allowedExtensions.join(', ')}`
-
-// A form with no file picked sends none, which is refused with the file types it may pick.
-export const imageFileSchema = z.instanceof(File, { message: allowedFileTypesMessage }).refine(
-    file => file.size < maxImageFileSizeBytes, `Bildet må være mindre enn ${maxImageFileSizeMb} MB`
-).refine(
-    fileHasAllowedExtension,
-    allowedFileTypesMessage
-)
+/** The file of an image collection that takes every type the image system can store. */
+export const imageFileSchema = imageFileSchemaOf(allowedExtensions)
 
 /**
  * Exported so the services that implement an image collection (dynamic collections, the special
@@ -45,7 +30,7 @@ export const imageDataFieldSchemas = z.object({
             files => files.every(file => file.size < maxImageFileSizeBytes),
             `Alle filer må være mindre enn ${maxImageFileSizeMb} MB`
         )
-        .refine(files => files.every(fileHasAllowedExtension), `Filtypen må være en av ${allowedExtensions.join(', ')}`)
+        .refine(files => files.every(file => isOfType(file, allowedExtensions)), fileTypesMessage(allowedExtensions))
         .refine(files => files.length > 0, 'Velg minst ett bilde')
         .refine(
             files => files.length <= maxImageCountInOneBatch,
@@ -103,3 +88,24 @@ export const imageUploadDataSchema = imageDataFieldSchemas.pick({
     imageLicenseId: true,
     imageCredit: true,
 })
+
+/**
+ * An image file of one of the types, for an owner whose collection takes fewer than the image system can store.
+ * It goes by the type the browser says, to turn a file away before it is sent. The store decides by its content.
+ */
+export function imageFileSchemaOf(extensions: readonly ImageExtension[]) {
+    // A form with no file picked sends none, which is refused with the file types it may pick.
+    return z.instanceof(File, { message: fileTypesMessage(extensions) }).refine(
+        file => file.size < maxImageFileSizeBytes, `Bildet må være mindre enn ${maxImageFileSizeMb} MB`
+    ).refine(
+        file => isOfType(file, extensions), fileTypesMessage(extensions)
+    )
+}
+
+function isOfType(file: File, extensions: readonly ImageExtension[]) {
+    return extensionForMimeType(file.type, extensions) !== null
+}
+
+function fileTypesMessage(extensions: readonly ImageExtension[]) {
+    return `Filtypen må være en av ${extensions.join(', ')}`
+}
