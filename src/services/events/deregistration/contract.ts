@@ -18,6 +18,8 @@ export const eventDeregistrationContract = defineContract('eventDeregistrations'
         params: eventDeregistrationParamsFieldSchemas.pick({ eventId: true }),
         authorizer: eventAdminLevel,
     },
-    approve: { ...decision, data: eventDeregistrationDataFieldSchemas.pick({ dots: true }) },
+    approve: { ...decision, data: eventDeregistrationDataFieldSchemas.pick({ dots: true, message: true }) },
+    denyWithMessage: { ...decision, data: eventDeregistrationDataFieldSchemas.pick({ message: true }) },
+    /** For the pages of the release before, which send no data, and an entry with a data schema refuses a call without. */
     deny: decision,
 })
