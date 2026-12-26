@@ -12,6 +12,7 @@ import { Site } from '@/lib/sites/site'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { moveFeideAccountToUser } from '@/services/auth/feideAccounts/move'
 import { userPrivateSelection } from '@/services/users/constants'
+import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { recordSentMail, testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import { sign } from 'jsonwebtoken'
@@ -362,6 +363,9 @@ describe('linking a Feide account to a migrated user', () => {
         },
     })
 
+    const giveDefaultAddress = (userId: number) =>
+        vevenMailAddressOperations.internal.createDefault.internalCall({ params: { id: userId } })
+
     test('a user claiming their migrated user may not shed a duplicate that finished registering', async () => {
         const duplicate = await createFinishedDuplicate('finishedselfclaim')
         const migrated = await createMigratedUser('selfclaimtarget')
@@ -383,6 +387,33 @@ describe('linking a Feide account to a migrated user', () => {
         expect(feideAccount.userId).toBe(migrated.id)
         expect(await prisma.user.findUnique({ where: { id: duplicate.id } })).toBeNull()
         expect(await prisma.credentials.findUnique({ where: { userId: duplicate.id } })).toBeNull()
+    })
+
+    test('the mail address of the duplicate goes with it, and the migrated user keeps their own', async () => {
+        const duplicate = await createFinishedDuplicate('addressedduplicate')
+        const migrated = await createMigratedUser('addressedtarget')
+        const duplicateAddress = await giveDefaultAddress(duplicate.id)
+        const migratedAddress = await giveDefaultAddress(migrated.id)
+
+        await moveFeideAccountToUser(prisma, {
+            fromUserId: duplicate.id, toUserId: migrated.id, allowFinishedRegistration: true,
+        })
+
+        expect(await prisma.mailAddress.findUnique({ where: { address: duplicateAddress } })).toBeNull()
+        expect(await prisma.mailAddress.findUnique({ where: { address: migratedAddress } })).not.toBeNull()
+        expect(await giveDefaultAddress(migrated.id)).toBe(migratedAddress)
+    })
+
+    test('a migrated user without a mail address may be given the one the duplicate had', async () => {
+        const duplicate = await createFinishedDuplicate('andre.merged')
+        const migrated = await createMigratedUser('andré.merged')
+        const duplicateAddress = await giveDefaultAddress(duplicate.id)
+
+        await moveFeideAccountToUser(prisma, {
+            fromUserId: duplicate.id, toUserId: migrated.id, allowFinishedRegistration: true,
+        })
+
+        expect(await giveDefaultAddress(migrated.id)).toBe(duplicateAddress)
     })
 })
 
