@@ -16,6 +16,7 @@ export type OmegaLinks = {
     userNotifications: (user: { username: string }) => AppHref,
     userSettings: (user: { username: string }) => AppHref,
     news: (news: { articleName: string, id: number }) => AppHref,
+    article: (category: { name: string }, article: { name: string, id: number }) => AppHref,
     ombul: (ombul: { year: number, name: string, id: number }) => AppHref,
     omegaquotes: () => AppHref,
 }
@@ -30,6 +31,9 @@ export const omegaLinks: OmegaLinks = defineLinks<PagesMount, OmegaLinks>(href =
     userNotifications: user => href(userPath(user, 'notifications')),
     userSettings: user => href(userPath(user, 'settings')),
     news: news => href(`/news/${formatVevenUri(news.articleName, news.id)}`),
+    article: (category, article) => href(
+        `/articles/${encodeURIComponent(category.name)}/${formatVevenUri(article.name, article.id)}`
+    ),
     ombul: ombul => href(`/ombul/${ombul.year}/${formatVevenUri(ombul.name, ombul.id)}`),
     omegaquotes: () => href('/omegaquotes'),
 }))(omegaPages)
