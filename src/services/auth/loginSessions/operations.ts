@@ -44,6 +44,15 @@ export const loginSessionOperations = {
             },
         }),
 
+        /** Whose a login session is: the id of the user or of the company user, and null for the other. */
+        readOwner: defineSubOperation(loginSessionInternalContract.readOwner, {
+            read: true,
+            operation: ({ prisma, params: { sid } }) => prisma.loginSession.findUniqueOrThrow({
+                where: { id: sid },
+                select: { userId: true, companyUserId: true },
+            }),
+        }),
+
         /**
          * The login session a token names as it is now, or null when the token is no longer good: it has ended,
          * has run out or is gone, or its owner may no longer have it. The one read each request makes of its session.

@@ -1,12 +1,12 @@
 import '@ow-server-only'
 import { oidcContract } from './contract'
-import { loginProviderSchema } from './schemas'
 import { isPostLogoutRedirectUri, oidcClientOf } from './clients'
 import { OIDC_CODE_LIFETIME_MS, OIDC_TOKEN_LIFETIME_S, oidcIssuer } from './constants'
 import { userClaims } from './scopes'
 import { discoveryDocument } from './discovery'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from './tokens'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
+import { loginProviderSchema } from '@/services/auth/loginSessions/schemas'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
@@ -20,10 +20,10 @@ const hashOf = (value: string) => createHash('sha256').update(value).digest('bas
 type ExchangeParams = z.output<typeof oidcContract.exchangeCode.params>
 
 /**
- * The user a code was issued to, for the client that got it. The code is deleted as it is read, in
+ * The login session a code hands on, for the client that got it. The code is deleted as it is read, in
  * the one statement, so it is good once however many exchange it at the same time. A code that is
- * unknown, used, expired, another client's, sent to another uri or not proved by its verifier is
- * refused alike, so a refusal tells nothing about which.
+ * unknown, used, expired, another client's, of no login session, sent to another uri or not proved by its
+ * verifier is refused alike, so a refusal tells nothing about which.
  */
 async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangeParams) {
     const stored = await prisma.oidcAuthorizationCode.delete({
@@ -37,9 +37,10 @@ async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangePara
         && stored.clientId === params.clientId
         && stored.redirectUri === params.redirectUri
         && stored.codeChallenge === hashOf(params.codeVerifier)
-    if (!valid) throw new ServiceError('DISSALLOWED', 'Koden er ukjent, brukt, utløpt eller ikke klientens')
+    if (!valid || stored.sid === null) {
+        throw new ServiceError('DISSALLOWED', 'Koden er ukjent, brukt, utløpt eller ikke klientens')
+    }
     return {
-        userId: stored.userId,
         provider: loginProviderSchema.parse(stored.provider),
         sid: stored.sid,
         clientId: stored.clientId,
@@ -50,17 +51,20 @@ async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangePara
 
 export const oidcOperations = {
     /**
-     * The authorization request, RFC 6749 section 4.1.1: a code for the signed in user, which the
-     * client exchanges for tokens at the token endpoint. The client and its redirect uri are checked
-     * here, before anything is sent to that uri, and the scopes are cut to those the client may
-     * have. What the client's sign in sets up for the user is set up first, see `beforeCode` in
-     * clients.ts. The code is stored hashed, with what the exchange must match, and lives
-     * OIDC_CODE_LIFETIME_MS. The answer is where to send the browser: back to the client with the
-     * code and its state.
+     * The authorization request, RFC 6749 section 4.1.1: a code for the login session it is asked
+     * from, which a site exchanges for a session of its own, and any other client for tokens at the
+     * token endpoint. The client and its redirect uri are checked here, before anything is sent to
+     * that uri, and the scopes are cut to those the client may have. What the client's sign in sets
+     * up for the user is set up first, see `beforeCode` in clients.ts. The code is stored hashed,
+     * with what the exchange must match, and lives OIDC_CODE_LIFETIME_MS. The answer is where to
+     * send the browser: back to the client with the code and its state.
      */
     issueCode: defineOperation(oidcContract.issueCode, {
         read: false,
-        authorizerData: ({ params }) => ({ userId: params.userId, sid: params.sid }),
+        authorizerData: ({ params }) => ({
+            sid: params.sid,
+            forUsersAlone: oidcClientOf(params.clientId)?.forUsersAlone ?? false,
+        }),
         operation: async ({ params, prisma, caller }) => {
             const client = oidcClientOf(params.clientId)
             if (!client) throw new ServiceError('BAD PARAMETERS', 'Ukjent klient')
@@ -68,14 +72,18 @@ export const oidcOperations = {
                 throw new ServiceError('BAD PARAMETERS', 'Klienten har ingen slik redirect_uri')
             }
             const scopes = params.scope.filter(scope => client.scopes.includes(scope))
-            await client.beforeCode?.(params.userId, caller)
+            const { userId } = await loginSessionOperations.internal.readOwner.internalCall({
+                params: { sid: params.sid },
+                prisma,
+            })
+            if (userId !== null) await client.beforeCode?.(userId, caller)
             // Expired codes are no use to anyone, so each new one sweeps them out.
             await prisma.oidcAuthorizationCode.deleteMany({ where: { expiresAt: { lt: new Date() } } })
             const code = randomBytes(32).toString('base64url')
             await prisma.oidcAuthorizationCode.create({
                 data: {
                     codeHash: hashOf(code),
-                    userId: params.userId,
+                    userId,
                     provider: params.provider,
                     sid: params.sid,
                     clientId: client.id,
@@ -91,8 +99,8 @@ export const oidcOperations = {
     }),
 
     /**
-     * The grant a code stands for, see {@link redeemCode}, for a client of this app's own, which
-     * starts a session from it rather than taking tokens.
+     * The login session a code hands on, see {@link redeemCode}, for a client of this app's own,
+     * which starts a session of it rather than taking tokens.
      */
     exchangeCode: defineOperation(oidcContract.exchangeCode, {
         read: false,
@@ -102,14 +110,25 @@ export const oidcOperations = {
     /**
      * The token request, RFC 6749 section 4.1.3: the client trades the code it was sent, proving it
      * with its PKCE verifier, for the token response of section 5.1: an ID token saying who signed
-     * in and an access token for userinfo, which the webmail also hands the mail server.
+     * in and an access token for userinfo, which the webmail also hands the mail server. The tokens
+     * name a user by their id, so none is made for a company user, and none once the login session has ended.
      */
     token: defineOperation(oidcContract.token, {
         read: false,
         operation: async ({ data, prisma }) => {
             const grant = await redeemCode(prisma, data)
-            const claims = await userClaims(grant.userId, grant.scopes)
-            const identity = { clientId: grant.clientId, userId: grant.userId }
+            const loginSession = await loginSessionOperations.internal.check.internalCall({
+                params: { sid: grant.sid, provider: grant.provider },
+                prisma,
+            })
+            if (!loginSession) throw new ServiceError('DISSALLOWED', 'Innloggingen er avsluttet')
+            const { userId } = await loginSessionOperations.internal.readOwner.internalCall({
+                params: { sid: grant.sid },
+                prisma,
+            })
+            if (userId === null) throw new ServiceError('DISSALLOWED', 'Koden er ikke for en bruker')
+            const claims = await userClaims(userId, grant.scopes)
+            const identity = { clientId: grant.clientId, userId }
             return {
                 access_token: signAccessToken({ ...identity, scopes: grant.scopes, claims }),
                 token_type: 'Bearer',

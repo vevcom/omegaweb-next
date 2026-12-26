@@ -1,16 +1,16 @@
-import { GET as authorize } from '@/app/api/oidc/authorize/route'
-import { GET as ssoStart } from '@/app/api/sso/start/route'
 import { GET as nextAuth } from '@/app/api/auth/[...nextauth]/route'
 import { authOptions } from '@/auth/nextAuth/authOptions'
-import { authorizeCompanyCredentials, companyLoginErrors } from '@/auth/nextAuth/companyCredentials'
-import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { authorizeCompanyCredentials as signIn } from '@/auth/nextAuth/companyCredentials'
 import { hashAndEncryptPassword } from '@/auth/passwordHash'
 import { sessionFromCookie } from '@/auth/sso/session'
 import { companyLoginCallbackUrl } from '@/app/(careers)/career/(company-auth)/company-login/companyLoginCallbackUrl'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
 import { prisma } from '@/prisma-pn-client-instance'
+import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
+import { recordSentMail } from 'tests/utils'
 import { testDomainConfig } from 'tests/testDomains'
+import { render } from '@react-email/render'
 import { afterAll, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { NextRequest } from 'next/server'
 import type { JWT } from 'next-auth/jwt'
@@ -42,12 +42,6 @@ const headersOf = (origin: string, cookies: Record<string, string> = {}) => ({
     'x-forwarded-proto': 'https',
     cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; '),
 })
-
-/** The sign in as NextAuth hands it to the provider: the credentials, and the headers of the request. */
-const signIn = (
-    credentials: { email: string, password: string },
-    { cookies = {} }: { cookies?: Record<string, string> } = {},
-) => authorizeCompanyCredentials(credentials, { headers: headersOf('https://contactor.no', cookies) })
 
 /** The token NextAuth builds for whoever the provider let in, as its jwt callback does at a sign in. */
 async function tokenAtSignIn(signedIn: { id: string }): Promise<JWT> {
@@ -98,7 +92,7 @@ describe('the login of a company user', () => {
         expect(token.provider).toBe('company-credentials')
 
         // The session the cookie NextAuth writes for it gives, read the way every request reads it.
-        const origin = 'https://contactor.no'
+        const origin = 'https://login.omega.ntnu.no'
         const session = await sessionFromCookie(new NextRequest(`${origin}/`, {
             headers: headersOf(origin, { [SESSION_COOKIE]: await cookieOf(token) }),
         }))
@@ -111,8 +105,7 @@ describe('the login of a company user', () => {
         await expect(signIn({ email: EMAIL, password: 'feil-passord-som-er-langt' })).resolves.toBeNull()
         await expect(signIn({ email: 'ingen@example.com', password: PASSWORD })).resolves.toBeNull()
         await expect(signIn({ email: EMAIL, password: '' })).resolves.toBeNull()
-        await expect(authorizeCompanyCredentials(undefined, { headers: headersOf('https://contactor.no') }))
-            .resolves.toBeNull()
+        await expect(signIn(undefined)).resolves.toBeNull()
     })
 
     test('a deactivated company user, and one who has chosen no password, do not get in', async () => {
@@ -121,25 +114,6 @@ describe('the login of a company user', () => {
 
         await expect(signIn({ email: 'innlogging-deaktivert@example.com', password: PASSWORD })).resolves.toBeNull()
         await expect(signIn({ email: 'innlogging-uten@example.com', password: PASSWORD })).resolves.toBeNull()
-    })
-
-    test('it is refused when someone is signed in already, as a company user or as a user', async () => {
-        const companyCookie = await cookieOf(await tokenAtSignIn({ id: String(companyUserId) }))
-        await expect(signIn({ email: EMAIL, password: PASSWORD }, { cookies: { [SESSION_COOKIE]: companyCookie } }))
-            .rejects.toThrow(companyLoginErrors.alreadySignedIn)
-
-        const user = await prisma.user.create({
-            data: {
-                username: 'test-company-login-user',
-                email: 'test-company-login-user@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-                credentials: { create: { passwordHash: 'x' } },
-            },
-        })
-        const userCookie = await cookieOf(await sessionTokenOf(user.id, 'credentials'))
-        await expect(signIn({ email: EMAIL, password: PASSWORD }, { cookies: { [SESSION_COOKIE]: userCookie } }))
-            .rejects.toThrow(companyLoginErrors.alreadySignedIn)
     })
 
     test('the sign in callback lets a company user through without looking for a user', async () => {
@@ -151,27 +125,6 @@ describe('the login of a company user', () => {
             user,
             account: { provider: 'company-credentials', type: 'credentials', providerAccountId: user.id },
         })).resolves.toBe(true)
-    })
-
-    test('the provider hands no code to a company session, so it never reaches another domain', async () => {
-        const cookie = await cookieOf(await tokenAtSignIn({ id: String(companyUserId) }))
-        const origin = 'https://login.omega.ntnu.no'
-        const query = new URLSearchParams({
-            response_type: 'code',
-            client_id: 'contactor.no',
-            redirect_uri: 'https://contactor.no/api/sso/callback',
-            scope: 'openid',
-            state: 'state',
-            code_challenge: 'x'.repeat(43),
-            code_challenge_method: 'S256',
-        })
-        const response = await authorize(new NextRequest(`${origin}/api/oidc/authorize?${query.toString()}`, {
-            headers: headersOf(origin, { [SESSION_COOKIE]: cookie }),
-        }))
-
-        const location = response.headers.get('location') ?? ''
-        expect(location).not.toContain('code=')
-        expect(location).toContain('/login')
     })
 })
 
@@ -186,10 +139,10 @@ describe('where the logins are offered', () => {
         return Object.keys(await response.json() as object)
     }
 
-    test('a company user signs in on the domains that serve the career site, a user on the auth domain alone', async () => {
-        expect(await providersOn('contactor.no')).toEqual(['company-credentials'])
-        expect(await providersOn('omega.ntnu.no')).toEqual(['company-credentials'])
-        expect(await providersOn('login.omega.ntnu.no')).toEqual(['credentials', 'feide'])
+    test('all of them on the auth domain, and none on a site', async () => {
+        expect(await providersOn('contactor.no')).toEqual([])
+        expect(await providersOn('omega.ntnu.no')).toEqual([])
+        expect(await providersOn('login.omega.ntnu.no')).toEqual(['credentials', 'company-credentials', 'feide'])
     })
 
     test('without a dedicated auth domain, Omega\'s domain offers them all', async () => {
@@ -199,22 +152,28 @@ describe('where the logins are offered', () => {
         }))
         try {
             expect(await providersOn('omega.ntnu.no')).toEqual(['credentials', 'company-credentials', 'feide'])
-            expect(await providersOn('contactor.no')).toEqual(['company-credentials'])
+            expect(await providersOn('contactor.no')).toEqual([])
         } finally {
             DomainContext.configure(withAuthDomain)
         }
     })
+})
 
-    test('a company session is no user\'s, so the sign in of a site starts as for a visitor', async () => {
-        const cookie = await cookieOf(await tokenAtSignIn({ id: String(companyUserId) }))
-        const origin = 'https://contactor.no'
-        const response = await ssoStart(new NextRequest(`${origin}/api/sso/start?callbackUrl=%2Fcareer%2Fprofile`, {
-            headers: headersOf(origin, { [SESSION_COOKIE]: cookie }),
-        }))
+test('the links of the mails to a company user go to the auth domain', async () => {
+    recordSentMail()
+    const linkOfLastMail = () => jest.mocked(render).mock.lastCall?.[0]
 
-        const location = new URL(response.headers.get('location') ?? '')
-        expect(location.origin + location.pathname).toBe('https://login.omega.ntnu.no/api/oidc/authorize')
+    await companyUserAuthOperations.sendPasswordLink.internalCall({ params: { id: companyUserId } })
+    expect(linkOfLastMail()).toHaveProperty(
+        'props.link', expect.stringMatching(/^https:\/\/login\.omega\.ntnu\.no\/career\/company-password\?token=/)
+    )
+    await companyUserAuthOperations.registerNewEmail.internalCall({
+        params: { id: companyUserId },
+        data: { email: 'innlogging-ny@example.com' },
     })
+    expect(linkOfLastMail()).toHaveProperty(
+        'props.link', expect.stringMatching(/^https:\/\/login\.omega\.ntnu\.no\/career\/company-verify-email\?token=/)
+    )
 })
 
 describe('the page the company login lands on', () => {

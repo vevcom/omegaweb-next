@@ -1,10 +1,8 @@
 import { oidcProtocol } from './constants'
 import { isOidcScope } from './scopeNames'
 import { oidcWireNames } from './wire'
+import { loginSessionParamsFieldSchemas } from '@/services/auth/loginSessions/schemas'
 import { z } from 'zod'
-
-/** The login a session on the auth domain came from, as the NextAuth token names it. */
-export const loginProviderSchema = z.enum(['credentials', 'feide'])
 
 /**
  * A parameter as it comes off the wire, see wire.ts: null when it is not there, which is refused
@@ -24,8 +22,6 @@ const oneOf = (wireName: string, allowed: string, message: string) =>
 
 /** The parameters of the protocol, as the client sends them, see RFC 6749 and OpenID Connect Core. */
 export const oidcParamsFieldSchemas = z.object({
-    /** The user the code is for, who is the one signed in. */
-    userId: z.number().int(),
     clientId: parameter(oidcWireNames.clientId),
     redirectUri: parameter(oidcWireNames.redirectUri).pipe(z.string().url()),
     responseType: oneOf(
@@ -52,9 +48,10 @@ export const oidcParamsFieldSchemas = z.object({
         .pipe(z.string().regex(/^[A-Za-z0-9._~-]{43,128}$/, 'A code verifier is 43 to 128 unreserved characters')),
     code: parameter(oidcWireNames.code),
     grantType: oneOf(oidcWireNames.grantType, oidcProtocol.grantType, `Only ${oidcProtocol.grantType} is supported`),
-    provider: loginProviderSchema,
+    /** The login the session on the auth domain came from. */
+    provider: loginSessionParamsFieldSchemas.shape.provider,
     /** The login session on the auth domain, which the session a code is exchanged for is of too. */
-    sid: z.string().min(1),
+    sid: loginSessionParamsFieldSchemas.shape.sid,
     /** A bearer token of the provider's own, see tokens.ts. */
     accessToken: z.string().min(1),
     /** Where a logged out visitor asks to go, see RP-Initiated Logout section 2. */

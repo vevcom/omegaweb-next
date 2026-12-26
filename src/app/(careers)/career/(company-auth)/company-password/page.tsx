@@ -6,6 +6,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** Where the link in a company user's mail leads: the form they choose their password in. */
 const { page, generateMetadata } = serverPage({
+    servedOn: 'auth-domain',
     operation: async ({ searchParams }: PageOperationArgs) => {
         const token = QueryParams.token.decode(searchParams)
         if (!token) return { token: null, valid: false, email: null }

@@ -22,6 +22,11 @@ export type OidcClient = {
     /** Whether the sign in may render in the layout of `site`: any site for a domain of Omega's, which serves them all. */
     rendersSite: (site: Site) => boolean,
     /**
+     * Whether only a user is signed in to the client. The webmail and the chat know no other account:
+     * the tokens they take name a user.
+     */
+    forUsersAlone: boolean,
+    /**
      * What signing in to the client sets up for the user, before they are given a code. It runs at
      * every sign in, as the user, so it does nothing the second time.
      */
@@ -74,6 +79,7 @@ export function oidcClientOf(clientId: string): OidcClient | null {
         scopes: scopesFor('site'),
         site,
         rendersSite: other => site.isRoot || other === site,
+        forUsersAlone: false,
     }
 }
 
@@ -88,6 +94,7 @@ function webmailClient(): OidcClient | null {
         scopes: scopesFor('webmail'),
         site: Site.root,
         rendersSite: site => site.isRoot,
+        forUsersAlone: true,
     }
 }
 
@@ -105,6 +112,7 @@ function chatClient(): OidcClient | null {
         scopes: scopesFor('chat'),
         site: Site.root,
         rendersSite: site => site.isRoot,
+        forUsersAlone: true,
         beforeCode: (userId, caller) => chatUserOperations.optIn({ params: { userId }, caller }),
     }
 }

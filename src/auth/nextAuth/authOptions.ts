@@ -17,21 +17,15 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
 import { userPartitions } from '@/services/users/constants'
 import logger from '@/lib/logger'
-import { Site } from '@/lib/sites/site'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { encode, decode } from 'next-auth/jwt'
 import type { AuthOptions } from 'next-auth'
 import type { Provider } from 'next-auth/providers/index'
 import type { DomainContext } from '@/lib/sites/context'
 
-/**
- * The logins NextAuth has, and the domains each is offered on. A user signs in on the auth domain
- * alone, and every other domain gets their session from the SSO callback. A company user signs in on
- * a domain that serves the career site.
- */
-const loginProviders: { provider: Provider, offeredOn: (context: DomainContext) => boolean }[] = [
-    {
-        provider: CredentialsProvider({
+export const authOptions: AuthOptions = {
+    providers: [
+        CredentialsProvider({
             name: 'Credentials',
             credentials: {
                 username: { label: 'Username', type: 'text' },
@@ -63,10 +57,7 @@ const loginProviders: { provider: Provider, offeredOn: (context: DomainContext) 
                 return { id: String(userCredentials.userId) }
             }
         }),
-        offeredOn: context => context.isAuthDomain(),
-    },
-    {
-        provider: CredentialsProvider({
+        CredentialsProvider({
             id: COMPANY_CREDENTIALS_PROVIDER,
             name: 'Company credentials',
             credentials: {
@@ -75,19 +66,11 @@ const loginProviders: { provider: Provider, offeredOn: (context: DomainContext) 
             },
             authorize: authorizeCompanyCredentials,
         }),
-        offeredOn: context => context.serves(Site.CAREERS),
-    },
-    {
-        provider: FeideProvider({
+        FeideProvider({
             clientId: process.env.FEIDE_CLIENT_ID ?? 'no_id',
             clientSecret: process.env.FEIDE_CLIENT_SECRET ?? 'no_secret',
         }),
-        offeredOn: context => context.isAuthDomain(),
-    },
-]
-
-export const authOptions: AuthOptions = {
-    providers: loginProviders.map(({ provider }) => provider),
+    ],
     session: {
         strategy: 'jwt'
     },
@@ -214,6 +197,7 @@ export const authOptions: AuthOptions = {
     }
 }
 
+/** The logins NextAuth offers on a domain: all of them on the auth domain, and none on any other. */
 export function loginProvidersOn(context: DomainContext): Provider[] {
-    return loginProviders.filter(({ offeredOn }) => offeredOn(context)).map(({ provider }) => provider)
+    return context.isAuthDomain() ? authOptions.providers : []
 }

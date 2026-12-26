@@ -27,6 +27,8 @@ export type PropTypes = {
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
         if (params.username === 'me') {
+            // The login lands here, and would send a company user straight back.
+            if (session.companyUser) await siteRedirect(omegaLinks.frontpage())
             await siteRedirect(session.user ? omegaLinks.user(session.user) : omegaAuthLinks.login())
         }
 

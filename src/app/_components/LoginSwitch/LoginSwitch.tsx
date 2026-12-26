@@ -31,7 +31,7 @@ export default function LoginSwitch({ names, current, otherHref }: PropTypes) {
                     {/* Said in words, since text has no role to carry aria-current to a screen reader. */}
                     <span className="sr-only">, valgt</span>
                 </span>
-                : <SiteLink key={login} href={otherHref} className={`
+                : <SiteLink key={login} href={otherHref} servedOn="auth-domain" className={`
                     ${tabClassName}
                     border-base-content/20 text-base-content/70
                     hover:border-base-content/50 hover:text-base-content hover:no-underline

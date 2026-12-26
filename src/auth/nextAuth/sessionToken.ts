@@ -16,7 +16,7 @@ export type LoginProvider = JWT['provider']
 export type UserLoginProvider = Exclude<LoginProvider, 'company-credentials'>
 
 /** What a token carries of the login session it is of. */
-type LoginSessionOfToken = Pick<JWT, 'sid' | 'contentRevision' | 'checkedAt'>
+export type LoginSessionOfToken = Pick<JWT, 'sid' | 'contentRevision' | 'checkedAt'>
 
 /**
  * The session token as it is good now, which every request with one is read by: null when its login session no longer

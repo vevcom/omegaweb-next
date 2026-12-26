@@ -85,4 +85,13 @@ describe('the auth page kit', () => {
         const mountPages = authMounts().flatMap(mount => routeFolders(mount).map(folder => join(mount, folder, 'page.tsx')))
         mountPages.forEach(page => expect(readFileSync(page, 'utf8')).not.toContain('servedOn'))
     })
+
+    test('shares the auth domain with the pages of the company login, each of which says so', () => {
+        const companyAuth = join(appDir, '(careers)/career/(company-auth)')
+        const pages = routeFolders(companyAuth)
+        expect(pages).toEqual(['/company-forgot-password', '/company-login', '/company-password', '/company-verify-email'])
+        pages.forEach(page => {
+            expect(readFileSync(join(companyAuth, page, 'page.tsx'), 'utf8')).toContain('servedOn: \'auth-domain\'')
+        })
+    })
 })

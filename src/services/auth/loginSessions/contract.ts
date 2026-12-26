@@ -12,5 +12,6 @@ export const loginSessionContract = defineContract('loginSessions', {
 
 export const loginSessionInternalContract = defineSubContract('loginSessionsInternal', {
     start: { data: loginSessionOwnerSchema },
+    readOwner: { params: loginSessionParamsFieldSchemas.pick({ sid: true }) },
     check: { params: loginSessionParamsFieldSchemas.pick({ sid: true, provider: true }) },
 })

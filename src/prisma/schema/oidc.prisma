@@ -1,13 +1,15 @@
-// An authorization code of the OpenID Connect provider, see src/services/auth/oidc: issued to a user
-// signed in on the auth domain for one client, and deleted when the client exchanges it for tokens,
-// or when it has expired.
+// An authorization code of the OpenID Connect provider, see src/services/auth/oidc: issued to one client for
+// a login session on the auth domain, and deleted when the client exchanges it, or when it has expired.
 model OidcAuthorizationCode {
   id       Int    @id @default(autoincrement())
   // The sha256 of the code, so the code itself is nowhere but in the client's hands.
   codeHash String @unique
-  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId   Int
-  // The login the user's session on the auth domain came from, which the client's session then carries.
+  // Null for a login session of a company user. Nothing reads it: whose the code is, its login session says.
+  // It is still written, for the pods of the release before. The next release stops writing it and leaves it
+  // out of the client, and the one after that drops it.
+  user     User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   Int?
+  // The login the session on the auth domain came from, which the client's session then carries.
   provider String
   // That session's login session, which the client's session is then of too.
   // Empty on a code the release before issued, which starts no session. Required in a later release.
