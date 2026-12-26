@@ -110,6 +110,36 @@ partOperations.destroy.implement(ownerContract.destroyPart, {
     ownershipCheck: () => true,
 })
 
+// afterRun is handed what the body gives, and only an implementation of what is no read takes one.
+
+partOperations.update.implement(ownerContract.updatePart, {
+    authorizerData: ({ implementationParams }) => ({ userId: implementationParams.ownerId }),
+    ownershipCheck: () => true,
+    afterRun: ({ params, data, implementationParams }, result) => {
+        expectTrue<Equal<typeof result, string>>()
+        void [params.partId, data.text, implementationParams.ownerId, result]
+    },
+})
+partOperations.destroy.implement(ownerContract.destroyPart, {
+    ownershipCheck: () => true,
+    // @ts-expect-error A read has no effect, and a cache may answer it without running anything.
+    afterRun: () => {},
+})
+defineSubOperation(partContract.destroy, {
+    read: Boolean(partContract),
+    operation: ({ params }) => params.partId,
+}).implement(ownerContract.destroyPart, {
+    ownershipCheck: () => true,
+    // @ts-expect-error What may be a read is refused one as a read is.
+    afterRun: () => {},
+})
+defineOperation(ownerContract.rename, {
+    read: false,
+    operation: () => null,
+    // @ts-expect-error A plain operation does all of its work in its body.
+    afterRun: () => {},
+})
+
 // A wrong implementationParams.
 
 partOperations.destroy.implement(ownerContract.destroyPart, {
