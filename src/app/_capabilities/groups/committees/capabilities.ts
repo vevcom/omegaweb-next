@@ -11,7 +11,6 @@ import {
     migrateCommitteeAction,
     pensionCommitteeAction,
     readCommitteeChatSpaceAddableUsersAction,
-    readCommitteeLogoCollectionAction,
     readPageOfImagesInCommitteeLogoCollectionAction,
     removeCommitteeChatSpaceMembersAction,
     removeCommitteeChatSpaceRoomMembersAction,
@@ -66,7 +65,6 @@ export const committeeCapabilities = defineCapabilities(committeeContract, {
         },
     },
     imageCollection: {
-        readCollection: readCommitteeLogoCollectionAction,
         readPageOfImagesInCollection: readPageOfImagesInCommitteeLogoCollectionAction,
     },
     reorderMembers: reorderCommitteeMembersAction,

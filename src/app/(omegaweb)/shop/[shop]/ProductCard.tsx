@@ -2,22 +2,21 @@
 
 import { EditProductForShopForm } from './EditProductForShopForm'
 import Button from '@/components/UI/Button'
-import CmsImage from '@/cms/CmsImage/CmsImage'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
 import { Form } from '@/components/Form/Form'
-import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
-import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
+import type { ReactNode } from 'react'
 
 type PropTypes = {
     shop: Pick<ExtendedShop, 'id' | 'visibility'>,
     product: ShopPageProduct,
+    /** The product's photo, which the shop's page renders, since a cms image is a server component. */
+    image: ReactNode,
     quantity: number,
     onAdd: () => void,
     onRemove: () => void,
@@ -28,37 +27,14 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
     + '[&_svg]:text-inherit'
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
-export default function ProductCard({ shop, product, quantity, onAdd, onRemove }: PropTypes) {
-    const imageAuthorizerData = {
-        visibility: shop.visibility,
-        soldElsewhere: product.soldElsewhere,
-        ...noImagePicked,
-    }
-
+export default function ProductCard({ shop, product, image, quantity, onAdd, onRemove }: PropTypes) {
     return (
         <article className={`
             group/card relative flex flex-col overflow-hidden rounded-round bg-base-200
             ${product.active ? '' : 'opacity-60'}
         `}>
             <div className="relative aspect-square overflow-hidden bg-base-300">
-                <CmsImage
-                    cmsImage={product.image}
-                    width={400}
-                    alt={product.name}
-                    capability={ClientCapabilities.bind(
-                        ClientCapabilities.under(productClientCapabilities, 'updateCmsImage'),
-                        {
-                            implementationParams: { productId: product.id },
-                            authorizerData: imageAuthorizerData,
-                        },
-                    )}
-                    className="
-                        block! size-full
-                        [&_div]:size-full
-                        [&_img]:size-full [&_img]:object-cover [&_img]:transition-[scale] [&_img]:duration-500
-                        group-hover/card:[&_img]:scale-105
-                    "
-                />
+                {image}
                 {!product.active && (
                     <span className="absolute top-2 left-2 z-1 rounded-full bg-base-100/90 px-3 py-1 text-s font-medium">
                         Ikke i salg

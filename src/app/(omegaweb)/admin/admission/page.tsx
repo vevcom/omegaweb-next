@@ -1,5 +1,7 @@
 import MembershipStatusUserSearch from './MembershipStatusUserSearch'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -51,7 +53,9 @@ const { page, generateMetadata } = serverPage({
                         Søk opp en bruker for å se hvilke prøver de har tatt, og for å endre medlemskapet deres.
                     </p>
                     {allowed.searchUsers.authorized ? (
-                        <MembershipStatusUserSearch />
+                        <WithGroups fallback={<Skeleton className="h-80 w-full" />}>
+                            <MembershipStatusUserSearch />
+                        </WithGroups>
                     ) : (
                         <p className="mx-0 my-2 text-base-content/80">
                             Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp brukere her.

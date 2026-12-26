@@ -16,6 +16,10 @@ import { CreateMailAddressExternalSubmitter } from '@/pageKits/mailServer/compon
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
+import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
+import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
@@ -29,6 +33,9 @@ import type { ReactNode } from 'react'
 // Whether the create form is offered. Who the creator makes the owners is checked when they submit,
 // so an empty matrix, which passes everyone, asks about the permissions alone.
 const anyOwners = { ownerVisibility: { requirements: [] } }
+
+// What the choice of owners asks for, which decides how wide the aside is.
+const ownersFrameClassName = 'mobile:min-w-[295px]'
 
 /**
  * One part of the mail server: its items, and a form creating one more for those who may. Aliases
@@ -74,8 +81,12 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                 defaultDomain,
             }
         },
+        capabilities: () => ({
+            createAlias: { capability: mailAliasCapabilities.create, authorizerData: anyOwners },
+            createMailingList: { capability: mailingListCapabilities.create, authorizerData: anyOwners },
+        }),
         metadata: ({ part }) => ({ title: mailServerParts[part].title }),
-        render: ({ data: { part, items, onlyOwned, domains, defaultDomain } }) => <PageWrapper>
+        render: ({ data: { part, items, onlyOwned, domains, defaultDomain }, allowed }) => <PageWrapper>
             <div className="p-4 flex flex-col gap-4">
                 <MailServerTabs config={config} active={part} />
                 <p className="text-base-content/80 max-w-[60ch]">{mailServerParts[part].intro}</p>
@@ -107,13 +118,35 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
                         submitter={Submitter.bind(CreateMailAliasSubmitter, { authorizerData: anyOwners })}
                     >
                         <CreateAside>
-                            <CreateMailAlias config={config} domains={domains} defaultDomain={defaultDomain} />
+                            <div className={ownersFrameClassName}>
+                                <WithGroups
+                                    when={allowed.createAlias.authorized}
+                                    fallback={<Skeleton className="
+                                        h-[580px] w-full
+                                        mobile:h-[593px]
+                                    " />}
+                                >
+                                    <CreateMailAlias config={config} domains={domains} defaultDomain={defaultDomain} />
+                                </WithGroups>
+                            </div>
                         </CreateAside>
                     </Form.Allowed>}
                     {part === 'mailingList' && <Form.Allowed
                         submitter={Submitter.bind(CreateMailingListSubmitter, { authorizerData: anyOwners })}
                     >
-                        <CreateAside><CreateMailingList config={config} /></CreateAside>
+                        <CreateAside>
+                            <div className={ownersFrameClassName}>
+                                <WithGroups
+                                    when={allowed.createMailingList.authorized}
+                                    fallback={<Skeleton className="
+                                        h-[503px] w-full
+                                        mobile:h-[510px]
+                                    " />}
+                                >
+                                    <CreateMailingList config={config} />
+                                </WithGroups>
+                            </div>
+                        </CreateAside>
                     </Form.Allowed>}
                     {part === 'mailaddressExternal' && <Form.Allowed submitter={CreateMailAddressExternalSubmitter}>
                         <CreateAside><CreateMailAddressExternal config={config} /></CreateAside>

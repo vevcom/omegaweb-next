@@ -2,7 +2,6 @@ import {
     createPromoAction,
     destroyPromoAction,
     readPageOfImagesInPromoImageCollectionAction,
-    readPromoImageCollectionAction,
     updatePromoAction,
     updatePromoImageAction,
 } from './actions'
@@ -15,7 +14,6 @@ export const promoCapabilities = defineCapabilities(promoContract, {
     updateImage: updatePromoImageAction,
     destroy: destroyPromoAction,
     imageCollection: {
-        readCollection: readPromoImageCollectionAction,
         readPageOfImagesInCollection: readPageOfImagesInPromoImageCollectionAction,
     },
 })

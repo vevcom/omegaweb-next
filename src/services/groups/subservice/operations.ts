@@ -7,6 +7,7 @@ import {
     groupTypeContract,
 } from './contract'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
+import { expandGroup } from '@/services/groups/expandGroup'
 import { isGroupPensioned } from '@/services/groups/groupChecks'
 import {
     groupMembershipIncluder,
@@ -25,7 +26,7 @@ import { inferGroupName } from '@/lib/groups/inferGroupName'
 import { applyReordering } from '@/lib/reordering'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { GroupType } from '@/prisma-generated-pn-types'
-import type { ExpandedGroup, GroupWithRelationsNameInferencer } from '@/services/groups/types'
+import type { ExpandedGroup } from '@/services/groups/types'
 
 /**
  * The group operations shared by every group type.
@@ -42,6 +43,7 @@ export const groupTypeOperations = {
             const groups = await prisma.group.findMany({
                 where: { groupType: type },
                 include: groupsExpandedIncluder,
+                orderBy: { id: 'asc' },
             })
 
             return groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
@@ -444,25 +446,6 @@ export const groupTypeOperations = {
         }
     }),
 } as const
-
-/**
- * A group as the lists show it: how many active members it has, the first order it had members in
- * (its own order if it never had any), and its display name. `groupsExpandedIncluder` reads the
- * first membership and the count with the group, so this does no queries of its own.
- */
-function expandGroup(
-    { _count, ...group }: GroupWithRelationsNameInferencer & {
-        memberships: { order: number }[],
-        _count: { memberships: number },
-    },
-): ExpandedGroup {
-    return {
-        ...group,
-        members: _count.memberships,
-        firstOrder: group.memberships[0]?.order ?? group.order,
-        name: inferGroupName(group),
-    }
-}
 
 type GroupOrderAndType = {
     order: number,

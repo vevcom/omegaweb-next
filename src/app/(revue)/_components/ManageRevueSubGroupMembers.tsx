@@ -7,9 +7,8 @@ import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import { useCallback } from 'react'
 import type { ManageGroupMembersOrder } from '@/components/Group/ManageGroupMembers'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
-import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 
-export type ManageRevueSubGroupMembersProps = {
+type ManageRevueSubGroupMembersProps = {
     groupId: number,
     pensioned: boolean,
     groupOrder: number,
@@ -21,14 +20,9 @@ export type ManageRevueSubGroupMembersProps = {
  * group's own order lists the active ones until the inactive are asked for, since those are its members in the
  * revue it stands in. Those who may read the sub group's addable users add among everyone who is not archived.
  */
-export default function ManageRevueSubGroupMembers(props: ManageRevueSubGroupMembersProps) {
-    return <RevueSubGroupMembers {...props} capabilities={boundRevueSubGroupMembers(props)} />
-}
-
-/** The same, given the sub group's capabilities of its member management, which a page also gates more by. */
-export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, capabilities }:
-    & ManageRevueSubGroupMembersProps
-    & { capabilities: ClientCapabilities.Of<typeof groupMemberManagementContract> }) {
+export default function ManageRevueSubGroupMembers(
+    { groupId, pensioned, groupOrder, orders }: ManageRevueSubGroupMembersProps,
+) {
     const readAddableUsers = useAction(ClientCapabilities.bind(
         ClientCapabilities.under(revueSubGroupClientCapabilities, 'readAddableUsers'),
         { authorizerData: { groupId } },
@@ -40,7 +34,7 @@ export function RevueSubGroupMembers({ groupId, pensioned, groupOrder, orders, c
     )
 
     return <ManageGroupMembers
-        capabilities={capabilities}
+        capabilities={boundRevueSubGroupMembers({ groupId, pensioned })}
         reorder={ClientCapabilities.bind(ClientCapabilities.under(revueSubGroupClientCapabilities, 'reorderMembers'), {
             authorizerData: { groupId, pensioned },
         })}

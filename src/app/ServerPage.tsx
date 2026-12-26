@@ -39,17 +39,17 @@ type PageProps<Params extends object> = {
 }
 
 /** The capabilities a page or layout declares, built from its data and the session of the request. */
-type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
+export type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
 
 /** What `render` is given: the result of each capability the page declared, under the same key. */
-type AllowedOf<Authorizers> = AllowedCapabilities<Extract<keyof Authorizers, string>>
+export type AllowedOf<Authorizers> = AllowedCapabilities<Extract<keyof Authorizers, string>>
 
-function allowedOfPage<Data, Authorizers extends CapabilityAuthorizers<Authorizers>>(
+export function allowedOfPage<Data, Authorizers extends CapabilityAuthorizers<Authorizers>>(
     capabilities: CapabilitiesOf<Data, Authorizers> | undefined,
     data: Data,
     session: ServerPageSession,
 ): AllowedOf<Authorizers>
-function allowedOfPage<Data>(
+export function allowedOfPage<Data>(
     capabilities: CapabilitiesOf<Data, object> | undefined,
     data: Data,
     session: ServerPageSession,
@@ -66,11 +66,26 @@ function allowedOfPage<Data>(
  * the user to login. Every other service error is returned for the caller to display.
  */
 export async function handleServiceError(error: unknown): Promise<Smorekopp> {
+    const serviceError = serviceErrorOf(error)
+    if (serviceError.errorCode === 'NOT FOUND') notFound()
+    if (serviceError.errorCode === 'UNAUTHENTICATED') await siteRedirect(await authPathWithCallback('login'))
+    return serviceError
+}
+
+/**
+ * Tells a service error from everything else that can be thrown while loading. Next.js control
+ * flow, which is redirect and notFound, and errors that are no service error, which are bugs, are
+ * thrown on. A service error is returned for the caller to handle.
+ */
+export function serviceErrorOf(error: unknown): Smorekopp {
     unstableRethrow(error)
-    if (!(error instanceof Smorekopp)) throw error
-    if (error.errorCode === 'NOT FOUND') notFound()
-    if (error.errorCode === 'UNAUTHENTICATED') await siteRedirect(await authPathWithCallback('login'))
+    if (!isServiceError(error)) throw error
     return error
+}
+
+// `instanceof` narrows to `Smorekopp<any>`, which eslint's no-unsafe-return refuses to return.
+function isServiceError(error: unknown): error is Smorekopp {
+    return error instanceof Smorekopp
 }
 
 /**
@@ -276,7 +291,7 @@ type LayoutProps<Params extends object> = {
  * land in the error boundary as if it were a bug.
  *
  * Not for the root layout - it renders the document itself, so it has nothing to show an error
- * view in. It wraps its reads in {@link withFallback} instead.
+ * view in. It reads nothing but the session, and has nothing to show if that read fails.
  *
  * @param allowUnregistered - As for {@link serverPage}: for a layout the registration pages live
  * under, which then leaves the check to its pages.
@@ -351,20 +366,21 @@ export async function withFallback<Data, Fallback>(
     try {
         return await operationPromise
     } catch (error) {
-        unstableRethrow(error)
-        if (!(error instanceof Smorekopp)) throw error
-        if (fallbackOn && !fallbackOn.some(errorCode => errorCode === error.errorCode)) throw error
+        const serviceError = serviceErrorOf(error)
+        if (fallbackOn && !fallbackOn.some(errorCode => errorCode === serviceError.errorCode)) throw error
         return fallbackValue
     }
 }
 
 /**
- * For server components that are neither pages nor layouts (cards rendered inside a page's
- * tree), and for the root layout: loads the session of the request and runs the callback inside
- * a service context seeded with it, so service operations called within pick the session up
- * automatically - the same environment a serverPage operation runs in. Errors are not handled
- * here; wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let
- * them hit the error boundary. Layouts use {@link serverLayout}, which handles them.
+ * Loads the session of the request and runs the callback inside a service context seeded with it,
+ * so service operations called within pick the session up automatically - the same environment a
+ * serverPage operation runs in. {@link serverLayout} and `Suspendful` load through it. Beside them
+ * it is for the server components that still read for themselves, and for one that needs the session
+ * itself, such as `RevueShell`. CLAUDE.md names them all, and nothing new reads through it: a read
+ * belongs in the `operation` of a page, a layout or a `Suspendful`. Errors are not handled here;
+ * wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let them hit
+ * the error boundary.
  */
 export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>

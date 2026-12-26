@@ -1,7 +1,6 @@
 import {
     createOmbulAction,
     destroyOmbulAction,
-    readOmbulCoverCollectionAction,
     readPageOfImagesInOmbulCoverCollectionAction,
     updateOmbulAction,
     updateOmbulCoverImageAction,
@@ -19,7 +18,6 @@ export const ombulCapabilities = defineCapabilities(ombulContract, {
     destroy: destroyOmbulAction,
     updateParagraphContent: updateOmbulParagraphContentAction,
     imageCollection: {
-        readCollection: readOmbulCoverCollectionAction,
         readPageOfImagesInCollection: readPageOfImagesInOmbulCoverCollectionAction,
     },
 })

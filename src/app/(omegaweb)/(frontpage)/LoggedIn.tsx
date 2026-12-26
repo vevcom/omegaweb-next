@@ -37,11 +37,12 @@ import { appHref } from '@/lib/sites/href'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faAngleDown } from '@fortawesome/free-solid-svg-icons'
+import type { PropTypes as FooterProps } from '@/components/Footer/Footer'
 
 // ohma.pagePadding(): the promo bar and the islands share the same centred content width.
 const pagePadding = 'w-full max-w-[1200px] mx-auto relative overflow-y-hidden'
 
-export default async function LoggedInLandingPage() {
+export default async function LoggedInLandingPage({ footer }: { footer: FooterProps }) {
     const MAX_NUMBER_OF_ELEMENTS = 3
 
     const {
@@ -183,7 +184,7 @@ export default async function LoggedInLandingPage() {
                 </div>
             </div>
             <div className={footerClassName}>
-                <Footer />
+                <Footer {...footer} />
             </div>
         </div>
     )

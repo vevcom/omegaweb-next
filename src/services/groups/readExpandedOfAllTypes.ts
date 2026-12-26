@@ -1,52 +1,41 @@
 import '@ow-server-only'
+import { assertGroupValidity } from './assertGroupValidity'
+import { groupsExpandedIncluder } from './constants'
 import { groupContract } from './contract'
-import { classOperations } from './classes/operations'
-import { committeeOperations } from './committees/operations'
-import { interestGroupOperations } from './interestGroups/operations'
-import { manualGroupOperations } from './manualGroups/operations'
-import { omegaMembershipGroupOperations } from './omegaMembershipGroups/operations'
-import { revueSubGroupOperations } from './revueSubGroups/operations'
-import { studyProgrammeOperations } from './studyProgrammes/operations'
+import { expandGroup } from './expandGroup'
 import { defineOperation } from '@/services/serviceOperation'
-import { GroupType } from '@/prisma-generated-pn-types'
-import type { ExpandedGroup, ExpandedGroupsOfAllTypes } from './types'
-
-/**
- * Each group type's own expanded read. This is the only place that knows about every group type at
- * once - it exists so that the client side group cache can be filled in a single call, without
- * reintroducing a read across all groups.
- */
-const groupTypeExpandedReads = {
-    CLASS: classOperations.readExpanded,
-    COMMITTEE: committeeOperations.readExpanded,
-    INTEREST_GROUP: interestGroupOperations.readExpanded,
-    MANUAL_GROUP: manualGroupOperations.readExpanded,
-    OMEGA_MEMBERSHIP_GROUP: omegaMembershipGroupOperations.readExpanded,
-    STUDY_PROGRAMME: studyProgrammeOperations.readExpanded,
-    REVUE_SUB_GROUP: revueSubGroupOperations.readExpanded,
-} as const satisfies Record<GroupType, (args: { bypassAuth: true }) => Promise<ExpandedGroup[]>>
+import type { GroupType } from '@/prisma-generated-pn-types'
+import type { ExpandedGroupsOfAllTypes } from './types'
 
 /**
  * Reads the expanded groups of the group types asked for, which the caller may read each of: a
- * caller asks for `groupTypesReadBy(session)`.
+ * caller asks for `groupTypesReadBy(session)`. It is one read, however many types are asked for, and
+ * gives the groups of a type as that type's own `readExpanded` does.
  *
  * A group type not asked for comes back as `null` rather than as an empty list, so that a caller can
  * tell "you have no access to these" apart from "there are none of these".
  */
 export const readExpandedOfAllTypes = defineOperation(groupContract.readExpandedOfAllTypes, {
     authorizerData: ({ params }) => ({ groupTypes: params.groupTypes }),
-    operation: async ({ params }): Promise<ExpandedGroupsOfAllTypes> => {
-        const entries = await Promise.all(
-            Object.values(GroupType).map(async groupType => {
-                if (!params.groupTypes.includes(groupType)) {
-                    return [groupType, null] as const
-                }
-
-                // Authorized by this operation's authorizer, which requires each named type's own readExpanded.
-                return [groupType, await groupTypeExpandedReads[groupType]({ bypassAuth: true })] as const
-            })
+    operation: async ({ prisma, params }): Promise<ExpandedGroupsOfAllTypes> => {
+        const groups = await prisma.group.findMany({
+            where: { groupType: { in: params.groupTypes } },
+            include: groupsExpandedIncluder,
+            orderBy: { id: 'asc' },
+        })
+        const expanded = groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
+        const ofType = (groupType: GroupType) => (
+            params.groupTypes.includes(groupType) ? expanded.filter(group => group.groupType === groupType) : null
         )
 
-        return Object.fromEntries(entries) as ExpandedGroupsOfAllTypes
+        return {
+            CLASS: ofType('CLASS'),
+            COMMITTEE: ofType('COMMITTEE'),
+            INTEREST_GROUP: ofType('INTEREST_GROUP'),
+            MANUAL_GROUP: ofType('MANUAL_GROUP'),
+            OMEGA_MEMBERSHIP_GROUP: ofType('OMEGA_MEMBERSHIP_GROUP'),
+            STUDY_PROGRAMME: ofType('STUDY_PROGRAMME'),
+            REVUE_SUB_GROUP: ofType('REVUE_SUB_GROUP'),
+        }
     }
 })

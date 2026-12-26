@@ -40,6 +40,8 @@ import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import { faCalendar, faLocationDot, faLock, faPeopleGroup, faQrcode } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -262,28 +264,37 @@ export function eventPage(config: EventPagesConfig) {
                                 || allowed.createNotification.authorized
                             ) && (
                                 <AdminHeaderItemPopUp popUpKey="EventAdmin">
-                                    <EventAdmin
-                                        event={event}
-                                        eventHref={links.event(event)}
-                                        access={access}
-                                        adminVisibilityKnown={data.adminVisibilityKnown}
-                                        config={config}
-                                        eventTags={tags}
-                                        committees={committees}
-                                        ledgerAccounts={
-                                            allowed.connectToLedgerAccount.authorized ? ledgerAccounts : []
-                                        }
-                                        statistics={data.statistics}
-                                        seatingBoard={data.seatingBoard}
-                                        allowed={allowedToJsObject({
-                                            saveSetup: allowed.saveSetup,
-                                            setPublished: allowed.setPublished,
-                                            destroy: allowed.destroy,
-                                            registerAsAdmin: allowed.registerAsAdmin,
-                                            registerGuest: allowed.registerGuest,
-                                            createNotification: allowed.createNotification,
-                                        })}
-                                    />
+                                    <div className="min-w-[min(90vw,62rem)]">
+                                        <WithGroups
+                                            when={allowed.saveSetup.authorized || (
+                                                event.takesRegistration && allowed.registerAsAdmin.authorized
+                                            )}
+                                            fallback={<Skeleton className="h-[calc(100svh-10rem)] w-full" />}
+                                        >
+                                            <EventAdmin
+                                                event={event}
+                                                eventHref={links.event(event)}
+                                                access={access}
+                                                adminVisibilityKnown={data.adminVisibilityKnown}
+                                                config={config}
+                                                eventTags={tags}
+                                                committees={committees}
+                                                ledgerAccounts={
+                                                    allowed.connectToLedgerAccount.authorized ? ledgerAccounts : []
+                                                }
+                                                statistics={data.statistics}
+                                                seatingBoard={data.seatingBoard}
+                                                allowed={allowedToJsObject({
+                                                    saveSetup: allowed.saveSetup,
+                                                    setPublished: allowed.setPublished,
+                                                    destroy: allowed.destroy,
+                                                    registerAsAdmin: allowed.registerAsAdmin,
+                                                    registerGuest: allowed.registerGuest,
+                                                    createNotification: allowed.createNotification,
+                                                })}
+                                            />
+                                        </WithGroups>
+                                    </div>
                                 </AdminHeaderItemPopUp>
                             )}
                             {event.takesRegistration && allowed.takeAttendance.authorized && (

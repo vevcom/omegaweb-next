@@ -7,12 +7,13 @@ import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faWarning } from '@fortawesome/free-solid-svg-icons'
-import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
+import type { Balance, ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 
 type Props = {
     ledgerAccount: ExpandedLedgerAccount,
+    balance: Balance,
     showFees?: boolean,
     // Restricts the deposit methods offered. Used by the admin accounts page, where a Stripe
     // checkout would incorrectly charge the viewing admin's own card rather than the viewed
@@ -24,6 +25,7 @@ type Props = {
 export default async function LedgerAccountOverview({
     showFees,
     ledgerAccount,
+    balance,
     depositPaymentMethods,
     allowed,
 }: Props) {
@@ -41,7 +43,7 @@ export default async function LedgerAccountOverview({
 
     return <Card className="text-base-content">
         <h2 className="text-base-content">Kontooversikt</h2>
-        <LedgerAccountBalance ledgerAccountId={ledgerAccount.id} showFees={showFees} />
+        <LedgerAccountBalance balance={balance} showFees={showFees} />
         {
             ledgerAccount.frozen &&
             <p className="text-error">

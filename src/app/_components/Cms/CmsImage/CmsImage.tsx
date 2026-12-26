@@ -1,6 +1,6 @@
-import CmsImageEditor from './CmsImageEditor'
+import CmsImageEditorServer from './CmsImageEditorServer'
 import Image from '@/components/Image/Image'
-import StandardImageClient from '@/components/Image/StandardImageClient'
+import StandardImageServer from '@/components/Image/StandardImageServer'
 import type { cmsImageContract } from '@/cms/images/contract'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
@@ -42,12 +42,12 @@ export default function CmsImage({
             relative isolate table
             ${className}
         `}>
-            {!disableEditor && <CmsImageEditor cmsImage={cmsImage} capability={capability} />}
+            {!disableEditor && <CmsImageEditorServer cmsImage={cmsImage} capability={capability} />}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
             {cmsImage.image ? (
                 <Image className={classNameImage} image={cmsImage.image} {...props}/>
             ) : (
-                <StandardImageClient standardImage="DEFAULT_IMAGE" className={classNameImage} {...props}/>
+                <StandardImageServer standardImage="DEFAULT_IMAGE" className={classNameImage} {...props}/>
             )}
         </div>
     )

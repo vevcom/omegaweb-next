@@ -1,4 +1,5 @@
 import { manualGroupClientCapabilities } from '@/capabilities/groups/manualGroups/clientCapabilities'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -9,6 +10,8 @@ import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -33,8 +36,14 @@ const { page, generateMetadata } = serverPage({
 
         return { manualGroup, expanded, members, currentOrder }
     },
+    capabilities: ({ manualGroup }) => ({
+        addMembers: {
+            capability: manualGroupCapabilities.members.addMembers,
+            authorizerData: { groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned },
+        },
+    }),
     metadata: (data) => ({ title: data.manualGroup.name }),
-    render: ({ data }) => {
+    render: ({ data, allowed }) => {
         const { manualGroup, expanded, members, currentOrder } = data
         const group = { groupId: manualGroup.groupId, pensioned: manualGroup.group.pensioned }
         const migration = ClientCapabilities.bind(ClientCapabilities.under(manualGroupClientCapabilities, 'migration'), {
@@ -68,13 +77,15 @@ const { page, generateMetadata } = serverPage({
                         currentOmegaOrder={currentOrder.order}
                     />
 
-                    <ManageGroupMembers
-                        frame={{ as: 'div', className: '[&_h2]:mb-2', heading: <h2>Medlemmer</h2> }}
-                        capabilities={memberManagement}
-                        groupId={manualGroup.groupId}
-                        groupOrder={expanded.order}
-                        orders={groupMembersByOrder(members, expanded.order)}
-                    />
+                    <WithGroups when={allowed.addMembers.authorized} fallback={<Skeleton className="h-80 w-full" />}>
+                        <ManageGroupMembers
+                            frame={{ as: 'div', className: '[&_h2]:mb-2', heading: <h2>Medlemmer</h2> }}
+                            capabilities={memberManagement}
+                            groupId={manualGroup.groupId}
+                            groupOrder={expanded.order}
+                            orders={groupMembersByOrder(members, expanded.order)}
+                        />
+                    </WithGroups>
 
                     <MigrateGroup
                         frame={{ as: 'div', className: '[&_h2]:mb-2', heading: <h2>Migrering</h2> }}

@@ -13,9 +13,6 @@ export const standardImageCollectionContract = defineContract('standardImageColl
         }),
         authorizer: Require.nothing(),
     },
-    readAllStandardImages: {
-        authorizer: Require.nothing(),
-    },
     imageCollection: specialCollectionContract.implement({ authorizers: standardImageCollectionAuth.imageCollection }),
 })
 

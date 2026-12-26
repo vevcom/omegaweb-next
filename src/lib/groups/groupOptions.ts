@@ -1,7 +1,7 @@
 import type { ExpandedGroup } from '@/services/groups/types'
 
-export function findGroup(groups: ExpandedGroup[] | null, groupId: number): ExpandedGroup | undefined {
-    return groups?.find(group => group.id === groupId)
+export function findGroup(groups: ExpandedGroup[], groupId: number): ExpandedGroup | undefined {
+    return groups.find(group => group.id === groupId)
 }
 
 /**

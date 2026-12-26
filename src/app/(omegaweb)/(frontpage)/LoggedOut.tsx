@@ -22,11 +22,12 @@ import { careerLinks } from '@/app/(careers)/links'
 import { appHref, externalHref } from '@/lib/sites/href'
 import { faAngleDown } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import type { PropTypes as FooterProps } from '@/components/Footer/Footer'
 
 // Important flags: a button sets its own margin and padding at the same specificity.
 const ctaLayout = 'w-full m-0! py-5! px-6!'
 
-export default function LoggedOutLandingPage() {
+export default function LoggedOutLandingPage({ footer }: { footer: FooterProps }) {
     return (
         <div className={wrapperClassName}>
             <PageTitleSetter title="Sct. Omega Broderskab" />
@@ -110,7 +111,7 @@ export default function LoggedOutLandingPage() {
                 <MazeMapLophtet height={'80vh'}/>
             </div>
             <div className={footerClassName}>
-                <Footer />
+                <Footer {...footer} />
             </div>
         </div>
     )

@@ -1,5 +1,4 @@
 'use client'
-import { newsVisibility } from '@/app/(omegaweb)/news/newsVisibility'
 import {
     DestroyNewsSubmitter,
     SetNewsPublishedSubmitter,
@@ -15,6 +14,7 @@ import type { ReactNode } from 'react'
 type PropTypes = {
     news: ExpandedNewsArticle
     doubleLevelVisibility: DoubleLevelVisibilityMatrix | null
+    visibilityEditors: ReactNode
     children?: ReactNode
 }
 
@@ -22,7 +22,7 @@ type PropTypes = {
  * The news admin tools in edit mode, to those who administrate the news, and the children otherwise.
  * Every tool has the authorizer of the news' admin level.
  */
-export default function EditNews({ news, doubleLevelVisibility, children }: PropTypes) {
+export default function EditNews({ news, doubleLevelVisibility, visibilityEditors, children }: PropTypes) {
     const authorizerData = { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY }
     const update = Submitter.bind(UpdateNewsSubmitter, { authorizerData })
 
@@ -48,23 +48,15 @@ export default function EditNews({ news, doubleLevelVisibility, children }: Prop
                     submitColor="error"
                 />
             </div>
-            {
-                // The editors are bound to doubleLevelVisibility rather than its fallback on purpose:
-                // saving the fallback would overwrite the real requirements with fabricated ones.
-                doubleLevelVisibility && (
-                    <div className="
-                        flex-1 flex flex-wrap gap-[1em]
-                        [&_h3]:mb-[.5em]
-                        [&_button[type=submit]]:w-[200px]
-                    ">
-                        <newsVisibility.Forms
-                            implementationParams={{ id: news.id }}
-                            doubleLevelVisibility={doubleLevelVisibility}
-                            visibilityIds={{ regular: news.visibilityRegularId, admin: news.visibilityAdminId }}
-                        />
-                    </div>
-                )
-            }
+            {visibilityEditors && (
+                <div className="
+                    flex-1 min-w-[350px] flex flex-wrap gap-[1em]
+                    [&_h3]:mb-[.5em]
+                    [&_button[type=submit]]:w-[200px]
+                ">
+                    {visibilityEditors}
+                </div>
+            )}
 
             <div className="
                 max-w-[200px]

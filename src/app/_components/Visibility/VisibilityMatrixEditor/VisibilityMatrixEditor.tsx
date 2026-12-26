@@ -4,7 +4,7 @@ import Checkbox from '@/components/UI/Checkbox'
 import Dropdown from '@/components/UI/Dropdown'
 import ModeSwitch from '@/components/UI/ModeSwitch'
 import { SelectNumber } from '@/components/UI/Select'
-import { useGroups } from '@/contexts/ClientData'
+import { useGroups } from '@/contexts/Groups'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import {
     describeMemberships,
@@ -118,7 +118,7 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
  * An editor for a single visibility matrix, which says who gets in as a sentence. A list here is a
  * requirement, so someone must be in one group of every list, and a group picked in one starts as
  * `defaultMembershipRequirements` says. It starts from `defaultValue` and tells `onChange` of each
- * change. Its inputs have no names, since they load late, which a form would count as a change.
+ * change. Its inputs have no names, so the form it stands in holds only what `onChange` gives it.
  */
 export default function VisibilityMatrixEditor(props: PropTypes) {
     const { verb, everyone, defaultMembershipRequirements } = props
@@ -127,8 +127,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
         setRequirements(changed)
         props.onChange(changed)
     }
-    const groupsResult = useGroups()
-    const groups = groupsResult.status === 'success' ? flattenExpandedGroups(groupsResult.groups) : null
+    const groups = flattenExpandedGroups(useGroups())
 
     const specific = requirements.length > 0 || everyone === undefined
     const lists = requirements.length > 0 || !specific ? requirements : [{ conditions: [] }]
@@ -167,7 +166,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
             ]}
         />}
 
-        {specific && (groups === null ? <p className="m-0">Laster grupper...</p> : <>
+        {specific && <>
             {lists.map((list, listIndex) => <div key={listIndex} className="flex flex-col gap-2 min-w-0">
                 {listIndex > 0 && <span className="text-s text-base-content/80">og</span>}
                 <div className="flex flex-col gap-2 p-3 rounded-inner border border-base-300">
@@ -225,7 +224,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
             >
                 <FontAwesomeIcon icon={faPlus} /> Og må også være i
             </Button>
-        </>)}
+        </>}
     </div>
 }
 

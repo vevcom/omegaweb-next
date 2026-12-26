@@ -9,7 +9,7 @@ import { UserPaging } from '@/contexts/paging/UserPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import UserRow from '@/components/User/UserList/UserRow'
-import { useGroups } from '@/contexts/ClientData'
+import { useGroups } from '@/contexts/Groups'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { orderOptions } from '@/lib/groups/groupOptions'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -59,17 +59,19 @@ type PropTypes = {
      */
     onToggleClick?: (user: UserPagingReturn) => void,
     selected?: readonly number[],
+    /** The groups to filter by, from a server parent one step up. Left out, they are the GroupsProvider's. */
+    groups?: ExpandedGroupsOfAllTypes,
 }
 
 const NO_USERS: UserPagingReturn[] = []
 const START_PAGE = { page: 0, pageSize: 50 } as const
 
-function getGroupType(groups: ExpandedGroupsOfAllTypes | null, type: GroupType) {
-    return groups?.[type] ?? []
+function getGroupType(groups: ExpandedGroupsOfAllTypes, type: GroupType) {
+    return groups[type] ?? []
 }
 
 function getGroupOptions(
-    groups: ExpandedGroupsOfAllTypes | null,
+    groups: ExpandedGroupsOfAllTypes,
     type: GroupType
 ): { value: number | 'NULL', label: string, key: string }[] {
     return [
@@ -149,6 +151,7 @@ function PagedUserList({
     nameFromSearchParam = false,
     onToggleClick,
     selected = [],
+    groups: handedDownGroups,
     partition,
     canWiden,
     onWiden,
@@ -170,8 +173,7 @@ function PagedUserList({
 
     const groupSelected = !!userPaging?.details.selectedGroup
 
-    const groupsResult = useGroups()
-    const groups = groupsResult.status === 'success' ? groupsResult.groups : null
+    const groups = useGroups(handedDownGroups)
     const [groupSelection, setGroupSelection] = useState<Record<GroupSelectionType, {
             group: ExpandedGroup | null,
             groupOrder: number | 'ACTIVE'
@@ -259,7 +261,6 @@ function PagedUserList({
     }
 
     const handleGroupSelect = (groupId: number | 'NULL', type: GroupSelectionType) => {
-        if (!groups) return
         setGroupSelection({
             ...groupSelection,
             [type]: {

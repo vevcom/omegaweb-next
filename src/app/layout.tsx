@@ -2,15 +2,11 @@ import { SessionProvider } from '@/auth/session/useSession'
 import { authOptions } from '@/auth/nextAuth/authOptions'
 import EditModeProvider from '@/contexts/EditMode'
 import PopUpProvider from '@/contexts/PopUp'
-import ClientDataProvider from '@/contexts/ClientData'
 import { PageTitleProvider } from '@/contexts/PageTitle'
 import DomainContextProvider from '@/contexts/DomainContextProvider'
 import { DomainContext } from '@/lib/sites/context'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
-import { permissionOperations } from '@/services/permissions/operations'
-import { standardImageCollectionOperations } from '@/services/images/standard/operations'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
-import { withFallback, withPageSession } from '@/app/ServerPage'
+import { ServerSession } from '@/auth/session/ServerSession'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
 import { Inter } from 'next/font/google'
@@ -56,7 +52,7 @@ type PropTypes = {
 }
 
 /**
- * The document and what every page shares: the session, the client data and the contexts. What
+ * The document and what every page shares: the session and the contexts. What
  * the pages look like is up to the route groups - (omegaweb) is Omega's site with its navigation
  * and the user's theme, (careers) is the career site under /career with its own - so nothing here
  * paints a theme or a nav. Only the tone of the user's theme sits on <html>, so that pop-ups,
@@ -67,39 +63,22 @@ export default async function RootLayout({ children }: PropTypes) {
     const nextAuthSession = await getServerSession(authOptions)
     const domainContext = await domainContextOfRequest()
 
-    const { serverSession, defaultPermissions, standardImages } = await withPageSession(async (session) => {
-        const [defaultPermissions_, standardImages_] = await Promise.all([
-            withFallback(permissionOperations.readDefaultPermissions({}), undefined),
-            withFallback(standardImageCollectionOperations.readAllStandardImages({}), undefined),
-        ])
-        return {
-            serverSession: session,
-            defaultPermissions: defaultPermissions_,
-            standardImages: standardImages_,
-        }
-    })
+    const serverSession = await ServerSession.fromNextAuth()
     const theme = serverSession.user?.theme ?? Theme.STANDARD
 
     return (
         <html lang="nb" data-tone={lightThemes.has(theme) ? 'light' : 'dark'} data-scroll-behavior="smooth">
             <body className={inter.className}>
                 <ServiceWorkerRegister />
-                <SessionProvider session={nextAuthSession}>
+                <SessionProvider nextAuthSession={nextAuthSession} serverSession={serverSession.toJsObject()}>
                     <DomainContextProvider config={DomainContext.configForBrowser()} data={domainContext.toData()}>
-                        <ClientDataProvider
-                            session={serverSession.toJsObject()}
-                            groupTypes={groupTypesReadBy(serverSession)}
-                            defaultPermissions={defaultPermissions}
-                            standardImages={standardImages}
-                        >
-                            <EditModeProvider>
-                                <PopUpProvider>
-                                    <PageTitleProvider>
-                                        {children}
-                                    </PageTitleProvider>
-                                </PopUpProvider>
-                            </EditModeProvider>
-                        </ClientDataProvider>
+                        <EditModeProvider>
+                            <PopUpProvider>
+                                <PageTitleProvider>
+                                    {children}
+                                </PageTitleProvider>
+                            </PopUpProvider>
+                        </EditModeProvider>
                     </DomainContextProvider>
                 </SessionProvider>
             </body>

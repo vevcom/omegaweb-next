@@ -1,4 +1,5 @@
 import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -10,6 +11,8 @@ import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -29,8 +32,14 @@ const { page, generateMetadata } = serverPage({
 
         return { interestGroup, members, expanded, currentOrder }
     },
+    capabilities: ({ interestGroup }) => ({
+        addMembers: {
+            capability: interestGroupCapabilities.members.addMembers,
+            authorizerData: { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned },
+        },
+    }),
     metadata: (data) => ({ title: data.interestGroup.name }),
-    render: ({ data }) => {
+    render: ({ data, allowed }) => {
         const { interestGroup, members, expanded, currentOrder } = data
         const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
         const migration = ClientCapabilities.bind(
@@ -70,13 +79,18 @@ const { page, generateMetadata } = serverPage({
                     />
                 )}
                 {expanded && (
-                    <ManageGroupMembers
-                        frame={{ as: 'div', className: 'mb-6', heading: <h2>Administrer medlemmer</h2> }}
-                        capabilities={memberManagement}
-                        groupId={interestGroup.groupId}
-                        groupOrder={expanded.order}
-                        orders={groupMembersByOrder(members, expanded.order)}
-                    />
+                    <WithGroups
+                        when={allowed.addMembers.authorized}
+                        fallback={<Skeleton className="mb-6 h-80 w-full" />}
+                    >
+                        <ManageGroupMembers
+                            frame={{ as: 'div', className: 'mb-6', heading: <h2>Administrer medlemmer</h2> }}
+                            capabilities={memberManagement}
+                            groupId={interestGroup.groupId}
+                            groupOrder={expanded.order}
+                            orders={groupMembersByOrder(members, expanded.order)}
+                        />
+                    </WithGroups>
                 )}
                 {expanded && (
                     <MigrateGroup

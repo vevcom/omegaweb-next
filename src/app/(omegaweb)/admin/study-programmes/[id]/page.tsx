@@ -1,4 +1,5 @@
 import { studyProgrammeClientCapabilities } from '@/capabilities/groups/studyProgrammes/clientCapabilities'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -6,6 +7,8 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { ManageGroupMemberships } from '@/components/Group/ManageGroupMembers'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -34,8 +37,14 @@ const { page, generateMetadata } = serverPage({
 
         return { studyProgramme, expanded, members }
     },
+    capabilities: ({ studyProgramme }) => ({
+        addMembers: {
+            capability: studyProgrammeCapabilities.members.addMembers,
+            authorizerData: { groupId: studyProgramme.groupId },
+        },
+    }),
     metadata: (data) => ({ title: data.studyProgramme.name }),
-    render: ({ data }) => {
+    render: ({ data, allowed }) => {
         const { studyProgramme, expanded, members } = data
         const memberManagement = ClientCapabilities.bind(
             ClientCapabilities.under(studyProgrammeClientCapabilities, 'members'),
@@ -62,13 +71,15 @@ const { page, generateMetadata } = serverPage({
                         blir meldt for brukeren.
                     </p>
 
-                    <ManageGroupMemberships
-                        capabilities={memberManagement}
-                        groupId={studyProgramme.groupId}
-                        groupOrder={expanded.order}
-                        orders={groupMembersByOrder(members, expanded.order)}
-                        keepsEarlierOrdersActive
-                    />
+                    <WithGroups when={allowed.addMembers.authorized} fallback={<Skeleton className="h-80 w-full" />}>
+                        <ManageGroupMemberships
+                            capabilities={memberManagement}
+                            groupId={studyProgramme.groupId}
+                            groupOrder={expanded.order}
+                            orders={groupMembersByOrder(members, expanded.order)}
+                            keepsEarlierOrdersActive
+                        />
+                    </WithGroups>
                 </div>
             </PageWrapper>
         )

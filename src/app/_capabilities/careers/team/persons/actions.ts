@@ -8,7 +8,5 @@ export const moveCareersTeamPersonAction = makeAction(careersTeamPersonOperation
 export const destroyCareersTeamPersonAction = makeAction(careersTeamPersonOperations.destroy)
 export const updateCareersTeamPersonImageAction = makeAction(careersTeamPersonOperations.updateImage)
 
-export const readCareerTeamImageCollectionAction =
-    makeAction(careersTeamPersonOperations.imageCollection.readCollection)
 export const readPageOfImagesInCareerTeamImageCollectionAction =
     makeAction(careersTeamPersonOperations.imageCollection.readPageOfImagesInCollection)

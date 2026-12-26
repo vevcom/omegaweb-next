@@ -1,6 +1,7 @@
 import UpdateCommitteeForm from './UpdateCommitteeForm'
 import { UpdateCommitteeLogoSubmitter, UpdateCommitteeSubmitter } from './CommitteeSubmitters'
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
 import { Form } from '@/components/Form/Form'
@@ -11,6 +12,8 @@ import { ManageGroupMembers } from '@/components/Group/ManageGroupMembers'
 import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -37,8 +40,14 @@ const { page, generateMetadata } = serverPage({
 
         return { committee, expanded, members, currentOrder }
     },
+    capabilities: ({ committee }) => ({
+        addMembers: {
+            capability: committeeCapabilities.members.addMembers,
+            authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
+        },
+    }),
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
-    render: ({ data }) => {
+    render: ({ data, allowed }) => {
         const { committee, expanded, members, currentOrder } = data
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
         const migration = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'migration'), {
@@ -111,17 +120,19 @@ const { page, generateMetadata } = serverPage({
                 />
 
                 {expanded && (
-                    <ManageGroupMembers
-                        frame={{ as: 'section', className: sectionClassName, heading: <h3>Medlemmer</h3> }}
-                        capabilities={memberManagement}
-                        reorder={ClientCapabilities.bind(
-                            ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'),
-                            { authorizerData: group },
-                        )}
-                        groupId={committee.groupId}
-                        groupOrder={expanded.order}
-                        orders={groupMembersByOrder(members, expanded.order)}
-                    />
+                    <WithGroups when={allowed.addMembers.authorized} fallback={<Skeleton className="h-96 w-full" />}>
+                        <ManageGroupMembers
+                            frame={{ as: 'section', className: sectionClassName, heading: <h3>Medlemmer</h3> }}
+                            capabilities={memberManagement}
+                            reorder={ClientCapabilities.bind(
+                                ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'),
+                                { authorizerData: group },
+                            )}
+                            groupId={committee.groupId}
+                            groupOrder={expanded.order}
+                            orders={groupMembersByOrder(members, expanded.order)}
+                        />
+                    </WithGroups>
                 )}
 
                 {expanded && (

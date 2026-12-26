@@ -1,10 +1,15 @@
 import DynamicCollectionPanel from './DynamicCollectionPanel'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
+import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
+import GroupsProvider from '@/contexts/Groups'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ name: string }>) => {
+    operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
         const collectionName = decodeURIComponent(params.name)
 
         const collection = await dynamicImageOperations.readCollection({ params: { collectionName } })
@@ -13,17 +18,31 @@ const { page, generateMetadata } = serverPage({
             implementationParams: { collectionId: collection.id }
         })
 
-        return { collection, doubleLevelVisibility }
+        // The page says who sees and administrates the album, and offers both to change to those who may.
+        const namesGroups = [doubleLevelVisibility.regularLevel, doubleLevelVisibility.adminLevel]
+            .some(level => level.requirements.length > 0)
+        const authorizerData = { visibility: doubleLevelVisibility }
+        const mayChangeVisibility = Object.values(runCapabilities(session, {
+            regular: { capability: dynamicImageCapabilities.visibility.updateRegularLevel, authorizerData },
+            admin: { capability: dynamicImageCapabilities.visibility.updateAdminLevel, authorizerData },
+        })).some(level => level.authorized)
+        const groups = namesGroups || mayChangeVisibility
+            ? await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            : null
+
+        return { collection, doubleLevelVisibility, groups }
     },
     metadata: (data) => ({ title: data.collection.name }),
     // The page chrome lives in DynamicCollectionPanel: the admin controls go in the wrapper's
     // header slot and the image panel they refresh in its body, so both have to be rendered from
     // the same client component.
     render: ({ data }) => (
-        <DynamicCollectionPanel
-            collection={data.collection}
-            doubleLevelVisibility={data.doubleLevelVisibility}
-        />
+        <GroupsProvider groups={data.groups}>
+            <DynamicCollectionPanel
+                collection={data.collection}
+                doubleLevelVisibility={data.doubleLevelVisibility}
+            />
+        </GroupsProvider>
     ),
 })
 

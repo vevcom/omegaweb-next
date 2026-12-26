@@ -1,15 +1,20 @@
 import ArchivedUserList from './ArchivedUserList'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ session }: PageOperationArgs) => authorizeAdminPage('users/archived', session),
+    operation: async ({ session }: PageOperationArgs) => {
+        await authorizeAdminPage('users/archived', session)
+        return readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+    },
     metadata: () => ({ title: 'Arkiverte brukere' }),
-    render: () => (
+    render: ({ data: groups }) => (
         <PageWrapper fillHeight>
-            <ArchivedUserList />
+            <ArchivedUserList groups={groups} />
         </PageWrapper>
     ),
 })

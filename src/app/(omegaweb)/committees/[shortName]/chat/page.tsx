@@ -1,6 +1,7 @@
 import ChatSpacePeople from './ChatSpacePeople'
 import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
 import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
@@ -8,6 +9,8 @@ import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -17,8 +20,14 @@ const { page, generateMetadata } = serverPage({
         const chatSpace = await committeeChatSpaceOperations.read({ params: { groupId: committee.groupId } })
         return { committee, chatSpace }
     },
+    capabilities: ({ committee }) => ({
+        addMembers: {
+            capability: committeeCapabilities.chatSpace.addMembers,
+            authorizerData: { groupId: committee.groupId },
+        },
+    }),
     metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
-    render: ({ data: { committee, chatSpace } }) => {
+    render: ({ data: { committee, chatSpace }, allowed }) => {
         if (!chatSpace) {
             return (
                 <div className="flex flex-col gap-4">
@@ -63,7 +72,11 @@ const { page, generateMetadata } = serverPage({
                     space={space}
                     rooms={rooms}
                     members={members}
-                    membersSection={<ChatSpacePeople capabilities={bound} spaceId={space.id} people={people} />}
+                    membersSection={
+                        <WithGroups when={allowed.addMembers.authorized} fallback={<Skeleton className="h-60 w-full" />}>
+                            <ChatSpacePeople capabilities={bound} spaceId={space.id} people={people} />
+                        </WithGroups>
+                    }
                 />
                 <Form.Form
                     submitter={Submitter.bind(DestroyCommitteeChatSpaceSubmitter, {

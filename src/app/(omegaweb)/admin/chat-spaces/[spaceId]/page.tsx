@@ -2,12 +2,15 @@ import SpaceAdmins from './SpaceAdmins'
 import { DestroyManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
 import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
 import { manualChatSpaceClientCapabilities } from '@/capabilities/manualChat/clientCapabilities'
+import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -15,8 +18,15 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: ({ params }: PageOperationArgs<{ spaceId: string }>) =>
         manualChatSpaceOperations.read({ params: { spaceId: Number(params.spaceId) } }),
+    capabilities: ({ admins }) => ({
+        addMembers: {
+            capability: manualChatSpaceCapabilities.chatSpace.addMembers,
+            authorizerData: { adminUserIds: admins.map(admin => admin.id) },
+        },
+        addAdmins: { capability: manualChatSpaceCapabilities.addAdmins },
+    }),
     metadata: ({ space }) => ({ title: space.name }),
-    render: ({ data: { space, rooms, members, admins } }) => (
+    render: ({ data: { space, rooms, members, admins }, allowed }) => (
         <PageWrapper>
             <div className="flex flex-col gap-8">
                 <p className="text-base-content/80">
@@ -27,8 +37,13 @@ const { page, generateMetadata } = serverPage({
                     capabilities={ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpaceName')}
                     space={space}
                 />
-                <SpaceAdmin capabilities={boundSpace(admins)} space={space} rooms={rooms} members={members} />
-                <SpaceAdmins spaceId={space.id} admins={admins} />
+                <WithGroups
+                    when={allowed.addMembers.authorized || allowed.addAdmins.authorized}
+                    fallback={<Skeleton className="h-[40rem] w-full" />}
+                >
+                    <SpaceAdmin capabilities={boundSpace(admins)} space={space} rooms={rooms} members={members} />
+                    <SpaceAdmins spaceId={space.id} admins={admins} />
+                </WithGroups>
                 <Form.Form
                     submitter={Submitter.bind(DestroyManualChatSpaceSubmitter, { params: { spaceId: space.id } })}
                     submitText="Slett chatområdet"

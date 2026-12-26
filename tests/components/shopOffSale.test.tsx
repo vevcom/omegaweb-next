@@ -49,13 +49,13 @@ describe('the products taken off sale', () => {
 
         mockSession = Session.empty()
         expect(cardsOf(noneOnSale)).toEqual([])
-        expect(renderToStaticMarkup(<ShopUI shop={noneOnSale} userId={null} allowed={{ purchase }} />))
+        expect(renderToStaticMarkup(<ShopUI shop={noneOnSale} userId={null} productImages={{}} allowed={{ purchase }} />))
             .toContain('Butikken har ingen varer ennå.')
     })
 })
 
 function cardsOf(shop: ExtendedShop) {
-    const markup = renderToStaticMarkup(<ShopUI shop={shop} userId={null} allowed={{ purchase }} />)
+    const markup = renderToStaticMarkup(<ShopUI shop={shop} userId={null} productImages={{}} allowed={{ purchase }} />)
     return markup.split('<i>').slice(1).map(card => card.slice(0, card.indexOf('</i>')))
 }
 

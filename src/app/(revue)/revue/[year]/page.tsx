@@ -9,7 +9,7 @@ import { groupTypesConfig } from '@/services/groups/constants'
 import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/components/Cms/Article/Article'
 import ArticleName from '@/components/Cms/Article/ArticleName'
-import CmsImageEditor from '@/components/Cms/CmsImage/CmsImageEditor'
+import CmsImageEditorServer from '@/components/Cms/CmsImage/CmsImageEditorServer'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 import { Form } from '@/components/Form/Form'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -86,7 +86,7 @@ const { page, generateMetadata } = serverPage({
                     imageWidth={1100}
                     className="min-h-[clamp(18rem,45vw,26rem)]"
                     editor={
-                        <CmsImageEditor
+                        <CmsImageEditorServer
                             cmsImage={revue.article.coverImage}
                             capability={ClientCapabilities.under(boundArticle, 'coverImage')}
                         />

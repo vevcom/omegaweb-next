@@ -2,11 +2,11 @@
 import { imageCollectionVisibility } from './imageCollectionVisibility'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { appHref } from '@/lib/sites/href'
+import type { PopUpKeyType } from '@/contexts/PopUp'
 
-const CreateImageCollectionSubmitter = Submitter.fromCapability({
+export const CreateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.createCollection,
     kinds: imageCollectionVisibility.kinds,
     navigateOnSuccess: (saved, navigateWith, collection) => (
@@ -23,22 +23,16 @@ const CreateImageCollectionSubmitter = Submitter.fromCapability({
     </div>
 </>)
 
-export default function MakeNewCollection() {
-    const popUpKey = 'MakeNewCollection'
-
+export default function MakeNewCollection({ popUpKey }: { popUpKey: PopUpKeyType }) {
     return (
-        <Form.Allowed submitter={CreateImageCollectionSubmitter}>
-            <AddHeaderItemPopUp popUpKey={popUpKey}>
-                <div className="py-[2em] px-[7em] grid">
-                    <Form.Form
-                        submitter={CreateImageCollectionSubmitter}
-                        closePopUpOnSuccess={popUpKey}
-                        refreshOnSuccess
-                        title="Lag et album"
-                        submitText="Lag album"
-                    />
-                </div>
-            </AddHeaderItemPopUp>
-        </Form.Allowed>
+        <div className="py-[2em] px-[7em] grid">
+            <Form.Form
+                submitter={CreateImageCollectionSubmitter}
+                closePopUpOnSuccess={popUpKey}
+                refreshOnSuccess
+                title="Lag et album"
+                submitText="Lag album"
+            />
+        </div>
     )
 }

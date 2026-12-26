@@ -5,10 +5,16 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import { appHref, externalHref } from '@/lib/sites/href'
-import { withFallback, withPageSession } from '@/app/ServerPage'
-import { versionsOperations } from '@/services/versions/operations'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGithub } from '@fortawesome/free-brands-svg-icons'
+import type { SponsorCompany } from '@/services/careers/companies/types'
+
+export type PropTypes = {
+    /** The version of the site that runs, or null where none is known. */
+    currentVersion: { version: string } | null,
+    repositoryUrl: string | null,
+    sponsors: SponsorCompany[],
+}
 
 // On mobile every column of the footer stacks and centres.
 const mobileColumnClassName = `
@@ -25,12 +31,8 @@ const infoClassName = `
     max-mobile:[&:not(:first-child)]:mt-10
 `
 
-async function Footer() {
+function Footer({ currentVersion, repositoryUrl, sponsors }: PropTypes) {
     const emailDomain = DomainContext.mailDomainOf(Site.root)
-    const { currentVersion, repositoryUrl } = await withPageSession(async () => ({
-        currentVersion: await withFallback(versionsOperations.readCurrent({}), null),
-        repositoryUrl: await withFallback(versionsOperations.readRepositoryUrl({}), null),
-    }))
 
     return (
         <footer className="
@@ -116,7 +118,7 @@ async function Footer() {
                 flex-[1_1_calc(30*var(--gap))] pr-10 pl-4 flex justify-center items-center
                 ${mobileColumnClassName}
             `}>
-                <FooterSponsors />
+                <FooterSponsors sponsors={sponsors} />
             </div>
         </footer>
     )
