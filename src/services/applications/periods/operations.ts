@@ -17,6 +17,11 @@ async function createParticipations(
     tx: Prisma.TransactionClient,
     { applicationPeriodId, committeeIds }: { applicationPeriodId: number, committeeIds: number[] },
 ) {
+    const pensioned = await tx.committee.count({ where: { id: { in: committeeIds }, group: { pensioned: true } } })
+    if (pensioned > 0) {
+        throw new ServiceError('BAD PARAMETERS', 'En pensjonert komité kan ikke legges til i en søknadsperiode.')
+    }
+
     await committeeIds.reduce(async (previous, committeeId) => {
         await previous
         const paragraph = await cmsParagraphOperations.create.internalCall({

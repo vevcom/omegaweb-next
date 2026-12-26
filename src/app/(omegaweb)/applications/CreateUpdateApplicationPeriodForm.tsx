@@ -5,7 +5,7 @@ import type { ExpandedApplicationPeriod } from '@/services/applications/periods/
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
 type PropTypes = {
-    committees: ExpandedCommittee[]
+    committees: (ExpandedCommittee & { group: { pensioned: boolean } })[]
     period?: ExpandedApplicationPeriod
     closePopUpOnSuccess: string
 }
@@ -16,7 +16,12 @@ export default function CreateUpdateApplicationPeriodForm({ committees, period, 
         className: 'min-w-[50vw]',
         closePopUpOnSuccess,
     }
-    const committeeOptions = committees.map(({ id, name }) => ({ id, name }))
+    const participatingCommitteeIds = period?.committeesParticipating.map(({ committee }) => committee.id) ?? []
+    // A pensioned committee that takes part already stays among the options, since saving without it would delete
+    // the applications to it.
+    const committeeOptions = committees
+        .filter(({ id, group }) => !group.pensioned || participatingCommitteeIds.includes(id))
+        .map(({ id, name, group }) => ({ id, name: group.pensioned ? `${name}, pensjonert` : name }))
     if (!period) {
         return (
             <Form.Form
@@ -36,7 +41,7 @@ export default function CreateUpdateApplicationPeriodForm({ committees, period, 
                 startDate: period.startDate,
                 endDate: period.endDate,
                 endPriorityDate: period.endPriorityDate,
-                participatingCommitteeIds: period.committeesParticipating.map(cp => cp.committee.id),
+                participatingCommitteeIds,
             }}
             title={`Oppdater søknadsperiode: ${period.name}`}
             submitText="Oppdater"

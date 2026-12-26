@@ -243,6 +243,40 @@ describe('applications', () => {
         })).toBe(1)
     })
 
+    test('a pensioned committee is not put into a period, and stays in one it takes part in', async () => {
+        const session = sessionOf(['APPLICATION_ADMIN'])
+        const [, stays, pensionedOutside] = committeeIds
+        await prisma.group.updateMany({
+            where: { committee: { id: { in: [stays, pensionedOutside] } } },
+            data: { pensioned: true },
+        })
+        const update = (participatingCommitteeIds: number[]) => applicationPeriodOperations.update({
+            params: { name: periodName },
+            data: { participatingCommitteeIds },
+            session,
+        })
+        const refusal = {
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'En pensjonert komité kan ikke legges til i en søknadsperiode.' }],
+        }
+
+        await expect(update([stays, pensionedOutside])).rejects.toMatchObject(refusal)
+        await expect(applicationPeriodOperations.create({
+            data: {
+                name: 'applications-test-pensioned',
+                startDate: new Date(Date.now()),
+                endDate: new Date(Date.now() + day),
+                endPriorityDate: new Date(Date.now() + day),
+                participatingCommitteeIds: [pensionedOutside],
+            },
+            session,
+        })).rejects.toMatchObject(refusal)
+        expect(await prisma.applicationPeriod.count({ where: { name: 'applications-test-pensioned' } })).toBe(0)
+
+        await expect(update([stays])).resolves.toEqual({ name: periodName })
+        expect(await priorities()).toEqual([[participationOf.b, 1]])
+    })
+
     test('the dates of a period stay in order through a partial update', async () => {
         const update = (data: { startDate?: Date, endPriorityDate?: Date }) => applicationPeriodOperations.update({
             params: { name: periodName },
