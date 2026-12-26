@@ -1,4 +1,6 @@
+import CountOpenedJobAd from '@/components/JobAds/CountOpenedJobAd'
 import EditJobAd from '@/components/JobAds/EditJobAd'
+import JobAdStatisticsCard from '@/components/JobAds/JobAdStatisticsCard'
 import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
@@ -34,8 +36,11 @@ export const jobAdPage = jobAdPageKit.page({
         const { id } = params.nameAndId
         const jobAd = await jobAdServerCapabilities.read({ params: { id } })
         const readsLastActiveDay = runCapability(session, { capability: jobAdCapabilities.readLastActiveDay }).authorized
+        const readsStatistics = runCapability(session, { capability: jobAdCapabilities.readStatistics }).authorized
+        const [statistics] = readsStatistics ? await jobAdServerCapabilities.readStatistics({ params: { ids: [id] } }) : []
         return {
             jobAd,
+            statistics,
             lastActiveDay: readsLastActiveDay
                 ? await jobAdServerCapabilities.readLastActiveDay({ params: { id } })
                 : null,
@@ -45,8 +50,9 @@ export const jobAdPage = jobAdPageKit.page({
     capabilities: () => ({
         updateApplyLink: { capability: jobAdCapabilities.updateApplyLink },
     }),
-    render: ({ data: { jobAd, lastActiveDay }, mount, allowed }) => (
+    render: ({ data: { jobAd, lastActiveDay, statistics }, mount, allowed }) => (
         <div className="min-h-full flex flex-col">
+            {jobAd.active && <CountOpenedJobAd jobAdId={jobAd.id} companyId={jobAd.companyId} />}
             <main className="flex-[1_0_auto]">
                 {!jobAd.active && <InactiveNotice jobAd={jobAd} />}
                 <Article
@@ -69,6 +75,13 @@ export const jobAdPage = jobAdPageKit.page({
                                     capability={ClientCapabilities.bind(
                                         ClientCapabilities.under(jobAdClientCapabilities, 'updateApplyLink'),
                                         { implementationParams: { jobAdId: jobAd.id } },
+                                    )}
+                                    follow={ClientCapabilities.bind(
+                                        ClientCapabilities.under(jobAdClientCapabilities, 'followApplyLink'),
+                                        {
+                                            implementationParams: { jobAdId: jobAd.id },
+                                            authorizerData: { companyId: jobAd.companyId },
+                                        },
                                     )}
                                     disabled={!canApplyTo(jobAd)}
                                     target="_blank"
@@ -132,6 +145,7 @@ export const jobAdPage = jobAdPageKit.page({
                                     company={jobAd.company}
                                 />
                             </div>
+                            {statistics && <JobAdStatisticsCard statistics={statistics} />}
                         </>
                     } />
             </main>

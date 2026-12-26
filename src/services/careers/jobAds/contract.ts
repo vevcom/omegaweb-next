@@ -4,7 +4,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { articleContract } from '@/services/cms/articles/contract'
 import { articleAuthorizers } from '@/services/cms/articles/auth'
-import { cmsLinkContract } from '@/services/cms/links/contract'
+import { cmsLinkContract, cmsLinkFollowContract } from '@/services/cms/links/contract'
 import { readsSpecialChannel } from '@/services/notifications/channels/specialAccess'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { categorySearchContract } from '@/services/search/contract'
@@ -17,6 +17,7 @@ const deadlineOfDateKind = {
     path: ['applicationDeadline'],
 }
 const id = jobAdParamsFieldSchemas.pick({ id: true })
+const countedId = jobAdParamsFieldSchemas.pick({ countedId: true })
 const jobAdId = jobAdParamsFieldSchemas.pick({ jobAdId: true })
 
 export const jobAdContract = defineContract('careersJobAds', {
@@ -76,6 +77,23 @@ export const jobAdContract = defineContract('careersJobAds', {
     }),
     destroy: {
         params: id,
+        authorizer: Require.permission('JOBAD_ADMIN'),
+    },
+    /** The cards shown in a list. Whoever may read a list, or an ad, may be counted there. */
+    countShown: {
+        params: jobAdParamsFieldSchemas.pick({ countedIds: true }),
+        authorizer: Require.permission('JOBAD_USE'),
+    },
+    countOpened: {
+        params: countedId,
+        authorizer: useOrCompanyMember,
+    },
+    followApplyLink: cmsLinkFollowContract.follow.implement({
+        implementationParams: jobAdId,
+        authorizer: useOrCompanyMember,
+    }),
+    readStatistics: {
+        params: jobAdParamsFieldSchemas.pick({ ids: true }),
         authorizer: Require.permission('JOBAD_ADMIN'),
     },
     article: articleContract.implement({

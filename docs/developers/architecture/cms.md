@@ -43,6 +43,8 @@ An owner gives `CmsImage` or `CmsLink` no action and no `allowed`, only its clie
 
 An owner whose link leads out of the site alone gives its implementation of the link's update `externalOnly` from `cms/links/externalOnly.ts` as its `beforeRun`, as the job ads do for the apply link of an ad. The editor then shows what it refuses at the address.
 
+An owner that acts on a press of its link, as the job ads count those of the apply link, implements `cmsLinkFollowContract` beside the update. Its `follow` does nothing itself, so what the owner does is the `afterRun` of its implementation. The owner gives `CmsLink` its client capability of it too, as the prop `follow`: it is called on a click and a middle click, and the link is followed without waiting for it.
+
 ## The editor of an article
 
 **The editor of an article** is given the owner's client capabilities of every entry of the article's sub-contract, its sections' too, `ClientCapabilities.under(fooClientCapabilities, 'article')`, and its forms are declared in `Cms/Article/ArticleSubmitters.tsx`. The owner's page gives `Article` them bound, with the implementation params once, when the implementation takes them, and the authorizer data grouped as the capabilities are, the image authorizers' among them, which `articleAuthorizerData` beside it gives from what the owner's authorizer needs, as `articleAuthorizerData({ visibility })`, or `noImagePickedInArticle` alone where no authorizer needs other data, and no actions.
