@@ -17,7 +17,7 @@ const bold = { type: 'bold' }
 const lineBreak = { type: 'hardBreak' }
 const heading = (...content: JSONContent[]) => ({ type: 'heading', attrs: { level: 2 }, content })
 const bulletList = (...items: JSONContent[]) => ({ type: 'bulletList', content: items })
-const link = (href: string) => ({ type: 'link', attrs: { href } })
+const link = (href: string, title?: string) => ({ type: 'link', attrs: title ? { href, title } : { href } })
 
 /**
  * What a user makes in the editor, and the markdown it is stored as. Each is stored, read back into the
@@ -30,6 +30,12 @@ const typed: [string, JSONContent, string][] = [
         '## Tittel\n\ntekst'],
     ['a link', document(paragraph(text('les '), text('her', link('https://omega.ntnu.no/a_b?x=1&y=2')))),
         'les [her](https://omega.ntnu.no/a_b?x=1\\&y=2)'],
+    ['a link with a title', document(paragraph(text('les '), text('her', link('https://omega.ntnu.no', 'Si "hei"')))),
+        'les [her](https://omega.ntnu.no "Si \\"hei\\"")'],
+    ['two links to one address with a title each', document(paragraph(
+        text('en', link('https://omega.ntnu.no', 'Første')),
+        text('to', link('https://omega.ntnu.no', 'Andre')),
+    )), '[en](https://omega.ntnu.no "Første")[to](https://omega.ntnu.no "Andre")'],
     ['a bullet list', document({
         type: 'bulletList',
         content: [listItem(paragraph(text('en'))), listItem(paragraph(text('to')))],
@@ -167,14 +173,14 @@ describe('the markdown of the paragraph editor', () => {
             '[lenke][omega] <b>rå html</b>',
             '- # tittel i en liste',
             'Kl. 18~20 og 21~22',
-            '[omega]: https://omega.ntnu.no',
-            '[Omega]: https://feil.no',
+            '[omega]: https://omega.ntnu.no "Omega"',
+            '[Omega]: https://feil.no "Feil"',
         ].join('\n\n'))
 
         schema.nodeFromJSON(readBack).check()
         expect(readBack).toEqual(document(
             paragraph(text('en linje fortsetter')),
-            paragraph(text('lenke', link('https://omega.ntnu.no')), text(' '), text('rå html')),
+            paragraph(text('lenke', link('https://omega.ntnu.no', 'Omega')), text(' '), text('rå html')),
             {
                 type: 'bulletList',
                 content: [listItem(paragraph(), {

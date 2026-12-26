@@ -5,7 +5,7 @@ import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmStrikethroughFromMarkdown, gfmStrikethroughToMarkdown } from 'mdast-util-gfm-strikethrough'
 import type { JSONContent } from '@tiptap/react'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
-import type { BlockContent, ListItem, Nodes, PhrasingContent, RootContent } from 'mdast'
+import type { BlockContent, ListItem, Nodes, PhrasingContent, Resource, RootContent } from 'mdast'
 
 // The marks that wrap text, in the order they are nested, outermost first. Code is a leaf of markdown, so it is
 // written apart from them.
@@ -29,7 +29,7 @@ export function markdownToEditorContent(markdown: string): JSONContent {
         extensions: [gfmStrikethrough(strikethroughSyntax)],
         mdastExtensions: [gfmStrikethroughFromMarkdown()],
     })
-    const linkDefinitions = new Map<string, string>()
+    const linkDefinitions = new Map<string, Resource>()
     collectLinkDefinitions(root, linkDefinitions)
     const content = blocksToEditor(root.children, linkDefinitions)
     return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] }
@@ -50,7 +50,7 @@ export function paragraphEditorContent(paragraph: Pick<CmsParagraph, 'contentMd'
     return paragraph.contentMd.trim() ? markdownToEditorContent(paragraph.contentMd) : sanitizeHtml(paragraph.contentHtml)
 }
 
-function blocksToEditor(nodes: RootContent[], linkDefinitions: Map<string, string>): JSONContent[] {
+function blocksToEditor(nodes: RootContent[], linkDefinitions: Map<string, Resource>): JSONContent[] {
     return nodes.flatMap((node): JSONContent[] => {
         switch (node.type) {
             case 'paragraph': {
@@ -88,14 +88,14 @@ function blocksToEditor(nodes: RootContent[], linkDefinitions: Map<string, strin
     })
 }
 
-function listItemToEditor(item: ListItem, linkDefinitions: Map<string, string>): JSONContent {
+function listItemToEditor(item: ListItem, linkDefinitions: Map<string, Resource>): JSONContent {
     const content = blocksToEditor(item.children, linkDefinitions)
     // An item of the editor starts with a paragraph.
     if (content[0]?.type !== 'paragraph') content.unshift({ type: 'paragraph' })
     return { type: 'listItem', content }
 }
 
-function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions: Map<string, string>): JSONContent[] {
+function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions: Map<string, Resource>): JSONContent[] {
     return nodes.flatMap((node): JSONContent[] => {
         switch (node.type) {
             // A line ending inside a paragraph is shown as a space, so the editor shows it as one too.
@@ -110,10 +110,10 @@ function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions
             case 'delete':
                 return inlineToEditor(node.children, [...marks, { type: 'strike' }], linkDefinitions)
             case 'link':
-                return inlineToEditor(node.children, [...marks, linkMark(node.url)], linkDefinitions)
+                return inlineToEditor(node.children, [...marks, linkMark(node)], linkDefinitions)
             case 'linkReference': {
-                const href = linkDefinitions.get(node.identifier)
-                const withLink = href === undefined ? marks : [...marks, linkMark(href)]
+                const definition = linkDefinitions.get(node.identifier)
+                const withLink = definition ? [...marks, linkMark(definition)] : marks
                 return inlineToEditor(node.children, withLink, linkDefinitions)
             }
             case 'break':
@@ -124,8 +124,8 @@ function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions
     })
 }
 
-function linkMark(href: string): Mark {
-    return { type: 'link', attrs: { href } }
+function linkMark({ url, title }: Resource): Mark {
+    return { type: 'link', attrs: title ? { href: url, title } : { href: url } }
 }
 
 function textToEditor(text: string, marks: Mark[]): JSONContent {
@@ -133,8 +133,8 @@ function textToEditor(text: string, marks: Mark[]): JSONContent {
 }
 
 // The first definition of a label is the one markdown uses.
-function collectLinkDefinitions(node: Nodes, linkDefinitions: Map<string, string>) {
-    if (node.type === 'definition' && !linkDefinitions.has(node.identifier)) linkDefinitions.set(node.identifier, node.url)
+function collectLinkDefinitions(node: Nodes, linkDefinitions: Map<string, Resource>) {
+    if (node.type === 'definition' && !linkDefinitions.has(node.identifier)) linkDefinitions.set(node.identifier, node)
     if ('children' in node) node.children.forEach(child => collectLinkDefinitions(child, linkDefinitions))
 }
 
@@ -232,7 +232,12 @@ function inlineToMarkdown(nodes: JSONContent[]): PhrasingContent[] {
 function markToMarkdown(mark: Mark): Wrapper | null {
     switch (mark.type) {
         case 'link':
-            return { type: 'link', url: typeof mark.attrs?.href === 'string' ? mark.attrs.href : '', children: [] }
+            return {
+                type: 'link',
+                url: typeof mark.attrs?.href === 'string' ? mark.attrs.href : '',
+                title: typeof mark.attrs?.title === 'string' ? mark.attrs.title : null,
+                children: [],
+            }
         case 'bold':
             return { type: 'strong', children: [] }
         case 'italic':
@@ -245,7 +250,8 @@ function markToMarkdown(mark: Mark): Wrapper | null {
 }
 
 function sameMark(a: Mark, b: Mark) {
-    return a.type === b.type && (a.type !== 'link' || a.attrs?.href === b.attrs?.href)
+    if (a.type !== b.type) return false
+    return a.type !== 'link' || (a.attrs?.href === b.attrs?.href && a.attrs?.title === b.attrs?.title)
 }
 
 function isInline(node: JSONContent) {
