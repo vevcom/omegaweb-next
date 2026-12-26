@@ -5,6 +5,15 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { eventSlotOperations } from '@/services/events/slots/operations'
+import { slotScheduleSetupOf } from '@/services/events/slots/schedule'
+import {
+    newVariantSetup,
+    slotPlacingSetupOf,
+    slotsToPlaceIn,
+    variantSetupsOf,
+    withPlacesOfSlots,
+} from '@/services/events/setupDraft'
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
@@ -649,5 +658,100 @@ describe('who may pay for a place, and with what', () => {
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS', 'Beløpet fra kontosaldo kan ikke overstige prisen.'))
         expect(await attemptsOn(registrationId)).toBe(0)
         expect(await balanceOf(account.id)).toBe(STARTING_BALANCE)
+    })
+})
+
+describe('a new schedule that removes everyone from a slotted variant', () => {
+    test('gives back what was paid, stops a payment on its way, and hands a seat over', async () => {
+        const eventId = await createPaidEvent({ ledgerAccountId: committeeAccountId })
+        const { eventStart } = await prisma.event.update({
+            where: { id: eventId },
+            data: { allowRegistrationInMultipleVariants: true },
+        })
+        const scheduleOf = (totalMinutes: number) => ({
+            start: eventStart,
+            slotMinutes: 10,
+            breakMinutes: 5,
+            totalMinutes,
+            longBreakEveryMinutes: null,
+            longBreakMinutes: null,
+        })
+        await changeEventSetup(eventId, variants => {
+            Object.assign(variants[0], { registrationType: 'SLOTTED', ...slotScheduleSetupOf(scheduleOf(40)) })
+            variants[0].quotas[0].places = 3
+            variants.push(newVariantSetup('Liste', eventStart))
+            variants[1].quotas[0].places = 2
+        })
+        const slotted = await prisma.eventVariant.findFirstOrThrow({
+            where: { eventId, registrationType: 'SLOTTED' },
+            include: { slots: { orderBy: { start: 'asc' } } },
+        })
+        const list = await prisma.eventVariant.findFirstOrThrow({ where: { eventId, registrationType: 'LIST' } })
+        const [paid, paying, waiting] = await Promise.all(
+            ['slotremovepaid', 'slotremovepaying', 'slotremovewaiting'].map(createPayer)
+        )
+        const register = (userId: number, variantId: number, slotId?: number) => (
+            eventRegistrationOperations.createAsAdmin.internalCall({
+                params: { eventId },
+                data: { userId, variantId, slotId },
+            })
+        )
+        const pay = (user: UserFiltered) => eventRegistrationOperations.createPayment({
+            params: {
+                userId: user.id,
+                paidById: user.id,
+                eventId,
+                variantId: slotted.id,
+                amountFromBalance: EVENT_PRICE_ORE,
+            },
+            data: {},
+            session: payerSessionOf(user),
+        })
+        const paidRegistration = await register(paid.id, slotted.id, slotted.slots[0].id)
+        const payingRegistration = await register(paying.id, slotted.id, slotted.slots[1].id)
+        const elsewhere = await register(paid.id, list.id)
+        await pay(paid)
+        await pay(paying)
+        await prisma.ledgerTransaction.updateMany({
+            where: { eventRegistrationId: payingRegistration.id },
+            data: { state: 'PENDING' },
+        })
+        await prisma.eventRegistration.create({
+            data: { state: 'WAITING_LIST', waitingListVariantId: slotted.id, userId: waiting.id },
+        })
+        const table = await prisma.eventTable.create({ data: { eventId, order: 0, seats: 4 } })
+        await prisma.eventRegistration.update({ where: { id: paidRegistration.id }, data: { tableId: table.id, seat: 0 } })
+        const { id: payingTransactionId } = await prisma.ledgerTransaction.findFirstOrThrow({
+            where: { eventRegistrationId: payingRegistration.id },
+        })
+        const paidAccount = await ledgerAccountOperations.read.internalCall({ params: { userId: paid.id } })
+        expect(await balanceOf(paidAccount.id)).toBe(STARTING_BALANCE - EVENT_PRICE_ORE)
+
+        const { variants } = await eventOperations.read.internalCall({ params: { id: eventId } })
+        const board = await eventSlotOperations.readBoard.internalCall({ params: { variantId: slotted.id } })
+        const saved = { schedule: scheduleOf(40), board }
+        await eventOperations.saveSetup.internalCall({
+            params: { id: eventId },
+            data: {
+                variants: variantSetupsOf(variants).map(variant => {
+                    if (variant.id !== slotted.id) return variant
+                    const changed = withPlacesOfSlots({ ...variant, ...slotScheduleSetupOf(scheduleOf(25)) })
+                    const everyoneRemoved = { removeEveryone: true, chosen: [] }
+                    return {
+                        ...changed,
+                        slotPlacing: slotPlacingSetupOf(everyoneRemoved, board, slotsToPlaceIn(changed, saved)),
+                    }
+                }),
+            },
+        })
+
+        expect(await prisma.eventRegistration.count({
+            where: { OR: [{ quota: { variantId: slotted.id } }, { waitingListVariantId: slotted.id }] },
+        })).toBe(0)
+        expect(await balanceOf(paidAccount.id)).toBe(STARTING_BALANCE)
+        expect(await prisma.ledgerTransaction.findUniqueOrThrow({ where: { id: payingTransactionId } }))
+            .toMatchObject({ state: 'CANCELED' })
+        expect(await prisma.eventRegistration.findUniqueOrThrow({ where: { id: elsewhere.id } }))
+            .toMatchObject({ tableId: table.id, seat: 0 })
     })
 })

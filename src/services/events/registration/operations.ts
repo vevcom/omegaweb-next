@@ -12,6 +12,7 @@ import {
 import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
 import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
+import { notifySlotChanges } from './notifySlotChanges'
 import {
     lockEvent,
     queuedAhead,
@@ -31,7 +32,7 @@ import { displayDate } from '@/lib/dates/displayDate'
 import { Smorekopp } from '@/services/error'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
-import { readEventAccess } from '@/services/events/access'
+import { readEventAccess, readEventAccessOfVariant } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -52,8 +53,11 @@ import type {
     EventRegistrationExpanded,
     EventRegistrationNotAttended,
     EventRegistrationOfUser,
+    SlotAttendance,
     UpcomingRegistrationOfUser,
 } from './types'
+
+const slotTimes = { select: { start: true, end: true } } as const
 
 const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDotPunishmentOfUser, {
     read: true,
@@ -107,6 +111,63 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
 })
 
 /**
+ * Deletes a registration, and gives back what was paid for it or stops a payment on its way. Its
+ * seat goes to another registration of the user, if any. Whoever calls it holds `lockEvent`, and
+ * fixes the places after it.
+ */
+const remove = defineSubOperation(eventRegistrationInternalContract.remove, {
+    read: false,
+    transaction: 'RUNS_IN',
+    operation: async ({ prisma, params }) => {
+        // createPayment holds this row lock, not the event's, so a payment started for the
+        // registration is either seen below or finds the registration gone.
+        await prisma.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${params.registrationId} FOR UPDATE`
+        const registration = await prisma.eventRegistration.findUniqueOrThrow({
+            where: { id: params.registrationId },
+            select: { id: true, userId: true, slotId: true, contact: { select: { email: true } } },
+        })
+
+        // A still-processing attempt (e.g. Stripe checkout open in another tab) needs
+        // handling too, not just an already-SUCCEEDED one.
+        const liveTransaction = await prisma.ledgerTransaction.findFirst({
+            where: {
+                eventRegistrationId: params.registrationId,
+                OR: [{ state: 'PENDING' }, validTransactionFilter],
+            },
+            select: { id: true, state: true },
+        })
+        if (liveTransaction && registration.userId) {
+            const payerAccount = await ledgerAccountOperations.read.internalCall({
+                params: { userId: registration.userId },
+                prisma,
+            })
+
+            if (liveTransaction.state === 'SUCCEEDED') {
+                await refundOperations.reverseTransaction.internalCall({
+                    params: {
+                        originalTransactionId: liveTransaction.id,
+                        reason: 'Avregistrert fra betalt arrangement.',
+                        refundTo: payerAccount.id,
+                    },
+                    prisma,
+                })
+            } else {
+                // Canceled so a late webhook can't complete it. If the payment succeeds at that
+                // very moment, the cancel fails, and unregistering again reverses it instead.
+                await ledgerTransactionOperations.cancel.internalCall({
+                    params: { id: liveTransaction.id },
+                    prisma,
+                })
+            }
+        }
+
+        await eventSeatingOperations.internal.handOver.internalCall({ prisma, params })
+        await prisma.eventRegistration.delete({ where: { id: params.registrationId } })
+        return registration
+    },
+})
+
+/**
  * Unregisters, and lets `fixVariantPlaces` give the freed place on, with the slot it held. A user
  * unregisters within the registration period of the variant and never from a binding registration;
  * an administrator removes any registration at any time.
@@ -119,12 +180,9 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
 
         const promoted = await prisma.$transaction(async tx => {
             await lockEvent(tx, eventId)
-            // createPayment holds this row lock, not the event's, so a payment started for the
-            // registration is either seen below or finds the registration gone.
-            await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${params.registrationId} FOR UPDATE`
             const registration = await tx.eventRegistration.findUniqueOrThrow({
                 where: { id: params.registrationId },
-                select: { id: true, userId: true, state: true, slotId: true },
+                select: { state: true },
             })
             const [event, variant] = await Promise.all([
                 tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { bindingRegistration: true } }),
@@ -146,49 +204,142 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
                 }
             }
 
-            // A still-processing attempt (e.g. Stripe checkout open in another tab) needs
-            // handling too, not just an already-SUCCEEDED one.
-            const liveTransaction = await tx.ledgerTransaction.findFirst({
-                where: {
-                    eventRegistrationId: params.registrationId,
-                    OR: [{ state: 'PENDING' }, validTransactionFilter],
-                },
-                select: { id: true, state: true },
-            })
-            if (liveTransaction && registration.userId) {
-                const payerAccount = await ledgerAccountOperations.read.internalCall({
-                    params: { userId: registration.userId },
-                    prisma: tx,
-                })
-
-                if (liveTransaction.state === 'SUCCEEDED') {
-                    await refundOperations.reverseTransaction.internalCall({
-                        params: {
-                            originalTransactionId: liveTransaction.id,
-                            reason: 'Avregistrert fra betalt arrangement.',
-                            refundTo: payerAccount.id,
-                        },
-                        prisma: tx,
-                    })
-                } else {
-                    // Canceled so a late webhook can't complete it. If the payment succeeds at that
-                    // very moment, the cancel fails, and unregistering again reverses it instead.
-                    await ledgerTransactionOperations.cancel.internalCall({
-                        params: { id: liveTransaction.id },
-                        prisma: tx,
-                    })
-                }
-            }
-
-            await eventSeatingOperations.internal.handOver.internalCall({
+            const { slotId } = await remove.internalCall({
                 prisma: tx,
                 params: { registrationId: params.registrationId },
             })
-            await tx.eventRegistration.delete({ where: { id: params.registrationId } })
-            return await fixVariantPlaces(tx, variantId, { freedSlotId: registration.slotId })
+            return await fixVariantPlaces(tx, variantId, { freedSlotId: slotId })
         }, registrationQueueTransaction)
 
         await notifyPromoted(prisma, eventId, promoted)
+    },
+})
+
+/**
+ * Gives the slot a registration holds up for another free one of its variant. A user switches
+ * their own while registration to the variant is open, and an administrator anyone's at any time,
+ * a guest's too, and tells them of it. The registration keeps its place, its payment and its
+ * attendance.
+ */
+const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSlot, {
+    read: false,
+    transaction: 'OPENS',
+    operation: async ({ prisma, params: { asAdmin, registrationId }, data }) => {
+        const { eventId, variantId } = await registrationContext(prisma, registrationId)
+
+        const moved = await prisma.$transaction(async tx => {
+            await lockEvent(tx, eventId)
+            const registration = await tx.eventRegistration.findUniqueOrThrow({
+                where: { id: registrationId },
+                select: { slotId: true, userId: true, contact: { select: { email: true } }, slot: slotTimes },
+            })
+            if (!registration.slot) {
+                throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ingen tidsluke å bytte.')
+            }
+            if (!asAdmin) {
+                const variant = await tx.eventVariant.findUniqueOrThrow({
+                    where: { id: variantId },
+                    select: { registrationStart: true, registrationEnd: true },
+                })
+                const now = new Date()
+                if (now < variant.registrationStart || variant.registrationEnd < now) {
+                    throw new Smorekopp('BAD PARAMETERS', 'Tidsluken kan bare byttes mens påmeldingen er åpen.')
+                }
+            }
+            if (data.slotId === registration.slotId) return null
+
+            await assertSlotFree(tx, variantId, data.slotId)
+            const { slot } = await tx.eventRegistration.update({
+                where: { id: registrationId },
+                data: { slotId: data.slotId },
+                select: { slot: slotTimes },
+            })
+            return {
+                registrationId,
+                variantId,
+                userId: registration.userId,
+                contact: registration.contact,
+                before: registration.slot,
+                after: slot,
+                removed: false,
+            }
+        }, registrationQueueTransaction)
+
+        if (moved && asAdmin) await notifySlotChanges(prisma, eventId, [moved])
+    },
+})
+
+/*
+ * The writes of the registrations when the slots of a variant are made again, for
+ * `eventSlotOperations.internal.saveSchedule`. Whoever saves the schedule holds `lockEvent` and
+ * fixes the places after it.
+ */
+
+/** Removes everyone registered to the variant, those waiting too, as an administrator removes one. */
+const removeAllOfVariant = defineSubOperation(eventRegistrationInternalContract.removeAllOfVariant, {
+    read: false,
+    transaction: 'RUNS_IN',
+    operation: async ({ prisma, params }) => {
+        // All the event's are locked before the first is paid back. A refund holds the event's account
+        // until the save is done, and a payment waits for that account while it holds its registration.
+        await prisma.$queryRaw`
+            SELECT r."id" FROM "EventRegistration" r
+            LEFT JOIN "EventQuota" q ON q."id" = r."quotaId"
+            JOIN "EventVariant" v ON v."id" = COALESCE(q."variantId", r."waitingListVariantId")
+            WHERE v."eventId" = (SELECT "eventId" FROM "EventVariant" WHERE "id" = ${params.variantId})
+            ORDER BY r."id"
+            FOR UPDATE OF r
+        `
+        const registrations = await prisma.eventRegistration.findMany({
+            where: registrationsOfVariant(params.variantId),
+            orderBy: { id: 'asc' },
+            select: { id: true },
+        })
+        const removed = []
+        for (const { id } of registrations) {
+            removed.push(await remove.internalCall({ prisma, params: { registrationId: id } }))
+        }
+        return removed
+    },
+})
+
+/** Takes every slot of the variant from whoever holds it, and sends those named to its waiting list. */
+const releaseSlots = defineSubOperation(eventRegistrationInternalContract.releaseSlots, {
+    read: false,
+    transaction: 'RUNS_IN',
+    operation: async ({ prisma, params, data }) => {
+        for (const registrationId of data.toWaitingList) {
+            await eventSeatingOperations.internal.handOver.internalCall({ prisma, params: { registrationId } })
+        }
+        await prisma.eventRegistration.updateMany({
+            where: { id: { in: data.toWaitingList }, quota: { variantId: params.variantId } },
+            data: {
+                state: 'WAITING_LIST',
+                quotaId: null,
+                waitingListVariantId: params.variantId,
+                promotedAt: null,
+                slotId: null,
+            },
+        })
+        await prisma.eventRegistration.updateMany({
+            where: { slot: { variantId: params.variantId } },
+            data: { slotId: null },
+        })
+    },
+})
+
+/** Gives each registration named, which has a place in the variant, the slot of it named with it. */
+const takeSlots = defineSubOperation(eventRegistrationInternalContract.takeSlots, {
+    read: false,
+    transaction: 'RUNS_IN',
+    operation: async ({ prisma, params, data }) => {
+        for (const { registrationId, slotId } of data.placements) {
+            const { count } = await prisma.eventRegistration.updateMany({
+                where: { id: registrationId, quota: { variantId: params.variantId } },
+                data: { slotId },
+            })
+            if (count === 0) throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ikke plass i varianten.')
+        }
     },
 })
 
@@ -523,46 +674,30 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    /**
-     * Gives the slot a registration holds up for another free one of its variant, while
-     * registration to the variant is open. The registration keeps its place, its payment and
-     * its attendance.
-     */
     moveToSlot: defineOperation(eventRegistrationContract.moveToSlot, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
             registrantId: (await registrationContext(prisma, params.registrationId)).userId,
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data }) => {
-            const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
+        operation: async ({ prisma, params, data }) => await moveToSlot.internalCall({
+            prisma,
+            params: { ...params, asAdmin: false },
+            data,
+        }),
+    }),
 
-            await prisma.$transaction(async tx => {
-                await lockEvent(tx, eventId)
-                const { slotId } = await tx.eventRegistration.findUniqueOrThrow({
-                    where: { id: params.registrationId },
-                    select: { slotId: true },
-                })
-                if (slotId === null) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ingen tidsluke å bytte.')
-                }
-                const variant = await tx.eventVariant.findUniqueOrThrow({
-                    where: { id: variantId },
-                    select: { registrationStart: true, registrationEnd: true },
-                })
-                const now = new Date()
-                if (now < variant.registrationStart || variant.registrationEnd < now) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Tidsluken kan bare byttes mens påmeldingen er åpen.')
-                }
-                if (data.slotId === slotId) return
-
-                await assertSlotFree(tx, variantId, data.slotId)
-                await tx.eventRegistration.update({
-                    where: { id: params.registrationId },
-                    data: { slotId: data.slotId },
-                })
-            }, registrationQueueTransaction)
-        },
+    moveToSlotAsAdmin: defineOperation(eventRegistrationContract.moveToSlotAsAdmin, {
+        read: false,
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
+        transaction: 'OPENS',
+        operation: async ({ prisma, params, data }) => await moveToSlot.internalCall({
+            prisma,
+            params: { ...params, asAdmin: true },
+            data,
+        }),
     }),
 
     /** For payments made outside the ledger, for example in person. */
@@ -647,6 +782,57 @@ export const eventRegistrationOperations = {
         }),
         operation: async ({ prisma, params }): Promise<EventAttendanceCounts> =>
             await countAttendance(prisma, params.eventId),
+    }),
+
+    readSlotAttendance: defineOperation(eventRegistrationContract.readSlotAttendance, {
+        read: true,
+        authorizerData: ({ params, prisma }) => readEventAccessOfVariant(prisma, params.variantId),
+        operation: async ({ prisma, params }): Promise<SlotAttendance> => {
+            const variant = await prisma.eventVariant.findUniqueOrThrow({
+                where: { id: params.variantId },
+                select: {
+                    attendanceFinishedAt: true,
+                    slots: {
+                        orderBy: { start: 'asc' },
+                        select: {
+                            id: true,
+                            start: true,
+                            end: true,
+                            registration: { select: eventRegistrationAttendanceSelection },
+                        },
+                    },
+                },
+            })
+            return { finishedAt: variant.attendanceFinishedAt, slots: variant.slots }
+        },
+    }),
+
+    /**
+     * Finishes the attendance of a slotted variant, so that those with a place who are not marked as
+     * having come did not come, or takes that back. It gives no dots. Finishing it again keeps when
+     * it was first finished.
+     */
+    setAttendanceFinished: defineOperation(eventRegistrationContract.setAttendanceFinished, {
+        read: false,
+        authorizerData: ({ params, prisma }) => readEventAccessOfVariant(prisma, params.variantId),
+        operation: async ({ prisma, params, data }) => {
+            const variant = await prisma.eventVariant.findUniqueOrThrow({
+                where: { id: params.variantId },
+                select: { registrationType: true },
+            })
+            if (variant.registrationType !== 'SLOTTED') {
+                throw new Smorekopp('BAD PARAMETERS', 'Bare oppmøtet til en variant med tidsluker fullføres.')
+            }
+            // The type again, since a variant without registrations may be made a list meanwhile.
+            await prisma.eventVariant.updateMany({
+                where: {
+                    id: params.variantId,
+                    registrationType: 'SLOTTED',
+                    ...(data.finished ? { attendanceFinishedAt: null } : {}),
+                },
+                data: { attendanceFinishedAt: data.finished ? new Date() : null },
+            })
+        },
     }),
 
     /** The registrations with a place whose user did not show up. Guests have no user to give a dot. */
@@ -862,7 +1048,7 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    internal: { register, unregister },
+    internal: { register, unregister, remove, moveToSlot, removeAllOfVariant, releaseSlots, takeSlots },
 } as const
 
 /**

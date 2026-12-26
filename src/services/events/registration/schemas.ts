@@ -15,6 +15,9 @@ export const eventRegistrationDataFieldSchemas = z.object({
     name: z.string().min(2),
     attended: z.boolean(),
     manuallyPaid: z.boolean(),
+    finished: z.boolean(),
+    toWaitingList: z.array(z.number().int()),
+    placements: z.array(z.object({ registrationId: z.number().int(), slotId: z.number().int() })),
     /** The value of each dot given to those who did not show up, capped since they are given by the dozen. */
     value: dotDataFieldSchemas.shape.value.refine(
         value => value <= maxDotsForNotShowingUp,

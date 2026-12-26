@@ -1,5 +1,7 @@
 import type { slotScheduleSelection } from './constants'
+import type { eventSlotDataFieldSchemas, slotPlacingSetupSchema } from './schemas'
 import type { Prisma } from '@/prisma-generated-pn-types'
+import type { z } from 'zod'
 
 export type SlotSchedule = Prisma.EventSlotScheduleGetPayload<{ select: typeof slotScheduleSelection }>
 
@@ -25,3 +27,38 @@ export type Slot = { start: Date, end: Date }
 
 /** A slot as a variant offers it, which is free while no registration holds it. */
 export type SlotOfVariant = Slot & { id: number, free: boolean }
+
+/** The slots of a variant with who holds each, as `readBoard` gives them. */
+export type SlotBoard = {
+    slots: SlotOnBoard[],
+    /**
+     * The registrations to the variant that hold no slot: those waiting, and any seated by a server of
+     * the release before slots.
+     */
+    withoutSlot: number[],
+}
+
+export type SlotOnBoard = Slot & {
+    id: number,
+    /** Who holds the slot, and whether they have paid for their place, which a placing does not take back. */
+    holder: { registrationId: number, name: string, paid: boolean } | null,
+}
+
+/** Where those who hold a slot go when the schedule gives other slots, see `saveSchedule`. */
+export type SlotPlacing = z.infer<typeof eventSlotDataFieldSchemas>['placing']
+
+export type SlotPlacingSetup = z.input<typeof slotPlacingSetupSchema>
+
+/**
+ * What a change of the slots did to a registration that held one or was removed: the slot it held
+ * and the one it holds now, which is none on the waiting list.
+ */
+export type SlotChange = {
+    registrationId: number,
+    variantId: number,
+    userId: number | null,
+    contact: { email: string | null } | null,
+    before: Slot | null,
+    after: Slot | null,
+    removed: boolean,
+}

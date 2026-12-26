@@ -2,7 +2,10 @@ import {
     eventSetupCheckedOf,
     newQuotaSetup,
     newVariantSetup,
+    placementsIn,
+    slotPlacingSetupOf,
     slotsOfSetup,
+    slotsToPlaceIn,
     variantSetupsOf,
     withPlacesOfSlots,
 } from '@/services/events/setupDraft'
@@ -14,6 +17,7 @@ import { eventOperations } from '@/services/events/operations'
 import { parseData } from '@/services/parseData'
 import { activeMembersOf } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
+import type { SlotBoard, SlotPlacingSetup } from '@/services/events/slots/types'
 import type { EventVariantExpanded } from '@/services/events/variants/types'
 
 const opens = new Date('2026-11-20T10:00:00.000Z')
@@ -149,6 +153,71 @@ describe('the values of a slotted variant', () => {
             registrationType: 'SLOTTED', ...slotScheduleSetupOf(schedule), slotsStartFollows: true,
         })
         expect(copy.quotas.map(quota => quota.places)).toEqual([8])
+    })
+})
+
+describe('the placing of those who hold a slot of a slotted variant', () => {
+    const minutes = (count: number) => new Date(opens.getTime() + count * 60 * 1000)
+    // Three saved slots, as the default schedule gives them, held by 1 and 3, and the second free, and one who waits.
+    const board: SlotBoard = {
+        slots: [0, 15, 30].map((start, index) => ({
+            id: index + 1,
+            start: minutes(start),
+            end: minutes(start + 10),
+            holder: index === 1 ? null : { registrationId: index + 1, name: `Påmeldt ${index + 1}`, paid: false },
+        })),
+        withoutSlot: [9],
+    }
+    const scheduleLasting = (totalMinutes: number) => ({ ...defaultSlotSchedule(opens), totalMinutes })
+    const savedSlots = { schedule: scheduleLasting(40), board }
+    const lasting = (totalMinutes: number) => variantSetupsOf([
+        { ...saved(7, [3]), registrationType: 'SLOTTED', slotSchedule: scheduleLasting(totalMinutes) },
+    ])[0]
+    const startsWhen = (totalMinutes: number, chosen: SlotPlacingSetup['chosen'] = []) => (
+        placementsIn(slotsToPlaceIn(lasting(totalMinutes), savedSlots) ?? [], board, chosen)
+            .map(({ slotStart }) => slotStart && (slotStart.getTime() - opens.getTime()) / 60000)
+    )
+
+    test('is asked for only when the slots are not the saved ones and someone holds one of those', () => {
+        const noOne = { slots: board.slots.map(slot => ({ ...slot, holder: null })), withoutSlot: [9] }
+
+        expect(slotsToPlaceIn(lasting(25), savedSlots)).toHaveLength(2)
+        expect(slotsToPlaceIn(lasting(40), savedSlots)).toBeNull()
+        expect(slotsToPlaceIn(lasting(25), { ...savedSlots, board: noOne })).toBeNull()
+        expect(slotsToPlaceIn({ ...lasting(25), registrationType: 'LIST' }, savedSlots)).toBeNull()
+        // Saved when the schedule gave other slots than it does now, which the save keeps.
+        expect(slotsToPlaceIn(lasting(25), { schedule: scheduleLasting(25), board })).toBeNull()
+    })
+
+    test('keeps each in the slot that starts when theirs did, and puts the rest in the earliest left, in order', () => {
+        expect(startsWhen(55)).toEqual([0, 30])
+        expect(startsWhen(25)).toEqual([0, 15])
+        expect(startsWhen(10)).toEqual([0, null])
+    })
+
+    test('puts each where it was chosen, while that is one of the slots or the waiting list', () => {
+        expect(startsWhen(55, [{ registrationId: 3, slotStart: minutes(0) }])).toEqual([15, 0])
+        expect(startsWhen(55, [{ registrationId: 1, slotStart: null }])).toEqual([null, 30])
+        expect(startsWhen(55, [{ registrationId: 1, slotStart: minutes(5) }])).toEqual([0, 30])
+    })
+
+    test('is what the save takes, and nothing once the variant is made a list', () => {
+        const variant = lasting(25)
+        const placingSent = (removeEveryone: boolean, changes: Partial<typeof variant> = {}) => {
+            const slotPlacing = slotPlacingSetupOf(
+                { removeEveryone, chosen: [] }, board, slotsToPlaceIn(variant, savedSlots)
+            )
+            return parseData(clientSchema, { variants: [{ ...variant, slotPlacing, ...changes }] })
+                .data?.variants?.[0].slotPlacing
+        }
+
+        expect(placingSent(false)).toEqual({
+            removeEveryone: false,
+            placements: [{ registrationId: 1, slotStart: minutes(0) }, { registrationId: 3, slotStart: minutes(15) }],
+        })
+        // Those it knew to remove, holders and those waiting, so that no one who came since is removed.
+        expect(placingSent(true)).toEqual({ removeEveryone: true, registrationIds: [1, 3, 9] })
+        expect(placingSent(true, { registrationType: 'LIST' })).toBeNull()
     })
 })
 

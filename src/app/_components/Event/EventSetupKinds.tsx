@@ -1,5 +1,6 @@
 'use client'
 import EventLocationInput from './EventLocationInput'
+import EventSlotPlacing from './EventSlotPlacing'
 import { eventAdminVisibility, eventQuotaVisibility } from './eventVisibility'
 import { newFirstVariantSetup, newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
@@ -14,6 +15,7 @@ import type { LocationMapInput } from './EventLocationInput'
 import type { CompanyPickerProps } from '@/components/Company/CompanyPicker'
 import type { FirstVariantSetup } from '@/services/events/firstSetup'
 import type { VariantSetup } from '@/services/events/setupDraft'
+import type { Slot, SlotBoard, SlotPlacingSetup } from '@/services/events/slots/types'
 import type { EventRegistrationType } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 
@@ -107,6 +109,16 @@ export const eventSetupKinds = {
     slotPlaces: Form.defineKind.controlled<{ writes: number, props: { slotCount: number | null } }>(
         undefined,
         ({ field, slotCount }) => <SlotPlaces places={field.value} slotCount={slotCount} onFollow={field.setShown} />,
+    ),
+    slotPlacing: Form.defineKind.controlled<{ writes: SlotPlacingSetup, props: { slots: Slot[] | null, board: SlotBoard } }>(
+        undefined,
+        ({ field, slots, board }) => <EventSlotPlacing
+            held={field.value}
+            slots={slots}
+            board={board}
+            onChoose={field.set}
+            onFollow={field.setShown}
+        />,
     ),
 }
 

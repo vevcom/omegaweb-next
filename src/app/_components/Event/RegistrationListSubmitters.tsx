@@ -2,6 +2,8 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { displaySlot } from '@/services/events/slots/display'
+import type { SlotOnBoard } from '@/services/events/slots/types'
 
 export const MoveRegistrationSubmitter = Submitter.fromCapability({ capability: eventRegistrationCapabilities.move })
 
@@ -15,6 +17,27 @@ export const MoveToQuotaSubmitter = Submitter.fromCapability(
             label="quotaId"
             options={choices.map(quota => ({ value: quota.id, label: quota.name }))}
         />
+        <Form.SubmitButton className="w-auto!">Flytt</Form.SubmitButton>
+    </>,
+)
+
+export const MoveToSlotSubmitter = Submitter.fromCapability(
+    { capability: eventRegistrationCapabilities.moveToSlotAsAdmin },
+    ({ Field }) => ({ free, registrantName }: { free: SlotOnBoard[], registrantName: string }) => <>
+        {/* Wide enough for a slot in full, with the name of the registrant cut off and not laid over it. */}
+        <div className="
+            w-52 shrink-0
+            [&_label]:right-4 [&_label]:truncate
+            [&_select]:pr-8
+        ">
+            <Field
+                kind="select"
+                name="slotId"
+                label={`Ledig tidsluke for ${registrantName}`}
+                options={free.map(slot => ({ value: slot.id, label: displaySlot(slot) }))}
+                errorRoom={false}
+            />
+        </div>
         <Form.SubmitButton className="w-auto!">Flytt</Form.SubmitButton>
     </>,
 )

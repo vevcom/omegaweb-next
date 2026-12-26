@@ -1,5 +1,5 @@
 import { eventQuotaInternalDataFieldSchemas } from '@/services/events/quotas/schemas'
-import { eventSlotDataFieldSchemas } from '@/services/events/slots/schemas'
+import { eventSlotDataFieldSchemas, slotPlacingSetupSchema } from '@/services/events/slots/schemas'
 import { slotsOrProblem } from '@/services/events/slots/schedule'
 import { EventRegistrationType } from '@/prisma-generated-pn-types'
 import { convertAmount } from '@/lib/currency/convert'
@@ -50,13 +50,15 @@ const variantSetup = {
 
 /**
  * What the sub-operations take: the fields, the price in øre as it is stored, the order of the variants,
- * and the variants with their quotas and schedules as a save of the whole event gives them.
+ * and the variants with their quotas and schedules as a save of the whole event gives them, with
+ * where those who hold a slot go when a schedule gives other slots.
  */
 export const eventVariantInternalDataFieldSchemas = eventVariantDataFieldSchemas.extend({
     variantIds: z.array(z.number().int()),
     variants: z.array(eventVariantDataFieldSchemas.pick(eventVariantFields).extend({
         ...variantSetup,
         slotSchedule: eventSlotDataFieldSchemas.shape.schedule.default(null),
+        slotPlacing: eventSlotDataFieldSchemas.shape.placing,
     })),
 })
 
@@ -85,6 +87,7 @@ export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.
     longBreaks: z.boolean().default(false),
     longBreakEveryMinutes: minutes,
     longBreakMinutes: minutes,
+    slotPlacing: slotPlacingSetupSchema.nullish(),
 }).superRefine((variant, context) => {
     const refuse = (
         key: 'price' | 'paymentStart' | 'paymentEnd' | keyof SlotScheduleSetup,
@@ -104,6 +107,7 @@ export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.
 }).transform(variant => ({
     ...variant,
     slotSchedule: variant.registrationType === 'SLOTTED' ? slotsOrProblem(variant).schedule : null,
+    slotPlacing: variant.registrationType === 'SLOTTED' ? variant.slotPlacing?.placing ?? null : null,
     ...(variant.takesPayment ? {
         price: typeof variant.price === 'number' ? convertAmount(variant.price) : undefined,
         paymentStart: variant.paymentStart ?? undefined,

@@ -162,6 +162,18 @@ export function eventPage(config: EventPagesConfig) {
             const seatingBoard = administers && event.takesRegistration
                 ? await withFallback(eventSeatingServerCapabilities.readBoard({ params: { id: event.id } }), null)
                 : null
+            // For placing those who hold a slot in new ones, and moving one to a free one.
+            const slotBoards = Object.fromEntries(administers
+                ? await Promise.all(event.variants
+                    .filter(variant => variant.registrationType === 'SLOTTED')
+                    .map(async variant => [
+                        variant.id,
+                        await withFallback(
+                            eventSlotServerCapabilities.readBoard({ params: { variantId: variant.id } }),
+                            { slots: [], withoutSlot: [] },
+                        ),
+                    ] as const))
+                : [])
             const ownSeating = event.takesRegistration && session.user
                 ? await withFallback(
                     eventSeatingServerCapabilities.readOwn({ params: { id: event.id, userId: session.user.id } }),
@@ -185,6 +197,7 @@ export function eventPage(config: EventPagesConfig) {
                 subscriptions,
                 statistics,
                 seatingBoard,
+                slotBoards,
                 ownSeating,
             }
         },
@@ -316,6 +329,7 @@ export function eventPage(config: EventPagesConfig) {
                                                 }
                                                 statistics={data.statistics}
                                                 seatingBoard={data.seatingBoard}
+                                                slotBoards={data.slotBoards}
                                                 slotsOfVariants={Object.fromEntries(data.variantViews.flatMap(view => (
                                                     view.slots ? [[view.variant.id, view.slots]] : []
                                                 )))}
@@ -476,6 +490,7 @@ export function eventPage(config: EventPagesConfig) {
                                 canReadDetailed={allowed.readRegistrationsDetailed.authorized}
                                 userId={session.user.id}
                                 notAttended={data.notAttended}
+                                slotBoards={data.slotBoards}
                             />
                         </div>
                     )}

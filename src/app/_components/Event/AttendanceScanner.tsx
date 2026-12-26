@@ -4,7 +4,9 @@ import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
+import useSiteRouter from '@/hooks/useSiteRouter'
 import { actionErrorText } from '@/services/actionError'
+import { registrantName } from '@/services/events/registration/registrantName'
 import type { EventAccess } from '@/services/events/types'
 
 export default function AttendanceScanner({
@@ -19,6 +21,8 @@ export default function AttendanceScanner({
     registeredById: number,
 }) {
     const { setCounts } = useAttendanceCounts()
+    // The slots of the page are read on the server, so they show a scan once it is read again.
+    const { refresh } = useSiteRouter()
     const registerAttendance = useAction(ClientCapabilities.bind(
         ClientCapabilities.under(eventRegistrationClientCapabilities, 'registerAttendance'),
         { authorizerData: { ...access, userId: registeredById } },
@@ -36,9 +40,9 @@ export default function AttendanceScanner({
                 }
 
                 setCounts(result.data.counts)
+                if (!result.data.alreadyAttended) refresh()
 
-                const { user, contact } = result.data.registration
-                const name = user ? `${user.firstname} ${user.lastname}` : contact?.name ?? 'Ukjent'
+                const name = registrantName(result.data.registration)
 
                 return {
                     success: true,

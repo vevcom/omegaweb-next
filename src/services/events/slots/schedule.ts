@@ -56,6 +56,13 @@ export function slotsOfSchedule(schedule: SlotSchedule): Slot[] {
     return slots
 }
 
+/** Whether two lists of slots, each in order, are at the same times. */
+export function sameSlots(some: Slot[], others: Slot[]) {
+    return some.length === others.length && some.every((slot, index) => (
+        slot.start.getTime() === others[index].start.getTime() && slot.end.getTime() === others[index].end.getTime()
+    ))
+}
+
 /**
  * The schedule the fields of the setup form make and the slots it gives, or what stands in the way
  * of it giving any and the field where that is put right.

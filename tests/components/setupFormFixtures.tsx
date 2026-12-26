@@ -6,11 +6,17 @@ import PopUpProvider from '@/contexts/PopUp'
 import { prisma } from '@/prisma-pn-client-instance'
 import { readEventAccess } from '@/services/events/access'
 import { eventOperations } from '@/services/events/operations'
+import { eventSlotOperations } from '@/services/events/slots/operations'
 import type { PropTypes } from '@/components/Event/EventSetupForm'
 
 /** What the setup form is given of an event, as its page reads it. */
 export async function setupOf(eventId: number): Promise<PropTypes> {
     const event = await eventOperations.read.internalCall({ params: { id: eventId } })
+    const slotBoards: PropTypes['slotBoards'] = {}
+    for (const { id, registrationType } of event.variants) {
+        if (registrationType !== 'SLOTTED') continue
+        slotBoards[id] = await eventSlotOperations.readBoard.internalCall({ params: { variantId: id } })
+    }
     return {
         event,
         access: await readEventAccess.internalCall({ prisma, params: { id: eventId } }),
@@ -19,6 +25,7 @@ export async function setupOf(eventId: number): Promise<PropTypes> {
         eventTags: [],
         committees: null,
         ledgerAccounts: [],
+        slotBoards,
     }
 }
 
