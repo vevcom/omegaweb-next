@@ -17,11 +17,15 @@ export type EventRegistrationExpanded = Prisma.EventRegistrationGetPayload<{
     image: ExpandedImage
 }
 
-/** A user's own registration in a variant, with whether a payment is in effect for it. */
+/**
+ * A user's own registration in a variant, with whether a payment is in effect for it, and whether they have asked to be
+ * deregistered.
+ */
 export type EventRegistrationOfUser = Omit<Prisma.EventRegistrationGetPayload<{
     include: {
         quota: { select: { id: true, name: true, variantId: true } },
         ledgerTransactions: { select: { id: true } },
+        deregistrationRequest: { select: { state: true, requestedAt: true } },
     },
 }>, 'promotedAt'> & {
     variantId: number,

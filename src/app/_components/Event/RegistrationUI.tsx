@@ -1,5 +1,6 @@
 'use client'
 import EventSlotPicker from './EventSlotPicker'
+import RequestDeregistration from './RequestDeregistration'
 import {
     GivePhoneNumberSubmitter,
     RegisterAsAdminSubmitter,
@@ -22,9 +23,8 @@ import { displaySlot, slotClock } from '@/services/events/slots/display'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import type { EventAccess, EventDetailed, EventVariantSummary } from '@/services/events/types'
-import type { DotPunishment } from '@/services/events/registration/types'
+import type { DotPunishment, EventRegistrationOfUser } from '@/services/events/registration/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
-import type { EventRegistration } from '@/prisma-generated-pn-types'
 import type { EventPages } from '@/pageKits/events/config'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
@@ -42,7 +42,10 @@ export type RegistrationEligibility = {
 /** The buttons of the registration, and those that only say how it stands, fill the card they stand in. */
 const wideButtonClassName = 'w-full! m-0!'
 
-type OwnRegistration = Pick<EventRegistration, 'id' | 'state' | 'note' | 'userId' | 'slotId'>
+type OwnRegistration = Pick<
+    EventRegistrationOfUser,
+    'id' | 'state' | 'note' | 'userId' | 'slotId' | 'attendedAt' | 'deregistrationRequest'
+>
 
 export default function RegistrationUI({
     pages,
@@ -57,7 +60,10 @@ export default function RegistrationUI({
 }: {
     /** The event pages the registration sits in, whose site's login a visitor is sent to. */
     pages: EventPages,
-    event: Pick<EventDetailed, 'id' | 'kind' | 'name' | 'waitingList' | 'bindingRegistration' | 'companyId'>,
+    event: Pick<
+        EventDetailed,
+        'id' | 'kind' | 'name' | 'waitingList' | 'bindingRegistration' | 'companyId' | 'eventStart'
+    >,
     variant: Pick<EventVariantSummary, 'id' | 'registrationStart' | 'registrationEnd' | 'takesRegistration'>,
     registration: OwnRegistration | null,
     /** The slots of a slotted variant, which a registration with a place holds one of. Null for a list. */
@@ -99,6 +105,9 @@ export default function RegistrationUI({
     // event. The note, though, closes with the deadline for everyone registered.
     const deadlinePassed = variant.registrationEnd < new Date()
     const hasPlace = registration?.state === 'IN_QUOTA'
+    const mayAskDeregistration = hasPlace && event.bindingRegistration && !registration.attendedAt
+        && event.eventStart > new Date()
+    const awaitsAnswer = registration?.deregistrationRequest?.state === 'OPEN'
     const mayUnregister = registration !== null && !(hasPlace && (event.bindingRegistration || deadlinePassed))
     const isOfferedToRegister = !registration && !banned
     const couldRegisterOnceOpen = !eligibility.seatRefusal && !deadlinePassed
@@ -201,8 +210,17 @@ export default function RegistrationUI({
         </Form.Allowed>}
 
         {hasPlace && event.bindingRegistration && (
-            <p>Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.</p>
+            <p>
+                Påmeldingen er bindende. {mayAskDeregistration || awaitsAnswer
+                    ? 'Arrangørene må melde deg av om du ikke kan komme.'
+                    : 'Ta kontakt med arrangørene om du ikke kan komme.'}
+            </p>
         )}
+        {registration?.state === 'IN_QUOTA' && <RequestDeregistration
+            registration={registration}
+            mayAsk={mayAskDeregistration}
+            buttonClassName={wideButtonClassName}
+        />}
         {hasPlace && !event.bindingRegistration && deadlinePassed && (
             <p>Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.</p>
         )}

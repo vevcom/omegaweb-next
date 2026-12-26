@@ -58,6 +58,8 @@ model Event {
 
   published Boolean @default(false)
 
+  deregistrationRequests EventDeregistrationRequest[]
+
   seating       EventSeating?
   seatingTables EventTable[]
 
@@ -298,10 +300,41 @@ model EventRegistration {
 
   ledgerTransactions LedgerTransaction[]
 
+  deregistrationRequest EventDeregistrationRequest?
+
   @@unique([quotaId, userId])
   @@unique([waitingListVariantId, userId])
   @@index([quotaId, queuedAt])
   @@index([waitingListVariantId, queuedAt])
   @@index([userId])
   @@unique([tableId, seat])
+}
+
+enum EventDeregistrationState {
+  OPEN
+  APPROVED
+  DENIED
+}
+
+// A registrant asking to be let off a binding registration. The registration keeps its place until the request is
+// answered, and one asked again after a denial is opened anew.
+model EventDeregistrationRequest {
+  id             Int                @id @default(autoincrement())
+  event          Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        Int
+  user           User               @relation(name: "deregistrationRequestedBy", fields: [userId], references: [id], onDelete: Cascade)
+  userId         Int
+  // The request goes with its registration, however that goes. An approved one has let go of it, as the migration checks.
+  registration   EventRegistration? @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registrationId Int?               @unique
+
+  state       EventDeregistrationState @default(OPEN)
+  reason      String?
+  requestedAt DateTime                 @default(now())
+  decidedAt   DateTime?
+  decidedBy   User?                    @relation(name: "deregistrationDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedById Int?
+
+  @@index([eventId])
+  @@index([userId])
 }

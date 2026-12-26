@@ -35,6 +35,7 @@ import { eventRegistrationServerCapabilities } from '@/capabilities/events/regis
 import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
+import { eventDeregistrationServerCapabilities } from '@/capabilities/events/deregistration/serverCapabilities'
 import { eventSeatingServerCapabilities } from '@/capabilities/events/seating/serverCapabilities'
 import { eventSlotServerCapabilities } from '@/capabilities/events/slots/serverCapabilities'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
@@ -42,6 +43,7 @@ import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers
 import { withNothingPicked } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventDeregistrationCapabilities } from '@/capabilities/events/deregistration/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { eventSlotCapabilities } from '@/capabilities/events/slots/capabilities'
@@ -179,6 +181,15 @@ export const eventPage = eventPageKit.page({
         const seatingBoard = administers && event.takesRegistration
             ? await withFallback(eventSeatingServerCapabilities.readBoard({ params: { id: event.id } }), null)
             : null
+        const openDeregistrations = event.takesRegistration && runCapability(session, {
+            capability: eventDeregistrationCapabilities.readOpenOfEvent,
+            authorizerData: access,
+        }).authorized
+            ? await withFallback(
+                eventDeregistrationServerCapabilities.readOpenOfEvent({ params: { eventId: event.id } }),
+                null,
+            )
+            : null
         // For placing those who hold a slot in new ones, and moving one to a free one.
         const slotBoards = Object.fromEntries(administers
             ? await Promise.all(event.variants
@@ -231,6 +242,7 @@ export const eventPage = eventPageKit.page({
             subscriptions,
             statistics,
             seatingBoard,
+            openDeregistrations,
             slotBoards,
             companySchedules,
             ownSeating,
@@ -365,6 +377,10 @@ export const eventPage = eventPageKit.page({
                                             }
                                             statistics={data.statistics}
                                             seatingBoard={data.seatingBoard}
+                                            deregistrations={data.openDeregistrations && session.user ? {
+                                                requests: data.openDeregistrations,
+                                                decidedById: session.user.id,
+                                            } : null}
                                             slotBoards={data.slotBoards}
                                             linkedEvent={data.linked.linkedEvent}
                                             requiresLinkedEventSeat={data.linked.requiresLinkedEventSeat}
@@ -548,6 +564,7 @@ export const eventPage = eventPageKit.page({
                             canReadDetailed={allowed.readRegistrationsDetailed.authorized}
                             userId={session.user.id}
                             notAttended={data.notAttended}
+                            openDeregistrations={data.openDeregistrations?.length ?? 0}
                             slotBoards={data.slotBoards}
                         />
                     </div>
