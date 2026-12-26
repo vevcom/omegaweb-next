@@ -1,6 +1,7 @@
 import CountOpenedJobAd from '@/components/JobAds/CountOpenedJobAd'
 import EditJobAd from '@/components/JobAds/EditJobAd'
 import JobAdStatisticsCard from '@/components/JobAds/JobAdStatisticsCard'
+import JobPosting from '@/pageKits/jobAds/components/JobPosting'
 import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
@@ -13,11 +14,13 @@ import Date from '@/components/Date/Date'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
+import { careerJobAdPages } from '@/app/(careers)/career/job-ads/config'
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { jobAdDeadlineKind, jobAdType } from '@/services/careers/jobAds/constants'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
+import { firstTextOf, sharingMetadata } from '@/app/sharingMetadata'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faCheckCircle,
@@ -32,7 +35,10 @@ import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
 
-/** One job ad, rendered under the config's path on both Omega's site and the career site. */
+/**
+ * One job ad, rendered under the config's path on both Omega's site and the career site. The career site's is the
+ * one search engines are given: both name its address, and it alone carries the ad as a JobPosting.
+ */
 export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
         const id = decodeVevenUriHandleError(params.nameAndId)
@@ -48,9 +54,18 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                 : null,
         }
     },
-    metadata: ({ jobAd }) => ({ title: jobAd.article.name }),
+    metadata: ({ jobAd }) => ({
+        ...sharingMetadata({
+            title: jobAd.article.name,
+            link: jobAdLinks(careerJobAdPages).jobAd({ articleName: jobAd.article.name, id: jobAd.id }),
+            description: jobAd.description || firstTextOf(jobAd.article),
+            kind: 'article',
+        }),
+        ...(!jobAd.active && { robots: { index: false } }),
+    }),
     render: ({ data: { jobAd, lastActiveDay, statistics } }) => (
         <div className="min-h-full flex flex-col">
+            {config.site === careerJobAdPages.site && <JobPosting jobAd={jobAd} />}
             {jobAd.active && <CountOpenedJobAd jobAdId={jobAd.id} companyId={jobAd.companyId} />}
             <main className="flex-[1_0_auto]">
                 {!jobAd.active && <InactiveNotice jobAd={jobAd} />}

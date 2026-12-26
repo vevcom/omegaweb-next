@@ -10,6 +10,8 @@ import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { maxStatisticsPerRead } from '@/services/careers/jobAds/constants'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { sharingMetadata } from '@/app/sharingMetadata'
+import { careerLinks } from '@/app/(careers)/links'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const LOGO_WIDTH = 320
@@ -34,9 +36,10 @@ const { page, generateMetadata } = serverPage({
             : []
         return { company, jobAds, statistics, eventsOfKinds }
     },
-    metadata: ({ company }) => ({
+    metadata: ({ company }) => sharingMetadata({
         title: company.name,
-        description: company.description || undefined,
+        link: careerLinks.company(company),
+        description: company.description,
     }),
     render: ({ data: { company, jobAds, statistics, eventsOfKinds } }) => <>
         <section className="

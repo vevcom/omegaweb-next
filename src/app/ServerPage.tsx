@@ -6,6 +6,7 @@ import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSessio
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
+import { siteMetadataOfRequest } from '@/app/sharingMetadata'
 import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@/app/domainContextOfRequest'
 import { notFound, unstable_rethrow as unstableRethrow } from 'next/navigation'
 import { cache } from 'react'
@@ -153,7 +154,8 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * refused one only tells `render` to leave out what the user may not do (an edit button, a form).
  * Access to the page itself is decided in `operation`.
  * @param metadata - Optional Next.js metadata from the loaded data. Titles are plain -
- * the root layout's title template appends the site name.
+ * the root layout's title template appends the site name. A page of a thing gives what
+ * `sharingMetadata` makes, and what a page leaves out is the site's.
  * @param render - Renders the page from the loaded data, what is allowed and the session.
  *
  * @example
@@ -237,7 +239,10 @@ export function serverPage<
         if (!metadata) return {}
         try {
             const loaded = await load(await serializeProps({ ...props, params: props.params.then(encodedAsPageParams) }))
-            return metadata(loaded.data)
+            const { openGraph, ...own } = metadata(loaded.data)
+            if (!openGraph) return own
+            // Next puts a page's openGraph in place of the layout's whole, so the site's is laid under it here.
+            return { ...own, openGraph: { ...(await siteMetadataOfRequest()).openGraph, ...openGraph } }
         } catch (error) {
             await handleServiceError(error)
             return { title: 'Feil' }

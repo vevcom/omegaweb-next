@@ -9,9 +9,13 @@ import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { SearchParams } from '@/app/ServerPage'
 
-// There is no request to read the domain from. The pages are imported after the mock, since an import at the
-// top is run before it.
+// There is no request to read the domain from. The pages are imported after the mocks, since an import at the
+// top is run before them.
 jest.mock('../../src/app/domainContextOfRequest', () => ({ redirectToServingDomain: () => undefined }))
+jest.mock('../../src/app/sharingMetadata', () => ({
+    siteMetadataOfRequest: () => ({}),
+    sharingMetadata: ({ title }: { title: string }) => ({ title }),
+}))
 const loading = Promise.all([
     import('@/pageKits/events/pages/EventPage'),
     import('@/pageKits/events/pages/EventAttendancePage'),
