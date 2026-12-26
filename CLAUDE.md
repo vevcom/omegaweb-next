@@ -44,7 +44,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 - A service does not write another service's rows. It calls that service's operations, in its own transaction. [A change that spans several services](docs/developers/architecture/services/sub-operations.md#a-change-that-spans-several-services)
 - An entry whose act must be done once, however often it is sent, says `retryGuard: true`, and `result` beside it. [An act sent twice](docs/developers/conventions/concurrency.md#an-act-sent-twice)
 - `checkVisibility`, `passesVisibilityWhere` and `visibilityFilter` in `src/auth/visibility/` say the same, so the three change together. [Visibility](docs/developers/architecture/visibility.md)
-- A thing that differs between kinds of events is a field in `src/services/events/kinds.ts`, not a check on the kind where it is used. [Events](docs/developers/architecture/events/index.md#what-follows-from-a-kind)
+- A thing that differs between kinds of events is a field in `src/services/events/kinds.ts`, not a check on the kind where it is used. Only the dots suggested at each kind are elsewhere, in `eventDotRules`. [Events](docs/developers/architecture/events/index.md#what-follows-from-a-kind)
 - A service never destroys a file. It deletes or changes the row that refers to it. [The store](docs/developers/architecture/store.md)
 
 ### Frontend

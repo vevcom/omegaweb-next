@@ -30,6 +30,8 @@ export type EventRegistrationOfUser = Omit<Prisma.EventRegistrationGetPayload<{
 }>, 'promotedAt'> & {
     variantId: number,
     paymentDeadline: Date | null,
+    /** The dots suggested if the user, with a place, asks now to be deregistered, 0 for none. */
+    deregistrationDots: number,
 }
 
 /**

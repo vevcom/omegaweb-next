@@ -8,12 +8,14 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { DomainContext } from '@/lib/sites/context'
 import { eventLinks } from '@/pageKits/events/links'
 import { eventOperations } from '@/services/events/operations'
+import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type EventAdminComponent from '@/components/Event/EventAdmin'
 import type RegistrationsListComponent from '@/components/Event/RegistrationsList'
 import type { PropTypes as SetupPropTypes } from '@/components/Event/EventSetupForm'
 import type { OpenDeregistration } from '@/services/events/deregistration/types'
 import type { EventDetailed } from '@/services/events/types'
+import type { UserFiltered } from '@/services/users/types'
 
 const mockSession = { loading: false, session: testSession({ permissions: ['EVENT_ADMIN'] }) }
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/events')
@@ -41,6 +43,7 @@ const request: OpenDeregistration = {
     name: 'Test Testesen',
     reason: null,
     requestedAt: new Date(),
+    suggestedDots: 0,
     variantName: 'Påmelding',
     slot: null,
     takesPayment: false,
@@ -50,6 +53,7 @@ const request: OpenDeregistration = {
 
 let EventAdmin: typeof EventAdminComponent
 let RegistrationsList: typeof RegistrationsListComponent
+let administrator: UserFiltered
 let setup: SetupPropTypes
 let event: EventDetailed
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
@@ -58,6 +62,16 @@ beforeAll(async () => {
     const [admin, list, fixtures] = await loading
     EventAdmin = admin.default
     RegistrationsList = list.default
+    administrator = await userOperations.create.internalCall({
+        data: {
+            email: 'deregistrations-of-event@omega.ntnu.no',
+            firstname: 'Test',
+            lastname: 'Testesen',
+            username: 'deregistrations-of-event',
+            emailVerified: new Date().toISOString(),
+        },
+    })
+    mockSession.session = testSession({ user: administrator, permissions: ['EVENT_ADMIN'] })
     const eventStart = new Date(Date.now() + 48 * 60 * 60 * 1000)
     const { id } = await eventOperations.create.internalCall({
         params: {},
@@ -95,6 +109,23 @@ describe('the tab of those who ask to be deregistered', () => {
         expect(tabOfRequests()).toEqual({ label: 'Avmelding (2)', dots: ['Noen venter på svar'] })
     })
 
+    test('says what each was told of dots, and has as many chosen to be given', async () => {
+        page = await mountedInFakeDocument(administration(true, [
+            { ...request, suggestedDots: 3 },
+            { ...request, id: 2 },
+            { ...request, id: 3, suggestedDots: null },
+        ]))
+        await page.press('Avmelding (3)')
+
+        const said = page.all('P').map(textOf).filter(text => text.includes('prikker'))
+        expect(said).toEqual([
+            'Fikk vite at avmeldingen trolig gir 3 prikker.',
+            'Fikk vite at avmeldingen trolig gir ingen prikker.',
+            'Det er ikke lagret hva brukeren fikk vite om prikker, så det er ikke noe forslag.',
+        ])
+        expect(page.all('SELECT').map(select => propsOf(select).value)).toEqual(['3', '0', '0'])
+    })
+
     test('is not there for one who may not answer them', async () => {
         page = await mountedInFakeDocument(administration(true, null))
         expect(tabOfRequests()).toBeNull()
@@ -129,7 +160,7 @@ function administration(bindingRegistration: boolean, requests: OpenDeregistrati
         }}
         statistics={null}
         seatingBoard={null}
-        deregistrations={requests && { requests, decidedById: 1 }}
+        deregistrations={requests && { requests, decidedById: administrator.id }}
         publishProblems={[]}
         slotsOfVariants={{}}
     />

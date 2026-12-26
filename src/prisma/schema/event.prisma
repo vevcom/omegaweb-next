@@ -335,6 +335,9 @@ model EventDeregistrationRequest {
   decidedBy   User?                    @relation(name: "deregistrationDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
   decidedById Int?
 
+  // The dots the user was told asking was likely to cost, 0 for none. Null when that was not stored.
+  suggestedDots Int?
+
   @@index([eventId])
   @@index([userId])
 }

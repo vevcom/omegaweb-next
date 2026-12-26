@@ -33,6 +33,7 @@ import {
     waitingInEvent,
     waitingInVariant,
 } from './queue'
+import { suggestedDotsOf } from '@/services/events/deregistration/suggestedDots'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { dotOperations } from '@/services/dots/operations'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -455,7 +456,11 @@ export const eventRegistrationOperations = {
                     deregistrationRequest: { select: { state: true, requestedAt: true } },
                 },
             })
-            return registration && { ...withPaymentDeadline(registration, variant), variantId: variant.id }
+            return registration && {
+                ...withPaymentDeadline(registration, variant),
+                variantId: variant.id,
+                deregistrationDots: suggestedDotsOf({ ...variant, promotedAt: registration.promotedAt }, new Date()),
+            }
         },
     }),
 
@@ -1104,6 +1109,8 @@ async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number,
                         waitingList: true,
                         allowRegistrationInMultipleVariants: true,
                         requiresPhoneNumber: true,
+                        kind: true,
+                        eventStart: true,
                         ...requiredLinkedEventSelection,
                     },
                 },

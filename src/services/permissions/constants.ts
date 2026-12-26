@@ -193,7 +193,7 @@ export const permissionConfig = {
     },
     EVENT_ADMIN: {
         name: 'Arrangementsadministrator',
-        description: 'kan lage og administrere arrangementer, og gi prikker for uteblivelse',
+        description: 'kan lage og administrere arrangementer, og gi prikker for uteblivelse og avmelding',
         category: 'events',
         canBeDefault: false,
     },

@@ -44,7 +44,7 @@ const wideButtonClassName = 'w-full! m-0!'
 
 type OwnRegistration = Pick<
     EventRegistrationOfUser,
-    'id' | 'state' | 'note' | 'userId' | 'slotId' | 'attendedAt' | 'deregistrationRequest'
+    'id' | 'state' | 'note' | 'userId' | 'slotId' | 'attendedAt' | 'deregistrationRequest' | 'deregistrationDots'
 >
 
 export default function RegistrationUI({
