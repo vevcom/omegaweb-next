@@ -5,6 +5,7 @@ import { PageTitleProvider } from '@/contexts/PageTitle'
 import DomainContextProvider from '@/contexts/DomainContextProvider'
 import { DomainContext } from '@/lib/sites/context'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
+import { siteMetadataOfRequest } from '@/app/sharingMetadata'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
@@ -28,12 +29,7 @@ export const viewport: Viewport = {
     viewportFit: 'cover',
 }
 
-export const metadata: Metadata = {
-    title: {
-        default: 'Sct. Omega Broderskab',
-        template: '%s | Sct. Omega Broderskab',
-    },
-    description: 'Hjemmesiden for linjeforeningen Sanctus Omega Broderskab ved NTNU.',
+const metadataOfEverySite: Metadata = {
     keywords: ['Sanctus Omega Broderskab', 'Sct. Omega Broderskab', 'Sanctus Omega', 'Sct. Omega', 'Omega'],
     appleWebApp: {
         capable: true,
@@ -43,6 +39,10 @@ export const metadata: Metadata = {
         // text, which is why the light themes need a scrim (see PR notes).
         statusBarStyle: 'black-translucent',
     },
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+    return { ...metadataOfEverySite, ...await siteMetadataOfRequest() }
 }
 
 type PropTypes = {
