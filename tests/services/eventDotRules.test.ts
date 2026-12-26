@@ -4,6 +4,16 @@ import type { eventDotRules } from '@/services/events/dotRules'
 
 /** Other numbers than the app's, so that what follows them is seen to come from the configuration. */
 const mockRules: typeof eventDotRules = {
+    suggested: {
+        ORDINARY: { LATE_DEREGISTRATION: 2 },
+        COMPANY_PRESENTATION: { LATE_DEREGISTRATION: 5 },
+        SPEED_INTERVIEW: { LATE_DEREGISTRATION: 6 },
+    },
+    lateDeregistration: {
+        freeHoursAfterRegistrationCloses: 3,
+        freeUntilHoursBeforeEvent: 30,
+        freeHoursAfterPlaceFromWaitingList: 7,
+    },
     mostAtOnce: 7,
     atRegistration: [
         { activeDots: 1, punishment: { type: 'timeout', punishmentMinutes: 45 } },
@@ -12,7 +22,10 @@ const mockRules: typeof eventDotRules = {
 }
 jest.mock('../../src/services/events/dotRules', () => ({ eventDotRules: mockRules }))
 const loadingOperations = import('@/services/events/registration/operations')
-const loadingSchemas = import('@/services/events/registration/schemas')
+const loadingSchemas = Promise.all([
+    import('@/services/events/registration/schemas'),
+    import('@/services/events/deregistration/schemas'),
+])
 
 describe('the rules of dots at events, changed in the configuration', () => {
     test('hold a user back at registration from each step to the next', async () => {
@@ -35,10 +48,13 @@ describe('the rules of dots at events, changed in the configuration', () => {
     })
 
     test('say the most dots each may be given at once, and refuse more', async () => {
-        const { eventRegistrationDataFieldSchemas } = await loadingSchemas
+        const [{ eventRegistrationDataFieldSchemas }, { eventDeregistrationDataFieldSchemas }] = await loadingSchemas
         const { value } = eventRegistrationDataFieldSchemas.shape
+        const { dots } = eventDeregistrationDataFieldSchemas.shape
         expect(value.safeParse(7).success).toBe(true)
         expect(value.safeParse(8).error?.issues[0].message).toBe('Kan gi høyst 7 prikker om gangen.')
+        expect(dots.safeParse(7).success).toBe(true)
+        expect(dots.safeParse(8).error?.issues[0].message).toBe('En avmelding kan gi høyst 7 prikker.')
     })
 })
 

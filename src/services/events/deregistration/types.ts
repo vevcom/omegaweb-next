@@ -6,6 +6,8 @@ export type OpenDeregistration = {
     name: string,
     reason: string | null,
     requestedAt: Date,
+    /** What the user was told it is likely to cost them as they asked, 0 for none. Null when that was not stored. */
+    suggestedDots: number | null,
     variantName: string,
     slot: Slot | null,
     takesPayment: boolean,

@@ -4,7 +4,7 @@
 
 ## How a request is answered
 
-`approve` removes the registration as an administrator removes one, through `eventRegistrationOperations.internal.remove` and `fixVariantPlaces`, and `deny` leaves it. Both take `lockEvent` and then the registration's row before they read, so a request is answered once, and the user is told by system mail once that is saved (`tellAnswer`), since it concerns them alone.
+`approve` removes the registration as an administrator removes one, through `eventRegistrationOperations.internal.remove` and `fixVariantPlaces`, and `deny` leaves it. Both take `lockEvent`, then the user's row and then the registration's before they read, so a request is answered once, and the user is told by system mail once that is saved (`tellAnswer`), since it concerns them alone. An approval may give dots, see [The dots of a deregistration](dots.md#the-dots-of-a-deregistration).
 
 `readOpenOfEvent` gives the open ones to those administrating the event, who answer them on the tab "Avmelding" of its administration, and no one is told of a new one.
 
