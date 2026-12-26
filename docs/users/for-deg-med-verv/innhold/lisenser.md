@@ -15,11 +15,4 @@ Lisensen står i lista, og kan velges med en gang.
 2. Rett **Navn** eller **Lenke**, og trykk **Endre**. Vinduet blir stående åpent. Lukk det med krysset, og last siden
    på nytt for å se endringen i lista.
 
-**Slett** i samme vindu fjerner lisensen med en gang, uten at du blir spurt.
-
-## Hvis det ikke virker
-
-- «Navn må være minst 5 tegn langt» eller «Navn kan maks være 50 tegn langt»: gjør navnet lengre eller kortere.
-- «Lenken kan ikke være tom»: skriv en lenke.
-- «Lisensen har bilder tilknyttet - slett bildene først eller endre lisensen på bildene»: lisensen er i bruk, og kan
-  ikke slettes ennå.
+**Slett** i samme vindu fjerner lisensen med en gang.

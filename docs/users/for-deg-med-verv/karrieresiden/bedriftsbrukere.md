@@ -10,7 +10,7 @@ de arkiverte. Annonser og presentasjoner kan de ikke lage eller endre.
    nettsiden og logoen.
 5. Trykk **Registrer**.
 
-Brukeren står nå i lista, og får en e-post med en lenke for å velge passord. Lenken virker i 72 timer. Send dem gjerne til
+Brukeren står nå i lista, og får en e-post med en lenke for å velge passord. Lenken virker bare en stund. Send dem gjerne til
 [guidene for bedrifter](../../for-bedrifter/index.md).
 
 ## Hjelp en bruker

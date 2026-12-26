@@ -3,7 +3,7 @@
 Noen har en gammel bruker, men logger inn med Feide og får en helt ny. Her flytter du innloggingen til den gamle.
 
 Bare innloggingen flyttes. Den nye brukeren slettes for godt, og det som er på den, blir ikke med over. Det kan ikke
-angres, og nettsiden spør ikke om du er sikker. Sjekk begge brukernavnene før du trykker.
+angres. Sjekk begge brukernavnene før du trykker.
 
 1. Finn begge brukerne under **Broedre iitem Systre**, og skriv ned brukernavnene. Kryss av for **Vis også
    uteksaminerte og ikke opptatte** for å se alle. På telefon trykker du **Filtre** først.
@@ -19,8 +19,6 @@ og sjekke at den gamle profilen kommer opp.
 ## Hvis det ikke virker
 
 - «Brukeren har ingen Feide-konto å flytte.»: du har kanskje byttet om de to brukernavnene.
-- «Feide-kontoen kan bare flyttes fra en bruker som ble opprettet ved Feide-innloggingen.»: den første brukeren er ikke
-  en duplikat som Feide har laget.
 - «Målbrukeren er allerede koblet til en innlogging.»: den gamle brukeren kan ikke ta imot en til. Be personen logge
   inn på den slik de pleide.
 - «Det du viser til finnes ikke, eller noe annet avhenger av det.»: den nye brukeren har noe som ikke kan slettes sammen

@@ -37,6 +37,3 @@ profilen din er øverst til høyre.
 
 Menyen viser bare det du har tilgang til. Mangler noe, må du kanskje logge inn. Er du logget inn og fortsatt mangler
 det, har ikke brukeren din tilgang.
-
-- «Du har ikke tilgang til denne ressursen»: siden finnes, men er ikke åpen for deg.
-- «Din innlogging har utløpt»: logg inn på nytt.

@@ -49,7 +49,8 @@ Omegaweb, since the site can show the docs of several repositories beside each o
 - `for-deg-med-verv/administrasjon.md` has a table of which guide covers which page under **Administrasjon**. A new page
   there gets a row in it.
 - A page is for one task. It says in one sentence what it is for, gives the steps as a numbered list, says what the
-  reader sees when it worked, and ends with "Hvis det ikke virker".
+  reader sees when it worked, and ends with "Hvis det ikke virker" when there is something to say there that the site
+  does not say itself.
 - A button, a menu entry or a field is written in **bold**, exactly as the site shows it, and a message from the site in
   «guillemets». A change of such a text in `src/` changes the page too, so search `docs/users/` for the old text.
 

@@ -13,7 +13,6 @@ Saken forsvinner fra lista. **Løs** retter ingenting i seg selv. Trykk derfor f
 ## Hva problemet kan være
 
 - «Stripe-betaling er bestridt (dispute) av kortholder.»: den som eier kortet, har klaget til banken.
-- «Stripe-betaling ble refundert.»: pengene er betalt tilbake til kortet.
 - «Tidsavbrutt transaksjon kunne ikke kanselleres automatisk.»: betalingen ble aldri ferdig, og ble heller ikke
   avbrutt.
 - «Betaling gikk gjennom, men ble ikke brukt og kunne ikke tilbakebetales automatisk.»: personen har betalt uten å få
@@ -26,9 +25,3 @@ Saken forsvinner fra lista. **Løs** retter ingenting i seg selv. Trykk derfor f
   ikke **Løs** før de har gjort det.
 
 Forstår du ikke hva som er galt, spør du VevCom.
-
-## Hvis det ikke virker
-
-- «Ingen saker trenger oppfølging akkurat nå.»: alt er ordnet.
-- «String must contain at least 1 character(s)»: skriv hva du gjorde, før du trykker **Løs**.
-- «Denne saken er allerede løst.»: en annen har tatt den. Last siden på nytt.

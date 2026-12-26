@@ -1,6 +1,6 @@
 # Prikker
 
-Prikker gjør at du må vente før du kan melde deg på arrangementer. Du kan for eksempel få dem når du ikke møter opp der
+Prikker kan gjøre at du må vente før du kan melde deg på arrangementer. Du kan for eksempel få dem når du ikke møter opp der
 du har plass.
 
 Se prikkene dine slik:
@@ -13,23 +13,16 @@ Se prikkene dine slik:
 
 ## Hva de gjør
 
-| Aktive prikker | Hva som skjer |
-| --- | --- |
-| 1 | Ingenting |
-| 2 | Du kan melde deg på 10 minutter etter at påmeldingen åpner |
-| 3 | Du kan melde deg på 3 timer etter |
-| 4 | Du kan melde deg på 24 timer etter |
-| 5 eller flere | Du kan ikke melde deg på |
+Én aktiv prikk stopper deg ikke. Har du flere, må du vente etter at påmeldingen åpner, og lenger jo flere du har. Har du
+for mange, kan du ikke melde deg på i det hele tatt. På siden til arrangementet står det om prikkene stopper deg, og hvor lenge du må vente.
 
 ## Når de går ut
 
-Hver prikk varer i 30 dager. Har du flere, går de ut én om gangen, så to prikker tar 60 dager. Noen perioder teller ikke
-med, og da går de ut senere. Datoene i tabellen tar hensyn til det.
+Har du flere prikker, går de ut én om gangen. Noen perioder teller ikke med, og da går de ut senere. Datoene i tabellen
+tar hensyn til det.
 
 ## Hvis det ikke virker
 
-- «Du har prikker og må derfor vente …»: du har 2, 3 eller 4 aktive prikker. Vent så lenge som det står, regnet fra
-  påmeldingen åpner.
-- «Du har for mange prikker og kan derfor ikke melde deg på arrangementer.»: du har 5 eller flere. Vent til så mange har
-  gått ut at du har færre enn 5.
+- «Du har for mange prikker og kan derfor ikke melde deg på arrangementer.»: vent til nok av dem har gått ut.
+  Datoene står under **Utløpstider**.
 - Du mener en prikk er feil: snakk med den som står under **Gitt av**.

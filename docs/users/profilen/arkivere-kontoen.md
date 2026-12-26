@@ -16,7 +16,5 @@ Har du penger på [kontoen din](../penger/kontoen.md), bør du bruke dem opp fø
 
 ## Hvis det ikke virker
 
-- «Brukeren er arkivert. Ta kontakt med en administrator dersom dette er feil.»: kontoen er arkivert. Angrer du, må du be
-  en administrator åpne den igjen.
 - «Feil brukernavn eller passord :(»: det samme står når du skriver feil. Er du sikker på at du skrev riktig, kan kontoen
   være arkivert. Ta kontakt med en administrator.

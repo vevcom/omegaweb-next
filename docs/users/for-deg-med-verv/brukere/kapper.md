@@ -29,7 +29,4 @@ først, og den bestemmer fargen på profilen. Under **Administrasjon** heter de 
 ## Hvis det ikke virker
 
 - Du ser ikke **Kapper** eller **Flairs**: du har ikke tilgang til dem.
-- «Minimum lengde er 2 tegn»: fyll ut både navnet og teksten om bildet, med minst 2 tegn hver.
-- «Maks lengde er 50 tegn» eller «Maks lengde er 100 tegn»: navnet kan ha høyst 50 tegn, og teksten om bildet 100.
-- «Filtypen må være en av …»: velg en fil av en av typene som står i meldingen.
 - Lisensen du trenger, finnes ikke: [legg den inn](../innhold/lisenser.md) først.

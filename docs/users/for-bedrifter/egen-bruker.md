@@ -26,7 +26,7 @@ Når det står «E-postadressen er bekreftet», logger du inn med den nye adress
 ## Bytt passord
 
 1. Trykk **Send lenke for å velge passord** under **Innlogging**. Det står «Lenken er sendt til …» når det gikk bra.
-2. Åpne lenken i e-posten. Den virker i 72 timer.
+2. Åpne lenken i e-posten.
 3. Skriv det nye passordet i begge feltene, og trykk **Lagre passord og logg inn**.
 
 Du kommer til forsiden av karrieresiden, logget inn med det nye passordet.
@@ -36,6 +36,4 @@ Du kommer til forsiden av karrieresiden, logget inn med det nye passordet.
 - «Feil passord.»: prøv igjen, eller få et nytt passord som over.
 - «Du er allerede logget inn som …» etter at du har valgt passord: en annen er logget inn i nettleseren. Passordet er
   lagret. Trykk **Logg ut**, og logg inn med det nye.
-- «E-postadressen tilhører allerede en bedriftsbruker.»: hver bruker må ha sin egen adresse. Velg en annen.
-- «Lenken er allerede brukt eller utdatert. Be om en ny fra siden til brukeren.»: trykk **Bytt e-post** på nytt.
 - Du vil slutte som bruker for bedriften: be en administrator for bedriften om å fjerne deg.

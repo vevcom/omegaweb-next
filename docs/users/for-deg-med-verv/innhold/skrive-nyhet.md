@@ -13,8 +13,8 @@ Varselet sendes når du publiserer og kan ikke trekkes tilbake.
 
 ## Når den forsvinner
 
-En ny nyhet ligger framme i sju dager, og går så til **Arkiv**. Sett en annen **Sluttdato** nederst på siden i
-redigeringsmodus, og trykk **Oppdater**.
+En ny nyhet ligger framme til **Sluttdato**, og går så til **Arkiv**. Datoen er satt fra før. Sjekk den nederst på siden i
+redigeringsmodus. Skal nyheten ligge lenger eller kortere, endrer du den og trykker **Oppdater**.
 
 ## Hvis det ikke virker
 

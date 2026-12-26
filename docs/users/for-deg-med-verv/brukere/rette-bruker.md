@@ -52,6 +52,4 @@ Den nye adressen får en e-post med en lenke, og byttes når lenken er fulgt.
 - Du ser ikke **Innstillinger**: du har ikke tilgang til å endre brukere.
 - Du ser ikke **Klasse** eller **Studieprogram**: de krever hver sin tilgang.
 - «Dette finnes allerede.»: en annen bruker har brukernavnet.
-- «… er allerede i bruk av et alias.» eller «… er allerede i bruk av en bruker.»: velg en annen Omega-adresse.
 - «Bare bokstaver, tall og . _ + - mellom dem»: fjern mellomrom, æ, ø, å og andre tegn fra adressen.
-- «Brukeren står ikke på noe studieprogram.»: legg til ett om personen skal ha det.

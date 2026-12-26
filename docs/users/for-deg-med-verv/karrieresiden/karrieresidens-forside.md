@@ -32,7 +32,4 @@ Presentasjonen eller annonsen blir liggende der den er.
 - Du finner ikke presentasjonen i lista: den må være publisert og ikke være over. Mangler den på karrieresiden også, se
   [Lag en bedriftspresentasjon](lage-bedriftspresentasjon.md).
 - Du finner ikke annonsen i lista: den er arkivert.
-- «Velg enten en bedriftspresentasjon eller en jobbannonse»: du har valgt begge eller ingen.
 - «Start må fylles ut» eller «Slutt må fylles ut»: sett både dato og klokkeslett.
-- «Fremhevingen må starte før den slutter»: rett på **Start** eller **Slutt**.
-- «Fremhevingen kan ikke slutte etter arrangementet»: sett **Slutt** til senest når presentasjonen er over.

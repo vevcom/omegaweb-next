@@ -43,7 +43,5 @@ Endrer du tid eller sted, krysser du av for **Varsle de påmeldte om endringen**
 - Du ser ikke **Ny**: du har ikke tilgang til å lage arrangementer.
 - «Sett når arrangementet starter og slutter.» eller «Sett hvor arrangementet er.»: fyll ut under **Om arrangementet**.
 - «Velg hvem som kan administrere arrangementet.»: velg en gruppe under **Hvem kan hva**.
-- «Arrangementet er lagret etter at skjemaet ble lastet.»: noen andre har lagret imens. Trykk **Forkast**, og gjør
-  endringene dine på nytt.
 - Du skal slette et arrangement noen har betalt for: meld dem av først, så får de pengene tilbake. Trykk så
   **Slett arrangementet** under **Publisering**.

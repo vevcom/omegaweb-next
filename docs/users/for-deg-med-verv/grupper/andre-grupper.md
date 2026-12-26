@@ -5,8 +5,7 @@ Trenger du en gruppe som ikke er en komité eller en interessegruppe, lager du d
 
 1. Velg **Administrasjon** i menyen, og så **Andre grupper**.
 2. Trykk **Ny**.
-3. Skriv **Navn** og **Kortnavn**, høyst 32 tegn hver, og trykk **Opprett**. Vinduet blir stående åpent. Lukk det med
-   krysset.
+3. Skriv **Navn** og **Kortnavn**, og trykk **Opprett**. Vinduet blir stående åpent. Lukk det med krysset.
 4. Trykk på navnet til gruppen i lista.
 5. Trykk **Legg til medlemmer i orden …** under **Medlemmer**, velg personene, og trykk på knappen som legger dem til.
 
@@ -30,8 +29,6 @@ Gruppen må flyttes med for hånd. Gå til **Migrering** på siden til gruppen, 
 
 ## Hvis det ikke virker
 
-- «String must contain at least 1 character(s)»: fyll ut både **Navn** og **Kortnavn**.
-- «String must contain at most 32 character(s)»: bruk høyst 32 tegn.
 - «Dette finnes allerede.»: velg et annet **Kortnavn**. Det er i bruk fra før.
 - Du finner ikke personen du vil legge til: kryss av for **Vis også
   uteksaminerte og ikke opptatte**. På telefon trykker du **Filtre** først. Valget vises bare for dem som styrer brukere,

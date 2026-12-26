@@ -11,7 +11,7 @@ Du finner alt under **Brukere** på [siden til bedriften](bedriftens-side.md).
 3. Kryss av for **Administrator for bedriften** hvis kollegaen også skal styre brukerne og endre siden til bedriften.
 4. Trykk **Registrer**.
 
-Kollegaen står nå i lista, og får en e-post med en lenke for å velge passord. Lenken virker i 72 timer.
+Kollegaen står nå i lista, og får en e-post med en lenke for å velge passord. Lenken virker bare en stund.
 
 ## Send en ny lenke
 
@@ -46,7 +46,6 @@ Contactor hjelpe dere.
 - Du ser ikke **Registrer en bruker**: du er ikke administrator. De som er det, har **Administrator** ved navnet i lista.
 - «E-postadressen tilhører allerede en bedriftsbruker.»: adressen er i bruk. Finner du ikke kollegaen i lista, spør du
   Contactor.
-- «Ugyldig e-postadresse»: se etter skrivefeil.
 - Det står **Deaktivert** ved navnet: kollegaen kan ikke logge inn. Kryss av for **Aktiv** under **Rolle**. Da vises også
   knappen for å sende lenke igjen.
 - Det står «Ikke valgt ennå» ved **Passord**: kollegaen har ikke brukt lenken. Send en ny hvis den er utløpt.

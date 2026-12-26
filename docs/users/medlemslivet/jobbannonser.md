@@ -27,7 +27,6 @@ Finn kanalen **Ny jobbannonse** under [varslene dine](../profilen/varsler.md), o
 
 ## Hvis det ikke virker
 
-- «Denne jobbannonsen er arkivert»: den er ikke lenger aktiv.
 - «Det er for tiden ingen jobbannonser»: ingen er aktive nå. Se i **Arkiv** etter bedrifter som har lyst ut før.
 - Du ser ikke **Jobbannonser** eller **Bedrifter** i menyen: [logg inn](../kom-i-gang/logge-inn.md). Mangler de fortsatt,
   har ikke brukeren din tilgang.

@@ -18,11 +18,11 @@ Når betalingen er i orden, lukkes vinduet av seg selv, og dagene dine er opptat
 
 ## Hvis du ble avbrutt
 
-Når du trykker **Betal og book**, holdes dagene av i 10 minutter. Når betalingen er i gang, holdes de av i en halvtime
-fra den startet.
+Når du trykker **Betal og book**, holdes dagene av i en liten stund. Når betalingen er i gang, holdes de av i en
+halvtime fra den startet.
 
-Last siden på nytt i samme fane som du booket i. De første 10 minuttene står det «Du har en reservasjon som venter på
-betaling.», og du har to valg:
+Last siden på nytt i samme fane som du booket i. Den første tiden står det «Du har en reservasjon som venter på
+betaling.» med en nedtelling, og du har to valg:
 
 - **Avbryt og start på nytt** stopper betalingen og gir fra seg dagene. Last siden på nytt etterpå, så er de ledige i
   kalenderen igjen.
@@ -30,19 +30,12 @@ betaling.», og du har to valg:
   har allerede en betaling under behandling.», er den første betalingen fortsatt åpen. Trykk **Avbryt og start på nytt**
   i stedet.
 
-Etter 10 minutter, eller i en ny fane, får du det vanlige skjemaet i stedet, uten de to knappene. Det du reserverte, kan
+Når nedtellingen er ute, eller i en ny fane, får du det vanlige skjemaet i stedet, uten de to knappene. Det du reserverte, kan
 fortsatt være holdt av. Vent til det har gått en halvtime siden du prøvde å betale, last siden på nytt, og book igjen.
 Har du fått bekreftelsen på e-post, er bookingen betalt, og du trenger ikke gjøre noe.
 
 ## Hvis det ikke virker
 
-- «Velg en periode.»: velg både første og siste dag.
-- «Hytta er ikke tilgjengelig i den perioden.» eller «Det er ikke nok ledige senger i den perioden.»: velg andre dager.
 - «Hytta kan ikke bookes etter siste slippdato.»: dagene er ikke åpnet for booking ennå. Øverst på siden står det når
   neste slipp er, hvis det er bestemt.
-- «Hytta kan bookes for maks 14 netter om gangen.»: velg færre netter.
 - «Du har allerede reservasjoner som venter på betaling.»: betal eller avbryt dem først, eller vent til de går ut.
-- «Denne reservasjonen er allerede betalt.» eller «Betalingen er allerede gjennomført.»: du har betalt, og skal ikke
-  betale en gang til.
-- «Reservasjonen er utløpt. Vennligst book på nytt.»: begynn på nytt.
-- «Du kan ikke booke hytta.»: du har ikke tilgang til å booke.
