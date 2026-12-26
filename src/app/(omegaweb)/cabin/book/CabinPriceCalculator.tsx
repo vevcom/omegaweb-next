@@ -1,50 +1,14 @@
+import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import { displayAmount } from '@/lib/currency/convert'
-import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
-import type { CabinProductExtended } from '@/services/cabin/product/types'
-import type { CabinPriceCalculatorReturnType } from '@/services/cabin/booking/cabinPriceCalculator'
-import type { PricePeriod } from '@/prisma-generated-pn-types'
+import type { BookingPrice } from './priceBooking'
 
-
-export default function CabinPriceCalculator({
-    pricePeriods,
-    products,
-    productAmounts,
-    startDate,
-    endDate,
-    numberOfMembers,
-    numberOfNonMembers,
-}: {
-    pricePeriods: PricePeriod[],
-    products: CabinProductExtended[],
-    productAmounts: number[],
-    startDate?: Date,
-    endDate?: Date,
-    numberOfMembers: number,
-    numberOfNonMembers: number,
-}) {
-    if (products.length !== productAmounts.length) {
-        throw new Error('Produktene og produktantallene må ha samme lengde')
-    }
-    let priceData: CabinPriceCalculatorReturnType[] = []
-    let totalPrice = 0
-
-    if (startDate && endDate) {
-        priceData = calculateCabinBookingPrice({
-            pricePeriods,
-            products,
-            productAmounts,
-            startDate,
-            endDate,
-            numberOfMembers,
-            numberOfNonMembers
-        })
-        totalPrice = calculateTotalCabinBookingPrice(priceData)
-    }
+export default function CabinPriceCalculator({ price }: { price: BookingPrice }) {
+    if (!price.success) return <p role="alert"><ActionErrorMessage failed={price} /></p>
 
     const tableBody: string[][] = []
 
-    for (const priceRow of priceData) {
+    for (const priceRow of price.data.rows) {
         const description = priceRow.productPrice.description
         const displayName = priceRow.product.name + (description ? ` (${description})` : '')
         tableBody.push([
@@ -60,6 +24,6 @@ export default function CabinPriceCalculator({
             header={['Produkt', 'Pris per natt', 'Antall', 'Total pris']}
             body={tableBody}
         />
-        <p>Total pris {displayAmount(totalPrice)}</p>
+        <p>Total pris {displayAmount(price.data.total)}</p>
     </div>
 }

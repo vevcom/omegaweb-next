@@ -138,6 +138,14 @@ export function calculateCabinBookingPrice({
     const ret: CabinPriceCalculatorReturnType[] = []
 
     for (let i = 0; i < products.length; i++) {
+        if (productAmounts[i] < 0) {
+            throw new Error('The product amount cannot be negative')
+        }
+        if (products[i].amount < productAmounts[i]) {
+            throw new Error('The product amount cannot be greater than the product amount')
+        }
+        if (productAmounts[i] === 0) continue
+
         const productPrices = findPricesForProduct({
             startDate,
             endDate,
@@ -148,19 +156,12 @@ export function calculateCabinBookingPrice({
         })
 
         for (const price of productPrices) {
-            if (productAmounts[i] < 0) {
-                throw new Error('The product amount cannot be negative')
-            }
-            if (price.product.amount < productAmounts[i]) {
-                throw new Error('The product amount cannot be greater than the product amount')
-            }
-
             price.amount *= productAmounts[i]
             ret.push(price)
         }
     }
 
-    return ret.filter(row => row.amount > 0)
+    return ret
 }
 
 export function calculateTotalCabinBookingPrice(priceData: CabinPriceCalculatorReturnType[]): number {

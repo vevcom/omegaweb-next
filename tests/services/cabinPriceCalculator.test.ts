@@ -140,6 +140,18 @@ describe('cabin booking price', () => {
         expect(rows.map(row => row.product.id)).toEqual([cabin.id])
     })
 
+    test('a product booked zero times needs no price for the nights', () => {
+        // The bed has no summer prices.
+        const rows = priceOf({
+            products: [cabin, bed],
+            productAmounts: [1, 0],
+            start: '2026-06-02',
+            end: '2026-06-03',
+        })
+
+        expect(calculateTotalCabinBookingPrice(rows)).toBe(1200_00)
+    })
+
     test('refuses a stay that does not end after it starts', () => {
         expect(() => priceOf({ start: '2026-03-05', end: '2026-03-05' })).toThrow()
         expect(() => priceOf({ start: '2026-03-06', end: '2026-03-05' })).toThrow()

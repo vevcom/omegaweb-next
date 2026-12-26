@@ -4,6 +4,7 @@ import CabinPriceCalculator from './CabinPriceCalculator'
 import SelectBedProducts from './SelectBedProduct'
 import PayForReservation from './PayForReservation'
 import BookAndPay from './BookAndPay'
+import { priceBooking } from './priceBooking'
 import { ReleaseReservationSubmitter } from './CabinBookingSubmitters'
 import RadioLarge from '@/components/UI/RadioLarge'
 import TextInput from '@/components/UI/TextInput'
@@ -12,7 +13,6 @@ import Checkbox from '@/components/UI/Checkbox'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import CountDown from '@/components/CountDown/CountDown'
-import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
 import { useSession } from '@/auth/session/useSession'
 import useAction from '@/hooks/capabilities/useAction'
 import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/clientCapabilities'
@@ -192,30 +192,15 @@ function Booking({
         [bookingType, bedAmounts]
     )
 
-    const priceCalculator = useMemo(() => (
-        <CabinPriceCalculator
-            pricePeriods={pricePeriods}
-            products={selectedProducts}
-            productAmounts={productAmounts}
-            startDate={dateRange.start}
-            endDate={dateRange.end}
-            numberOfMembers={numberOfMembers}
-            numberOfNonMembers={numberOfNonMembers}
-        />
-    ), [selectedProducts, productAmounts, dateRange, numberOfMembers, numberOfNonMembers, pricePeriods])
-
-    let totalPrice = 0
-    if (dateRange.start && dateRange.end) {
-        totalPrice = calculateTotalCabinBookingPrice(calculateCabinBookingPrice({
-            pricePeriods,
-            products: selectedProducts,
-            productAmounts,
-            startDate: dateRange.start,
-            endDate: dateRange.end,
-            numberOfMembers,
-            numberOfNonMembers,
-        }))
-    }
+    const price = useMemo(() => priceBooking({
+        pricePeriods,
+        products: selectedProducts,
+        productAmounts,
+        startDate: dateRange.start,
+        endDate: dateRange.end,
+        numberOfMembers,
+        numberOfNonMembers,
+    }), [selectedProducts, productAmounts, dateRange, numberOfMembers, numberOfNonMembers, pricePeriods])
 
     if (session.loading || !reservationState.checked || !storageKey) {
         return <>Laster inn...</>
@@ -382,59 +367,61 @@ function Booking({
             />
         </>}
 
-        {priceCalculator}
+        <CabinPriceCalculator price={price} />
 
-        <BookAndPay
-            funds={totalPrice}
-            availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
-            availableBalance={user ? availableBalance : undefined}
-            customerSessionClientSecret={user ? customerSessionClientSecret : undefined}
-            paidById={user?.id}
-            getReservation={getReservation}
-            onReservationCreated={createdReservation => storeReservation(storageKey, createdReservation)}
-        >
-            <TextInput
-                name="firstname"
-                label="Fornavn"
-                value={contactFirstname}
-                onChange={e => setFirstname(e.target.value)}
-                disabled={Boolean(user)}
-                readOnly={Boolean(user)}
-            />
-            <TextInput
-                name="lastname"
-                label="Etternavn"
-                value={contactLastname}
-                onChange={e => setLastname(e.target.value)}
-                disabled={Boolean(user)}
-                readOnly={Boolean(user)}
-            />
-            <TextInput
-                name="email"
-                label="E-post"
-                value={contactEmail}
-                onChange={e => setEmail(e.target.value)}
-                disabled={Boolean(user)}
-                readOnly={Boolean(user)}
-            />
-            <TextInput
-                name="mobile"
-                label="Telefonnummer"
-                value={contactMobile}
-                onChange={e => setMobile(e.target.value)}
-                disabled={Boolean(user)}
-                readOnly={Boolean(user)}
-            />
+        {price.success && (
+            <BookAndPay
+                funds={price.data.total}
+                availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
+                availableBalance={user ? availableBalance : undefined}
+                customerSessionClientSecret={user ? customerSessionClientSecret : undefined}
+                paidById={user?.id}
+                getReservation={getReservation}
+                onReservationCreated={createdReservation => storeReservation(storageKey, createdReservation)}
+            >
+                <TextInput
+                    name="firstname"
+                    label="Fornavn"
+                    value={contactFirstname}
+                    onChange={e => setFirstname(e.target.value)}
+                    disabled={Boolean(user)}
+                    readOnly={Boolean(user)}
+                />
+                <TextInput
+                    name="lastname"
+                    label="Etternavn"
+                    value={contactLastname}
+                    onChange={e => setLastname(e.target.value)}
+                    disabled={Boolean(user)}
+                    readOnly={Boolean(user)}
+                />
+                <TextInput
+                    name="email"
+                    label="E-post"
+                    value={contactEmail}
+                    onChange={e => setEmail(e.target.value)}
+                    disabled={Boolean(user)}
+                    readOnly={Boolean(user)}
+                />
+                <TextInput
+                    name="mobile"
+                    label="Telefonnummer"
+                    value={contactMobile}
+                    onChange={e => setMobile(e.target.value)}
+                    disabled={Boolean(user)}
+                    readOnly={Boolean(user)}
+                />
 
-            <TextInput
-                name="tenantNotes"
-                label="Notater til utleier"
-                value={tenantNotes}
-                onChange={e => setTenantNotes(e.target.value)}
-            />
+                <TextInput
+                    name="tenantNotes"
+                    label="Notater til utleier"
+                    value={tenantNotes}
+                    onChange={e => setTenantNotes(e.target.value)}
+                />
 
-            <Checkbox name="acceptedTerms" label="Jeg godtar vilkårene under" required />
-        </BookAndPay>
+                <Checkbox name="acceptedTerms" label="Jeg godtar vilkårene under" required />
+            </BookAndPay>
+        )}
     </>
 }
 
