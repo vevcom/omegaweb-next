@@ -41,7 +41,7 @@ jobs:
         PR: ${{ github.event.pull_request.number }}
       run: |
         ~/.local/bin/claude -p "Review pull request $PR of $GITHUB_REPOSITORY. Its branch is checked out in the working directory.
-        Look for bugs, security holes and breaks with the rules in CLAUDE.md.
+        Look for bugs, security holes and breaks with the rules in CLAUDE.md and in the pages under docs/developers it links to.
         Only report what you are confident is a real problem. Skip style nits and praise.
         Post the review as one comment with gh pr comment, naming the file and line of each finding.
         Say so in one line when you find nothing." \
