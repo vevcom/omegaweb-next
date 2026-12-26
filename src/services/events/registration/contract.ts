@@ -168,7 +168,10 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
     },
     createDot: {
         params: dotsAtEvent.extend({ userId: eventRegistrationParamsFieldSchemas.shape.userId.int() }),
-        data: dotDataFieldSchemas.pick({ value: true, reason: true }),
+        data: dotDataFieldSchemas.pick({ value: true, reason: true }).extend({
+            // Left out by a page of the release before, whose dot then says the event and the giver's own words.
+            eventReason: eventRegistrationDataFieldSchemas.shape.eventReason.optional(),
+        }),
         authorizer: eventAdminAsUser,
     },
     createDotsForNonattendingUsers: {

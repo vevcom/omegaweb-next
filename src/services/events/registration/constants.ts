@@ -1,7 +1,7 @@
 import { userBasicSelection, userCardSelection } from '@/services/users/constants'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { DotEventReason, Prisma } from '@/prisma-generated-pn-types'
 
 const variantSelection = { select: { id: true, name: true, order: true } } as const
 
@@ -51,6 +51,9 @@ export const eventRegistrationSelectionDetailed = {
         select: { id: true },
     },
 } satisfies Prisma.EventRegistrationSelect
+
+/** What someone registered may be given a dot for. A deregistration's are given as it is approved. */
+export const registrantDotReasons = ['NO_SHOW', 'LATE_ARRIVAL', 'BEHAVIOUR'] as const satisfies DotEventReason[]
 
 /** A registration whose user did not show up, as the list of them is offered to those giving dots for it. */
 export const eventRegistrationNotAttendedSelection = {
@@ -108,8 +111,8 @@ export const upcomingRegistrationOfUserSelection = {
  * How long a sign-up, a sign-off or a switch of slot may wait for its turn and take, in milliseconds. They queue on the
  * lock of the event when its registration opens, and with Prisma's 2 and 5 seconds those at the back
  * of the queue were turned away and told to try again. An administrator's change to the registrations or the
- * seating, and a deletion of the event, wait in the same queue and have them too. So has a save of the setup,
- * which may pay back everyone registered, and the worker that requeues the unpaid.
+ * seating, dots given at the event, and a deletion of it, wait in the same queue and have them too. So has a save of
+ * the setup, which may pay back everyone registered, and the worker that requeues the unpaid.
  */
 export const registrationQueueTransaction = { maxWait: 30_000, timeout: 30_000 } as const
 
