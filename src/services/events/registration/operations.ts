@@ -454,6 +454,7 @@ export const eventRegistrationOperations = {
                         where: validTransactionFilter,
                         select: { id: true },
                     },
+                    deregistrationRequest: { select: { state: true, requestedAt: true } },
                 },
             })
             return registration && { ...withPaymentDeadline(registration, variant), variantId: variant.id }
