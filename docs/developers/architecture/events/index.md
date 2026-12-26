@@ -4,6 +4,7 @@ An event has a kind, `Event.kind`, which says what it is: an ordinary event, a c
 
 - [Slots](slots.md): a variant that hands out a time to each.
 - [Linked events](linked-events.md): a speed interview and its company presentation, and the seat it may require.
+- [Deregistration](deregistration.md): how a user asks to be let off a binding event, and how it is answered.
 
 ## What follows from a kind
 
