@@ -1,6 +1,13 @@
 import '@ow-server-only'
 import { companyUserContract } from './contract'
-import { companyUserOrdering, companyUserSelection, companyUserWithCompanySelection } from './constants'
+import {
+    companyUserFoundOrdering,
+    companyUserFoundSelection,
+    companyUserOrdering,
+    companyUserSearchLimit,
+    companyUserSelection,
+    companyUserWithCompanySelection,
+} from './constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
@@ -8,7 +15,8 @@ import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserP
 import logger from '@/lib/logger'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { CompanyUserFiltered, CompanyUserWithCompany } from './types'
+import type { Prisma } from '@/prisma-generated-pn-types'
+import type { CompanyUserFiltered, CompanyUserFound, CompanyUserWithCompany } from './types'
 
 /** A company user's email is what they sign in with, so two cannot share one. */
 async function refusingTakenEmail<Result>(write: () => Promise<Result>): Promise<Result> {
@@ -48,6 +56,16 @@ export const companyUserOperations = {
         operation: ({ prisma, params }): Promise<CompanyUserWithCompany> => prisma.companyUser.findUniqueOrThrow({
             where: { id: params.id },
             select: companyUserWithCompanySelection,
+        }),
+    }),
+
+    searchAcrossCompanies: defineOperation(companyUserContract.searchAcrossCompanies, {
+        read: true,
+        operation: ({ prisma, params }): Promise<CompanyUserFound[]> => prisma.companyUser.findMany({
+            where: { AND: everyWordInNameOrEmail(params.query) },
+            orderBy: companyUserFoundOrdering,
+            take: companyUserSearchLimit,
+            select: companyUserFoundSelection,
         }),
     }),
 
@@ -105,3 +123,15 @@ export const companyUserOperations = {
         },
     }),
 } as const
+
+function everyWordInNameOrEmail(query: string): Prisma.CompanyUserWhereInput[] {
+    return query.split(/\s+/).map(word => {
+        const contains = { contains: withoutWildcards(word), mode: 'insensitive' } as const
+        return { OR: [{ firstname: contains }, { lastname: contains }, { email: contains }] }
+    })
+}
+
+/** `contains` becomes an ILIKE, in which `%`, `_` and the backslash mean something unless escaped. */
+function withoutWildcards(word: string) {
+    return word.replace(/[\\%_]/g, '\\$&')
+}
