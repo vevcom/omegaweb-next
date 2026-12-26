@@ -44,6 +44,7 @@ import { eventNotificationOperations } from '@/services/events/notifications/ope
 import { readEventAccess, readEventAccessOfVariant } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
 import { eventDotRules } from '@/services/events/dotRules'
+import { hasStarted } from '@/services/events/setupChecks'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { orderByOf } from '@/lib/paging/sortedPageSelection'
@@ -869,7 +870,10 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    /** The registrations with a place whose user did not show up. Guests have no user to give a dot. */
+    /**
+     * The registrations with a place whose user did not show up and has no dot for that yet. Guests have
+     * no user to give a dot.
+     */
     readNotAttended: defineOperation(eventRegistrationContract.readNotAttended, {
         read: true,
         authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
@@ -878,7 +882,10 @@ export const eventRegistrationOperations = {
         }),
         operation: async ({ prisma, params }): Promise<EventRegistrationNotAttended[]> => {
             const registrations = await prisma.eventRegistration.findMany({
-                where: { ...notAttendedFilter(params.eventId), userId: { not: null } },
+                where: {
+                    ...notAttendedFilter(params.eventId),
+                    user: { dots: { none: noShowDotsOf(params.eventId) } },
+                },
                 orderBy: orderByOf(queueSegmentOrder(REGISTRATION_READER_TYPE.REGISTRATIONS)),
                 select: eventRegistrationNotAttendedSelection,
             })
@@ -889,9 +896,11 @@ export const eventRegistrationOperations = {
     }),
 
     /**
-     * Gives a dot to someone registered to the event, with the name of the event appended to the
-     * reason. It takes the admin level of the event rather than DOTS_ADMIN, so the ones running an
-     * event may punish not showing up to it - and only that: the user must be registered to it.
+     * Gives a dot to someone registered to the event, for what it was given for there, with the name of
+     * the event appended to the reason. It takes the admin level of the event rather than DOTS_ADMIN, so
+     * the ones running an event may punish what happened at it, and only that. One for not showing up is
+     * given once, from when the event starts, to one with a place who did not show up, as
+     * `createDotsForNonattendingUsers` gives them.
      */
     createDot: defineOperation(eventRegistrationContract.createDot, {
         read: false,
@@ -899,22 +908,40 @@ export const eventRegistrationOperations = {
             ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
             userId: params.accuserId,
         }),
-        operation: async ({ prisma, params, data }) => {
-            if (!await allRegistered(prisma, params.eventId, [params.userId])) {
+        transaction: 'OPENS',
+        operation: async ({ prisma, params, data: { eventReason, ...data } }) => await prisma.$transaction(async tx => {
+            await lockEvent(tx, params.eventId)
+            if (!await allRegistered(tx, params.eventId, [params.userId])) {
                 throw new Smorekopp('DISSALLOWED', 'Denne brukeren er ikke påmeldt arrangementet.')
             }
+            const event = await readEventOfDots(tx, params.eventId)
+            if (eventReason === 'NO_SHOW') {
+                assertStarted(event)
+                if (!await allRegistered(tx, params.eventId, [params.userId], notAttendedFilter(params.eventId))) {
+                    throw new Smorekopp('BAD DATA', 'Denne brukeren møtte opp, eller hadde ikke plass på arrangementet.')
+                }
+                if (await someHaveNoShowDot(tx, params.eventId, [params.userId])) {
+                    throw new Smorekopp('DUPLICATE', 'Denne brukeren har allerede fått prikker for ikke å ha møtt opp.')
+                }
+            }
             return await dotOperations.internal.createInternal.internalCall({
-                prisma,
+                prisma: tx,
                 params: { accuserId: params.accuserId },
-                data: { ...data, userId: params.userId, reasonContext: await eventName(prisma, params.eventId) },
+                data: {
+                    ...data,
+                    userId: params.userId,
+                    event: { id: event.id, name: event.name, reason: eventReason ?? null },
+                },
             })
-        },
+        }, registrationQueueTransaction),
     }),
 
     /**
      * Gives everyone in the list a dot of the same value for not showing up to the event, as
      * `createDot` gives one. Each of them must have held a place and not shown up (see
-     * `readNotAttended`), or none get a dot. The value is capped, since this hands out dots by the dozen.
+     * `readNotAttended`), or none get a dot. Nor do they before the event has started, or when one of them
+     * has a dot for it already, which is read under the event's lock, so that two who press at once do not
+     * both give them. The value is capped, since this hands out dots by the dozen.
      */
     createDotsForNonattendingUsers: defineOperation(eventRegistrationContract.createDotsForNonattendingUsers, {
         read: false,
@@ -922,19 +949,29 @@ export const eventRegistrationOperations = {
             ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
             userId: params.accuserId,
         }),
-        operation: async ({ prisma, params, data }) => {
-            if (!await allRegistered(prisma, params.eventId, data.userIds)) {
+        transaction: 'OPENS',
+        operation: async ({ prisma, params, data }) => await prisma.$transaction(async tx => {
+            await lockEvent(tx, params.eventId)
+            if (!await allRegistered(tx, params.eventId, data.userIds)) {
                 throw new Smorekopp('DISSALLOWED', 'Noen av brukerne er ikke påmeldt arrangementet.')
             }
-            if (!await allRegistered(prisma, params.eventId, data.userIds, notAttendedFilter(params.eventId))) {
+            const event = await readEventOfDots(tx, params.eventId)
+            assertStarted(event)
+            if (!await allRegistered(tx, params.eventId, data.userIds, notAttendedFilter(params.eventId))) {
                 throw new Smorekopp('BAD DATA', 'Noen av brukerne møtte opp, eller hadde ikke plass på arrangementet.')
             }
+            if (await someHaveNoShowDot(tx, params.eventId, data.userIds)) {
+                throw new Smorekopp(
+                    'DUPLICATE',
+                    'Noen av brukerne har allerede fått prikker for ikke å ha møtt opp. Last siden på nytt.'
+                )
+            }
             return await dotOperations.internal.createManyInternal.internalCall({
-                prisma,
+                prisma: tx,
                 params: { accuserId: params.accuserId },
-                data: { ...data, reasonContext: await eventName(prisma, params.eventId) },
+                data: { ...data, event: { id: event.id, name: event.name, reason: 'NO_SHOW' } },
             })
-        },
+        }, registrationQueueTransaction),
     }),
 
     /**
@@ -1406,12 +1443,24 @@ async function allRegistered(
     return registered.length === uniqueUserIds.length
 }
 
-async function eventName(prisma: PrismaPossibleTransaction<false>, eventId: number) {
-    const event = await prisma.event.findUniqueOrThrow({
+function noShowDotsOf(eventId: number) {
+    return { eventId, eventReason: 'NO_SHOW' } satisfies Prisma.DotWhereInput
+}
+
+async function someHaveNoShowDot(prisma: PrismaPossibleTransaction<false>, eventId: number, userIds: number[]) {
+    return await prisma.dot.count({ where: { ...noShowDotsOf(eventId), userId: { in: userIds } } }) > 0
+}
+
+async function readEventOfDots(prisma: PrismaPossibleTransaction<false>, eventId: number) {
+    return await prisma.event.findUniqueOrThrow({
         where: { id: eventId },
-        select: { name: true },
+        select: { id: true, name: true, eventStart: true, eventEnd: true },
     })
-    return event.name
+}
+
+function assertStarted(event: { eventStart: Date, eventEnd: Date }) {
+    if (hasStarted(event)) return
+    throw new Smorekopp('BAD DATA', 'Arrangementet har ikke startet, så ingen kan få prikker for ikke å ha møtt opp ennå.')
 }
 
 function variantsNamed(eventId: number, variantId: number | undefined): Prisma.EventVariantWhereInput {

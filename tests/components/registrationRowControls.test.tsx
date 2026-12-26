@@ -79,6 +79,7 @@ beforeAll(async () => {
             access={access}
             canReadDetailed
             userId={kari.id}
+            eventHasStarted
             notAttended={null}
             openDeregistrations={0}
             slotBoards={{}}

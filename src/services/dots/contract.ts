@@ -35,11 +35,13 @@ const accuser = dotParamsFieldSchemas.pick({ accuserId: true })
 export const dotInternalContract = defineSubContract('dotsInternal', {
     createInternal: {
         params: accuser,
-        data: dotInternalDataFieldSchemas.pick({ value: true, reason: true, userId: true, reasonContext: true }),
+        data: dotInternalDataFieldSchemas.pick({ value: true, reason: true, userId: true }).extend({
+            event: dotInternalDataFieldSchemas.shape.event.nullable(),
+        }),
     },
     createManyInternal: {
         params: accuser,
-        data: dotInternalDataFieldSchemas.pick({ value: true, reason: true, userIds: true, reasonContext: true }),
+        data: dotInternalDataFieldSchemas.pick({ value: true, reason: true, userIds: true, event: true }),
     },
     numberOfActiveDotsForUser: {
         params: dotParamsFieldSchemas.pick({ userId: true }),
