@@ -114,4 +114,4 @@ Each is a short form of what its page says. Read the page before you work on wha
 
 The whole tree starts at [docs/developers](docs/developers/index.md), and each folder's `index.md` lists its
 pages: [Architecture](docs/developers/architecture/index.md), [Frontend](docs/developers/frontend/index.md),
-[Conventions](docs/developers/conventions/index.md).
+[Conventions](docs/developers/conventions/index.md). On the site the docs are also there as markdown, listed at `/docs/llms.txt`.

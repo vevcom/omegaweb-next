@@ -5,6 +5,7 @@ import {
     docsTimeoutMs,
     docsTreeTimeoutMs,
 } from '@/services/docs/constants'
+import { docsMarkdownHref } from '@/services/docs/docsHref'
 import { docsHtml } from '@/services/docs/docsHtml'
 import { docsOperations } from '@/services/docs/operations'
 import logger from '@/lib/logger'
@@ -19,6 +20,7 @@ const files: Record<string, string> = {
     '/developers/omegaweb/no-index/only.md': '# Only\n',
     '/developers/omegaweb/Not A Page.md': 'no title',
     '/developers/omegaweb/picture.png': '',
+    '/users/omegaweb/index.md': '# Omegaweb\n',
 }
 
 let served: Record<string, string>
@@ -122,6 +124,8 @@ describe('a path that is no page', () => {
             else process.env.DOCS_URL = url
             await expect(read('developers')).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
             await expect(readTree()).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+            await expect(readMarkdown('omegaweb', 'users', 'index.md')).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+            await expect(readList()).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
             await expect(docsOperations.checkExist({})).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
         }
         expect(requested).toEqual([])
@@ -357,6 +361,113 @@ test('an image is its alt text', async () => {
     expect(await docsHtml('![The <menu>](menu.png)', ['users', 'omegaweb', 'index']))
         .toContain('<span>The &#x3C;menu></span>')
 })
+
+describe('the markdown of a page', () => {
+    test('is its file as the server gives it, also that of a folder', async () => {
+        expect(await readMarkdown('omegaweb', 'developers', 'zebra.md')).toBe('# A `first` page\n\nText\n')
+        expect(await readMarkdown('omegaweb', 'developers', 'architecture', 'index.md')).toBe('# Layout\n')
+    })
+
+    test.each([
+        [[]],
+        [['omegaweb', 'admin', 'index.md']],
+        [['developers', 'omegaweb', 'zebra.md']],
+        [['omegaweb', 'developers', 'zebra']],
+        [['omegaweb', 'developers', 'Not A Page.md']],
+        [['omegaweb', 'developers', 'picture.png']],
+        [['omegaweb', 'developers', '.md']],
+        [['omegaweb', 'developers', '..', 'users', 'index.md']],
+        [['omegaweb', 'developers', 'architecture/chat.md']],
+        [['omegaweb', 'developers', 'architecture%2Fchat.md']],
+    ])('is not found at %j, with nothing asked of the server', async file => {
+        await expect(readMarkdown(...file)).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+        expect(requested).toEqual([])
+    })
+
+    test('is not found for a file the server has and the tree does not', async () => {
+        served['/developers/omegaweb/no-index/'] = JSON.stringify([
+            { name: 'broken.md', type: 'other' },
+            { name: 'only.md', type: 'file' },
+        ])
+        const left = ['no-index/broken', 'no-index/index', 'no-index', 'architecture']
+        for (const page of left) {
+            served[`/developers/omegaweb/${page}.md`] = '# Left out\n'
+            await expect(readMarkdown('omegaweb', 'developers', ...`${page}.md`.split('/')))
+                .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+            expect(requested).not.toContain(`/developers/omegaweb/${page}.md`)
+        }
+    })
+
+    test.each(['status', 'redirect'] as const)('is a server error, logged once, when its file fails by %s', async fault => {
+        failing['/developers/omegaweb/zebra.md'] = fault
+        await expect(readMarkdown('omegaweb', 'developers', 'zebra.md'))
+            .rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+        expect(logged).toEqual([expect.stringContaining('/developers/omegaweb/zebra.md')])
+    })
+
+    test('is a server error below a folder that cannot be listed', async () => {
+        failing['/developers/omegaweb/architecture/'] = 'status'
+        await expect(readMarkdown('omegaweb', 'developers', 'architecture', 'chat.md'))
+            .rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+    })
+
+    test.each<[DocsPath, string, DocsPath]>([
+        [['developers', 'omegaweb', 'architecture', 'docs'], '../testing.md', ['developers', 'omegaweb', 'testing']],
+        [['users', 'omegaweb', 'index'], '../developers/index.md', ['developers', 'omegaweb', 'index']],
+    ])('is where the links to it from other markdown lead: from %j by %s to %j', (from, link, to) => {
+        expect(new URL(link, `https://omega.test${docsMarkdownHref(from)}`).pathname).toBe(docsMarkdownHref(to))
+    })
+})
+
+describe('the list of the pages', () => {
+    const notWhole = 'Some of the documentation could not be read'
+
+    test('has a section for each source, with links to the markdown of its pages in the order of the tree', async () => {
+        served['/developers/omegaweb/index.md'] = '# Omegaweb\n\n[The folder](architecture/index.md) comes first.\n'
+        const list = await readList()
+        expect(list).toMatch(/^# .+\n\n> .+\n\n.+ https:\/\/omega\.test\/docs as html\. .+\n\n## /)
+        expect(list.slice(list.indexOf('## '))).toBe([
+            '## Brukere: Omegaweb',
+            '',
+            '- [Omegaweb](https://omega.test/docs/md/omegaweb/users/index.md)',
+            '',
+            '## Utviklere: Omegaweb',
+            '',
+            '- [Omegaweb](https://omega.test/docs/md/omegaweb/developers/index.md)',
+            '- [Layout](https://omega.test/docs/md/omegaweb/developers/architecture/index.md)',
+            '  - [Chat](https://omega.test/docs/md/omegaweb/developers/architecture/chat.md)',
+            '- [A first page](https://omega.test/docs/md/omegaweb/developers/zebra.md)',
+            '- no-index',
+            '  - [Only](https://omega.test/docs/md/omegaweb/developers/no-index/only.md)',
+            '',
+        ].join('\n'))
+    })
+
+    test.each([
+        ['a folder', '/developers/omegaweb/architecture/', 'architecture/'],
+        ['a tab', '/users/', '## Brukere'],
+    ])('leaves out %s that cannot be read, and says so', async (_, address, leftOut) => {
+        expect(await readList()).not.toContain(notWhole)
+        failing[address] = 'status'
+        const list = await readList()
+        expect(list).toContain(notWhole)
+        expect(list).not.toContain(leftOut)
+        expect(list).toContain('developers/zebra.md')
+    })
+
+    test('is a server error when no tab can be read', async () => {
+        failing = { '/developers/': 'status', '/users/': 'status' }
+        await expect(readList()).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+    })
+})
+
+function readMarkdown(...file: string[]) {
+    return docsOperations.readMarkdown({ params: { file } })
+}
+
+function readList() {
+    return docsOperations.readList({ params: { origin: 'https://omega.test' } })
+}
 
 function read(...path: string[]) {
     return docsOperations.read({ params: { path } })

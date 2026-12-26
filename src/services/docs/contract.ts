@@ -14,4 +14,12 @@ export const docsContract = defineContract('docs', {
         params: docsParamsFieldSchemas.pick({ path: true }),
         authorizer: Require.nothing(),
     },
+    readMarkdown: {
+        params: docsParamsFieldSchemas.pick({ file: true }),
+        authorizer: Require.nothing(),
+    },
+    readList: {
+        params: docsParamsFieldSchemas.pick({ origin: true }),
+        authorizer: Require.nothing(),
+    },
 })
