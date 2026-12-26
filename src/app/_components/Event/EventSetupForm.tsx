@@ -24,8 +24,8 @@ export const eventSetupTabs = [
 export type PropTypes = {
     event: Pick<EventDetailed,
         'id' | 'kind' | 'name' | 'location' | 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'hostedByCommitteeId'
-        | 'waitingList' | 'bindingRegistration' | 'allowRegistrationInMultipleVariants' | 'updatedAt'
-        | 'tags' | 'locationMap' | 'variants' | 'ledgerAccount' | 'company'
+        | 'waitingList' | 'bindingRegistration' | 'requiresPhoneNumber' | 'allowRegistrationInMultipleVariants'
+        | 'updatedAt' | 'tags' | 'locationMap' | 'variants' | 'ledgerAccount' | 'company'
     >,
     access: EventAccess,
     /** Whether the admin visibility could be read, so that the form never saves a fallback over it. */
@@ -91,6 +91,7 @@ export default function EventSetupForm(props: PropTypes) {
             notifyAboutChange: false,
             waitingList: event.waitingList,
             bindingRegistration: event.bindingRegistration,
+            requiresPhoneNumber: event.requiresPhoneNumber,
             allowRegistrationInMultipleVariants: event.allowRegistrationInMultipleVariants,
             variants: variantSetupsOf(event.variants),
             ledgerAccountSelection: event.ledgerAccount?.id ?? null,
