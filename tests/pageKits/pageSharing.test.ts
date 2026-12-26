@@ -1,0 +1,192 @@
+import 'tests/app/requestHeaders'
+import { prisma } from '@/prisma-pn-client-instance'
+import { Session } from '@/auth/session/Session'
+import { userPrivateSelection } from '@/services/users/constants'
+import { articleCategoryOperations } from '@/services/articleCategories/operations'
+import { eventOperations } from '@/services/events/operations'
+import { jobAdOperations } from '@/services/careers/jobAds/operations'
+import { newsOperations } from '@/services/news/operations'
+import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { omegaEventPages } from '@/app/(omegaweb)/events/config'
+import { careerJobAdPages } from '@/app/(careers)/career/job-ads/config'
+import { omegaJobAdPages } from '@/app/(omegaweb)/job-ads/config'
+import { activeMembersOf, testSession } from 'tests/utils'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import type { Metadata } from 'next'
+import type { AnySession } from '@/auth/session/Session'
+import type { Permission } from '@/prisma-generated-pn-types'
+
+const mockRequest: { session: AnySession } = { session: Session.empty() }
+jest.mock('../../src/auth/session/RenderCacheServerSession', () => ({
+    RenderCacheServerSession: { fromNextAuth: () => Promise.resolve(mockRequest.session) },
+}))
+// The pages are imported after the mocks.
+const loading = Promise.all([
+    import('@/pageKits/events/pages/EventPage'),
+    import('@/pageKits/jobAds/pages/JobAdPage'),
+    import('@/app/(careers)/career/companies/[nameAndId]/page'),
+    import('@/app/(omegaweb)/news/[nameAndId]/page'),
+    import('@/app/(omegaweb)/articles/[category]/[nameAndId]/page'),
+])
+
+const SECRET = 'Hemmelig'
+const pageKinds = ['event', 'job ad', 'company', 'news article', 'article'] as const
+type PageKind = typeof pageKinds[number]
+
+const permissionOf = {
+    event: 'EVENT_ADMIN',
+    'job ad': 'JOBAD_USE',
+    company: 'COMPANY_USE',
+    'news article': 'NEWS_ADMIN',
+    article: 'ARTICLE_CATEGORY_ADMIN',
+} as const satisfies Record<PageKind, Permission>
+
+let metadataOf: Record<PageKind, (nameAndId?: string) => Promise<Metadata>>
+let pathOf: Record<PageKind, string>
+let member: (permissions: Permission[]) => AnySession
+let jobAdId: number
+let companyId: number
+let others: { conditions: ReturnType<typeof activeMembersOf>[] }[]
+
+beforeAll(async () => {
+    const user = await prisma.user.create({
+        data: {
+            username: 'page-sharing',
+            email: 'page-sharing@test.test',
+            acceptedTerms: new Date(),
+            bioParagraph: { create: {} },
+            ledgerAccount: { create: { type: 'USER' } },
+        },
+        select: userPrivateSelection,
+    })
+    member = permissions => testSession({ user, permissions })
+
+    const { order } = await omegaOrderOperations.readCurrent.internalCall({})
+    const { id: groupId } = await prisma.group.create({
+        data: {
+            groupType: 'MANUAL_GROUP',
+            order,
+            manualGroup: { create: { name: 'page-sharing', shortName: 'page-sharing' } },
+        },
+    })
+    others = [{ conditions: [activeMembersOf(groupId)] }]
+
+    const company = await prisma.company.create({ data: { name: SECRET, description: `${SECRET} bedrift` } })
+    companyId = company.id
+    const jobAd = await jobAdOperations.create.internalCall({
+        data: {
+            articleName: SECRET,
+            companyId: company.id,
+            description: `${SECRET} stilling`,
+            type: 'FULL_TIME',
+            deadlineKind: 'ROLLING',
+        },
+    })
+    jobAdId = jobAd.id
+    const event = await eventOperations.create.internalCall({
+        params: {},
+        data: { kind: 'ORDINARY', name: SECRET, visibilityAdminRequirements: others },
+    })
+    const news = await newsOperations.create.internalCall({
+        data: {
+            name: SECRET,
+            description: `${SECRET} nyhet`,
+            visibilityAdminRequirements: others,
+            visibilityRegularRequirements: others,
+        },
+    })
+    const category = await articleCategoryOperations.create.internalCall({
+        data: {
+            name: 'hemmelig kategori',
+            description: '',
+            visibilityAdminRequirements: others,
+            visibilityRegularRequirements: others,
+        },
+    })
+    const article = await prisma.article.create({
+        data: { name: SECRET, coverImage: { create: {} }, articleCategory: { connect: { id: category.id } } },
+    })
+
+    const [{ eventPage }, { jobAdPage }, companyPage, newsPage, articlePage] = await loading
+    const searchParams = Promise.resolve({})
+    const propsOf = (nameAndId: string) => ({ params: Promise.resolve({ nameAndId }), searchParams })
+    metadataOf = {
+        event: (uri = `x-${event.id}`) => eventPage(omegaEventPages).generateMetadata(propsOf(uri)),
+        'job ad': (uri = `x-${jobAd.id}`) => jobAdPage(careerJobAdPages).generateMetadata(propsOf(uri)),
+        company: (uri = `x-${company.id}`) => companyPage.generateMetadata(propsOf(uri)),
+        'news article': (uri = `x-${news.id}`) => newsPage.generateMetadata(propsOf(uri)),
+        article: (uri = `x-${article.id}`) => articlePage.generateMetadata({
+            params: Promise.resolve({ category: category.name, nameAndId: uri }),
+            searchParams,
+        }),
+    }
+    pathOf = {
+        event: `/events/hemmelig-${event.id}`,
+        'job ad': `/career/job-ads/hemmelig-${jobAd.id}`,
+        company: `/career/companies/hemmelig-${company.id}`,
+        'news article': `/news/hemmelig-${news.id}`,
+        article: `/articles/hemmelig%20kategori/hemmelig-${article.id}`,
+    }
+})
+
+describe.each(pageKinds)('the page of one %s', pageKind => {
+    test('is shared with what it is about, over what is the site\'s, by one who may read it', async () => {
+        mockRequest.session = member([permissionOf[pageKind]])
+        await expect(metadataOf[pageKind]()).resolves.toMatchObject({
+            title: SECRET,
+            openGraph: { title: SECRET, siteName: 'Sct. Omega Broderskab' },
+        })
+    })
+
+    test('names one address, however the one asked for is spelled', async () => {
+        mockRequest.session = member([permissionOf[pageKind]])
+        const url = `https://omega.ntnu.no${pathOf[pageKind]}`
+        const [id] = /\d+$/.exec(url) ?? []
+        for (const spelling of [`hemmelig-${id}`, `ny-tittel-${id}`, `X-${id}`, id]) {
+            await expect(metadataOf[pageKind](spelling)).resolves
+                .toMatchObject({ alternates: { canonical: url }, openGraph: { url } })
+        }
+    })
+
+    test('says nothing of it to one who may not', async () => {
+        mockRequest.session = member([])
+        await expect(metadataOf[pageKind]()).resolves.toEqual({ title: 'Feil' })
+        mockRequest.session = Session.empty()
+        await expect(metadataOf[pageKind]()).rejects.toThrow('NEXT_REDIRECT')
+    })
+})
+
+test('a job ad that is not active is kept out of search results, and one that is active is not', async () => {
+    mockRequest.session = member(['JOBAD_USE'])
+    await expect(metadataOf['job ad']()).resolves.not.toHaveProperty('robots')
+    await prisma.jobAd.update({ where: { id: jobAdId }, data: { archived: true } })
+    await expect(metadataOf['job ad']()).resolves.toMatchObject({ robots: { index: false } })
+})
+
+describe('on Omega\'s site', () => {
+    const searchParams = Promise.resolve({})
+
+    test('a job ad names its page on the career site', async () => {
+        const [, { jobAdPage }] = await loading
+        mockRequest.session = member(['JOBAD_USE'])
+        const props = { params: Promise.resolve({ nameAndId: `x-${jobAdId}` }), searchParams }
+        await expect(jobAdPage(omegaJobAdPages).generateMetadata(props)).resolves
+            .toMatchObject({ alternates: { canonical: `https://omega.ntnu.no${pathOf['job ad']}` } })
+    })
+
+    test.each([
+        ['COMPANY_PRESENTATION', '/career/company-presentations'],
+        ['SPEED_INTERVIEW', '/career/speed-interviews'],
+    ] as const)('an event of the kind %s names its page under %s', async (kind, mountPath) => {
+        const [{ eventPage }] = await loading
+        mockRequest.session = member(['EVENT_ADMIN'])
+        const { id } = await eventOperations.create.internalCall({
+            params: {},
+            data: { kind, companyId, name: SECRET, visibilityAdminRequirements: others },
+        })
+        const url = `https://omega.ntnu.no${mountPath}/hemmelig-${id}`
+        const props = { params: Promise.resolve({ nameAndId: `x-${id}` }), searchParams }
+        await expect(eventPage(omegaEventPages).generateMetadata(props)).resolves
+            .toMatchObject({ alternates: { canonical: url }, openGraph: { url } })
+    })
+})
