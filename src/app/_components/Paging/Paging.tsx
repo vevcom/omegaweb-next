@@ -1,7 +1,7 @@
 import Empty from './Empty'
 import EndlessScroll from './EndlessScroll'
 import LoadMore from './LoadMore'
-import { useDetails, useRefetch } from './hooks'
+import { useDetails, useRefetch, useRows } from './hooks'
 import { PagingProvider } from '@/contexts/paging/MakePaging'
 
 /**
@@ -11,7 +11,7 @@ import { PagingProvider } from '@/contexts/paging/MakePaging'
  *
  * `Paging.EndlessScroll` and `Paging.LoadMore` show the rows and load the next page, the first as its end is scrolled
  * into view and the second on a button. `Paging.Empty` shows its children when nothing was found. `Paging.useDetails`
- * is for a filter, and `Paging.useRefetch` for what reads the list anew.
+ * is for a filter, `Paging.useRefetch` for what reads the list anew, and `Paging.useRows` for what is read beside the rows.
  *
  * This file is no client file, since a server component cannot read `Paging.Provider` off a reference to one.
  */
@@ -22,4 +22,5 @@ export const Paging = {
     Empty,
     useDetails,
     useRefetch,
+    useRows,
 }
