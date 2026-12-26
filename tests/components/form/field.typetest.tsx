@@ -93,6 +93,11 @@ export const EventSubmitter = Submitter.fromCapability({
     <Field kind="date" name="start" label="Start" includeTime />
     {/* A date that may be none takes a date. */}
     <Field kind="date" name="end" label="Slutt" />
+    <Field kind="clearableDate" name="end" label="Slutt" />
+    {/* @ts-expect-error A date that may not be none cannot be cleared. */}
+    <Field kind="clearableDate" name="start" label="Start" />
+    {/* @ts-expect-error Nor can one that may only be left out, which an update takes as no change. */}
+    <Field kind="clearableDate" name="deadline" label="Frist" />
     <Field kind="boolean" name="published" label="Publisert" />
     <Field
         kind="select"

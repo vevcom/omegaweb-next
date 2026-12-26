@@ -1,5 +1,6 @@
 import { booleanKind } from './BooleanKind'
 import { choicesKind } from './ChoicesKind'
+import { clearableDateKind } from './ClearableDateKind'
 import { colourKind } from './ColourKind'
 import { dateKind } from './DateKind'
 import { dropdownKind } from './DropdownKind'
@@ -26,6 +27,7 @@ export const kinds = {
     number: numberKind,
     boolean: booleanKind,
     date: dateKind,
+    clearableDate: clearableDateKind,
     select: selectKind,
     dropdown: dropdownKind,
     license: licenseKind,

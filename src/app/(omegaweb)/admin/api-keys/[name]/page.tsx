@@ -29,7 +29,7 @@ const { page, generateMetadata } = serverPage({
                         defaultValues={{
                             name: apiKey.name,
                             active: apiKey.active,
-                            expiresAt: apiKey.expiresAt ?? undefined,
+                            expiresAt: apiKey.expiresAt,
                             permissions: apiKey.permissions,
                         }}
                         submitText="Oppdater"

@@ -19,6 +19,7 @@ export const dateKind = defineKind.uncontrolled<{ writes: Date, props: { include
     ),
 )
 
-function startsAt(value: unknown) {
+/** The date an input starts from, which is none for what is no instant. */
+export function startsAt(value: unknown) {
     return value instanceof Date && !Number.isNaN(value.getTime()) ? value : undefined
 }

@@ -17,6 +17,7 @@ import type { FormStore, FormValues } from '@/components/Form/formStore'
 import type { ErrorMessage } from '@/services/error'
 import type { PropTypes as SelectPropTypes } from '@/components/UI/Select'
 import type Checkbox from '@/components/UI/Checkbox'
+import type DateInput from '@/components/UI/DateInput'
 import type Slider from '@/components/UI/Slider'
 import type { JSONContent } from '@tiptap/react'
 import type React from 'react'
@@ -24,6 +25,9 @@ import type { ComponentType, FunctionComponent, ReactElement, ReactNode } from '
 
 // The colour kind reads no more of a change than the value of its target.
 type ColorInputProps = { value?: unknown, onChange?: (event: { target: { value: string } }) => void }
+
+// The date kind reads no more of a change than the value of its target.
+type DateInputProps = { label: string, onChange?: (event: { target: { value: string } }) => void }
 
 // The number kind reads no more of a change than the number of its target, which is no number when it is emptied.
 type NumberInputProps = { value?: unknown, onChange?: (event: { target: { valueAsNumber: number } }) => void }
@@ -63,6 +67,7 @@ type HandedBox = { checked?: boolean, disabled?: boolean, onChange?: (event: { t
 let mockSelect: SelectPropTypes<string> | undefined
 let mockEditableText: EditableTextProps | undefined
 let mockColorInput: ColorInputProps | undefined
+let mockDateInput: DateInputProps | undefined
 let mockNumberInput: NumberInputProps | undefined
 let mockFileInput: FileInputProps | undefined
 let mockDropzone: DropzoneProps | undefined
@@ -103,6 +108,16 @@ jest.mock('../../../src/app/_components/UI/ColorInput', () => ({
         return null
     },
 }))
+jest.mock('../../../src/app/_components/UI/DateInput', () => {
+    const actual = jest.requireActual<{ default: typeof DateInput }>('../../../src/app/_components/UI/DateInput')
+    return {
+        __esModule: true,
+        default: (props: DateInputProps) => {
+            mockDateInput = props
+            return actual.default(props)
+        },
+    }
+})
 jest.mock('../../../src/app/_components/UI/NumberInput', () => ({
     __esModule: true,
     default: (props: NumberInputProps) => {
@@ -189,6 +204,14 @@ describe('the date kind', () => {
         expect(dateOfInputValue('2026-03-01T00:30')).toEqual(halfPastMidnightInOslo)
         expect(dateOfInputValue('2026-03-01')).toEqual(midnightInUtc)
         expect(dateOfInputValue('')).toBeUndefined()
+    })
+
+    test('emptied, a clearable one writes none', () => {
+        const set = jest.fn<(value: Date | null | undefined) => void>()
+        renderToStaticMarkup(<kinds.clearableDate.Component label="Slutt" field={binding(midnightInUtc, set)} />)
+        mockDateInput?.onChange?.({ target: { value: '' } })
+
+        expect(set.mock.calls).toEqual([[null]])
     })
 })
 
