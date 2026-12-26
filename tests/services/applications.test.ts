@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { applicationOperations } from '@/services/applications/operations'
+import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
@@ -176,6 +177,35 @@ describe('applications', () => {
         await movePeriod({ startDate: period.startDate })
 
         expect(await priorities()).toEqual([[a, 1], [b, 2]])
+    })
+
+    test('a committee\'s periods and the applications to it are read with the name of the period', async () => {
+        const session = sessionOf(['APPLICATION_ADMIN'])
+        const periods = await committeeParticipationOperations.readAll({
+            params: { committeeId: committeeIds[0] },
+            session,
+        })
+        expect(new Map(periods.map(period => [period.participationId, period.name]))).toEqual(new Map([
+            [participationOf.a, periodName],
+            [participationOf.ofOtherPeriod, otherPeriodName],
+        ]))
+
+        await expect(committeeParticipationOperations.read({
+            params: { participationId: participationOf.a },
+            session,
+        })).resolves.toMatchObject({
+            committeeName: 'applications-test-a',
+            periodName,
+            applications: [{ text: 'Jeg vil være med', user: { username: user.username } }],
+        })
+        await expect(committeeParticipationOperations.read({
+            params: { participationId: participationOf.ofOtherPeriod },
+            session,
+        })).resolves.toEqual({
+            committeeName: 'applications-test-a',
+            periodName: otherPeriodName,
+            applications: [],
+        })
     })
 
     test('deleting an application closes the gap behind it', async () => {

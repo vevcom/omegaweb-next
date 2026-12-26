@@ -12,14 +12,16 @@ const { page, generateMetadata } = serverPage({
         const participationId = parseInt(params.participationId, 10)
         return committeeParticipationServerCapabilities.read({ params: { participationId } })
     },
-    render: ({ data: applications }) => {
-        if (applications.length === 0) { return 'Fant ingen søknader' }
+    metadata: ({ committeeName }) => ({ title: `Søknader til ${committeeName}` }),
+    render: ({ data: { periodName, applications } }) => {
         const sortedApplications = [...applications].sort(
             (applicationOne, applicationTwo) => applicationOne.priority - applicationTwo.priority
         )
 
         return (
             <div>
+                <h2>{periodName}</h2>
+                {applications.length === 0 && 'Fant ingen søknader'}
                 {sortedApplications.map((application, index) => (
                     <div className="mt-[1em] flex flex-col border-2 border-[hsla(0,0%,70%,0.507)] round" key={index}>
                         <div className="
