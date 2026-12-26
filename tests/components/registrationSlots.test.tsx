@@ -1,6 +1,7 @@
 import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
+import { InsidePopUpContext } from '@/contexts/PopUp'
 import { DomainContext } from '@/lib/sites/context'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
@@ -142,6 +143,31 @@ describe('that the company sees who holds a slot', () => {
         await show(open, props)
         expect(page.text()).toMatch(/Velg en tidsluke|Meld meg på/)
         expect(page.text()).not.toContain('Bedriften ser')
+    })
+})
+
+describe('a binding registration', () => {
+    const binding = { ...speedInterview, bindingRegistration: true }
+    const contactOrganisers = 'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
+
+    test('is left by one who waits, and not by one with a place', async () => {
+        await show(open, { event: binding, registration: { ...registrationIn(1), state: 'WAITING_LIST', slotId: null } })
+        expect(page.text()).toContain('Meld meg av ventelisten')
+        expect(page.text()).not.toContain(contactOrganisers)
+
+        await page.render(registration(open, { event: binding, registration: registrationIn(1) }))
+        expect(page.text()).not.toContain('Meld meg av')
+        expect(page.text()).toContain(contactOrganisers)
+    })
+
+    test('is said to bind from a place on to one who joins the waiting list', async () => {
+        await show(open)
+        // Inside a pop-up the question is asked in place.
+        await page.render(<InsidePopUpContext.Provider value>
+            {registration(open, { event: binding, eligibility: { placeAvailable: false, seatRefusal: null } })}
+        </InsidePopUpContext.Provider>)
+        await page.press('Meld meg på ventelisten')
+        expect(page.text()).toContain('Påmeldingen er bindende fra du får plass.')
     })
 })
 

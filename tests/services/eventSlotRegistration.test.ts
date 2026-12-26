@@ -1,5 +1,6 @@
 import { activeMembersOf, recordSentMail, testSession } from 'tests/utils'
 import { changeEventSetup } from 'tests/eventSetup'
+import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -360,6 +361,34 @@ describe('leaving a slotted variant', () => {
         await removeAsAdmin(registration.id)
         expect(await holderOf(slots[0].id)).toBeNull()
         expect(await register(eventId, userIds[1], slots[0].id)).toMatchObject({ slotId: slots[0].id })
+    })
+
+    test('lets one leave the waiting list of a binding event, until they have been given a slot', async () => {
+        const { eventId, variant, slots } = await createSlottedEvent('Bindende venteliste', [
+            { places: 1, visibilityRequirements: open },
+        ], { bindingRegistration: true })
+        const leave = (registrationId: number) => eventRegistrationOperations.destroy.internalCall({
+            params: { registrationId },
+        })
+        const seated = await register(eventId, userIds[0], slots[0].id)
+        const left = await register(eventId, userIds[1])
+        await leave(left.id)
+        expect(await prisma.eventRegistration.findUnique({ where: { id: left.id } })).toBeNull()
+
+        const waiting = await register(eventId, userIds[2])
+        const { removing, leaving } = await whileLocked(eventId, async () => {
+            const removal = settled(removeAsAdmin(seated.id))
+            await queriesWaitForALock(1)
+            const leaveAttempt = settled(leave(waiting.id))
+            await queriesWaitForALock(2)
+            return { removing: removal, leaving: leaveAttempt }
+        })
+
+        expect((await removing).ok).toBe(true)
+        expect(await leaving).toMatchObject({ ok: false, error: refusedWith(
+            'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
+        ) })
+        expect(await registrationOf(userIds[2], variant.id)).toMatchObject({ state: 'IN_QUOTA', slotId: slots[0].id })
     })
 })
 
